@@ -16,7 +16,7 @@ and some hook events are asynchronous by design.
 
 - Installed Claude Code:
   v2.1.316,
-  native binary at `/var/home/user/.local/share/claude/versions/2.1.316`.
+  native binary at `~/.local/share/claude/versions/2.1.316`.
 - Documentation:
   [hooks reference][hooks-reference] and [hooks guide][hooks-guide],
   fetched 2026-11-01.

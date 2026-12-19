@@ -1246,7 +1246,7 @@ and `web_fetch` for the two lib.rs pages.
 ### Source class 4: this repository
 
 Provider:
-`rg` and `ls` against the checkout at `/home/user/Monochromatic`.
+`rg` and `ls` against the checkout at `~/Monochromatic`.
 
 - `rg --ignore-case --files-with-matches 'zfs' --glob 'Cargo.toml' --glob 'Cargo.lock' package`:
   no matches,

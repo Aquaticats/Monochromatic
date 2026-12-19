@@ -28,7 +28,7 @@ The planning record and this handover are canonical;
 no prior conversation is available.
 
 Repository:
-`/var/home/user/worktrees/translation-repair`,
+`~/worktrees/translation-repair`,
 branch `translation-repair-rebased`.
 Package:
 `package/module/translation-repair` (moved on 2026-10-18 to the packages under `package/translation-repair`).
@@ -184,7 +184,7 @@ The established pattern:
     by inserting `'src/preparation-root-protection.unit.test.ts',` at the front of the `devtest` file list.
 2.  Generate `run-geometry-test-check.mjs` and a `verify-geometry-test-r1.mjs` from `verify-registration-stage-r2.mjs`
     by the same replacements used by every `prepare-*-stage.mjs`.
-3.  Execute with Node `/var/home/user/.local/share/mise/installs/node/26.8.2/bin/node`.
+3.  Execute with Node `~/.local/share/mise/installs/node/26.8.2/bin/node`.
     The sequence is devbuild,
     native,
     devbootstrap,

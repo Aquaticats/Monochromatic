@@ -138,8 +138,8 @@ This is the first resharp bug with a viable upstream patch (see TROUBLESHOOTING.
     Sync src first,
      clear stale timeout artifacts:
     ```text
-    cp /var/home/user/Monochromatic/package/cli/forbidden-strings/src/{fuzz_api,rules}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/
-    cp /var/home/user/Monochromatic/package/cli/forbidden-strings/src/rule/{engine,engine_tests}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/rule/
+    cp ~/Monochromatic/package/cli/forbidden-strings/src/{fuzz_api,rules}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/
+    cp ~/Monochromatic/package/cli/forbidden-strings/src/rule/{engine,engine_tests}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/rule/
     rm /tmp/fs-soundness-revert/packages/cli/forbidden-strings/fuzz/artifacts/fuzz_extract_gate_soundness/timeout-*
     cd /tmp/fs-soundness-revert/packages/cli/forbidden-strings
     mise run fuzz:run fuzz_extract_gate_soundness -max_total_time=120 -timeout=10

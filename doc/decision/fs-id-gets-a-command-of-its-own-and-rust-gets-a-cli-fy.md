@@ -254,6 +254,15 @@ and the rust-cli-fy suite needs some adapting first (reviewers found it assumes 
 a stable toolchain,
 and the ps command)."
 
+Both suites are in the push checks.
+`rust-cli-fy` merged as `2b90647199c` after a gate review and a fix round;
+its first push run on `main` (`50524736021`) ran 224 tests and recorded the check.
+`cargo-shadow` merged as `028e901ebb1` after a gate review and several rounds on the runner:
+the job starts a lingering user manager so its control-group tests run,
+and a dispatched run on the merged branch (`50544573428`) printed `1732 tests run: 1732 passed, 30 skipped`,
+the same 30 that skip on this machine,
+with the runner-only skips printing their reasons.
+
 ## The gate review reports
 
 Each gate review on Claude Sonnet is kept whole in

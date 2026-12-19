@@ -123,7 +123,7 @@ const NO_FILES_KEPT: FilesTheReportNames = {
 
  @example
  ```ts
- const outcome = await clearScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runsFolder: '/runs', runFolder: '/runs/copy-route-1', runName: 'copy-route', unitEnded: true, ownWorkStillRuns: false, processFolder: '/proc', accountUid: 1000, },);
+ const outcome = await clearScratchFolderOfARun({ agentScratchFolder: '~/temp/agent', runsFolder: '/runs', runFolder: '/runs/copy-route-1', runName: 'copy-route', unitEnded: true, ownWorkStillRuns: false, processFolder: '/proc', accountUid: 1000, },);
  ```
  */
 export async function clearScratchFolderOfARun({
@@ -308,7 +308,7 @@ async function newerAttemptOfTheNameIsThere({
 
  @example
  ```ts
- const outcome = await clearBesideTheKeptFolder({ folder: '/home/a/temp/agent/copy-route-scratch', shown, accountUid: 1000 },);
+ const outcome = await clearBesideTheKeptFolder({ folder: '~/temp/agent/copy-route-scratch', shown, accountUid: 1000 },);
  ```
  */
 async function clearBesideTheKeptFolder({

@@ -200,7 +200,7 @@
         {
           "outcome": "PASS",
           "id": "row/ctrl-shift-e",
-          "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open /home/runner/temp/agent/music-player-e2e/run-AiWixO/library/Zzz Tones"
+          "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open ~/temp/agent/music-player-e2e/run-AiWixO/library/Zzz Tones"
         },
         {
           "outcome": "PASS",
@@ -230,7 +230,7 @@
         {
           "outcome": "PASS",
           "id": "row/delete",
-          "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to /home/runner/temp/agent/music-player-e2e/run-AiWixO/wide-xdg/data/Trash/files/99 Trash me.wav"
+          "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to ~/temp/agent/music-player-e2e/run-AiWixO/wide-xdg/data/Trash/files/99 Trash me.wav"
         },
         {
           "outcome": "PASS",
@@ -880,7 +880,7 @@
             {
               "outcome": "PASS",
               "id": "row/ctrl-shift-e",
-              "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open /home/runner/temp/agent/music-player-e2e/run-MN3jrQ/library/Zzz Tones",
+              "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open ~/temp/agent/music-player-e2e/run-MN3jrQ/library/Zzz Tones",
               "logLine": 2558
             },
             {
@@ -916,7 +916,7 @@
             {
               "outcome": "PASS",
               "id": "row/delete",
-              "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to /home/runner/temp/agent/music-player-e2e/run-MN3jrQ/wide-xdg/data/Trash/files/99 Trash me.wav",
+              "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to ~/temp/agent/music-player-e2e/run-MN3jrQ/wide-xdg/data/Trash/files/99 Trash me.wav",
               "logLine": 2564
             },
             {

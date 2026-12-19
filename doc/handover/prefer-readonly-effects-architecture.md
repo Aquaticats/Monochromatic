@@ -176,7 +176,7 @@ Final catalog-free Linux x64 measurements process 13 files with 479 rules and ze
    824 milliseconds in Oxlint and 2.01 seconds wall.
 
 The changed-source and compiler-option runs used a disposable worktree at
-`/home/user/temp/agent/readonly-catalog-final-gates-20260723`,
+`~/temp/agent/readonly-catalog-final-gates-20260723`,
 which was removed after verification.
 No prior daemon,
 background analyzer,
@@ -227,7 +227,7 @@ Catalog-free authority:
 
 ## Preserved artifact and cleanup
 
-Preserve `/var/home/user/temp/agent/readonly-no-package-catalog-20260722`
+Preserve `~/temp/agent/readonly-no-package-catalog-20260722`
 for inspection.
 Remove the disposable final-gate worktree after final documentation and measurements are committed.
 

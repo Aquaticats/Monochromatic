@@ -49,7 +49,7 @@ use crate::lean_test_support::{
     add_incremental,
     add_new_unit,
     add_old_unit,
-    copy_a_program,
+    compile_a_sleeping_program,
     make_pipe,
     make_profile,
     real_environment,
@@ -240,7 +240,7 @@ fn a_unit_a_process_runs_a_program_from_is_kept_even_through_a_link() {
         NEW_COMPILER,
         NOW - HOUR,
     );
-    let program: PathBuf = copy_a_program(&stale.join("out"));
+    let program: PathBuf = compile_a_sleeping_program(&stale.join("out"));
     let child: Child = Command::new(&program)
         .arg("120")
         .spawn()

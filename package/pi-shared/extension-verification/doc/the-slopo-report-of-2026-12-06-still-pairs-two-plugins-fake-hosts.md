@@ -73,7 +73,7 @@ which is `slopo/db.py:91` in the installed 0.9.1,
 and it refuses to open a database whose stored root differs:
 
 ```text
-Error: Configuration mismatch: source_dir was set to '/var/home/user/Monochromatic' when the database was created and cannot be changed (current config: '/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-issue-621s-last-line-a-slopo-re-run-shows-no-fake-host-cluster-across-plugins')
+Error: Configuration mismatch: source_dir was set to '~/Monochromatic' when the database was created and cannot be changed (current config: '~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-issue-621s-last-line-a-slopo-re-run-shows-no-fake-host-cluster-across-plugins')
 ```
 
 That is a check,
@@ -83,7 +83,7 @@ not `analyze` alone.
 The worktree's copy was deleted after that refusal,
 because the only root it names is the main checkout's,
 and the main checkout's own copy was left exactly as it was:
-`/home/user/Monochromatic/.slopo.local.dir/index.md` still hashes to
+`~/Monochromatic/.slopo.local.dir/index.md` still hashes to
 `79eef9ce89c65e92ed8e8fe7f16dd51b50174aeb52ab10ed89f58305ee324ee0`,
 which is the report of 2026-10-07 22:36:47.
 

@@ -4,7 +4,7 @@ Findings 1 and 2 were each confirmed by a run. Finding 1 is a regression from th
 
 The second review's five build-breaking fixtures, the offline dev-dependency fixture and the other-workspace root and `RUSTFLAGS` cache cases are answered. The test helper cleans up on its own timeout.
 
-The worktree is clean at `4ebfeb41fbc`, I edited nothing in it, and no process of mine is left. Everything was built and run from `git archive` copies in `/home/user/temp/agent/rust-cli-fy-async-gate-review-3-scratch`.
+The worktree is clean at `4ebfeb41fbc`, I edited nothing in it, and no process of mine is left. Everything was built and run from `git archive` copies in `~/temp/agent/rust-cli-fy-async-gate-review-3-scratch`.
 
 ## Important
 
@@ -114,4 +114,4 @@ The worktree is clean at `4ebfeb41fbc`, I edited nothing in it, and no process o
 - Network was used only for the Tokio 1.20.0 and git-source probes, with a scratch `CARGO_HOME`, plus read-only fetches of upstream `Cargo.toml` files.
 - One of my own shell commands printed `PATH` through a `which` error; I did not repeat it here.
 
-Fixtures, binaries, mutated copies and logs are in `/home/user/temp/agent/rust-cli-fy-async-gate-review-3-scratch`.
+Fixtures, binaries, mutated copies and logs are in `~/temp/agent/rust-cli-fy-async-gate-review-3-scratch`.

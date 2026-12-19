@@ -126,7 +126,7 @@ run in a shell whose `TMPDIR` names a folder as long as a run's:
 
 ```sh
 # TMPDIR is the folder a run hands its programs; the number is the longest socket path Chrome accepts, 107.
-TMPDIR=/home/user/temp/agent/pi-runs/<a long round name>-1/temporary-files-pi-wrote agent-browser open 'data:text/html,<h1>x</h1>'
+TMPDIR=~/temp/agent/pi-runs/<a long round name>-1/temporary-files-pi-wrote agent-browser open 'data:text/html,<h1>x</h1>'
 ```
 
 Failing catalogs,
@@ -165,7 +165,7 @@ the run keeps its folder inside the run folder at `<run folder>/temporary-files-
 and `TMPDIR`,
 `TMP` and `TEMP` name a link to it at
 `${HOME}/temp/agent/temporary-folder-links/<12 hex characters of the folder's SHA-256>`,
-which is 57 bytes with `${HOME}` at `/home/user`.
+which is 57 bytes with `${HOME}` at `~`.
 
 Tradeoffs,
 stated:

@@ -2,7 +2,7 @@
 
 **Verdict:** do not merge as is. There are two important findings. Both were confirmed by a run, and the first is a call that works on `main` and now fails.
 
-I edited nothing in the worktree. It is clean at `c966dee95a1`. I built and ran from a `git archive` copy in `/home/user/temp/agent/rust-cli-fy-async-gate-review-4-scratch`. The main binary there is the one built in review 3; I diffed its source against current `main` and it is identical.
+I edited nothing in the worktree. It is clean at `c966dee95a1`. I built and ran from a `git archive` copy in `~/temp/agent/rust-cli-fy-async-gate-review-4-scratch`. The main binary there is the one built in review 3; I diffed its source against current `main` and it is identical.
 
 ## Important
 
@@ -101,4 +101,4 @@ I edited nothing in the worktree. It is clean at `c966dee95a1`. I built and ran 
 
 I ran `pkill --full rust_cli_fy_call_` once, host-wide, to clear survivors after the mutated timeout test. That pattern could have matched another session's generated program. I then checked for leftovers by process cwd and by `ps`: none from my runs.
 
-Fixtures, binaries, mutants and logs are in `/home/user/temp/agent/rust-cli-fy-async-gate-review-4-scratch`.
+Fixtures, binaries, mutants and logs are in `~/temp/agent/rust-cli-fy-async-gate-review-4-scratch`.

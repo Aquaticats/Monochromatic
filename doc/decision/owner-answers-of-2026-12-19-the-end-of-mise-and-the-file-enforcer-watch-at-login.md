@@ -348,6 +348,29 @@ Like,
 just think about it."
 The repository installs with `pnpm`,
 so the `node` row lists `node` alone.
+On a system without `node`,
+the owner wrote:
+"No system node:
+The install does that if sudo is given,
+falling back to a desktop dialog (this is inaccurate language but you know what I mean) managed by the desktop env,
+falling back to printing the commands to copypaste."
+So chromapm installs the distribution's package itself:
+through `sudo` when it works without a password,
+else through the desktop environment's authorization prompt,
+else by printing the commands to copy.
+Inside an agent run,
+or with no desktop session,
+the prompt is skipped,
+because the repository keeps password dialogs off the owner's desktop.
+The owner added:
+"If the install is launched with sudo,
+even if sudo isn't configured to be passwordless,
+it should still be able to just install the system packages."
+So an install that runs as root because it was launched with `sudo` installs the package directly,
+before any of the three routes,
+and does everything else as the user who ran `sudo`,
+so no link,
+cache or toolchain file ends up owned by root.
 
 ## Two held issues fixed by mistake stay fixed
 

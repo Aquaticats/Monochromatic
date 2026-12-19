@@ -229,7 +229,7 @@ export type TemporaryFolderVariables = Readonly<Record<(typeof TEMPORARY_FOLDER_
 
  @example
  ```ts
- const variables = variablesNamingTemporaryFolder({ folder: '/home/user/temp/agent/temporary-folder-links/9f2c1ab3d4e5', },);
+ const variables = variablesNamingTemporaryFolder({ folder: '~/temp/agent/temporary-folder-links/9f2c1ab3d4e5', },);
  ```
  */
 export function variablesNamingTemporaryFolder({ folder, }: { readonly folder: string },): TemporaryFolderVariables {
@@ -284,7 +284,7 @@ export function scratchRootOf({ environment, }: { readonly environment: Readonly
 
  @example
  ```ts
- noteSocketProblemOfTheTemporaryFolder({ note, temporary: { folder: '/runs/a-1/temporary-files-pi-wrote', shortFolder: '/home/a/temp/agent/temporary-folder-links/9f2c', socketProblem: 'ENAMETOOLONG' } });
+ noteSocketProblemOfTheTemporaryFolder({ note, temporary: { folder: '/runs/a-1/temporary-files-pi-wrote', shortFolder: '~/temp/agent/temporary-folder-links/9f2c', socketProblem: 'ENAMETOOLONG' } });
  ```
  */
 export function noteSocketProblemOfTheTemporaryFolder({
@@ -328,7 +328,7 @@ export function noteSocketProblemOfTheTemporaryFolder({
 
  @example
  ```ts
- const made = await temporaryFolderOfTheRun({ runFolder: '/runs/a-1', scratchRoot: '/home/a/temp/agent' },);
+ const made = await temporaryFolderOfTheRun({ runFolder: '/runs/a-1', scratchRoot: '~/temp/agent' },);
  ```
  */
 export async function temporaryFolderOfTheRun({

@@ -308,8 +308,8 @@ because constraint 4 fails.
   Its comments were not read:
   the notes API answered `401 Unauthorized` without a login,
   and the issue page returned Anubis's access-denied page to both `agent-browser` and the search-fetch tool.
-- Google's own issue tracker was not assessed;
-  this decision covers the Arch package only.
+- This decision covers the Arch package;
+  "Google's tracker" covers Google's side.
 - Work in progress,
   2026-12-19:
   the project has no merge requests (`/api/v4/projects/103742/merge_requests?state=all` returned none),
@@ -378,6 +378,74 @@ RESULT raised InvalidCommandError: /opt/google-cloud-cli/bin/gsutil: command not
 init source .../prototype/patched/init.py | boto exists before: False
 RESULT returned cleanly | boto exists after: False
 ```
+
+### Google's tracker
+
+Duplicate search,
+2026-12-19,
+through the search-fetch tool's web search,
+with the queries `"gcloud init" "gsutil: command not found"`,
+`gcloud init _CreateBotoConfig gsutil missing InvalidCommandError` (limited to `issuetracker.google.com`)
+and `gcloud init fails gsutil component removed "command not found" boto`:
+no report of `gcloud init` failing on a missing gsutil came back.
+
+Google's release notes for 596.0.0 (2026-12-15) announce that gsutil leaves the default installation
+(`/opt/google-cloud-cli/RELEASE_NOTES:359` to `:364`):
+
+```text
+# /opt/google-cloud-cli/RELEASE_NOTES, lines 359 to 364
+* Added an unbundling warning for the `gsutil` component in Google Cloud CLI.
+  After March 2027, `gsutil` will no longer be included in the default Google
+  Cloud CLI installation package. Migrate your workloads to `gcloud storage`
+  (<https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud>) or
+  install `gsutil` separately via PyPI
+  (<https://docs.cloud.google.com/storage/docs/gsutil_install>).
+```
+
+`_FindGsutil` is Google's code,
+so once that happens Google's own `gcloud init` should reach the same error on any home without `~/.boto`.
+That is read from the source;
+no Google-built install without gsutil was run.
+
+The six constraints for Google:
+
+1.  **Is it really upstream's fault?**
+    Yes:
+    `_FindGsutil` returns a path it never checked,
+    and Google's own plan makes a missing gsutil the default.
+2.  **Can upstream fix it?**
+    Yes:
+    the prototype in "Prototype fix" patches Google's file.
+3.  **Are they supporting this use case?**
+    Yes:
+    `gcloud init` is part of every install,
+    and the release note tells users to install gsutil separately,
+    where `_FindGsutil` cannot see it.
+4.  **Would the repo welcome our contribution?**
+    Not settled.
+    A web search for a Google Issue Tracker rule on AI-written reports found none;
+    news reports say Google stopped taking reports in its open-source vulnerability reward program
+    because of AI-generated submissions,
+    which is a different program.
+    Google's intake page for the Cloud SDK component was not read.
+5.  **Will they likely fix it?**
+    Plausibly:
+    the unbundling is Google's own change,
+    and `gcloud init` breaking for every new install would follow from it.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes,
+    in "Prototype fix".
+
+Decided 2026-12-19:
+no filing and no Google draft.
+This was a deliberate stop,
+not an oversight:
+constraint 4 is unsettled,
+filing would go out under the owner's account,
+and the workstation is already fixed by "Create a comment-only `~/.boto`".
+If the owner wants a Google report,
+the next step is reading the Issue Tracker intake for the Cloud SDK component,
+then writing the draft and running the readiness check.
 
 ### Risk to the poster
 

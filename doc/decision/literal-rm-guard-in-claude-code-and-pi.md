@@ -53,7 +53,7 @@ because an unset or empty variable widens what gets deleted."
 
 ### Globs
 
-Asked whether `rm -f /home/user/temp/agent/x/*.log` should be refused too.
+Asked whether `rm -f ~/temp/agent/x/*.log` should be refused too.
 Answer:
 "Allow globs".
 

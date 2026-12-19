@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! test('absent inputs skip', () => expect(() => ghosttySetup(emptyDirectory)).toThrow(/fetch:ghostty-offline-inputs/));
+//! test('absent inputs skip', () => expect(() => ghosttySetup(emptyDirectory)).toThrow(/fetch\.ghostty-offline-inputs/));
 //! ```
 
 use super::{
@@ -42,7 +42,7 @@ fn absent_inputs_are_skipped_with_the_task_that_makes_them() {
     let fixture: Fixture = Fixture::new();
     let reason: String = ghostty_setup(&fixture.path).expect_err("nothing is fetched");
     assert!(
-        reason.contains("//package/terminal/app:fetch:ghostty-offline-inputs"),
+        reason.contains("//package/terminal/app:fetch.ghostty-offline-inputs"),
         "{reason}"
     );
     assert!(reason.contains("ready"), "{reason}");

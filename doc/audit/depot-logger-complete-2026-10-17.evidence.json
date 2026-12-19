@@ -403,7 +403,7 @@
       "allocatedCpuSeconds": 240.33,
       "publishedComputeUsdBeforeCredits": 0.012016500000000001,
       "accountLedgerVerified": false,
-      "collectionDirectory": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-r1mn88ccqt-5vUCWc/collected-r1mn88ccqt"
+      "collectionDirectory": "~/temp/agent/depot-complete-accounting-20261016/terminal-r1mn88ccqt-5vUCWc/collected-r1mn88ccqt"
     },
     {
       "id": "knsghczl71",
@@ -419,7 +419,7 @@
       "allocatedCpuSeconds": 360.034,
       "publishedComputeUsdBeforeCredits": 0.0180017,
       "accountLedgerVerified": false,
-      "collectionDirectory": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71"
+      "collectionDirectory": "~/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71"
     }
   ],
   "completeGraph": false,
@@ -16975,7 +16975,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
             "outputSha256": "27f4dc58ce0a985fc589279567030201856639555a8719e8f1a53abca95d453b",
             "outputBytes": 543
           },
@@ -16999,7 +16999,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.const.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.const.build.log",
             "outputSha256": "0cd07a0c029630fecd624a50604816504c7e0277bf4799273482ee6f2c7430f9",
             "outputBytes": 532
           },
@@ -17023,7 +17023,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.hyperscript.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.hyperscript.build.log",
             "outputSha256": "b9f754e9c667f8db72c9f104dd9c93412f56108132b03d221b89049b428d4694",
             "outputBytes": 549
           },
@@ -17047,7 +17047,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.llm-type.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.llm-type.build.log",
             "outputSha256": "b8893d8aa0d397e3a4ac74222bf736389746550f903f8fa8cf22ef51b1f6c2f3",
             "outputBytes": 531
           },
@@ -17071,7 +17071,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.desktop-daemon.hall-monitor.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.desktop-daemon.hall-monitor.build.log",
             "outputSha256": "da6ea67915d9db08f042629da0331174ddf6acae35d6fd1d3c328c51d44b5bfa",
             "outputBytes": 251
           },
@@ -17095,7 +17095,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.logger.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.logger.build.log",
             "outputSha256": "3e0c0f97211f4bb64b3ef7a459dd813273c3d8b4e885b4c4b97b83604b3b3c20",
             "outputBytes": 1570
           },
@@ -17119,7 +17119,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.or-throw.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.or-throw.build.log",
             "outputSha256": "6a0cec75218d81dcd6d4f5f6be5b3cf6f245444b0a7e1d41e9cb012f7160715e",
             "outputBytes": 537
           },
@@ -17143,7 +17143,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.toml-edit.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.toml-edit.build.log",
             "outputSha256": "0ddd00c274b5c20aab86fc14f602393e9e1077fe408f3bbdba7c8763afb7e474",
             "outputBytes": 829
           },
@@ -17167,7 +17167,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.build.log",
             "outputSha256": "c4b7dd1b2a8abfa567b6f04f44fb6d37d44fb72bc1e0e5c58e84409eeb38ae54",
             "outputBytes": 14421
           },
@@ -17191,7 +17191,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.desktop-daemon.hall-monitor.lint.types.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.desktop-daemon.hall-monitor.lint.types.log",
             "outputSha256": "c70f76e7607edf062d845bc5985cc5a6136f47c976abc7674c3dec4edc8050c9",
             "outputBytes": 273
           },
@@ -17215,7 +17215,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.build.log",
             "outputSha256": "7f43695a4af9cc7ef19ebecf79b39f965fc5cebedb5992e26faffecac523321c",
             "outputBytes": 2261
           },
@@ -17239,7 +17239,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.lint.types.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.lint.types.log",
             "outputSha256": "2cf7c4723039bf3eca4812ee8ae6755fc910c652791d547dc1ad7c31e9cf9950",
             "outputBytes": 248
           },
@@ -17292,7 +17292,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.music-player.desktop-e2e.test.unit.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.music-player.desktop-e2e.test.unit.log",
             "outputSha256": "846b49a41471eaebe02f0d444c8c4f9ef186e5e94c4fe3da983e5b748107001c",
             "outputBytes": 15617
           },
@@ -17324,7 +17324,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.test.unit.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.config.pnpr.test.unit.log",
             "outputSha256": "f37a21a57d63b8925bf1c7a0892a9f41d22a290b0f51a1b84147947002529b1d",
             "outputBytes": 4910
           },
@@ -17357,7 +17357,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.test.unit.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.test.unit.log",
             "outputSha256": "7b7a89b6bd51533c3fb422c12485b97088f00badc77cefd3f0d5971337f095d4",
             "outputBytes": 1548
           },
@@ -17381,7 +17381,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.lint.types.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.ssg.aquati.cat.lint.types.log",
             "outputSha256": "a406f936b498b86da8085b6d959cadd12a1b8b8b52cb5de352a67889783e8f3d",
             "outputBytes": 250
           },
@@ -17405,7 +17405,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
             "outputSha256": "c568411132febdbef25f9ce4e6680d3924e0c7774320a2b1325e9da31ce0399e",
             "outputBytes": 4372
           },
@@ -17429,7 +17429,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.toml-edit.test.conformance.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.toml-edit.test.conformance.log",
             "outputSha256": "abfa5ee20f9d592fb2a1dda74acb158ddb86c0086239d54b72ed44c8a9736a18",
             "outputBytes": 1886
           },
@@ -17465,7 +17465,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.test.unit.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.test.unit.log",
             "outputSha256": "7a9217023922fe1ce5dccb638024fce837a1fcd08cb74e51d8b23573e5901674",
             "outputBytes": 5264
           },
@@ -17489,7 +17489,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.lint.types.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.lint.types.log",
             "outputSha256": "f20275a2006319538a78247e19a6182bde375e17aa300f9fdda2de6aa734ad12",
             "outputBytes": 249
           },
@@ -17513,7 +17513,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.build.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.build.log",
             "outputSha256": "b040171c2c2be4395bc199b1bd8d2cfed8b1ecdfae1df041e14462a39420e699",
             "outputBytes": 401356
           },
@@ -17537,7 +17537,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.lint.types.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.lint.types.log",
             "outputSha256": "040345c3ec559a004081f48bef224e2c73393cf9a80ec3bd32a4949f96e8d4dd",
             "outputBytes": 4989
           },
@@ -17561,7 +17561,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.test.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.test.log",
             "outputSha256": "edc74bfe4e449e4c0c110c4ebeaf8bfdb89caae5d76df3214489ec4d21060d62",
             "outputBytes": 391386
           },
@@ -17585,7 +17585,7 @@
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.test.planted.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.fuzz.test.planted.log",
             "outputSha256": "30b24278260ca20ab40b9b8273bdb5d0aeb95454fa6c728b0312532833a41811",
             "outputBytes": 5012
           }
@@ -17603,13 +17603,13 @@
               "run",
               "//package/dev-script/task-util:trial:depot:ci:execute"
             ],
-            "cwd": "/home/runner/work/Monochromatic/Monochromatic/harness",
+            "cwd": "~/work/Monochromatic/Monochromatic/harness",
             "startedAt": "2026-10-17T05:14:08.052Z",
             "finishedAt": "2026-10-17T05:14:30.508Z",
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/external-browser-prerequisites.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/external-browser-prerequisites.log",
             "outputSha256": "a4ccb2e7ce6d33cfe68f68b139e55b2a0a6021fd29330b232608d9a4e4e74719",
             "outputBytes": 70761168
           },
@@ -17629,14 +17629,14 @@
               "package/module/test/src/sinon.browser.test.ts",
               "package/webapp-productivity/wc/src/page.browser.test.ts"
             ],
-            "cwd": "/home/runner/work/Monochromatic/Monochromatic/source",
+            "cwd": "~/work/Monochromatic/Monochromatic/source",
             "startedAt": "2026-10-17T05:14:30.583Z",
             "finishedAt": "2026-10-17T05:34:30.632Z",
             "exitCode": 1,
             "signal": null,
             "error": "spawnSync mise ETIMEDOUT",
             "status": "failed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/root.browser.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/root.browser.log",
             "outputSha256": "66a553b0b40594dc624c0e1f858f98682c392ab6e31e653a911922b6af59bdca",
             "outputBytes": 1315
           }
@@ -17659,13 +17659,13 @@
               "package/module/dom/src/redirectingTo.e2e.test.ts",
               "package/module/dom/src/set/cssFromParam.e2e.test.ts"
             ],
-            "cwd": "/home/runner/work/Monochromatic/Monochromatic/source",
+            "cwd": "~/work/Monochromatic/Monochromatic/source",
             "startedAt": "2026-10-17T05:12:44.968Z",
             "finishedAt": "2026-10-17T05:16:00.428Z",
             "exitCode": 1,
             "signal": null,
             "status": "failed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/root.e2e.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/root.e2e.log",
             "outputSha256": "9565c6d07c617384678d106eed4553fb982fdf108539edf28d5be5676681702c",
             "outputBytes": 49773
           }
@@ -17683,13 +17683,13 @@
               "run",
               "//package/module/deepmerge-ts.fuzz:generate:type-cases"
             ],
-            "cwd": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency",
+            "cwd": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency",
             "startedAt": "2026-10-17T05:14:21.132Z",
             "finishedAt": "2026-10-17T05:14:21.351Z",
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/sidecar.generated-type-consistency.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/sidecar.generated-type-consistency.log",
             "outputSha256": "57b667f537c30ec1679c1640159bc47fe54e9c75b577f283c49948f73f310d86",
             "outputBytes": 99,
             "requiredDeclaredTaskPassed": true,
@@ -17703,13 +17703,13 @@
               "run",
               "//package/module/deepmerge-ts.fuzz:generate:declared-type-cases"
             ],
-            "cwd": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency",
+            "cwd": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency",
             "startedAt": "2026-10-17T05:14:21.352Z",
             "finishedAt": "2026-10-17T05:14:24.614Z",
             "exitCode": 0,
             "signal": null,
             "status": "passed",
-            "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/sidecar.generated-type-consistency.declared.log",
+            "outputLog": "~/temp/agent/depot-complete-ci/check-logs/sidecar.generated-type-consistency.declared.log",
             "outputSha256": "1a0274c78eb1a5bd23aa258d53b89002210e397dc78409b9f1320d6d7782c0dd",
             "outputBytes": 983,
             "parentCheckId": "sidecar.generated-type-consistency"
@@ -20108,13 +20108,13 @@
       ]
     },
     "reporterControls": {
-      "root": "/home/user/temp/agent/depot-browser-reporters-control-sTO6Pi",
+      "root": "~/temp/agent/depot-browser-reporters-control-sTO6Pi",
       "rows": [
         {
           "operation": "full-list",
           "exitCode": 0,
           "caseCount": 6,
-          "reportPath": "/home/user/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/full-list.json",
+          "reportPath": "~/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/full-list.json",
           "configuredReportersPreserved": true,
           "stats": {
             "startTime": "2026-10-17T06:34:50.636Z",
@@ -20129,7 +20129,7 @@
           "operation": "partition-list",
           "exitCode": 0,
           "caseCount": 2,
-          "reportPath": "/home/user/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/partition-list.json",
+          "reportPath": "~/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/partition-list.json",
           "configuredReportersPreserved": true,
           "stats": {
             "startTime": "2026-10-17T06:34:50.975Z",
@@ -20144,7 +20144,7 @@
           "operation": "actual",
           "exitCode": 1,
           "caseCount": 2,
-          "reportPath": "/home/user/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/actual.json",
+          "reportPath": "~/temp/agent/depot-browser-reporters-control-sTO6Pi/reports/actual.json",
           "configuredReportersPreserved": true,
           "stats": {
             "startTime": "2026-10-17T06:34:51.267Z",
@@ -20158,7 +20158,7 @@
       ]
     },
     "generatedProgramControls": {
-      "root": "/home/user/temp/agent/depot-browser-partition-control-mvfIPU",
+      "root": "~/temp/agent/depot-browser-partition-control-mvfIPU",
       "rows": [
         {
           "operation": "passing",
@@ -24669,7 +24669,7 @@
     "ciEnvironmentControl": {
       "sourceRevision": "ef01490f5e960f8ca0b424c12242caeb3c5a2b5e",
       "playwrightVersion": "1.64.0",
-      "root": "/home/user/temp/agent/depot-playwright-ci-control-f1SnZu",
+      "root": "~/temp/agent/depot-playwright-ci-control-f1SnZu",
       "rows": [
         {
           "family": "browser",
@@ -24820,7 +24820,7 @@
           "NO_TCLTK=YesPlease",
           "PYTHON_PATH=/usr/bin/python3",
           "CARGO_ARGS=--offline --release",
-          "DESTDIR=/home/runner/temp/agent/depot-git-host-wi0iEP/stage",
+          "DESTDIR=~/temp/agent/depot-git-host-wi0iEP/stage",
           "install"
         ],
         "tools": {
@@ -24970,7 +24970,7 @@
           "exitCode": 0,
           "signal": null,
           "status": "passed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
           "outputSha256": "7b5aa0e503f56c52fa6706de67ee122fe448323d4af41dae1cc4c7c1182d7287",
           "outputBytes": 543
         },
@@ -25000,7 +25000,7 @@
           "exitCode": 0,
           "signal": null,
           "status": "passed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
           "outputSha256": "8dea4a6ac29abc580da3b9691ff639e051c0d09b768a7c97045d74b88e1e039e",
           "outputBytes": 4320
         },
@@ -25030,7 +25030,7 @@
           "exitCode": 101,
           "signal": null,
           "status": "failed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.binary.host.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.binary.host.log",
           "outputSha256": "b02c3720a14508055c1494dcda6ae6b1cc00af67ddbda9d1c8e1eb67ea653374",
           "outputBytes": 16335
         },
@@ -25060,7 +25060,7 @@
           "exitCode": 101,
           "signal": null,
           "status": "failed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.host.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.host.log",
           "outputSha256": "7fdddce18aff7f4cabe2d8a2115ff7f66e1030eb15f1b39a9b86119a35287223",
           "outputBytes": 159048
         }
@@ -25960,7 +25960,7 @@
     "coherentSingleReplay": false,
     "eligibilityNotImpliedByTerminalRecord": true,
     "original685SnapshotPreserved": true,
-    "evidencePath": "/var/home/user/temp/agent/depot-logger-global-development-reconciliation-20261017.json",
+    "evidencePath": "~/temp/agent/depot-logger-global-development-reconciliation-20261017.json",
     "sha256": "89c3f2aa4a166ff43214e2961f071d513196264246e112ba1d4ee9c5edef4bd2"
   },
   "mutationCloudBoundaryPilot": {
@@ -26162,7 +26162,7 @@
       }
     ],
     "localGeneratedBoundary": {
-      "privateHome": "/home/user/temp/agent/depot-logger-boundary-control-hArhIz",
+      "privateHome": "~/temp/agent/depot-logger-boundary-control-hArhIz",
       "status": 0,
       "signal": null,
       "stdout": "podman version 5.8.7\n\n{\"event\":\"mutation-identity-control\",\"boundary\":\"owned-tmpfs-volume\",\"deniedStatus\":1,\"deniedError\":\"cat: can't open '/manifest/shard-manifest.json': Permission denied\\n\",\"ownedTmpfsStatus\":0,\"ownedTmpfsError\":\"{\\\"event\\\":\\\"mutation-owned-tmpfs-created\\\",\\\"volume\\\":\\\"depot-ci-mutation-a6a9cd41-4c3f-43b5-806c-835bfc7c3c11\\\",\\\"options\\\":\\\"rw,exec,size=1m,mode=1777,uid=1000,gid=1000\\\",\\\"uid\\\":1000,\\\"gid\\\":1000,\\\"capabilityAdditions\\\":[],\\\"userNamespaceMapping\\\":false}\\n{\\\"event\\\":\\\"mutation-owned-tmpfs-cleanup\\\",\\\"volume\\\":\\\"depot-ci-mutation-a6a9cd41-4c3f-43b5-806c-835bfc7c3c11\\\",\\\"cleanupStatus\\\":0,\\\"cleanupError\\\":\\\"\\\",\\\"remainingStatus\\\":1,\\\"cleanupVerified\\\":true}\\n\",\"uid\":1000,\"gid\":1000}\nSTEP 1/2: FROM docker.io/library/alpine:3.22\nSTEP 2/2: COPY state.json /baked/node_modules/.pnpm-workspace-state-v1.json\nCOMMIT localhost/mutation-test-runtime:3539f8f9fe73\n--> 9c790da667e6\nSuccessfully tagged localhost/mutation-test-runtime:3539f8f9fe73\n9c790da667e67fcc846a83f77582ba25d9c1129b8dcb75f019cb37c309f46f49\n\n{\"event\":\"mutation-metadata-control\",\"image\":\"localhost/mutation-test-runtime:3539f8f9fe73\",\"negativeStatus\":1,\"negativeDiagnostic\":\"cat: can't open '/baked/node_modules/.pnpm-workspace-state-v1.json': Permission denied\\n\",\"positiveStatus\":0,\"positiveDiagnostics\":\"{\\\"event\\\":\\\"mutation-owned-tmpfs-created\\\",\\\"volume\\\":\\\"depot-ci-mutation-1fcb89ce-8ee6-4482-9dd8-a3222c97a383\\\",\\\"options\\\":\\\"rw,exec,size=1m,mode=1777,uid=1000,gid=1000\\\",\\\"uid\\\":1000,\\\"gid\\\":1000,\\\"capabilityAdditions\\\":[],\\\"userNamespaceMapping\\\":false}\\n{\\\"event\\\":\\\"mutation-metadata-container-cleanup\\\",\\\"container\\\":\\\"6535e3b3db8db983561258434c8ee35f0900369f3c4199533acc2c750aeb02d5\\\",\\\"removalStatus\\\":0,\\\"remainingStatus\\\":1,\\\"cleanupVerified\\\":true}\\n{\\\"event\\\":\\\"mutation-owned-metadata\\\",\\\"image\\\":\\\"localhost/mutation-test-runtime:3539f8f9fe73\\\",\\\"imageId\\\":\\\"9c790da667e67fcc846a83f77582ba25d9c1129b8dcb75f019cb37c309f46f49\\\",\\\"sourcePath\\\":\\\"/baked/node_modules/.pnpm-workspace-state-v1.json\\\",\\\"original\\\":{\\\"mode\\\":\\\"-rw-------\\\",\\\"uid\\\":0,\\\"gid\\\":0,\\\"bytes\\\":53},\\\"owned\\\":{\\\"uid\\\":1000,\\\"gid\\\":1000,\\\"mode\\\":384,\\\"bytes\\\":53},\\\"sha256\\\":\\\"fb9fe5db7e7f2c33bb739cdd95c1a2788b50af0c7c5c09f84e408946a0cf739e\\\",\\\"copiedSha256\\\":\\\"fb9fe5db7e7f2c33bb739cdd95c1a2788b50af0c7c5c09f84e408946a0cf739e\\\",\\\"readonly\\\":true,\\\"sourceImageUnchanged\\\":true,\\\"archiveSha256\\\":\\\"82e7340d51fb40e6f45b24b5b6facc7f7e84aec8e80a21eacdf8d2dbabf7e3cd\\\"}\\n{\\\"event\\\":\\\"mutation-owned-tmpfs-cleanup\\\",\\\"volume\\\":\\\"depot-ci-mutation-1fcb89ce-8ee6-4482-9dd8-a3222c97a383\\\",\\\"cleanupStatus\\\":0,\\\"cleanupError\\\":\\\"\\\",\\\"remainingStatus\\\":1,\\\"cleanupVerified\\\":true}\\n\",\"unchangedExpectedBytes\":true}\nUntagged: localhost/mutation-test-runtime:3539f8f9fe73\nDeleted: 9c790da667e67fcc846a83f77582ba25d9c1129b8dcb75f019cb37c309f46f49\n\n{\"event\":\"container-boundary-ready\",\"executable\":\"/usr/bin/podman\",\"boundary\":\"sudo --non-interactive\",\"memory\":\"2g\",\"cpus\":2,\"pidsLimit\":512}\n",
@@ -26224,7 +26224,7 @@
     "taskRevision": "040a4814a63e27e392a68c83bceaaff78441c962",
     "task": "//package/module/logger.fuzz:trial:depot:cohort-identity",
     "controls": {
-      "directory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn",
+      "directory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn",
       "harnessRevision": "040a4814a63e27e392a68c83bceaaff78441c962",
       "taskProgramSha256": "cd84ab5d6ba0d5de96141425eef3fb7fa1bfb81c8a8c4561b6926778444d26df",
       "actualProgramExecuted": true,
@@ -26243,7 +26243,7 @@
           "signal": null,
           "stdout": "{\"event\":\"common-cohort-verified\",\"phase\":\"before\",\"cohortId\":\"logger-control-20261017\",\"routeId\":\"logger.combined\",\"requestedAt\":\"2026-10-17T07:00:00.123Z\",\"cohortManifestSha256\":\"7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979\",\"manifestSha256\":\"d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9\",\"harnessRevision\":\"040a4814a63e27e392a68c83bceaaff78441c962\",\"sourceRevision\":\"ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\"}\n",
           "stderr": "",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
           "commonBytes": 1047160
         },
         {
@@ -26253,7 +26253,7 @@
           "signal": null,
           "stdout": "{\"event\":\"common-cohort-verified\",\"phase\":\"after\",\"cohortId\":\"logger-control-20261017\",\"routeId\":\"logger.combined\",\"requestedAt\":\"2026-10-17T07:00:00.123Z\",\"cohortManifestSha256\":\"7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979\",\"manifestSha256\":\"d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9\",\"harnessRevision\":\"040a4814a63e27e392a68c83bceaaff78441c962\",\"sourceRevision\":\"ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\"}\n",
           "stderr": "",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
           "commonBytes": 1047160
         },
         {
@@ -26263,7 +26263,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Downloaded common cohort bytes differ from requested digest\n+ actual - expected\n\n+ '7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979'\n- 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:34:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979',\n  expected: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-digest",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-digest",
           "commonBytes": 1047160
         },
         {
@@ -26273,7 +26273,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'\n- 'ef01490f5e960f8ca0b424c12242caeb3c5a2b5e'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:59:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',\n  expected: 'ef01490f5e960f8ca0b424c12242caeb3c5a2b5e',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-source",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-source",
           "commonBytes": 1047160
         },
         {
@@ -26283,7 +26283,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'cccccccccccccccccccccccccccccccccccccccc'\n- '20dbaca6c2bb39d5d7e51fac447d76393c21a32e'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:60:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'cccccccccccccccccccccccccccccccccccccccc',\n  expected: '20dbaca6c2bb39d5d7e51fac447d76393c21a32e',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-base",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-base",
           "commonBytes": 1047160
         },
         {
@@ -26293,7 +26293,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'\n- 'd8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:61:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',\n  expected: 'd8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-case-digest",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-case-digest",
           "commonBytes": 1047160
         },
         {
@@ -26303,7 +26303,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Actual harness HEAD differs from selected common route\n+ actual - expected\n\n+ '040a4814a63e27e392a68c83bceaaff78441c962'\n- 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:50:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '040a4814a63e27e392a68c83bceaaff78441c962',\n  expected: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-harness",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-harness",
           "commonBytes": 1047160
         },
         {
@@ -26313,7 +26313,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '.depot/workflows/depot-complete-logger-browser-full.yml'\n- '.depot/workflows/depot-complete-logger-combined.yml'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:44:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: '.depot/workflows/depot-complete-logger-browser-full.yml',\n  expected: '.depot/workflows/depot-complete-logger-combined.yml',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-workflow",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-workflow",
           "commonBytes": 1047164
         },
         {
@@ -26323,7 +26323,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'different-control-id'\n- 'logger-control-20261017'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:39:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'different-control-id',\n  expected: 'logger-control-20261017',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-cohort-id",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-cohort-id",
           "commonBytes": 1047157
         },
         {
@@ -26333,7 +26333,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: GitHub content must be canonical base64\n\n'' !== 'A==='\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:32:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '',\n  expected: 'A===',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-base64",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/wrong-base64",
           "commonBytes": 1047160
         },
         {
@@ -26343,7 +26343,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Common manifest must be smaller than1MiB\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:28:1 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/oversized",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/oversized",
           "commonBytes": 1047160
         },
         {
@@ -26353,7 +26353,7 @@
           "signal": null,
           "stdout": "",
           "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Before and after common cohort bindings differ\n+ actual - expected\n... Skipped lines\n\n  {\n    baseRevision: '20dbaca6c2bb39d5d7e51fac447d76393c21a32e',\n    caseId: 'logger',\n    cohortId: 'logger-control-20261017',\n    cohortManifestBlobSha: '200987c13b990a665f412dd1ef1690db0d3b1de2',\n...\n    manifestSha256: 'd8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9',\n+   requestedAt: '2026-10-17T07:00:01.123Z',\n-   requestedAt: '2026-10-17T07:00:00.123Z',\n    routeId: 'logger.combined',\n    sourceRevision: 'ef01490f5e960f8ca0b424c12242caeb3c5a2b5e',\n    sourceStatus: '',\n    sourceTree: 'f7835f65413553704f9988f1fcf7f69911a8f2c0',\n    workflowPath: '.depot/workflows/depot-complete-logger-combined.yml',\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:71:27 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: {\n    cohortId: 'logger-control-20261017',\n    cohortManifestPath: 'doc/audit/depot-complete-cohort-logger-control-20261017.json',\n    cohortManifestSha256: '7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979',\n    cohortManifestBlobSha: '200987c13b990a665f412dd1ef1690db0d3b1de2',\n    requestedAt: '2026-10-17T07:00:01.123Z',\n    routeId: 'logger.combined',\n    workflowPath: '.depot/workflows/depot-complete-logger-combined.yml',\n    workflowSha256: 'b73de41447deb2ff7ebd68cc8eea0baf80612980521e10af5fe90072fad97ea4',\n    caseId: 'logger',\n    sourceRevision: 'ef01490f5e960f8ca0b424c12242caeb3c5a2b5e',\n    baseRevision: '20dbaca6c2bb39d5d7e51fac447d76393c21a32e',\n    sourceTree: 'f7835f65413553704f9988f1fcf7f69911a8f2c0',\n    manifestSha256: 'd8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9',\n    harnessRevision: '040a4814a63e27e392a68c83bceaaff78441c962',\n    harnessTree: 'ba72b468d14ed5413e6e9cb5549729a5ee4ce7ee',\n    harnessStatus: '',\n    sourceStatus: ''\n  },\n  expected: {\n    cohortId: 'logger-control-20261017',\n    cohortManifestPath: 'doc/audit/depot-complete-cohort-logger-control-20261017.json',\n    cohortManifestSha256: '7fefbbc5142cbef4c2f3d91fafc1fccec4b73edd234d51c08ef060f9d8329979',\n    cohortManifestBlobSha: '200987c13b990a665f412dd1ef1690db0d3b1de2',\n    requestedAt: '2026-10-17T07:00:00.123Z',\n    routeId: 'logger.combined',\n    workflowPath: '.depot/workflows/depot-complete-logger-combined.yml',\n    workflowSha256: 'b73de41447deb2ff7ebd68cc8eea0baf80612980521e10af5fe90072fad97ea4',\n    caseId: 'logger',\n    sourceRevision: 'ef01490f5e960f8ca0b424c12242caeb3c5a2b5e',\n    baseRevision: '20dbaca6c2bb39d5d7e51fac447d76393c21a32e',\n    sourceTree: 'f7835f65413553704f9988f1fcf7f69911a8f2c0',\n    manifestSha256: 'd8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9',\n    harnessRevision: '040a4814a63e27e392a68c83bceaaff78441c962',\n    harnessTree: 'ba72b468d14ed5413e6e9cb5549729a5ee4ce7ee',\n    harnessStatus: '',\n    sourceStatus: ''\n  },\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/valid-before",
           "commonBytes": 1047160
         },
         {
@@ -26363,7 +26363,7 @@
           "signal": null,
           "stdout": "{\"event\":\"common-cohort-verified\",\"phase\":\"before\",\"cohortId\":\"logger-control-20261017\",\"routeId\":\"logger.combined\",\"requestedAt\":\"2026-10-17T07:00:00.123Z\",\"cohortManifestSha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"manifestSha256\":\"d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9\",\"harnessRevision\":\"040a4814a63e27e392a68c83bceaaff78441c962\",\"sourceRevision\":\"ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\"}\n",
           "stderr": "",
-          "outputDirectory": "/home/user/temp/agent/depot-logger-cohort-controls-nPjmgn/digest-guard-removed",
+          "outputDirectory": "~/temp/agent/depot-logger-cohort-controls-nPjmgn/digest-guard-removed",
           "commonBytes": 1047160
         }
       ]
@@ -53170,7 +53170,7 @@
     "sourceGraphSha256Unchanged": "c7c7aca4f7a2d3865bcaf9abc32ae8a7f546d7170be20c90f782402ffa6200b8"
   },
   "gitHostLinterRecovery": {
-    "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-q10910cxfm-FQOaEE/collected-q10910cxfm/logger-git-linter-verification.json",
+    "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-q10910cxfm-FQOaEE/collected-q10910cxfm/logger-git-linter-verification.json",
     "sha256": "c813c4754f1b9a6de499181141f93d372b3792eb7dc60d9609eef0c6941d97b3",
     "report": {
       "runId": "q10910cxfm",
@@ -53204,7 +53204,7 @@
           "NO_TCLTK=YesPlease",
           "PYTHON_PATH=/usr/bin/python3",
           "CARGO_ARGS=--offline --release",
-          "DESTDIR=/home/runner/temp/agent/depot-git-host-Y7vl9J/stage",
+          "DESTDIR=~/temp/agent/depot-git-host-Y7vl9J/stage",
           "install"
         ],
         "tools": {
@@ -54542,7 +54542,7 @@
         ],
         "sourceInputsBeforeAfterEqual": true,
         "sourceInputDigest": "0f3241c00e37b12aa491a69d3eb7905bfa35f99f85abcb5f38719628b429fc29",
-        "executable": "/home/runner/temp/agent/depot-git-host-Y7vl9J/linter-target/debug/monochromatic-lint",
+        "executable": "~/temp/agent/depot-git-host-Y7vl9J/linter-target/debug/monochromatic-lint",
         "elfSha256": "63fee7f02a04ad493115b8f1494042d602f8541cf7dedd0aa88d3c88368f30de",
         "elfBytes": 110474544,
         "sharedLibraries": "\tlinux-vdso.so.1 (0x00007f503eb5b000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f503eb1a000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f503ea31000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f503b200000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007f503eb5d000)\n",
@@ -54571,7 +54571,7 @@
         "ruleCatalogSha256": "7ecc670fb3f53ac7c0880cf557adde695d35e8572310ab919fd7e9288bcc2281",
         "consumer": {
           "args": [
-            "--config=/home/runner/temp/agent/depot-git-host-Y7vl9J/linter-consumer.config.json",
+            "--config=~/temp/agent/depot-git-host-Y7vl9J/linter-consumer.config.json",
             "--stdin",
             "--stdin-filename=pkg/README.md",
             "--fix"
@@ -54673,7 +54673,7 @@
           "exitCode": 0,
           "signal": null,
           "status": "passed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.module.caught-value.build.log",
           "outputSha256": "387d2fdc06ec673b657c7bd88ab9d02d4c6b7085a50c5be382acb53e8913e5c4",
           "outputBytes": 543
         },
@@ -54703,7 +54703,7 @@
           "exitCode": 0,
           "signal": null,
           "status": "passed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.build.log",
           "outputSha256": "8b2229d95a64ff08a0386fe9a659858c9123eeb35298c7f6bd574bf90f856617",
           "outputBytes": 4320
         },
@@ -54733,7 +54733,7 @@
           "exitCode": 0,
           "signal": null,
           "status": "passed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.binary.host.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.binary.host.log",
           "outputSha256": "f35a0b40e0cfa289b73a20a255c2115cb60b13eea6cf9f52c9c85ca167c62c84",
           "outputBytes": 15487
         },
@@ -54763,7 +54763,7 @@
           "exitCode": 101,
           "signal": null,
           "status": "failed",
-          "outputLog": "/home/runner/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.host.log",
+          "outputLog": "~/temp/agent/depot-complete-ci/check-logs/package.git-policy.cli.native.test.host.log",
           "outputSha256": "df1a5268f731a89c88fd8f5baee8fc6689b10de2d6b091f6c74435d13b1a30ad",
           "outputBytes": 158587
         }
@@ -54874,7 +54874,7 @@
     }
   },
   "preparedCombinedCandidate": {
-    "path": "/home/user/temp/agent/depot-logger-combined-controls-M4WCpP/results.json",
+    "path": "~/temp/agent/depot-logger-combined-controls-M4WCpP/results.json",
     "sha256": "c31686cf4a05cf9f48643e9f2580d9ba4588eb75ce2fec409cc1ecb392b6f718",
     "report": {
       "harnessRevision": "18e8c13173f244316ef528467ae0ccbf1fe38c80",
@@ -54914,7 +54914,7 @@
     "perAuthoredInvocationIsolation": true,
     "strictAuthoritativeGuardUnchanged": true,
     "miniatureControls": {
-      "path": "/home/user/temp/agent/depot-generated-controls-eNGPfc/results.json",
+      "path": "~/temp/agent/depot-generated-controls-eNGPfc/results.json",
       "sha256": "8f4d001e4fc3a58d3f5f866921ae5c7c194e29d9b3e6539733624889922af357",
       "report": {
         "taskBodySha256": "1588011696cca60bb85d442be3816c96ff055255ecd089dc0667751ba7d3fc91",
@@ -54957,7 +54957,7 @@
             "kind": "workspace-link-leak",
             "status": 1,
             "stdout": "",
-            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: /home/user/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:47:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
+            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: ~/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:47:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-eNGPfc/workspace-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
             "guardRemovedAccepted": true,
             "cleanupIgnoredDryRun": "Would remove node_modules/\n",
             "rootGitDirProbe": "",
@@ -54981,7 +54981,7 @@
       }
     },
     "actualSelectorPrefixControls": {
-      "path": "/home/user/temp/agent/depot-external-selector-controls-gPoCt5/results.json",
+      "path": "~/temp/agent/depot-external-selector-controls-gPoCt5/results.json",
       "sha256": "28354a86346d781c2b8ddf201494ad45797f3e463bea8dde7c425d61d04cca98",
       "report": {
         "scope": "Actual registered external adapter prefix, real frozen source/manifest binding; no original source check executed",
@@ -55046,7 +55046,7 @@
     },
     "finalRegistrationPendingRealSourceConsumerProof": true,
     "dedupedRootControls": {
-      "path": "/home/user/temp/agent/depot-generated-controls-09PD1b/results.json",
+      "path": "~/temp/agent/depot-generated-controls-09PD1b/results.json",
       "sha256": "33d676b0a8e532546cb8e2621297fe151553e129c75119fc189fbbdb20d0bf87",
       "report": {
         "taskBodySha256": "4062bb9971273891d567eb577d8801e4d6f10cbe5cf8911ac9295f46550d1d4c",
@@ -55101,7 +55101,7 @@
             "kind": "workspace-link-leak",
             "status": 1,
             "stdout": "",
-            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: /home/user/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:54:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
+            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: ~/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:54:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/workspace-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
             "guardRemovedAccepted": true,
             "cleanupIgnoredDryRun": "Would remove node_modules/\nWould remove package/module/consumer/node_modules/\n",
             "rootGitDirProbe": "",
@@ -55112,7 +55112,7 @@
             "kind": "deduped-root-link-leak",
             "status": 1,
             "stdout": "",
-            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: /home/user/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:54:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
+            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Workspace dependency must resolve to its consumer checkout: ~/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/node_modules/@fixture/demo\n+ actual - expected\n\n+ '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/source/package/module/demo'\n- '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/package/module/demo'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:54:10 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/source/package/module/demo',\n  expected: '/var/mnt/encrypted/temp/agent/depot-generated-controls-09PD1b/deduped-root-link-leak/consumer/package/module/demo',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
             "guardRemovedAccepted": true,
             "cleanupIgnoredDryRun": "Would remove node_modules/\n",
             "rootGitDirProbe": "",
@@ -55136,7 +55136,7 @@
       }
     },
     "selectorAndPrerequisiteControls": {
-      "path": "/home/user/temp/agent/depot-generated-selector-controls-eEoSMy/results.json",
+      "path": "~/temp/agent/depot-generated-selector-controls-eEoSMy/results.json",
       "sha256": "3b488ab8d3a5fa85c2f0bcce23da486702caebd8187a4146268b982b0ece10bf",
       "report": {
         "harnessRevision": "6a17c8fc61cf7613432c9f481416fa9ef7cc7bfe",
@@ -55346,7 +55346,7 @@
     "finalFreezeOrDispatchOccurred": false
   },
   "generatedRealSourcePilot": {
-    "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-ctg9148f4t-PU2Mnl/collected-ctg9148f4t/logger-generated-consumer-verification.json",
+    "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-ctg9148f4t-PU2Mnl/collected-ctg9148f4t/logger-generated-consumer-verification.json",
     "sha256": "88520e0e9c3520a9c30818f347ee9ad5f3810327ed0a3724cac2ae085d6a568a",
     "report": {
       "runId": "ctg9148f4t",
@@ -55471,7 +55471,7 @@
               "sha256": "3a5e40b277c792bf7283de38c7b2af3250407506fe5516b36febe23693804b88",
               "bytes": 67669,
               "sourceModeVerified": 420,
-              "retainedPath": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-ctg9148f4t-PU2Mnl/collected-ctg9148f4t/reconstructed-generated-bytes/root.generated-consistency.0/mise.toml"
+              "retainedPath": "~/temp/agent/depot-complete-accounting-20261016/terminal-ctg9148f4t-PU2Mnl/collected-ctg9148f4t/reconstructed-generated-bytes/root.generated-consistency.0/mise.toml"
             },
             {
               "reconstructionFixtureRemoved": true,
@@ -55511,7 +55511,7 @@
               "run",
               "//:sync:files"
             ],
-            "fixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-root.generated-consistency.0",
+            "fixture": "~/temp/agent/depot-complete-ci/logger-generated-root.generated-consistency.0",
             "initialIdentityVerified": true,
             "actualCommandExecuted": true,
             "cleanupVerified": true,
@@ -55607,7 +55607,7 @@
               "run",
               "//package/module/deepmerge-ts.fuzz:generate:type-cases"
             ],
-            "fixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.0",
+            "fixture": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.0",
             "initialIdentityVerified": true,
             "actualCommandExecuted": true,
             "cleanupVerified": true,
@@ -55696,7 +55696,7 @@
               "run",
               "//package/module/deepmerge-ts.fuzz:generate:declared-type-cases"
             ],
-            "fixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+            "fixture": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
             "initialIdentityVerified": true,
             "actualCommandExecuted": true,
             "cleanupVerified": true,
@@ -55781,7 +55781,7 @@
     "cleanupVerified": false,
     "outputOwnershipOfFailedPredecessorVerified": false,
     "verification": {
-      "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-62nbb3srhk-O3Lci8/collected-62nbb3srhk/logger-generated-consumer-verification.json",
+      "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-62nbb3srhk-O3Lci8/collected-62nbb3srhk/logger-generated-consumer-verification.json",
       "sha256": "754d7d44bbb42f82ad404c8629aebf3ca50ac53f060ef055dfdb86b73cc0329a",
       "report": {
         "runId": "62nbb3srhk",
@@ -55885,7 +55885,7 @@
                 "run",
                 "//package/module/deepmerge-ts.fuzz:generate:declared-type-cases"
               ],
-              "fixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+              "fixture": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
               "initialIdentityVerified": true,
               "actualCommandExecuted": true,
               "cleanupVerified": false,
@@ -55944,7 +55944,7 @@
               "cleanupResult": {
                 "exitCode": 255,
                 "stdout": "",
-                "stderr": "error: failed to delete '/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1': Permission denied\n"
+                "stderr": "error: failed to delete '~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1': Permission denied\n"
               }
             }
           }
@@ -55965,7 +55965,7 @@
     "originalGeneratorRepeated": false,
     "sourceCheckCredit": 0,
     "localControls": {
-      "path": "/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/results.json",
+      "path": "~/temp/agent/depot-generated-cleanup-controls-FXNuUb/results.json",
       "sha256": "0891a6d0a2168449f07e204ec7882b9970d34d2c69c65481b0abd23f150d97c8",
       "report": {
         "harnessRevision": "9e1de8c14e0fbab1dd8edce4ecc4e78180ea9546",
@@ -55979,7 +55979,7 @@
             "stderr": "",
             "receipt": {
               "label": "sidecar.generated-type-consistency.1",
-              "fixture": "/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+              "fixture": "~/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
               "canonicalFixture": "/var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
               "sourceRevision": "6ae656f2e5479f0d3747b9899ec4df3b6d5bceb7",
               "registration": "worktree /var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1\nHEAD 6ae656f2e5479f0d3747b9899ec4df3b6d5bceb7\ndetached",
@@ -56042,7 +56042,7 @@
                   "worktree",
                   "remove",
                   "--force",
-                  "/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
+                  "~/temp/agent/depot-generated-cleanup-controls-FXNuUb/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
                 ],
                 "exitCode": 0,
                 "stdout": "",
@@ -56143,7 +56143,7 @@
             "expected": "rejected",
             "status": 1,
             "stdout": "",
-            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Cleanup refuses any other fixture path\n+ actual - expected\n\n+ '/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside'\n- '/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:12:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside',\n  expected: '/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
+            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Cleanup refuses any other fixture path\n+ actual - expected\n\n+ '~/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside'\n- '~/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:12:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '~/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside',\n  expected: '~/temp/agent/depot-generated-cleanup-controls-FXNuUb/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
             "cleanupProbes": {
               "ignored": {
                 "status": 0,
@@ -56461,7 +56461,7 @@
             "stderr": "",
             "receipt": {
               "label": "unknown.0",
-              "fixture": "/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
+              "fixture": "~/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
               "canonicalFixture": "/var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
               "sourceRevision": "52b5882388378958d3e3317b8eeb7c6acd20324d",
               "registration": "worktree /var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0\nHEAD 52b5882388378958d3e3317b8eeb7c6acd20324d\ndetached",
@@ -56524,7 +56524,7 @@
                   "worktree",
                   "remove",
                   "--force",
-                  "/home/user/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0"
+                  "~/temp/agent/depot-generated-cleanup-controls-FXNuUb/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0"
                 ],
                 "exitCode": 0,
                 "stdout": "",
@@ -56604,7 +56604,7 @@
       "remedyRejectedBecauseRegistrationAlreadyRemoved": true
     },
     "finalLocalControls": {
-      "path": "/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/results.json",
+      "path": "~/temp/agent/depot-generated-cleanup-controls-n28Xwe/results.json",
       "sha256": "de1e6d39c9936059b0167b272f637c5f4c6a9f8818070418e81ad2aae5d73f86",
       "report": {
         "harnessRevision": "53514e17d6ca27fa74efb0bc8d0a731ec7707a84",
@@ -56618,7 +56618,7 @@
             "stderr": "",
             "receipt": {
               "label": "sidecar.generated-type-consistency.1",
-              "fixture": "/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+              "fixture": "~/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
               "canonicalFixture": "/var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
               "sourceRevision": "a9317bc4e3f27a0ef5fbe86288cb6c9a905b2660",
               "registration": "worktree /var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1\nHEAD a9317bc4e3f27a0ef5fbe86288cb6c9a905b2660\ndetached",
@@ -56681,7 +56681,7 @@
                   "worktree",
                   "remove",
                   "--force",
-                  "/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
+                  "~/temp/agent/depot-generated-cleanup-controls-n28Xwe/ordinary-valid/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
                 ],
                 "exitCode": 0,
                 "stdout": "",
@@ -56783,7 +56783,7 @@
             "expected": "rejected",
             "status": 1,
             "stdout": "",
-            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Cleanup refuses any other fixture path\n+ actual - expected\n\n+ '/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside'\n- '/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:12:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside',\n  expected: '/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
+            "stderr": "node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Cleanup refuses any other fixture path\n+ actual - expected\n\n+ '~/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside'\n- '~/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1'\n\n    at file:///var/mnt/encrypted/temp/agent/depot-complete-ci-worktree/[eval1]:12:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '~/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1-outside',\n  expected: '~/temp/agent/depot-generated-cleanup-controls-n28Xwe/wrong-path/home/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v26.12.0\n",
             "cleanupProbes": {
               "ignored": {
                 "status": 0,
@@ -57191,7 +57191,7 @@
             "stderr": "",
             "receipt": {
               "label": "unknown.0",
-              "fixture": "/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
+              "fixture": "~/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
               "canonicalFixture": "/var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0",
               "sourceRevision": "a92ea6abd257b675a8475cc27804956bd48987c3",
               "registration": "worktree /var/mnt/encrypted/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0\nHEAD a92ea6abd257b675a8475cc27804956bd48987c3\ndetached",
@@ -57254,7 +57254,7 @@
                   "worktree",
                   "remove",
                   "--force",
-                  "/home/user/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0"
+                  "~/temp/agent/depot-generated-cleanup-controls-n28Xwe/guard-removal-unknown-label/home/temp/agent/depot-complete-ci/logger-generated-unknown.0"
                 ],
                 "exitCode": 0,
                 "stdout": "",
@@ -57316,7 +57316,7 @@
       }
     },
     "actualVerifiedOrphanControl": {
-      "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-p3jlkgvl99-Y1HvYd/collected-p3jlkgvl99/logger-generated-cleanup-verification.json",
+      "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-p3jlkgvl99-Y1HvYd/collected-p3jlkgvl99/logger-generated-cleanup-verification.json",
       "sha256": "763d0cbe1e734b231a3cb18c0942877ad918f1843bf1c33ca10211492d8eb376",
       "report": {
         "runId": "p3jlkgvl99",
@@ -57387,9 +57387,9 @@
             "--label",
             "io.monochromatic.logger.generated-cleanup-control=1",
             "--volume",
-            "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1:/repo:ro",
+            "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1:/repo:ro",
             "--volume",
-            "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1/package/module/deepmerge-ts.fuzz/dist/declared-type:/repo/package/module/deepmerge-ts.fuzz/dist/declared-type:rw",
+            "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1/package/module/deepmerge-ts.fuzz/dist/declared-type:/repo/package/module/deepmerge-ts.fuzz/dist/declared-type:rw",
             "--workdir",
             "/repo/package/module/deepmerge-ts.fuzz",
             "docker.io/library/node:26-slim",
@@ -57515,10 +57515,10 @@
           "cleanupOutput": "{\"label\":\"sidecar.generated-type-consistency.1\",\"cleanupVerified\":true,\"ordinaryExitCode\":255,\"privilegedExitCode\":0,\"metadataEntries\":4}\n",
           "cleanupReceipt": {
             "label": "sidecar.generated-type-consistency.1",
-            "fixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
-            "canonicalFixture": "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+            "fixture": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
+            "canonicalFixture": "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1",
             "sourceRevision": "ef01490f5e960f8ca0b424c12242caeb3c5a2b5e",
-            "registration": "worktree /home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
+            "registration": "worktree ~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
             "ignoredDryRun": {
               "command": "git",
               "args": [
@@ -57602,13 +57602,13 @@
                 "worktree",
                 "remove",
                 "--force",
-                "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
+                "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
               ],
               "exitCode": 255,
               "stdout": "",
-              "stderr": "error: failed to delete '/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1': Permission denied\n"
+              "stderr": "error: failed to delete '~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1': Permission denied\n"
             },
-            "inventoryAfterOrdinary": "worktree /home/runner/work/Monochromatic/Monochromatic/source\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
+            "inventoryAfterOrdinary": "worktree ~/work/Monochromatic/Monochromatic/source\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
             "privilegedRemoval": {
               "command": "sudo",
               "args": [
@@ -57617,13 +57617,13 @@
                 "--recursive",
                 "--force",
                 "--",
-                "/home/runner/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
+                "~/temp/agent/depot-complete-ci/logger-generated-sidecar.generated-type-consistency.1"
               ],
               "exitCode": 0,
               "stdout": "",
               "stderr": ""
             },
-            "inventory": "worktree /home/runner/work/Monochromatic/Monochromatic/source\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
+            "inventory": "worktree ~/work/Monochromatic/Monochromatic/source\nHEAD ef01490f5e960f8ca0b424c12242caeb3c5a2b5e\ndetached",
             "cleanupVerified": true,
             "authoritativeStatusBefore": "",
             "authoritativeStatusAfter": "",
@@ -57635,7 +57635,7 @@
     }
   },
   "longRecoveryTerminal": {
-    "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-lt7qwlz6h1-syKswB/collected-lt7qwlz6h1/logger-continuation-verification.json",
+    "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-lt7qwlz6h1-syKswB/collected-lt7qwlz6h1/logger-continuation-verification.json",
     "sha256": "a4125e4db031cc5946fa632be3a1373b492dccb093deddc93a7d9d4580723e90",
     "report": {
       "runId": "lt7qwlz6h1",
@@ -57804,7 +57804,7 @@
     }
   },
   "globalDevelopmentUnionV3": {
-    "path": "/home/user/temp/agent/depot-logger-global-development-reconciliation-v3-20261017.json",
+    "path": "~/temp/agent/depot-logger-global-development-reconciliation-v3-20261017.json",
     "sha256": "d03b3911c34a53b7cc4cce98bc63cee4afe99036426ac5f3164b593241f6803c",
     "report": {
       "sourceRevision": "ef01490f5e960f8ca0b424c12242caeb3c5a2b5e",
@@ -80376,7 +80376,7 @@
     }
   },
   "nativeReportCollectorVerified": {
-    "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71/logger-native-report-verification.json",
+    "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71/logger-native-report-verification.json",
     "sha256": "40f994afcc89afa5e870795eee8e0d28948ada96d1bd2ef3a99fbb89505e73af",
     "report": {
       "runId": "knsghczl71",
@@ -80627,7 +80627,7 @@
       }
     },
     "localControls": {
-      "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/results.json",
+      "path": "~/temp/agent/depot-native-report-controls-A8f2fn/results.json",
       "sha256": "deaf7cf3c8760844ec01e8bc6d3cba0266af8e64b9e147829b09c7c21f7ec60b",
       "report": {
         "harnessRevision": "062384429554bfd1b3fae5a4843bba5d499ed1d5",
@@ -80652,7 +80652,7 @@
               },
               "nativeReports": [
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/fresh-root/source/mutation-report.json",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/fresh-root/source/mutation-report.json",
                   "existedAtStart": false,
                   "artifactPath": "logger-native-report-package.module.sample.test.mutation-0.json",
                   "bytes": 16,
@@ -80685,7 +80685,7 @@
               },
               "nativeReports": [
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/fresh-owner-dist/source/package/module/sample/dist/mutation-report.json",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/fresh-owner-dist/source/package/module/sample/dist/mutation-report.json",
                   "existedAtStart": false,
                   "artifactPath": "logger-native-report-package.module.sample.test.mutation-2.json",
                   "bytes": 16,
@@ -80718,7 +80718,7 @@
               },
               "nativeReports": [
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/stale/source/mutation-report.json",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/stale/source/mutation-report.json",
                   "existedAtStart": true,
                   "mtimeMsAtStart": 1577836800000,
                   "ctimeMsAtStart": 1792230543876.112,
@@ -80811,7 +80811,7 @@
               },
               "nativeReports": [
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/native-directory-fresh/source/package/module/sample/target/verification/native-mutation-control/baseline.log",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/native-directory-fresh/source/package/module/sample/target/verification/native-mutation-control/baseline.log",
                   "existedAtStart": false,
                   "artifactPath": "logger-native-verification/package.module.sample.test.mutation/package/module/sample/target/verification/native-mutation-control/baseline.log",
                   "bytes": 13,
@@ -80824,7 +80824,7 @@
                   "producedDuringInvocation": true
                 },
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/native-directory-fresh/source/package/module/sample/target/verification/native-mutation-control/outcomes.json",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/native-directory-fresh/source/package/module/sample/target/verification/native-mutation-control/outcomes.json",
                   "existedAtStart": false,
                   "artifactPath": "logger-native-verification/package.module.sample.test.mutation/package/module/sample/target/verification/native-mutation-control/outcomes.json",
                   "bytes": 15,
@@ -80869,7 +80869,7 @@
               },
               "nativeReports": [
                 {
-                  "path": "/home/user/temp/agent/depot-native-report-controls-A8f2fn/guard-removal-stale/source/mutation-report.json",
+                  "path": "~/temp/agent/depot-native-report-controls-A8f2fn/guard-removal-stale/source/mutation-report.json",
                   "existedAtStart": true,
                   "mtimeMsAtStart": 1577836800000,
                   "ctimeMsAtStart": 1792230544292.1235,
@@ -80898,7 +80898,7 @@
       }
     },
     "selectiveGraft": {
-      "path": "/home/user/temp/agent/depot-logger-native-report-graft-392a3ea041.json",
+      "path": "~/temp/agent/depot-logger-native-report-graft-392a3ea041.json",
       "sha256": "df9a7fe27771e07362462bfe5962d4255d0e757600d7d78e0665ea744613b74d",
       "report": {
         "harnessRevision": "392a3ea04128547d9b452dd3bea7a4df1235acd1",
@@ -80923,7 +80923,7 @@
         "workflowArtifactPath": "~/temp/agent/depot-complete-ci/logger-native-verification/",
         "preserveRootCanonicalHelpers": true,
         "doNotCopyDiagnosticOnlyPilotTask": true,
-        "authenticProof": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71/logger-native-report-verification.json"
+        "authenticProof": "~/temp/agent/depot-complete-accounting-20261016/terminal-knsghczl71-PkFIBw/collected-knsghczl71/logger-native-report-verification.json"
       }
     },
     "fullHistoricalReportRecovery": false
@@ -81262,7 +81262,7 @@
   ],
   "additionalIncidentSearches": [
     {
-      "path": "/home/user/temp/agent/depot-logger-async-broad-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-async-broad-search-20261017.json",
       "sha256": "538473de6d5b10165e0da4302ddfee476ceaa514e8d92b418e562246a04f351c",
       "count": 5,
       "issues": [
@@ -81294,19 +81294,19 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-async-source-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-async-source-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-ci-retries-duplicate-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-ci-retries-duplicate-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-cleanup-broad-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-cleanup-broad-search-20261017.json",
       "sha256": "f175e6feaf6cb857af1ffd1615ab22fcecca5dd3ff6c9ca7fdd4b76891e952b9",
       "count": 6,
       "issues": [
@@ -81343,13 +81343,13 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-conf-baseline-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-conf-baseline-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-conf-coverage-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-conf-coverage-search-20261017.json",
       "sha256": "2d0d6a3af357bf4f3a150c58feab78f92370335cda44b3e20d205a02f2aabe67",
       "count": 8,
       "issues": [
@@ -81388,7 +81388,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-generated-bin-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-generated-bin-search-20261017.json",
       "sha256": "3f97fb636ee94723e0e10fee02d0f6236f9e4e4ee650c30168b6b95bb57a394d",
       "count": 6,
       "issues": [
@@ -81419,19 +81419,19 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-generated-cleanup-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-generated-cleanup-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-generated-dedupe-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-generated-dedupe-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-generated-path-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-generated-path-search-20261017.json",
       "sha256": "2339e896efd57808c9d0559a03834a958c7f90a082418a22cea19d871e2683b0",
       "count": 52,
       "issues": [
@@ -81646,13 +81646,13 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-generated-selector-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-generated-selector-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-git-prereq-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-git-prereq-search-20261017.json",
       "sha256": "3113d4a842c76e3f948bbccff12afcadde2d369a07cd8dbfebedea3055a70e61",
       "count": 7,
       "issues": [
@@ -81694,7 +81694,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-jsonc-source-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-jsonc-source-search-20261017.json",
       "sha256": "5c16c353e1f156ec29e6e16f1af6b31f0a29ab56903afde14ceee677a252e340",
       "count": 8,
       "issues": [
@@ -81741,19 +81741,19 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-linter-broad-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-linter-broad-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-linter-prereq-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-linter-prereq-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-logger-coverage-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-logger-coverage-search-20261017.json",
       "sha256": "f43e433ab63e116eeb5654703738779ec2dbe295200ea4ef6db892724cd66fce",
       "count": 10,
       "issues": [
@@ -81810,7 +81810,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-matcher-broad-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-matcher-broad-search-20261017.json",
       "sha256": "56c7783096aea685392c11c58780a4dd0c2be034a3194ad9f12bacf3e5461003",
       "count": 31,
       "issues": [
@@ -81972,19 +81972,19 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-matcher-source-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-matcher-source-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-native-report-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-native-report-search-20261017.json",
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "count": 0,
       "issues": []
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-newuidmap-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-newuidmap-search-20261017.json",
       "sha256": "7d9b651e6589e126bc6ca42a675503da432e95ac098eadc3f6c7997aef385b4e",
       "count": 3,
       "issues": [
@@ -82003,7 +82003,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-opfs-duplicate-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-opfs-duplicate-search-20261017.json",
       "sha256": "54aed81e78e59ee7c5251b29fabb2c7c1436fc9020907fb70d50183dd5e87c66",
       "count": 9,
       "issues": [
@@ -82055,7 +82055,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-pmap-broad-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-pmap-broad-search-20261017.json",
       "sha256": "aeff5d649ea3295c75326898b20e2529b1aa11f515dd9a3a33655e05e7a46169",
       "count": 7,
       "issues": [
@@ -82097,7 +82097,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-pmap-source-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-pmap-source-search-20261017.json",
       "sha256": "f024fd0a46ffc7acaa25b3b9ce3d5cba92c2772c2296f89720e623cf8857cacd",
       "count": 2,
       "issues": [
@@ -82114,7 +82114,7 @@
       ]
     },
     {
-      "path": "/home/user/temp/agent/depot-logger-report-install-search-20261017.json",
+      "path": "~/temp/agent/depot-logger-report-install-search-20261017.json",
       "sha256": "138b6f4d4447559d1e147a6d35c3d44b57192b41d67d93133a8334831cf3d253",
       "count": 1,
       "issues": [
@@ -82182,11 +82182,11 @@
     "retractedInitialNameDirection": true
   },
   "freezeReadiness": {
-    "path": "/home/user/temp/agent/depot-logger-freeze-readiness-392a3ea041.json",
+    "path": "~/temp/agent/depot-logger-freeze-readiness-392a3ea041.json",
     "sha256": "845678e81c6facf6178f53095ee77903c260712e0c57e0dd2304b46c1d62eef6",
     "harnessRevision": "392a3ea04128547d9b452dd3bea7a4df1235acd1",
     "candidateControls": {
-      "path": "/home/user/temp/agent/depot-logger-combined-controls-RNcKBh/results.json",
+      "path": "~/temp/agent/depot-logger-combined-controls-RNcKBh/results.json",
       "sha256": "d4652b38da7e98f7cf50f203548d7be79dcfc6d286192dd434e957d2d9c934f1"
     },
     "ownedAdapterWorkComplete": true,
@@ -82240,7 +82240,7 @@
             "runId": "p3jlkgvl99",
             "originalSourceCheckCredit": 0,
             "proof": {
-              "path": "/home/user/temp/agent/depot-complete-accounting-20261016/terminal-p3jlkgvl99-Y1HvYd/collected-p3jlkgvl99/logger-generated-cleanup-verification.json",
+              "path": "~/temp/agent/depot-complete-accounting-20261016/terminal-p3jlkgvl99-Y1HvYd/collected-p3jlkgvl99/logger-generated-cleanup-verification.json",
               "sha256": "763d0cbe1e734b231a3cb18c0942877ad918f1843bf1c33ca10211492d8eb376"
             }
           }
@@ -82282,7 +82282,7 @@
       "freezeConstraint": "Any selected VM harness must contain the same newly frozen per-case manifest bytes or the common-binding guard must reject it"
     },
     "documentationVerification": {
-      "path": "/home/user/temp/agent/depot-logger-final-docs-ANGwrJ/results.json",
+      "path": "~/temp/agent/depot-logger-final-docs-ANGwrJ/results.json",
       "sha256": "3b7b03120b89f39db7dda763d587c173a69bf6346559585c25efcc9d027e7398",
       "markdownDocumentsRendered": 4,
       "jsonParsed": true,
@@ -82329,7 +82329,7 @@
     "actualMacos15ProviderProof": false,
     "primaryManifestCorrectionParentOwned": true,
     "documentationVerification": {
-      "path": "/home/user/temp/agent/depot-logger-host-scope-docs-NBtcNt/results.json",
+      "path": "~/temp/agent/depot-logger-host-scope-docs-NBtcNt/results.json",
       "sha256": "087c347f2d0c1a47af4c51cc8535bb9a776eb9f7be31c3d826b4e08ce2e1dea4",
       "markdownRendered": 3,
       "jsonParsed": true,
@@ -82338,7 +82338,7 @@
     },
     "artifactNamingFollowup": {
       "commit": "face4f61997c698f1ab1d2f77dfc09ed2f9a7abe",
-      "proof": "/home/user/temp/agent/depot-logger-host-artifact-controls-86480D/results.json",
+      "proof": "~/temp/agent/depot-logger-host-artifact-controls-86480D/results.json",
       "legacyUniqueNames": 3,
       "revisedUniqueNames": 4,
       "simulatedEqualArchitecture": true,

@@ -77,7 +77,7 @@ Measured deployment:
   and per-application systemd units.
 
 The session design and successful VM rehearsal are documented in
-`/var/home/user/labwc-vm-test/HANDOVER.md` and `/var/home/user/labwc-vm-test/YOUR-SETUP.md`.
+`~/labwc-vm-test/HANDOVER.md` and `~/labwc-vm-test/YOUR-SETUP.md`.
 Those documents are local evidence rather than independent upstream sources.
 Package availability and behavior still require candidate-specific confirmation.
 
@@ -203,7 +203,7 @@ until two consecutive pages added no screening survivor:
 - `limine snapper boot snapshot`;
 - `nixos boot generations encryption`.
 
-Raw GitHub responses are preserved under `/var/home/user/temp/agent/rolling-linux-discovery`.
+Raw GitHub responses are preserved under `~/temp/agent/rolling-linux-discovery`.
 The broad GitHub queries returned substantial unrelated and generated-repository noise;
 they are useful for discovery saturation,
 not candidate quality.
@@ -454,7 +454,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
   `modules/install.py:264-297` creates two FAT ESPs and five plain ext4 or F2FS partitions with `mkfs`;
   the installer has no LUKS or other root-encryption operation.
 - Clone:
-  `/var/home/user/temp/agent/obsidianos-obsidianctl-20260829` at `d5e62067a610e94bc4f2ff9eef9f7e2e45bf6e8a`.
+  `~/temp/agent/obsidianos-obsidianctl-20260829` at `d5e62067a610e94bc4f2ff9eef9f7e2e45bf6e8a`.
 - Primary source:
   <https://github.com/Obsidian-OS/obsidianctl>,
   accessed 2026-08-29.
@@ -471,7 +471,7 @@ and Nebula exit during targeted screening for the candidate-specific reasons rec
   A root rollback can therefore pair old `/usr/lib/modules` with a current kernel and initramfs.
   The project also labels the release Beta while its site still warns that it is Alpha.
 - Clone:
-  `/var/home/user/temp/agent/nebula-linux-20260829` at `68eca22c54d30a96beb625b1bab0beac17ee6b45`.
+  `~/temp/agent/nebula-linux-20260829` at `68eca22c54d30a96beb625b1bab0beac17ee6b45`.
 - Primary source:
   <https://github.com/nebula-linux-os/Nebula-Linux>,
   accessed 2026-08-29.
@@ -923,7 +923,7 @@ That is a scored rollback-scope disadvantage rather than an encryption or direct
   Bash and Python parse only;
   candidate code is not sourced or executed.
 - Expected reads:
-  cloned source files under `/var/home/user/temp/agent`.
+  cloned source files under `~/temp/agent`.
 - Expected writes and network:
   none.
 - Environment:

@@ -186,7 +186,7 @@ async function readOneLane({
 
  @example
  ```ts
- const pools = await poolsForTheCountsOfAStart({ environment: process.env, requested: poolNamed({ provider: 'neuralwatt', model: 'deepseek-v4.1-flash', },), home: '/home/a', checkoutFolder: '/repo', },);
+ const pools = await poolsForTheCountsOfAStart({ environment: process.env, requested: poolNamed({ provider: 'neuralwatt', model: 'deepseek-v4.1-flash', },), home: '~', checkoutFolder: '/repo', },);
  ```
  */
 export async function poolsForTheCountsOfAStart({

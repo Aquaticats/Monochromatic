@@ -680,10 +680,10 @@ so any other mount point leaves the link dangling.
 The spellings differ because pnpm writes each link as a path relative to the link,
 whose length depends on how deep the checkout sits on the host.
 This checkout is 13 folders deep,
-its links climb 11 levels and land on `/var/home/user/.local/share/pnpm/store`;
+its links climb 11 levels and land on `~/.local/share/pnpm/store`;
 mounting it at `/workspace` or `/work` makes the same links climb past the filesystem root and land on
-`/home/user/.local/share/pnpm/store`.
-On this host `/home/user` is a symbolic link to `/var/home/user`
+`~/.local/share/pnpm/store`.
+On this host the home folder is reached through a symbolic link
 (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
 so both spellings are mounted,
 the physical one taken from `PNPM_CONFIG_STORE_DIR`,
@@ -764,8 +764,8 @@ so the option was rejected on the counts above rather than on a stopwatch.
   `chmod --recursive go+rX` over the worktree repaired the checkout and changed no repository file.
 - Store probe of 2026-11-09T01:46Z in `docker.io/library/node:26.12.0-trixie-slim`:
   with the checkout at `/workspace` and the store mounted read-only,
-  `import.meta.resolve('p-limit')` returned
-  `file:///home/user/.local/share/pnpm/store/v11/links/@/p-limit/7.3.3/.../node_modules/p-limit/index.js` and
+  `import.meta.resolve('p-limit')` returned a `file://` URL under
+  `~/.local/share/pnpm/store/v11/links/@/p-limit/7.3.3/.../node_modules/p-limit/index.js` and
   `import('p-limit')` returned a function;
   `touch` inside the store printed `Read-only file system`.
   Without the store mount the same probe printed `Cannot find package 'p-limit'`.

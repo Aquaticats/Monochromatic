@@ -964,7 +964,7 @@
         "trackedStatus": "",
         "changedPathCount": 0,
         "lfsConfigurationExit": 0,
-        "lfsConfiguration": "file:/home/user/.gitconfig\tfilter.lfs.smudge git-lfs smudge -- %f\nfile:/home/user/.gitconfig\tfilter.lfs.process git-lfs filter-process\nfile:/home/user/.gitconfig\tfilter.lfs.required true\nfile:/home/user/.gitconfig\tfilter.lfs.clean git-lfs clean -- %f",
+        "lfsConfiguration": "file:~/.gitconfig\tfilter.lfs.smudge git-lfs smudge -- %f\nfile:~/.gitconfig\tfilter.lfs.process git-lfs filter-process\nfile:~/.gitconfig\tfilter.lfs.required true\nfile:~/.gitconfig\tfilter.lfs.clean git-lfs clean -- %f",
         "sampleBlob": "f5c32ca59a3b030a7a110c7f18ec7ced30d40d63"
       }
     ]

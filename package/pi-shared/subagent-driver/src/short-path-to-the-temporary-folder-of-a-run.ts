@@ -56,7 +56,7 @@ export const TEMPORARY_FOLDER_LINKS_MODE = 0o700;
 
  Twelve characters are forty-eight bits: two runs of this machine sharing a key is a collision this code refuses by name rather than
  a link quietly pointing at another run's folder, and the length keeps the whole path short enough for a socket. Measured on
- 2026-11-28 with `${HOME}` at `/home/user`: the folder every run's scratch lives in is 21 bytes, this folder's own name 22, the key
+ 2026-11-28 with `${HOME}` at `~`: the folder every run's scratch lives in is 21 bytes, this folder's own name 22, the key
  12, and the separators 2, so the link's path is 57 bytes and a browser's socket under it 102, under the 108 bytes a socket path
  holds here (a bind at 108 bytes bound, one at 109 was refused).
  */
@@ -90,7 +90,7 @@ export class ShortPathNotMadeError extends Error {
 
    @example
    ```ts
-   throw new ShortPathNotMadeError({ path: '/home/a/temp/agent/temporary-folder-links/9f2c1ab3d4e5', reason: 'EEXIST: file already exists', });
+   throw new ShortPathNotMadeError({ path: '~/temp/agent/temporary-folder-links/9f2c1ab3d4e5', reason: 'EEXIST: file already exists', });
    ```
    */
   constructor({
@@ -122,7 +122,7 @@ export class ShortPathNotMadeError extends Error {
 
  @example
  ```ts
- const name = temporaryFolderLinkNameOf({ temporaryFolder: '/home/a/temp/agent/pi-runs/a-1/temporary-files-pi-wrote' });
+ const name = temporaryFolderLinkNameOf({ temporaryFolder: '~/temp/agent/pi-runs/a-1/temporary-files-pi-wrote' });
  ```
  */
 export function temporaryFolderLinkNameOf({ temporaryFolder, }: { readonly temporaryFolder: string },): string {
@@ -147,7 +147,7 @@ export function temporaryFolderLinkNameOf({ temporaryFolder, }: { readonly tempo
 
  @example
  ```ts
- await makeLinksFolder({ linksFolder: '/home/a/temp/agent/temporary-folder-links' });
+ await makeLinksFolder({ linksFolder: '~/temp/agent/temporary-folder-links' });
  ```
  */
 async function makeLinksFolder({ linksFolder, }: { readonly linksFolder: string },): Promise<void> {
@@ -206,7 +206,7 @@ async function makeLinksFolder({ linksFolder, }: { readonly linksFolder: string 
 
  @example
  ```ts
- await refuseALinkThatIsNotThisRunsFolder({ path: '/home/a/temp/agent/temporary-folder-links/9f2c', temporaryFolder: '/home/a/temp/agent/pi-runs/a-1/temporary-files-pi-wrote' });
+ await refuseALinkThatIsNotThisRunsFolder({ path: '~/temp/agent/temporary-folder-links/9f2c', temporaryFolder: '~/temp/agent/pi-runs/a-1/temporary-files-pi-wrote' });
  ```
  */
 async function refuseALinkThatIsNotThisRunsFolder({
@@ -262,7 +262,7 @@ async function refuseALinkThatIsNotThisRunsFolder({
 
  @example
  ```ts
- const made = await shortPathToTheTemporaryFolderOfARun({ temporaryFolder: '/home/a/temp/agent/pi-runs/a-1/temporary-files-pi-wrote', scratchRoot: '/home/a/temp/agent' });
+ const made = await shortPathToTheTemporaryFolderOfARun({ temporaryFolder: '~/temp/agent/pi-runs/a-1/temporary-files-pi-wrote', scratchRoot: '~/temp/agent' });
  ```
  */
 export async function shortPathToTheTemporaryFolderOfARun({

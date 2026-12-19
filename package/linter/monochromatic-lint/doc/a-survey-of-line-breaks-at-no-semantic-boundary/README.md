@@ -318,7 +318,7 @@ git worktree add .claude/worktrees/line-break-survey-rerun bc5b4ca2bae7fc5bb8047
        SURVEY_LIST="$PWD/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt" \
        SURVEY_ROOT="<the worktree the list came from>" \
        SURVEY_M13_DIR="<a folder outside the repository for the fix copies>" \
-       SURVEY_LINT_BIN=/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+       SURVEY_LINT_BIN=~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
        cargo nextest run --locked --lib --no-capture survey_
    ```
 

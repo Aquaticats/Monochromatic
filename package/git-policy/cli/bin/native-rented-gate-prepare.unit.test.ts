@@ -13,7 +13,9 @@
 
  Unapproved and non-final: the owner declares completion.
  */
+import { spawnSync, } from 'node:child_process';
 import { readFile, } from 'node:fs/promises';
+import { join, resolve, } from 'node:path';
 
 import {
   describe,
@@ -28,6 +30,7 @@ import {
 import {
   checksScriptOf,
   gateScriptOf,
+  LAUNCHER_PATH_NODE_SCRIPT,
 } from './native-rented-gate-script.ts';
 import {
   RENTED_LAUNCHER_PATH,
@@ -80,6 +83,22 @@ const SYSTEM_PROGRAM_DIRECTORY = '/usr/local/bin';
  write it.
  */
 const TARBALL_PATH = '/root/monochromatic-lint.tar.gz';
+
+/**
+ This package's folder, found from this file so the control reads the checkout beside it wherever it is started.
+ */
+const packageDirectory = resolve(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ The checkout root above this package, whose declarations the launcher's search path comes from.
+ */
+const repositoryRoot = resolve(
+  packageDirectory,
+  '../../..',
+);
 
 await describe({
   name: 'the gate preparation a rented machine runs',
@@ -172,6 +191,77 @@ await describe({
         },);
         expect(gate,).toContain(`:${SYSTEM_PROGRAM_DIRECTORY}:`,);
         expect(checks,).toContain(`:${SYSTEM_PROGRAM_DIRECTORY}:`,);
+      },
+    },),
+
+    it({
+      name: 'gives both gate scripts the launcher\'s checkout search path before the first Pants run',
+      fn: async () => {
+        /**
+         The whole gate's script, whose checks run beside the gate.
+         */
+        const gate = gateScriptOf({
+          archivePath: '/mnt/shared/subject.tar.gz',
+          checksDeadlineSeconds: 900,
+        },);
+        /**
+         The checks-only script, which is what a round runs while it mends one.
+         */
+        const checks = checksScriptOf({
+          archivePath: '/mnt/shared/subject.tar.gz',
+          checksDeadlineSeconds: 900,
+        },);
+        /**
+         What the script's own Node program prints in this checkout: the search path the launcher computes from the
+         committed declaration, the package bin list when present, and the inherited PATH.
+         */
+        const printed = spawnSync(
+          'node',
+          [
+            '--input-type=module-typescript',
+            '-e',
+            LAUNCHER_PATH_NODE_SCRIPT,
+          ],
+          {
+            cwd: repositoryRoot,
+            encoding: 'utf8',
+            timeout: 60_000,
+          },
+        );
+        if (printed.error !== undefined)
+          throw new Error(`the script's Node program did not end inside its deadline: ${printed.error.message}`,);
+        expect(printed.status,).toBe(0,);
+        /**
+         The leading search path entries the committed declaration names, in its own order.
+         */
+        const declaration = JSON.parse(await readFile(
+          join(repositoryRoot, 'package/environment/launcher/repository-declaration.json',),
+          'utf8',
+        ),) as { readonly pathEntries: readonly string[]; };
+        const expected = declaration.pathEntries.map(function absolute(entry: string,): string {
+          return join(repositoryRoot, entry,);
+        },);
+        /**
+         The search path entries the script's Node program printed.
+         */
+        const entries = printed.stdout.split(':',);
+        for (const entry of [...expected, join(repositoryRoot, 'node_modules/.bin',),]) {
+          expect(entries.includes(entry,),).toBe(true,);
+        }
+        expect(entries.slice(
+          0,
+          expected.length,
+        ),).toEqual(expected,);
+        for (const script of [gate, checks,]) {
+          /**
+           The positions of the install, the search-path line and the launcher build in one script.
+           */
+          const installAt = script.indexOf('pnpm install --frozen-lockfile',);
+          const pathAt = script.indexOf(LAUNCHER_PATH_NODE_SCRIPT,);
+          const pantsAt = script.indexOf('pants --no-pantsd export-codegen //package/environment/launcher:build',);
+          expect(pathAt,).toBeGreaterThan(installAt,);
+          expect(pantsAt,).toBeGreaterThan(pathAt,);
+        }
       },
     },),
   ],

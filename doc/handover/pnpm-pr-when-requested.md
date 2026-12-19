@@ -29,7 +29,7 @@ The user asked for this in their own words:
   after which it exits with `{"trigger":"deadline"}` and the watch is over.
 - Mechanism:
   a background Bash command running `systemd-run --user --wait --pipe --unit=pnpm-17485-poller`
-  around `/var/home/user/temp/agent/poll-issue.ts` (memory 256M,
+  around `~/temp/agent/poll-issue.ts` (memory 256M,
   CPU 10%,
   poll every 300 seconds).
   It is not a Monitor.
@@ -96,7 +96,7 @@ The user asked for this in their own words:
     A push from a shallow blobless clone stalled for more than ten minutes before;
     either use a normal clone or create the commit with GitHub's `createCommitOnBranch` mutation
     (script:
-    `/var/home/user/temp/agent/pnpm-docs-fix/commit-to-fork.ts`).
+    `~/temp/agent/pnpm-docs-fix/commit-to-fork.ts`).
     In a third-party clone run `git remote set-url --push origin DISABLED` first.
 6.  Post a short comment on `#17485` linking the pull requests,
     with the agent footer.

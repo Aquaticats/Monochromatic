@@ -32,7 +32,7 @@ const ESCAPED_SINGLE_QUOTE = String.raw`'\''`;
 
  @example
  ```ts
- const quoted = shellWordOf({ word: "/home/a/temp/agent/a run's scratch" });
+ const quoted = shellWordOf({ word: "~/temp/agent/a run's scratch" });
  ```
  */
 export function shellWordOf({ word, }: { readonly word: string },): string {

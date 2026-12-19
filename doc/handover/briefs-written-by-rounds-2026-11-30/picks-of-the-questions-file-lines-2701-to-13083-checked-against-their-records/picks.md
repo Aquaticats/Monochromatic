@@ -449,7 +449,7 @@ so the first is what follows.
 three routes,
 each with its own control") replaced the step's piped checks with one `node package/git-policy/cli/bin/native-release-smoke.ts` command
 (`.github/workflows/cargo-publish.yml:2721`).
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint .github/workflows/cargo-publish.yml`
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint .github/workflows/cargo-publish.yml`
 exits 0 with no finding on today's tree.
 The round's own pre-existing red is therefore closed,
 and the entry's first question is stale.

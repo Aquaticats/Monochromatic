@@ -721,7 +721,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -943,7 +943,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -1165,7 +1165,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -1387,7 +1387,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -1582,7 +1582,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -1831,7 +1831,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -2053,7 +2053,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -2275,7 +2275,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -2506,7 +2506,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -2737,7 +2737,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -2999,7 +2999,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -3261,7 +3261,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -3523,7 +3523,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null
@@ -3785,7 +3785,7 @@
                 "install",
                 "--frozen-lockfile",
                 "--store-dir",
-                "/home/runner/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
+                "~/work/Monochromatic/Monochromatic/.research-depot/pnpm-store"
               ],
               "exitStatus": 0,
               "signal": null

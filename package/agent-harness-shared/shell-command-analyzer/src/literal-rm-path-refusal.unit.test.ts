@@ -52,7 +52,7 @@ const FINDING_PER_CHECK: readonly LiteralRmPathFinding[] = [
     check: 'another-program-supplies-the-paths',
   },
   {
-    command: 'find /home/user/temp/agent/x -delete',
+    command: 'find /fixture/homedir/temp/agent/x -delete',
     word: '-delete',
     check: 'find-deletes-the-paths-it-found',
   },
@@ -145,7 +145,7 @@ await describe({
           fn: async function testRemedy() {
             expect(
               literalRmPathRefusal({ findings: [COMMAND_FINDING,], },),
-            ).toContain('`rm --recursive /home/user/temp/agent/<folder>/scratch`',);
+            ).toContain('`rm --recursive ~/temp/agent/<folder>/scratch`',);
           },
         },),
         it({

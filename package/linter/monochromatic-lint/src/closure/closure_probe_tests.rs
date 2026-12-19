@@ -255,7 +255,7 @@ fn the_libghostty_offline_inputs_decide_readiness() {
     );
     match absent {
         Readiness::Skipped(reason) => {
-            assert!(reason.contains("fetch:ghostty-offline-inputs"), "{reason}")
+            assert!(reason.contains("fetch.ghostty-offline-inputs"), "{reason}")
         }
         Readiness::Ready(_) => panic!("absent inputs were accepted"),
     }

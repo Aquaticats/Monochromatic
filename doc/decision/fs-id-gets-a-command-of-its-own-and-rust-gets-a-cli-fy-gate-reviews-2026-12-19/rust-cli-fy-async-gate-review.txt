@@ -1,6 +1,6 @@
 **Gate verdict: do not merge as is.** Three findings are important, and each one I ran. The change builds, and the task's own suite passes. The problems are in what it detects and in calls that used to work.
 
-Checks run: `task-run //package/fy/cli-rust:test` passed 167 of 167, including the 5 `async_calls` tests and the 3 new `lockfile_policy` tests. `task-run //package/fy/cli-rust:lint:types` is clean. I rebuilt the release binary first; the last two commits touch only the README. I edited nothing in the repo. Everything else is in `/home/user/temp/agent/rust-cli-fy-async-gate-review-scratch` (fixtures under `fx/`, a build of main's binary at `main-target/release/rust-cli-fy`). In the comparisons below, "main" is that main build.
+Checks run: `task-run //package/fy/cli-rust:test` passed 167 of 167, including the 5 `async_calls` tests and the 3 new `lockfile_policy` tests. `task-run //package/fy/cli-rust:lint:types` is clean. I rebuilt the release binary first; the last two commits touch only the README. I edited nothing in the repo. Everything else is in `~/temp/agent/rust-cli-fy-async-gate-review-scratch` (fixtures under `fx/`, a build of main's binary at `main-target/release/rust-cli-fy`). In the comparisons below, "main" is that main build.
 
 ## Important
 

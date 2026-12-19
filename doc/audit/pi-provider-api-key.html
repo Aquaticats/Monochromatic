@@ -1244,7 +1244,7 @@ mise run --raw secrets:edit
 <h3>Masked shape probe (safe way to inspect a credential file)</h3>
 <pre><code>python3 -c "
 import json
-d = json.load(open('/home/YOUR_USER/.pi/agent/auth.json'))
+d = json.load(open('~/.pi/agent/auth.json'))
 def mask(o):
     if isinstance(o, dict): return {k: mask(v) for k, v in o.items()}
     if isinstance(o, list): return [mask(v) for v in o]

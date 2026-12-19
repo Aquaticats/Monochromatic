@@ -161,7 +161,7 @@ type TmuxSession = {
  
  @example
  ```ts
- displayedDirectory({ path: '/home/me/work', home: '/home/me', },);
+ displayedDirectory({ path: '~/work', home: '~', },);
  ```
  */
 function displayedDirectory(
