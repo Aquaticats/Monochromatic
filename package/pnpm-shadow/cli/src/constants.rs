@@ -87,6 +87,30 @@ pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 /// where the notice handshake leaves its marker files.
 pub const RUNTIME_DIR_VARIABLE: &str = "XDG_RUNTIME_DIR";
 
+/// What:
+/// `pub const STORE_DIRECTORY_VARIABLE: &str = "PNPM_CONFIG_STORE_DIR";` names the variable pnpm reads
+/// as an absolute store-directory override.
+/// Why:
+/// pnpm expands `storeDir` from `${HOME}` as the home folder is spelled; this shadow supplies the
+/// canonical home spelling through that variable so relative workspace links resolve.
+///
+pub const STORE_DIRECTORY_VARIABLE: &str = "PNPM_CONFIG_STORE_DIR";
+
+/// What:
+/// `pub const STORE_DIRECTORY_SETTING: &str = "storeDir:";` is the top-level workspace key whose value
+/// names pnpm's store directory.
+/// Why:
+/// The shadow reads this one setting from `pnpm-workspace.yaml` to supply the canonical store path.
+///
+pub const STORE_DIRECTORY_SETTING: &str = "storeDir:";
+
+/// What:
+/// `pub const HOME_PLACEHOLDER: &str = "${HOME}";` is pnpm's spelling of the home folder inside `storeDir`.
+/// Why:
+/// The shadow replaces it with the canonical home path before handing the setting to pnpm.
+///
+pub const HOME_PLACEHOLDER: &str = "${HOME}";
+
 /// The start of the name of a notice marker;
 /// the process id of the instance the marker is for follows it.
 pub const NOTICE_MARKER_PREFIX: &str = "pnpm-shadow-notice-";

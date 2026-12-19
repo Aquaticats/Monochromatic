@@ -37,6 +37,7 @@ use crate::world::{
     path_of,
     run_shadow,
     run_shadow_with_a_path_of_bytes,
+    run_shadow_with_home,
     run_shadow_with_no_path,
     run_through_a_forged_guard,
     write_workspace,
@@ -1042,4 +1043,46 @@ fn one_hop_below_the_cap_still_starts_the_real_pnpm() {
         stderr.is_empty(),
         "a guarded start that is under the cap met a line: {stderr}"
     );
+}
+
+/// What:
+///  Both start paths hand pnpm the canonical spelling of the workspace's `storeDir` when the home
+///  directory is reached through a symbolic link.
+/// Why:
+///  pnpm computes relative workspace links from the spelled store path, so a logical home spelling
+///  leaves broken links; no root environment variable supplies the canonical path any more.
+#[test]
+fn both_start_paths_supply_the_canonical_store_directory_from_the_workspace_yaml() {
+    let world = make_world();
+    write_workspace(&world, CLEAN);
+    std::fs::write(
+        world.workspace.join("pnpm-workspace.yaml"),
+        "packages: []\nstoreDir: ${HOME}/.local/share/pnpm/store\n",
+    )
+    .expect("write workspace with a store directory");
+    let logical_home: PathBuf = world
+        .workspace
+        .parent()
+        .expect("the workspace stands under the world folder")
+        .join("home-through-a-link");
+    std::os::unix::fs::symlink(&world.home, &logical_home).expect("link the logical home");
+    let physical_home: PathBuf =
+        std::fs::canonicalize(&world.home).expect("resolve the fixture home");
+    let expected_store: String = physical_home
+        .join(".local/share/pnpm/store")
+        .display()
+        .to_string();
+    let expected_line: String = format!("store={expected_store}\n");
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    for arguments in [&["install"][..], &["--version"][..]] {
+        let output =
+            run_shadow_with_home(&world, &logical_home, &path, arguments, DISTINCT_EXIT_CODE);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE), "{stdout}");
+        assert!(
+            stdout.contains(&expected_line),
+            "{arguments:?} must receive the canonical store path {expected_store}; got {stdout}"
+        );
+    }
 }

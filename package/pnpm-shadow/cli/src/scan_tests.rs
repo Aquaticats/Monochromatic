@@ -6,6 +6,8 @@ use crate::constants::WORKSPACE_MARKER;
 use crate::scan::{
     find_workspace_root,
     scan_workspace,
+    store_dir_value,
+    store_directory_from_setting,
 };
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
@@ -180,4 +182,47 @@ fn an_unreadable_package_json_becomes_a_note_and_not_a_failure() {
     assert_eq!(report.manifests_checked, 0);
     assert_eq!(report.notes.len(), 1);
     assert!(report.notes[0].contains("locked/package.json"));
+}
+
+/// The workspace `storeDir` scalar is read from the top-level key in its plain, quoted or commented spelling.
+#[test]
+fn store_dir_value_reads_the_top_level_setting() {
+    assert_eq!(
+        store_dir_value("packages: []\nstoreDir: ${HOME}/.local/share/pnpm/store\n"),
+        Some("${HOME}/.local/share/pnpm/store".to_string()),
+    );
+    assert_eq!(
+        store_dir_value("storeDir: '${HOME}/store' # local\n"),
+        Some("${HOME}/store".to_string()),
+    );
+    assert_eq!(
+        store_dir_value("storeDir: \"/tmp/store\"\n"),
+        Some("/tmp/store".to_string()),
+    );
+    assert_eq!(store_dir_value("packages: []\n"), None);
+    assert_eq!(store_dir_value("# storeDir: /ignored\n"), None);
+    assert_eq!(store_dir_value("storeDir:\n"), None);
+}
+
+/// The setting expands `${HOME}` with the canonical home path while a setting without it stays as written.
+#[test]
+fn store_directory_expands_home_with_the_given_canonical_path() {
+    let home = Path::new("/var/home/fixture");
+    assert_eq!(
+        store_directory_from_setting("${HOME}/.local/share/pnpm/store", Some(home)),
+        Some(PathBuf::from("/var/home/fixture/.local/share/pnpm/store")),
+    );
+    assert_eq!(
+        store_directory_from_setting("${HOME}", Some(home)),
+        Some(PathBuf::from("/var/home/fixture")),
+    );
+    assert_eq!(
+        store_directory_from_setting("prefix/${HOME}/store", Some(home)),
+        Some(PathBuf::from("prefix//var/home/fixture/store")),
+    );
+    assert_eq!(
+        store_directory_from_setting("/absolute/store", None),
+        Some(PathBuf::from("/absolute/store")),
+    );
+    assert_eq!(store_directory_from_setting("${HOME}/store", None), None);
 }
