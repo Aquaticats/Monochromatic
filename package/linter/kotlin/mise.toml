@@ -83,7 +83,6 @@ execFileSync(
     stdio: 'inherit',
   },
 )
-{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."verify:central"]
@@ -155,7 +154,6 @@ execFileSync(
     stdio: 'inherit',
   },
 )
-{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.lint]
