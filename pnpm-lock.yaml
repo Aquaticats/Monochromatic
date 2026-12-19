@@ -740,6 +740,10 @@ importers:
         version: 7.1.0-beta
 
   package/agent-harness-shared/qwen-token-plan-individual-listing:
+    dependencies:
+      '@monochromatic-dev/env-local-json-core':
+        specifier: workspace:*
+        version: link:../../env-local-json/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -1480,6 +1484,9 @@ importers:
 
   package/config/tofu:
     dependencies:
+      '@monochromatic-dev/env-local-json-core':
+        specifier: workspace:*
+        version: link:../../env-local-json/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
