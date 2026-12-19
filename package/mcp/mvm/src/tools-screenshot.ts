@@ -34,7 +34,10 @@ import {
  The eight bytes every PNG file starts with: 0x89, the letters PNG, CR LF, Ctrl+Z
  and LF, as the PNG specification writes them.
  */
-const PNG_SIGNATURE = Buffer.from('\x89PNG\r\n\x1A\n', 'latin1',);
+const PNG_SIGNATURE = Buffer.from(
+  '\u0089PNG\r\n\u001A\n',
+  'latin1',
+);
 
 /**
  MCP tool: save a picture of a libvirt guest's screen and hand it back.

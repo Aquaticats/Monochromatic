@@ -34,12 +34,28 @@ export function qcow2Header(backing: string,): Buffer {
    The disk's first bytes, zero where the header says nothing.
    */
   const bytes = Buffer.alloc(DISK_BYTES,);
-  bytes.write('QFI\xFB', 0, 'latin1',);
-  bytes.writeUInt32BE(3, 4,);
+  bytes.write(
+    'QFI\u00FB',
+    0,
+    'latin1',
+  );
+  bytes.writeUInt32BE(
+    3,
+    4,
+  );
   if (backing !== '') {
-    bytes.writeBigUInt64BE(BigInt(BACKING_NAME_OFFSET,), 8,);
-    bytes.writeUInt32BE(Buffer.byteLength(backing,), 16,);
-    bytes.write(backing, BACKING_NAME_OFFSET,);
+    bytes.writeBigUInt64BE(
+      BigInt(BACKING_NAME_OFFSET,),
+      8,
+    );
+    bytes.writeUInt32BE(
+      Buffer.byteLength(backing,),
+      16,
+    );
+    bytes.write(
+      backing,
+      BACKING_NAME_OFFSET,
+    );
   }
   return bytes;
 }

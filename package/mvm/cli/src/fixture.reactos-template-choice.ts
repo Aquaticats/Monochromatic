@@ -46,10 +46,24 @@ const bakes = { count: 0, };
 async function standInBake({ build, }: { readonly build: ReactosBuild; },): Promise<string> {
   bakes.count += 1;
   if ((bakeMode === 'all-fail') || ((bakeMode === 'first-fails') && (bakes.count === 1))) {
-    throw new ReactosBakeError({ build, cause: new Error('the install did not finish',), picturePath: NO_PICTURE, stage: 'install', },);
+    throw new ReactosBakeError({
+      build,
+      cause: new Error('the install did not finish',),
+      picturePath: NO_PICTURE,
+      stage: 'install',
+    },);
   }
-  const path = join(IMAGES_DIR, `${REACTOS_IMAGE.templateFilePrefix}${build.id}.qcow2`,);
-  await writeFile(path, 'baked by the stand-in',);
+  /**
+   Where the stand-in writes the build's template.
+   */
+  const path = join(
+    IMAGES_DIR,
+    `${REACTOS_IMAGE.templateFilePrefix}${build.id}.qcow2`,
+  );
+  await writeFile(
+    path,
+    'baked by the stand-in',
+  );
   return path;
 }
 
@@ -59,11 +73,22 @@ try {
    */
   const choice = await reactosTemplateForCreate({
     ...((bakeMode === 'real') ? {} : { bake: standInBake, }),
-    sources: { bootcdFolderUrl: 'http://127.0.0.1:9/bootcd/', buildServiceUrl, masterCommitsUrl, },
+    sources: {
+      bootcdFolderUrl: 'http://127.0.0.1:9/bootcd/',
+      buildServiceUrl,
+      masterCommitsUrl,
+    },
     spec: REACTOS_IMAGE,
   },);
-  console.log(`CHOICE ${JSON.stringify({ files: await readdir(IMAGES_DIR,), notes: choice.notes, templatePath: choice.templatePath, },)}`,);
+  console.log(`CHOICE ${JSON.stringify({
+    files: await readdir(IMAGES_DIR,),
+    notes: choice.notes,
+    templatePath: choice.templatePath,
+  },)}`,);
 }
 catch (error) {
-  console.log(`CHOICE ${JSON.stringify({ error: String(error,), files: await readdir(IMAGES_DIR,), },)}`,);
+  console.log(`CHOICE ${JSON.stringify({
+    error: String(error,),
+    files: await readdir(IMAGES_DIR,),
+  },)}`,);
 }

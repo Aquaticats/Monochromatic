@@ -89,7 +89,9 @@ await describe({
         expect(made.exitCode,).toBe(1,);
         expect(made.stderr,).toContain('VM source is a ReactOS guest, which mvm does not clone',);
         expect(made.stderr,).toContain('mvm --backend libvirt create --image reactos copy',);
-        expect(await exists(join(sandbox.vms, 'copy',),),).toBe(false,);
+        expect(
+          await exists(join(sandbox.vms, 'copy',),),
+        ).toBe(false,);
       },
     },),
     it({

@@ -19,11 +19,16 @@ import {
 /**
  The listed builds, newest first, as the test passes them.
  */
-const ids = process.argv.slice(2,);
+const ids = process.argv
+  .slice(2,);
 
 await removeOldReactosFiles({
   builds: ids.map(function buildOf(id,) {
-    return { archiveName: `reactos-bootcd-${id}-x64-msvc-win-dbg.7z`, archiveUrl: 'http://127.0.0.1:9/', id, };
+    return {
+      archiveName: `reactos-bootcd-${id}-x64-msvc-win-dbg.7z`,
+      archiveUrl: 'http://127.0.0.1:9/',
+      id,
+    };
   },),
   spec: REACTOS_IMAGE,
 },);

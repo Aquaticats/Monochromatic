@@ -96,7 +96,7 @@ async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Ca
         if (error === null)
           resolve(out,);
         else
-          reject(error,);
+          reject(new Error('the fixture failed', { cause: error, },),);
       },
     );
   },);
