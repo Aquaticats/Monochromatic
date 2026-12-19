@@ -13,7 +13,7 @@ import {
 
 import type { UiNode, } from './driver.ts';
 import {
-  labelInTree,
+  matchingNodes,
   labelMatches,
 } from './labels.ts';
 import {
@@ -57,26 +57,26 @@ await describe({
         const deck = {
           ...DETAILS_ROW,
           text: PLAY_TRACK,
-          rect: { left: 506, top: 1199, right: 831, bottom: 1317, },
+          rect: { left: 506, top: 1_199, right: 831, bottom: 1_317, },
         };
         const field = {
           ...DETAILS_ROW,
           className: 'android.widget.EditText',
           text: 'paper',
-          rect: { left: 1232, top: 118, right: 1996, bottom: 235, },
+          rect: { left: 1_232, top: 118, right: 1_996, bottom: 235, },
         };
         const row = {
           ...deck,
-          rect: { left: 1233, top: 300, right: 1574, bottom: 359, },
+          rect: { left: 1_233, top: 300, right: 1_574, bottom: 359, },
         };
         const nodes = [deck, field, row,];
         const cover = [field, row,];
         const label = { ...text(PLAY_TRACK,), inSearchResults: true, };
-        expect(labelInTree({ label, nodes, },),).toBe(row,);
-        expect(labelInTree({ label, nodes: cover, },),).toBe(row,);
-        expect(labelInTree({ label, nodes: [deck, field,], },),).toBeUndefined();
-        expect(labelInTree({ label, nodes: [row,], },),).toBeUndefined();
-        expect(labelInTree({ label: text(PLAY_TRACK,), nodes, },),).toBe(deck,);
+        expect(matchingNodes({ label, nodes, },),).toEqual([row,],);
+        expect(matchingNodes({ label, nodes: cover, },),).toEqual([row,],);
+        expect(matchingNodes({ label, nodes: [deck, field,], },),).toEqual([],);
+        expect(matchingNodes({ label, nodes: [row,], },),).toEqual([],);
+        expect(matchingNodes({ label: text(PLAY_TRACK,), nodes, },),).toEqual([deck, row,],);
       },
     },),
     it({

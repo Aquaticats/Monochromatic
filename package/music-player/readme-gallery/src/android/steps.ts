@@ -70,7 +70,9 @@ export type LabelMatchKind = 'contains' | 'exact' | 'prefix';
  One named control of the app, as the accessibility tree spells it.
  */
 export type LabelMatch = {
-  /** Limit a title match to the results under the search field when the deck is also on screen. */
+  /**
+   Limit title matching to results under the search field when the deck is also on screen.
+   */
   readonly inSearchResults?: boolean;
   readonly kind: LabelKind;
   readonly match: LabelMatchKind;

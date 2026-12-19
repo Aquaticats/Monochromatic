@@ -75,7 +75,10 @@ export async function waitForLabel(
      The tree as the app publishes it.
      */
     const nodes = await uiNodes({ target: adb, },);
-    return labelInTree({ label, nodes, },) !== undefined;
+    return matchingNodes({
+      label,
+      nodes,
+    },).length > 0;
   }
   /**
    Whether the label arrived in time.
@@ -141,7 +144,10 @@ export async function findLabel(
   /**
    The node the label names.
    */
-  const found = labelInTree({ label, nodes, },);
+  const [found,] = matchingNodes({
+    label,
+    nodes,
+  },);
   if (found === undefined) {
     throw new CheckFailureError(
       `session ${sessionLabel}: no node carries "${label.value}", so it cannot be tapped; the tree holds`
@@ -246,40 +252,49 @@ export async function findMediaCard(
 }
 
 /**
- Pick the target of a wait or tap using the same labels from one accessibility tree.
+ Match waits and taps against the same part of the accessibility tree.
 
  @param label - control or search result to find
 
  @param nodes - current tree in accessibility traversal order
 
- @returns matching target when it is visible
+ @returns visible matches in traversal order
 
  @example
  ```ts
- labelInTree({ label: description('Settings',), nodes, },);
+ matchingNodes({ label: description('Settings',), nodes, },);
  ```
  */
-export function labelInTree(
-  { label, nodes, }: { readonly label: LabelMatch; readonly nodes: readonly UiNode[] },
-): UiNode | undefined {
-  if (label.inSearchResults === true) {
-    /**
-     The search field marks the active pane. A wide deck can carry the same title in a separate pane.
-     */
-    const field = nodes.find(function isSearch(node,) {
-      return node.className.endsWith('EditText',);
+export function matchingNodes(
+  {
+    label,
+    nodes,
+  }: {
+    readonly label: LabelMatch;
+    readonly nodes: readonly UiNode[];
+  },
+): readonly UiNode[] {
+  /**
+   The field identifies the search pane even when the deck repeats the track title.
+   */
+  const field = label.inSearchResults === true
+    ? nodes.find(function isSearch(node,) {
+      return node.className
+        .endsWith('EditText',);
+    },)
+    : undefined;
+  return nodes.filter(function matches(node,) {
+    if (label.inSearchResults === true) {
+      if (field === undefined)
+        return false;
+      const { rect, } = node;
+      if ((rect.top < field.rect.bottom) || (rect.left >= field.rect.right) || (rect.right <= field.rect.left))
+        return false;
+    }
+    return labelMatches({
+      label,
+      node,
     },);
-    if (field === undefined)
-      return undefined;
-    return nodes.find(function result(node,) {
-      return (node.rect.top >= field.rect.bottom)
-        && (node.rect.left < field.rect.right)
-        && (node.rect.right > field.rect.left)
-        && labelMatches({ label, node, },);
-    },);
-  }
-  return nodes.find(function matches(node,): boolean {
-    return labelMatches({ label, node, },);
   },);
 }
 
