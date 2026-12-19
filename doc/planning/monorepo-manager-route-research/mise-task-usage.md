@@ -2,7 +2,7 @@
 
 Read-only study,
 2026-09-17,
-of `/var/home/user/Monochromatic` at `7bb4d1ec5`.
+of `~/Monochromatic` at `7bb4d1ec5`.
 Scope:
 task definition,
 composition,
