@@ -220,8 +220,8 @@ RUN apt-get update \
 ```bash
 # image: podman build --memory=2g --cpu-period=100000 --cpu-quota=200000 --tag localhost/meow-probe-debian-cross:bookworm platforms/containers/debian-cross
 podman run --rm --memory=2g --cpus=2 --security-opt label=disable \
-  --volume /var/home/user/.rustup:/rustup:ro \
-  --volume /var/home/user/.cargo/registry:/cargo/registry:ro \
+  --volume ~/.rustup:/rustup:ro \
+  --volume ~/.cargo/registry:/cargo/registry:ro \
   --volume platforms/skeleton:/w --workdir /w \
   --env RUSTUP_HOME=/rustup --env CARGO_HOME=/cargo \
   --env PATH=/rustup/toolchains/nightly-2026-09-12-x86_64-unknown-linux-gnu/bin:/usr/bin:/bin \
