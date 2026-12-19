@@ -149,6 +149,12 @@ An existing database is checked while holding Cargo's two package-cache locks in
 `.package-cache-mutate` then `.package-cache`,
 each taken without waiting.
 The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
+When a rollback journal needs recovery,
+SQLite refuses the read-only connection with `SQLITE_READONLY`;
+the check then retries with a read-write connection under the same two locks,
+without the create flag,
+and runs the same check,
+so journal recovery changes no database without Cargo's locks held.
 Only `SQLITE_CORRUPT`,
 `SQLITE_NOTADB`,
 or a `PRAGMA quick_check` row other than `ok` removes the database.

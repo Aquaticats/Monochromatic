@@ -434,6 +434,27 @@ fn keeps_the_database_when_the_journal_cannot_be_removed() {
 }
 
 #[test]
+fn deletes_a_damaged_database_beside_a_non_empty_journal() {
+    let root = scratch();
+    let cargo_home: &Path = root.path();
+    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    damage_second_page(&database_path);
+    fs::write(journal_path_of(&database_path), b"hot journal bytes")
+        .expect("write a non-empty journal beside the damaged database");
+    write_lock_files(cargo_home);
+
+    let outcome: GlobalCacheOutcome = repair_cargo_global_cache(cargo_home);
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::Removed { .. }),
+        "the damaged database beside a non-empty journal was not removed: {outcome:?}"
+    );
+    assert!(!database_path.exists());
+    assert!(!journal_path_of(&database_path).exists());
+}
+
+#[test]
 fn skips_a_repeated_check_until_the_database_changes() {
     let root = scratch();
     let cargo_home: &Path = root.path();
