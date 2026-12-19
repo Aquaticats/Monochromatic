@@ -2245,13 +2245,11 @@ learning each holder's end from a pidfd of the processes it saw in a thread that
 and a later wrapper command takes the record up when the service is gone.
 If the pool answers `dataset is busy` once more,
 the plan stays as it is.
-A command in a namespace the pool was not imported into
-reads `ENOENT` for the clone,
+A command in a namespace the pool was not imported into reads `ENOENT` for the clone,
 its parent
 and every listing step alike,
 so it leaves the plan still-busy without a line;
-the commit service destroys the clone
-from the namespace that imported the pool.
+the commit service destroys the clone from the namespace that imported the pool.
 `doctor` lists each owed destruction by name,
 size,
 holder and since when,
