@@ -11,7 +11,7 @@
  gibibytes, because its account limits the vCPUs running at once and not the memory (see `RENTED_GATE_BEAM_VCPUS`).
 
  `--flavor` names a size in a provider's own catalogue. OVHcloud has one, so the flag passes there; Beam has no named
- sizes (`mise exec -- mvm --backend beam sizes` prints what a create with floors would ask for) and libvirt takes the two
+ sizes (`launcher exec -- mvm --backend beam sizes` prints what a create with floors would ask for) and libvirt takes the two
  numbers directly, so a call that gives `--flavor` on either is refused before any provider is asked, with the words a
  person types instead.
 
@@ -170,7 +170,7 @@ export type GateFlavorVerdict = {
 
  On OVHcloud the word names a catalogue flavor, as it always has. Beam has no named sizes and libvirt takes the vCPU and
  memory floors directly, so a word is refused on either before anything reaches a provider, naming the floors the gate
- asks for and the exact `mise exec -- mvm --backend <kind> sizes` command a person types to see what a create would ask
+ asks for and the exact `launcher exec -- mvm --backend <kind> sizes` command a person types to see what a create would ask
  for.
 
  @param flavor - the word the call gave `--flavor`, absent when it gave none
@@ -197,7 +197,7 @@ export function gateFlavorVerdict({
     return { kind: 'allowed', };
   return {
     kind: 'refused',
-    problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${String(gateMachineVcpusOf({ backend, },),)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB of memory, the size its work needs; to see what a create would ask for, type: mise exec -- mvm --backend ${backend.kind} sizes --vcpus ${String(gateMachineVcpusOf({ backend, },),)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+    problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${String(gateMachineVcpusOf({ backend, },),)} vCPUs and ${String(RENTED_GATE_MEMORY_GIB,)} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend ${backend.kind} sizes --vcpus ${String(gateMachineVcpusOf({ backend, },),)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
   };
 }
 

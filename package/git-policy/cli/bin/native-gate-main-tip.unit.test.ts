@@ -793,12 +793,12 @@ await describe({
           `${gate}-ts-checks.log`
         )}`,);
         expect(checksStart,).toContain(`--working-directory=${await realpath(checkout.worktreePath,)}`,);
-        // The command after `--` is `mise run <task> -- <the checks' own arguments>`, which is how a package task is
-        // handed its options.
+        // The command after the systemd separator runs the checks target through Pants with its own options.
         expect(checksStart.slice(checksStart.indexOf('--',) + 1,),).toEqual([
-          'mise',
+          'pants',
+          '--no-pantsd',
           'run',
-          '//package/git-policy/cli:native:ts-checks',
+          '//package/git-policy/cli:native.ts-checks',
           '--',
           '--worktree',
           await realpath(checkout.worktreePath,),

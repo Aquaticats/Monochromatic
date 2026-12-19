@@ -1,7 +1,7 @@
 /**
  The lines of a rented machine's preparation that install the releases downloaded outside the machine's packages: the
- built Git release's manual pages, Git LFS, pnpm, the pinned `mise` release, and the OpenSSH release built for the
- terminal controls.
+ built Git release's manual pages, Git LFS, pnpm, the locked Pants release and the environment launcher, and the
+ OpenSSH release built for the terminal controls.
 
  `bin/native-rented-machine-prepare.ts` keeps the pinned releases, the packages and the rest of the script; these groups
  of lines and the constants they name sit in a sibling file so that script's function stays under the file's line limit.
@@ -20,28 +20,6 @@
  (`AGENTS.md` rule `RLW`) asks for a literal path rather than a shell variable.
  */
 export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
-
-/**
- The `mise` release a rented machine installs.
-
- It is the release checked on 2026-12-17, when `gh release view --repo jdx/mise --json tagName` answered `v2026.12.10`,
- so a gate's checks and a merge's built-file task run under the current runner on a machine that lacks it.
- */
-export const RENTED_MISE_RELEASE = '2026.12.10';
-
-/**
- The address that release's Linux tarball is downloaded from.
- */
-export const RENTED_MISE_TARBALL_URL: string =
-  `https://github.com/jdx/mise/releases/download/v${RENTED_MISE_RELEASE}/mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`;
-
-/**
- sha256 of that tarball, as the release's own asset listing publishes it.
-
- Read on 2026-12-17 with `gh api /repos/jdx/mise/releases/tags/v2026.12.10 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
- whose row for this file held this digest and a size of 68,257,619 bytes.
- */
-export const RENTED_MISE_TARBALL_SHA256 = '05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119';
 
 /**
  The Git release a rented machine builds, which is the release the container gate's own image carries.
@@ -127,14 +105,28 @@ export const RENTED_GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885f
 export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
 
 /**
- Where the `mise` release a rented machine installs is unpacked, which `/usr/local/bin/mise` and `/usr/bin/mise` link.
+ Where the locked Pants release a rented machine installs is unpacked, which `/usr/local/bin/pants` and `/usr/bin/pants`
+ link.
 
- The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), and a merge's built-file
- task and a package task are started by `mise run` too, so the machine carries the task runner rather than a copy of
- what each task's line says. The release is the pinned release above, checked against the digest
- of its own tarball, and is installed only on the rented machine rather than locked on this computer.
+ Pants owns the tasks since the end of Mise, so a rented machine carries the release `pants.toml` names rather than a
+ second task runner. The release, its Linux executable and its digest are read from `chromapm.lock.json`.
  */
-export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
+export const RENTED_PANTS_PREFIX: string = `${RENTED_MACHINE_ROOT}/pants`;
+
+/**
+ Where the rented machine installs the environment launcher command.
+
+ The launcher is a workspace package built from the tree the machine already carries; this command delegates to that
+ built entry point, and the tree's own `.cache` declarations supply the environment. No version is typed here because
+ the tree that is unpacked owns the package.
+ */
+export const RENTED_LAUNCHER_PATH: string = '/usr/local/bin/launcher';
+
+/**
+ The environment launcher's built entry point inside the unpacked tree on a rented machine.
+ */
+export const RENTED_ENVIRONMENT_LAUNCHER_ENTRY: string =
+  `${RENTED_MACHINE_ROOT}/repository/package/environment/launcher/dist/final/node/bin.mjs`;
 
 /**
  Where the OpenSSH release a rented machine builds for the terminal controls is installed, which is a prefix of its own.
@@ -291,32 +283,61 @@ export function pnpmLinesOf(release: PnpmRelease,): readonly string[] {
 }
 
 /**
- The lines that install the pinned `mise` release from its tarball, check it against its digest, and link it where both
- the action's search path and a fixture's search path find it.
+ The locked Pants release a rented machine installs, as the lock names its release, Linux executable and digest.
+ */
+export type PantsRelease = {
+  readonly release: string;
+  readonly tarballUrl: string;
+  readonly tarballSha256: string;
+};
+
+/**
+ The lines that install the locked Pants release from its executable, check it against its digest, and link it where the
+ action's search path and a fixture's search path find it.
+
+ @param release - the release, address and digest the lock names
 
  @returns the lines, one step each
 
  @example
  ```ts
- miseLinesOf();
+ pantsLinesOf({ release: '2.33.2', tarballUrl: 'https://example.invalid/pants', tarballSha256: '00' });
  ```
  */
-export function miseLinesOf(): readonly string[] {
+export function pantsLinesOf(release: PantsRelease,): readonly string[] {
   return [
-    // A merge that rebuilds conflicted built files starts `mise run <task>`, and package tasks run through
-    // `mise` too. The release is the pinned one above, checked against its digest, and
-    // linked where both the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it.
-    `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
-    `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,
-    `  mkdir --parents ${RENTED_MISE_PREFIX}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output /root/mise.tar.gz ${RENTED_MISE_TARBALL_URL}`,
-    `  printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,
-    `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX} --strip-components=1`,
-    '  rm --force /root/mise.tar.gz',
+    `if test ! -x ${RENTED_PANTS_PREFIX}/pants; then`,
+    `  echo "RENTED-MACHINE: installing pants ${release.release}"`,
+    `  mkdir --parents ${RENTED_PANTS_PREFIX}`,
+    `  curl --fail --location --retry 2 --max-time 600 --output /root/pants ${release.tarballUrl}`,
+    `  printf '%s  %s\\n' ${release.tarballSha256} /root/pants | sha256sum --check --strict -`,
+    `  install --mode=0755 /root/pants ${RENTED_PANTS_PREFIX}/pants`,
+    '  rm --force /root/pants',
     'fi',
-    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,
-    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,
-    'mise --version',
+    `ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants`,
+    `ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/bin/pants`,
+    'pants --version',
+  ];
+}
+
+/**
+ The lines that install the environment launcher command pointing at the workspace package built inside the unpacked
+ tree.
+
+ @returns the lines, one step each
+
+ @example
+ ```ts
+ launcherLinesOf();
+ ```
+ */
+export function launcherLinesOf(): readonly string[] {
+  return [
+    `if test ! -x ${RENTED_LAUNCHER_PATH}; then`,
+    '  echo "RENTED-MACHINE: installing the environment launcher"',
+    `  printf '%s\\n' '#!/bin/sh' 'exec node ${RENTED_ENVIRONMENT_LAUNCHER_ENTRY} "$@"' > ${RENTED_LAUNCHER_PATH}`,
+    `  chmod 0755 ${RENTED_LAUNCHER_PATH}`,
+    'fi',
   ];
 }
 

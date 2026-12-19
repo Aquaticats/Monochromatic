@@ -2,9 +2,9 @@
  The words a rented gate runs, held to the two local tasks they repeat, and the clock every line of its log carries.
 
  The claim is the same one `native-rented-machine-command.unit.test.ts` makes for the four everyday actions: a gate run on
- a rented machine runs what the workstation's own task runs. The gate's words are read out of this package's `mise.toml`
- here and compared with the record the script builds its shell line from, so a task that moves makes this file fail
- instead of letting the machine check something the workstation does not.
+ a rented machine runs what the workstation's own target runs. The gate's words are read out of this package's committed
+ `BUILD` targets here and compared with the record the script builds its shell line from, so a target that moves makes
+ this file fail instead of letting the machine check something the workstation does not.
 
  Two more things this file holds, each for a rule of the repository's:
 
@@ -137,7 +137,7 @@ const statusOfACallWithARedCheck = 1;
 const ownStatusOfAFailingCheck = 7;
 
 /**
- The status the other failing stand-in check ends with, which is the status `lint:oxlint` answered the rented machine of
+ The status the other failing stand-in check ends with, which is the status `lint.oxlint` answered the rented machine of
  2026-12-04 with: one warning, and the task's own line red.
  */
 const statusOfAWarning = 1;
@@ -158,21 +158,21 @@ type StandInCheck = {
  */
 const standInByTask: ReadonlyMap<string, StandInCheck> = new Map([
   [
-    '//package/git-policy/cli:test:unit',
+    '//package/git-policy/cli:test.unit',
     {
       words: `sh -c 'printf "%s\\n" "a stand-in test that fails"; exit ${String(ownStatusOfAFailingCheck,)}'`,
       status: ownStatusOfAFailingCheck,
     },
   ],
   [
-    '//package/git-policy/cli:lint:types',
+    '//package/git-policy/cli:lint.types',
     {
       words: `sh -c 'printf "%s\\n" "a stand-in type check that passes"'`,
       status: 0,
     },
   ],
   [
-    '//package/git-policy/cli:lint:oxlint',
+    '//package/git-policy/cli:lint.oxlint',
     {
       words: `sh -c 'printf "%s\\n" "a stand-in lint that warns"; exit ${String(statusOfAWarning,)}'`,
       status: statusOfAWarning,
@@ -304,128 +304,63 @@ function fixtureScriptOf({ folder, }: { readonly folder: string; },): string {
 }
 
 /**
- Every double-quoted word of one line, read in one pass over the line's own characters.
+ The `args` a committed Pants target in this package's `BUILD` runs with, read out of the file's own text.
 
- The scan is the reader here rather than a pattern: a `run` line holds a handful of quoted words, and each word's end is
- the next quote that is not escaped, which a walk can say without a pattern's backtracking to answer for.
+ @param target - the target's own name, as the `name=` field spells it
 
- @param line - one line of the manifest, as the file wrote it
-
- @returns each quoted word, in order, with its escapes left as the file spelled them
+ @returns every argument word the target's `args` list holds, in order
 
  @example
  ```ts
- quotedWordsOf({ line: 'run = "node bin/a.ts"' }); // ['node bin/a.ts']
+ await targetArgsOf({ target: '_native.test.container_step_1' }); // ['bin/test-native-container.ts']
  ```
  */
-function quotedWordsOf({ line, }: { readonly line: string; },): readonly string[] {
+async function targetArgsOf({ target, }: { readonly target: string; },): Promise<readonly string[]> {
   /**
-   Every word the scan closed.
-   */
-  const words: string[] = [];
-  /**
-   Where the word being read began, which is `-1` outside a word: no character of a line has a negative place.
-   */
-  let opened = -1;
-  /**
-   Whether the character before this one escaped it.
-   */
-  let escaped = false;
-  for (let at = 0; at < line.length; at += 1) {
-    /**
-     The character at this place.
-     */
-    const character = line[at];
-    if (opened < 0) {
-      if (character === '"')
-        opened = at + 1;
-      continue;
-    }
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === '\\') {
-      escaped = true;
-      continue;
-    }
-    if (character === '"') {
-      words.push(line.slice(opened, at,),);
-      opened = -1;
-    }
-  }
-  return words;
-}
-
-/**
- The `run` value of one task of this package's `mise.toml`, read out of the file's own text.
-
- The manifest is TOML, and a task's `run` is either one string or an array of strings; both shapes are read here, and a
- `run` that is an array is taken as its last element's own words, which is where a task's program stands.
-
- @param task - the task's own name, as the file spells it inside `[tasks."<name>"]`
-
- @returns every word the task's `run` holds, in order
-
- @example
- ```ts
- await taskRunWordsOf({ task: 'native:ts-checks' }); // ['node', 'bin/native-ts-checks.ts']
- ```
- */
-async function taskRunWordsOf({ task, }: { readonly task: string; },): Promise<readonly string[]> {
-  /**
-   The manifest's own text.
+   The committed target file's own text.
    */
   const manifest = await readFile(
     resolve(
       packageDirectory,
-      'mise.toml',
+      'BUILD',
     ),
     'utf8',
   );
   /**
-   Every line of the manifest, so a task's header and its `run` are found by their own lines.
+   Every line of the target file, so a target's block is found by its own name line.
    */
   const lines = manifest.split('\n',);
   /**
-   The line the task's header stands on.
+   The line the target's name stands on.
    */
-  const header = lines.findIndex(function names(line: string,): boolean {
-    return line.trim() === `[tasks."${task}"]`;
+  const nameLine = lines.findIndex(function names(line: string,): boolean {
+    return line.trim() === `name="${target}",`;
   },);
-  if (header === (-1))
-    throw new Error(`mise.toml holds no task named ${task}`);
+  if (nameLine === (-1))
+    throw new Error(`BUILD holds no target named ${target}`);
   /**
-   The task's own lines, which end at the next line that begins a table.
+   The target's own lines, which end at the closing parenthesis.
    */
-  const afterHeader = lines.slice(header + 1,);
-  const nextTable = afterHeader.findIndex(function begins(line: string,): boolean {
-    return line.startsWith('[',);
-  },);
+  const afterName = lines.slice(nameLine + 1,);
+  const close = afterName.indexOf(')',);
   /**
-   The task's `run` line, which is the first of its lines that begins with it.
+   The target's `args` line, which is the first of its lines that begins with it.
    */
-  const runLine = afterHeader.slice(
+  const argsLine = afterName.slice(
     0,
-    nextTable === (-1) ? afterHeader.length : nextTable,
+    (close === (-1)) ? afterName.length : close,
   )
-    .find(function runs(line: string,): boolean {
-      return line.startsWith('run =',);
+    .find(function hasArgs(line: string,): boolean {
+      return line.startsWith('    args=',);
     },);
-  if (runLine === undefined)
-    throw new Error(`the task ${task} has no run line`);
+  if (argsLine === undefined)
+    throw new Error(`the target ${target} has no args line`);
   /**
-   Every quoted word of that line, in order.
+   The args list's own text, which is valid JSON after the trailing comma.
    */
-  const words = quotedWordsOf({ line: runLine, },);
-  if (runLine.startsWith('run = [',)) {
-    // An array of steps: the last element is the task's program and its own arguments.
-    const last = words.at(-1,) ?? '';
-    return last.split(' ',);
-  }
-  // A `run` written as one string is a shell line, which mise hands to `sh -c`; both tasks this file reads hold one
-  // program and its own words, so the line's own spaces are the words' boundaries.
-  return (words[0] ?? '').split(' ',);
+  const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
+  const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
+  return JSON.parse(argsText,) as readonly string[];
 }
 
 await describe({
@@ -483,8 +418,8 @@ await describe({
             /**
              The gate's own program, which this script runs from the crate's folder.
              */
-            const taskWords = await taskRunWordsOf({ task: 'native:test:container', },);
-            expect(taskWords,).toEqual(['node', 'bin/test-native-container.ts',],);
+            const taskWords = await targetArgsOf({ target: '_native.test.container_step_1', },);
+            expect(taskWords,).toEqual(['bin/test-native-container.ts',],);
           },
         },),
         it({

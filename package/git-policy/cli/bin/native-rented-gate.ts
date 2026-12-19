@@ -22,13 +22,13 @@
  ```sh
  # package/git-policy/cli: the round's two letters and the machine's name, on Beam first; the sample name and the
  # sample prefix word are refused on purpose, so a pasted example reaches no provider
- mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
  # package/git-policy/cli: and this ends every machine of the round's prefix, the machine named among them
- mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
  # package/git-policy/cli: OVHcloud, whose catalogue names a size the call may pass with --flavor
- mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
  ```
 
  A call asks for the size its work needs, eight vCPUs and sixteen gibibytes: OVHcloud through the catalogue flavor

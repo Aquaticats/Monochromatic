@@ -10,10 +10,10 @@
 //region The run and its deadline
 
 /**
- The mise task whose run is the evidence a release waits for: every target on this host, with no acknowledgement
+ The Pants target whose run is the evidence a release waits for: every target on this host, with no acknowledgement
  variable set, on a fixture root that must be on btrfs.
  */
-export const hostControlTask = '//package/git-policy/cli:native:test:host:btrfs';
+export const hostControlTask = '//package/git-policy/cli:native.test.host.btrfs';
 
 /**
  Deadline the gate gives that run, in seconds.

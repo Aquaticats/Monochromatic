@@ -16,7 +16,7 @@
  - a moved origin: `zfs promote` moves the lineage under the tuple the removal recorded, and the check refuses on an
    identity.
 
- Usage: mise exec -- node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>] [--keep-guest]
+ Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports. After a successful create, `all` destroys its guest
  even on failure unless `--keep-guest` asks to leave it running.
 

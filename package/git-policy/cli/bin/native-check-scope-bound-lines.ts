@@ -31,7 +31,7 @@ export const NO_SCOPE_BOUND: unique symbol = Symbol('check whose own scope bound
 
  `cpu.stat` counts the time the scope's tasks spent throttled (`throttled_usec`, which sums the waiting of every task,
  so it can exceed the run's wall time) and the CPU time they used (`usage_usec`). Twice as long waiting as running is
- the line: measured on 2026-11-27 for `//package/git-policy/cli:test:unit` in one control group per run, the ratio was
+ the line: measured on 2026-11-27 for `//package/git-policy/cli:test.unit` in one control group per run, the ratio was
  1.26 at 800%, 2.36 at 600%, 3.87 at 400%, and 7.5 and 9.1 in two runs at 200%, so the chosen 800% sits well under this
  line and every narrower measured quota is above it.
  */

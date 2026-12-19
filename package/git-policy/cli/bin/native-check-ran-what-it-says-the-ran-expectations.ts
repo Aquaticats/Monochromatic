@@ -31,12 +31,12 @@ const expensiveTestNamePart = '.expensive.';
 /**
  The name of the task that runs a package's unit tests.
  */
-const unitTestTaskName = 'test:unit';
+const unitTestTaskName = 'test.unit';
 
 /**
  The name of the task that type-checks a package.
  */
-const typeCheckTaskName = 'lint:types';
+const typeCheckTaskName = 'lint.types';
 
 /**
  The words a suite line opens with: the console sink's `info` level, then the stamp's own bracket.
@@ -57,7 +57,7 @@ const passTag = ' [PASS] ';
  What a check's own output says it ran, and whether the run counts as passed.
 
  An empty line list is the answer for a check this module has nothing to add about, which is every check but a package's
- `test:unit` and its `lint:types`.
+ `test.unit` and its `lint.types`.
  */
 export type RanLines = {
   /**
@@ -85,7 +85,7 @@ type PackageUnitTestsRan = {
 };
 
 /**
- A `test:unit` task that names no package, whose file count this module cannot derive.
+ A `test.unit` task that names no package, whose file count this module cannot derive.
  */
 type UnitTestsOfNoPackageRan = {
   /**
@@ -105,7 +105,7 @@ type TypeCheckRan = {
 };
 
 /**
- A `test:unit` task whose path no folder at or above the folder the checks ran in holds.
+ A `test.unit` task whose path no folder at or above the folder the checks ran in holds.
  */
 type PackageNotFoundRan = {
   /**
@@ -150,7 +150,7 @@ type RanExpectation =
 
  @example
  ```ts
- taskPartsOf({ task: '//package/a:test:unit' });
+ taskPartsOf({ task: '//package/a:test.unit' });
  ```
  */
 function taskPartsOf({ task }: { readonly task: string; }): {
@@ -280,7 +280,7 @@ async function folderHoldingPath({
 
  @example
  ```ts
- await expectationOfTask({ task: '//package/a:test:unit', worktree: '/repo' });
+ await expectationOfTask({ task: '//package/a:test.unit', worktree: '/repo' });
  ```
  */
 export async function expectationOfTask({
