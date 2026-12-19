@@ -313,4 +313,8 @@ fn a_missing_bare_name_at_the_repository_root_is_refused() {
         stderr.contains("not in a readable Cargo workspace"),
         "the refusal names the workspace lookup: {stderr}"
     );
+    assert!(
+        stderr.contains("no Cargo.toml at or above"),
+        "the refusal names the skipped workspace lookup: {stderr}"
+    );
 }

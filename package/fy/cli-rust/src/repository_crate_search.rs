@@ -250,16 +250,17 @@ pub(crate) fn find_repository_root(start: &Path) -> Option<PathBuf> {
 /// }
 /// ```
 fn manifest_package_name(document: &toml::Value) -> Option<&str> {
-    // A manifest with no `[package]` table has no package name.
-    let package: &toml::Value = match document.get("package") {
-        Some(value) => value,
-        None => return None,
-    };
-    // A package table without a `name` key has no package name.
-    let name: &toml::Value = match package.get("name") {
-        Some(value) => value,
-        None => return None,
-    };
+    // What:     `?` returns `None` early when the value before it is `None`,
+    //           and otherwise yields the wrapped value.
+    // Why:      A manifest with no `[package]` table has no package name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const package = document['package']; if (package === undefined) return undefined;
+    // ```
+    let package: &toml::Value = document.get("package")?;
+    // `?` returns `None` early because a package table without a `name` key has no package name.
+    let name: &toml::Value = package.get("name")?;
     // `as_str` yields the name only when the TOML value is a string.
     return name.as_str();
 }

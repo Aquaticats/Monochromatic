@@ -200,10 +200,17 @@ fn manifest_search_matches_only_exact_names_at_two_levels_below_package() {
     write_manifest(fixture.path(), "package/demo/alpha-extra", "alpha-extra");
     write_manifest(fixture.path(), "package/demo/alpha/nested/deep", "alpha");
     fs::write(
+        fixture.path().join("package/plain-category-file"),
+        "not a folder",
+    )
+    .expect("write a file at category depth");
+    fs::write(
         fixture.path().join("package/demo/plain-file"),
         "not a folder",
     )
     .expect("write a file at package depth");
+    fs::create_dir_all(fixture.path().join("package/demo/no-manifest"))
+        .expect("create a package folder without a manifest");
     let start: PathBuf = fixture.path().join("package").join("demo").join("alpha");
     let matches: Vec<PathBuf> = find_package_manifests_in_repository(&start, "alpha")
         .expect("the repository manifests parse");
@@ -251,6 +258,35 @@ fn manifest_search_returns_empty_without_a_package_folder() {
     let matches: Vec<PathBuf> = find_package_manifests_in_repository(fixture.path(), "missing")
         .expect("a missing package folder is not an error");
     assert!(matches.is_empty());
+}
+
+/// What:
+///     Checks that only a string `[package] name` is read from a parsed manifest.
+/// Why:
+///     A workspace table,
+///     a missing name and a non-string name all yield no package name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(manifestPackageName(parseToml('[workspace]\n'))).toBeUndefined();
+/// expect(manifestPackageName(parseToml('[package]\nversion="0.1.0"\n'))).toBeUndefined();
+/// expect(manifestPackageName(parseToml('[package]\nname=42\n'))).toBeUndefined();
+/// expect(manifestPackageName(parseToml('[package]\nname="alpha"\n'))).toBe('alpha');
+/// ```
+#[test]
+fn manifest_package_name_reads_only_a_string_package_name() {
+    let workspace: toml::Value =
+        toml::from_str("[workspace]\n").expect("the workspace table parses");
+    assert_eq!(manifest_package_name(&workspace), None);
+    let missing: toml::Value =
+        toml::from_str("[package]\nversion = \"0.1.0\"\n").expect("the package table parses");
+    assert_eq!(manifest_package_name(&missing), None);
+    let numeric: toml::Value =
+        toml::from_str("[package]\nname = 42\n").expect("the numeric name parses");
+    assert_eq!(manifest_package_name(&numeric), None);
+    let named: toml::Value =
+        toml::from_str("[package]\nname = \"alpha\"\n").expect("the named package parses");
+    assert_eq!(manifest_package_name(&named), Some("alpha"));
 }
 
 /// What:
