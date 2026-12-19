@@ -31,7 +31,7 @@ Direct OpenSSH and the native CLI RPC both returned matching source,
 boot identity,
 marker and challenge responses from the VM.
 Direct SSH ran as UID/GID `0/0` in `/root` and exited `255`.
-Native CLI RPC ran as UID/GID `1001/117` in `/home/runner` and exited `0`.
+Native CLI RPC ran as UID/GID `1001/117` in the CI runner's `~` and exited `0`.
 Neither inherited the synthetic workflow environment value.
 The successful remote proof establishes execution despite the direct client's nonzero close.
 Its close cause remains unqualified.
