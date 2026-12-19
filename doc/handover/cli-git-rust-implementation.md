@@ -201,8 +201,11 @@ the older sections are history this page has not yet been cut down from.
   which says 24 agents at once.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
-  and its deadline is 2026-12-18 at 22:33:18,
-  so a later session starts it again with the same settings.
+  and its deadline is 2026-12-18 at 22:33:18.
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
+  and a deadline 43200 seconds later;
+  a session after that starts it again the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -242,10 +245,21 @@ Each is landed when it ends:
   `move-the-development-servers-and-the-run-driver-to-pants`
   and `move-the-live-listing-and-infrastructure-packages-to-pants`.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+- `move-the-music-player-design-and-paired-text-to-pants`,
+  started at about 19:30 once no session of the other music-player writer ran on this machine
+  (its last commits were at about 17:30).
+- `document-the-music-players-new-rust-code-for-the-lint`:
+  the push run at `e756172e2b9` failed only on lint,
+  171 errors on main in seven music-player Rust files
+  (`rust/require-rustdoc` and comment line breaks).
+- `a-beam-create-waits-for-room-under-the-processor-quota`:
+  with sixteen agents on Beam,
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
+  a create now waits for room up to a deadline the caller gives.
 
 What stays on task-run with no agent:
 `crate-release/cli` (open item 2),
-`music-player/design` and `music-player/paired-text` while another writer edits them,
 and the task runner's own `monorepo-task/cli`,
 `monorepo-task/core-exec` and `monorepo-task/pants-build`,
 which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
@@ -266,9 +280,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     is installed for the account and root since 2026-12-18 at 18:21:55,
     and its gate after release passed 14416 of 14416.
     The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
-2.  `music-player/design` moves to Pants once nobody else is editing it;
-    `nested-wayland-session/cli` has its own agent now.
-    `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
     Mise keeps the job of giving shells their search path until after Pants
