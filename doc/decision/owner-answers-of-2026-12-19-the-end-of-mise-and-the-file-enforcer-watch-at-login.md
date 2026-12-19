@@ -281,7 +281,7 @@ answered "Put something at the end of ~/.bashrc and ~/.fishrc to do this.
 My fn objection was to pi as an fn specifically."
 So the end of `~/.bashrc`,
 and of `~/.config/fish/config.fish` just above its `before-enter` lines that must stay last,
-reads the folders file-enforcer lists in `.cache/package-bin-dirs.json`
+reads the folders file-enforcer lists in `.cache/package-bin-dirs.json` with `jq`
 and appends each under `~/Monochromatic` to `PATH`,
 behind every other copy,
 as the machine-wide toolchain's fish line does.
@@ -290,6 +290,15 @@ Measured at 17:13:
 in the checkout and outside it,
 `git` stayed the account's own copy,
 and a nested bash added no folder twice.
+
+The first version of those lines matched the folder names with a regular expression
+(fish's `string match --regex`,
+and `sed` in bash).
+The owner then wrote "I'm banning regex in fish and bash.",
+so both read the list with `jq --raw-output '.[]'` instead.
+Asked whether `AGENTS.md` gains a rule for the ban,
+the owner answered "No rule,
+just these two files".
 
 ## Two held issues fixed by mistake stay fixed
 
