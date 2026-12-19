@@ -1360,7 +1360,6 @@ The package steps use this check sequence before committing a package's `BUILD`:
     `src/checks-of-a-landing.ts` starts `task-run` for every check that names a package task,
     so removing `task-run` first would make every landing fail.
     In the root,
-    remove the `install-task-run.ts` entry from `mise.toml`,
     remove the node postinstall block and launcher comment from `chromapm.plan.jsonc`,
     regenerate `chromapm.lock.json` with `mise run chromapm:install -- --lockfile-only --offline` (or its Pants target),
     and regenerate the root `BUILD` with the generator.
@@ -1426,6 +1425,8 @@ The package steps use this check sequence before committing a package's `BUILD`:
 29. Delete `package/monorepo-task/cli`,
     remove its remaining references and regenerate the lock and generated files.
     Delete `package/monorepo-task/cli`;
+    remove the `install-task-run.ts` entry from the file list of `mise.toml`'s `lint:chromapm-cache-folder-names` task,
+    which may go only with the file it names;
     remove `@monochromatic-dev/monorepo-task-cli` from
     `package/config/pnpr/config.yaml` and every workspace dependency;
     remove the `../../monorepo-task/cli/src/types.ts` entries from the four `tsconfig.json` files;
