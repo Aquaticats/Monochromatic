@@ -265,6 +265,32 @@ each quoted here with the option chosen.
   the owner's pick fixes the rule breach first,
   and the session builds it.
 
+## How the package commands reach an interactive shell
+
+At 17:05 on 2026-12-19 the owner found `pi` missing in fish in `~/Monochromatic`
+("Did you break this?").
+Removing Mise had removed the `mise activate` lines that put the package bin folders on `PATH`,
+and nothing took their place in an interactive shell.
+The session first wrote a fish function for `pi`;
+the owner wrote "No I do not want bash or fish fn.",
+"It's fine for pi to only work in ~/Monochromatic"
+and "The file-enforcer path sync was part of our solution to this problem.",
+and,
+asked in the question tool how plain `pi` should reach the shell,
+answered "Put something at the end of ~/.bashrc and ~/.fishrc to do this.
+My fn objection was to pi as an fn specifically."
+So the end of `~/.bashrc`,
+and of `~/.config/fish/config.fish` just above its `before-enter` lines that must stay last,
+reads the folders file-enforcer lists in `.cache/package-bin-dirs.json`
+and appends each under `~/Monochromatic` to `PATH`,
+behind every other copy,
+as the machine-wide toolchain's fish line does.
+Measured at 17:13:
+`pi --version` printed 1.10.0 from a new fish and a new bash,
+in the checkout and outside it,
+`git` stayed the account's own copy,
+and a nested bash added no folder twice.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
