@@ -512,7 +512,7 @@ run = ["mise run build", "mise run forward:argv"]
             await mkdir(join(fixture.root, 'package/demo/ts/build',), { recursive: true, },);
             const generation = generateRepository(fixture.root,);
             const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
-            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!build/**"])',);
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!build/**", "!**/build/**"])',);
             expect(tsText,).not.toContain('"build/**"',);
           },
         },),
