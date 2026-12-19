@@ -18,19 +18,24 @@ No case is skipped or allow-listed.
 ## GitHub token
 
 The release lookup sends `Authorization: Bearer` when `GH_TOKEN` or
-`GITHUB_TOKEN` holds a non-blank value, and never prints the token.
+`GITHUB_TOKEN` holds a non-blank value,
+and never prints the token.
 Anonymous requests are limited to 60 per hour per IP address,
 so the `push-checks` workflow passes `GH_TOKEN: ${{ github.token }}` to the
 `toml-edit-fuzz` step.
-That token is the workflow-provided job token, which exists only in the
+That token is the workflow-provided job token,
+which exists only in the
 workflow environment and never in `.env.local.json`;
 passing it through by name is the documented exception to reading credentials
-with `@monochromatic-dev/env-local-json-core`, and the reason sits here and
+with `@monochromatic-dev/env-local-json-core`,
+and the reason sits here and
 beside the workflow declaration.
 `package.json` declares both names under `pants.tasks.test:conformance.env`
 so the Pants target receives them too.
 If the release API still refuses the request,
-the diagnostic names the status, likely cause, and ways to fix it.
+the diagnostic names the status,
+likely cause,
+and ways to fix it.
 
 ## Run
 
