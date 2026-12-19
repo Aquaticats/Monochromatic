@@ -383,6 +383,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-musl.tar.xz",
           "sha256": "6f453d071770f175eae3114a43003b7d339831a72c14cfc35c05a149f07655c3"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-apple-darwin.tar.xz",
+          "sha256": "9aeb8297f52d7abb2f65fcd202fe7ea69de59fd1fe9f66352ba38d5dc93e5eb5"
         }
       }
     },
@@ -1608,5 +1612,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:150988df81e7a6316664008323fafd79b38058aebeda3ead392a1a88a76647a1"
+  "digest": "sha256:12f6f2fe964522419c47bad177069e603f45c77a869a375ecb440174f2dddf43"
 }
