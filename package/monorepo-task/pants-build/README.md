@@ -1076,7 +1076,9 @@ Their declarations are committed:
 
 These packages stay on `task-run` because the generator cannot express the
 route of the plan's step 10 for them yet,
-or, for `package/ssg/aquati.cat`, because the probe comparison of its publish
+or,
+for `package/ssg/aquati.cat`,
+because the probe comparison of its publish
 targets still differs;
 the generator source is not this step's to change.
 Their `BUILD` files are not committed.
