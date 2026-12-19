@@ -251,7 +251,8 @@ and a stopped run names the last task it started.
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
-  except `ffplay`, which takes `-version`,
+  except `ffplay`,
+  which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
 - Every target has `//:gitignore` in `execution_dependencies`.
@@ -637,12 +638,12 @@ it matched 7 compared tasks with 0 mismatched and skipped 4 manual targets.
 The four packages of the remaining host-tool retry are committed too:
 `package/codex-plugin/bash-limit` declares its repository document inputs and the
 `codex` host program for `test:host`,
-`package/rgffplay/cli` keeps `run` manual and declares `rg`, `ffplay` and
-`xdg-user-dir` for `test:unit`,
+`package/rgffplay/cli` keeps `run` manual and declares `rg`,
+`ffplay` and `xdg-user-dir` for `test:unit`,
 `package/runtime-error/bun` keeps the eight `run:*` inspection tasks manual and
 declares `bun` for `test:unit`,
-and `package/pi-plugin/openai-fast` keeps `install:global`, `verify:live` and
-`verify:installed` manual,
+and `package/pi-plugin/openai-fast` keeps `install:global`,
+`verify:live` and `verify:installed` manual,
 with the leading environment assignment of `verify:installed` now expressed by
 the generator.
 
