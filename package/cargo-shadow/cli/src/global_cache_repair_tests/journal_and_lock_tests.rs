@@ -274,10 +274,11 @@ fn leaves_a_healthy_database_and_a_foreign_journal_untouched() {
 #[test]
 fn leaves_a_healthy_database_and_its_own_hot_journal_untouched() {
     let root = scratch();
-    let cargo_home: &Path = root.path();
-    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
-    write_healthy_database(&database_path);
-    let connection: Connection = Connection::open(&database_path).expect("open the fixture database");
+    let source_directory: PathBuf = root.path().join("source");
+    fs::create_dir_all(&source_directory).expect("make the source directory");
+    let source_database: PathBuf = source_directory.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&source_database);
+    let connection: Connection = Connection::open(&source_database).expect("open the fixture database");
     connection
         .execute_batch("PRAGMA journal_mode=DELETE; PRAGMA cache_size=1; BEGIN IMMEDIATE;")
         .expect("begin a transaction with a small cache");
@@ -293,12 +294,20 @@ fn leaves_a_healthy_database_and_its_own_hot_journal_untouched() {
         index += 1;
     }
     drop(update);
-    let journal_path: PathBuf = journal_path_of(&database_path);
-    let journal_before: Vec<u8> = fs::read(&journal_path).expect("read the hot journal");
-    assert!(!journal_before.is_empty(), "the hot journal fixture is empty");
-    let database_before: Vec<u8> = fs::read(&database_path).expect("read the database before the check");
+    let source_journal: PathBuf = journal_path_of(&source_database);
+    let hot_journal: Vec<u8> = fs::read(&source_journal).expect("read the hot journal");
+    assert!(!hot_journal.is_empty(), "the hot journal fixture is empty");
+    let hot_database: Vec<u8> = fs::read(&source_database).expect("read the database with its hot journal");
+    drop(connection);
 
-    let outcome: GlobalCacheOutcome = repair(cargo_home);
+    let cargo_home: PathBuf = root.path().join("cargo-home");
+    fs::create_dir_all(&cargo_home).expect("make the Cargo home");
+    let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    fs::write(&database_path, &hot_database).expect("copy the database with its hot journal");
+    fs::write(&journal_path, &hot_journal).expect("copy the hot journal");
+
+    let outcome: GlobalCacheOutcome = repair(&cargo_home);
 
     assert!(
         matches!(&outcome, GlobalCacheOutcome::Busy { .. }),
@@ -306,20 +315,36 @@ fn leaves_a_healthy_database_and_its_own_hot_journal_untouched() {
     );
     assert_eq!(
         fs::read(&database_path).expect("read the database after the check"),
-        database_before,
+        hot_database,
         "the check changed the database beside its hot journal"
     );
     assert_eq!(
         fs::read(&journal_path).expect("read the journal after the check"),
-        journal_before,
+        hot_journal,
         "the check changed the hot journal"
     );
     assert_one_refusal_line(&outcome, &database_path);
-    drop(connection);
 }
 
 #[test]
-fn keeps_the_database_when_the_journal_cannot_be_removed() {
+fn keeps_the_database_when_the_journal_path_cannot_be_removed() {
+    let root = scratch();
+    let database_path: PathBuf = root.path().join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    fs::write(&database_path, b"database bytes").expect("write a database fixture");
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    fs::create_dir(&journal_path).expect("put a directory at the journal name");
+
+    let result = super::super::removal::remove_database_with_journal(&database_path);
+
+    assert!(result.is_err(), "removing a directory as the journal did not fail");
+    assert!(
+        database_path.exists(),
+        "the database was deleted before its journal could be removed"
+    );
+}
+
+#[test]
+fn reports_a_failed_journal_removal_and_keeps_the_database() {
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
