@@ -8313,6 +8313,18 @@ A landing:
    and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
    the branch really is on main then,
    and a reader must not take it for unmerged.
+   When the branch merged but the checks worktree could not be made,
+   its package links could not be relinked,
+   or another failure stopped the checks before they ran,
+   it prints
+   `CHECKS NOT RUN, no issue touched: <branch> landed on main and its checks were not run: <why>`
+   and exits 1,
+   names the branch in `--line` mode as `<spec> LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run: <why>`,
+   and the closing line lists it under `landed on main with checks not run` with the reason,
+   never under `did not land`:
+   the branch is on main and its checks still owe a run,
+   so nobody lands it twice or forgets to check it.
+   No issue is closed or noted and no `after` command runs in that state.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),
@@ -8337,6 +8349,7 @@ The command's unit tests are in `src/land-a-finished-branch-onto-main-one-at-a-t
 They run against a throwaway Git repository with its own `HOME`,
 `runs` and `state` folders,
 with stand-ins for `pants`,
+`pnpm`,
 `gh` and a merge that rebuilds a conflicted built file;
 the real Git creates the merge and the worktree,
 and the tests cover a clean merge,
@@ -8344,6 +8357,7 @@ a built-file conflict that reaches the merge and lands,
 a conflict,
 a red check,
 a check importing a workspace dependency after its package links are relinked,
+a merged branch whose checks worktree could not relink reported as on main with its checks not run in both modes,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
