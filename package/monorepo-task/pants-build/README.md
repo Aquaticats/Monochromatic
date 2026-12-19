@@ -954,7 +954,9 @@ the encrypted store through `@monochromatic-dev/env-local-json-core` for the
 child process only,
 as the package `README.md` records.
 The workflow sparse checkouts include the added store package closure.
-The task-run PATH adds only existing `node_modules/.bin` folders,
+The probe comparison drops missing absolute `PATH` folders,
+so task-run's nonexistent ancestor `node_modules/.bin` entries do not count as
+a difference,
 the probe shim covers `mise` whenever the host holds it,
 and a forwarding task's plan keeps the forwarding task's declared environment
 names.
@@ -1448,7 +1450,8 @@ the two Android packages probe round of 2026-12-19,
 the Android normal-comparison round of 2026-12-19,
 the comparison termination signal round of 2026-12-19,
 the probe shell and mise handover round of 2026-12-19,
-the Done packages probe-again round of 2026-12-19
-and the aquati.cat cut-over round of 2026-12-19;
+the Done packages probe-again round of 2026-12-19,
+the aquati.cat cut-over round of 2026-12-19
+and the task-run PATH revert round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
