@@ -220,9 +220,12 @@ If it needs a download,
 it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
-Then install dependencies and build all packages:
+Then install dependencies and build all packages in two steps,
+because the build starts package tools from `node_modules/.bin`:
 
 ```sh
+pants --no-pantsd export-codegen //:prepare.pnpm
+export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 pants --no-pantsd export-codegen //:prepareAndBuild
 ```
 
