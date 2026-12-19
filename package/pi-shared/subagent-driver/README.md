@@ -92,8 +92,10 @@ and each offers the step it owns:
 Each has a Pants target of its own name under `//package/pi-shared/subagent-driver:`,
 run as `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:<name>`.
 
-A start that runs for the whole life of a run is started with `node <entry>` directly, with the `PATH` the environment
-launcher computed, rather than through a task runner:
+A start that runs for the whole life of a run is started with `node <entry>` directly,
+with the `PATH` the environment
+launcher computed,
+rather than through a task runner:
 a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),
 while a program run directly leaves nothing behind.
 The package's own commands already start each other with their own Node (`process.execPath`).
@@ -103,7 +105,9 @@ Every word after the command's source name is the command's own argument,
 so `--name=copy-route` reaches the command's own command line,
 and `--help` prints that command's usage line and exits zero.
 Before 2026-11-11 the tasks were `node -e` scripts and a task runner appended a word its `usage` spec did not claim to the script's
-text; the commands now answer `--help` themselves, before they read an option or touch anything.
+text;
+the commands now answer `--help` themselves,
+before they read an option or touch anything.
 The description of each target says what the command does and which options it needs.
 
 ### The git a session would run
