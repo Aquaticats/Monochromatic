@@ -228,6 +228,8 @@ async function streamBeamCommand({
 
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
+ @param quotaWaitSeconds - longest the create waits for room under the account processor quota, in seconds, or omitted for no deadline
+
  @param pull - guest file paths to bring back to the caller's working folder
 
  @param words - command line words after `--`
@@ -246,6 +248,7 @@ export async function beamRunCommit({
   name,
   prefix,
   pull = [],
+  quotaWaitSeconds,
   vcpus,
   words,
 }: {
@@ -253,6 +256,7 @@ export async function beamRunCommit({
   readonly name?: string;
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
@@ -344,13 +348,11 @@ export async function beamRunCommit({
    Whether the worktree's prepared template already exists.
    */
   const templatePresent = (await listBeamTemplates()).includes(templateName,);
-  if (templatePresent)
-    rl.info(`making ${fullName} from the prepared template ${templateName}`,);
-  else
-    rl.info(`making ${fullName} without a prepared template`,);
+  rl.info((templatePresent) ? `making ${fullName} from the prepared template ${templateName}` : `making ${fullName} without a prepared template`,);
   await beamCreate({
     name: machineName,
     ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+    ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
     ...(templatePresent ? { template: templateName, } : {}),
     ...(vcpus === undefined ? {} : { vcpus, }),
   },);

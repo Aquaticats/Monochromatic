@@ -219,6 +219,35 @@ putting them into a shell or a program is another program's job.
 Today that is Mise.
 Which one it will be was not decided.
 
+## A task's environment may be fixed in the program
+
+Recorded 2026-12-18T19:45:34-05:00.
+When the comparison showed tasks whose environment differs between the two runners
+(`crate-release/cli`'s release programs finding tools only through the `PATH` Mise builds,
+and `config/tofu` reading provider credentials),
+the owner wrote:
+"Sometimes changing the actual application or the config in the actual app is the correct answer - for env vars."
+So a variable a task's environment differs by is first judged in the program:
+a value the program should not take from its environment at all,
+such as a tool path that only works because a runner put a folder on `PATH`,
+is fixed in the program or its own configuration.
+Making the runners or the comparison carry an accident of one runner is not the answer by default.
+
+The coordinating session first wrote that a credential a provider reads is still passed through by name.
+At 2026-12-18T19:46:49-05:00 the owner corrected it:
+"sometimes it's still not.
+There is a reason many of my packages already read sops themselves."
+Those packages read the keys they need from the SOPS-encrypted `.env.local.json`
+with `@monochromatic-dev/env-local-json-core`
+(`package/env-local-json/core/README.md`),
+which returns only the requested keys,
+never puts them into the process environment
+and never logs or throws a value,
+so a secret does not sit in an environment every child process inherits.
+A task that needs a credential therefore reads it that way where the program can,
+and passing a credential's name through a runner is the exception,
+taken only with its reason written beside the declaration.
+
 ## The generated `BUILD` files are committed
 
 Recorded 2026-12-17T19:34:00-05:00,
