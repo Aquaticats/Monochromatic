@@ -18,7 +18,7 @@ import { IMAGES_DIR, } from './config.ts';
 import { pathExists, } from './path-exists.ts';
 import { writeWithProgress, } from './download-progress.ts';
 import {
-  type ImageSpec,
+  type FixedImageSpec,
   MISE_WINDOWS_FILENAME,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
@@ -64,7 +64,7 @@ const l = tagged({ tag: 'mvm', },);
  });
  ```
  */
-async function downloadIfMissing({
+export async function downloadIfMissing({
   destPath,
   refresh,
   tag,
@@ -133,7 +133,7 @@ async function downloadIfMissing({
  // => /home/user/.cache/mvm/images/windows-server-2025-eval.iso
  ```
  */
-export function ensureImage(spec: ImageSpec,): Promise<string> {
+export function ensureImage(spec: FixedImageSpec,): Promise<string> {
   return downloadIfMissing({
     destPath: join(
       IMAGES_DIR,
@@ -161,7 +161,7 @@ export function ensureImage(spec: ImageSpec,): Promise<string> {
  const imagePath = await refreshImage(IMAGES['ubuntu']);
  ```
  */
-export function refreshImage(spec: ImageSpec,): Promise<string> {
+export function refreshImage(spec: FixedImageSpec,): Promise<string> {
   return downloadIfMissing({
     destPath: join(
       IMAGES_DIR,

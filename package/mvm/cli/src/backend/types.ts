@@ -12,6 +12,7 @@
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
 import type { NetworkMode, } from '../network-mode.ts';
+import type { ScreenMode, } from '../screen-mode.ts';
 
 //region Backend kind
 
@@ -40,6 +41,12 @@ export type BackendKind = 'beam' | 'hetzner' | 'libvirt' | 'ovh';
  ```
  */
 export type CreatedMachine = {
+  /**
+   Sentences about what the machine was made from that a caller should see:
+   a ReactOS create names the build, and any build or list that failed. Absent
+   when there is nothing to say.
+   */
+  readonly notes?: readonly string[];
   /**
    One line naming the size the machine was made with, how much it holds and what
    an hour of it costs, or the empty string for a clone, which keeps the source's
@@ -241,6 +248,12 @@ export type Backend = {
      interface, so `none` is refused there rather than dropped.
      */
     readonly network?: NetworkMode;
+    /**
+     Whether a local guest gets a video card that `screenshot` reads; absent, its
+     family's default. A rented machine's screen is not reachable from here, so
+     `on` is refused on the cloud backends (`rented-machine-refusals.ts`).
+     */
+    readonly screen?: ScreenMode;
   },) => Promise<CreatedMachine>;
 
   /**
@@ -351,9 +364,18 @@ export type Backend = {
    */
   readonly run: (args: {
     readonly from?: string;
+    /**
+     Image the throwaway machine is made from; absent, the backend's default.
+     Refused beside `from`, whose machine is a copy of its source.
+     */
+    readonly image?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly quotaWaitSeconds?: number;
+    /**
+     Whether the throwaway machine gets a video card, as {@link Backend.create} takes it.
+     */
+    readonly screen?: ScreenMode;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },) => Promise<RunOutcome>;
@@ -401,6 +423,15 @@ export type Backend = {
    @param args - VM name without the mvm- prefix
    */
   readonly shell: (args: { readonly name: string; },) => Promise<void>;
+  /**
+   Saves a picture of a guest's screen to a file and returns the file's absolute
+   path. Only the libvirt backend has it: a rented machine's screen is not
+   reachable from here.
+   */
+  readonly screenshot?: (args: {
+    readonly file: string;
+    readonly name: string;
+  },) => Promise<string>;
 };
 
 //endregion Backend operations

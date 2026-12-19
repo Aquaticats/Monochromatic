@@ -9,6 +9,7 @@
  @module
  */
 
+import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import type {
   Backend,
   BackendKind,
@@ -252,8 +253,34 @@ export function selectBackend(kind: BackendKind,): Promise<Backend> {
       `backend "${kind}" is not available on ${process.platform} (supported: ${supported})`,
     );
   }
-  return BACKENDS[kind]
+  return loadedBackend(kind,);
+}
+
+/**
+ Loads a backend, putting the refusals of what only a guest on this machine can
+ be in front of every rented one (`rented-machine-refusals.ts`).
+
+ @param kind - the backend's name
+
+ @returns the backend
+
+ @example
+ ```ts
+ const ovh = await loadedBackend('ovh');
+ ```
+ */
+async function loadedBackend(kind: BackendKind,): Promise<Backend> {
+  /**
+   The backend as its module exports it.
+   */
+  const backend = await BACKENDS[kind]
     .load();
+  return (kind === 'libvirt')
+    ? backend
+    : refusingWhatOnlyThisMachineMakes({
+      backend,
+      kind,
+    },);
 }
 
 //endregion Selection and platform guard

@@ -42,7 +42,7 @@ import {
 import {
   IMAGE_FILE_NAMES_MVM_MADE,
   IMAGES,
-  type ImageSpec,
+  type FixedImageSpec,
   moveImagesIntoTheCacheFolder,
   TEMPLATE_FILE_NAMES_MVM_BAKES,
 } from '../dist/final/node/index.mjs';
@@ -61,13 +61,13 @@ import {
  spec.templateFileName; // 'template-ubuntu.qcow2'
  ```
  */
-function ubuntu(): ImageSpec {
+function ubuntu(): FixedImageSpec {
   /**
    The entry, absent only if the registry stopped holding it.
    */
   const spec = IMAGES.ubuntu;
-  if (spec === undefined)
-    throw new Error('the registry holds no ubuntu entry any more',);
+  if ((spec === undefined) || (spec.osFamily === 'reactos'))
+    throw new Error('the registry holds no ubuntu entry with a fixed image any more',);
   return spec;
 }
 
@@ -287,6 +287,9 @@ await describe({
           name: 'holds every downloaded image and every baked template of the registry',
           fn: async () => {
             for (const spec of Object.values(IMAGES,)) {
+              // The ReactOS image has no fixed file: its templates are named by build
+              if (spec.osFamily === 'reactos')
+                continue;
               expect(IMAGE_FILE_NAMES_MVM_MADE.has(spec.fileName,),).toBe(true,);
               expect(TEMPLATE_FILE_NAMES_MVM_BAKES.has(spec.templateFileName,),).toBe(true,);
             }

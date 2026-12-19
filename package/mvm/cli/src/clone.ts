@@ -16,9 +16,15 @@ import {
   validateName,
   VMS_DIR,
 } from './config.ts';
+import { readyLine, } from './create.ts';
 import { domainXml, } from './domain-xml.ts';
-import { exec, } from './exec.ts';
-import { chooseFileTransferRoute, } from './file-transfer-route.ts';
+import { guestAllocation, } from './guest-allocation.ts';
+import {
+  diskBusOf,
+  fileTransferRouteFor,
+} from './guest-family-devices.ts';
+import { nameTheGuest, } from './name-the-guest.ts';
+import { defaultScreenOf, } from './screen-mode.ts';
 import {
   readVmMeta,
   writeVmMeta,
@@ -162,6 +168,16 @@ export async function clone(
     );
   }
 
+  /**
+   Source VM metadata; the image field is preserved so the clone inherits the same guest config.
+   */
+  const meta = await readVmMeta(srcVmDir,);
+  if (meta.osFamily === 'reactos') {
+    throw new Error(
+      `VM ${source} is a ReactOS guest, which mvm does not clone: a ReactOS guest crashes as it shuts down, so mvm has no clean way to stop it, and a copy of one stopped by force started without its guest agent ever answering. Make a fresh guest instead: mvm --backend libvirt create --image reactos ${destination}`,
+    );
+  }
+
   rl.info('copying disk (this may take a moment)...',);
   await qemuImg({
     args: [
@@ -173,10 +189,6 @@ export async function clone(
     ],
   },);
 
-  /**
-   Source VM metadata; the image field is preserved so the clone inherits the same guest config.
-   */
-  const meta = await readVmMeta(srcVmDir,);
   /**
    Resolved image record; either a registry spec or a fall-through for custom images.
    */
@@ -193,7 +205,23 @@ export async function clone(
    How the clone's files will move: the virtiofs share, or the guest agent when libvirt finds no virtiofsd.
    Decided for this host now, not copied from the source VM.
    */
-  const fileTransfer = await chooseFileTransferRoute(dstVmDir,);
+  const fileTransfer = await fileTransferRouteFor({
+    osFamily: guest.osFamily,
+    vmDir: dstVmDir,
+  },);
+  /**
+   The source's screen setting, or the one its family had before mvm recorded it.
+   */
+  const screen = meta.screen ?? defaultScreenOf(guest.osFamily,);
+  /**
+   The source's processors and memory when its record holds them, so the clone
+   keeps its source's size.
+   */
+  const allocation = guestAllocation({
+    guest,
+    ...((meta.memoryGiB === undefined) ? {} : { memoryGiB: meta.memoryGiB, }),
+    ...((meta.vcpus === undefined) ? {} : { vcpus: meta.vcpus, }),
+  },);
   /**
    Shared directory exposed to the guest via virtiofs; only created and attached when the share is used.
    */
@@ -221,9 +249,13 @@ export async function clone(
    Libvirt domain XML for the clone; attaches the cloned disk, seed ISO, and shared dir.
    */
   const xml = domainXml({
+    diskBus: diskBusOf(guest.osFamily,),
     diskPath: dstDiskPath,
+    memoryMiB: allocation.memoryMiB,
     name: destination,
     osFamily: guest.osFamily,
+    screen,
+    vcpus: allocation.vcpus,
     ...(fileTransfer === 'virtiofs' ? { sharedDir, } : {}),
     ...(seedIso !== NO_SEED_ISO ? { seedIsoPath: seedIso, } : {}),
   },);
@@ -238,35 +270,24 @@ export async function clone(
     fileTransfer,
     guest,
     image: meta.image,
+    ...((meta.memoryGiB === undefined) ? {} : { memoryGiB: meta.memoryGiB, }),
+    screen,
     vmDir: dstVmDir,
+    ...((meta.vcpus === undefined) ? {} : { vcpus: meta.vcpus, }),
   },);
   await startVm({ name: destination, },);
   await waitForGuestAgent({ name: destination, },);
 
-  // Windows VMs: set hostname via guest agent since cloud-init is not available
-  if (guest.osFamily
-    === 'windows') {
-    rl.info(`setting Windows hostname to ${destination}`,);
-    /**
-     Result of the `Rename-Computer` invocation; non-zero exit codes are logged but not fatal.
-     */
-    const result = await exec({
-      name: destination,
-      words: [`Rename-Computer -NewName '${destination}' -Force`,],
-    },);
-    if (result.exitCode
-      !== 0) {
-      rl.info(
-        `hostname change returned exit code ${
-          String(result.exitCode,)
-        }: ${result.stderr}`,
-      );
-    }
-  }
+  // Windows and ReactOS guests do not use cloud-init; they are named through the guest agent
+  await nameTheGuest({
+    name: destination,
+    osFamily: guest.osFamily,
+  },);
 
-  rl.info(
-    `VM ${destination} is ready (cloned from ${source}). Connect with: mvm shell ${destination}`,
-  );
+  rl.info(`${readyLine({
+    name: destination,
+    osFamily: guest.osFamily,
+  },)} (cloned from ${source})`,);
   progress.ready = true;
 }
 

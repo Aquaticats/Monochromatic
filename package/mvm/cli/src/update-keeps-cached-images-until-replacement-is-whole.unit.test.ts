@@ -32,6 +32,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
+import { qcow2Header, } from './fixture.qcow2-header.ts';
+
 //region Disposable home and stand-in host tools
 
 /**
@@ -68,6 +71,34 @@ const {
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
 } = await import('../dist/final/node/index.mjs');
+
+/**
+ The registry's entries with one fixed file to download, which an update always
+ renews; the ReactOS template is renewed only when one is installed, and none is
+ here.
+ */
+const FIXED_IMAGE_ENTRIES: readonly (readonly [string, FixedImageSpec,])[] = Object.entries(IMAGES,)
+  .flatMap(function fixedOnly([name, spec,],): readonly (readonly [string, FixedImageSpec,])[] {
+    return (spec.osFamily === 'reactos') ? [] : [[name, spec,],];
+  },);
+
+/**
+ The registry's images with one fixed file to download.
+ */
+const FIXED_IMAGES: readonly FixedImageSpec[] = FIXED_IMAGE_ENTRIES.map(function specOf([, spec,],) {
+  return spec;
+},);
+
+/**
+ Folder mvm keeps each machine's folder and disk in.
+ */
+const MACHINES_DIR = join(
+  home,
+  '.local',
+  'share',
+  'mvm',
+  'vms',
+);
 
 /**
  Folder mvm caches downloaded images and baked templates in.
@@ -234,11 +265,11 @@ async function seedOldCache(): Promise<void> {
    virtio ISO.
    */
   const names = [
-    ...Object.values(IMAGES,)
+    ...FIXED_IMAGES
       .map(function baseName(spec,): string {
         return spec.fileName;
       },),
-    ...Object.values(IMAGES,)
+    ...FIXED_IMAGES
       .map(function templateName(spec,): string {
         return spec.templateFileName;
       },),
@@ -344,7 +375,7 @@ function registryFetch({
       VIRTIO_WIN_URL,
       newBytesOf(VIRTIO_WIN_FILENAME,),
     ],
-    ...Object.values(IMAGES,)
+    ...FIXED_IMAGES
       .map(function bodyOf(spec,): readonly [string, string] {
         return [
           spec.url,
@@ -386,12 +417,12 @@ function registryFetch({
  */
 function firstImage(): readonly [
   string,
-  (typeof IMAGES)[string],
+  FixedImageSpec,
 ] {
   /**
    First registry entry, absent only if the registry became empty.
    */
-  const [entry,] = Object.entries(IMAGES,);
+  const [entry,] = FIXED_IMAGE_ENTRIES;
   if (entry === undefined)
     throw new Error('the image registry is empty',);
   return entry;
@@ -444,7 +475,7 @@ await describe({
             }
             expect(Error.isError(caught,),).toBe(true,);
 
-            await Promise.all(Object.entries(IMAGES,)
+            await Promise.all(FIXED_IMAGE_ENTRIES
               .map(async function checkImage([name, spec,],): Promise<void> {
                 /**
                  Bytes the cached template holds after the failed update.
@@ -506,7 +537,7 @@ await describe({
             }
             expect(Error.isError(caught,),).toBe(true,);
 
-            await Promise.all(Object.values(IMAGES,)
+            await Promise.all(FIXED_IMAGES
               .map(async function checkImage(spec,): Promise<void> {
                 /**
                  Bytes the cached template holds after the failed update.
@@ -533,6 +564,97 @@ await describe({
               VIRTIO_WIN_FILENAME,
             ),);
             expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+          },
+        },),
+        it({
+          name: 'keeps every template a guest disk is an overlay on, renews the rest, and names the guests',
+          fn: async ctx => {
+            await seedOldCache();
+            await writeScenario(join(
+              home,
+              'virsh-state-templates-kept',
+            ),);
+            /**
+             Stand-in `qemu-img` that would write a whole template, so a template
+             the update did not keep would show the new bytes.
+             */
+            const qemuImg = await writeQemuImg({
+              content: WHOLE_TEMPLATE,
+              status: 0,
+            },);
+            process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([qemuImg,],);
+            ctx.sinon
+              .stub(globalThis, 'fetch',)
+              .value(registryFetch({},),);
+            /**
+             One guest per fixed image, its disk an overlay on that image's template.
+             */
+            const guests = FIXED_IMAGE_ENTRIES.map(function guestOf([name, spec,],) {
+              return {
+                machine: `guest-on-${name}`,
+                template: join(
+                  IMAGES_DIR,
+                  spec.templateFileName,
+                ),
+              };
+            },);
+            await Promise.all(guests.map(async function writeGuest({ machine, template, },): Promise<void> {
+              /**
+               The guest's folder under the machines folder.
+               */
+              const folder = join(
+                MACHINES_DIR,
+                machine,
+              );
+              await mkdir(
+                folder,
+                { recursive: true, },
+              );
+              await writeFile(
+                join(
+                  folder,
+                  'disk.qcow2',
+                ),
+                qcow2Header(template,),
+              );
+            },),);
+
+            /**
+             What the update threw once it renewed everything else.
+             */
+            let caught: unknown;
+            try {
+              await update();
+            }
+            catch (error) {
+              caught = error;
+            }
+            await rm(
+              MACHINES_DIR,
+              {
+                force: true,
+                recursive: true,
+              },
+            );
+
+            expect(String(caught,),).toContain('mvm update renewed everything else and kept',);
+            for (const { machine, } of guests)
+              expect(String(caught,),).toContain(machine,);
+            await Promise.all(FIXED_IMAGES
+              .map(async function checkImage(spec,): Promise<void> {
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.templateFileName,
+                  ),),
+                ).toBe(oldBytesOf(spec.templateFileName,),);
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.fileName,
+                  ),),
+                ).toBe(newBytesOf(spec.fileName,),);
+              },),);
           },
         },),
       ],

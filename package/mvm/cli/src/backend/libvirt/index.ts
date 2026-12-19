@@ -23,6 +23,7 @@ import {
 } from '../../file-transfer.ts';
 import { list, } from '../../list.ts';
 import { run, } from '../../run.ts';
+import { screenshot, } from '../../screenshot.ts';
 import { shell, } from '../../shell.ts';
 import { sizes, } from '../../sizes.ts';
 import type { Backend, } from '../types.ts';
@@ -49,6 +50,7 @@ export const libvirtBackend: Backend = {
   pullFile,
   pushFile,
   run,
+  screenshot,
   shell,
   sizes,
   update,

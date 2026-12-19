@@ -412,32 +412,30 @@ fn macos_volume_uuid(
 }
 
 /// What:
-///     The serial number PowerShell prints for the drive of a path.
+///     The serial number of the volume that holds a path on a drive of this computer,
+///     read from the opened path.
 /// Why:
-///     This property is the same in every display language,
-///     unlike the output of `vol`.
-///     The only changing part of the command is a checked drive such as `C:`.
+///     A volume mounted in a folder of `C:` resolves to a path on `C:`,
+///     so asking about the drive would give it the identity of `C:`.
+///     The opened path names its own volume.
+///     A mapped network drive resolves to `\\server\share`,
+///     which has no drive and gets the runtime number:
+///     the server reports that serial,
+///     and Samba makes it from the names of the share and the server
+///     (`doc/decision/windows-reads-the-volume-serial-of-the-file-itself.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', query]).stdout
+/// windowsDrive(path); // throws for a network share
+/// return statSync(path, { bigint: true }).dev.toString(16).padStart(8, '0');
 /// ```
 fn windows_volume_serial(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<String, AnyError> {
-    let drive: String = windows_drive(&target.to_string_lossy())?;
-    let query: String = format!(
-        "(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='{drive}'\").VolumeSerialNumber"
-    );
-    let arguments: [&str; 5] = [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        &query,
-    ];
-    return Ok(computer.command_output("powershell.exe", &arguments.map(OsStr::new))?);
+    // Only the check counts here, so the drive it returns is not kept.
+    windows_drive(&target.to_string_lossy())?;
+    return Ok(computer.volume_serial(target)?);
 }
 
 /// What:

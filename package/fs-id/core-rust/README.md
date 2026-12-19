@@ -40,7 +40,9 @@ A stable identity is stored on the volume:
 - macOS:
   the Volume UUID `diskutil` prints for the device `df` names.
 - Windows:
-  the volume serial number PowerShell prints for the drive.
+  the serial number of the volume that holds the path,
+  read from the opened path,
+  also when that volume is mounted in a folder of another drive.
 
 ZFS keeps that number through a reboot,
 an export and an import,
@@ -51,8 +53,11 @@ until OpenZFS gives one of the two a new one
 ([why](../../../doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md)).
 
 Some volumes have none.
-`tmpfs` has no UUID for `findmnt`,
-and a network share has no drive.
+`tmpfs` has no UUID for `findmnt`.
+On Windows a network share has no drive:
+its server reports a serial,
+and Samba makes it from the names of the share and the server
+([why](../../../doc/decision/windows-reads-the-volume-serial-of-the-file-itself.md)).
 Those get a number from the running system,
 which may change at the next reboot:
 

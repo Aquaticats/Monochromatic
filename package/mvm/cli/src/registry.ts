@@ -14,7 +14,7 @@ import { pathExists, } from './path-exists.ts';
  const family: OsFamily = 'windows';
  ```
  */
-export type OsFamily = 'linux' | 'windows';
+export type OsFamily = 'linux' | 'reactos' | 'windows';
 
 /**
  Init system used by a Linux guest OS, determines how services are managed
@@ -105,6 +105,37 @@ export type WindowsGuestConfig = {
 };
 
 /**
+ ReactOS guest configuration.
+ Discriminated from the other families by `osFamily: 'reactos'`.
+ ReactOS has no PowerShell and no cloud-init, so a command reaches it as a
+ `cmd.exe` command file the guest agent writes and runs
+ (`reactos-command-file.ts`).
+
+ @example
+ ```ts
+ const guest: ReactosGuestConfig = {
+   osFamily: 'reactos',
+   defaultUser: 'Administrator',
+   shell: 'cmd.exe',
+ };
+ ```
+ */
+export type ReactosGuestConfig = {
+  /**
+   Discriminant identifying this as a ReactOS guest.
+   */
+  readonly osFamily: 'reactos';
+  /**
+   Account the unattended install logs on as, and which starts the guest agent.
+   */
+  readonly defaultUser: string;
+  /**
+   Interpreter of the command file every guest command is written into.
+   */
+  readonly shell: 'cmd.exe';
+};
+
+/**
  Discriminated union of guest OS configurations.
  Check `osFamily` to narrow to the correct variant.
  
@@ -118,7 +149,7 @@ export type WindowsGuestConfig = {
  }
  ```
  */
-export type GuestConfig = LinuxGuestConfig | WindowsGuestConfig;
+export type GuestConfig = LinuxGuestConfig | ReactosGuestConfig | WindowsGuestConfig;
 
 //endregion OS family and guest config types
 
@@ -181,8 +212,34 @@ export type WindowsImageSpec = WindowsGuestConfig & {
 };
 
 /**
+ ReactOS image specification: no fixed file, because the image is the newest
+ nightly build of ReactOS's `master` branch at the time of each create, and its
+ template is named after that build (`reactos-templates.ts`).
+
+ @example
+ ```ts
+ const spec = IMAGES['reactos'] as ReactosImageSpec;
+ spec.buildFlavour; // => 'x64-msvc-win-dbg'
+ ```
+ */
+export type ReactosImageSpec = ReactosGuestConfig & {
+  /**
+   Ending of the build names this image takes, which picks the processor,
+   compiler and build type: the owner chose the 64-bit debug build on 2026-12-18
+   (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
+   */
+  readonly buildFlavour: string;
+  /**
+   Start of the name of every template baked from a build; the build's own name
+   follows it.
+   */
+  readonly templateFilePrefix: string;
+};
+
+/**
  Discriminated union of image specifications.
- Linux images are qcow2 cloud images; Windows images are evaluation ISOs.
+ Linux images are qcow2 cloud images; Windows images are evaluation ISOs;
+ the ReactOS image is a nightly build chosen at each create.
  Check `osFamily` to narrow to the correct variant.
  
  @example
@@ -193,7 +250,18 @@ export type WindowsImageSpec = WindowsGuestConfig & {
  }
  ```
  */
-export type ImageSpec = LinuxImageSpec | WindowsImageSpec;
+export type ImageSpec = LinuxImageSpec | ReactosImageSpec | WindowsImageSpec;
+
+/**
+ An image with one fixed file to download and one template to bake from it: every
+ registry image but ReactOS.
+
+ @example
+ ```ts
+ const fixed: FixedImageSpec = IMAGES['ubuntu'] as FixedImageSpec;
+ ```
+ */
+export type FixedImageSpec = LinuxImageSpec | WindowsImageSpec;
 
 //endregion Image spec types
 
@@ -232,9 +300,21 @@ export const MISE_WINDOWS_FILENAME = 'mise.exe';
 //region Built-in image registry
 
 /**
+ The ReactOS image: the newest 64-bit debug nightly build of ReactOS's `master`.
+ */
+export const REACTOS_IMAGE: ReactosImageSpec = {
+  osFamily: 'reactos',
+  buildFlavour: 'x64-msvc-win-dbg',
+  defaultUser: 'Administrator',
+  shell: 'cmd.exe',
+  templateFilePrefix: 'template-reactos-',
+};
+
+/**
  Built-in registry of supported cloud images.
  Each entry maps a shorthand name to a full image specification.
- Linux entries are qcow2 cloud images; the Windows entry is an evaluation ISO.
+ Linux entries are qcow2 cloud images; the Windows entry is an evaluation ISO;
+ the ReactOS entry is {@link REACTOS_IMAGE}.
  
  @example
  ```ts
@@ -264,6 +344,7 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     url:
       'https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2',
   },
+  reactos: REACTOS_IMAGE,
   ubuntu: {
     osFamily: 'linux',
     defaultUser: 'ubuntu',
@@ -325,6 +406,8 @@ export const CUSTOM_GUEST_DEFAULTS: LinuxGuestConfig = {
  ```
  */
 function imageFileNamesOf(spec: ImageSpec,): readonly string[] {
+  if (spec.osFamily === 'reactos')
+    return [];
   return [
     spec.fileName,
     spec.templateFileName,
@@ -336,15 +419,18 @@ function imageFileNamesOf(spec: ImageSpec,): readonly string[] {
 
  @param spec - one entry of {@link IMAGES}
 
- @returns the baked template's file name
+ @returns the baked template's file name, or none for the ReactOS image, whose
+ templates are named by build
 
  @example
  ```ts
- templateFileNameOf(IMAGES['ubuntu']); // 'template-ubuntu.qcow2'
+ templateFileNameOf(IMAGES['ubuntu']); // ['template-ubuntu.qcow2']
  ```
  */
-function templateFileNameOf(spec: ImageSpec,): string {
-  return spec.templateFileName;
+function templateFileNameOf(spec: ImageSpec,): readonly string[] {
+  if (spec.osFamily === 'reactos')
+    return [];
+  return [spec.templateFileName,];
 }
 
 /**
@@ -355,6 +441,11 @@ function templateFileNameOf(spec: ImageSpec,): string {
  A file in an images folder whose name is not one of these was neither downloaded
  nor baked by mvm, so it can only be a template a person made, and nothing mvm
  does may remove it (`move-images-into-the-cache-folder.ts`).
+
+ The ReactOS image adds no name here: its files are named by build, and the files
+ `reactos-templates.ts` removes from the cache folder are only those whose names
+ begin with the prefixes that module writes. No earlier mvm kept a ReactOS file
+ in the data folder this set is read against.
  */
 export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
   ...Object.values(IMAGES,)
@@ -374,7 +465,7 @@ export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
  */
 export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
   Object.values(IMAGES,)
-    .map(templateFileNameOf),
+    .flatMap(templateFileNameOf),
 );
 
 //endregion The names mvm itself writes under an images folder

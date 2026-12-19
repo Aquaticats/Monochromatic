@@ -86,8 +86,9 @@ pub(crate) fn volume_uuid(output: &str) -> Result<&str, &'static str> {
 ///     The drive of a Windows path,
 ///     such as `C:`.
 /// Why:
-///     The drive becomes part of a PowerShell command,
-///     so it may be one letter and a colon and nothing else.
+///     After resolution only a path on a volume of this computer starts with a drive:
+///     a mapped network drive resolves to `\\server\share`.
+///     A drive is one letter and a colon and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,7 +103,7 @@ pub(crate) fn windows_drive(path: &str) -> Result<String, &'static str> {
     {
         return Ok(format!("{}:", letter.to_ascii_uppercase()));
     }
-    return Err("the path does not start with a drive letter");
+    return Err("the resolved path has no drive letter, as a path on a network share has none");
 }
 
 /// What:

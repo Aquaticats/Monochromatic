@@ -13,22 +13,30 @@ import {
   VMS_DIR,
 } from './config.ts';
 import { domainXml, } from './domain-xml.ts';
-import { exec, } from './exec.ts';
 import {
   describeGuestAllocation,
   guestAllocation,
   guestOfImage,
 } from './guest-allocation.ts';
-import { chooseFileTransferRoute, } from './file-transfer-route.ts';
+import {
+  diskBusOf,
+  fileTransferRouteFor,
+} from './guest-family-devices.ts';
 import { writeVmMeta, } from './meta.ts';
+import { nameTheGuest, } from './name-the-guest.ts';
 import type { NetworkMode, } from './network-mode.ts';
 import {
   DEFAULT_IMAGE,
+  type OsFamily,
   resolveImage,
 } from './registry.ts';
 import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
-import { ensureTemplate, } from './template.ts';
+import {
+  defaultScreenOf,
+  type ScreenMode,
+} from './screen-mode.ts';
+import { templateForCreate, } from './template.ts';
 import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
@@ -49,54 +57,6 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Windows post-boot provisioning
-
-/**
- Sets the hostname on a running Windows VM via the QEMU guest agent.
- Windows VMs do not use cloud-init, so hostname must be configured
- after boot using PowerShell via guest-exec.
- 
- @param hostname - Desired hostname
- 
- @param name - VM name for guest agent addressing
- 
- @example
- ```ts
- await setWindowsHostname({ name: 'win-01', hostname: 'win-01' });
- ```
- */
-async function setWindowsHostname({
-  hostname,
-  name,
-}: {
-  readonly hostname: string;
-  readonly name: string;
-},): Promise<void> {
-  /**
-   Logger scoped to this helper so the rename invocation is namespaced.
-   */
-  const rl = tagged({
-    tag: setWindowsHostname.name,
-    l,
-  },);
-  rl.info(`setting Windows hostname to ${hostname}`,);
-  /**
-   Result of the `Rename-Computer` invocation; non-zero exit codes are logged but not fatal.
-   */
-  const result = await exec({
-    name,
-    words: [`Rename-Computer -NewName '${hostname}' -Force`,],
-  },);
-  if (result.exitCode
-    !== 0) {
-    rl.info(
-      `hostname change returned exit code ${String(result.exitCode,)}: ${result.stderr}`,
-    );
-  }
-}
-
-//endregion Windows post-boot provisioning
-
 //region Create
 
 /**
@@ -106,7 +66,10 @@ async function setWindowsHostname({
  custom templates are used as backing files directly.
  
  For Linux guests, a cloud-init seed ISO configures hostname and autologin.
- For Windows guests, the hostname is set via guest agent after boot.
+ For Windows and ReactOS guests, the hostname is set via guest agent after boot
+ (`name-the-guest.ts`). A ReactOS create first finds the newest nightly build of
+ ReactOS's `master` and bakes its template when it is not here yet
+ (`reactos-templates.ts`).
  
  @param image - Image identifier (defaults to `ubuntu`)
 
@@ -118,9 +81,13 @@ async function setWindowsHostname({
  networking, or `none` for a guest with no network device at all; omitted for today's
  user-mode interface
  
+ @param screen - whether the guest gets a video card, or omitted for its family's
+ default: on for Windows and ReactOS, off for Linux
+
  @param vcpus - Virtual CPUs the guest gets, or omitted for the default
 
- @returns the line naming what the guest was allocated
+ @returns the line naming what the guest was allocated, and for ReactOS the build
+ it was made from and any build or list that failed
 
  @throws Error on invalid name, unknown image, or disk creation failure
 
@@ -139,12 +106,14 @@ export async function create({
   memoryGiB,
   name,
   network,
+  screen,
   vcpus,
 }: {
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly name: string;
   readonly network?: NetworkMode;
+  readonly screen?: ScreenMode;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateName(name,);
@@ -200,10 +169,10 @@ export async function create({
   /**
    Backing template path; registry images go through the bake pipeline, custom ones are used directly.
    */
-  const templateImage = resolved.kind
-    === 'registry'
-    ? await ensureTemplate(resolved.spec,)
-    : resolved.customTemplatePath;
+  const template = await templateForCreate(resolved,);
+  for (const note of template.notes) {
+    rl.info(note,);
+  }
 
   /**
    Guest config (osFamily, shell, etc.); falls back to {@link CUSTOM_GUEST_DEFAULTS} for custom templates.
@@ -235,7 +204,7 @@ export async function create({
       '-f',
       'qcow2',
       '-b',
-      templateImage,
+      template.templatePath,
       '-F',
       'qcow2',
       diskPath,
@@ -247,7 +216,14 @@ export async function create({
    How this VM's files will move: the virtiofs share, or the guest agent when libvirt finds no virtiofsd.
    Decided before the domain is defined, because a domain with a share it cannot serve does not start.
    */
-  const fileTransfer = await chooseFileTransferRoute(vmDir,);
+  const fileTransfer = await fileTransferRouteFor({
+    osFamily: guest.osFamily,
+    vmDir,
+  },);
+  /**
+   Whether the guest gets a video card: what the create asked, or its family's default.
+   */
+  const screenMode = screen ?? defaultScreenOf(guest.osFamily,);
   /**
    Shared directory exposed to the guest via virtiofs; only created and attached when the share is used.
    */
@@ -275,11 +251,13 @@ export async function create({
    Libvirt domain XML wiring the disk, seed ISO, and shared dir into a new VM definition.
    */
   const xml = domainXml({
+    diskBus: diskBusOf(guest.osFamily,),
     diskPath,
     memoryMiB: allocation.memoryMiB,
     name,
     ...(network === undefined ? {} : { network, }),
     osFamily: guest.osFamily,
+    screen: screenMode,
     vcpus: allocation.vcpus,
     ...(fileTransfer === 'virtiofs' ? { sharedDir, } : {}),
     ...(seedIso !== NO_SEED_ISO ? { seedIsoPath: seedIso, } : {}),
@@ -294,6 +272,7 @@ export async function create({
     fileTransfer,
     guest,
     image,
+    screen: screenMode,
     vmDir,
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
@@ -301,17 +280,47 @@ export async function create({
   await startVm({ name, },);
   await waitForGuestAgent({ name, },);
 
-  // Windows VMs do not use cloud-init; set hostname via guest agent
-  if (guest.osFamily
-    === 'windows') {
-    await setWindowsHostname({
-      hostname: name,
-      name,
-    },);
-  }
-  rl.info(`VM ${name} is ready. Connect with: mvm shell ${name}`,);
+  // Windows and ReactOS guests do not use cloud-init; they are named through the guest agent
+  await nameTheGuest({
+    name,
+    osFamily: guest.osFamily,
+  },);
+  rl.info(readyLine({
+    name,
+    osFamily: guest.osFamily,
+  },),);
   progress.ready = true;
-  return { sizeLine: describeGuestAllocation({ allocation, },), };
+  return {
+    notes: template.notes,
+    sizeLine: describeGuestAllocation({ allocation, },),
+  };
+}
+
+/**
+ The line a finished create prints: how to reach the guest. A ReactOS guest has
+ no serial console to attach to, so it is reached with `mvm exec`.
+
+ @param name - the machine's name
+
+ @param osFamily - the guest's family
+
+ @returns the line
+
+ @example
+ ```ts
+ readyLine({ name: 'dev-01', osFamily: 'linux' }); // => 'VM dev-01 is ready. Connect with: mvm shell dev-01'
+ ```
+ */
+export function readyLine({
+  name,
+  osFamily,
+}: {
+  readonly name: string;
+  readonly osFamily: OsFamily;
+},): string {
+  return (osFamily === 'reactos')
+    ? `VM ${name} is ready. Run a command with: mvm --backend libvirt exec ${name} -- ver`
+    : `VM ${name} is ready. Connect with: mvm shell ${name}`;
 }
 
 /**
