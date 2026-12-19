@@ -1,0 +1,306 @@
+//! Mutable state owned by the true-peak service actor thread.
+//!
+//! The actor keeps the encrypted cache library,
+//!  the dirty read-your-writes overlay,
+//!  and the debounce timestamps for automatic saves.
+//! All methods run only on the actor thread,
+//!  so no lock protects this state.
+
+/// Import the hash map that holds the dirty read-your-writes overlay.
+use std::collections::HashMap;
+/// Import timing types for debounced automatic saves.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// Import shared encrypted peak-cache types from `truepeak-core`.
+use truepeak_core::{
+    Decision,
+    DecisionKind,
+    KeystoreAnswer,
+    PrivacyCacheLibrary,
+    PrivacyCacheListed,
+    cache_flow::Track,
+};
+
+/// Import the queued mutation types produced by the service handle.
+use crate::service::{
+    Forget,
+    Mutation,
+    Write,
+};
+
+/// Save debounce delay after the most recent unsaved write (2 seconds).
+const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
+/// Maximum wait before unsaved writes are forced to disk (10 seconds).
+const SAVE_MAX_WAIT: Duration = Duration::from_secs(10);
+
+/// Stable in-memory key for the dirty overlay (never persisted to disk).
+fn dirty_key(listed: &PrivacyCacheListed) -> String {
+    let folder = listed.folder.last().map_or("", String::as_str);
+    return format!("{folder}\0{}", listed.name);
+}
+
+/// Return no Opus content ID because Android computes content IDs without Opus locks.
+fn no_opus_content(_index: usize) -> Option<u128> {
+    return None;
+}
+
+/// Return the cached decision held by one looked-up track record.
+fn track_measured(track: Track) -> Option<Decision> {
+    return track.measured;
+}
+
+/// Report whether the cache's unsaved bytes have reached its flush threshold.
+fn cache_over_threshold(lib: &PrivacyCacheLibrary) -> bool {
+    return lib.cache().unsaved_bytes() >= lib.cache().unsaved_threshold();
+}
+
+/// Mutable state owned exclusively by the actor thread.
+pub(crate) struct ActorState {
+    /// The opened encrypted cache library,
+    ///  or `None` when the cache runs degraded.
+    pub(crate) library: Option<PrivacyCacheLibrary>,
+    /// Whether the working generation has been unlocked with the keystore answer.
+    pub(crate) unlocked: bool,
+    /// The normalized keystore answer Kotlin supplied when it created the service.
+    pub(crate) keystore: KeystoreAnswer,
+    /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
+    pub(crate) pending_reseal: Option<[u8; 32]>,
+    /// Read-your-writes overlay keyed by track path,
+    ///  holding the size,
+    ///  mtime and decision.
+    pub(crate) dirty: HashMap<String, (u64, i128, Option<Decision>)>,
+    /// Timestamp of the oldest unsaved write,
+    ///  or `None` when the overlay is clean.
+    pub(crate) first_dirty: Option<Instant>,
+    /// Timestamp of the most recent unsaved write,
+    ///  or `None` when the overlay is clean.
+    pub(crate) last_dirty: Option<Instant>,
+}
+
+/// Cache operations performed on the actor thread.
+impl ActorState {
+    /// Compute the next automatic save deadline from the dirty timestamps.
+    pub(crate) fn save_deadline(&self) -> Option<Instant> {
+        let first = self.first_dirty?;
+        let last = self.last_dirty.unwrap_or(first);
+        return Some((last + SAVE_DEBOUNCE).min(first + SAVE_MAX_WAIT));
+    }
+
+    /// Unlock the cache library with the stored keystore answer when it is still locked.
+    fn ensure_unlocked(
+        &mut self,
+        view: &[PrivacyCacheListed],
+    ) -> bool {
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        if self.unlocked {
+            return true;
+        }
+        let mut opus_content = no_opus_content;
+        let outcome = lib.unlock(view, self.keystore, &mut opus_content);
+        match outcome {
+            Ok(unlocked) => {
+                if let Some(secret) = unlocked.reseal {
+                    self.pending_reseal = Some(secret);
+                }
+                tracing::info!(
+                    opened = ?unlocked.opened,
+                    previous_open = unlocked.previous_open,
+                    "android encrypted peak cache unlocked"
+                );
+                self.unlocked = true;
+                return true;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "android encrypted peak cache unlock failed; running degraded");
+                return false;
+            }
+        }
+    }
+
+    /// Save unsaved records when the cache has pending bytes and clear the dirty overlay.
+    pub(crate) fn flush(&mut self) {
+        if !self.unlocked {
+            return;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return;
+        };
+        if lib.cache().unsaved_bytes() == 0 {
+            self.dirty.clear();
+            self.first_dirty = None;
+            self.last_dirty = None;
+            return;
+        }
+        if let Err(error) = lib.save() {
+            tracing::warn!(%error, "android encrypted peak cache save failed");
+        }
+        self.dirty.clear();
+        self.first_dirty = None;
+        self.last_dirty = None;
+    }
+
+    /// Record a dirty write and flush when unsaved bytes reach the cache threshold.
+    fn mark_dirty(&mut self) {
+        let now = Instant::now();
+        if self.first_dirty.is_none() {
+            self.first_dirty = Some(now);
+        }
+        self.last_dirty = Some(now);
+        let over_threshold = self.library.as_ref().is_some_and(cache_over_threshold);
+        if over_threshold {
+            self.flush();
+        }
+    }
+
+    /// Read one decision from the dirty overlay or the unlocked cache library.
+    pub(crate) fn get(
+        &mut self,
+        listed: &PrivacyCacheListed,
+    ) -> Option<Decision> {
+        let key = dirty_key(listed);
+        if let Some((size, mtime_ns, maybe_decision)) = self.dirty.get(&key)
+            && *size == listed.size
+            && *mtime_ns == listed.mtime_ns
+        {
+            return *maybe_decision;
+        }
+        let view = std::slice::from_ref(listed);
+        if !self.ensure_unlocked(view) {
+            return None;
+        }
+        let lib = self.library.as_mut()?;
+        let (found, _) = lib.lookup_page(view).ok()?;
+        return found[0].and_then(track_measured);
+    }
+
+    /// Read the dirty overlay's decision for this write when its size and mtime match.
+    fn dirty_decision(
+        &self,
+        key: &str,
+        request: &Write,
+    ) -> Option<Decision> {
+        let (size, mtime_ns, decision) = self.dirty.get(key)?;
+        if *size == request.listed.size && *mtime_ns == request.listed.mtime_ns {
+            return *decision;
+        }
+        return None;
+    }
+
+    /// Apply one queued decision write and signal its waiter when present.
+    pub(crate) fn put(
+        &mut self,
+        request: Write,
+    ) {
+        let view = std::slice::from_ref(&request.listed);
+        let key = dirty_key(&request.listed);
+        let dirty_existing = self.dirty_decision(&key, &request);
+        if self.ensure_unlocked(view)
+            && let Some(lib) = self.library.as_mut()
+            && let Ok((found, clusters)) = lib.lookup_page(view)
+        {
+            let existing = match found[0].and_then(track_measured) {
+                Some(decision) => Some(decision),
+                None => dirty_existing,
+            };
+            let skip = match existing {
+                Some(prev) => {
+                    prev.kind != DecisionKind::ProbeEstimate
+                        && request.decision.kind == DecisionKind::ProbeEstimate
+                }
+                None => false,
+            };
+            if !skip {
+                if found[0].is_none() {
+                    let _ = lib.resolve(view, &clusters, 0, request.content_id);
+                }
+                if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(request.content_id) {
+                    lib.put_measurement(
+                        view,
+                        &clusters,
+                        0,
+                        request.content_id,
+                        request.decision,
+                        next_ver,
+                    );
+                    self.dirty.insert(
+                        key,
+                        (request.listed.size, request.listed.mtime_ns, Some(request.decision)),
+                    );
+                    self.mark_dirty();
+                }
+            }
+        }
+        if let Some(applied) = request.applied {
+            let _ = applied.send(());
+        }
+    }
+
+    /// Store a forgotten tombstone for one track and report whether it applied.
+    pub(crate) fn forget(
+        &mut self,
+        request: &Forget,
+    ) -> bool {
+        let view = std::slice::from_ref(&request.listed);
+        if !self.ensure_unlocked(view) {
+            return false;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let Ok((_, clusters)) = lib.lookup_page(view) else {
+            return false;
+        };
+        let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(request.content_id) else {
+            return false;
+        };
+        lib.cache_mut()
+            .forget_measurement(view, &clusters, 0, request.content_id, next_ver);
+        self.dirty.insert(
+            dirty_key(&request.listed),
+            (request.listed.size, request.listed.mtime_ns, None),
+        );
+        self.mark_dirty();
+        return true;
+    }
+
+    /// Run one queued mutation and send any reply it requested.
+    pub(crate) fn apply_mutation(
+        &mut self,
+        mutation: Mutation,
+    ) {
+        match mutation {
+            Mutation::Write(request) => self.put(request),
+            Mutation::Forget(request) => {
+                let removed = self.forget(&request);
+                let _ = request.reply.send(removed);
+            }
+        }
+    }
+
+    /// Seal selected-track bytes after unlocking the cache when needed.
+    pub(crate) fn seal_selected(
+        &mut self,
+        plaintext: &[u8],
+    ) -> Option<Vec<u8>> {
+        if !self.unlocked && !self.ensure_unlocked(&[]) {
+            return None;
+        }
+        return self.library.as_ref()?.seal_session_selected(plaintext);
+    }
+
+    /// Open sealed selected-track bytes after unlocking the cache when needed.
+    pub(crate) fn open_selected(
+        &mut self,
+        sealed: &[u8],
+    ) -> Option<Vec<u8>> {
+        if !self.unlocked && !self.ensure_unlocked(&[]) {
+            return None;
+        }
+        return self.library.as_ref()?.open_session_selected(sealed);
+    }
+}
