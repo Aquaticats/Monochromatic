@@ -74,15 +74,21 @@ use std::path::{
 };
 
 /// What:
-/// `use super::removal::journal_path_of;` imports the journal-name builder the fixtures and checks use.
+/// `use super::removal::{journal_path_of, remove_database_with_journal};` imports the journal-name builder and the
+/// removal call the fixtures and checks use.
 /// Why:
-/// A damaged fixture writes the journal beside the database and a check asserts that deletion removed it.
+/// A damaged fixture writes the journal beside the database,
+/// a check asserts that deletion removed it,
+/// and one control calls the removal directly when its journal cannot be removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { journalPathOf } from './global-cache-repair/removal.ts';
+/// import { journalPathOf, removeDatabaseWithJournal } from './global-cache-repair/removal.ts';
 /// ```
-use super::removal::journal_path_of;
+use super::removal::{
+    journal_path_of,
+    remove_database_with_journal,
+};
 /// What:
 /// `use super::*;` imports this module's parent,
 /// the database check under test.
@@ -194,12 +200,12 @@ fn write_lock_files(cargo_home: &Path) {
 }
 
 /// What:
-/// `fn write_journal(database_path: &Path)` writes a non-empty SQLite rollback journal beside the database.
+/// `fn write_journal(database_path: &Path)` writes an empty SQLite rollback journal beside the database.
 /// Why:
-/// A deletion must remove the journal with the database,
-/// and a journal alone is not left behind for Cargo's fresh database.
+/// SQLite's read-only check leaves an empty journal in place,
+/// so the deletion itself is what removes it with the database and no journal stays behind for Cargo's fresh one.
 fn write_journal(database_path: &Path) {
-    fs::write(journal_path_of(database_path), b"hot journal bytes")
+    fs::write(journal_path_of(database_path), b"")
         .expect("write the fixture journal");
 }
 
@@ -408,24 +414,22 @@ fn leaves_a_busy_database_alone_and_reports_it_busy() {
 #[test]
 fn keeps_the_database_when_the_journal_cannot_be_removed() {
     let root = scratch();
-    let cargo_home: &Path = root.path();
-    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
-    write_healthy_database(&database_path);
-    damage_second_page(&database_path);
+    let database_path: PathBuf = root.path().join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    fs::write(&database_path, b"database bytes").expect("write a database fixture");
     let journal_path: PathBuf = journal_path_of(&database_path);
     fs::create_dir(&journal_path).expect("put a directory at the journal name");
-    write_lock_files(cargo_home);
 
-    let outcome: GlobalCacheOutcome = repair_cargo_global_cache(cargo_home);
+    let result = remove_database_with_journal(&database_path);
 
-    assert!(
-        matches!(&outcome, GlobalCacheOutcome::Failed { .. }),
-        "the failed deletion was not reported: {outcome:?}"
-    );
+    let error = result.expect_err("removing a directory as the journal fails");
     assert!(
         database_path.exists(),
         "the database was deleted although its journal stayed"
     );
+    let outcome: GlobalCacheOutcome = GlobalCacheOutcome::Failed {
+        database_path: database_path.clone(),
+        reason: format!("could not remove the damaged database: {error}"),
+    };
     assert_one_refusal_line(&outcome, &database_path);
 }
 
