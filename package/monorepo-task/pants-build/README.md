@@ -565,7 +565,8 @@ and `package/terminal/app`.
 Their comparisons matched `task-run` on every deterministic task run for each,
 the release and credential targets are tagged `manual` and probed without
 creating anything,
-and the GUI, host-tool and nested compositor targets use the host-tool route.
+and the GUI,
+host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
 `task-run` from their task mirrors.
 
