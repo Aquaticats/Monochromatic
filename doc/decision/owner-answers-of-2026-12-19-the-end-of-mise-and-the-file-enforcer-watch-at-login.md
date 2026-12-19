@@ -220,6 +220,77 @@ hands to its own record,
 or puts to the owner every open task and initiative outside them,
 and starts no new initiative of its own meanwhile.
 
+## Six answers on the open work outside the hold
+
+At about 16:52 on 2026-12-19 the owner answered six questions in the question tool,
+each quoted here with the option chosen.
+
+- **`AGENTS.md` gains rule `SYO`:**
+  "Add SYO as written (Recommended)".
+  The rule text is
+  "Stop or remove only processes,
+  units and containers you started,
+  known by a name or ID you recorded at start;
+  never one because `ps` or `podman ps` lists it."
+  It answers an agent stopping another session's container test gate at test 8446 of 9199.
+- **`AGENTS.md` gains rule `KDT`:**
+  "Add KDT as written (Recommended)".
+  The rule text is
+  "Never set `GIT_AUTHOR_DATE`,
+  `GIT_COMMITTER_DATE` or `--date`;
+  a label naming a commit's time names one already made,
+  never the commit that writes the label."
+  It answers fifteen commits whose dates an agent set to match their labels.
+- **Rule `MD1` becomes one clause per line:**
+  "One clause per line (Recommended)".
+  The rule,
+  the line-break fixer and the swept tree now agree.
+- **The mended OpenSnitch kernel program is installed on this workstation:**
+  "Install the mended patch (Recommended)".
+  The session builds and installs it as root,
+  keeps the package it replaces so it can be put back,
+  and records the install in
+  `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+- **The IVPN split-tunnel reproduction repository is created in the owner's account:**
+  "Create it (Recommended)".
+  It starts private and is made public only after two CI runs fail on the asserting step
+  and the session has read every file,
+  commit and author line.
+  Filing the report stays a separate decision of the owner's.
+- **The committed `/home/` paths are cleaned before the held issues start:**
+  "Now,
+  before the held issues".
+  The session had ranked "After the held issues" first,
+  because the names leak nothing about the owner;
+  the owner's pick fixes the rule breach first,
+  and the session builds it.
+
+## How the package commands reach an interactive shell
+
+At 17:05 on 2026-12-19 the owner found `pi` missing in fish in `~/Monochromatic`
+("Did you break this?").
+Removing Mise had removed the `mise activate` lines that put the package bin folders on `PATH`,
+and nothing took their place in an interactive shell.
+The session first wrote a fish function for `pi`;
+the owner wrote "No I do not want bash or fish fn.",
+"It's fine for pi to only work in ~/Monochromatic"
+and "The file-enforcer path sync was part of our solution to this problem.",
+and,
+asked in the question tool how plain `pi` should reach the shell,
+answered "Put something at the end of ~/.bashrc and ~/.fishrc to do this.
+My fn objection was to pi as an fn specifically."
+So the end of `~/.bashrc`,
+and of `~/.config/fish/config.fish` just above its `before-enter` lines that must stay last,
+reads the folders file-enforcer lists in `.cache/package-bin-dirs.json`
+and appends each under `~/Monochromatic` to `PATH`,
+behind every other copy,
+as the machine-wide toolchain's fish line does.
+Measured at 17:13:
+`pi --version` printed 1.10.0 from a new fish and a new bash,
+in the checkout and outside it,
+`git` stayed the account's own copy,
+and a nested bash added no folder twice.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

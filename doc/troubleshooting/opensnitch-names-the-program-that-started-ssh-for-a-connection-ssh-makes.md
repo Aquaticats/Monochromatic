@@ -83,6 +83,17 @@ so it changed no file of the reproduction folder;
 the public repository still holds the patch as it stood.
 That round built and installed no kernel program on the workstation,
 and filed nothing upstream.
+A seventh Pi round on 2026-12-19 prepared the public reproduction repository to carry the mended patches:
+its clone's commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f` replaces both patch files,
+updates the README to say which patch each line carries and why,
+and is not pushed,
+because the coordinating session publishes it.
+It copied the two mended patches and that README into the staging folder,
+re-walked the readiness check below on 2026-12-19,
+and put the daemon's requirement check into the draft's "Post error logs" section.
+It built and installed no kernel program on the workstation,
+changed no firewall rule,
+and filed nothing upstream.
 
 The first session measured the prompts,
 traced which process connects,
@@ -121,7 +132,7 @@ Files beside this record:
 - [the reproduction](opensnitch-forked-child-judged-as-its-parent-reproduction/README.md),
   the workflow,
   the scripts,
-  the two programs and the patch for `v1.8.0` that a reader can run,
+  the two programs and the two mended patches for the three lines that a reader can run,
   and which is file for file what the public repository of that name holds,
   public since 2026-11-30T19:43:36-05:00.
 - [the runs of it from a fresh machine image](opensnitch-forked-child-judged-as-its-parent-reproduction-runs-2026-11-30/README.md),
@@ -964,22 +975,26 @@ so the counts and the scripts that made them are the same files.
 
 The reproduction the readiness check asks for lives beside it,
 at `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
-and that folder is,
+and that folder matches,
 file for file,
-what the public repository holds:
+the public repository's prepared commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
+which is not yet pushed:
 [its tree](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction)
 is the workflow at `.github/workflows/reproduce-the-fault.yml`,
 the scripts a run needs,
 the two probe programs it compiles,
-the two patches,
+the two mended patches,
 one for the two release tags and one for `master`,
 a `README.md` written for a reader who has not seen this repository,
 and its licence texts.
 The repository has been public since 2026-11-30T19:43:36-05:00
 and is no fork of anything;
-every change to it was made in that folder first and then copied there,
+earlier changes to it were made in that folder first and then copied there,
+while the mended patches and README of 2026-12-19 were prepared in its clone and copied back into that folder,
 and the runs of its workflow are counted in "Readiness check",
 item 7.
+Its public head is still `1449a1037426279dea03cb94bb2951fd036b9977`
+until the coordinating session publishes the prepared commit.
 One file in it named a path of this repository:
 its `README.md` linked this repository's record,
 under an account name that is not the poster's,
@@ -1795,13 +1810,54 @@ and the prompts for programs that only start connectors (`make`,
 the service manager),
 which are the owner's rules to write.
 
+## The mended patch installed on the workstation: 2026-12-19T16:58:51-05:00
+
+Done by the coordinating session,
+after the owner chose "Install the mended patch (Recommended)"
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Six answers on the open work outside the hold").
+
+- The recipe in `~/aur/opensnitch-ebpf-module-git` is release 3,
+  kept beside the recipe as it stood in `PKGBUILD.before-the-mended-patch-of-2026-12-19`.
+  Its `0002` is this record's patch file,
+  copied as `0002-The-table-of-programs-evicts-is-keyed-by-process-and-ends-an-entry-at-the-last-thread.patch`
+  and checked by its SHA-256 in the recipe.
+- The running kernel was 7.3.8,
+  whose header folder the upgrade to 7.3.9 had already removed,
+  so the build read the 7.3.9 headers the next boot runs.
+  The recipe's `build()` takes them from `OPENSNITCH_KERNEL_BUILD_DIR` when that is set,
+  and otherwise from the running kernel's folder as before.
+- The build's control held:
+  `opensnitch.o` and `opensnitch-dns.o`,
+  which the patch does not touch,
+  came out byte for byte as the installed ones,
+  and only `opensnitch-procs.o` changed.
+- `sudo pacman --upgrade` installed `opensnitch-ebpf-module-git 1.8.0.r224.a1353848-3`,
+  and the daemon restarted at 16:58:51 and was active eight seconds later.
+  `bpftool map show name execMap` printed `lru_hash`,
+  `max_entries 1024` before and after,
+  as expected,
+  since the mended condition is in the loaded exit handler and not in the map's type.
+  The daemon's log held ten lines from the restart on,
+  none naming an error or a kernel program,
+  and an HTTPS listing of a GitHub repository answered after the restart.
+- The way back is the release 2 package file in the same folder,
+  installed with `sudo pacman --upgrade` and followed by a restart of the daemon.
+
+The public reproduction carries the mended patch since its commit of 2026-12-19,
+and its first run with it,
+[run 50544995474](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/50544995474),
+ended as designed:
+the stock `v1.8.0` job failed on the step "Assert that the child is judged as itself",
+and the patched `v1.8.0` job passed it.
+
 ## Installed on the workstation: 2026-11-30T15:36:12-05:00
 
 Unapproved and non-final.
 This section records the earlier two-change patch installed on 2026-11-30.
-On 2026-12-19 the record's patch file became the mended patch;
-the installed package and the recipe's `0002` still hold that earlier patch
-(SHA-256 `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`).
+On 2026-12-19 it was replaced by the mended patch,
+as the section before this one says;
+the earlier patch's SHA-256 was `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`.
 Done by the coordinating session,
 after the owner chose "Build here,
 show,
@@ -1955,9 +2011,15 @@ the watch would then be started again from its script.
   which needs one look at its table's keys as root.
 - The mended patch has not been built or installed on the workstation;
   the installed package holds the earlier two-change patch.
-- The public reproduction repository still holds the patch as it stood at its commit `1449a1037426279dea03cb94bb2951fd036b9977`;
-  updating it and its staging copy was owed to the round of 2026-12-19,
-  whose staging copy of the public repository was gone.
+- The public reproduction repository's commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
+  prepared on its clone,
+  carries the two mended patches and an updated README,
+  and the staging folder matches it;
+  the commit is not pushed,
+  and the coordinating session publishes it.
+  Until then the public repository at `1449a1037426279dea03cb94bb2951fd036b9977`
+  still holds the earlier two-change patch,
+  and no public workflow run has used the mended patch.
 - The task-side form of `ends_thread_group` on a kernel before `6.16` was compiled in the matrix's `6.0` cells and never loaded;
   no kernel before `6.16` was booted.
 - A test in the repository for the key's two halves.
@@ -2704,6 +2766,8 @@ an item that did not run says so.
     and `opensnitchd -check-requirements` was not run,
     because it needs the built daemon on a clean machine,
     which is owed to a measuring round.
+    On 2026-12-19 its output from the clean rented machine is in the draft's "Post error logs" section,
+    and the re-walk dated 2026-12-19 below records it.
     The "I am working on a fix" box does not exist in this form.
 4.  What automation does to a new filing.
     Run on 2026-11-30.
@@ -3110,6 +3174,71 @@ an item that did not run says so.
     is written in "Draft issue:
     do not file as-is".
 
+#### Re-walked on 2026-12-19
+
+The same eight items,
+marked with what holds on 2026-12-19.
+
+1.  Reproduction on the latest release and on every other maintained line.
+    2026-12-19:
+    `gh release list --repo evilsocket/opensnitch --limit 20` still names `v1.8.0` as `Latest`,
+    and `gh api repos/evilsocket/opensnitch/commits/master` still answers `a1353848ba1b660320e90cefea782c3fba272c00`.
+    The measurements and public runs of 2026-11-30 and 2026-12-01 show the fault on `v1.8.0`,
+    `v1.7.2` and `master` at `a1353848`;
+    the mended patch was built in the matrix for all three refs
+    and measured in four shapes at `v1.8.0` and `master`.
+    Not run or not claimed:
+    `v1.7.1` and the 1.6.0 line,
+    whose newest tag is `v1.6.8`,
+    and a rate another machine will meet.
+2.  Prior art read in the code the bug touches.
+    2026-12-19:
+    the prior-art readings and the threads of 2026-11-30 and 2026-12-01 stand as recorded;
+    no new tracker search was run on 2026-12-19.
+3.  Fit the target's intake.
+    2026-12-19:
+    the form's fields and order stand as read on 2026-12-01;
+    the form's `opensnitchd -check-requirements` output,
+    run on the clean rented machine and kept in the mended folder's
+    `outputs/the-machine/check-requirements-plain.txt`,
+    is now in the draft's "Post error logs" section.
+4.  What automation does to a new filing.
+    2026-12-19:
+    stands as read on 2026-11-30 from the three workflow files;
+    no new workflow was read and no filing is made.
+5.  The duplicate search,
+    the work-in-progress check and the trust search,
+    again on the day.
+    2026-12-19:
+    not re-run as a posting-day check;
+    the checks of 2026-12-01 stand and no filing is made.
+    A poster re-runs them on the day they post.
+6.  The draft's reproduction run exactly as written.
+    2026-12-19:
+    the draft's steps were last run as written on 2026-11-30;
+    the public workflow runs of 2026-11-30 and 2026-12-01 used the earlier two-change patch,
+    and no run of the mended patches has been made by this round,
+    because it built and installed no kernel program here.
+7.  A reproduction repository with a CI workflow.
+    2026-12-19:
+    the public repository at `1449a1037426279dea03cb94bb2951fd036b9977` is its earlier state;
+    commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
+    prepared on its clone,
+    replaces both patch files with the mended patches and updates the README,
+    and its changed files,
+    commit message and author line were read
+    and hold none of the forbidden content.
+    The commit is not pushed and the staging folder matches it.
+    The two workflow runs that must fail on the asserting step with the mended patch have not been made,
+    because publication and dispatch belong to the coordinating session;
+    the workflow will run on a push.
+8.  Verdict.
+    2026-12-19:
+    no recommendation to file;
+    filing is the owner's decision,
+    with the risk in "Risk to the poster" beside it.
+    The draft stays marked do not file as-is.
+
 ### Risk to the poster
 
 Filing is the poster's decision.
@@ -3226,11 +3355,8 @@ What stands:
   at the owner's choice,
   where the readiness list makes a reproduction public once two runs have failed on the asserting step.
   Whether every file it published had been read before that switch is not recorded here.
-- The output of `opensnitchd -check-requirements` is not in the draft.
-  The form asks for it in its log section,
-  the command needs a built daemon on a clean machine,
-  and no round has run it there;
-  it is owed to a measuring round and the draft's log section carries the daemon's two lines only.
+- The output of `opensnitchd -check-requirements` is now in the draft's "Post error logs" section,
+  from the clean rented machine's run kept in the mended folder's `outputs/the-machine/check-requirements-plain.txt`.
 - Whether the posted text says that an AI agent wrote it and ran the measurements is not decided.
   No file of OpenSnitch's asks for such a line either way,
   the public repository's README already says it,
@@ -3522,6 +3648,61 @@ The daemon's own two lines for one failing try, from run 17 of the workflow:
 The verdict for the try after the sleeping programs had ended names the child and the allow rule:
 `✔ /tmp/probe/child -> <port>:<address> => <address>:18080, mark: 0 (20-allow-child)`.
 
+The form's first instruction asks for `opensnitchd -check-requirements`.
+Run as root on the clean rented machine with the daemon built from `a1353848` and kernel `7.0.0-28-generic`,
+its output, with the colour codes off, is:
+
+```text
+	Checking system requirements for kernel version 7.0.0-28-generic
+------------------------------------------------------------------------------
+
+	Checking => CONFIG_KPROBES=y
+	Checking => CONFIG_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_HAVE_KPROBES=y
+	Checking => CONFIG_HAVE_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_KPROBE_EVENTS=y
+
+	* kprobes	 ✔
+
+	Checking => CONFIG_UPROBES=y
+	Checking => CONFIG_UPROBE_EVENTS=y
+
+	* uprobes	 ✔
+
+	Checking => CONFIG_FTRACE=y
+
+	* ftrace	 ✔
+
+	Checking => CONFIG_HAVE_SYSCALL_TRACEPOINTS=y
+	Checking => CONFIG_FTRACE_SYSCALLS=y
+	Checking => CONFIG_TRACING=[my]
+	Checking => CONFIG_EVENT_TRACING=[my]
+
+	* syscalls	 ✔
+
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NFT_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_XT_TARGET_NFQUEUE=[my]
+
+	* nfqueue	 ✔
+
+	Checking => CONFIG_NETFILTER_NETLINK=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_ACCT=[my]
+	Checking => CONFIG_PROC_EVENTS=[my]
+
+	* netlink	 ✔
+
+	Checking => CONFIG_INET_DIAG=[my]
+	Checking => CONFIG_INET_TCP_DIAG=[my]
+	Checking => CONFIG_INET_UDP_DIAG=[my]
+	Checking => CONFIG_INET_DIAG_DESTROY=[my]
+
+	* net diagnostics	 ✔
+
+	* tracefs mount	 ✔
+```
+
 ### Expected behavior (optional):
 
 When the table cannot take an entry,
@@ -3542,8 +3723,10 @@ and the patch the `patched` job applies to the release's file is
 Thirty runs of its workflow have been made,
 on `v1.7.2`, `v1.8.0` and `master` at `a1353848`,
 and what each of them shows is under "To Reproduce".
-The public repository at that commit still applies the earlier two-change patch;
-the mended patch and its measurements are in the record's mended folder.
+On 2026-12-19 a commit prepared for the public repository, `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
+replaces both patch files with the mended patches and updates the README to say which patch each line carries;
+the links above stay pinned to `1449a1037426279dea03cb94bb2951fd036b9977`, the public head on which they were checked.
+The mended patch and its measurements are in the record's mended folder.
 
 Fork is not intercepted, so a child before its `exec` is read from `/proc`
 ([opensnitch#736, comment 1241210645](https://github.com/evilsocket/opensnitch/issues/736#issuecomment-1241210645));

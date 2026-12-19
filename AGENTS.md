@@ -671,6 +671,12 @@ Every background wait or poll loop has a deadline,
 and its starter stops it before reporting:
 check `ps` for processes whose cwd is your worktree.
 
+SYO:
+Stop or remove only processes,
+units and containers you started,
+known by a name or ID you recorded at start;
+never one because `ps` or `podman ps` lists it.
+
 INH:
 A tool call the user interrupted (`Request interrupted`,
 `doesn't want to proceed`) may be half-applied,
@@ -1659,8 +1665,8 @@ with a note in place giving the current value and the move date.
 #### Markdown syntax
 
 MD1:
-Break lines at semantic boundaries,
-under 120 chars.
+Put one clause on each line,
+each line under 120 chars.
 
 GLB:
 GitHub issue,
@@ -1818,6 +1824,12 @@ never amend it.
 Say so,
 ask the user to push if auto-push is off,
 and post a corrective commit comment unasked.
+
+KDT:
+Never set `GIT_AUTHOR_DATE`,
+`GIT_COMMITTER_DATE` or `--date`;
+a label naming a commit's time names one already made,
+never the commit that writes the label.
 
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
