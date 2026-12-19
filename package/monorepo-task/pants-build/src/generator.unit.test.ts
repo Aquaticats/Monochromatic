@@ -10,19 +10,19 @@
 
 
 import {
+  spawnSync,
+} from 'node:child_process';
+import {
   mkdir,
   mkdtempDisposable,
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import {
-  homedir,
-} from 'node:os';
-import {
   join,
-  relative,
 } from 'node:path';
 
 import {
@@ -62,6 +62,115 @@ async function writeFixtureFile(root: string, relativePath: string, text: string
   const absolute = join(root, relativePath,);
   await mkdir(join(absolute, '..',), { recursive: true, },);
   await writeFile(absolute, text,);
+}
+
+/**
+ Package name of the fixture's external dependency.
+ */
+const FIXTURE_STORE_PACKAGE = '@demo/dep';
+
+/**
+ Version of the fixture's external dependency.
+ */
+const FIXTURE_STORE_VERSION = '1.2.3';
+
+/**
+ Write a lockfile naming one external dependency and one workspace link.
+
+ @param root - fixture repository root
+ */
+async function writeDependencyLockfile(root: string,): Promise<void> {
+  await writeFixtureFile(
+    root,
+    'pnpm-lock.yaml',
+    `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      '${FIXTURE_STORE_PACKAGE}':
+        specifier: ${FIXTURE_STORE_VERSION}
+        version: ${FIXTURE_STORE_VERSION}
+  package/demo/ts:
+    dependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: 'workspace:*'
+        version: link:../../config/typescript
+`,
+  );
+}
+
+/**
+ Write one package directory into a fixture store slot and link it from node_modules.
+
+ @param root - fixture repository root
+
+ @param storeRoot - fixture store links root
+
+ @param hash - graph-hash slot folder name
+
+ @param link - whether to create the checkout's node_modules link
+ */
+async function writeStoreSlot({ root, storeRoot, hash, link, }: {
+  readonly root: string;
+  readonly storeRoot: string;
+  readonly hash: string;
+  readonly link: boolean;
+},): Promise<void> {
+  const packageDir = join(
+    storeRoot,
+    FIXTURE_STORE_PACKAGE,
+    FIXTURE_STORE_VERSION,
+    hash,
+    'node_modules',
+    FIXTURE_STORE_PACKAGE,
+  );
+  await mkdir(packageDir, { recursive: true, },);
+  await writeFile(
+    join(packageDir, 'package.json',),
+    `${JSON.stringify({ name: FIXTURE_STORE_PACKAGE, version: FIXTURE_STORE_VERSION, })}\n`,
+  );
+  if (!link) {
+    return;
+  }
+  const linkPath = join(
+    root,
+    'node_modules',
+    FIXTURE_STORE_PACKAGE,
+  );
+  await mkdir(join(linkPath, '..',), { recursive: true, },);
+  await symlink(packageDir, linkPath, 'dir',);
+}
+
+/**
+ Run the built generator's sandbox-deps writer in a child process.
+
+ @param root - fixture repository root
+
+ @param storeRoot - fixture store root
+
+ @returns spawn result
+ */
+function runSandboxDepsWriter({ root, storeRoot, }: {
+  readonly root: string;
+  readonly storeRoot: string;
+},): ReturnType<typeof spawnSync> {
+  return spawnSync(
+    process.execPath,
+    [
+      join(import.meta.dirname, '../dist/final/node/generate.mjs',),
+      '--write',
+      '--sandbox-deps-only',
+      '--root',
+      root,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PNPM_STORE_DIR: storeRoot,
+      },
+    },
+  );
 }
 
 /**
@@ -387,7 +496,7 @@ run = "node script.ts \\"$usage_target\\" && echo done"
             expect(text,).toContain('runnable="//:sh"',);
             expect(text,).toContain('"usage_target"',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["-c","true"])',);
           },
         },),
         it({
@@ -876,6 +985,30 @@ run = "node plain.ts"
           },
         },),
         it({
+          name: 'leaves a host program Pants cannot probe on PATH',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/unprobed/package.json', JSON.stringify({
+              name: '@demo/unprobed',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/unprobed/mise.toml', `
+[tasks.check]
+shell = "node --input-type=module-typescript -e"
+run = """
+const { spawnSync } = await import('node:child_process')
+spawnSync('dbus-send', ['--session', '--type=signal', '/x', 'org.example.X.Ping'])
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/unprobed\0check',);
+            expect(plan?.extraBinaries,).toContain('dbus-send',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="dbus-send"',);
+            const text = generation.files.get('package/demo/unprobed/BUILD',) ?? '';
+            expect(text,).not.toContain('//:dbus-send',);
+          },
+        },),
+        it({
           name: 'passes the host session environment to a task that declares a display terminal',
           fn: async () => {
             const fixture = await makeFixture();
@@ -1100,6 +1233,101 @@ run = "node plain.ts"
             expect(plainBlock,).not.toContain('"NAME_ONE"',);
             expect(plainBlock,).not.toContain('"UNDECLARED_NAME"',);
           },
+        },),
+        it({
+          name: 'marks declared outputs as workspace session writers, excludes them from package sources, and carries the writer through sequences',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/out/package.json', JSON.stringify({
+              name: '@demo/out',
+              pants: {
+                tasks: {
+                  'write:review': {
+                    outputs: ['key-helper-service', './key-helper-service', 'questions/current.html', 'questions/evidence/gboard-*', 'logs/',],
+                  },
+                  sea: { outputs: ['key-helper-service',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/out/mise.toml', `
+[tasks."write:review"]
+run = "node write-review.mjs build"
+
+[tasks.sea]
+run = "node src/sea.ts"
+
+[tasks.binary]
+run = ["mise run sea"]
+`,);
+            const generation = generateRepository(fixture.root,);
+            const reviewPlan = generation.packagePlans.get('package/demo/out\0write:review',);
+            const seaPlan = generation.packagePlans.get('package/demo/out\0sea',);
+            const binaryPlan = generation.packagePlans.get('package/demo/out\0binary',);
+            expect(reviewPlan?.writer,).toBe(true,);
+            expect(seaPlan?.writer,).toBe(true,);
+            expect(binaryPlan?.writer,).toBe(true,);
+            const text = generation.files.get('package/demo/out/BUILD',) ?? '';
+            expect(text,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!key-helper-service", "!logs/**", "!questions/current.html", "!questions/evidence/gboard-*"])',);
+            const reviewBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="write.review"',),) ?? '';
+            expect(reviewBlock,).toContain('environment="workspace"',);
+            expect(reviewBlock,).toContain('cache_scope="session"',);
+            expect(reviewBlock,).not.toContain('workspace_invalidation_sources=',);
+            const seaBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="sea"',),) ?? '';
+            expect(seaBlock,).toContain('environment="workspace"',);
+            expect(seaBlock,).toContain('cache_scope="session"',);
+            expect(seaBlock,).not.toContain('sandbox-setup.ts',);
+            const binaryBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="binary"',),) ?? '';
+            expect(binaryBlock,).toContain('environment="workspace"',);
+            expect(binaryBlock,).toContain('cache_scope="session"',);
+            expect(binaryBlock,).not.toContain('workspace_invalidation_sources=',);
+          },
+        },),
+        ...([
+          {
+            label: 'non-array',
+            outputs: 'questions/current.html',
+            expected: /pants\.tasks\.check\.outputs must be a list of package-relative paths/u,
+          },
+          {
+            label: 'non-string entry',
+            outputs: [42,],
+            expected: /pants\.tasks\.check\.outputs has a non-string entry 42/u,
+          },
+          {
+            label: 'absolute path',
+            outputs: ['/abs.html',],
+            expected: /pants\.tasks\.check\.outputs names invalid path "\/abs\.html"/u,
+          },
+          {
+            label: 'parent path',
+            outputs: ['../up.html',],
+            expected: /pants\.tasks\.check\.outputs names invalid path "\.\.\/up\.html"/u,
+          },
+          {
+            label: 'empty path',
+            outputs: [' '],
+            expected: /pants\.tasks\.check\.outputs names invalid path " "/u,
+          },
+        ] as const).map(function invalidOutputCase(testCase,) {
+          return it({
+            name: `refuses a declared output ${testCase.label} and names the task`,
+            fn: async () => {
+              const fixture = await makeFixture();
+              await writeFixtureFile(fixture.root, 'package/demo/out/package.json', JSON.stringify({
+                name: '@demo/out',
+                pants: {
+                  tasks: {
+                    check: { outputs: testCase.outputs, },
+                  },
+                },
+              },),);
+              await writeFixtureFile(fixture.root, 'package/demo/out/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+`,);
+              expect(() => generateRepository(fixture.root,),).toThrow(testCase.expected,);
+            },
+          },);
         },),
         ...([
           {
@@ -1347,16 +1575,79 @@ run = "node test-empty.ts"
       name: 'generateRepository and check',
       children: [
         it({
-          name: 'records the pnpm store relative to the home folder in sandbox-deps.json',
+          name: 'writes the same sandbox-deps.json when two checkouts link the same package to different store hashes',
+          fn: async () => {
+            const first = await makeFixture();
+            const second = await makeFixture();
+            await writeDependencyLockfile(first.root,);
+            await writeDependencyLockfile(second.root,);
+            const storeRoot = join(first.root, 'store',);
+            await writeStoreSlot({ root: first.root, storeRoot, hash: 'firsthash', link: true, },);
+            await writeStoreSlot({ root: second.root, storeRoot, hash: 'secondhash', link: true, },);
+            const firstRun = runSandboxDepsWriter({ root: first.root, storeRoot, },);
+            const secondRun = runSandboxDepsWriter({ root: second.root, storeRoot, },);
+            expect(firstRun.status,).toBe(0,);
+            expect(secondRun.status,).toBe(0,);
+            const firstText = await readFile(join(first.root, 'sandbox-deps.json',), 'utf8',);
+            const secondText = await readFile(join(second.root, 'sandbox-deps.json',), 'utf8',);
+            expect(firstText,).toBe(secondText,);
+            expect(JSON.parse(firstText,),).toEqual({
+              packages: {
+                '.': {
+                  [FIXTURE_STORE_PACKAGE]: {
+                    kind: 'store',
+                    version: FIXTURE_STORE_VERSION,
+                  },
+                },
+                'package/demo/ts': {
+                  '@monochromatic-dev/config-typescript': {
+                    kind: 'workspace',
+                    path: 'package/config/typescript',
+                  },
+                },
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'writes sandbox-deps.json from the lockfile when node_modules is absent',
           fn: async () => {
             const fixture = await makeFixture();
-            writeBuilds({ rootDir: fixture.root, },);
+            await rm(join(fixture.root, 'node_modules',), { recursive: true, force: true, },);
+            await writeDependencyLockfile(fixture.root,);
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
             const manifest = JSON.parse(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),) as {
-              readonly storeRoot?: string;
+              readonly packages?: Record<string, Record<string, unknown>>;
             };
-            const storeRoot = process.env.PNPM_STORE_DIR
-              ?? join(homedir(), '.local/share/pnpm/store/v11/links',);
-            expect(manifest.storeRoot,).toBe(relative(homedir(), storeRoot,),);
+            expect(manifest,).toEqual({
+              packages: {
+                '.': {
+                  [FIXTURE_STORE_PACKAGE]: {
+                    kind: 'store',
+                    version: FIXTURE_STORE_VERSION,
+                  },
+                },
+                'package/demo/ts': {
+                  '@monochromatic-dev/config-typescript': {
+                    kind: 'workspace',
+                    path: 'package/config/typescript',
+                  },
+                },
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'generates the same BUILD files with and without node_modules',
+          fn: async () => {
+            const installed = await makeFixture();
+            const bare = await makeFixture();
+            await rm(join(bare.root, 'node_modules',), { recursive: true, force: true, },);
+            expect(
+              [...generateRepository(bare.root,).files],
+            ).toEqual(
+              [...generateRepository(installed.root,).files],
+            );
           },
         },),
         it({
@@ -1373,14 +1664,14 @@ run = "node test-empty.ts"
           },
         },),
         it({
-          name: 'names sandbox-deps.json when it differs from the installed store',
+          name: 'names sandbox-deps.json when it differs from the lockfile',
           fn: async () => {
             const fixture = await makeFixture();
             writeBuilds({ rootDir: fixture.root, },);
             expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([],);
             await writeFile(
               join(fixture.root, 'sandbox-deps.json',),
-              '{"storeRoot":"stale","packages":{}}\n',
+              '{"packages":{}}\n',
             );
             expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
               'differs: sandbox-deps.json',
@@ -1571,7 +1862,7 @@ run = "node build.ts"
             const fixture = await makeFixture();
             expect(runCli(['--write', '--root-only', '--root', fixture.root,],),).toBe(0,);
             expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
-            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"storeRoot"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"packages"',);
             const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
             expect(packageEntries,).not.toContain('BUILD',);
           },

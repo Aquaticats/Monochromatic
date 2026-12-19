@@ -129,6 +129,23 @@ export const WINDOWS_DISK_SIZE = '40G';
 export const REACTOS_DISK_SIZE: string = DEFAULT_DISK_SIZE;
 
 /**
+ Gibibytes a ReactOS guest gets when its create names no memory. With 8 GiB, the
+ default every other guest gets, ReactOS hands its network, IDE and USB devices
+ buffers above 4 GiB that they cannot reach, and a guest's network did not work;
+ with 3 GiB it did, measured on 2026-12-19
+ (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`). The
+ owner chose this default on 2026-12-19
+ (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
+ */
+const REACTOS_MEMORY_GIB = 3;
+
+/**
+ Mebibytes a ReactOS guest gets when its create names no memory, and the most at
+ which its network and USB devices work (`REACTOS_MEMORY_GIB`).
+ */
+export const REACTOS_MEMORY_MIB: number = REACTOS_MEMORY_GIB * MEBIBYTES_PER_GIBIBYTE;
+
+/**
  Name of the shared directory inside each VM directory, exposed via virtiofs.
  */
 export const SHARED_DIR_NAME = 'shared';

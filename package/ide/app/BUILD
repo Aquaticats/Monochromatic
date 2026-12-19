@@ -1190,7 +1190,7 @@ adhoc_tool(
 )
 
 # mise task //package/ide/app:lint
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: runs //:lint:monochromatic-lint with fixed forwarded arguments, so it reads that task from the checkout
 adhoc_tool(
     name="_lint_step_0",
     runnable="//:node",

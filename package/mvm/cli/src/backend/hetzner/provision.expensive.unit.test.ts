@@ -3,7 +3,8 @@
  
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions real, billed servers, so it only runs when
- `HCLOUD_TOKEN` is set; otherwise it reports a skip. Run it deliberately, for
+ `HCLOUD_TOKEN` is in the environment or the repository's encrypted
+ `.env.local.json`; otherwise it reports a skip. Run it deliberately, for
  example:
  
  ```sh
@@ -32,13 +33,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { selectBackend, } from '../../../dist/final/node/index.mjs';
-
-/**
- Whether a token is present to run the live, billed flow.
- */
-const HAS_TOKEN = ((typeof process.env.HCLOUD_TOKEN) === 'string')
-  && (process.env.HCLOUD_TOKEN !== '');
+import {
+  credentialValueOf,
+  loadBackendCredentials,
+  NO_CREDENTIAL_VALUE,
+  selectBackend,
+} from '../../../dist/final/node/index.mjs';
 
 await describe({
   name: 'hetzner live provisioning (expensive, billed)',
@@ -47,9 +47,14 @@ await describe({
     it({
       name: 'provisions, execs, transfers, clones, lists, and tears down (or skips without a token)',
       fn: async () => {
-        if (!HAS_TOKEN) {
+        await loadBackendCredentials({ kind: 'hetzner', },);
+        /**
+         Whether a token is present to run the live, billed flow.
+         */
+        const hasToken = credentialValueOf({ name: 'HCLOUD_TOKEN', },) !== NO_CREDENTIAL_VALUE;
+        if (!hasToken) {
           // No token: report a skip so `--all` runs without one still pass.
-          expect(HAS_TOKEN,).toBe(false,);
+          expect(hasToken,).toBe(false,);
           return;
         }
 

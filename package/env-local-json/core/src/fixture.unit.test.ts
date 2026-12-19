@@ -203,13 +203,6 @@ const CEILING_CONTROL_MS = 4 * TEST_DEADLINE_MS;
 const CHUNK_PAUSE_SECONDS = TEST_DEADLINE_MS / (10 * MILLISECONDS_PER_SECOND);
 
 /**
- Steps the stand-in that works without printing counts to, which is seconds of one
- shell: 200,000 of them took 466 ms and 1,000,000 took 2,551 ms inside
- `CPUQuota=100%` on 2026-11-30, measured by the same loop.
- */
-const STEPS = 1_000_000;
-
-/**
  The states `proc(5)` reports, and whether each one means the tool is working while
  it prints nothing.
  */
@@ -942,41 +935,50 @@ await describe({
       fn: async () => {
         await using temp = await createTempRoot();
         /**
-         A stand-in that works without printing a byte, as `sops` does: it counts to
-         {@link STEPS} and prints only when it is done.
+         File the stand-in watches, so the test ends its work after the window has
+         passed instead of relying on a shell loop finishing slowly enough.
+         */
+        const stop = join(temp.root, 'stop-the-work',);
+        /**
+         A stand-in that works without printing a byte, as `sops` does: it spins
+         until the test writes {@link stop}, then prints its output.
          */
         const command = await writeStandInTool({
           root: temp.root,
           lines: [
-            `i=0; while [ "$i" -lt ${String(STEPS,)} ]; do i=$((i + 1)); done`,
+            `while [ ! -e '${stop}' ]; do :; done`,
             `printf '%s' '${STDOUT_MARKER}'`,
           ],
         },);
-        const [green, red,] = await Promise.all([
-          armResult({
-            args: [],
-            command,
-            ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
-            quietMilliseconds: TEST_DEADLINE_MS,
-          },),
-          // One wall clock of the window's own size, which is what the fixture had
-          // before this change: it cuts a tool that prints nothing, however hard it
-          // works.
-          armResult({
-            args: [],
-            command,
-            ceilingMilliseconds: TEST_DEADLINE_MS,
-            quietMilliseconds: TEST_DEADLINE_MS,
-          },),
-        ],);
+        const green = armResult({
+          args: [],
+          command,
+          ceilingMilliseconds: FIXTURE_COMMAND_CEILING_MS,
+          quietMilliseconds: TEST_DEADLINE_MS,
+        },);
+        // One wall clock of the window's own size, which is what the fixture had
+        // before this change: it cuts a tool that prints nothing, however hard it
+        // works.
+        const red = armResult({
+          args: [],
+          command,
+          ceilingMilliseconds: TEST_DEADLINE_MS,
+          quietMilliseconds: TEST_DEADLINE_MS,
+        },);
+        // Longer than the window, so the green call outlives it whatever the host's
+        // speed, and then the work ends so the call can keep its output.
+        await delay(2 * TEST_DEADLINE_MS,);
+        await writeFile(stop, '',);
+        const greenResult = await green;
+        const redResult = await red;
         // Green: a look found the tool asking for a processor, which kept its window
         // alive past that window, so the call outlived it and kept its output.
-        expect(green.stdout,).toBe(STDOUT_MARKER,);
-        expect(green.elapsed,).toBeGreaterThan(TEST_DEADLINE_MS,);
+        expect(greenResult.stdout,).toBe(STDOUT_MARKER,);
+        expect(greenResult.elapsed,).toBeGreaterThan(TEST_DEADLINE_MS,);
         // Red: the same stand-in under a bound that reads only the wall clock loses
         // the call before it prints.
-        expect(red.message,).toContain(`did not complete within ${String(TEST_DEADLINE_MS,)} ms`,);
-        expect(red.stdout,).toBeUndefined();
+        expect(redResult.message,).toContain(`did not complete within ${String(TEST_DEADLINE_MS,)} ms`,);
+        expect(redResult.stdout,).toBeUndefined();
       },
       name: 'waits out a tool that works without printing, where one wall clock of the window cuts it',
       timeout: CONTROL_TIMEOUT_MS,

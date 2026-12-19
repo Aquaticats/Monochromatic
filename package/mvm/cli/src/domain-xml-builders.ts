@@ -11,6 +11,11 @@ import {
   DEFAULT_NETWORK_MODE,
   type NetworkMode,
 } from './network-mode.ts';
+import {
+  pciAddress,
+  REACTOS_PCI_SLOTS,
+  reactosPinnedControllers,
+} from './reactos-device-slots.ts';
 import type { OsFamily, } from './registry.ts';
 import type { ScreenMode, } from './screen-mode.ts';
 
@@ -245,11 +250,16 @@ export function memoryBalloon(): string {
  @param memoryBalloon - whether the reporting balloon is defined; only the ReactOS
  install machine leaves it out
 
+ @param pinnedSlots - whether each device carries the PCI slot of
+ `REACTOS_PCI_SLOTS`; a ReactOS guest's does, so dropping its screen or network
+ device moves nothing its template knows
+
  @param network - the guest's network device, or `none` for a guest with no network
  at all; a create that names no mode gets the user-mode interface every guest got
  before the switch existed
 
- @param osFamily - Guest OS family, which decides the screen devices a screen brings
+ @param tablet - whether a screen brings the USB tablet; every guest's does but a
+ ReactOS guest's with more than `REACTOS_MEMORY_MIB`
 
  @param screen - whether the guest gets a video card
 
@@ -260,30 +270,34 @@ export function memoryBalloon(): string {
 
  @example
  ```ts
- commonDevices({ osFamily: 'linux', screen: 'off' }); // => [network, channel, serial, console, memballoon]
- commonDevices({ network: 'none', osFamily: 'linux', screen: 'off' }); // => [channel, serial, console, memballoon]
- commonDevices({ osFamily: 'windows', screen: 'on' }); // => [network, channel, serial, console, memballoon, video, tablet]
+ commonDevices({ screen: 'off' }); // => [network, channel, serial, console, memballoon]
+ commonDevices({ network: 'none', screen: 'off' }); // => [channel, serial, console, memballoon]
+ commonDevices({ screen: 'on' }); // => [network, channel, serial, console, memballoon, video, tablet]
  ```
  */
 export function commonDevices(
   {
     memoryBalloon: withBalloon = true,
     network = DEFAULT_NETWORK_MODE,
-    osFamily,
+    pinnedSlots = false,
     screen,
     serialConsole = true,
+    tablet = true,
   }: {
     readonly memoryBalloon?: boolean;
     readonly network?: NetworkMode;
-    readonly osFamily: OsFamily;
+    readonly pinnedSlots?: boolean;
     readonly screen: ScreenMode;
     readonly serialConsole?: boolean;
+    readonly tablet?: boolean;
   },
 ): readonly string[] {
   return [
+    // A ReactOS guest's controllers in the slots its template saw them in
+    ...(pinnedSlots ? reactosPinnedControllers() : []),
     // SLIRP user-mode networking for outbound internet without bridge setup, or
     // nothing at all for a guest the create asked to keep off the network
-    ...((network === 'none') ? [] : [userModeInterface(),]),
+    ...((network === 'none') ? [] : [userModeInterface(pinnedSlots,),]),
     // Guest agent channel for command execution via `virsh qemu-agent-command`
     h({
       tag: 'channel',
@@ -301,8 +315,13 @@ export function commonDevices(
     // Serial console for interactive shell via `virsh console` (primarily for Linux)
     ...(serialConsole ? serialConsoleDevices() : []),
     // The host holds a guest's freed pages until the guest reports them
-    ...(withBalloon ? [memoryBalloon(),] : [noMemoryBalloon(),]),
-    ...((screen === 'on') ? screenDevices(osFamily,) : []),
+    ...(withBalloon ? [pinnedSlots ? memoryBalloonInItsSlot() : memoryBalloon(),] : [noMemoryBalloon(),]),
+    ...((screen === 'on')
+      ? screenDevices({
+        pinnedSlots,
+        tablet,
+      },)
+      : []),
   ];
 }
 
@@ -366,14 +385,16 @@ function noMemoryBalloon(): string {
  Generates the QEMU user-mode network interface (SLIRP) that gives a guest
  outbound access without a bridge on the host.
 
+ @param pinnedSlots - whether the interface carries its ReactOS slot
+
  @returns XML string for the `<interface>` element
 
  @example
  ```ts
- userModeInterface(); // => '<interface type="user"><model type="virtio" /></interface>'
+ userModeInterface(false); // => '<interface type="user"><model type="virtio" /></interface>'
  ```
  */
-function userModeInterface(): string {
+function userModeInterface(pinnedSlots: boolean,): string {
   return h({
     tag: 'interface',
     attrs: { type: 'user', },
@@ -382,7 +403,29 @@ function userModeInterface(): string {
         tag: 'model',
         attrs: { type: 'virtio', },
       },),
+      ...(pinnedSlots ? [pciAddress(REACTOS_PCI_SLOTS.network,),] : []),
     ],
+  },);
+}
+
+/**
+ The reporting memory balloon in the PCI slot a ReactOS template saw it in.
+
+ @returns XML string for the `<memballoon>` element with its address
+
+ @example
+ ```ts
+ memoryBalloonInItsSlot(); // => '<memballoon model="virtio" freePageReporting="on"><address ... slot="0x06" ... /></memballoon>'
+ ```
+ */
+function memoryBalloonInItsSlot(): string {
+  return h({
+    tag: 'memballoon',
+    attrs: {
+      model: 'virtio',
+      freePageReporting: 'on',
+    },
+    children: [pciAddress(REACTOS_PCI_SLOTS.balloon,),],
   },);
 }
 
@@ -391,23 +434,31 @@ function userModeInterface(): string {
  and OOBE need and `virsh screenshot` reads, and a USB tablet so the mouse
  pointer is not offset.
 
- A ReactOS guest gets no tablet: with mvm's default 8 GiB, ReactOS hands the USB
- controller buffers above 4 GiB, so every USB device reads as
+ A ReactOS guest with more than `REACTOS_MEMORY_MIB` gets no tablet: ReactOS then
+ hands the USB controller buffers above 4 GiB, so every USB device reads as
  `USB\Vid_0000&Pid_0000` and asks for a driver on the screen; a 3 GiB guest
  recognised the tablet (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
 
- @param osFamily - the guest's family
+ @param pinnedSlots - whether the video card carries its ReactOS slot
+
+ @param tablet - whether the guest gets the USB tablet as its pointer
 
  @returns Array of XML strings for the screen devices
 
  @example
  ```ts
- screenDevices('windows'); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
+ screenDevices({ pinnedSlots: false, tablet: true }); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
  ```
  */
-function screenDevices(osFamily: OsFamily,): readonly string[] {
+function screenDevices({
+  pinnedSlots,
+  tablet,
+}: {
+  readonly pinnedSlots: boolean;
+  readonly tablet: boolean;
+},): readonly string[] {
   /**
-   The VGA card every screen has.
+   The VGA card every screen has, in its own slot on a guest whose slots are written down.
    */
   const video = h({
     tag: 'video',
@@ -419,9 +470,10 @@ function screenDevices(osFamily: OsFamily,): readonly string[] {
           vram: '16384',
         },
       },),
+      ...(pinnedSlots ? [pciAddress(REACTOS_PCI_SLOTS.video,),] : []),
     ],
   },);
-  if (osFamily === 'reactos')
+  if (!tablet)
     return [video,];
   return [
     video,

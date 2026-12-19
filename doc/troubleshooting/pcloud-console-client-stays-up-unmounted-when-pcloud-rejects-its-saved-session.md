@@ -24,6 +24,10 @@ The reason stands in the client's debug log alone:
 diff NOTICE: pdiff.c:397 (function get_connected_socket): userinfo returned error 2000 Log in failed.
 ```
 
+Since fork commit `15738a3` (2026-12-19) the same line is written as a `WARNING`,
+because the fork's default level no longer writes notices
+([why](pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md)).
+
 ## Root cause
 
 Two facts meet.

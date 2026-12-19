@@ -126,7 +126,7 @@ adhoc_tool(
 )
 
 # mise task //package/wg/cli-quicker-exempt:buildAndTest
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: runs //:lint:monochromatic-lint with fixed forwarded arguments, so it reads that task from the checkout
 adhoc_tool(
     name="_buildAndTest_step_0",
     runnable="//:cargo",

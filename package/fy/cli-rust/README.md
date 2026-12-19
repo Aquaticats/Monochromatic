@@ -1,0 +1,264 @@
+# rust-cli-fy
+
+Calls a function of a local Rust library crate from the command line,
+by compiling a small Cargo script and running it.
+
+It is the Rust counterpart of [`cli-fy`](../cli/README.md).
+This piece implements the plain-word call only;
+an expression form and a function-listing form are not built yet.
+
+## Use
+
+Build the command from the repository root.
+
+```bash
+# Monochromatic/
+task-run //package/fy/cli-rust:build
+```
+
+The built binary is `package/fy/cli-rust/target/release/rust-cli-fy`.
+`cargo install --locked --path package/fy/cli-rust` puts `rust-cli-fy` on `PATH`.
+
+```sh
+# run from the repository root using the built binary
+./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml resolve_fs_id /
+```
+
+The printed answer has the library value's own `Debug` or `Display` text;
+the identity above is not quoted here.
+Run the same call on this checkout to print a real identity.
+
+`--release` builds and runs Cargo's release profile.
+The default is Cargo's debug profile;
+the called crate's own `[profile.*]` settings are not inherited because the generated call is its own Cargo package.
+
+```text
+rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
+```
+
+### Finding the crate
+
+`<CRATE>` is one of:
+
+- a path to a crate's `Cargo.toml`;
+- a path to a crate folder holding `Cargo.toml`;
+- a bare package name found by `cargo metadata` in the current folder's Cargo workspace.
+
+A bare package name is tried in the current workspace first,
+so a workspace package wins over a same-named folder in the current directory;
+an existing folder falls back to path lookup when no workspace package has that name.
+A bare package name works only inside a Cargo workspace that contains that package;
+the repository root has no `Cargo.toml`,
+so calls from there name a path.
+The Rust path in generated code comes from the library target name in Cargo metadata,
+not from the package name,
+so a crate whose library name differs from its package name still works.
+
+`<FUNCTION>` is the function path inside that library,
+such as `resolve_fs_id` or `module::function`.
+It must be identifier segments separated by `::`;
+anything else is refused before Cargo runs.
+
+A crate folder whose path contains `{` or `}` is refused with a message that names the character:
+Cargo expands braces in the config value that carries the lockfile path,
+and Cargo offers no lockfile-path option to bypass that expansion.
+
+### Argument words
+
+Unlike `cli-fy`,
+words are not parsed as JSON.
+Each word is converted to the type the called function's parameter declares,
+and the compiler infers that type from the function signature.
+A word beginning with `-`,
+including a negative number,
+is taken as a word without needing a `--` separator.
+
+Supported word types are `&str`,
+`&Path`,
+`String`,
+`PathBuf`,
+`bool`,
+`char`,
+`i8`,
+`i16`,
+`i32`,
+`i64`,
+`i128`,
+`isize`,
+`u8`,
+`u16`,
+`u32`,
+`u64`,
+`u128`,
+`usize`,
+`f32` and `f64`.
+A word that does not parse prints an error on standard error and exits nonzero.
+An unsupported parameter type or a wrong argument count is a compiler error,
+printed on standard error with a failing status and a plain explanation of the supported word types
+when the compiler reports the generated converter.
+
+### Output and errors
+
+A returned value prints with `Display` when its type implements it,
+otherwise with `Debug`.
+A returned `Result::Ok` prints its payload the same way.
+A returned `Result::Err` prints the error on standard error,
+with `Display` when the error implements it and `Debug` otherwise,
+and the command exits nonzero.
+The launched program's exit status is passed back to the shell:
+a chosen code such as `exit(7)` or a panic's 101 stays that code,
+and on Unix a signal death becomes 128 plus the signal number.
+
+A tool failure prints a message starting `rust-cli-fy:` on standard error and exits 1;
+a build failure can be several lines because it includes Cargo's compiler diagnostics.
+A command-line usage error is reported by `clap` and exits 2.
+
+### Builds and the crate's lockfile
+
+The command runs the `cargo` on `PATH` with `-Zscript` and `-Zunstable-options`;
+these options require nightly Cargo.
+With a stable Cargo on `PATH`,
+the failure message says nightly Cargo is needed and how to select it.
+
+It reads the called crate's workspace `Cargo.lock` before creating entry files;
+a missing lock is refused with a message naming `cargo generate-lockfile` as the fix.
+It copies the lock into the generated call's entry
+and lets `cargo metadata` resolve the generated script,
+which may add the generated root package `rust_cli_fy_call_<entry hash>`.
+It then checks that every resolved package is pinned in the called crate's lock
+and refuses any mismatch,
+removing the entry lock and snapshot so a later call cannot trust a refused resolution.
+If the called crate's manifest changed without its lock being updated,
+Cargo cannot resolve with the copied lock and the message tells the caller to update the called crate's lockfile
+with `cargo generate-lockfile` or `cargo update`;
+the message does not name Cargo's internal lock flag.
+Later builds use the copied lock without updating it,
+and a matching snapshot with the script's root record takes the fast path without running metadata.
+
+All generated files and build output stay under the called crate's Cargo target directory,
+the `target_directory` from `cargo metadata`:
+
+- the entry sits at `<target_directory>/rust-cli-fy/<sha256 of the canonical manifest path>/`;
+- the generated script is `rust_cli_fy_call_<sha256>.rs`,
+  and its binary is `<target_directory>/<profile>/rust_cli_fy_call_<sha256><EXE_SUFFIX>`,
+  so different crates and workspace members keep different program paths;
+- the entry lock is held from entry setup through the build and until the generated program has started,
+  so a second call cannot replace the program before its first exec;
+- the target and build directories come from Cargo metadata's `target_directory` and `build_directory`,
+  overriding the called crate's own `build.build-dir` config;
+  on this machine those two metadata directories can differ;
+- the build runs from the called crate's folder so its `.cargo/config.toml` applies;
+- `cargo clean` in the called crate removes the generated entries with its own build output.
+
+The called crate's source is never modified.
+
+The entry cache key covers the manifest path,
+not the called function:
+changing the function or argument count rewrites the generated script and relinks the binary,
+so the repeated-call measurements below are for an identical call.
+
+## Measurements on this machine
+
+Measured on 2026-12-19 on this machine with the release binary of this package.
+The called crate was a copy of `package/fs-id/core-rust` without its `target/` folder.
+The prebuilt arm ran `cargo build --lib --offline` in the copy before its first `rust-cli-fy` call.
+Each arm ran interleaved first-call trials,
+alternating which arm ran first,
+and each trial made repeated calls of `resolve_fs_id /`.
+The elapsed time covers the whole `rust-cli-fy` process,
+including its Cargo child.
+
+Both locations were measured with the same fixtures and binary:
+
+- inside this repository,
+  under `package/fy/cli-rust/target/`,
+  where `cargo-shadow` runs every build;
+- outside the repository,
+  under the home temporary folder,
+  where `cargo-shadow` passes builds through.
+
+No `cargo-shadow` setting was changed or bypassed;
+its per-build cost is a separate task.
+
+Inside the repository:
+
+- First call,
+  crate not prebuilt:
+  median 3762.8 ms,
+  range 3477.0 to 4396.7 ms.
+- First call,
+  crate prebuilt:
+  median 1189.3 ms,
+  range 1125.1 to 1385.9 ms.
+- Repeated call,
+  crate not prebuilt:
+  median 218.8 ms,
+  range 184.1 to 379.1 ms.
+- Repeated call,
+  crate prebuilt:
+  median 277.5 ms,
+  range 216.6 to 692.6 ms.
+- Preparation build in the prebuilt arm:
+  median 3361.7 ms,
+  range 3264.5 to 3497.6 ms.
+- The README example `package/fs-id/core-rust/Cargo.toml resolve_fs_id /` from the repository root:
+  repeated-call median 267.3 ms,
+  range 257.2 to 268.4 ms.
+
+Outside the repository:
+
+- First call,
+  crate not prebuilt:
+  median 3396.9 ms,
+  range 3112.4 to 3531.5 ms.
+- First call,
+  crate prebuilt:
+  median 521.0 ms,
+  range 385.6 to 720.8 ms.
+- Repeated call,
+  crate not prebuilt:
+  median 70.2 ms,
+  range 62.8 to 165.2 ms.
+- Repeated call,
+  crate prebuilt:
+  median 73.4 ms,
+  range 54.9 to 102.1 ms.
+- Preparation build in the prebuilt arm:
+  median 2918.9 ms,
+  range 2644.3 to 3257.6 ms.
+
+The prebuilt crate's shared target and build directories lowered its first call in both locations.
+Repeated calls inside the repository are slower because `cargo-shadow` runs on each build;
+outside the repository they are about 70 ms.
+
+## Checks
+
+```text
+task-run //package/fy/cli-rust:lint:types
+task-run //package/fy/cli-rust:test
+mise run lint:monochromatic-lint -- package/fy/cli-rust
+```
+
+The tests run the built command against `package/fs-id/core-rust` and disposable fixture crates,
+covering every listed word type,
+negative and hyphen-led words,
+every `Display`/`Debug` and `Result` printer combination,
+exit codes and signals,
+a renamed library target and an `rlib` target,
+workspace package lookup and a same-named folder,
+opposing concurrent calls,
+lock cleanup and stale-lock messages,
+the snapshot fast path,
+`cargo-shadow`-free and in-repository paths,
+crate Cargo config and build directories,
+release builds and refusal paths.
+
+## Status
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2026-12-19;
+revised after a Claude Sonnet gate review on 2026-12-19;
+no cross-vendor reviewer has read this revision.
+Built,
+linted and tested on Linux;
+macOS and Windows were not run here.

@@ -117,7 +117,9 @@ use `mvm --backend beam exec` for a command.
 ### hetzner backend
 
 - `HCLOUD_TOKEN` set to a Hetzner Cloud API token (read/write),
-   normally loaded by mise from the monorepo-root SOPS-encrypted `.env.local.json`
+   in the environment or in the monorepo-root SOPS-encrypted `.env.local.json`,
+   which mvm reads itself through `@monochromatic-dev/env-local-json-core`
+   when the environment lacks it
 - An OpenSSH client (`ssh`,
    `scp`) version 9.0 or newer on the host running mvm
 - Cross-platform:
@@ -131,7 +133,9 @@ use `mvm --backend beam exec` for a command.
    `OVH_APPLICATION_SECRET`,
    `OVH_CONSUMER_KEY`,
    `MVM_OVH_PROJECT_ID`),
-   normally loaded by mise from the monorepo-root SOPS-encrypted `.env.local.json`
+   in the environment or in the monorepo-root SOPS-encrypted `.env.local.json`,
+   which mvm reads itself through `@monochromatic-dev/env-local-json-core`
+   when the environment lacks them
 - An OpenSSH client (`ssh`,
    `scp` and `ssh-keygen`) version 9.0 or newer on the host running mvm,
    with a data directory its `ssh-keygen` may write to:
@@ -349,6 +353,14 @@ The template holds the pinned toolchain,
 the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
+The preparation links the static podman archive's binaries and its
+`usr/local/lib/podman` helpers
+(`conmon`,
+`netavark`,
+`aardvark-dns`,
+`rootlessport`,
+`catatonit`),
+so a package's container fallback finds a working `conmon`.
 When the command names Android or Gradle work,
 the preparation installs the locked Android SDK and JDK from `chromapm.lock.json`,
 checking each archive against the lock's SHA-256 digest,
@@ -502,6 +514,10 @@ on every backend,
 for `mvm run`,
 and for the MCP tools,
 and that backend's own order picks among the sizes that fit.
+A ReactOS guest is the one exception:
+it is given 3 GiB,
+because its devices reach no memory above 4 GiB
+(see [ReactOS guests](#reactos-guests)).
 The owner decided that on 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A create without the numbers gets 4 vCPUs and 8 GiB"):
@@ -2136,8 +2152,9 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   and a command a signal ended reports 128 plus the signal number.
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
-  until it is baked again with `mvm update`,
-  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2` once no running guest's disk is backed by it.
+  until a newer dated template is baked with `mvm update`,
+  which new guests use,
+  or an old template file is deleted once no running guest's disk is backed by it.
   `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
   the source lines,
   and what the setting cannot do.
@@ -2293,7 +2310,10 @@ Each image is downloaded once and cached in `~/.cache/mvm/images/`,
 which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
-such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A new guest uses the newest template of its image.
+An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
+and it counts as the oldest beside dated ones.
 
 These are the files mvm can make again,
 so they sit in the account's cache folder:
@@ -2316,17 +2336,15 @@ name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
 `mvm update` applies that same rule to replacements:
-it downloads the new base
-image and bakes the new template beside the cached ones and renames each into
-place only when whole,
+it downloads the new base image and bakes a new dated template beside the cached
+ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and
 templates that were there working.
-A template a guest's disk is an overlay on is kept,
-because replacing it would change the data under that guest:
-`mvm update` renews everything else,
-then ends with an error naming each kept template and its guests,
-and the next `mvm update` after those guests are destroyed renews it.
-A disk under the machines folder that cannot be read keeps every template the same way.
+New guests use the newest dated template.
+An older template is removed once no guest's disk names it as its backing file,
+so an update renews every image even while guests use an older template,
+and a template a guest's disk names is kept without error.
+A disk under the machines folder that cannot be read keeps every older template.
 A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without
@@ -2348,16 +2366,21 @@ and the guest's SELinux stays enforcing.
 
 The drop-in lives in the template,
 so a template baked by an earlier mvm keeps the confined agent.
-Bake it again once no running guest's disk is backed by it:
+`mvm update` bakes a new dated `template-fedora-<date>.qcow2`,
+which new Fedora guests use at once;
+each older template is removed once no running guest's disk is backed by it.
+To bake only Fedora again,
+delete its template files once no running guest's disk
+is backed by any of them:
 
 ```sh
 # package/mvm/cli/README.md
-rm ~/.cache/mvm/images/template-fedora.qcow2
+rm --force ~/.cache/mvm/images/template-fedora-*.qcow2 ~/.cache/mvm/images/template-fedora.qcow2
 ```
 
-The next `mvm create --image fedora` bakes it again.
-Do not delete or replace that file while a Fedora guest created from it runs:
-those disks use it as their qcow2 backing file.
+The next `mvm create --image fedora` bakes a new dated one.
+Do not delete or replace a template while a Fedora guest created from it runs:
+its disk uses that file as its qcow2 backing file.
 A custom template of another SELinux distro needs the same drop-in by hand;
 see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
 
@@ -2411,6 +2434,14 @@ and none is removed when any such disk cannot be read.
 
 The guest runs 64-bit ReactOS,
 which runs 64-bit programs only.
+It gets 3 GiB of memory unless its create asks for more,
+a default the owner chose on 2026-12-19:
+with more,
+ReactOS hands its network,
+IDE and USB devices buffers above 4 GiB that they cannot reach,
+so its network does not work,
+and the create says so
+(`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md` in the repository root).
 Its disk is on SATA,
 because with mvm's default 8 GiB of memory ReactOS hands an IDE controller buffers above 4 GiB and crashes
 (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md` in the repository root).
@@ -2470,25 +2501,29 @@ and a program reads no input.
 - It cannot shut down or restart itself:
   ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
   `mvm destroy` ends the machine.
+- It cannot run without a screen:
+  `--screen off` is refused,
+  because one made without a video card never had its guest agent answer.
 - It cannot be cloned:
   `mvm create --from` and `mvm run --from` refuse a ReactOS source.
   mvm has no clean way to stop one,
   and a copy of one stopped by force soon after an `mvm exec` started with the agent's state file half written,
   so the agent never answered.
   Both are in `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`.
-- Its screen has a video card and no tablet:
-  with mvm's default 8 GiB of memory ReactOS reads every USB device as unknown,
-  so the picture is there and the pointer is not driven from outside;
-  a 3 GiB guest recognized the tablet
-  (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
+- With more than 3 GiB of memory its network does not work,
+  and its screen gets no tablet,
+  because ReactOS then reads every USB device as unknown.
 
 ### A guest's screen
 
 `mvm create` and `mvm run` take `--screen on` or `--screen off`.
-A Windows or ReactOS guest gets a screen unless the create says `off`;
-a Linux guest gets none unless it says `on`.
-A screen is a VGA video card,
-and for Linux and Windows a USB tablet as its pointer.
+A Windows guest gets a screen unless the create says `off`,
+and a Linux guest gets none unless it says `on`.
+A ReactOS guest always has one:
+`--screen off` is refused for it,
+because a ReactOS guest made without a video card never had its guest agent answer.
+A screen is a VGA video card and a USB tablet as its pointer;
+a ReactOS guest with more than 3 GiB gets no tablet.
 The setting is kept in the guest's `meta.json`.
 A clone keeps its source's setting,
 so `--screen` beside `--from` is refused.
@@ -2504,10 +2539,14 @@ and refuses a guest made without one.
 Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
 It provisions real,
 billed Hetzner servers,
-so an `HCLOUD_TOKEN` must be set.
+so an `HCLOUD_TOKEN` must be available in the environment or the repository's
+encrypted `.env.local.json`.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
-Commands launched through the repository's mise tasks inherit the decrypted value.
+mvm reads it from the environment first and,
+when that lacks it,
+from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+keeping a store value out of `process.env` and out of child processes.
 
 ```sh
 # Create a server (defaults: cheapest non-deprecated type, locations fsn1,nbg1,hel1)
@@ -2599,7 +2638,8 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
+`HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
 
 ```sh
 mise run //package/mvm/cli:test:hetzner
@@ -2610,7 +2650,8 @@ mise run //package/mvm/cli:test:hetzner
 Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
 It provisions real,
 billed OVHcloud Public Cloud instances,
-so the five names in [Making the keys](#making-the-keys) must be set.
+so the five names in [Making the keys](#making-the-keys) must be available in
+the environment or the repository's encrypted `.env.local.json`.
 
 Every instance this backend makes is on the **hourly** price.
 OVHcloud meters that price by the second,
@@ -2693,7 +2734,10 @@ Store the five names with `mise run --raw secrets:edit`:
   the Public Cloud project's identifier,
   the `serviceName` every API path carries
 
-Commands launched through the repository's mise tasks inherit the decrypted values.
+mvm reads them from the environment first and,
+when that lacks them,
+from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+keeping store values out of `process.env` and out of child processes.
 `mvm --backend ovh list` with any of them missing names the first missing one
 and exits non-zero.
 
@@ -3164,7 +3208,8 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
+all five names are set in the environment or `.env.local.json`.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
@@ -3238,7 +3283,9 @@ and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurem
 
 - **Base images** are cached in `~/.cache/mvm/images/`
   (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
-- **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **Per-image templates** are stored alongside base images as dated files
+  (e.g. `template-ubuntu-<date>.qcow2`),
+  with an undated one from an earlier mvm as the oldest
 - **A template you build by hand** stays in `~/.local/share/mvm/images/`,
   which is where `--image <name>` looks for it,
   and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
