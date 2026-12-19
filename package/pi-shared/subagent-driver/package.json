@@ -80,6 +80,394 @@
     "LICENSES",
     "README.md"
   ],
+  "pants": {
+    "inputs": [
+      "package/git-policy/cli/src",
+      "package/git-policy/cli/README.md"
+    ],
+    "tasks": {
+      "check-a-start-after-a-merge-to-the-drivers-source": {
+        "binaries": [
+          "bash",
+          "git",
+          "gh",
+          "mise",
+          "pi",
+          "ps",
+          "sh",
+          "systemctl",
+          "systemd-run",
+          "unshare"
+        ]
+      },
+      "count-standing-machines-names-across-every-remote-ref": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mvm"
+        ]
+      },
+      "hold-a-batch-until-every-named-round-has-merged": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git"
+        ]
+      },
+      "hold-the-write-and-sync-probe": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "findmnt",
+          "hyperfine",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "how-many-cut-rounds-to-resume-this-pass": {
+        "binaries": [
+          "git"
+        ]
+      },
+      "land-a-finished-branch-onto-main-one-at-a-time": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "gh",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run",
+          "task-run"
+        ]
+      },
+      "list-launchers-whose-unit-has-ended": {
+        "binaries": [
+          "ps",
+          "systemctl"
+        ]
+      },
+      "list-processes-whose-command-line-holds-text": {
+        "binaries": [
+          "ps"
+        ]
+      },
+      "list-rented-machines-by-prefix-against-running-rounds": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "mvm"
+        ]
+      },
+      "list-running-pi-runs-with-their-turns": {
+        "binaries": [
+          "ps",
+          "systemctl"
+        ]
+      },
+      "list-running-units-whose-worktree-is-gone": {
+        "binaries": [
+          "git",
+          "systemctl"
+        ]
+      },
+      "list-unmerged-branches-of-finished-rounds": {
+        "binaries": [
+          "git"
+        ]
+      },
+      "name-held-batches-the-pool-refuses-past-one-pass": {
+        "binaries": [
+          "git"
+        ]
+      },
+      "next-free-machine-prefix": {
+        "binaries": [
+          "git"
+        ]
+      },
+      "pi-plugins-rebuild-unit": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "loginctl",
+          "systemd-analyze",
+          "systemctl"
+        ]
+      },
+      "rebuild-pi-plugins-while-main-moves": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise"
+        ]
+      },
+      "refresh-pi-plugins": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise"
+        ]
+      },
+      "remove-finished-worktrees": {
+        "binaries": [
+          "git",
+          "ps"
+        ]
+      },
+      "resume-every-round-a-provider-error-ended": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git"
+        ]
+      },
+      "resume-one-ended-round-with-a-note-from-the-session": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git"
+        ]
+      },
+      "resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "retry-pi-run-start-until-a-pool-has-room": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "save-the-final-message-of-a-review-that-wrote-no-review-file": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "say-whether-a-held-batch-may-start-this-pass": {
+        "binaries": [
+          "systemctl"
+        ]
+      },
+      "send-a-note-to-each-run-named": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "send-back-an-ended-agent": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "podman",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-a-batch-in-its-own-unit": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "mise",
+          "systemd-run"
+        ]
+      },
+      "start-batches-in-turn-and-say-which-rounds-did-not-start": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-each-waiting-brief-the-moment-a-place-frees": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "python3",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-held-batches-at-the-writers-pace": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-pi-run-in-a-worktree": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "notify-send",
+          "pi",
+          "podman",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-pi-run-when-a-pool-has-room": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-pi-runs-from-a-batch-list": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "start-reviews-of-finished-branches": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "wait-for-a-unit-to-become-active": {
+        "binaries": [
+          "systemctl"
+        ]
+      },
+      "wait-for-ended-silent-or-spinning-agents": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git",
+          "mise",
+          "monochromatic-git-policy-cli",
+          "pi",
+          "podman",
+          "ps",
+          "systemctl",
+          "systemd-run"
+        ]
+      },
+      "wait-for-the-rounds-a-session-acts-on": {
+        "binaries": [
+          "git"
+        ]
+      },
+      "write-a-brief-for-a-review": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git"
+        ]
+      },
+      "write-a-fix-brief-for-each-review": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "git"
+        ]
+      },
+      "write-a-prompt-and-its-batch-entry-from-a-frame": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "write-the-prompts-and-batches-of-a-file-of-briefs": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
