@@ -35,16 +35,6 @@
     "src",
     "LICENSES"
   ],
-  "pants": {
-    "inputs": [
-      "package/test-fixture/toml-edit/src"
-    ],
-    "tasks": {
-      "test:mutation": {
-        "manual": true
-      }
-    }
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

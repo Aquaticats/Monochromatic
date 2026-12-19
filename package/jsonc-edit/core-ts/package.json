@@ -32,13 +32,6 @@
     "src",
     "LICENSES"
   ],
-  "pants": {
-    "tasks": {
-      "test:mutation": {
-        "manual": true
-      }
-    }
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
