@@ -111,6 +111,67 @@ fn watch_regenerates_on_input_changes_and_warns_on_hand_edits() {
 /// it('notifies the desktop when it reverts a hand-edited managed file', () => { ... });
 /// ```
 #[test]
+fn watch_keeps_the_shell_path_files_current_when_the_declaration_changes() {
+    use std::io::BufRead;
+    let harness = Harness::new();
+    let config = r#"{"rules": [{"kind": "shell-path", "id": "shell-path",
+        "declaration": "package/environment/launcher/repository-declaration.json",
+        "directories": ["package/*/*/node_modules/.bin"],
+        "bashOutput": ".cache/path.bash",
+        "fishOutput": ".cache/path.fish"}]}"#;
+    harness.write("file-enforcer.config.jsonc", config);
+    harness.write(
+        "package/environment/launcher/repository-declaration.json",
+        r#"{"pathEntries": [".cache/bin"], "variables": {}}"#,
+    );
+    harness.write(".cache/bin/tool", "x");
+    harness.write(".cache/other/tool", "x");
+    let mut child = harness
+        .command(&["watch"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn");
+    let stdout = child.stdout.take().expect("piped stdout");
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in std::io::BufReader::new(stdout)
+            .lines()
+            .map_while(Result::ok)
+        {
+            if let Ok(value) = serde_json::from_str(&line) {
+                let _ = sender.send(value);
+            }
+        }
+    });
+    wait_for_code(&receiver, "watch-started", 15);
+    wait_for_code(&receiver, "file-written", 15);
+    let initial = harness.read(".cache/path.bash");
+    assert!(initial.contains(".cache/bin"), "{initial}");
+    assert!(!initial.contains(".cache/other"), "{initial}");
+    harness.write(
+        "package/environment/launcher/repository-declaration.json",
+        r#"{"pathEntries": [".cache/bin", ".cache/other"], "variables": {}}"#,
+    );
+    wait_for_code(&receiver, "file-written", 15);
+    let updated = harness.read(".cache/path.bash");
+    assert!(
+        updated.contains(".cache/bin") && updated.contains(".cache/other"),
+        "{updated}"
+    );
+    let fish = harness.read(".cache/path.fish");
+    assert!(
+        fish.contains(".cache/bin") && fish.contains(".cache/other"),
+        "{fish}"
+    );
+    child.kill().expect("kill the watch client");
+    let _ = child.wait();
+    assert!(
+        harness.servers_gone_within(15),
+        "the server notices the client left and exits when idle"
+    );
+}
+
+#[test]
 fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
     use std::io::BufRead;
     use std::os::unix::fs::PermissionsExt;

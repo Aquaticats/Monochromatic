@@ -996,6 +996,23 @@ mod config_position_tests;
 mod kinds_tests;
 
 /// What:
+///  `shell_path_tests` checks the `shell-path` kind:
+///  ordering,
+///  shell quoting,
+///  unsafe-name refusal and drift.
+/// Why:
+///  The generated files are sourced by real bash and fish,
+///  so the tests run those shells over hostile folder names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './shellPath.test';
+/// ```
+#[cfg(test)]
+#[path = "shell_path_tests.rs"]
+mod shell_path_tests;
+
+/// What:
 ///  `json_ops_tests` checks the JSON splicing and comparison helpers behind the `json-keys` kind.
 /// Why:
 ///  Splicing must keep every byte it does not own and leave the original text alone when nothing is owned,
