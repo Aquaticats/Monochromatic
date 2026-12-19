@@ -241,7 +241,27 @@ await describe({
           },
         },),
         it({
-          name: 'takes the two-pane views in the order the README shows them',
+          name: 'seeks with the one-minute shortcut before the library shot, independently of deck height',
+          fn: async () => {
+            for (const session of SESSIONS) {
+              const shotIndex = session.steps.findIndex(function playingView(step,) {
+                return step.does === 'shot' && (step.view === 'library' || step.view === 'player');
+              },);
+              if (shotIndex < 0)
+                continue;
+              const actions = session.steps.slice(0, shotIndex,);
+              expect(actions.some(function seeks(step,) {
+                return step.does === 'chord' && step.key === 'right' && step.mods.includes('alt',)
+                  && step.mods.includes('shift',);
+              },),).toBe(true,);
+              expect(actions.some(function clicks(step,) {
+                return step.does === 'click';
+              },),).toBe(false,);
+            }
+          },
+        },),
+        it({
+          name: 'shows the two-pane library, expanded text controls and a wrapped heading',
           fn: async () => {
             const shots = twoPaneSteps('two-pane')
               .filter(function isShot(step,): step is Extract<ReturnType<typeof twoPaneSteps>[number], { does: 'shot' }> {
@@ -256,6 +276,7 @@ await describe({
               'hints',
               'search',
               'settings',
+              'text-size',
               'licenses',
               'copy',
               'details',
@@ -264,6 +285,7 @@ await describe({
               'mode-shuffle-all',
               'search-none',
               'paused',
+              'wrapped',
             ],);
           },
         },),

@@ -333,6 +333,7 @@ await describe({
               'details',
               'paused',
               'search-none',
+              'wrapped',
             ],);
           },
         },),
