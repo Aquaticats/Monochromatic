@@ -1506,6 +1506,39 @@ run = "node build.ts"
             expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
           },
         },),
+        it({
+          name: 'writes only the root BUILD and sandbox-deps.json for --write --root-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--write', '--root-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"storeRoot"',);
+            const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
+            expect(packageEntries,).not.toContain('BUILD',);
+          },
+        },),
+        it({
+          name: 'writes only the root BUILD and leaves sandbox-deps.json alone for --write --root-build-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'sandbox-deps.json', 'sentinel\n',);
+            expect(runCli(['--write', '--root-build-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toBe('sentinel\n',);
+            const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
+            expect(packageEntries,).not.toContain('BUILD',);
+          },
+        },),
+        it({
+          name: 'refuses --root-only and --root-build-only outside --write or combined with each other or --sandbox-deps-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--check', '--root-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--check', '--root-build-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--write', '--root-only', '--root-build-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--write', '--root-only', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(2,);
+          },
+        },),
       ],
     },),
   ],

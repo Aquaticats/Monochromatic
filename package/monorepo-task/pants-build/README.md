@@ -13,6 +13,14 @@ The two commands are the package tasks and the same flags on the generator:
 task-run //package/monorepo-task/pants-build:write:builds
 node package/monorepo-task/pants-build/src/generate.ts --all --write
 
+# writes only the root BUILD and sandbox-deps.json
+task-run //package/monorepo-task/pants-build:write:root-builds
+node package/monorepo-task/pants-build/src/generate.ts --write --root-only
+
+# writes only the root BUILD without writing package BUILD files or sandbox-deps.json
+task-run //package/monorepo-task/pants-build:write:root-build
+node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
+
 # writes only sandbox-deps.json from the lock and installed node_modules
 task-run //package/monorepo-task/pants-build:write:sandbox-deps
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
@@ -30,6 +38,13 @@ matches;
 the daily update's dependency group runs `write:sandbox-deps` after the
 lock and install are final so the file lands in the same commit as the lock.
 `--package <path>` limits writing or checking to one package and the root `BUILD`;
+`--root-only` and `--root-build-only` are write-only modes that skip every package `BUILD` file,
+the first also writing `sandbox-deps.json` and the second leaving it alone.
+`builtFiles` in `monochromatic-git-policy-cli.config.jsonc` names `write:root-build` for `/BUILD`
+and `write:sandbox-deps` for `/sandbox-deps.json`,
+not the combined `write:root-builds`,
+because the wrapper judges each entry's task against that entry's pattern alone
+and a task that writes both files would write outside either single-file pattern.
 `--report` prints the covered,
 unsupported and restricted counts with every task name.
 The built command is `dist/final/node/generate.mjs` (`pants-build`).
