@@ -93,7 +93,8 @@ The direct reader and the `secrets:edit` CLI resolve an identity from the same c
 `SOPS_AGE_KEY_FILE` when that file exists,
 then `SOPS_AGE_KEY`,
 then `age.txt` in the monochromatic-dev configuration directory,
-then, as a legacy fallback when the new file is missing,
+then,
+as a legacy fallback when the new file is missing,
 `age.txt` in the mise configuration directory.
 Both directories honor `XDG_CONFIG_HOME`,
 then `$HOME/.config`.

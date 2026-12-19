@@ -6610,7 +6610,8 @@ It is read from `SOPS_AGE_KEY_FILE` or `SOPS_AGE_KEY` when set,
 otherwise from `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`,
 falling back to the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
 when the new file is missing.
-The `MISE_SOPS_AGE_KEY`, `MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR`
+The `MISE_SOPS_AGE_KEY`,
+`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR`
 fallbacks are no longer read.
 
 The values are read once in the driver's own process.

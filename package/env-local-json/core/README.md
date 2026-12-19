@@ -160,7 +160,8 @@ to `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
 It preserves the file mode,
 leaves the old copy in place for rollback,
 and never overwrites a file already at the new path.
-It prints paths only, never key material.
+It prints paths only,
+never key material.
 
 This replaces hardcoding `SOPS_AGE_KEY_FILE` in a `secrets:edit` task.
 
