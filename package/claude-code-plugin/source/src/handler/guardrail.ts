@@ -233,7 +233,7 @@ function agentResumeDenyOutput(resume: string,): GuardrailOutput {
  
  @example
  ```ts
- await guardrailHandler({ tool_name: 'Bash', tool_input: { command: 'mise run //pkg:test' }, ... });
+ await guardrailHandler({ tool_name: 'Bash', tool_input: { command: 'pants --no-pantsd export-codegen //package/example:test.unit' }, ... });
  ```
  */
 async function guardrailHandler(

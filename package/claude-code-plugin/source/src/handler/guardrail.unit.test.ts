@@ -212,9 +212,11 @@ await describe({
           },
         },),
         it({
-          name: 'allows "mise run //pkg:test"',
+          name: 'allows "pants --no-pantsd export-codegen //package/example:test.unit"',
           fn: async ({ expect: e, },) => {
-            const result = await guardrailHandler(makeBashEvent('mise run //pkg:test',),);
+            const result = await guardrailHandler(
+              makeBashEvent('pants --no-pantsd export-codegen //package/example:test.unit',),
+            );
             e(isDeny(result,),).toBe(false,);
           },
         },),
