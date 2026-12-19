@@ -62,7 +62,7 @@ and it ends with `failures=0`,
 which counts the arms whose control did not behave as the arm needs.
 
 The pass was:
-`sudo python3 /home/ubuntu/holders_probe.py`,
+`sudo python3 ~/holders_probe.py`,
 pushed to the guest from this round's scratch folder,
 run as root,
 in a `systemd-run --user --scope` on this workstation's side with `MemoryMax`,

@@ -5,9 +5,9 @@
 [info] [2026-12-02T03:50:21.072Z] [mvm] [ovhCreate] instance ue-r3 is running at <an address>; waiting for SSH as fedora
 [info] [2026-12-02T03:50:26.829Z] [mvm] [ovhCreate] VM ue-r3 is ready at <an address> as fedora. Connect with: mvm --backend ovh shell ue-r3
 create exit=0
-pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms.sh -> /home/fedora/arms.sh in VM ue-r3
-pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms2.sh -> /home/fedora/arms2.sh in VM ue-r3
-pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/probe.sh -> /home/fedora/probe.sh in VM ue-r3
+pushed ~/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms.sh -> ~/arms.sh in VM ue-r3
+pushed ~/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms2.sh -> ~/arms2.sh in VM ue-r3
+pushed ~/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/probe.sh -> ~/probe.sh in VM ue-r3
 == the machine
 os: Fedora Linux 43 (Cloud Edition)
 kernel: 7.1.5-101.fc43.x86_64
@@ -64,12 +64,12 @@ kernel-kmap-internal.x86_64          7.3.6-100.fc43 updates  % Total    % Receiv
                                  Dload  Upload   Total   Spent    Left  Speed
   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
  59 33.8M   59 20.0M    0     0  34.8M      0 --:--:-- --:--:-- --:--:-- 34.8M100 33.8M  100 33.8M    0     0  48.6M      0 --:--:-- --:--:-- --:--:--  115M
-/bin/sh: /home/ubuntu/arms.sh: No such file or directory
+/bin/sh: ~/arms.sh: No such file or directory
 Trying to pull docker.io/library/debian:stable-slim...
 Getting image source signatures
 Copying blob sha256:<a digest>
 Copying config sha256:<a digest>
 Writing manifest to image destination
-Error: statfs /home/ubuntu/arms.sh: no such file or directory
-Error: statfs /home/ubuntu/arms.sh: no such file or directoryprobe exit=0
+Error: statfs ~/arms.sh: no such file or directory
+Error: statfs ~/arms.sh: no such file or directoryprobe exit=0
 done

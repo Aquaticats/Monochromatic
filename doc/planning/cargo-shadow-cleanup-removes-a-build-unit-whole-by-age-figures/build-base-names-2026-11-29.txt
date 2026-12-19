@@ -1,5 +1,5 @@
 2026-11-29T07:07:18-05:00
-# names in /home/user/.cargo/build (one listing, names only, nothing opened):
+# names in ~/.cargo/build (one listing, names only, nothing opened):
 00
 01
 02
@@ -260,7 +260,7 @@ ff
 toolchain
 # count of two-hex-digit shard names:
 256
-# names in /home/user/.cargo/build/toolchain:
+# names in ~/.cargo/build/toolchain:
 nightly-2026-11-16
 nightly-2026-11-28
 nightly-2026-11-29

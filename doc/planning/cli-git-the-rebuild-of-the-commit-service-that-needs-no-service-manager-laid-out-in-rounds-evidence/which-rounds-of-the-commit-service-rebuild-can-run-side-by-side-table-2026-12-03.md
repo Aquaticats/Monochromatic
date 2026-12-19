@@ -837,7 +837,7 @@ and the ones where a clean merge can still leave the tree red.
   the merged list must still place C1's module after A1's start,
   C2's after C1's,
   and A3's ending after A3's note.
-  Run `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on `service/mod.rs` at every such merge.
+  Run `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on `service/mod.rs` at every such merge.
 - **`source_guard/items_nameable_from_outside_release.txt`,
   13,567 lines.**
   Six of the thirteen add or delete lines here (A1,

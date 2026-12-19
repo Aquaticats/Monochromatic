@@ -122,16 +122,16 @@ rustc and cargo 1.102.0-nightly,
 and `cargo-nextest` 0.9.152.
 
 The file system is one 16 GiB sparse file the round made on that machine's own root,
-`/home/ubuntu/xfs-measure/shapes.img`,
+`~/xfs-measure/shapes.img`,
 formatted `mkfs.xfs -f -L xfs-shapes -m reflink=1`,
-and mounted with `mount --options=loop` at `/home/ubuntu/xfs-measure/shapes`:
+and mounted with `mount --options=loop` at `~/xfs-measure/shapes`:
 
 - `xfs_info` on the mount reads `reflink=1 crc=1 finobt=1 sparse=1 rmapbt=1 bigtime=1 inobtcount=1`,
   `bsize=4096`,
   `agcount=4`,
   `sectsz=512`,
   and an internal log of 16,384 blocks;
-- the kernel's own mount line is `/dev/loop1` on `/home/ubuntu/xfs-measure/shapes`,
+- the kernel's own mount line is `/dev/loop1` on `~/xfs-measure/shapes`,
   type `xfs`,
   with the options `rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota`;
 - reflink was proven before any fixture was made:

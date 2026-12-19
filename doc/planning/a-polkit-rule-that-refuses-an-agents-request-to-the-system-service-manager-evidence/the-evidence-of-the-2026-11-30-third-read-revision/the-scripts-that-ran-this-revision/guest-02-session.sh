@@ -16,7 +16,7 @@ mkfifo /var/tmp/zp/session-cmds
 chmod 666 /var/tmp/zp/session-cmds
 chmod 777 /var/tmp/zp/results
 
-cat > /home/ubuntu/.bash_profile <<'PROFILE'
+cat > ~/.bash_profile <<'PROFILE'
 while true; do
   if read -r line < /var/tmp/zp/session-cmds; then
     printf 'RUN %s\n' "$line" >> /var/tmp/zp/results/session-cmds.log
@@ -25,12 +25,12 @@ while true; do
   fi
 done
 PROFILE
-chown ubuntu:ubuntu /home/ubuntu/.bash_profile
+chown ubuntu:ubuntu ~/.bash_profile
 
-cat > /home/za-second/.bash_profile <<'PROFILE2'
+cat > ~/.bash_profile <<'PROFILE2'
 while :; do sleep 3600; done
 PROFILE2
-chown za-second:za-second /home/za-second/.bash_profile
+chown za-second:za-second ~/.bash_profile
 
 # The getty template's own drop-in is how a console login is autologged in.
 install -d -m 0755 /etc/systemd/system/getty@tty1.service.d /etc/systemd/system/getty@tty2.service.d

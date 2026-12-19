@@ -17,7 +17,7 @@ and nothing of the home folder was ever listed.
 ## The scripts, which are the commands
 
 - `probe.sh`:
-  run as `sudo --non-interactive -- sh /home/<the account>/probe.sh` on a machine.
+  run as `sudo --non-interactive -- sh ~/probe.sh` on a machine.
   It prints the machine's release,
   its user-namespace sysctls and the engine it installs,
   installs the gate's static `podman` release exactly as `package/git-policy/cli/bin/native-rented-gate-prepare.ts` does,
@@ -151,7 +151,7 @@ and nothing of the home folder was ever listed.
   with and without `unmask=ALL`.
 - `machine-fedora-43-the-first-probe-and-its-failure.out`:
   `probe.sh` on that machine,
-  whose container arm failed because that probe mounts `/home/ubuntu/arms.sh` and the Fedora account is `fedora`.
+  whose container arm failed because that probe mounts the Ubuntu machine's `~/arms.sh` and the Fedora account is `fedora`.
 - `machine-fedora-44-the-machine-that-never-came-up.out`:
   the create of a `Fedora 44` machine,
   which stayed in the provider's `BUILD` state and was destroyed unmeasured.

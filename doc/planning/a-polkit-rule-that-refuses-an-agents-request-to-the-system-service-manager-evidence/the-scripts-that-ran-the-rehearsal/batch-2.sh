@@ -4,7 +4,7 @@
 # the three-state probe. One log, read afterwards.
 set -u
 export ZA_VM=the-rented-machine
-HERE=/home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
+HERE=~/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
 out=$HERE/batch-2.log
 exec >>"$out" 2>&1
 echo "===== batch-2 start $(date --iso-8601=seconds)"
