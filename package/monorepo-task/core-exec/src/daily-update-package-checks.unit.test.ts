@@ -26,7 +26,9 @@ import {
   NO_ERROR_IN_OUTPUT,
   issueMarker,
   MAXIMUM_MOVE_LINES,
+  NOTIFIER_VARIABLE,
   notifierEnvironment,
+  notifierProgram,
   type PackageCheck,
   pnpmImporterMoves,
   publishIssues,
@@ -42,7 +44,6 @@ import {
   TYPESCRIPT_CHECK_PARALLEL,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing.mjs';
-import { parseNotificationLog, } from './daily-update-notification-recorder-fixture.ts';
 import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
@@ -1060,19 +1061,17 @@ await describe({
       ],
     },),
     describe({
-      name: parseNotificationLog.name,
+      name: notifierProgram.name,
       children: [
         it({
-          name: 'reads the recorder log: the count, then notifications whose text is percent-encoded, in the order sent',
+          name: 'runs the configured program when the environment names one, and notify-send otherwise',
           fn: async () => {
-            const log = '2 t=5 notify id=1 replaces=0 app=toolchain-daily-update icon= summary=Daily%20update body=one%3B%20two%0Athree; '
-              + 't=9 notify id=2 replaces=0 app=other icon= summary=Second body=';
-            expect(parseNotificationLog(log,),).toEqual([
-              { app: 'toolchain-daily-update', summary: 'Daily update', body: 'one; two\nthree', },
-              { app: 'other', summary: 'Second', body: '', },
-            ],);
-            expect(parseNotificationLog('0',),).toEqual([],);
-            expect(parseNotificationLog('',),).toEqual([],);
+            expect(NOTIFIER_VARIABLE,).toBe('MONOCHROMATIC_DAILY_UPDATE_NOTIFIER',);
+            expect(notifierProgram({ environment: {}, },),).toBe('notify-send',);
+            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '', }, },),).toBe('notify-send',);
+            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '/stand-in/notifier', }, },),).toBe(
+              '/stand-in/notifier',
+            );
           },
         },),
       ],
