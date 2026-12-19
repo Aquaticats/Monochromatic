@@ -2231,6 +2231,9 @@ and such a removal cannot be cancelled;
 The commit service destroys the clone when the last copy is gone,
 learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
 and a later wrapper command takes the record up when the service is gone.
+It destroys the clone's live snapshots newer than its own creation transaction group,
+not the snapshot names the plan recorded,
+because hourly snapshots can rotate while the clone waits.
 If the pool answers `dataset is busy` once more,
 the plan stays as it is.
 `doctor` lists each owed destruction by name,
