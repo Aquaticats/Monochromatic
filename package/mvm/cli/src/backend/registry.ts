@@ -9,6 +9,7 @@
  @module
  */
 
+import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import type {
   Backend,
@@ -254,6 +255,27 @@ export function selectBackend(kind: BackendKind,): Promise<Backend> {
     );
   }
   return loadedBackend(kind,);
+}
+
+/**
+ Loads the backend kind's credentials from the encrypted store when the process
+ environment lacks them, then selects the backend the guard admits.
+
+ @param kind - resolved backend kind
+
+ @returns loaded backend implementation
+
+ @throws Error when the store exists and cannot be read or decrypted, or when the
+ platform does not support `kind`
+
+ @example
+ ```ts
+ const backend = await selectBackendWithStoredCredentials('ovh');
+ ```
+ */
+export async function selectBackendWithStoredCredentials(kind: BackendKind,): Promise<Backend> {
+  await loadBackendCredentials({ kind, },);
+  return await selectBackend(kind,);
 }
 
 /**

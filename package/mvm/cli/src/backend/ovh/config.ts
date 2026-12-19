@@ -21,6 +21,12 @@ import {
   VM_PREFIX,
 } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
+import {
+  credentialStoreFailureText,
+  credentialValueOf,
+  NO_CREDENTIAL_STORE_FAILURE,
+  NO_CREDENTIAL_VALUE,
+} from '../credentials-from-the-store.ts';
 
 //region Key names
 
@@ -260,9 +266,19 @@ function requireName({
   /**
    Value of `variable`, validated for presence before it is returned.
    */
-  const value = process.env[variable];
-  if ((value === undefined) || (value === '')) {
-    throw new Error(`${variable} is required for the ovh backend. ${remedy}`,);
+  const value = credentialValueOf({ name: variable, },);
+  if (value === NO_CREDENTIAL_VALUE) {
+    /**
+     Why the encrypted store could not supply a fill-in, when it was tried and failed.
+     */
+    const storeNote = credentialStoreFailureText({ kind: 'ovh', },);
+    throw new Error(
+      `${variable} is required for the ovh backend. ${remedy}${
+        storeNote === NO_CREDENTIAL_STORE_FAILURE
+          ? ''
+          : ` The encrypted store could not supply it: ${storeNote}`
+      }`,
+    );
   }
   return value;
 }
@@ -339,7 +355,16 @@ export function requireCredentials(): OvhCredentials {
   /**
    API root; {@link ENDPOINT_ENV} has a default, so this never reports a missing name.
    */
-  const endpointRoot = resolveEndpointRoot(process.env[ENDPOINT_ENV],);
+  /**
+   Endpoint name or root the environment or store supplies, when either does.
+   */
+  const endpointValue = credentialValueOf({ name: ENDPOINT_ENV, },);
+  /**
+   API root resolved from the supplied endpoint, or the default host when absent.
+   */
+  const endpointRoot = resolveEndpointRoot(
+    endpointValue === NO_CREDENTIAL_VALUE ? undefined : endpointValue,
+  );
   /**
    The three keys OVHcloud issues together, then this tool's project name.
    */

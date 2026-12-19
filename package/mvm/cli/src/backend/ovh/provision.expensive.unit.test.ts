@@ -3,7 +3,8 @@
 
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions a real, billed instance, so it only runs when the
- five names are set; otherwise it reports a skip. Run it deliberately, for
+ five names are in the environment or the repository's encrypted `.env.local.json`;
+ otherwise it reports a skip. Run it deliberately, for
  example:
 
  ```sh
@@ -57,6 +58,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  credentialValueOf,
+  loadBackendCredentials,
+  NO_CREDENTIAL_VALUE,
   readInstanceAnswer,
   selectBackend,
 } from '../../../dist/final/node/index.mjs';
@@ -73,13 +77,6 @@ const REQUIRED_NAMES = [
   'OVH_CONSUMER_KEY',
   'MVM_OVH_PROJECT_ID',
 ];
-
-/**
- Whether every name the backend needs is set, so the live flow may run.
- */
-const HAS_NAMES = REQUIRED_NAMES.every(function isSet(name,) {
-  return ((process.env[name] ?? '') !== '');
-},);
 
 /**
  Path the file round trip uses inside the instance. Any login account can write
@@ -113,9 +110,16 @@ await describe({
     it({
       name: 'provisions, execs, transfers, destroys, and leaves no machine behind (or skips without the five names)',
       fn: async () => {
-        if (!HAS_NAMES) {
+        await loadBackendCredentials({ kind: 'ovh', },);
+        /**
+         Whether every name the backend needs is present, so the live flow may run.
+         */
+        const hasNames = REQUIRED_NAMES.every(function isSet(name,) {
+          return credentialValueOf({ name, },) !== NO_CREDENTIAL_VALUE;
+        },);
+        if (!hasNames) {
           // No keys: report a skip so `--all` runs without them still pass.
-          expect(HAS_NAMES,).toBe(false,);
+          expect(hasNames,).toBe(false,);
           return;
         }
 

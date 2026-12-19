@@ -15,7 +15,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   resolveBackendKind,
-  selectBackend,
+  selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
 
 //region The listing a caller hands
@@ -110,7 +110,7 @@ export async function namesFromTheBackend({
   /**
    That backend, loaded with the guard every `mvm` command passes.
    */
-  const selected = await selectBackend(kind,);
+  const selected = await selectBackendWithStoredCredentials(kind,);
   /**
    Every machine the backend's listing holds.
    */

@@ -117,7 +117,9 @@ use `mvm --backend beam exec` for a command.
 ### hetzner backend
 
 - `HCLOUD_TOKEN` set to a Hetzner Cloud API token (read/write),
-   normally loaded by mise from the monorepo-root SOPS-encrypted `.env.local.json`
+   in the environment or in the monorepo-root SOPS-encrypted `.env.local.json`,
+   which mvm reads itself through `@monochromatic-dev/env-local-json-core`
+   when the environment lacks it
 - An OpenSSH client (`ssh`,
    `scp`) version 9.0 or newer on the host running mvm
 - Cross-platform:
@@ -131,7 +133,9 @@ use `mvm --backend beam exec` for a command.
    `OVH_APPLICATION_SECRET`,
    `OVH_CONSUMER_KEY`,
    `MVM_OVH_PROJECT_ID`),
-   normally loaded by mise from the monorepo-root SOPS-encrypted `.env.local.json`
+   in the environment or in the monorepo-root SOPS-encrypted `.env.local.json`,
+   which mvm reads itself through `@monochromatic-dev/env-local-json-core`
+   when the environment lacks them
 - An OpenSSH client (`ssh`,
    `scp` and `ssh-keygen`) version 9.0 or newer on the host running mvm,
    with a data directory its `ssh-keygen` may write to:
@@ -2504,10 +2508,11 @@ and refuses a guest made without one.
 Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
 It provisions real,
 billed Hetzner servers,
-so an `HCLOUD_TOKEN` must be set.
+so an `HCLOUD_TOKEN` must be available in the environment or the repository's encrypted `.env.local.json`.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
-Commands launched through the repository's mise tasks inherit the decrypted value.
+mvm reads it from the environment first and, when that lacks it, from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+keeping a store value out of `process.env` and out of child processes.
 
 ```sh
 # Create a server (defaults: cheapest non-deprecated type, locations fsn1,nbg1,hel1)
@@ -2599,7 +2604,7 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
 
 ```sh
 mise run //package/mvm/cli:test:hetzner
@@ -2610,7 +2615,7 @@ mise run //package/mvm/cli:test:hetzner
 Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
 It provisions real,
 billed OVHcloud Public Cloud instances,
-so the five names in [Making the keys](#making-the-keys) must be set.
+so the five names in [Making the keys](#making-the-keys) must be available in the environment or the repository's encrypted `.env.local.json`.
 
 Every instance this backend makes is on the **hourly** price.
 OVHcloud meters that price by the second,
@@ -2693,7 +2698,8 @@ Store the five names with `mise run --raw secrets:edit`:
   the Public Cloud project's identifier,
   the `serviceName` every API path carries
 
-Commands launched through the repository's mise tasks inherit the decrypted values.
+mvm reads them from the environment first and, when that lacks them, from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+keeping store values out of `process.env` and out of child processes.
 `mvm --backend ovh list` with any of them missing names the first missing one
 and exits non-zero.
 
@@ -3164,7 +3170,7 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set in the environment or `.env.local.json`.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
