@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T04:51:05-05:00)
+### The coordinating session's open work (2026-12-19T05:01:44-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -593,6 +593,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Every push-check run on `main` since the music player's rusqlite commits of 00:53 and 01:05 failed only on lint,
     with 190 errors in those commits' five files;
     the agent `music-player-rusqlite-files-pass-the-push-lint` was queued at 04:55 to mend line breaks and missing rustdoc only.
+    `done/app` and `done/variant-postcss` were cut over at 05:00:46
+    (normal comparisons and their four manual probes each at 0 mismatched),
+    leaving `ssg/aquati.cat` and the three `monorepo-task` packages missing.
+    Step 23 needs nothing from `aquati.cat`
+    (the plan's section "Migration tooling itself" moves `core-exec` after the workflows switch),
+    so the agent `push-checks-and-core-exec-run-through-pants` was queued at 05:03.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
