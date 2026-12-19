@@ -594,6 +594,38 @@ await describe({
           },
         },),
         it({
+          name: 'lints only the packages this matrix shard takes from the sorted selection',
+          fn: async () => {
+            const { run: runGit } = recordingGit({ listing: '', },);
+            const { runTask, asked } = recordingTasks({
+              answers: new Map([
+                ['package/a/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/b/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/c/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+                ['package/d/core', { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), },],
+              ],),
+            },);
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask,
+              packages: 'package/d/core package/a/core package/c/core package/b/core',
+              shard: { index: 2, total: 2, },
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function ignore() {
+                // The lines are not asserted in this case.
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+            },),).toBe(0,);
+            expect(asked,).toStrictEqual(['package/b/core', 'package/d/core',],);
+          },
+        },),
+        it({
           name: 'skips a changed package whose task listing has no Oxlint task, and prepares once before linting',
           fn: async () => {
             const { run: runGit } = recordingGit({

@@ -86,6 +86,7 @@ const WHITESPACE_DATES = {
   added: '2026-02-01T00:00:00+00:00',
   wrapped: '2026-02-02T00:00:00+00:00',
   codeSpaced: '2026-02-03T00:00:00+00:00',
+  rewrapped: '2026-02-04T00:00:00+00:00',
 } as const;
 
 /**
@@ -385,6 +386,7 @@ type WhitespaceFixture = {
   readonly prosePath: string;
   readonly codePath: string;
   readonly blankFirstPath: string;
+  readonly editedPath: string;
 };
 
 /**
@@ -416,11 +418,20 @@ async function buildWhitespaceRepository(): Promise<WhitespaceFixture> {
     join(directory, 'blank-first.mdx',),
     '  \n\n',
   );
+  await writeFile(
+    join(directory, 'edited.mdx',),
+    'one\ntwo\n',
+  );
   await commitFixture({
     directory,
     message: 'add the whitespace fixture posts',
     authorDate: WHITESPACE_DATES.added,
-    paths: ['prose.mdx', 'code.mdx', 'blank-first.mdx',],
+    paths: [
+      'prose.mdx',
+      'code.mdx',
+      'blank-first.mdx',
+      'edited.mdx',
+    ],
   },);
   await writeFile(
     join(directory, 'prose.mdx',),
@@ -430,11 +441,19 @@ async function buildWhitespaceRepository(): Promise<WhitespaceFixture> {
     join(directory, 'blank-first.mdx',),
     '\n   \n',
   );
+  await writeFile(
+    join(directory, 'edited.mdx',),
+    'one TWO\n',
+  );
   await commitFixture({
     directory,
-    message: 'rewrap prose and blank-first without changing words',
+    message: 'rewrap prose and blank-first and change a word in edited',
     authorDate: WHITESPACE_DATES.wrapped,
-    paths: ['prose.mdx', 'blank-first.mdx',],
+    paths: [
+      'prose.mdx',
+      'blank-first.mdx',
+      'edited.mdx',
+    ],
   },);
   await writeFile(
     join(directory, 'code.mdx',),
@@ -446,11 +465,22 @@ async function buildWhitespaceRepository(): Promise<WhitespaceFixture> {
     authorDate: WHITESPACE_DATES.codeSpaced,
     paths: ['code.mdx',],
   },);
+  await writeFile(
+    join(directory, 'edited.mdx',),
+    'one\nTWO\n',
+  );
+  await commitFixture({
+    directory,
+    message: 'move the line break in edited without changing its words',
+    authorDate: WHITESPACE_DATES.rewrapped,
+    paths: ['edited.mdx',],
+  },);
   return {
     directory,
     prosePath: join(directory, 'prose.mdx',),
     codePath: join(directory, 'code.mdx',),
     blankFirstPath: join(directory, 'blank-first.mdx',),
+    editedPath: join(directory, 'edited.mdx',),
   };
 }
 
@@ -605,6 +635,19 @@ await describe({
             expect(textChangedWords({
               before: 'one\r\ntwo\r\n',
               after: 'one two\n',
+            },),).toBe(false,);
+            expect(textChangedWords({
+              before: 'one\n two\n three\n',
+              after: 'one\ntwo three\n',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'treats CRLF and LF line endings inside a code block as the same content',
+          fn: async function crlfCodeBlock(): Promise<void> {
+            expect(textChangedWords({
+              before: 'text\n\n```ts\n  x\n```\n',
+              after: 'text\r\n\r\n```ts\r\n  x\r\n```\r\n',
             },),).toBe(false,);
           },
         },),
@@ -901,6 +944,22 @@ await describe({
             },);
             expect(dates.published,).toEqual(new Date(WHITESPACE_DATES.added,),);
             expect(dates.updated,).toEqual(new Date(WHITESPACE_DATES.added,),);
+          },
+        },),
+        it({
+          name: 'keeps the date of a word edit when a newer commit only moves line breaks',
+          fn: async function wordEditSurvivesRewrap(): Promise<void> {
+            /** Dates resolved for the post whose word edit precedes a rewrap. */
+            const dates = await getPostDates({
+              filePath: whitespaceFixture.editedPath,
+              isShallow: false,
+              githubSlug: ABSENT,
+              l: testLogger,
+              repoDir: whitespaceFixture.directory,
+              skipHashes: new Set<string>(),
+            },);
+            expect(dates.published,).toEqual(new Date(WHITESPACE_DATES.added,),);
+            expect(dates.updated,).toEqual(new Date(WHITESPACE_DATES.wrapped,),);
           },
         },),
         it({

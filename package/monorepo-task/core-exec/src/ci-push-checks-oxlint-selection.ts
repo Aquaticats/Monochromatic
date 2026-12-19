@@ -7,7 +7,16 @@
 
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import type { OxlintProgramRunner, } from './ci-push-checks-oxlint-program.ts';
-import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
+import {
+  shardFoldersOf,
+  type OxlintShard,
+} from './ci-push-checks-oxlint-shards.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  WHOLE_TREE_START,
+} from './ci-push-checks-types.ts';
 
 //region The paths the check reads and runs
 
@@ -148,6 +157,79 @@ export function packagesOfTypeScriptFiles({ files, }: {
     right: string,
   ): number {
     return left.localeCompare(right,);
+  },);
+}
+
+/**
+ The package folders one run lints: the plan's own list when it gives one, and otherwise the packages of the range's
+ changed TypeScript files.
+
+ @param packages - the plan's package list, `*` for every package, or nothing to read the range
+
+ @param since - the plan's range value, read only when no package list was given
+
+ @param cwd - the checkout
+
+ @param runGit - what runs `git` for the range's file listing
+
+ @param shard - the matrix shard whose packages this run lints
+
+ @returns the package folders, ordered and without repeats
+
+ @example
+ ```ts
+ await foldersOfRun({ packages: present('package/a/core'), since: 'whole-tree', cwd, runGit, shard });
+ ```
+ */
+export async function foldersOfRun({
+  packages,
+  since,
+  cwd,
+  runGit,
+  shard,
+}: {
+  readonly packages: Absence<string>;
+  readonly since: string;
+  readonly cwd: string;
+  readonly runGit: OxlintProgramRunner;
+  readonly shard: OxlintShard;
+},): Promise<readonly string[]> {
+  if (packages.present && (packages.value
+    .trim()
+    !== '*')) {
+    /**
+     The plan's folders, split on whitespace and kept once each.
+     */
+    const listed = packages.value
+      .split(' ',)
+      .filter(function hasText(folder: string,): boolean {
+        return folder !== '';
+      },);
+    /**
+     The sorted, distinct folders of the plan's own list.
+     */
+    const sorted = [...new Set(listed,),].toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+    return shardFoldersOf({
+      folders: sorted,
+      shard,
+    },);
+  }
+  /**
+   The changed TypeScript files of the range, or every tracked TypeScript file when the plan selected every package.
+   */
+  const files = await changedTypeScriptFiles({
+    since: packages.present ? WHOLE_TREE_START : since,
+    cwd,
+    run: runGit,
+  },);
+  return shardFoldersOf({
+    folders: packagesOfTypeScriptFiles({ files, },),
+    shard,
   },);
 }
 
