@@ -287,7 +287,7 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
   }
   if (task === 'probe:nodeinline') {
     if (ARM === 'task-run') {
-      const script = '\\nconst { execFileSync, spawn } = await import(\'node:child_process\')\n{\nconst x = 1\n\n}\n'
+      const script = ['', "const { execFileSync, spawn } = await import('node:child_process')", '{', 'const x = 1', '', '}', ''].join(String.fromCharCode(10))
       spawnSync('node', ['--input-type=module-typescript', '-e', script], { cwd, env: process.env, stdio: 'inherit' })
     }
     else {

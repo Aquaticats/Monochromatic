@@ -31,6 +31,7 @@ import {
 import {
   createReadStream,
   type Dirent,
+  existsSync,
   type Stats,
 } from 'node:fs';
 import {
@@ -4466,7 +4467,10 @@ function normalizeProbeInvocation({
           if (entry === copyCacheRoot) {
             return false;
           }
-          return !entry.startsWith(`${copyCacheRoot}${sep}`,);
+          if (entry.startsWith(`${copyCacheRoot}${sep}`,)) {
+            return false;
+          }
+          return !(isAbsolute(entry,) && (!existsSync(entry,)));
         },)
         .map(function normalizePathEntry(entry: string,): string {
           return replaceRoot({
