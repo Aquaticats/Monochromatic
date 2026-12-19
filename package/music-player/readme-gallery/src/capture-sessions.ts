@@ -98,7 +98,7 @@ export type CaptureSession = {
 
  @example
  ```ts
- session({ label: 'two-pane-light', shape: 'two-pane', scheme: 'light', library: 'gallery', steps: twoPaneSteps('two-pane',), },);
+ session({ label: 'two-pane-light', shape: 'two-pane', scheme: 'light', library: 'gallery', steps: twoPaneSteps(), },);
  ```
  */
 function session(
@@ -147,7 +147,7 @@ export const SESSIONS: readonly CaptureSession[] = [
       shape: 'two-pane',
       scheme,
       library: 'gallery',
-      steps: twoPaneSteps('two-pane',),
+      steps: twoPaneSteps(),
     },);
   },),
   ...SCHEMES.map(function emptyOf(scheme,) {
@@ -179,7 +179,7 @@ export const SESSIONS: readonly CaptureSession[] = [
         shape,
         scheme,
         library: 'gallery',
-        steps: playerAndSearchSteps(shape,),
+        steps: playerAndSearchSteps(),
       },);
     },);
   },),
@@ -190,7 +190,7 @@ export const SESSIONS: readonly CaptureSession[] = [
     library: 'gallery',
     steps: [
       ...playingSteps(),
-      ...seekSteps('two-pane',),
+      ...seekSteps(),
       {
         does: 'shot',
         view: 'library',
@@ -205,7 +205,7 @@ export const SESSIONS: readonly CaptureSession[] = [
     library: 'gallery',
     steps: [
       ...playingSteps(),
-      ...seekSteps('two-pane',),
+      ...seekSteps(),
       {
         does: 'shot',
         view: 'library',

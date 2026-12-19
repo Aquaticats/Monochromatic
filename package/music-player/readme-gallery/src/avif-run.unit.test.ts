@@ -12,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { carriedAvifRecord, } from './avif-run.ts';
+import { selectedGalleryNames, } from './selected-gallery-names.ts';
 import type { AvifRecord, } from './records.ts';
 
 /**
@@ -39,6 +40,18 @@ function entryOf(name: string, bytes: number,): AvifRecord['images'][number] {
 await describe({
   name: carriedAvifRecord.name,
   children: [
+    it({
+      name: 'selects each requested image once and rejects a misspelled name before encoding',
+      fn: async () => {
+        const names = ['first', 'second', 'third',];
+        expect(selectedGalleryNames({ only: '', names, },),).toEqual(names,);
+        expect(selectedGalleryNames({ only: 'second', names, },),).toEqual(['second',],);
+        expect(selectedGalleryNames({ only: 'third,first,third', names, },),).toEqual(['first', 'third',],);
+        expect(function unknown() {
+          selectedGalleryNames({ only: 'first,typo', names, },);
+        },).toThrow('typo',);
+      },
+    },),
     it({
       name: 'keeps the earlier entry of every image the run did not search, in the order of the captures',
       fn: async () => {

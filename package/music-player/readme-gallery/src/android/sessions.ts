@@ -36,6 +36,7 @@ import {
 } from './steps.ts';
 import {
   emptySteps,
+  licensesSteps,
   mainDeviceSteps,
   mediaCardSteps,
   playerAndSearchSteps,
@@ -158,7 +159,12 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
           setup,
           scheme,
           library: 'gallery',
-          steps: playerAndSearchSteps(),
+          steps: setup === 'fold-inner'
+            ? [
+              ...playerAndSearchSteps(),
+              ...licensesSteps(true,),
+            ]
+            : playerAndSearchSteps(),
         },);
       },);
     },),

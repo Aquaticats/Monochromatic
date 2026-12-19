@@ -42,6 +42,7 @@ the folded cover layout below 600 px and the unfolded two-pane layout at 600 px 
   `mode-shuffle-folder`,
   `mode-shuffle-all`,
   `paused`.
+- The `wrapped` view shows a long folder and title sharing two lines with a middle cut in each name.
 - The narrow window's player:
   view `player`.
 - The player on the owner's ultrawide monitor,
@@ -90,7 +91,7 @@ for one reason each:
   so a reader sees its shape in `empty`.
 - **Reading**:
   it lasts as long as the app takes to read the folder,
-  which is milliseconds for the 35-file invented library.
+  which depends on the scan and the peak cache.
   The owner's exclusion of 2026-12-02 already keeps loading indicators out of the gallery for that reason.
 
 The desktop never shows `Declined` or `SystemNoAudio`,
@@ -135,9 +136,11 @@ and the one caller outside the tests (`src/ui_search_model.rs`) passes `true`.
 `ui/settings.slint`,
 `ui/template_editor.slint` and `ui/licenses.slint` hold the three pages the Settings row opens.
 
-- The Settings list with the two templates,
-  the Playback group and the Text size group:
-  view `settings`.
+- The `settings` view shows Templates,
+  Playback,
+  Appearance and About beside the track template editor.
+- The `text-size` view shows the expanded Appearance controls,
+  scrolled to include every stepper and Reset.
 - The narrow window's template editor page,
   which a Settings row opens when the window is too narrow for two panes (`route` 3,
   `src/ui_settings_pages.rs`,
@@ -157,7 +160,7 @@ and the one caller outside the tests (`src/ui_search_model.rs`) passes `true`.
   the third-party notices the app carries (`route` 4,
   `src/ui_licenses.rs`,
   `open_licenses`):
-  view `licenses`.
+  view `licenses` beside the settings list.
 - The Settings list with the Auto-play switch off,
   which is the app's other switch state,
   not captured:
@@ -259,6 +262,7 @@ and `library` is the same screen on the main device.
   views `library` (main device) and `player` (the 360 dp phone,
   the phone in landscape,
   the Fold's inner display and the Fold in tabletop posture).
+- The `wrapped` view on the cover display shows the long folder and title sharing two lines.
 - The paused deck,
   whose centre control reads "Play" instead of "Pause" (`TransportDeck.kt`,
   `contentDescription = if (playing) "Pause" else "Play"`):
@@ -301,14 +305,14 @@ and `library` is the same screen on the main device.
   which the owner's exclusion of loading indicators covers,
   and the second is a fault,
   which the gallery does not plant for the reason the error messages give.
-- Settings with its templates,
-  the Playback switch and the About group:
-  view `settings`.
+- The `settings` view shows templates,
+  playback,
+  Invert theme under Appearance and Licenses under About.
+  Android follows the device's text size.
 - The template editor page,
   which a Settings row opens:
   view `template-none` shows it over loose files.
-- The Licenses page with the notices:
-  view `licenses`.
+- The `licenses` view shows notices on the cover and beside the settings list on the inner display.
 
 ### The messages Android shows
 
@@ -353,8 +357,9 @@ which the same overlay draws.
 Both card views are cropped to the card's own rectangle,
 which the platform reports as one accessibility node whose description reads `<track> is playing from <app>`;
 everything else on the shade or the lock screen is the platform's and is not kept.
-The platform draws the card in its own container colour rather than the app's canvas,
-so the light and dark images of each are the same card.
+The platform chooses the card background.
+Light and dark captures can both show a dark card.
+
 - The notification shade,
   the lock screen and the status and navigation bars as whole surfaces,
   not captured:
@@ -374,6 +379,7 @@ so the light and dark images of each are the same card.
   the capture closes it before every shot.
 - The Android first-run states other than the refused one,
   not captured:
-  "no audio in the device library" needs a wiped library and the folder-with-no-audio state needs a chosen empty folder,
+  "no audio in the device library" needs an empty library,
+  and the folder-with-no-audio state needs a chosen empty folder,
   and both need the guest's library swapped after the pushed one,
   which is the same cost as the `empty` session and one more reshuffle of the device.

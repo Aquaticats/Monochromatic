@@ -21,11 +21,13 @@ import type { AndroidViewName, } from './android/steps.ts';
  What one desktop view shows, in a sentence, so the list says what a reader is looking at.
  */
 export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
+  wrapped: 'the desktop deck with both names on two lines and their ends preserved',
+  'text-size': 'the text size controls expanded in the Appearance group',
   library: 'the two-pane library with a track playing, its rows carrying their lengths and true peaks',
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own status text',
-  settings: 'the Settings page, with its templates, the Auto-play on select switch and the Text size group',
-  licenses: 'the Licenses page, the third-party notices the app carries, opened from the Settings list',
+  settings: 'the Settings list beside the template editor, with Playback, Appearance and About',
+  licenses: 'the notices opened from Settings, beside the list when both panes fit',
   menu: 'the track menu opened from the keyboard',
 
   hints: 'the key hint badges, held visible with Ctrl down',
@@ -48,14 +50,15 @@ export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
  What one Android view shows, in a sentence.
  */
 export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>> = {
+  wrapped: 'the cover deck sharing two lines between a long folder and a long title',
   library: 'the cover library with a track playing, its rows carrying their lengths and true peaks',
   menu: 'the row menu of the playing track, opened by holding its row, with the six actions and their access keys',
   folders: 'the folder picker of the cover layout, open over the track list',
 
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own no-match headline',
-  settings: 'the Settings page, with its templates, the Auto-play on select switch and the Licenses row',
-  licenses: 'the Licenses page, the third-party notices the app carries, opened from the Settings list',
+  settings: 'the Settings list with templates, playback, theme inversion and licenses',
+  licenses: 'the notices opened from Settings, beside the list when both panes fit',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
   empty: 'the first-run pane of a device whose music permission is refused',
@@ -79,6 +82,7 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
  */
 export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'library',
+  'wrapped',
   'menu',
   'folders',
   'search',
@@ -104,6 +108,8 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
  */
 export const DESKTOP_VIEW_ORDER: readonly ViewName[] = [
   'library',
+  'wrapped',
+  'text-size',
   'menu',
   'hints',
   'search',

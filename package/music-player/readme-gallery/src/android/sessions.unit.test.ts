@@ -12,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { displayWidthCss, SCHEMES, } from '../capture-plan.ts';
+import { sessionsToRun, } from './capture.ts';
 import {
   ANDROID_SESSIONS,
   androidImageName,
@@ -43,6 +44,22 @@ await describe({
     describe({
       name: 'ANDROID_SESSIONS',
       children: [
+        it({
+          name: 'retries the selected Android views in device order with one launch per device',
+          fn: async () => {
+            const sessions = sessionsOfDevice('fold',);
+            const only = 'fold-tabletop-light,fold-inner-dark,phone-landscape-light,fold-inner-dark';
+            const chosen = sessionsToRun({ only, sessions, },);
+            expect(chosen.map(function label(entry,) {
+              return entry.label;
+            },),).toEqual(['fold-inner-dark', 'fold-tabletop-light',],);
+            expect(sessionsToRun({ only: '', sessions, },),).toBe(sessions,);
+            expect(sessionsToRun({ only: 'phone-landscape-light', sessions, },),).toEqual([],);
+            expect(function unknown() {
+              sessionsToRun({ only: 'fold-inner-dark,missing', sessions, },);
+            },).toThrow('missing',);
+          },
+        },),
         it({
           name: 'names every session once',
           fn: async () => {
@@ -129,6 +146,19 @@ await describe({
                 },).length,
               ).toBe(SCHEMES.length,);
             }
+          },
+        },),
+        it({
+          name: 'keeps the wide Licenses pane in both themes on the inner display',
+          fn: async () => {
+            const schemes = expectedAndroidImages()
+              .filter(function showsNotices(image,) {
+                return (image.setup === 'fold-inner') && (image.view === 'licenses');
+              },)
+              .map(function scheme(image,) {
+                return image.scheme;
+              },);
+            expect(schemes.toSorted(),).toEqual([...SCHEMES,].toSorted(),);
           },
         },),
         it({
@@ -305,6 +335,7 @@ await describe({
         it({
           name: 'waits for the first-run action of a device whose music permission is refused',
           fn: async () => {
+            expect(emptySteps().at(0,)?.does,).toBe('refusePermissionDialog',);
             expect(emptySteps().some(function isAllow(step,): boolean {
               return (step.does === 'waitFor') && (step.label.value === 'Allow access');
             },),).toBe(true,);
@@ -333,6 +364,7 @@ await describe({
               'details',
               'paused',
               'search-none',
+              'wrapped',
             ],);
           },
         },),
