@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T21:38:38-05:00)
+### The coordinating session's open work (2026-12-18T21:49:26-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -260,12 +260,13 @@ Each is landed when it ends:
   A handled entry now names its run folder;
   entries written before 21:03 are bare keys and keep the old rule,
   so a new agent is still named so its first 40 characters differ from every earlier run's.
-- `merges-rebuild-the-root-pants-files`,
-  queued at 21:35:
-  the Android and development-server branches each failed to land only on the generated root `BUILD` and `sandbox-deps.json`;
-  it adds a generator mode that writes only those two files
-  and `builtFiles` entries in `monochromatic-git-policy-cli.config.jsonc`,
-  so the wrapper rebuilds them in such a merge
+- Landed at 21:47:47,
+  no longer running,
+  `merges-rebuild-the-root-pants-files`:
+  the Android,
+  development-server and container fuzz branches each failed to land only on the generated root `BUILD` and `sandbox-deps.json`;
+  the generator now has `--write --root-only` and `--write --root-build-only`,
+  and `builtFiles` entries in `monochromatic-git-policy-cli.config.jsonc` let the wrapper rebuild the two files in such a merge
   (`package/git-policy/cli/README.md`,
   around line 8305).
 - Landed at 21:18,
@@ -294,12 +295,7 @@ Each is landed when it ends:
 - The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
-  `move-the-configuration-packages-to-pants`,
-  `move-the-two-container-fuzz-packages-to-pants`
-  (sent back at 21:11 to compare its zfs fuzz package with a C++ compiler in the Beam guest,
-  since its cargo lint tasks failed alike in both runners before running)
-  and `move-the-development-servers-and-the-run-driver-to-pants`
-  (sent back at 21:32 to merge `main` over the root generated files).
+  `move-the-configuration-packages-to-pants` is the last still running.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
   The test harness and file-edit libraries retry landed its declarations at 20:03,
   and the Android retry at 20:14:13;
@@ -309,9 +305,6 @@ Each is landed when it ends:
   cutting over `hardware-error/watch` and `mutation-test/cli`;
   `kwin/key-helper`'s `test:unit` walks up to the repository's `.git`,
   which the Pants sandbox lacks.
-- `move-the-music-player-design-and-paired-text-to-pants`,
-  started at about 19:30 once no session of the other music-player writer ran on this machine
-  (its last commits were at about 17:30).
 - Landed tonight,
   no longer running:
   the seven `upstream-fork` mutation packages,
@@ -332,6 +325,19 @@ Each is landed when it ends:
   the declarations of `mvm/cli`,
   `vm-builder/cli` and `vmsync/cli`,
   at 21:39;
+  the declarations of `done/app`,
+  `done/variant-postcss` and `pi-shared/subagent-driver`,
+  at 21:44:18,
+  whose new driver declarations also regenerate the `forbidden-strings`,
+  `git-policy` and Qwen plugin `BUILD` files;
+  `music-player/paired-text`,
+  cut over at 21:44:49
+  (`music-player/design` stays on task-run:
+  its `build:*` tasks write tracked files in the workspace,
+  which the generator cannot express yet);
+  `upstream-fork/deepmerge-ts.fuzz` and `zfs/request-to-openzfs-kernel-device.fuzz`,
+  cut over at 21:49:18,
+  the zfs package proven with a C++ compiler in the Beam guest so its cargo lint tasks ran to their end;
   and the music player's Rust lint fix,
   at 20:43.
   The first push run holding that fix,
