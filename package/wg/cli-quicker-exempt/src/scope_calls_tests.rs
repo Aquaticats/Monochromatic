@@ -334,7 +334,7 @@ fn the_description_names_the_origin_and_the_method() {
     assert!(pi.contains(MatchReason::PiAgent.method_label()), "{pi}");
     assert_ne!(description, pi);
     for reason in [
-        MatchReason::MiseTask,
+        MatchReason::PantsTask,
         MatchReason::ChromapmVerb,
         MatchReason::ToolchainScript,
     ] {
