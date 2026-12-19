@@ -127,19 +127,18 @@ adhoc_tool(
 )
 
 # mise task //package/music-player/desktop-app:notices
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="notices",
     runnable="//:node",
     args=["bin/third-party-notices.mjs", "--product", "desktop", "--features", "alsa-fallback", "--output", "target/THIRD-PARTY-LICENSES.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:explorer", "//:ffmpeg", "//:open", "//:podman", "//:rcodesign", "//:slint-viewer", "//:xdg-open", "//:xdg-user-dir"],
     environment="workspace",
-    cache_scope="session",
+    cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["CONTEXT.md", "Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.alpine", "Containerfile.icons", "Containerfile.sign", "Containerfile.windows-gnu", "DECISION.turso-facade-vs-core.md", "HANDOVER.macos-perceptual-check.md", "HANDOVER.macos-signing-credentials.md", "HANDOVER.md", "HANDOVER.windows-signing-credentials.md", "HANDOVER.windows-toolchain-and-check.md", "LICENSES/**", "README.md", "about.toml", "asset/**", "bin/**", "build.rs", "doc/**", "fixture/**", "macos/**", "mise.toml", "nextest.windows-gnu.toml", "notices/**", "pants-tasks.json", "share/**", "src/**", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../paired-text/Cargo.lock", "../paired-text/Cargo.toml", "../paired-text/LICENSES/**", "../paired-text/README.md", "../paired-text/mise.toml", "../paired-text/src/**", "../truepeak-core/Cargo.lock", "../truepeak-core/Cargo.toml", "../truepeak-core/LICENSES/**", "../truepeak-core/README.md", "../truepeak-core/mise.toml", "../truepeak-core/src/**", "../../../.github/workflows/music-player-release.yml"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/desktop-app:notices", "SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_MUSIC_DIR", "XDG_RUNTIME_DIR"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/desktop-app:notices", "SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types"],
     timeout=900,
     log_output=True,
 )
@@ -235,7 +234,7 @@ adhoc_tool(
 )
 
 # mise task //package/music-player/desktop-app:test:e2e
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="_test.e2e_step_0",
     runnable="//:node",
@@ -258,7 +257,6 @@ adhoc_tool(
     args=["../desktop-e2e/src/cli.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.e2e_step_0"],
     workdir=".",
-    runnable_dependencies=["//:explorer", "//:ffmpeg", "//:open", "//:podman", "//:rcodesign", "//:slint-viewer", "//:xdg-open", "//:xdg-user-dir"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -275,7 +273,6 @@ adhoc_tool(
     args=["-e", ""],
     execution_dependencies=[":sources", "//:gitignore", ":_test.e2e_step_1"],
     workdir=".",
-    runnable_dependencies=["//:explorer", "//:ffmpeg", "//:open", "//:podman", "//:rcodesign", "//:slint-viewer", "//:xdg-open", "//:xdg-user-dir"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

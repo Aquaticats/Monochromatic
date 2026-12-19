@@ -36,6 +36,7 @@ description = "Build module-logger, then run *.property.unit.test.ts as a time-b
 usage = '''
 flag "--budget <ms>" help="Per-property time budget in milliseconds (default 60000)"
 '''
+depends = ["//package/logger/core:build"]
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
@@ -44,9 +45,8 @@ const { execFileSync } = await import('node:child_process')
 const { glob } = await import('node:fs/promises')
 const budget = (process.env.usage_budget ?? '60000').trim()
 // Property files import the built module-logger entry points, so the runtime
-// package's dist must be fresh before any property runs; rebuild it first to
-// avoid chasing a bug the stale artifact has not yet seen fixed.
-execFileSync('mise', ['run', '//package/logger/core:build'], { stdio: 'inherit' })
+// package's dist must be fresh before any property runs; the declared build
+// dependency runs first for that reason.
 const files = []
 for await (const file of glob('src/**/*.property.unit.test.ts')) { files.push(file) }
 console.log(`Fuzz campaign over ${files.length} property files at ${budget}ms each`)

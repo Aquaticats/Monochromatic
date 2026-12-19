@@ -367,7 +367,7 @@ adhoc_tool(
     args=["e2e/removing-only-the-guests-own-pool.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build.gate-image"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -384,7 +384,7 @@ adhoc_tool(
     args=["e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_0"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -401,7 +401,7 @@ adhoc_tool(
     args=["e2e/load-the-built-module-step.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_1"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -418,7 +418,7 @@ adhoc_tool(
     args=["e2e/load-the-template-module-step.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_2"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -435,7 +435,7 @@ adhoc_tool(
     args=["e2e/guest-backend.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_3"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -452,7 +452,7 @@ adhoc_tool(
     args=["e2e/create-the-machine-step.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_4"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -469,12 +469,11 @@ adhoc_tool(
     args=["e2e/guest-ownership-after-create.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_5"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "mise.toml", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:test:guest-ownership", "MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:test:guest-ownership"],
     timeout=900,
     tags=["manual"],
     log_output=True,
@@ -486,7 +485,7 @@ adhoc_tool(
     args=["e2e/what-a-failed-create-leaves.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_6"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -503,7 +502,7 @@ adhoc_tool(
     args=["e2e/the-home-a-check-writes-under.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_7"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -520,7 +519,7 @@ adhoc_tool(
     args=["e2e/the-gate-image-serves-an-offline-check.check.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_8"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -537,7 +536,7 @@ adhoc_tool(
     args=["-e", ""],
     execution_dependencies=[":sources", "//:gitignore", ":build.gate-image", ":_test.tooling_step_9"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -549,19 +548,18 @@ adhoc_tool(
 )
 
 # mise task //package/zfs/request-to-openzfs-kernel-device:test:guest-ownership
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: package declares this task runs in the workspace
 adhoc_tool(
     name="test.guest-ownership",
     runnable="//:node",
     args=["e2e/guest-ownership-after-create.check.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "mise.toml", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:test:guest-ownership", "MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:test:guest-ownership"],
     timeout=900,
     tags=["manual"],
     log_output=True,
@@ -585,14 +583,13 @@ adhoc_tool(
 )
 
 # mise task //package/zfs/request-to-openzfs-kernel-device:release
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="release",
     runnable="//:node",
     args=["../../crate-release/cli/bin/dispatch-release.ts", "--crate", "monochromatic-zfs-request-to-openzfs-kernel-device"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -604,14 +601,13 @@ adhoc_tool(
 )
 
 # mise task //package/zfs/request-to-openzfs-kernel-device:release:wait
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
     args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-zfs-request-to-openzfs-kernel-device"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -623,19 +619,18 @@ adhoc_tool(
 )
 
 # mise task //package/zfs/request-to-openzfs-kernel-device:build:gate-image
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: package declares this task runs in the workspace
 adhoc_tool(
     name="build.gate-image",
     runnable="//:node",
     args=["build-gate-image.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "mise.toml", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:build:gate-image", "MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/zfs/request-to-openzfs-kernel-device:build:gate-image"],
     timeout=900,
     tags=["manual"],
     log_output=True,
@@ -649,7 +644,7 @@ adhoc_tool(
     args=["e2e/run-fixture.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm", "//:podman"],
+    runnable_dependencies=["//:mvm"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

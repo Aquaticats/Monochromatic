@@ -396,6 +396,21 @@ export async function runBuildTask({
       unavailable: 'it needs a build and declares no build or build:js task to run on this machine',
     };
   }
+  /**
+   The generated Pants BUILD file `pantsExportCodegenArgsOf` resolves the target in.
+   */
+  const buildFile = await readTextIfPresent(join(
+    cwd,
+    folder,
+    'BUILD',
+  ),);
+  if (buildFile === '') {
+    return {
+      status: 1,
+      stdout: '',
+      unavailable: 'it needs a build and has no Pants BUILD file',
+    };
+  }
   return await capturedProgram({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: `//${folder}:${taskName.value}`, },),

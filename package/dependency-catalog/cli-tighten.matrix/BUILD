@@ -88,7 +88,7 @@ adhoc_tool(
     args=["src/matrix.unit.matrix.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:corepack", "//:podman"],
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

@@ -1000,7 +1000,7 @@ The white outline has a transparent center and surround.
 Android adaptive icons use a black background under the same outline,
 and themed launchers can tint the monochrome layer.
 
-Run `task-run //package/music-player/desktop-app:gen:icons` after changing the vector.
+Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:gen.icons` after changing the vector.
 Commit the regenerated macOS and Windows icons and the legacy Android launcher PNGs.
 Keep the matching path in [the Android vector](android-app/app/src/main/res/drawable/ic_stat_analysis.xml)
 in sync for notifications and the adaptive foreground.
@@ -1009,13 +1009,14 @@ in sync for notifications and the adaptive foreground.
 
 ```bash
 # Build a release binary.
-task-run //package/music-player/desktop-app:build
+pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
-task-run //package/music-player/desktop-app:run -- path/to/music-folder
+# Pants takes no runtime words, so mise forwards the folder.
+mise run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
-task-run //package/music-player/desktop-app:test
+pants --no-pantsd export-codegen //package/music-player/desktop-app:test
 ```
 
 Linux builds use host development libraries when available and otherwise use the package's CachyOS container,
@@ -1040,10 +1041,11 @@ mise install
 mise run prepare:android
 
 # Install a separate debug copy on a development device or emulator.
-ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck task-run //package/music-player/android-app:install
+# Pants's generated target receives only the variables it declares, so mise runs the task with the suffix.
+ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck mise run //package/music-player/android-app:install
 
 # Run pure Kotlin unit tests.
-task-run //package/music-player/android-app:test:unit
+pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
 ```
 
 The Android build produces `arm64-v8a` and `x86_64` native libraries.
@@ -1059,8 +1061,8 @@ lint commands and control-sizing guidance.
 ### The shared true-peak core
 
 ```bash
-task-run //package/music-player/truepeak-core:test
-task-run //package/music-player/truepeak-core:lint:clippy
+pants --no-pantsd export-codegen //package/music-player/truepeak-core:test
+pants --no-pantsd export-codegen //package/music-player/truepeak-core:lint.clippy
 ```
 
 [`truepeak-core/README.md`](truepeak-core/README.md) explains its policy identity,
@@ -1071,7 +1073,7 @@ the corpus evaluation used to choose the current shared policy.
 
 ### The shared heading layout
 
-Run `task-run //package/music-player/paired-text:test` to check line breaks,
+Run `pants --no-pantsd export-codegen //package/music-player/paired-text:test` to check line breaks,
 spacing and shortening on both sides of the slash.
 The [paired text library](paired-text/README.md) explains how to supply measurements from a renderer.
 
@@ -1244,8 +1246,8 @@ Dependencies are checked against allow-lists:
 cargo-about with `desktop-app/about.toml` and `android-app/rust/about.toml` for the Rust crates,
 and licensee in `android-app/app/build.gradle.kts` for the Android libraries.
 A dependency under any other license fails the `notices` tasks and the release.
-Write the notices locally with `task-run //package/music-player/desktop-app:notices` or
-`task-run //package/music-player/android-app:notices`.
+Write the notices locally with `pants --no-pantsd export-codegen //package/music-player/desktop-app:notices` or
+`pants --no-pantsd export-codegen //package/music-player/android-app:notices`.
 Decision,
 allow-lists and open questions:
 [`doc/decision/music-player-third-party-licenses.md`](../../doc/decision/music-player-third-party-licenses.md).

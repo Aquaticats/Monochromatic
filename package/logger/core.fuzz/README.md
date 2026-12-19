@@ -171,8 +171,7 @@ Run one with `mise run //package/logger/core.fuzz:<task>`.
 The unit suite runs each property 60 times by default.
 Both layers build `//package/logger/core` first,
 because the properties compare that build with the reference model:
-`fuzz` builds it in its own script,
-`test:unit` through its `depends`.
+`fuzz` and `test:unit` both run it through their `depends`.
 Runs that do not go through this package's `test:unit` task need the build first:
 a bare `node src/orchestration.property.unit.test.ts`,
 or the root `test:unit`,

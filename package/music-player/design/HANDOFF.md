@@ -252,7 +252,7 @@ Use the same names within a comparison.
   The authored Live example uses 0.16 logical pixels less tracking and adjusts the gap around the slash.
   Short names retain their natural spacing.
 - The debug Compose host is `DeckHeadingStudyActivity` at `0bea4d5700c`.
-  Build with `task-run //package/music-player/android-app:prototype:heading` on that branch.
+  Build with `mise run //package/music-player/android-app:prototype:heading` on that branch.
   The preview suffix is `.headingstudy`.
   Use the private Fold cover,
   three-button navigation and dark mode.
@@ -2946,10 +2946,8 @@ read them):**
 - **candidates/artists.js** exports 1,250 artist folder names plus helpers.
    Use it through the logic class rather than hand-typing folder lists.
 - **candidates/support.js** is generated runtime plumbing.
-   Never edit it to change what a
-  candidate renders.
-   It was edited once to load its builds from `vendor/` instead of a content
-  delivery network;
+   Never edit it to change what a candidate renders.
+   It was edited once to load its builds from `vendor/` instead of a content delivery network;
    `vendor/README.md` records what that change was.
 - Fonts:
    the design system's own faces,
@@ -2962,10 +2960,8 @@ read them):**
   since a candidate links that copy rather than traversing to the root one.
 - Every page renders with no network.
    React,
-   ReactDOM and Babel stand beside the pages in
-  `vendor/`;
-   `mise run //package/music-player/design:test:offline-pages` and its
-  `:render` sibling hold that.
+   ReactDOM and Babel stand beside the pages in `vendor/`;
+   `mise run //package/music-player/design:test:offline-pages` and its `:render` sibling hold that.
 - Preview sizes are declared per file in its props as `$preview: {width, height}`.
   For device layouts these are set to the real dp figures.
 

@@ -3,37 +3,35 @@
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 
 # mise task //package/terminal/app:fetch:ghostty-offline-inputs
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="fetch.ghostty-offline-inputs",
     runnable="//:node",
     args=["bin/fetch-ghostty-offline-inputs.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:podman", "//:slint-viewer"],
     environment="workspace",
-    cache_scope="session",
+    cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "TODO.md", "bin/**", "build.rs", "ghostty-offline-inputs.json", "mise.toml", "monochromatic-lint.prerequisites.jsonc", "share/**", "src/**", "tasks_for_compiling_the_app.ts", "tasks_for_linting_and_testing_the_app.ts", "tasks_for_linting_typescript.ts", "tasks_for_running_in_the_container.ts", "tasks_for_running_the_terminal.ts", "tasks_for_the_container_images.ts", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LIBCLANG_PATH=/usr/lib64", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/terminal/app:fetch:ghostty-offline-inputs", "SLINT_ENABLE_EXPERIMENTAL_FEATURES=", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LIBCLANG_PATH=/usr/lib64", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/terminal/app:fetch:ghostty-offline-inputs", "SLINT_ENABLE_EXPERIMENTAL_FEATURES="],
     timeout=900,
     log_output=True,
 )
 
 # mise task //package/terminal/app:test:bin
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.bin",
     runnable="//:node",
     args=["--test", "bin/ghostty-offline-inputs.test.ts", "bin/clang-resource-directory.test.ts", "bin/container-clippy-targets.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:podman", "//:slint-viewer"],
     environment="workspace",
-    cache_scope="session",
+    cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "TODO.md", "bin/**", "build.rs", "ghostty-offline-inputs.json", "mise.toml", "monochromatic-lint.prerequisites.jsonc", "share/**", "src/**", "tasks_for_compiling_the_app.ts", "tasks_for_linting_and_testing_the_app.ts", "tasks_for_linting_typescript.ts", "tasks_for_running_in_the_container.ts", "tasks_for_running_the_terminal.ts", "tasks_for_the_container_images.ts", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LIBCLANG_PATH=/usr/lib64", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/terminal/app:test:bin", "SLINT_ENABLE_EXPERIMENTAL_FEATURES=", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LIBCLANG_PATH=/usr/lib64", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/terminal/app:test:bin", "SLINT_ENABLE_EXPERIMENTAL_FEATURES="],
     timeout=900,
     log_output=True,
 )

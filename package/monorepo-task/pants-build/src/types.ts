@@ -237,9 +237,12 @@ export type PackageInfo = {
    */
   readonly externalInputs: readonly string[];
   /**
-   Host programs package source files invoke through child_process.
+   Literal child_process commands and relative import specifiers of each package-relative source file.
    */
-  readonly scriptCommands: readonly string[];
+  readonly sourceScriptFiles: Readonly<Record<string, {
+    readonly commands: readonly string[];
+    readonly imports: readonly string[];
+  }>>;
   /**
    Upper-case environment variable names package source files read.
    */
