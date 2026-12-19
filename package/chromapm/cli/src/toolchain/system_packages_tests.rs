@@ -14,11 +14,20 @@ use super::fakes::{
     Rig,
     write_executable,
 };
+use super::fixtures::SAMPLE_SHA256;
+use super::hash::sha256_hex;
+use super::layout::tool_directory;
+use super::lock::{
+    Lock,
+    parse_lock,
+};
+use super::model::Artifact;
 use super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
 };
+use super::scope::ScopeKind;
 use super::sync::{
     SyncReport,
     sync_tools,
@@ -65,25 +74,7 @@ impl Machine {
         version: &str,
         binaries: &[&str],
     ) {
-        let dir = self
-            .root
-            .join("var/lib/pacman/local")
-            .join(format!("{package}-{version}"));
-        fs::create_dir_all(&dir).expect("a package entry");
-        fs::write(
-            dir.join("desc"),
-            format!("%NAME%\n{package}\n\n%VERSION%\n{version}\n\n"),
-        )
-        .expect("installed package metadata");
-        let mut files = "%FILES%\n".to_string();
-        for command in binaries {
-            let rel = format!("usr/bin/{command}");
-            if !self.root.join(&rel).exists() {
-                write_executable(&self.root.join(&rel));
-            }
-            files.push_str(&format!("{rel}\n"));
-        }
-        fs::write(dir.join("files"), files).expect("installed package file list");
+        write_system_package(&self.root, package, version, binaries);
     }
 
     fn managed(&self) -> PathBuf {
@@ -99,12 +90,132 @@ impl Machine {
         return sync_tools(&ctx, None);
     }
 
+    fn install_with_cleanup(&self) -> SyncReport {
+        let ctx = Context {
+            runner: self,
+            ..self.rig.context()
+        };
+        let mut report = sync_tools(&ctx, None);
+        let selected = super::system_packages::for_install_or_list(&ctx);
+        let cleanup = Context {
+            scope: selected.as_ref(),
+            ..ctx
+        };
+        super::sync_old_copies::retire_after_install(&cleanup, &mut report);
+        return report;
+    }
+
     fn linked(
         &self,
         name: &str,
     ) -> PathBuf {
         return fs::read_link(self.rig.scope.exposure_dir.join(name)).expect("exposed command");
     }
+}
+
+fn write_system_package(
+    root: &Path,
+    package: &str,
+    version: &str,
+    binaries: &[&str],
+) {
+    let dir = root
+        .join("var/lib/pacman/local")
+        .join(format!("{package}-{version}"));
+    fs::create_dir_all(&dir).expect("a package entry");
+    fs::write(
+        dir.join("desc"),
+        format!("%NAME%\n{package}\n\n%VERSION%\n{version}\n\n"),
+    )
+    .expect("installed package metadata");
+    let mut files = "%FILES%\n".to_string();
+    for command in binaries {
+        let rel = format!("usr/bin/{command}");
+        if !root.join(&rel).exists() {
+            write_executable(&root.join(&rel));
+        }
+        files.push_str(&format!("{rel}\n"));
+    }
+    fs::write(dir.join("files"), files).expect("installed package file list");
+}
+
+fn node_lock(
+    system_package: Option<&str>,
+    version: &str,
+) -> Lock {
+    let options: String = match system_package {
+        Some(name) => format!("{{\"systemPackage\": \"{name}\"}}"),
+        None => "{}".to_string(),
+    };
+    let text: String = format!(
+        "{{\n  \"schemaVersion\": 1,\n  \"generatedFrom\": \"chromapm.plan.jsonc\",\n  \"tools\": {{\n    \"node\": {{\n      \"request\": \"node@latest\",\n      \"version\": \"{version}\",\n      \"route\": \"archive\",\n      \"bins\": [\"node\"],\n      \"env\": {{}},\n      \"options\": {options},\n      \"artifacts\": {{\n        \"linux-x64\": {{\"url\": \"https://example.invalid/node-linux.tar.gz\", \"sha256\": \"{SAMPLE_SHA256}\"}},\n        \"macos-arm64\": {{\"url\": \"https://example.invalid/node-macos.tar.gz\", \"sha256\": \"{SAMPLE_SHA256}\"}}\n      }}\n    }}\n  }}\n}}"
+    );
+    return parse_lock(ScopeKind::Repo, &text, "test lock")
+        .expect("test lock parses")
+        .lock;
+}
+
+fn node_machine(
+    system_package: Option<&str>,
+    version: &str,
+) -> Machine {
+    let mut machine = Machine::new();
+    machine.rig.lock = node_lock(system_package, version);
+    return machine;
+}
+
+fn unpack_node_with_tar(
+    rig: &Rig,
+) {
+    rig.runner.on(
+        "tar",
+        Box::new(|request| {
+            let position = request
+                .args
+                .iter()
+                .position(|argument| return argument == "--directory")
+                .expect("a tar directory");
+            write_executable(
+                &PathBuf::from(&request.args[position + 1])
+                    .join("bin")
+                    .join("node"),
+            );
+        }),
+    );
+}
+
+fn archive_artifact(
+    url: &str,
+    body: &[u8],
+) -> Artifact {
+    return Artifact {
+        url: url.to_string(),
+        sha256: sha256_hex(body),
+    };
+}
+
+fn files_owned_by_root(
+    directory: &Path,
+) -> Vec<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let mut found: Vec<PathBuf> = Vec::new();
+    let mut pending: Vec<PathBuf> = vec![directory.to_path_buf()];
+    while let Some(current) = pending.pop() {
+        let Ok(metadata) = fs::symlink_metadata(&current) else {
+            continue;
+        };
+        if metadata.uid() == 0 {
+            found.push(current.clone());
+        }
+        if metadata.is_dir() {
+            if let Ok(entries) = fs::read_dir(&current) {
+                for entry in entries.flatten() {
+                    pending.push(entry.path());
+                }
+            }
+        }
+    }
+    return found;
 }
 
 #[test]
@@ -676,4 +787,309 @@ fn alpine_requires_a_revision_on_the_package_that_owns_the_command() {
     let data = fs::read_to_string(&index).expect("read the installed package record");
     fs::write(index, data.replace("1.2.3-r2", "1.2.3")).expect("omit the package revision");
     machine.expect_choice(false);
+}
+
+#[test]
+fn the_node_row_takes_node_from_one_package_while_npm_is_in_another() {
+    let machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.system_package("nodejs", "26.15.1-2", &["node"]);
+    machine.system_package("npm", "26.15.1-2", &["npm", "npx"]);
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.rig.scope.exposure_dir.join("npm").exists());
+    assert!(!machine.rig.scope.exposure_dir.join("npx").exists());
+    assert!(machine.rig.http.requests().is_empty());
+}
+
+#[test]
+fn the_node_row_takes_a_distribution_version_older_or_newer_than_the_lock() {
+    for version in ["24.0.0-1", "30.2.0-1"] {
+        let machine = node_machine(Some("nodejs"), "26.15.1");
+        machine.system_package("nodejs", version, &["node"]);
+        let report = machine.install_with_cleanup();
+        assert!(report.failed.is_empty(), "{version}: {report:?}");
+        assert_eq!(
+            machine.linked("node"),
+            machine.root.join("usr/bin/node"),
+            "{version}"
+        );
+        assert!(machine.rig.http.requests().is_empty(), "{version}");
+        assert!(
+            machine
+                .rig
+                .runner
+                .lines()
+                .iter()
+                .all(|line| return !line.starts_with("tar")),
+            "{version}: {:?}",
+            machine.rig.runner.lines()
+        );
+    }
+}
+
+#[test]
+fn the_node_row_without_a_system_node_installs_the_package_with_passwordless_sudo() {
+    let machine = node_machine(Some("nodejs"), "26.15.1");
+    let root = machine.root.clone();
+    machine.rig.runner.on(
+        "sudo --non-interactive pacman --sync --needed --noconfirm nodejs",
+        Box::new(move |_| {
+            write_system_package(&root, "nodejs", "26.15.1-2", &["node"]);
+        }),
+    );
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    let lines = machine.rig.runner.lines();
+    assert!(
+        lines.contains(&"sudo --non-interactive true".to_string()),
+        "{lines:?}"
+    );
+    assert!(
+        lines.contains(
+            &"sudo --non-interactive pacman --sync --needed --noconfirm nodejs".to_string()
+        ),
+        "{lines:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty());
+}
+
+#[test]
+fn the_node_row_without_a_system_node_asks_the_desktop_when_sudo_needs_a_password() {
+    let mut machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.rig.env = machine.rig.env.with("DISPLAY", ":0");
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a terminal is required");
+    let root = machine.root.clone();
+    machine.rig.runner.on(
+        "pkexec pacman --sync --needed --noconfirm nodejs",
+        Box::new(move |_| {
+            write_system_package(&root, "nodejs", "26.15.1-2", &["node"]);
+        }),
+    );
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    let lines = machine.rig.runner.lines();
+    assert!(
+        lines.contains(&"pkexec pacman --sync --needed --noconfirm nodejs".to_string()),
+        "{lines:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty());
+}
+
+#[test]
+fn the_node_row_skips_the_prompt_in_an_agent_run_or_without_a_desktop_session() {
+    for (name, variables) in [
+        (
+            "agent run",
+            vec![
+                ("DISPLAY", ":0"),
+                ("MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING", "1"),
+            ],
+        ),
+        ("no desktop", vec![]),
+    ] {
+        let mut machine = node_machine(Some("nodejs"), "26.15.1");
+        for (key, value) in variables {
+            machine.rig.env = machine.rig.env.with(key, value);
+        }
+        machine
+            .rig
+            .runner
+            .fail("sudo --non-interactive true", "a password is required");
+        let report = machine.install_with_cleanup();
+        assert!(!report.failed.is_empty(), "{name}: {report:?}");
+        let message = &report.failed[0].1;
+        assert!(message.contains("nodejs"), "{name}: {message}");
+        assert!(
+            message.contains("sudo pacman --sync --needed --noconfirm nodejs"),
+            "{name}: {message}"
+        );
+        assert!(
+            machine
+                .rig
+                .runner
+                .lines()
+                .iter()
+                .all(|line| return !line.starts_with("pkexec")),
+            "{name}: {:?}",
+            machine.rig.runner.lines()
+        );
+        assert!(machine.rig.http.requests().is_empty(), "{name}");
+        assert!(
+            !machine.rig.scope.exposure_dir.join("node").exists(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_sudo_launched_install_runs_the_package_manager_directly_and_leaves_no_root_owned_file() {
+    let mut machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.rig.env = machine
+        .rig
+        .env
+        .with("SUDO_UID", "1000")
+        .with("SUDO_GID", "1000");
+    let old: PathBuf = machine
+        .rig
+        .scope
+        .toolchain_root
+        .join("node")
+        .join("26.13.0")
+        .join("bin")
+        .join("node");
+    write_executable(&old);
+    let downloads: PathBuf = machine
+        .rig
+        .scope
+        .toolchain_root
+        .join("downloads")
+        .join("node")
+        .join("26.13.0");
+    fs::create_dir_all(&downloads).expect("old downloads");
+    fs::write(downloads.join("node.tar.gz"), b"old").expect("old archive");
+    let root = machine.root.clone();
+    machine.rig.runner.on(
+        "pacman --sync --needed --noconfirm nodejs",
+        Box::new(move |_| {
+            write_system_package(&root, "nodejs", "26.15.1-2", &["node"]);
+        }),
+    );
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    let lines = machine.rig.runner.lines();
+    assert!(
+        lines.contains(&"pacman --sync --needed --noconfirm nodejs".to_string()),
+        "{lines:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .all(|line| return !line.starts_with("sudo") && !line.starts_with("pkexec")),
+        "{lines:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty());
+    assert!(
+        !tool_directory(&machine.rig.scope.toolchain_root, "node")
+            .expect("a plain name")
+            .exists(),
+        "the managed copies are removed by the cleanup"
+    );
+    assert!(
+        !machine
+            .rig
+            .scope
+            .toolchain_root
+            .join("downloads")
+            .join("node")
+            .exists()
+    );
+    assert!(files_owned_by_root(&machine.rig.scope.root).is_empty());
+    assert!(files_owned_by_root(&machine.rig.scope.toolchain_root).is_empty());
+}
+
+#[test]
+fn a_missing_system_node_stops_with_the_commands_when_no_route_can_install_it() {
+    for (name, desktop) in [("no desktop", false), ("desktop prompt dismissed", true)] {
+        let mut machine = node_machine(Some("nodejs"), "26.15.1");
+        if desktop {
+            machine.rig.env = machine.rig.env.with("DISPLAY", ":0");
+        }
+        machine
+            .rig
+            .runner
+            .fail("sudo --non-interactive true", "a password is required");
+        if desktop {
+            machine
+                .rig
+                .runner
+                .fail("pkexec pacman --sync --needed --noconfirm nodejs", "dismissed");
+        }
+        let report = machine.install_with_cleanup();
+        assert!(!report.failed.is_empty(), "{name}: {report:?}");
+        let message = &report.failed[0].1;
+        assert!(message.contains("nodejs"), "{name}: {message}");
+        assert!(
+            message.contains("sudo pacman --sync --needed --noconfirm nodejs"),
+            "{name}: {message}"
+        );
+        assert!(machine.rig.http.requests().is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn an_immutable_system_keeps_the_locked_node_archive() {
+    let mut machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.system_package("nodejs", "26.15.1-2", &["node"]);
+    let marker = machine.root.join("run/ostree-booted");
+    fs::create_dir_all(marker.parent().expect("marker parent")).expect("marker dir");
+    fs::write(&marker, []).expect("marker");
+    let url = "https://example.invalid/node-linux.tar.gz";
+    let body = b"node archive";
+    machine.rig.http.serve(url, body);
+    machine.rig.lock.tools[0].artifacts = vec![(
+        "linux-x64".to_string(),
+        archive_artifact(url, body),
+    )];
+    unpack_node_with_tar(&machine.rig);
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.rig.http.requests(), vec![url.to_string()]);
+    let linked = machine.linked("node");
+    assert_ne!(linked, machine.root.join("usr/bin/node"));
+    assert!(
+        linked.starts_with(&machine.rig.scope.toolchain_root),
+        "{}",
+        linked.display()
+    );
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .any(|line| return line.starts_with("tar")),
+        "{:?}",
+        machine.rig.runner.lines()
+    );
+}
+
+#[test]
+fn macos_keeps_the_locked_node_archive() {
+    let mut machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.rig.host.platform = "macos-arm64".to_string();
+    machine.rig.host.family = Some(super::model::OsFamily::Macos);
+    let url = "https://example.invalid/node-macos.tar.gz";
+    let body = b"node mac archive";
+    machine.rig.http.serve(url, body);
+    machine.rig.lock.tools[0].artifacts = vec![(
+        "macos-arm64".to_string(),
+        archive_artifact(url, body),
+    )];
+    unpack_node_with_tar(&machine.rig);
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.rig.http.requests(), vec![url.to_string()]);
+    let linked = machine.linked("node");
+    assert!(
+        linked.starts_with(&machine.rig.scope.toolchain_root),
+        "{}",
+        linked.display()
+    );
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .all(|line| return !line.starts_with("pacman")),
+        "{:?}",
+        machine.rig.runner.lines()
+    );
 }
