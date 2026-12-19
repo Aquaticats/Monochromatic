@@ -506,7 +506,7 @@ if (task === 'commitwrite') {
     'package/unrelated/other/package.json',
     'package/unrelated/other/mise.toml',
   ],);
-  await writeFixtureFile(`
+  await writeFixtureFile(
     root,
     'package/demo/ts/pants-compare.json',
     `${JSON.stringify({
