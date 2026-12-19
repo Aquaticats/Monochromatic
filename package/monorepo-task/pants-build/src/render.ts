@@ -12,6 +12,7 @@ import {
   hasSystemBinaryTarget,
 } from './words.ts';
 import {
+  dependsOf,
   externalInputsTargetName,
   renderTarget,
   workspaceSourcesTargetName,
@@ -85,6 +86,87 @@ export function collectBinaries({
 
 
 /**
+ Collect dependency addresses fanout tasks pass to their descendant targets.
+
+ @param tasksByName - resolved tasks keyed by mise task name
+
+ @param plans - plans keyed by mise task name
+
+ @param repo - repository task index
+
+ @returns inherited dependency addresses keyed by task name
+ */
+function inheritedFanoutDependencies({
+  tasksByName,
+  plans,
+  repo,
+}: {
+  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
+  readonly plans: ReadonlyMap<string, TaskPlan>;
+  readonly repo: RepositoryTasks;
+},): Map<string, string[]> {
+  /**
+   Inherited dependency addresses keyed by task name.
+   */
+  const inherited = new Map<string, string[]>();
+  /**
+   Whether one propagation round added a dependency.
+   */
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [taskName, task] of tasksByName) {
+      /**
+       Plan of the fanout parent, when this task is a fanout.
+       */
+      const plan = plans.get(taskName,);
+      if (plan?.kind !== 'fanout') {
+        continue;
+      }
+      /**
+       Dependencies every child target waits for.
+       */
+      const dependencies = [...new Set([
+        ...(inherited.get(taskName,) ?? []),
+        ...dependsOf({
+          task,
+          repo,
+        },).addresses,
+      ],)];
+      if (dependencies.length === 0) {
+        continue;
+      }
+      for (const childName of plan.children ?? []) {
+        if (!tasksByName.has(childName,)) {
+          continue;
+        }
+        /**
+         Dependencies already inherited by the child.
+         */
+        const current = inherited.get(childName,) ?? [];
+        /**
+         Dependencies inherited by the child after this round.
+         */
+        const next = [...current];
+        for (const address of dependencies) {
+          if (!next.includes(address,)) {
+            next.push(address,);
+          }
+        }
+        if (next.length !== current.length) {
+          inherited.set(
+            childName,
+            next,
+          );
+          changed = true;
+        }
+      }
+    }
+  }
+  return inherited;
+}
+
+/**
  Render one package BUILD file and its notices.
 
  @param packagePath - repository-relative package path
@@ -146,6 +228,14 @@ export function renderPackageBuild({
       task,
     ] as const;
   },),);
+  /**
+   Dependency addresses each task inherits from its fanout ancestors.
+   */
+  const inheritedDependencies = inheritedFanoutDependencies({
+    tasksByName,
+    plans,
+    repo,
+  },);
   /**
    Source patterns for the package, omitting a tracked bundle and generated sources.
    */
@@ -210,6 +300,7 @@ export function renderPackageBuild({
       plansByName: plans,
       tasksByName,
       notices,
+      inheritedDependencies: inheritedDependencies.get(task.name,) ?? [],
     },),);
   }
   return {
@@ -403,6 +494,7 @@ export function renderRootBuild({
       plansByName: rootPlans,
       tasksByName: rootTasksByName,
       notices,
+      inheritedDependencies: [],
     },),);
   }
   rootTasks;
