@@ -50,6 +50,18 @@ The existing nonempty-to-empty rewrite refusal remains an explicit allowed error
 The raw parser path may reject malformed input with a typed processing failure.
 Fuzz-only process deadlines do not add a production parser timeout.
 
+## Build bounds
+
+Pants 2.33.2 ignores `timeout` on `adhoc_tool` targets.
+The two build steps, `_build_step_0` and `_build_step_1`, are `shell_command` targets,
+so their timeouts hold
+(see [Pants ignores `adhoc_tool` timeout](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md)).
+`_build_step_1` has a 60-minute timeout because a clean checkout's `//:prepareAndBuild`
+built this package in 22m48.8s on 2026-12-19.
+The package `build` target itself stays an `adhoc_tool` with an ignored `timeout`
+and an empty command; it runs those steps.
+Other `adhoc_tool` targets in this file still carry an ignored `timeout`.
+
 Generator unit tests verify that successful validation,
 merging,
 and real sidecar test checks are actually reached.
