@@ -16,6 +16,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and the cheapest size that fits on ovh,
    or the smallest numbers when no hourly price can be read.
    A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
+   except a libvirt `reactos` guest, which is given 3 GiB because its devices reach no memory above 4 GiB,
    and the answer names the floors as the default's and what the machine costs.
    `from` clones an existing VM and keeps its size,
    so a floor beside `from` is refused,
