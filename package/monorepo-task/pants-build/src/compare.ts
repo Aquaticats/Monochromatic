@@ -29,12 +29,13 @@ import {
   createHash,
 } from 'node:crypto';
 import {
-  constants,
+  constants as fsConstants,
   createReadStream,
   type Dirent,
   type Stats,
 } from 'node:fs';
 import {
+  access,
   chmod,
   copyFile,
   lstat,
@@ -46,6 +47,7 @@ import {
   readlink,
   realpath,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -184,6 +186,11 @@ const COMPARE_CONFIG_FILE_NAME = 'pants-compare.json';
  Environment variable telling a fake runner arm that it is probed.
  */
 const PROBE_CAPTURE_ENV = 'PANTS_BUILD_COMPARE_PROBE_CAPTURE';
+
+/**
+ Environment variable a shell shim uses to keep the original PATH for the handler.
+ */
+const PROBE_ORIGINAL_PATH_ENV = 'PANTS_BUILD_COMPARE_PROBE_ORIGINAL_PATH';
 
 /**
  Commands installed as probe shims in addition to the planned executables.
@@ -1957,7 +1964,7 @@ async function copyRegularFile({
     ? copyFile(
       sourcePath,
       destPath,
-      constants.COPYFILE_FICLONE,
+      fsConstants.COPYFILE_FICLONE,
     )
     : writeFile(
       destPath,
@@ -4116,6 +4123,7 @@ const args = process.argv.slice(4)
 if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version'))) {
   process.exit(0)
 }
+const originalPathName = ${JSON.stringify(PROBE_ORIGINAL_PATH_ENV)}
 const env = {}
 for (const key of Object.keys(process.env).toSorted()) {
   const value = process.env[key]
@@ -4123,8 +4131,217 @@ for (const key of Object.keys(process.env).toSorted()) {
     env[key] = value
   }
 }
+const originalPath = env[originalPathName]
+if (originalPath !== undefined) {
+  env.PATH = originalPath
+  delete env[originalPathName]
+}
 appendFileSync(capturePath, JSON.stringify({ command, args, cwd: process.cwd(), env }) + '\\n')
 `;
+}
+
+/**
+ Find one host program on PATH, or in the standard system bins.
+
+ @param name - executable name
+
+ @returns absolute path of the program
+ */
+async function findProbeHostProgram({ name, }: {
+  readonly name: string;
+},): Promise<string> {
+  /**
+   PATH name in the host environment.
+   */
+  const pathKey = Object.keys(process.env,)
+    .find(function pathKey(key: string,): boolean {
+      return key.toLowerCase() === 'path';
+    },)
+    ?? 'PATH';
+  /**
+   Host PATH delimiter.
+   */
+  const delimiter = sep === '\\' ? ';' : ':';
+  /**
+   Host PATH directories followed by the standard system bins.
+   */
+  const directories = [
+    ...(process.env[pathKey] ?? '').split(delimiter,),
+    '/usr/bin',
+    '/bin',
+  ];
+  for (const directory of directories) {
+    if (directory === '') {
+      continue;
+    }
+    /**
+     Candidate program path.
+     */
+    const candidate = join(
+      directory,
+      name,
+    );
+    try {
+      /**
+       Candidate metadata, following a symlink.
+       */
+      const metadata = await stat(candidate,);
+      if (!metadata.isFile()) {
+        continue;
+      }
+      await access(
+        candidate,
+        fsConstants.X_OK,
+      );
+      return candidate;
+    }
+    catch (error) {
+      /**
+       Error code reported by the operating system.
+       */
+      const { code, } = error as NodeJS.ErrnoException;
+      if ((code === 'ENOENT')
+        || (code === 'EACCES')
+        || (code === 'ENOTDIR')) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error(`probe shims need an executable ${name} on PATH`,);
+}
+
+/**
+ Source of a shell probe shim that runs the body through a restricted host bash
+ with only the probe shims on PATH, so every inner command hits its stand-in.
+
+ @param binDirectory - directory holding every probe shim
+
+ @param shellPath - absolute path of the host bash
+
+ @returns shell script text
+ */
+function probeShellShimSource({
+  binDirectory,
+  shellPath,
+}: {
+  readonly binDirectory: string;
+  readonly shellPath: string;
+},): string {
+  return [
+    '#!/bin/sh',
+    `if [ "\${${PROBE_ORIGINAL_PATH_ENV}+set}" != set ]; then`,
+    `  ${PROBE_ORIGINAL_PATH_ENV}=$PATH`,
+    `  export ${PROBE_ORIGINAL_PATH_ENV}`,
+    'fi',
+    `PATH=${shellQuote(binDirectory,)}`,
+    'export PATH',
+    `exec ${shellQuote(shellPath,)} -r "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Source of a mise probe shim that lets a task-run `mise run` handover reach
+ the task body with only the probe shims on PATH while recording every other
+ mise invocation.
+
+ @param binDirectory - directory holding every probe shim
+
+ @param misePath - absolute path of the host mise
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeMiseShimSource({
+  binDirectory,
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly binDirectory: string;
+  readonly misePath: string;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  return [
+    '#!/bin/sh',
+    'if [ "$1" = "run" ]; then',
+    `  if [ "\${${PROBE_ORIGINAL_PATH_ENV}+set}" != set ]; then`,
+    `    ${PROBE_ORIGINAL_PATH_ENV}=$PATH`,
+    `    export ${PROBE_ORIGINAL_PATH_ENV}`,
+    '  fi',
+    `  PATH=${shellQuote(binDirectory,)}`,
+    '  export PATH',
+    `  exec ${shellQuote(misePath,)} "$@"`,
+    'fi',
+    `exec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote('mise',)} "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Source of one probe shim selecting its recording or wrapper-running form.
+
+ @param name - command name
+
+ @param binDirectory - directory holding every probe shim
+
+ @param shellPath - absolute path of the host bash
+
+ @param misePath - absolute path of the host mise, when a mise shim is needed
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeShimSource({
+  name,
+  binDirectory,
+  shellPath,
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly name: string;
+  readonly binDirectory: string;
+  readonly shellPath: string;
+  readonly misePath: string | undefined;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  if ((name === 'bash') || (name === 'sh')) {
+    return probeShellShimSource({
+      binDirectory,
+      shellPath,
+    },);
+  }
+  if (name === 'mise') {
+    if (misePath === undefined) {
+      throw new Error('probe mise shim needs a host mise path',);
+    }
+    return probeMiseShimSource({
+      binDirectory,
+      misePath,
+      nodePath,
+      handlerPath,
+      capturePath,
+    },);
+  }
+  return `#!/bin/sh\nexec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`;
 }
 
 /**
@@ -4311,6 +4528,16 @@ async function installProbeShims({
   }
   otherBins.delete(rootBin,);
   /**
+   Host bash that shell shims run task bodies with.
+   */
+  const shellPath = await findProbeHostProgram({ name: 'bash', },);
+  /**
+   Host mise that lets the task-run handover wrapper run its task body.
+   */
+  const misePath = commandNames.includes('mise',)
+    ? await findProbeHostProgram({ name: 'mise', },)
+    : undefined;
+  /**
    one node_modules bin directory's shadowing entries.
 
    @param binDir - bin directory path
@@ -4338,9 +4565,21 @@ async function installProbeShims({
         shimPath,
         { force: true, },
       );
+      /**
+       Shim script text.
+       */
+      const shimSource = probeShimSource({
+        name,
+        binDirectory: rootBin,
+        shellPath,
+        misePath,
+        nodePath: process.execPath,
+        handlerPath,
+        capturePath,
+      },);
       await writeFile(
         shimPath,
-        `#!/bin/sh\nexec ${shellQuote(process.execPath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`,
+        shimSource,
         { mode: 0o755, },
       );
       await chmod(
