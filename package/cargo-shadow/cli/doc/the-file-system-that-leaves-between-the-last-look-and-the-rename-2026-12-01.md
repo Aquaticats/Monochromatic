@@ -364,7 +364,7 @@ the base is rebuilt before each arm,
 and the state directory is cleared so no arm reads a resumption.
 
 `keep/step-5-the-cost-with-both-halves-measured.log` and the table it wrote
-(`/home/ubuntu/timing-issue-6856/timing.tsv`,
+(`~/timing-issue-6856/timing.tsv`,
 quoted here in milliseconds of wall time):
 
 - round 1:

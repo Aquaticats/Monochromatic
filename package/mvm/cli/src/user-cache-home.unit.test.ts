@@ -10,21 +10,27 @@
  @module
  */
 
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { userCacheHome, } from '../dist/final/node/index.mjs';
 
 //region Fixtures
 
 /**
- The home directory every case builds its fallback from, made up and never the
- account's: no case reads or writes a real home.
+ The fixture home directory every case builds its fallback from, created under
+ the harness scratch root: no case reads or writes a real home.
  */
-const HOME = '/a/home/the-rule-builds-from';
+await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'mvm-user-cache-home-',),);
+const HOME = homeDirectory.path;
+const FALLBACK = join(HOME, '.cache',);
 
 //endregion Fixtures
 
@@ -49,7 +55,7 @@ await describe({
             expect(userCacheHome({
               home: HOME,
               xdgCacheHome: '',
-            },),).toBe('/a/home/the-rule-builds-from/.cache',);
+            },),).toBe(FALLBACK,);
           },
         },),
         it({
@@ -58,7 +64,7 @@ await describe({
             expect(userCacheHome({
               home: HOME,
               xdgCacheHome: 'cache',
-            },),).toBe('/a/home/the-rule-builds-from/.cache',);
+            },),).toBe(FALLBACK,);
           },
         },),
         it({
@@ -67,7 +73,7 @@ await describe({
             expect(userCacheHome({
               home: HOME,
               xdgCacheHome: './cache',
-            },),).toBe('/a/home/the-rule-builds-from/.cache',);
+            },),).toBe(FALLBACK,);
           },
         },),
         it({
@@ -76,7 +82,7 @@ await describe({
             expect(userCacheHome({
               home: HOME,
               xdgCacheHome: ' /var/cache/somebody',
-            },),).toBe('/a/home/the-rule-builds-from/.cache',);
+            },),).toBe(FALLBACK,);
           },
         },),
         it({

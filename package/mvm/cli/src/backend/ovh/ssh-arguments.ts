@@ -123,7 +123,7 @@ export function ovhSshExecArgs({
  
  @example
  ```ts
- ovhScpPushArgs({ ip: '192.0.2.10', user: 'ubuntu', hostPath: '/tmp/a', guestPath: '/home/ubuntu/a' });
+ ovhScpPushArgs({ ip: '192.0.2.10', user: 'ubuntu', hostPath: '/tmp/a', guestPath: '~/a' });
  ```
  */
 export function ovhScpPushArgs({
@@ -162,7 +162,7 @@ export function ovhScpPushArgs({
  
  @example
  ```ts
- ovhScpPullArgs({ ip: '192.0.2.10', user: 'ubuntu', guestPath: '/home/ubuntu/a', localPath: '/tmp/a' });
+ ovhScpPullArgs({ ip: '192.0.2.10', user: 'ubuntu', guestPath: '~/a', localPath: '/tmp/a' });
  ```
  */
 export function ovhScpPullArgs({

@@ -83,7 +83,7 @@ export const GH_ENVIRONMENT: Readonly<Record<string, string>> = {
 
  @example
  ```ts
- const tasks = await listTasks('/var/home/user/Monochromatic',);
+ const tasks = await listTasks('~/Monochromatic',);
  ```
  */
 export function listTasks(repository: string,): Promise<readonly ListedTask[]> {
@@ -305,7 +305,7 @@ export async function fileAtCommit({
 
  @example
  ```ts
- const effects = realCheckEffects('/var/home/user/Monochromatic',);
+ const effects = realCheckEffects('~/Monochromatic',);
  ```
  */
 export function realCheckEffects(repository: string,): CheckEffects {

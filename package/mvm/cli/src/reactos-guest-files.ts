@@ -105,7 +105,7 @@ const CABINET_LENGTH_OFFSET = 8;
 
  @example
  ```ts
- const file: CarriedFile = { hostPath: '/home/user/.local/share/mvm/vms/bake/agent/qemu-ga.exe', name: 'qemu-ga.exe' };
+ const file: CarriedFile = { hostPath: '~/.local/share/mvm/vms/bake/agent/qemu-ga.exe', name: 'qemu-ga.exe' };
  ```
  */
 export type CarriedFile = {

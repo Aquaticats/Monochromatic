@@ -154,7 +154,7 @@ async function makeShortScratchRoot(): Promise<DisposableFolder> {
 
  @example
  ```ts
- await using folder = disposable('/home/a/.cache/test-scratch/x');
+ await using folder = disposable('~/.cache/test-scratch/x');
  ```
  */
 function disposable(path: string,): DisposableFolder {
@@ -183,7 +183,7 @@ function disposable(path: string,): DisposableFolder {
 
  @example
  ```ts
- const runFolder = runFolderAsLongAsTheLongest({ folder: '/home/a/.cache/test-scratch/x' });
+ const runFolder = runFolderAsLongAsTheLongest({ folder: '~/.cache/test-scratch/x' });
  ```
  */
 function runFolderAsLongAsTheLongest({ folder, }: { readonly folder: string },): string {

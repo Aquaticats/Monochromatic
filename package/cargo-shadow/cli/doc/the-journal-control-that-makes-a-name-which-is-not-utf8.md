@@ -20,9 +20,9 @@ and the captured lines below are kept as captured.
 and the case's fixture lives in `test-scratch` beside the test executable
 (`src/test_scratch.rs`,
 three levels above the binary).
-Cargo here writes artifacts under `/home/user/.cargo/build/{workspace-path-hash}`
-(`/home/user/.cargo/config.toml`),
-so that fixture root is `/home/user/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch`
+Cargo here writes artifacts under `~/.cargo/build/{workspace-path-hash}`
+(`~/.cargo/config.toml`),
+so that fixture root is `~/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch`
 for a debug build of this worktree,
 on the dataset `zpcachyos/nosnap/cargo-build`
 (`findmnt --target <that folder> --output TARGET,SOURCE,FSTYPE`),
@@ -30,9 +30,9 @@ whose `utf8only` is on.
 That dataset refuses a name that is not valid UTF-8:
 
 ```text
-$ python3 -c 'import os; os.mkdir(b"/home/user/.cargo/build/probe-name-refusal-issue-6550-\xff")'
+$ python3 -c 'import os; os.mkdir(b"~/.cargo/build/probe-name-refusal-issue-6550-\xff")'
 errno 84 Invalid or incomplete multibyte or wide character
-$ mkdir -- /home/user/.cargo/build/probe-name-refusal-issue-6550-plain
+$ mkdir -- ~/.cargo/build/probe-name-refusal-issue-6550-plain
 PLAIN: made (exit 0)
 ```
 
@@ -97,7 +97,7 @@ and its degraded run leaves the control out of its totals.
 ```text
 PASS [   0.072s] (1/1) monochromatic-cargo-shadow journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly
 Summary [   0.072s] 1 test run: 1 passed, 892 skipped
-the control journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly ran inside a user and mount namespace of its own, with a tmpfs at /home/user/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch, because the file system there refused a name that is not UTF-8
+the control journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly ran inside a user and mount namespace of its own, with a tmpfs at ~/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch, because the file system there refused a name that is not UTF-8
 ```
 
 ## The other side of the fact
@@ -256,7 +256,7 @@ on a host whose load average was about 138:
 - `mise run //package/cargo-shadow/cli:test`:
   exit 100 on the summary line above,
   whose fourteen failures are all `main`'s and another issue's;
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli` from the worktree root:
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli` from the worktree root:
   one warning,
   `rust/avoidable-closure`,
   which says the Dylint driver for this toolchain is absent and that nothing in this package was checked by that rule,

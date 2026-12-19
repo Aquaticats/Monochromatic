@@ -427,7 +427,7 @@ directory is owned by the current process user,
 has no group or other permission bits,
 and resolves without symlinks below canonical account home.
 The account home is canonicalized before deriving `~/temp/agent`,
-so operating-system aliases such as `/home/user` to `/var/home/user` preserve account identity.
+so operating-system aliases of the account's home folder preserve account identity.
 A symlink at `temp`,
 `agent`,
 or any descendant still cannot escape canonical scratch boundary.

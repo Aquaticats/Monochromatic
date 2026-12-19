@@ -37,8 +37,8 @@ Each arm's environment holds `HOME` (the fixture) and `PATH` only.
 The two arms differ in `PATH` alone:
 
 - control:
-  `/home/user/Monochromatic/.cache/toolchain-bin:/usr/bin:/bin`,
-  run as `/home/user/Monochromatic/.cache/toolchain-bin/pnpm --version` and its sibling commands;
+  `~/Monochromatic/.cache/toolchain-bin:/usr/bin:/bin`,
+  run as `~/Monochromatic/.cache/toolchain-bin/pnpm --version` and its sibling commands;
 - candidate:
   the fixture's `bin` folder first,
   holding `pnpm` as a symbolic link to the built binary,
@@ -81,10 +81,10 @@ because one run of the walk arm costs about 40 ms.
   1,909,624 bytes,
   built 2026-12-10 at 12:49 local time;
   `pnpm --version` through it printed `12.28.0` and then
-  `pnpm-shadow 0.1.3-alpha.7, shadowing pnpm at /home/user/Monochromatic/.cache/toolchain-bin/pnpm`.
+  `pnpm-shadow 0.1.3-alpha.7, shadowing pnpm at ~/Monochromatic/.cache/toolchain-bin/pnpm`.
 - real pnpm:
   `12.28.0`,
-  reached at `/home/user/Monochromatic/.cache/toolchain-bin/pnpm`
+  reached at `~/Monochromatic/.cache/toolchain-bin/pnpm`
   (a symbolic link to the toolchain's own `pnpm`).
 - the tree of the walk:
   38,534 files,
@@ -223,7 +223,7 @@ that claim is above this floor.
 
 The measuring script,
 its log and its JSON summary stay in the round's scratch folder
-`/home/user/temp/agent/pnpm-shadow-cli-update-four-stale-records-and-remeasure-cost-2026-12-10/keep/`:
+`~/temp/agent/pnpm-shadow-cli-update-four-stale-records-and-remeasure-cost-2026-12-10/keep/`:
 
 - `cost-2026-12-10.ts`,
   the script;

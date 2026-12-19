@@ -23,7 +23,7 @@ item 11's promote controls through its promote primitive,
 and item 5's clone under an unloaded key.
 The raw logs live outside the repository,
 in this round's `keep/round-evidence/` folder beside the brief that asked for the run,
-which is `/home/user/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`;
+which is `~/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`;
 this file cites them by name.
 (scratch,
 deleted on 2026-11-27;

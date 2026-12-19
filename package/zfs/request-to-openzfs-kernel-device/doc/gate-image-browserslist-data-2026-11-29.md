@@ -59,8 +59,8 @@ no answer (6)
 /root/.cache:
 drwxr-xr-x 2 root root  3 Nov 29 23:25 .
 drwxr-x--- 4 root root  3 Nov 29 23:25 ..
-lrwxrwxrwx 1 root root 32 Nov 29 23:25 browserslist -> /home/tester/.cache/browserslist
-readlink of /root/.cache/browserslist: /home/tester/.cache/browserslist
+lrwxrwxrwx 1 root root 32 Nov 29 23:25 browserslist -> ~/.cache/browserslist
+readlink of /root/.cache/browserslist: ~/.cache/browserslist
 the tarballs:
 total 394
 drwxr-xr-x 2 1000 1000      4 Nov 29 23:25 .

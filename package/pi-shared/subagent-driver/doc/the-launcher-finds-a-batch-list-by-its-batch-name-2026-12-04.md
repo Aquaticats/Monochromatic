@@ -12,7 +12,7 @@ the README's sentences and the commits this report names.
 **UNAPPROVED AND NON-FINAL.**
 The owner declares completion.
 
-The worktree is `/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-the-launcher-finds-a-batch-list-whatever-day-it-was-written-on-shown-by-one-stand-in-round-started-from-a-file-of-briefs`,
+The worktree is `~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-the-launcher-finds-a-batch-list-whatever-day-it-was-written-on-shown-by-one-stand-in-round-started-from-a-file-of-briefs`,
 and the branch carries the same name.
 It was made from `main` at `2c049fcbce`,
 and `origin/main` moved twice while the round ran,

@@ -40,6 +40,71 @@ const validRegistry = {
 };
 
 /**
+ Read the crate names a BUILD line passes to the dispatch script as a shell command.
+
+ @param line - one line of a BUILD file
+ @returns the crate names on the line's dispatch command
+ */
+function commandReleaseCratesOfBuildLine(line: string): readonly string[] {
+  const marker = 'dispatch-release.ts --crate ';
+  // A line without the marker splits into one part, so the text after it is absent.
+  const [, afterMarker] = line.split(marker);
+  if (afterMarker === undefined)
+    return [];
+  const crate = afterMarker.split('"')[0]?.split(' ')[0] ?? '';
+  return crate === '' ? [] : [crate];
+}
+
+/**
+ Read the quoted words of the first `args` list on a BUILD line, stopping at its closing bracket.
+
+ @param line - one line of a BUILD file
+ @returns the words inside the list, in order
+ */
+function argumentWordsOfBuildLine(line: string): readonly string[] {
+  const marker = 'args=[';
+  const markerStart = line.indexOf(marker);
+  if (markerStart === (-1))
+    return [];
+  const words: string[] = [];
+  let index = markerStart + marker.length;
+  while (index < line.length) {
+    if (line.startsWith(']', index))
+      break;
+    if (!line.startsWith('"', index)) {
+      index += 1;
+      continue;
+    }
+    const quoteEnd = line.indexOf('"', index + 1);
+    if (quoteEnd === (-1))
+      break;
+    words.push(line.slice(index + 1, quoteEnd));
+    index = quoteEnd + 1;
+  }
+  return words;
+}
+
+/**
+ Read the crate names a BUILD line passes to the dispatch script in an `args` list.
+
+ @param line - one line of a BUILD file
+ @returns the crate names on the line's dispatch arguments
+ */
+function argumentReleaseCratesOfBuildLine(line: string): readonly string[] {
+  const words = argumentWordsOfBuildLine(line);
+  const crates: string[] = [];
+  for (let index = 0; (index + 2) < words.length; index += 1) {
+    const script = words[index] ?? '';
+    const flag = words[index + 1] ?? '';
+    const crate = words[index + 2] ?? '';
+    const runsDispatch = (script === 'dispatch-release.ts') || script.endsWith('/dispatch-release.ts');
+    if (runsDispatch && (flag === '--crate') && (crate !== ''))
+      crates.push(crate);
+  }
+  return crates;
+}
+
+/**
  Run a parse that must throw and return what it threw.
 
  @param text - registry text
@@ -335,23 +400,20 @@ await describe({
                 return await readFile(path, 'utf8');
               },
             });
-            // The release tasks are the Pants targets that run the dispatch command with `--crate <name>`; the
-            // registry lists exactly the crates they name.
+            // The release tasks are the Pants targets that run the dispatch command with `--crate <name>`, as a
+            // shell command or as the runnable's argument list; the registry lists exactly the crates they name.
             const repositoryRoot = resolve(import.meta.dirname, '..', '..', '..', '..');
             const taskFiles = await Array.fromAsync(glob('package/**/BUILD', {
               cwd: repositoryRoot,
               exclude: ['**/node_modules/**'],
             }));
-            const marker = 'dispatch-release.ts --crate ';
             const named = (await Promise.all(taskFiles.map(async function releaseTaskCrates(path) {
               const text = await readFile(join(repositoryRoot, path), 'utf8');
               return text.split('\n').flatMap(function crateOfLine(line) {
-                // A line without the marker splits into one part, so the text after it is absent.
-                const [, afterMarker] = line.split(marker);
-                if (afterMarker === undefined)
-                  return [];
-                const crate = afterMarker.split('"')[0]?.split(' ')[0] ?? '';
-                return crate === '' ? [] : [crate];
+                return [
+                  ...commandReleaseCratesOfBuildLine(line),
+                  ...argumentReleaseCratesOfBuildLine(line),
+                ];
               });
             }))).flat();
             expect(named.length).toBeGreaterThan(0);

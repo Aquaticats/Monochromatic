@@ -44,7 +44,7 @@ import {
 
  @example
  ```ts
- const entries = await entriesOfRunsFolder('/home/a/temp/agent/pi-runs',);
+ const entries = await entriesOfRunsFolder('~/temp/agent/pi-runs',);
  ```
  */
 async function entriesOfRunsFolder(folder: string,): Promise<readonly Dirent[]> {
@@ -121,7 +121,7 @@ async function prefixesOfOnePrompt(file: string,): Promise<PromptRead> {
 
  @example
  ```ts
- const read = await prefixesInTheRunsFolder('/home/a/temp/agent/pi-runs',);
+ const read = await prefixesInTheRunsFolder('~/temp/agent/pi-runs',);
  ```
  */
 export async function prefixesInTheRunsFolder(folder: string,): Promise<PromptsRead> {

@@ -21,7 +21,7 @@ import type { ScreenMode, } from './screen-mode.ts';
  
  @example
  ```ts
- const meta: VmMeta = await readVmMeta('/home/user/.local/share/mvm/vms/dev-01');
+ const meta: VmMeta = await readVmMeta('~/.local/share/mvm/vms/dev-01');
  meta.osFamily; // => 'linux'
  ```
  */

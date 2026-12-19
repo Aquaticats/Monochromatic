@@ -72,7 +72,7 @@ export type StoreOfTheCheckout =
 
  @example
  ```ts
- const found = await storeOfTheCheckout({ checkoutFolder: '/repo', environment: process.env, home: '/home/a', },);
+ const found = await storeOfTheCheckout({ checkoutFolder: '/repo', environment: process.env, home: '~', },);
  ```
  */
 export async function storeOfTheCheckout({
@@ -303,7 +303,7 @@ export type ValuesInTheCheckoutStore =
 
  @example
  ```ts
- const read = await valuesInTheCheckoutStore({ checkoutFolder: '/repo', environment: process.env, home: '/home/a', },);
+ const read = await valuesInTheCheckoutStore({ checkoutFolder: '/repo', environment: process.env, home: '~', },);
  ```
  */
 export async function valuesInTheCheckoutStore({

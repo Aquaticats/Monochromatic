@@ -42,7 +42,7 @@ const logger = tagged({ tag: 'pi-cost-dismissal', },);
 
  @example
  ```json
- { "packages": ["/var/home/user/Monochromatic/package/pi-plugin/cost-dismissal"] }
+ { "packages": ["~/Monochromatic/package/pi-plugin/cost-dismissal"] }
  ```
  */
 export function recordCostDismissals(pi: ExtensionAPI,): void {
@@ -207,7 +207,7 @@ export function recordCostDismissals(pi: ExtensionAPI,): void {
 
  @example
  ```json
- { "packages": ["/var/home/user/Monochromatic/package/pi-plugin/cost-dismissal"] }
+ { "packages": ["~/Monochromatic/package/pi-plugin/cost-dismissal"] }
  ```
  */
 export default function piCostDismissal(_pi: ExtensionAPI,): void {

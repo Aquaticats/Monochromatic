@@ -72,7 +72,7 @@ export class ScratchFolderNotMadeError extends Error {
 
    @example
    ```ts
-   throw new ScratchFolderNotMadeError({ folder: '/home/a/temp/agent/a-scratch', reason: 'it is a symbolic link, and a run writes through no link', },);
+   throw new ScratchFolderNotMadeError({ folder: '~/temp/agent/a-scratch', reason: 'it is a symbolic link, and a run writes through no link', },);
    ```
    */
   constructor({
@@ -118,7 +118,7 @@ export class ScratchFolderNotMadeError extends Error {
 
  @example
  ```ts
- const made = await makeScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ const made = await makeScratchFolderOfARun({ agentScratchFolder: '~/temp/agent', runName: 'copy-route', },);
  ```
  */
 export async function makeScratchFolderOfARun({
@@ -210,7 +210,7 @@ export async function makeScratchFolderOfARun({
 
  @example
  ```ts
- const made = await makeScratchFolderOfAStart({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ const made = await makeScratchFolderOfAStart({ agentScratchFolder: '~/temp/agent', runName: 'copy-route', },);
  ```
  */
 export async function makeScratchFolderOfAStart({

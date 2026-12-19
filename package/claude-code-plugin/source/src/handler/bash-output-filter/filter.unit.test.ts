@@ -556,7 +556,7 @@ await describe({
       name: 'collapses a line-initial home path',
       fn: async () => {
         if (HOME_DIR === PATH_PREFIX_ABSENT) {
-          expect(filterOutput('/home/alice/notes.md',),).toBe('/home/alice/notes.md',);
+          expect(filterOutput('/elsewhere/notes.md',),).toBe('/elsewhere/notes.md',);
           return;
         }
         expect(filterOutput(`${HOME_DIR}/notes.md`,),).toBe('~/notes.md',);

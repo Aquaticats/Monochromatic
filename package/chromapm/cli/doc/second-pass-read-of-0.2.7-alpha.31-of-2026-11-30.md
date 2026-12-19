@@ -888,7 +888,7 @@ and asks the prune for nothing.
 Before the change its dry run listed that copy for deletion:
 
 ```text
-a dry run removes nothing: ["/home/user/.cargo/build/…/test-scratch/.tmpnDe4Ov/home/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/.0.5.2-alpha.31.staging.42.100.7.00000000-0000-4000-8000-000000000000"]
+a dry run removes nothing: ["~/.cargo/build/…/test-scratch/.tmpnDe4Ov/home/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/.0.5.2-alpha.31.staging.42.100.7.00000000-0000-4000-8000-000000000000"]
 ```
 
 The log of that run is `red-L-5-hidden-copy-of-a-named-version.log` in this round's scratch folder,

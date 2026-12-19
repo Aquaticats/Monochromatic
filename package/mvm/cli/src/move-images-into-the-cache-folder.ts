@@ -108,7 +108,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- const names = await namesUnder({ folder: '/home/somebody/.cache/mvm/images' });
+ const names = await namesUnder({ folder: '~/.cache/mvm/images' });
  ```
  */
 async function namesUnder({ folder, }: { readonly folder: string; },): Promise<readonly string[]> {
@@ -134,7 +134,7 @@ async function namesUnder({ folder, }: { readonly folder: string; },): Promise<r
 
  @example
  ```ts
- await pointsAt({ link: '/home/somebody/.local/share/mvm/images/template-ubuntu.qcow2', target: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2' });
+ await pointsAt({ link: '~/.local/share/mvm/images/template-ubuntu.qcow2', target: '~/.cache/mvm/images/template-ubuntu.qcow2' });
  ```
  */
 async function pointsAt({
@@ -269,8 +269,8 @@ function emptyOutcome(): ImagesMovedIntoTheCacheFolder {
  @example
  ```ts
  await moveImagesIntoTheCacheFolder({
-   cacheImagesFolder: '/home/somebody/.cache/mvm/images',
-   dataImagesFolder: '/home/somebody/.local/share/mvm/images',
+   cacheImagesFolder: '~/.cache/mvm/images',
+   dataImagesFolder: '~/.local/share/mvm/images',
  });
  ```
  */

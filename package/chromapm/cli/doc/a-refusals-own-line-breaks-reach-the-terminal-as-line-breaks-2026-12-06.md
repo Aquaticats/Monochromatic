@@ -456,7 +456,7 @@ so each file is named here with its own result.
 
 ## The linter on the files this branch changed
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` ran from the worktree's root,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` ran from the worktree's root,
 with no arguments but the paths of the changed files.
 Its last run on all ten files is `lint-after-the-second-merge-on-changed-files.log`,
 and the three runs that followed it are of the files whose own lines it named.

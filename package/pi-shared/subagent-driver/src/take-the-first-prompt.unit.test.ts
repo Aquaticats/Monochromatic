@@ -471,7 +471,7 @@ await describe({
         /**
          The folder the run's launcher made, named the way the launcher names it.
          */
-        const scratchFolder = '/home/a/temp/agent/copy-route-scratch';
+        const scratchFolder = '/fixture/homedir/temp/agent/copy-route-scratch';
         /**
          What a run handed that folder did.
          */

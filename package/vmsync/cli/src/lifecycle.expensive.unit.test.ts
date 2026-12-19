@@ -201,10 +201,6 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
   /** VM name for the Linux lifecycle test. */
   const VM = 'vmsync-e2e-linux';
 
-  /** Shell preamble to set HOME and activate mise-managed Node. */
-  const MISE =
-    'export HOME=/home/ubuntu && eval "$(/home/ubuntu/.local/bin/mise activate bash)"';
-
   // beforeAll setup
   await safeDestroy(VM,);
   await mvm({
@@ -212,10 +208,20 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
     timeout: CREATE_TIMEOUT_MS,
   },);
 
+  /** The guest account's home, asked of the guest after it starts. */
+  const guestHome = (await execInVm({
+    vmName: VM,
+    command: 'getent passwd "$(id -un)" | cut -d: -f6',
+  },)).trim();
+
+  /** Shell preamble to set HOME to the guest account's home and activate mise-managed Node. */
+  const MISE =
+    `export HOME=${guestHome} && eval "$(${guestHome}/.local/bin/mise activate bash)"`;
+
   // Push the rolldown bundle. Without virtiofsd the guest-agent route needs an
   // absolute guest path; with virtiofs the command returns the mounted path.
   const pushOutput = await mvm({
-    args: ['push', VM, BUNDLE_PATH, '/home/ubuntu/index.mjs',],
+    args: ['push', VM, BUNDLE_PATH, `${guestHome}/index.mjs`,],
   },);
   /** Guest path to the vmsync bundle, as reported by mvm push. */
   const reportedGuestPath = pushedGuestPath(pushOutput,);
@@ -244,12 +250,12 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
   await execInVm({
     vmName: VM,
     command:
-      'export HOME=/home/ubuntu && curl -fsSL https://mise.jdx.dev/install.sh | sh',
+      `export HOME=${guestHome} && curl -fsSL https://mise.jdx.dev/install.sh | sh`,
     timeout: EXEC_TIMEOUT_MS,
   },);
   await execInVm({
     vmName: VM,
-    command: 'export HOME=/home/ubuntu && /home/ubuntu/.local/bin/mise use -g node@latest',
+    command: `export HOME=${guestHome} && ${guestHome}/.local/bin/mise use -g node@latest`,
     timeout: EXEC_TIMEOUT_MS,
   },);
 

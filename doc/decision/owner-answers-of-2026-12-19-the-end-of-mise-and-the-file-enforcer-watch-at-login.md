@@ -372,6 +372,36 @@ and does everything else as the user who ran `sudo`,
 so no link,
 cache or toolchain file ends up owned by root.
 
+## The IVPN and OpenSnitch reports are filed
+
+At about 17:52 on 2026-12-19,
+with both records' readiness checks complete
+(the IVPN reproduction repository public with two runs red on its asserting step;
+the OpenSnitch public reproduction's two runs with the mended patch,
+stock misjudging 10 of 10 tries and the patch 0 of 10)
+and both records making no recommendation to file,
+the owner answered in the question tool,
+each question stating the risk to the poster:
+
+- IVPN:
+  "File,
+  account name only".
+  The option's text:
+  the issue and a pull request with the prototype fix from the Aquaticat account,
+  the OS field reading CachyOS Linux rolling,
+  no real name in the text,
+  disclosing AI assistance and what was checked.
+- OpenSnitch:
+  "File issue and pull request".
+  The option's text:
+  the issue and a pull request with the mended patch from the account,
+  disclosing AI assistance,
+  the measurements,
+  and that the form for kernels before 6.16 was never run.
+
+An agent prepares each filing in a fork under the account and posts nothing;
+the coordinating session reads every text and opens the issue and the pull request.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

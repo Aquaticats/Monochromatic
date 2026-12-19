@@ -71,7 +71,7 @@ including in-memory source transformation.
 Cleanup retires the unapproved architecture;
 replacement implementation remains stopped.
 
-The preserved reference worktree is `/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`
+The preserved reference worktree is `~/temp/agent/pi-auto-mode-before-rebuild-20261019`
 at `e74f84bb9f60c3e1ea90f1325cf2e64947715ba0`.
 Worker edits were checkpointed in `3ef7f32d19`;
 `7ac15b19b4` deletes the old `src` from `main`.
