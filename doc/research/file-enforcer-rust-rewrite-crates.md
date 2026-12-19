@@ -9,7 +9,7 @@ Date of research:
 2026-10-29.
 Method:
 crates.io API (`https://crates.io/api/v1/crates/<name>`),
-shallow clones of each repo (under `/var/home/user/temp/agent/<name>-2026-10-29`,
+shallow clones of each repo (under `~/temp/agent/<name>-2026-10-29`,
 HEAD of the default branch that day),
 `gh api` for repo activity,
 WebFetch for editor docs.
