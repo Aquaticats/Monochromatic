@@ -212,7 +212,8 @@ impl CapturedAnswers {
     /// What:
     ///  Replace only the captured account home with the disposable home the test makes.
     /// Why:
-    ///  The path is input text the parser reads, and a test may not name a real account home.
+    ///  The path is input text the parser reads,
+    /// and a test may not name a real account home.
     fn under(home: &Path) -> CapturedAnswers {
         let home_text = home.display();
         return CapturedAnswers {
