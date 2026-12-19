@@ -176,12 +176,20 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
                 }
             }
             Ok(CloneAbsence::Reused {
-                ..
-            })
-            | Err(_) => {
+                guid,
+            }) => {
+                let live: String = guid.file_name();
                 return OwedDestruction::Refused {
-                    said: String::from(
-                        "the clone's identity could not be proved before its destroy",
+                    said: format!(
+                        "the clone's identity could not be proved before its destroy: its name now holds another dataset (GUID {live})"
+                    ),
+                };
+            }
+            Err(stop) => {
+                return OwedDestruction::Refused {
+                    said: format!(
+                        "the clone's identity could not be proved before its destroy ({})",
+                        stop.message()
                     ),
                 };
             }

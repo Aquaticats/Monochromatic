@@ -134,8 +134,28 @@ pub fn the_clone_absence(
             };
         };
         cursor = child.cursor;
-        match probe.identity(child.name.as_str()) {
-            Ok(identity) => {
+        // What: the identity the listing step already carried for this child,
+        // when it carried one.
+        // Why: the kernel answered this child's statistics with its name,
+        // so a second read of the same child can only add a refusal the
+        // proof does not need, and one sibling that answers a fresh read
+        // badly would leave every absence proof over this parent unproved.
+        // A reader that supplies names alone still has its read taken below.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const carried = child.identity; // the listing's own stats, when present
+        // ```
+        let carried: Option<DatasetIdentity> = child.identity;
+        match carried {
+            Some(identity) => {
+                // What: the GUID this child's carried identity holds, refused when the reply carries none.
+                // Why: a child the pool cannot name a GUID for proves nothing either way.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const guid = guidOfReply(identity, child.name); // throws RemovedStop when absent
+                // ```
                 if guid_of_reply(&identity, child.name.as_str())? == clone_guid {
                     return Ok(CloneAbsence::There {
                         name: child.name,
@@ -143,13 +163,23 @@ pub fn the_clone_absence(
                     });
                 }
             }
-            Err(failure) if failure.errno == Some(libc::ENOENT) => {}
-            Err(failure) => {
-                return Err(RemovalStop::DoesNotAnswer {
-                    object: child.name,
-                    reason: failure.message(),
-                });
-            }
+            None => match probe.identity(child.name.as_str()) {
+                Ok(identity) => {
+                    if guid_of_reply(&identity, child.name.as_str())? == clone_guid {
+                        return Ok(CloneAbsence::There {
+                            name: child.name,
+                            guid: clone_guid,
+                        });
+                    }
+                }
+                Err(failure) if failure.errno == Some(libc::ENOENT) => {}
+                Err(failure) => {
+                    return Err(RemovalStop::DoesNotAnswer {
+                        object: child.name,
+                        reason: failure.message(),
+                    });
+                }
+            },
         }
     }
 }
