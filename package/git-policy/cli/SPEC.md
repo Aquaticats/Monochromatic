@@ -9475,7 +9475,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
-  `mise run chromapm:install` in a checkout of this release and `mise run chromapm:install` in one older than the
+  `pants --no-pantsd export-codegen //:chromapm.install` in a checkout of this release and `pants --no-pantsd export-codegen //:chromapm.install` in one older than the
   rename.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
@@ -30253,12 +30253,12 @@ Before release readiness:
 
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
-  (`mise run //package/git-policy/cli:native:test:container`),
+  (`pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container`),
   which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
   `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
-  `mise run //package/git-policy/cli:test:git-image` prints the compiler's own version line,
+  `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;
   Clippy also runs the Rust toolchain `chromapm.lock.json` records
@@ -30274,7 +30274,7 @@ Before release readiness:
   (issue 6435);
 - the btrfs controls pass on this host,
   which a release that is not an alpha waits for before it dispatches
-  (`mise run //package/git-policy/cli:native:release:host-controls`):
+  (`pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls`):
   the container gate's fixtures live on a tmpfs the container makes
   (`bin/native-gate-fixture-root.ts`),
   so no fixture root there is a btrfs filesystem,
@@ -30289,7 +30289,7 @@ Before release readiness:
   (the owner's standing rule of 2026-11-11,
   "make the release pipeline avoid running any extra work for alphas"),
   and a `--dry-run` skips the controls and starts the workflow's dry run instead;
-- the release executable builds through `mise run //package/git-policy/cli:build`,
+- the release executable builds through `pants --no-pantsd export-codegen //package/git-policy/cli:build`,
   which removes this crate's own build units and the program at the path before it runs
   `cargo build --release --locked --offline --bin monochromatic-git-policy-cli`,
   and fails naming the path and Cargo's directories when the program at

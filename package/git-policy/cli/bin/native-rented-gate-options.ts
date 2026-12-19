@@ -11,7 +11,7 @@
  The word's own bound is read by `gatePrefixVerdict`: a longer word bounds no machine, because the destroy of a machine
  ends every machine whose name begins the round's two letters and the hyphen.
 
- The size is a word OVHcloud's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads it
+ The size is a word OVHcloud's catalogue names (`launcher exec -- mvm --backend ovh sizes` prints them), and `mvm` reads it
  out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none asks for the size its work needs: the
  catalogue flavor `c3-16-flex` on OVHcloud, and `--vcpus 8 --memory 16` on Beam and libvirt. `--flavor` is refused on a
  backend with no catalogue of named sizes before anything reaches a provider (`native-rented-gate-machine-size.ts`).
@@ -55,7 +55,7 @@ const FLAVOR_WORD = '--flavor';
 /**
  The flag that names the round's own machine-name prefix, which every gate call gives.
 
- The word is `mvm`'s own for a listing's prefix (`mise exec -- mvm --backend ovh list --prefix <word>`), so a person reads
+ The word is `mvm`'s own for a listing's prefix (`launcher exec -- mvm --backend ovh list --prefix <word>`), so a person reads
  one word for one thing on both command lines. It is judged before anything reaches a provider (`gatePrefixVerdict`).
  */
 const PREFIX_WORD = '--prefix';

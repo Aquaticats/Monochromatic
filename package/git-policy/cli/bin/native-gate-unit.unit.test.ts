@@ -43,7 +43,7 @@ function recordedArguments(): readonly string[] {
     '--',
     'sh',
     '-c',
-    String.raw`mise run //package/git-policy/cli:native:test:container -- --pids-limit 512; status=$?; printf "\ngate-exit-status=%s\n" "$status"; exit "$status"`,
+    String.raw`pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf "\ngate-exit-status=%s\n" "$status"; exit "$status"`,
   ];
 }
 
@@ -53,8 +53,8 @@ await describe({
     it({
       name: 'runs the wrapper\'s authority task, the one whose run a release is gated on',
       fn: async () => {
-        expect(gateTask,).toBe('//package/git-policy/cli:native:test:container',);
-        expect(gateUnitShellCommand({ caps: defaultGateCaps, }),).toContain(`mise run ${gateTask}`,);
+        expect(gateTask,).toBe('//package/git-policy/cli:native.test.container',);
+        expect(gateUnitShellCommand({ caps: defaultGateCaps, }),).toContain(`pants --no-pantsd run ${gateTask}`,);
       },
     }),
     it({

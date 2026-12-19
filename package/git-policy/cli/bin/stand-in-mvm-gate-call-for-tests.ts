@@ -107,7 +107,7 @@ const SECONDS_BEFORE_THE_SAMPLE = 1;
 const SECONDS_BEFORE_A_CHECK_ANSWERS = 5;
 
 /**
- The program a case runs to make one whole gate call, as `mise run //package/git-policy/cli:native:rented:gate` makes it.
+ The program a case runs to make one whole gate call, as `pants --no-pantsd export-codegen //package/git-policy/cli:native.rented.gate` makes it.
 
  The call names the archive commit source that the package's other rented-gate fixtures name: this fixture's stand-in
  Git answers only the tracked-path question the archive makes and refuses every other question, so the call's own remote
@@ -219,7 +219,7 @@ export function stamped({
 /**
  The checks' log of a run whose three checks answered the statuses a case gives, in the script's own order.
 
- @param statuses - what `test:unit`, `lint:types` and `lint:oxlint` answered, in that order; {@link NO_ANSWER} leaves that
+ @param statuses - what `test.unit`, `lint.types` and `lint.oxlint` answered, in that order; {@link NO_ANSWER} leaves that
    check's mark out, which is a check that left no answer
 
  @returns the log's whole text

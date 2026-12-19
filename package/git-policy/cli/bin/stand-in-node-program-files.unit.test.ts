@@ -11,7 +11,7 @@
  Why:   a stand-in program whose body calls `require` is a CommonJS program, and Node reads a file with no extension by the
         module type of the nearest `package.json` above it. A fixture written without one beside it therefore inherits the
         type of whatever package it landed in, and a check of this package hands its children a home inside the package:
-        on 2026-12-06 that made every stand-in `mvm` of the gate's `test:unit` die at its third line on the rented machine
+        on 2026-12-06 that made every stand-in `mvm` of the gate's `test.unit` die at its third line on the rented machine
         (`ReferenceError: require is not defined in ES module scope`), which failed ten cases of two files
         (`doc/the-ten-unit-cases-the-rented-machine-failed-2026-12-06.md`, and the run this file was written from).
 

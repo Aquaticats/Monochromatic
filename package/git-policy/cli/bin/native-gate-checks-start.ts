@@ -20,7 +20,6 @@ import {
 
 import {
   systemdRunProgram,
-  taskRunnerProgram,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
 
 import {
@@ -40,7 +39,7 @@ import { runGateCommandOrThrow, } from './native-gate-run.ts';
 /**
  The task whose run is a gate's checks, which `native:ts-checks` runs each check of in a capped scope of its own.
  */
-export const checksTask = '//package/git-policy/cli:native:ts-checks';
+export const checksTask = '//package/git-policy/cli:native.ts-checks';
 
 /**
  Milliseconds a start of the checks may take before it is stopped.
@@ -147,7 +146,8 @@ export function checksUnitArguments({
     `--property=StandardOutput=truncate:${log}`,
     '--property=StandardError=inherit',
     '--',
-    taskRunnerProgram,
+    'pants',
+    '--no-pantsd',
     'run',
     checksTask,
     '--',

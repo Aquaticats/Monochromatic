@@ -5,8 +5,8 @@
  The gate's steps are `bin/native-rented-gate-program.ts`, which is the four steps of `native:test:container` in the order
  that task runs them, on a machine with no `systemd` unit around it; `bin/native-rented-gate-images.ts` holds the image
  builds and the container bounds those steps run under, and those bounds are the gate's own measured ones. The checks'
- words are `native:ts-checks`'s program, read out of `mise.toml` by `bin/native-rented-gate-script.unit.test.ts` and
- repeated here as {@link CHECKS_PROGRAM_WORDS}. Nothing here names a `--memory` or a `--cpus`: the workstation's `systemd`
+ words are `native:ts-checks`'s program, read out of the committed Pants targets by `bin/native-rented-gate-script.unit.test.ts`
+ and repeated here as {@link CHECKS_PROGRAM_WORDS}. Nothing here names a `--memory` or a `--cpus`: the workstation's `systemd`
  unit caps exist because that machine is shared with every other round, and this one is not.
 
  Four files are this script's own evidence, and each names one producer:
@@ -108,16 +108,22 @@ export const GATE_PROGRAM_WORDS: readonly string[] = [
 export const CHECK_END_MARK = 'CHECKS-END:';
 
 /**
- The words one check is run by, which are `mise run` over one of the package's three recorded check tasks.
+ The words one check is run by: the environment launcher running Pants over one of the package's three recorded check
+ targets.
 
  `native:ts-checks` starts each of the three in a capped systemd scope of its own, and a rented machine reached over SSH
  gives the account that runs a gate no user manager to put a scope in: measured on the first call, `systemd-run --user`
- answers no bus from that session. So the three are started here as the tasks' own lines, and the caps the scopes carried
- are what a machine rented for one gate has no other work to share.
+ answers no bus from that session. So the three are started here through Pants, with the environment launcher supplying
+ the checkout's search path, and the caps the scopes carried are what a machine rented for one gate has no other work to
+ share.
  */
 export const CHECK_PROGRAM_WORDS: readonly string[] = [
-  'mise',
-  'run',
+  'launcher',
+  'exec',
+  '--',
+  'pants',
+  '--no-pantsd',
+  'export-codegen',
 ];
 
 /**
@@ -125,9 +131,9 @@ export const CHECK_PROGRAM_WORDS: readonly string[] = [
  (`bin/native-check-answers.ts`, `recordedCheckTasks`): its unit tests, its types and its lint.
  */
 export const RENTED_GATE_CHECK_TASKS: readonly string[] = [
-  '//package/git-policy/cli:test:unit',
-  '//package/git-policy/cli:lint:types',
-  '//package/git-policy/cli:lint:oxlint',
+  '//package/git-policy/cli:test.unit',
+  '//package/git-policy/cli:lint.types',
+  '//package/git-policy/cli:lint.oxlint',
 ];
 
 /**
@@ -145,7 +151,7 @@ export const CHECK_TASK_PACKAGE_PREFIX = '//package/git-policy/cli:';
 
  @example
  ```ts
- checkSourceNameOf({ task: '//package/git-policy/cli:test:unit' }); // 'test:unit'
+ checkSourceNameOf({ task: '//package/git-policy/cli:test.unit' }); // 'test.unit'
  ```
  */
 export function checkSourceNameOf({ task }: { readonly task: string; },): string {
@@ -308,7 +314,8 @@ function checksStartLinesOf({
        */
       const sourceName = checkSourceNameOf({ task, },);
       /**
-       The check's own command line, which is `mise run` over its task under the deadline the call gave.
+       The check's own command line, which runs its Pants target through the environment launcher under the deadline the
+       call gave.
        */
       const command = wordsLineOf({
         words: [
@@ -406,10 +413,6 @@ export function gateScriptOf({
     // The pinned Node comes first, then pnpm's own release, then the Git this machine builds, then cargo's programs: the
     // gate runs its own programs under this Node, and the checks' tasks run the workspace's.
     `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    // The workspace's own tools are the ones this repository pins, so mise reads the repository's configuration and
-    // installs nothing while it runs a task.
-    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
-    `export MISE_YES=1`,
     // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock image's
     // soft limit is below what such a chain takes; the machine's own hard limit is what this asks for.
     'ulimit -n "$(ulimit -Hn)"',
@@ -429,6 +432,9 @@ export function gateScriptOf({
     // from the lockfile the tree carries; nothing is installed from a resolution this call made up. The install is the
     // account's, because the modules it writes are read and rebuilt by the account's checks.
     lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
+    // The environment launcher is a workspace package built from this tree; its command delegates to the built entry
+    // point, so the checks run with the checkout's search path and declarations.
+    lineAsTheAccount({ line: 'pants --no-pantsd export-codegen //package/environment/launcher:build', }),
     markLineOf({ mark: 'install-end', },),
     ...samplerLinesOf(),
     markLineOf({ mark: 'checks-start', },),
@@ -502,8 +508,6 @@ export function checksScriptOf({
     'set -eu',
     `export HOME=${RENTED_ACCOUNT_HOME}`,
     `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
-    `export MISE_YES=1`,
     `: > ${RENTED_GATE_TIMELINE}`,
     `: > ${RENTED_GATE_CHECKS_LOG}`,
     markLineOf({ mark: 'unpack-start', },),
@@ -514,10 +518,10 @@ export function checksScriptOf({
     markLineOf({ mark: 'unpack-end', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     // The install is the account's, as it is in the gate's own script: root installing the workspace's dependencies with
-    // the account's home in `HOME` makes root-owned folders under that home (`~/.local/share/pnpm/store`), and the
-    // account's own `mise` then cannot make its state folder beside them; a fresh machine answered each of the three
-    // checks with `failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
+    // the account's home in `HOME` makes root-owned folders under that home (`~/.local/share/pnpm/store`), which the
+    // account's own tools then cannot write beside.
     lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
+    lineAsTheAccount({ line: 'pants --no-pantsd export-codegen //package/environment/launcher:build', }),
     markLineOf({ mark: 'checks-start', },),
     ...checksStartLinesOf({
       checksDeadlineSeconds,

@@ -1,11 +1,11 @@
 /**
- Guards the one word every printed guest-driver command carries: `mise exec --` in front of `node`.
+ Guards the secret launcher every printed guest-driver command carries: `env-local-json exec --keys ... -- node`.
 
  What:  two cases read every guest driver beside this file and the driver page (`e2e/README.md`), and name each line that
-        prints `node e2e/<driver>-guest.ts` without `mise exec --` in front of it.
+        prints `node e2e/<driver>-guest.ts` without the `env-local-json exec --keys` launcher in front of it.
  Why:   the provider names a rented machine's driver needs (`OVH_APPLICATION_KEY` and the rest) reach a program of this
-        repository through `mise`'s environment and not through a shell's, so a bare `node e2e/<driver>-guest.ts` refuses
-        at once with `OVH_APPLICATION_KEY is required for the ovh backend`. A page or a driver that prints such a command
+        repository through the encrypted store rather than through a shell's environment, so a bare `node e2e/<driver>-guest.ts`
+        reaches no credential at all. A page or a driver that prints such a command
         hands its reader a command that cannot reach a rented machine at all
         (`doc/the-step-22-drivers-log-reader-on-each-backend-2026-12-07.md`, "The driver's run on the rented backend").
  Why each planted case: a reading that only ever saw the passing folder could pass on a folder where it read no file, so
@@ -49,13 +49,12 @@ const guestDriverSuffix = '-guest.ts';
 const driverPageName = 'README.md';
 
 /**
- The words `mise` hands a command the provider names of this repository with, which every printed driver command carries
- in front of `node`.
+ The secret launcher and keys every printed driver command carries in front of `node`.
  */
-const miseExecWords = 'mise exec -- node';
+const secretLauncherWords = 'env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node';
 
 /**
- The word that names a driver command, which no bare `node` may print without {@link miseExecWords}.
+ The word that names a driver command, which no bare `node` may print without {@link secretLauncherWords}.
  */
 const driverWord = 'node e2e/';
 
@@ -225,13 +224,13 @@ function pageCommandsOf({ text, where }: {
 
  @param commands - every printed driver command a reading found
 
- @returns the commands that carry no {@link miseExecWords}
+ @returns the commands that carry no {@link secretLauncherWords}
  */
-function commandsWithoutMiseExec({ commands, }: {
+function commandsWithoutSecretLauncher({ commands, }: {
   readonly commands: readonly PrintedCommand[];
 },): readonly PrintedCommand[] {
   return commands.filter(function reachesNoProvider(printed: PrintedCommand,): boolean {
-    return !printed.command.includes(miseExecWords,);
+    return !printed.command.includes(secretLauncherWords,);
   },);
 }
 
@@ -288,7 +287,7 @@ async function commandsPrintedIn({ folder, pageName }: {
 }
 
 await describe({
-  name: 'guest-driver-commands-name-mise-exec',
+  name: 'guest-driver-commands-name-env-local-json',
   children: [
     it({
       name: 'reads every guest driver of this folder, so an empty reading cannot pass for a page that names none',
@@ -314,7 +313,7 @@ await describe({
         /**
          The printed commands that reach no provider.
          */
-        const bare = commandsWithoutMiseExec({
+        const bare = commandsWithoutSecretLauncher({
           commands: await commandsPrintedIn({ folder: thisFolder, pageName: driverPageName, },),
         },);
         expect(bare.map(function saysWhere(printed: PrintedCommand,): string {
@@ -328,11 +327,11 @@ await describe({
         await using fixture = await commandFixture({
           files: {
             'a-guest.ts': '#!/usr/bin/env node\n/**\n Usage: node e2e/a-guest.ts <create|destroy>\n */\n',
-            'b-guest.ts': '#!/usr/bin/env node\n/**\n Usage: mise exec -- node e2e/b-guest.ts <create|destroy>\n */\n',
+            'b-guest.ts': '#!/usr/bin/env node\n/**\n Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/b-guest.ts <create|destroy>\n */\n',
             [driverPageName]: '',
           },
         },);
-        expect(commandsWithoutMiseExec({
+        expect(commandsWithoutSecretLauncher({
           commands: await commandsPrintedIn({ folder: fixture.path, pageName: driverPageName, },),
         },),).toEqual([
           {
@@ -358,13 +357,13 @@ await describe({
               'A bare `node e2e/c-guest.ts` reaches no provider at all.',
               '',
               '```sh',
-              `${GUEST_BACKEND_ENV_VAR}=ovh mise exec -- node e2e/c-guest.ts all --name <guest>`,
+              `${GUEST_BACKEND_ENV_VAR}=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/c-guest.ts all --name <guest>`,
               '```',
               '',
             ].join('\n',),
           },
         },);
-        expect(commandsWithoutMiseExec({
+        expect(commandsWithoutSecretLauncher({
           commands: await commandsPrintedIn({ folder: fixture.path, pageName: driverPageName, },),
         },),).toEqual([
           {

@@ -11,11 +11,11 @@
  ```sh
  # package/git-policy/cli: one command per action, with the machine's name after it; the sample name is refused on
  # purpose, so a pasted example reaches no provider
- mise run //package/git-policy/cli:native:rented:check -- sample-r1
- mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
- mise run //package/git-policy/cli:native:rented:test -- sample-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.check -- sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- sample-r1
+ pants --no-pantsd run //package/git-policy/cli:native.rented.test -- sample-r1 <test name filter>
+ pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- sample-r1 <test name filter>
+ pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- sample-r1
  ```
 
  A call makes the machine when the listing contains no machine of the round's prefix, prepares it once, checks out this

@@ -7,8 +7,6 @@
  */
 import { readFile, } from 'node:fs/promises';
 
-import { taskRunnerProgram, } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
-
 import { NativeGateError, } from './native-gate-error.ts';
 import {
   gitDeadlineMilliseconds,
@@ -194,10 +192,11 @@ export function installSteps({
 ] {
   return [
     {
-      program: taskRunnerProgram,
+      program: 'pants',
       args: [
+        '--no-pantsd',
         'run',
-        'chromapm:update',
+        '//:chromapm.update',
         '--',
         wrapperToolName,
       ],
@@ -208,10 +207,11 @@ export function installSteps({
       ],
     },
     {
-      program: taskRunnerProgram,
+      program: 'pants',
       args: [
-        'run',
-        'chromapm:install',
+        '--no-pantsd',
+        'export-codegen',
+        '//:chromapm.install',
       ],
       repository,
       markers: ['installed',],

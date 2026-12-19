@@ -3,7 +3,7 @@
  checks started beside its suite.
 
  The defect these controls hold is one a real call met: on 2026-12-06 a whole gate on a rented machine printed
- `check test:unit: exit 1` and the call answered zero anyway, because the call counted the machine's own run and the four
+ `check test.unit: exit 1` and the call answered zero anyway, because the call counted the machine's own run and the four
  PID-namespace controls and printed the checks without counting them
  (`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.63-2026-12-06.md`). Its summary also printed
  `gate status: not shown by this run` for a run whose suite and Clippy had both finished.
@@ -174,9 +174,9 @@ await describe({
               ], },),
               checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(answers.lines,).toContain('check test:unit: exit 1, so this gate is not green',);
+            expect(answers.lines,).toContain('check test.unit: exit 1, so this gate is not green',);
             // The two checks that passed are printed as they answered, so a reader sees which one is red.
-            expect(answers.lines,).toContain('check lint:types: exit 0',);
+            expect(answers.lines,).toContain('check lint.types: exit 0',);
             expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
@@ -191,7 +191,7 @@ await describe({
               ], },),
               checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(answers.lines,).toContain(`check test:unit: exit ${String(STATUS_OF_A_COMMAND_TIMEOUT_STOPPED,)}, the status timeout gives a check it stopped at its ${String(CHECKS_DEADLINE_SECONDS,)} s deadline, so this gate is not green`,);
+            expect(answers.lines,).toContain(`check test.unit: exit ${String(STATUS_OF_A_COMMAND_TIMEOUT_STOPPED,)}, the status timeout gives a check it stopped at its ${String(CHECKS_DEADLINE_SECONDS,)} s deadline, so this gate is not green`,);
             expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
@@ -206,7 +206,7 @@ await describe({
               ], },),
               checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
-            expect(answers.lines,).toContain('check test:unit: left no answer in the checks\' log, so this gate is not green',);
+            expect(answers.lines,).toContain('check test.unit: left no answer in the checks\' log, so this gate is not green',);
             expect(answers.everyCheckPassed,).toBe(false,);
           },
         },),
@@ -217,15 +217,15 @@ await describe({
               // The three run beside each other, so their marks reach the log in the machine's order and not the script's.
               checksText: [
                 stamped({
-                  line: 'CHECKS-END: lint:oxlint 0',
+                  line: 'CHECKS-END: lint.oxlint 0',
                   secondsAfterTheFirst: 5,
                 }),
                 stamped({
-                  line: 'CHECKS-END: test:unit 2',
+                  line: 'CHECKS-END: test.unit 2',
                   secondsAfterTheFirst: 6,
                 }),
                 stamped({
-                  line: 'CHECKS-END: lint:types 0',
+                  line: 'CHECKS-END: lint.types 0',
                   secondsAfterTheFirst: 7,
                 }),
                 '',
@@ -233,9 +233,9 @@ await describe({
               checksDeadlineSeconds: CHECKS_DEADLINE_SECONDS,
             },);
             expect(answers.lines,).toEqual([
-              'check test:unit: exit 2, so this gate is not green',
-              'check lint:types: exit 0',
-              'check lint:oxlint: exit 0',
+              'check test.unit: exit 2, so this gate is not green',
+              'check lint.types: exit 0',
+              'check lint.oxlint: exit 0',
             ],);
           },
         },),

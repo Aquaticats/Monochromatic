@@ -233,7 +233,7 @@ await describe({
             const described = describeCompileProblem({ problem, },);
             expect(described).toContain('cli.fuzz: no longer compiles against the types this package publishes');
             expect(described).toContain('error[E0063]: missing field `commit_correction`');
-            expect(described).toContain('`mise run //package/git-policy/cli.fuzz:lint:types`');
+            expect(described).toContain('`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types`');
           },
         }),
       ],

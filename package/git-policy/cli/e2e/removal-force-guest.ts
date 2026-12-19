@@ -25,7 +25,7 @@
    remove the worktree;
  - a worktree at the bound slot holding a modified file, an untracked file and a staged change.
 
- Usage: mise exec -- node e2e/removal-force-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/removal-force-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
         [--fresh] [--arms <list>] [--keep-guest]
 
  `--fresh` throws the guest's built tree away before building, which a first build needs and a rebuilt plant does not.

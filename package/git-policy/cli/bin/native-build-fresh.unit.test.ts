@@ -89,12 +89,12 @@ const scratchParent = join(
 );
 
 /**
- This package's own `mise.toml`, whose `run` lines are what the tasks of this package execute.
+ This package's own committed Pants `BUILD` file, whose targets are what the tasks of this package execute.
  */
-const miseTomlPath = join(
+const buildPath = join(
   import.meta.dirname,
   '..',
-  'mise.toml',
+  'BUILD',
 );
 
 /**
@@ -369,16 +369,60 @@ async function orNothing(attempted: () => Promise<unknown>,): Promise<unknown> {
 }
 
 /**
- The words the `run` line of one task of this package holds, read out of `mise.toml` as text.
+ The words one named target of this package's committed `BUILD` runs: its runnable and its arguments.
 
- The file is read rather than parsed, because one task's `run` line is what this asks for; a task whose line is not one
- double-quoted basic string fails here rather than passing.
+ @param targetName - the `name=` field's exact spelling
 
- @param task - the task's own name, without `tasks.`
+ @returns the words the target runs
 
- @returns the words the task's `run` line holds
+ @throws Error when the file holds no such target or its args is not a list
 
- @throws Error when the file holds no such task, or when its `run` is not one double-quoted string
+ @example
+ ```ts
+ await targetWordsOf({ targetName: 'native.build' }); // ['node', 'bin/native-build-fresh.ts']
+ ```
+ */
+async function targetWordsOf({ targetName, }: { readonly targetName: string; }): Promise<readonly string[]> {
+  const written = await readFile(
+    buildPath,
+    { encoding: 'utf8', },
+  );
+  const lines = written.split('\n',);
+  const at = lines.findIndex(function names(line: string,): boolean {
+    return line.trim() === `name="${targetName}",`;
+  });
+  if (at === (-1))
+    throw new Error(`BUILD holds no target named ${targetName}`);
+  const close = lines.findIndex(function ends(line: string, index: number,): boolean {
+    return (index > at) && (line === ')');
+  });
+  const block = lines.slice(at, close === (-1) ? lines.length : close);
+  const runnableLine = block.find(function hasRunnable(line: string,): boolean {
+    return line.trim().startsWith('runnable=');
+  });
+  if (runnableLine === undefined)
+    throw new Error(`the ${targetName} target has no runnable`);
+  const runnable = runnableLine.split('"')[1] ?? '';
+  const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
+  const argsLine = block.find(function hasArgs(line: string,): boolean {
+    return line.trim().startsWith('args=');
+  });
+  if (argsLine === undefined)
+    throw new Error(`the ${targetName} target has no args`);
+  const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
+  const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
+  const args: unknown = JSON.parse(argsText);
+  if (!Array.isArray(args))
+    throw new Error(`the ${targetName} target's args is not a list`);
+  return [program, ...(args as string[])];
+}
+
+/**
+ The words one task of this package's committed `BUILD` runs, with later colons in its address as dots.
+
+ @param task - the task's own name, such as `native:build`
+
+ @returns the words the target runs
 
  @example
  ```ts
@@ -386,87 +430,28 @@ async function orNothing(attempted: () => Promise<unknown>,): Promise<unknown> {
  ```
  */
 async function taskRunWordsOf({ task, }: { readonly task: string; }): Promise<readonly string[]> {
-  /**
-   What the task's `run` line holds, after the assignment.
-   */
-  const written = await taskRunLineOf({ task, });
-  if (!(written.startsWith('"',) && written.endsWith('"',)))
-    throw new Error(`the ${task} task's run is not one double-quoted string: ${written}`);
-  /**
-   The string's own text, which JSON reads the way TOML reads the same escapes.
-   */
-  const unquoted: unknown = JSON.parse(written,);
-  if ((typeof unquoted) !== 'string')
-    throw new Error(`the ${task} task's run did not read as one string: ${written}`);
-  return unquoted.split(' ',);
+  return await targetWordsOf({ targetName: task.replaceAll(':', '.'), },);
 }
 
 /**
- What one task's `run` line holds, after the assignment, read out of `mise.toml` as text.
+ The words of one numbered step of a target whose run is an array of commands.
 
- @param task - the task's own name, without `tasks.`
+ @param target - the target's own name, such as `test:service-manager`
 
- @returns the text after `run = ` on the task's own line
+ @param step - the step's number and what it proves
 
- @throws Error when the file holds no such task, or when it holds no `run` line
+ @returns the words that step runs
 
  @example
  ```ts
- await taskRunLineOf({ task: 'native:build' }); // '"node bin/native-build-fresh.ts"'
+ const step = await targetStepWordsOf({ target: 'test:service-manager', step: 'step_0' });
  ```
  */
-async function taskRunLineOf({ task, }: { readonly task: string; }): Promise<string> {
-  /**
-   The file's own text.
-   */
-  const written = await readFile(
-    miseTomlPath,
-    { encoding: 'utf8', },
-  );
-  /**
-   The two spellings a task table's header takes here: a quoted key for a name with a colon, a bare one for a single word.
-   */
-  const headers = [
-    `[tasks."${task}"]`,
-    `[tasks.${task}]`,
-  ];
-  /**
-   The header this file writes for the task, which is the one that stands in it.
-   */
-  const header = headers.find(function standsInTheFile(candidate: string,): boolean {
-    return written.includes(candidate,);
-  },);
-  /**
-   Where the task's table starts, which is no place at all for a task the file does not hold.
-   */
-  const start = (header === undefined) ? (-1) : written.indexOf(header,);
-  if ((start === (-1)) || (header === undefined))
-    throw new Error(`mise.toml holds no ${headers[0]} table`,);
-  /**
-   The text after the header, cut at the next task table.
-   */
-  const rest = written.slice(start + header.length,);
-  /**
-   Where the next task table begins, which is the end of this task's block.
-   */
-  const next = rest.indexOf('\n[tasks.',);
-  /**
-   This task's own block.
-   */
-  const block = (next === (-1)) ? rest : rest.slice(
-    0,
-    next,
-  );
-  /**
-   The task's `run` line, which this file writes as one basic string.
-   */
-  const runLine = block.split('\n',)
-    .find(function isTheRunLine(line: string,): boolean {
-      return line.startsWith('run = ',);
-    },);
-  if (runLine === undefined)
-    throw new Error(`the ${task} task holds no run = line`,);
-  return runLine.slice('run = '.length,);
+async function targetStepWordsOf({ target, step, }: {
+  readonly target: string;
+  readonly step: string;
+}): Promise<readonly string[]> {
+  return await targetWordsOf({ targetName: `_${target.replaceAll(':', '.')}_${step}`, },);
 }
 
 /**
@@ -581,22 +566,19 @@ function startsWithTheStep(declared: {
     name: `the ${declared.task} task builds the program its proof starts through the step, and keeps its proof`,
     fn: async () => {
       /**
-       The list of steps the task's `run` line holds.
+       The first step's words, which build the program.
        */
-      const stepsLine = await taskRunLineOf({ task: declared.task, });
+      const first = await targetStepWordsOf({ target: declared.task, step: 'step_0', },);
       /**
-       The steps the line holds, each one string.
+       The second step's words, which run the proof.
        */
-      const steps: unknown = JSON.parse(stepsLine,);
-      expect(Array.isArray(steps,),).toBe(true,);
-      if (!Array.isArray(steps,)) return;
+      const second = await targetStepWordsOf({ target: declared.task, step: 'step_1', },);
+      expect(first,).toEqual(['node', 'bin/native-build-fresh.ts',],);
+      expect(second,).toEqual(['node', declared.proof,],);
       // A proof of this package never starts a program another checkout compiled: its build is the step, and no step of
-      //  the list is a bare Cargo build.
-      expect(steps,).toContain('node bin/native-build-fresh.ts',);
-      expect(steps,).toContain(`node ${declared.proof}`,);
-      expect(steps.filter(function isABareBuild(step: unknown,): boolean {
-        return ((typeof step) === 'string') && step.includes('cargo build',);
-      },),).toEqual([],);
+      // the list is a bare Cargo build.
+      for (const step of [first, second,])
+        expect(step.join(' '),).not.toContain('cargo build',);
     },
   },);
 }

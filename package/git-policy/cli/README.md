@@ -2416,7 +2416,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   Only a Git whose release cannot be read stops the command.
   The constant follows the test image's Git:
    the gate image installs the distribution's current `git` package,
-   so when `mise run //package/git-policy/cli:test:git-image` reports a newer release,
+   so when `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` reports a newer release,
    raise the constant to it with the first gate run on that release.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
@@ -8150,8 +8150,7 @@ and a configuration that does not name a policy behaves exactly as it did before
    else the environment variable `FORBIDDEN_STRINGS_RULES`,
   else `forbidden-strings.local.txt` in the repository top level,
    which may be absent.
-  This repository's `monochromatic-git-policy-cli.config.jsonc` names both repository appendixes
-  directly,
+  This repository's `monochromatic-git-policy-cli.config.jsonc` names both repository appendixes directly,
    so the wrapper finds them without `FORBIDDEN_STRINGS_RULES`.
   A file named by `rulesFile` or by the variable must exist,
   unless it is marked optional.
@@ -9935,26 +9934,26 @@ and the command that finishes it says nothing about what its copy left out.
 The commands below run in the repository that holds the crate,
 [Aquaticat/Monochromatic][repository],
 from the repository top level.
-Every task runs through `mise`.
+Every task runs through `pants --no-pantsd export-codegen`.
 
 ```sh
 # Run from the repository top level.
-mise run //package/git-policy/cli:native:check
-mise run //package/git-policy/cli:native:clippy
-mise run //package/git-policy/cli:native:build
-mise run //package/git-policy/cli:native:test:host -- <test name filter>
-mise run //package/git-policy/cli:native:test:binary:host -- <test name filter>
-mise run //package/git-policy/cli:native:test:host:btrfs -- <test name filter>
-mise run //package/git-policy/cli:native:rented:check -- <machine>
-mise run //package/git-policy/cli:native:rented:clippy -- <machine>
-mise run //package/git-policy/cli:native:rented:test -- <machine> <test name filter>
-mise run //package/git-policy/cli:native:rented:test:binary -- <machine> <test name filter>
-mise run //package/git-policy/cli:native:rented:destroy -- <machine>
-mise run //package/git-policy/cli:native:release:host-controls
-mise run //package/git-policy/cli:native:test:container
-mise run //package/git-policy/cli:native:test:container -- --test-filter <test name filter>
-mise run //package/git-policy/cli:native:ts-checks
-mise run //package/git-policy/cli:native:install -- --dry-run <version>
+pants --no-pantsd export-codegen //package/git-policy/cli:native.check
+pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy
+pants --no-pantsd export-codegen //package/git-policy/cli:native.build
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- <test name filter>
+pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- <test name filter>
+pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs -- <test name filter>
+pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <machine>
+pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
+pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
+pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
+pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
+pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls
+pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container
+pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
+pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <version>
 ```
 
 - `native:check` type-checks every target.
@@ -10489,8 +10488,8 @@ and both take the gate image and the releases they run as arguments:
 
 ```sh
 # Run from the repository top level.
-mise run //package/git-policy/cli:test:service-manager -- --image <tag> --main-wrapper <path>
-mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]
+pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <tag> --main-wrapper <path>
+pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]
 ```
 
 - `test:service-manager` (`bin/service-manager-proof.ts`)
@@ -10587,7 +10586,7 @@ so the gate does not pass today.
   a release is dispatched,
   awaited and installed as before,
   on the pass's report;
-  then `mise run //package/git-policy/cli:native:gate:main-tip` starts the gate on the commit `main` points at,
+  then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
   and `native:gate:verdict` reads its verdict.
   The verdict is recorded with the release in this file.
@@ -10595,9 +10594,9 @@ so the gate does not pass today.
   it does not hold the next release.
 
 # Run from the repository top level.
-mise run //package/git-policy/cli:native:gate -- <worktree name or full path> <label>
-mise run //package/git-policy/cli:native:gate:main-tip
-mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline seconds>
+pants --no-pantsd run //package/git-policy/cli:native.gate -- <worktree name or full path> <label>
+pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
+pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 
 - `native:gate` starts `native:test:container` as its own transient systemd user unit,
@@ -10742,10 +10741,10 @@ and the same account runs the work.
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
 # are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
 # eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 ```
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
@@ -10781,7 +10780,7 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   because a longer word bounds no machine while its destroy ends every machine of the two letters and the hyphen,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
-  (`mise exec -- mvm --backend ovh list --prefix <the round's two letters>`),
+  (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
   it ends every machine of the round's prefix,
@@ -10791,12 +10790,12 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   eight vCPUs and sixteen gibibytes:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
-  (`mise exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
+  (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam and libvirt through `mvm create --vcpus 8 --memory 16`.
   `--flavor` on a backend with no catalogue of named sizes (Beam or libvirt) is refused before anything reaches a
   provider,
   naming the two floors the gate asks for and the command
-  `mise exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16` to type.
+  `launcher exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16` to type.
   `--checks-deadline-seconds <count>` bounds each check.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`bin/native-rented-gate-machine-image.ts`),
@@ -10922,7 +10921,7 @@ words kept.
 ```sh
 # Run from the repository top level. The settings file has the scratch script's own fields: branch, letters,
 # "letters for the tests", library, program, known, land, lints, "merge main" and "one machine".
-mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
+pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.json
 ```
 
 - The command finds the branch's worktree in the main checkout's worktree listing,
@@ -10964,8 +10963,8 @@ mise run //package/git-policy/cli:native:rented:branch -- ./beam.json
   and lands nothing unless both listings answered and named no machine of the prefix.
 - When every step is green and no machine stands,
   each `land` entry (one name or a list) hands its landing settings file to the landing command:
-  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver` through its `mise` task,
-  or its source file when the repository holds that file,
+  `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver`,
+  run from its source file with Node,
   with the landing settings file's path
   as the last word and the main checkout as the working folder.
   Its masked combined output is written beside the landing settings file with `.json` changed to `.log`,
@@ -10983,10 +10982,10 @@ nothing in this package reads them.
 
 ```sh
 # Run from the repository top level.
-mise run //package/git-policy/cli:native:ts-checks
-mise run //package/git-policy/cli:native:ts-checks -- //package/mutation-test/cli-cargo-mutants:test:unit
-mise run //package/git-policy/cli:native:install -- 0.6.1-alpha.10
-mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
+pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks -- //package/mutation-test/cli-cargo-mutants:test:unit
+pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.10
+pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1-alpha.10
 ```
 
 - `native:ts-checks` runs a change's TypeScript checks and unit tests,
@@ -11123,9 +11122,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
 - `native:install <version>` moves the installed wrapper to a released version and takes one real commit sample with
   it (`bin/native-install.ts`,
   whose steps and texts live in `bin/native-install-steps.ts`):
-  `mise run chromapm:update -- cargo:monochromatic-git-policy-cli`,
+  `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli`,
   the `chromapm.lock.json` diff printed whole,
-  `mise run chromapm:install`,
+  `pants --no-pantsd export-codegen //:chromapm.install`,
   a refusal unless `git --version` prints this release's own line,
   the lock committed as `chore(toolchain): monochromatic-git-policy-cli <version>`,
   and then the newest line of the wrapper's commit timing record beside the common Git directory
@@ -11173,11 +11172,11 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
 
 ```sh
 # Run from the repository top level.
-mise run //package/git-policy/cli:lint
-mise run //package/git-policy/cli:lint:monochromatic-lint
-mise run //package/git-policy/cli:lint:sidecar-locks
-mise run //package/git-policy/cli:lint:sidecar-compiles
-mise run //:format:monochromatic-lint -- package/git-policy/cli
+pants --no-pantsd export-codegen //package/git-policy/cli:lint
+pants --no-pantsd export-codegen //package/git-policy/cli:lint.monochromatic-lint
+pants --no-pantsd export-codegen //package/git-policy/cli:lint.sidecar-locks
+pants --no-pantsd export-codegen //package/git-policy/cli:lint.sidecar-compiles
+pants --no-pantsd run //:format.monochromatic-lint -- package/git-policy/cli
 ```
 
 - `lint` runs every `lint:*` task of the package,
@@ -11218,7 +11217,7 @@ mise run //:format:monochromatic-lint -- package/git-policy/cli
   The check compares those versions with the sidecar's locked metadata.
   A [helper enabled by the wrapper's own tests](../../../doc/troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md)
   need not appear in the sidecar's lock.
-  `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
+  `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` records the versions again,
   and the container gate runs the same check before it builds anything.
 - `lint:sidecar-compiles` fails when a sidecar crate beside this package
   (`package/git-policy/cli.fuzz`) no longer compiles against the types this package publishes
@@ -11260,13 +11259,13 @@ Resolve them this way:
 3. When main and your branch changed the words of the same comment,
    merge the words by hand:
    the fixer does not choose between two wordings.
-4. Run `mise run //:format:monochromatic-lint -- <the conflicted files>`.
+4. Run `pants --no-pantsd run //:format.monochromatic-lint -- <the conflicted files>`.
    Anything it still prints is not a line break;
    fix it by hand.
 5. Search the files for leftover markers (`<<<<<<<`,
    `=======`,
    `>>>>>>>`),
-   run `mise run //package/git-policy/cli:lint:monochromatic-lint`,
+   run `pants --no-pantsd export-codegen //package/git-policy/cli:lint.monochromatic-lint`,
    stage the files by name and finish the merge.
 
 The wrapper's word-level second merge pass (see "Word-level second merge pass") may already have resolved some of the
@@ -11609,7 +11608,7 @@ through `.github/actions/rust-toolchain-setup`:
 `crate-release.yml` and `npm-release.yml`.
 The compiler a release is built with is therefore the one the gate ran,
 and each job's log carries the compiler's own version line.
-`mise run //package/git-policy/cli:test:git-image` prints that compiler's version line,
+`pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints that compiler's version line,
 and the release of each tool the base image got.
 Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
@@ -11665,7 +11664,7 @@ and ended the build with `caniuse-lite 1.0.30001820: no complete answer within 6
 while the same name answered the machine over IPv4 in a tenth of a second
 (`doc/troubleshooting/python-urllib-walks-a-names-addresses-one-bound-at-a-time.md`).
 A name no address of which answers still ends the build at that same bound with that same sentence,
-and `mise run //package/git-policy/cli:test:download-control` holds the step to both:
+and `pants --no-pantsd export-codegen //package/git-policy/cli:test.download-control` holds the step to both:
 its cases run the step's own program against a name resolution and a registry of the control's own in a container with no
 network,
 one case giving a name addresses that never answer before the one that serves the file
@@ -11826,7 +11825,7 @@ so a host with less memory than the build's own 8 GiB,
 or Clippy's,
 is served by lowering that one value;
 the gate prints which bound each container got before it builds.
-Every task accepts overrides after the `--` of `mise run`,
+Every task accepts overrides after the `--` of `pants --no-pantsd run`,
 with these exact option names:
 
 - `--memory <size>` is a whole number with an optional unit `b`,
@@ -11870,10 +11869,10 @@ never below one.
 
 ```sh
 # Run from the repository top level.
-mise run //package/git-policy/cli:native:test:container -- --memory 4g --cpus 4
-mise run //package/git-policy/cli:native:mutation:scoped -- --memory 1g --cpus 1 --file src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs
-mise run //package/git-policy/cli:test:e2e:concurrent:native --memory 1g --cpus 1
-mise run //package/git-policy/cli:test:git-image -- --memory 4g
+pants --no-pantsd run //package/git-policy/cli:native.test.container -- --memory 4g --cpus 4
+pants --no-pantsd run //package/git-policy/cli:native.mutation.scoped -- --memory 1g --cpus 1 --file src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --memory 1g --cpus 1
+pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 ```
 
 - `native:test:container` accepts all three options,
@@ -12200,7 +12199,7 @@ and the aggregate root of a two-pass campaign whose pass 2 never ran have none a
 The controls unit's name carries a token unique to the launch,
 so no other launch's unit can be taken for it.
 A file unit that starts after the controls unit is gone and left no record runs the controls itself.
-`mise run //package/git-policy/cli:native:mutation:reconcile` looks up the obligation of every campaign under `target/verification` later,
+`pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation.reconcile` looks up the obligation of every campaign under `target/verification` later,
 and exits nonzero unless all are validated.
 
 `--passes 2` runs each file's campaign in two passes.
@@ -12216,7 +12215,7 @@ a mutant pass 2 scored has pass 2's outcome.
 
 ```sh
 # Run from the repository top level; one file, two passes, measured on its own before a queue is started.
-mise run //package/git-policy/cli:native:mutation:parallel -- --passes 2 --timeout 900 m1 repo_read_query.rs
+pants --no-pantsd run //package/git-policy/cli:native.mutation.parallel -- --passes 2 --timeout 900 m1 repo_read_query.rs
 ```
 
 `--passes 2` refuses a glob `--file`,

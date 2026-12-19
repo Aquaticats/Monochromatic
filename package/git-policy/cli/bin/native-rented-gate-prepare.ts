@@ -9,11 +9,11 @@
  - **a container engine.** The gate's first step pulls an image and its second builds one, so the machine needs `podman`
    and everything it starts. Ubuntu 24.04's own release has no `--policy` on `pull`, which the gate's pull names, so the
    machine installs the static build this workstation runs instead.
- - **a Node.** The gate's checks are the workspace's tasks, run by `mise`, and each one is a Node program. The machine
+ - **a Node.** The gate's checks are the workspace's tasks, started by Pants, and each one is a Node program. The machine
    installs the release `chromapm.lock.json` names rather than the distribution's, which is what the checks were written
    against.
- - **a `mise`.** `native:ts-checks` starts each check through `mise run`, so the runner is what a gate needs in place of
-   three copies of three tasks' lines. It is the release the shared preparation pins for a rented machine.
+ - **the locked Pants and the environment launcher.** The checks are Pants targets now, so the machine needs the Pants
+   release `pants.toml` names and the workspace's launcher command, both installed by the shared preparation.
  - **a pnpm for the workspace, not only for a control.** The tree a gate unpacks holds no `node_modules`, and the checks
    need one: the script runs `pnpm install --frozen-lockfile` from the tree's own lockfile. The same release's tarball is
    what both uses take, and the lock names it.
@@ -37,15 +37,13 @@ import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   RENTED_MACHINE_ROOT,
   RENTED_LINTER_PREFIX,
-  RENTED_MISE_PREFIX,
-  RENTED_MISE_RELEASE,
-  RENTED_MISE_TARBALL_SHA256,
-  RENTED_MISE_TARBALL_URL,
   RENTED_NODE_PREFIX,
   RENTED_PODMAN_RELEASE,
   RENTED_PODMAN_TARBALL_SHA256,
   RENTED_PODMAN_TARBALL_URL,
   RENTED_PNPM_PREFIX,
+  launcherLinesOf,
+  pantsLinesOf,
 } from './native-rented-machine-prepare.ts';
 
 /**
@@ -234,37 +232,6 @@ function nodeLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonl
 }
 
 /**
- The lines that install the `mise` a gate's checks are started by.
-
- @returns the lines, one step each
-
- @example
- ```ts
- miseLinesOf();
- ```
- */
-function miseLinesOf(): readonly string[] {
-  return [
-    `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
-    `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,
-    `  mkdir --parents ${RENTED_MISE_PREFIX}`,
-    ...indentedDownloadLinesOf({
-      release: {
-        url: RENTED_MISE_TARBALL_URL,
-        sha256: RENTED_MISE_TARBALL_SHA256,
-        path: '/root/mise.tar.gz',
-      },
-    },),
-    `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX} --strip-components=1`,
-    '  rm --force /root/mise.tar.gz',
-    'fi',
-    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,
-    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,
-    'mise --version',
-  ];
-}
-
-/**
  The lines that put the workspace's own pnpm on the search path, from the release the lockfile names.
 
  A gate runs `pnpm install --frozen-lockfile` before its checks, so the pnpm is the release `chromapm.lock.json` pins and
@@ -310,9 +277,8 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
  The lines that install the repository linter the checks start by name, and put it where that name resolves.
 
  Three of this package's TypeScript unit test files read the tree through the linter (`bin/the-crate-split-rounds-left-linter-reading.ts`), which they start by the name `monochromatic-lint`. This workstation resolves that name through the
- gitignored `.cache/chromapm-bin` its mise environment puts first on the search path, which a rented machine does not
- carry either, and the post-split checks run of 2026-12-10 answered each of those files with `spawn monochromatic-lint
- ENOENT`.
+ gitignored `.cache/chromapm-bin` folder on the repository search path, which a rented machine does not carry either,
+ and the post-split checks run of 2026-12-10 answered each of those files with `spawn monochromatic-lint ENOENT`.
 
  The release, its archive and that archive's digest are the lock's own rows, so a machine never compiles a tool this
  repository publishes (`AGENTS.md` rule `CM7`). The archive holds one folder named for the release and the machine's
@@ -321,7 +287,7 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
  puts the program at the prefix's own root.
 
  `/usr/local/bin` is where this link stands because both of a gate's scripts hand their checks a search path that holds it,
- and because the preparation's other programs (`node`, `npm`, `npx`, `mise`, `pnpm`) stand there too.
+ and because the preparation's other programs (`node`, `npm`, `npx`, `pants`, `pnpm`, `launcher`) stand there too.
 
  @param pins - the releases this repository pins, of which the linter is named in the report
 
@@ -377,7 +343,8 @@ export function gatePreparationScriptOf({ pins, }: { readonly pins: RentedMachin
     ...containerEngineLines(),
     ...nodeLinesOf({ pins, },),
     ...workspacePnpmLinesOf({ pins, },),
-    ...miseLinesOf(),
+    ...pantsLinesOf(pins.pants,),
+    ...launcherLinesOf(),
     ...linterLinesOf({ pins, },),
     `echo ${JSON.stringify(GATE_PREPARATION_ALREADY_LINE,)}`,
     '',

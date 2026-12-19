@@ -47,7 +47,7 @@ export const standInMemoryMaxBytes = 4_294_967_296;
  The figures a control group holds after a loaded check.
 
  These are a stand-in: the shapes of the files are the kernel's (`bin/native-gate-container-cgroup-memory.ts` reads the
- same names), and the numbers are the ones a round measured for `//package/git-policy/cli:test:unit` at 800% on this host
+ same names), and the numbers are the ones a round measured for `//package/git-policy/cli:test.unit` at 800% on this host
  on 2026-11-27, with the refused forks added because no unbound run of the suite met its task bound.
  */
 export const standInCgroupFigures: Readonly<Record<string, string>> = {

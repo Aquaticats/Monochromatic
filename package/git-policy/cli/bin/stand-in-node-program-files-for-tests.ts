@@ -11,7 +11,7 @@
         (`bin/the-home-a-check-gives-its-children-for-tests.ts`, `target/check-homes/…`), and this package's own
         `package.json` names `"type": "module"` (`package/git-policy/cli/package.json:5`), so a stand-in program written
         without a `package.json` of its own was read as an ES module and died at its third line with
-        `ReferenceError: require is not defined in ES module scope`, which is what failed ten cases of `test:unit` on the
+        `ReferenceError: require is not defined in ES module scope`, which is what failed ten cases of `test.unit` on the
         gate after `0.6.1-alpha.63` (`doc/the-ten-unit-cases-the-rented-machine-failed-2026-12-06.md`).
         This workstation hid it, because the session there carries `NODE_OPTIONS=--permission-audit`, and Node loads such
         a program as CommonJS when it is asked for the permission audit; the same fixtures fail here with

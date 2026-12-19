@@ -10,7 +10,7 @@
  prepares it with OpenZFS 2.4.4, the Rust toolchain and `cargo-nextest`, then builds this crate inside it, runs the
  arms one at a time through the `native_binary` target, and destroys the guest.
 
- Usage: mise exec -- node e2e/cancel-and-settle-commands-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/cancel-and-settle-commands-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
 
  The evidence of one run is `grammar-commands-arm.log`, pulled back into the log directory, and a run passes only
  when it carries every `GRAMMAR` line below and no `SKIPPED` line, so an arm that returned without running fails the

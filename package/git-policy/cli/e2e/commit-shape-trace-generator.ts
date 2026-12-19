@@ -10,7 +10,7 @@
  object IDs,
  messages,
  or author data).
- Run through `mise run //package/git-policy/cli:e2e:concurrent:trace`.
+ Run through `pants --no-pantsd export-codegen //package/git-policy/cli:e2e.concurrent.trace`.
 
  @module
  */

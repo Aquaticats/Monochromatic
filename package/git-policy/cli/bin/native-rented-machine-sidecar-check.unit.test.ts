@@ -4,8 +4,8 @@
  The claim is that a round which changes a trait or a record the fuzz sidecar implements sees the sidecar red before it
  reports. Three things make that true, and each is a case here:
 
- - the words the machine runs are the sidecar's own `lint:types` task's compile, read out of
-   `package/git-policy/cli.fuzz/mise.toml`, so the machine compiles what the sidecar's task compiles;
+ - the words the machine runs are the sidecar's own `lint.types` target's compile, read out of
+   `package/git-policy/cli.fuzz/BUILD`, so the machine compiles what the sidecar's task compiles;
  - the check action's script runs those words and no other action's does, so a round's check is what sees the sidecar;
  - the snapshot the machine unpacks carries the sidecar's manifest, lock and sources, without which that compile could
    not start.
@@ -61,14 +61,14 @@ const worktreeRoot = resolve(
 );
 
 /**
- The sidecar's own `mise.toml`, which holds the task its compile is copied from.
+ The sidecar's own committed `BUILD` file, which holds the target its compile is copied from.
  */
-const sidecarMiseToml = readFileSync(
+const sidecarBuild = readFileSync(
   resolve(
     worktreeRoot,
     'package',
     sidecarCrate,
-    'mise.toml',
+    'BUILD',
   ),
   'utf8',
 );
@@ -96,105 +96,56 @@ const sidecarEntries = sidecarEntriesOf({ root: worktreeRoot, },);
 //region Reading one task's first run line
 
 /**
- The lines of one task's block in a `mise.toml`.
+ The words one target of the sidecar's committed `BUILD` runs: its runnable and its arguments.
 
  @param text - the file's text
 
- @param task - the task's name, as the table header spells it
+ @param target - the target's name
 
- @returns the block's lines, from the header to the line before the next table
+ @returns the words the target runs
 
- @throws Error when the file holds no such table
+ @throws Error when the file holds no such target or its args is not a list
 
  @example
  ```ts
- taskBlockLinesOf({ text: miseToml, task: 'lint:types' }); // ['[tasks."lint:types"]', 'description = …', 'run = [']
+ targetWordsOf({ text: sidecarBuild, target: '_lint.types_step_0' }); // ['cargo', 'check', …]
  ```
  */
-function taskBlockLinesOf({
-  task,
+function targetWordsOf({
   text,
+  target,
 }: {
-  readonly task: string;
   readonly text: string;
+  readonly target: string;
 },): readonly string[] {
-  /**
-   The header this repository writes for a task whose name holds a colon.
-   */
-  const header = `[tasks."${task}"]`;
-  /**
-   Every line of the file.
-   */
   const lines = text.split('\n',);
-  /**
-   Where this task's block begins.
-   */
-  const start = lines.indexOf(header,);
-  if (start === (-1))
-    throw new Error(`${task} has no table in the file this case read`,);
-  /**
-   Where the next table begins, or `-1` when this is the last one.
-   */
-  const next = lines.findIndex(function beginsALaterTable(line, index,) {
-    return (index > start) && line.startsWith('[',);
-  },);
-  /**
-   Where this task's block ends, which is the end of the file when no table follows it.
-   */
-  const end = next === (-1) ? lines.length : next;
-  return lines.slice(
-    start,
-    end,
-  );
-}
-
-/**
- The words of the first command in a task whose `run` is an array of commands.
-
- @param block - the task's own lines
-
- @returns the first command's words, split at its own spaces
-
- @throws Error when the block holds no array `run = [` or its first entry is not one basic string
-
- @example
- ```ts
- firstRunWordsOf({ block: taskBlockLinesOf({ text: sidecarMiseToml, task: 'lint:types' }) }); // ['cargo', 'check', …]
- ```
- */
-function firstRunWordsOf({ block, }: { readonly block: readonly string[]; },): readonly string[] {
-  /**
-   Where the array opens.
-   */
-  const open = block.findIndex(function isTheArray(line: string,): boolean {
-    return line.trim() === 'run = [';
-  },);
-  if (open === (-1))
-    throw new Error('the task\'s run is not an array of commands',);
-  /**
-   The first entry of the array, which this case takes to be the compile.
-   */
-  const first = block[open + 1]?.trim();
-  if (first === undefined)
-    throw new Error('the task\'s run array holds no command',);
-  /**
-   The entry's double-quoted basic string, which JSON reads the way TOML reads the same escapes.
-   */
-  const written = first.endsWith(',',)
-    ? first.slice(
-      0,
-      -1,
-    )
-    : first;
-  if (!(written.startsWith('"',) && written.endsWith('"',)))
-    throw new Error(`the task's first command is not one double-quoted string: ${written}`);
-  /**
-   What that string holds.
-   */
-  const unquoted: unknown = JSON.parse(written,);
-  if ((typeof unquoted) !== 'string')
-    throw new Error(`the task's first command did not read as one string: ${written}`);
-  return unquoted.split(' ',);
+  const at = lines.findIndex(function names(line: string,): boolean {
+    return line.trim() === `name="${target}",`;
+  });
+  if (at === (-1))
+    throw new Error(`${target} has no target in the file this case read`,);
+  const close = lines.findIndex(function ends(line: string, index: number,): boolean {
+    return (index > at) && (line === ')');
+  });
+  const block = lines.slice(at, close === (-1) ? lines.length : close);
+  const runnableLine = block.find(function hasRunnable(line: string,): boolean {
+    return line.trim().startsWith('runnable=');
+  });
+  if (runnableLine === undefined)
+    throw new Error(`the ${target} target has no runnable`);
+  const runnable = runnableLine.split('"')[1] ?? '';
+  const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
+  const argsLine = block.find(function hasArgs(line: string,): boolean {
+    return line.trim().startsWith('args=');
+  });
+  if (argsLine === undefined)
+    throw new Error(`the ${target} target has no args`);
+  const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
+  const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
+  const args: unknown = JSON.parse(argsText);
+  if (!Array.isArray(args))
+    throw new Error(`the ${target} target's args is not a list`);
+  return [program, ...(args as string[])];
 }
 
 //endregion Reading one task's first run line
@@ -208,13 +159,11 @@ await describe({
       name: 'the words the machine runs',
       children: [
         it({
-          name: 'are the first command of the sidecar\'s own lint:types task',
+          name: 'are the words of the sidecar\'s own lint.types compile target',
           fn: async () => {
-            expect(SIDECAR_CHECK_WORDS,).toEqual(firstRunWordsOf({
-              block: taskBlockLinesOf({
-                task: 'lint:types',
-                text: sidecarMiseToml,
-              },),
+            expect(SIDECAR_CHECK_WORDS,).toEqual(targetWordsOf({
+              text: sidecarBuild,
+              target: '_lint.types_step_0',
             },),);
           },
         },),
