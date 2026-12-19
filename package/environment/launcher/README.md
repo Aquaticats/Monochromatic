@@ -20,7 +20,8 @@ keep their own steps.
 
 ## Use
 
-From the checkout root, a person runs the environment launcher through the pnpm shim the documented install writes:
+From the checkout root,
+a person runs the environment launcher through the pnpm shim the documented install writes:
 
 ```sh
 ./node_modules/.bin/launcher exec -- node --version
@@ -48,7 +49,8 @@ ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic
 ```
 
 `launcher exec -- node --version` from a shell in the checkout root works when `node_modules/.bin` is on `PATH`;
-from any other directory, name the checkout's absolute shim or source entry.
+from any other directory,
+name the checkout's absolute shim or source entry.
 
 The command requires `--` after `exec` and then one program name followed by its
 arguments.
