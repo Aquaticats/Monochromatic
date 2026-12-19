@@ -33,7 +33,7 @@ export const APP_ID = 'dev.monochromatic.musicplayer';
 export const MEDIA_PERMISSION = 'android.permission.READ_MEDIA_AUDIO';
 
 /** Fixture task command printed in failure messages. */
-export const PREPARE_COMMAND = 'mise run //package/music-player/android-app:test:instrumented';
+export const PREPARE_COMMAND = 'pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented';
 
 /** Device directory holding the disposable indexed fixtures, outside the user's Music folder. */
 export const DEVICE_FIXTURE_DIRECTORY =
@@ -392,7 +392,7 @@ function adbPath(): string {
       .ANDROID_SDK_ROOT;
   if ((sdk === undefined) || (sdk.trim().length === 0)) {
     throw new Error(
-      'ANDROID_HOME is unset; the android-sdk mise tool exports it. Run `mise install` at the repo root.',
+      'ANDROID_HOME is unset; the android-sdk tool exports it. Run `pants --no-pantsd export-codegen //:chromapm.install` at the repo root and start the run with the repository environment.',
     );
   }
   return join(
