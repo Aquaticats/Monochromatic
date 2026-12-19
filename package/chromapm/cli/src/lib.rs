@@ -17,6 +17,9 @@ pub mod cli;
 /// Cargo's home directory from the environment.
 pub mod cargo_home;
 
+/// The user identity of a sudo launch and the privilege drop around a package install.
+pub mod privileges;
+
 /// How a path is spelled in a line this tool prints:
 /// quoted for a shell inside a command a person pastes,
 /// and shown with every character nobody can see escaped inside a sentence.

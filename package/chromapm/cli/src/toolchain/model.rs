@@ -238,6 +238,19 @@ pub struct Options {
     pub allow_builds: Option<Vec<String>>,
     /// `sdkmanager` packages (part of the lock's frozen surface).
     pub android_packages: Option<Vec<String>>,
+    /// What:
+    /// The distribution package that supplies this row on a mutable Linux at any version.
+    /// Why:
+    /// A row that names it is satisfied by the package's executable whatever its version
+    /// and installs the package when the executable is missing.
+    /// The package name is data,
+    /// so no tool is singled out in code.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// systemPackage?: string;
+    /// ```
+    pub system_package: Option<String>,
     /// The postinstall step.
     pub postinstall: Option<Postinstall>,
     /// Extra exposure names linking another declared bin:

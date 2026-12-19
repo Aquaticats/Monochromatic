@@ -37,6 +37,13 @@ pub trait Runner {
         return None;
     }
 
+    /// The control-group lines of this process,
+    /// which say whether it runs inside an agent run.
+    /// An injected runner answers an empty reading unless it names a fixture.
+    fn cgroup_of_this_process(&self) -> Option<String> {
+        return std::fs::read_to_string("/proc/self/cgroup").ok();
+    }
+
     /// Starts the program,
     /// waits for it and reports the outcome.
     fn run(
