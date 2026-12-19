@@ -20,7 +20,7 @@ files(name="workspace_sources_package_agent-harness-shared_model-selection", sou
 
 files(name="workspace_sources_package_agent-harness-shared_neuralwatt-listing", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
+files(name="workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
 files(name="workspace_sources_package_agent-harness-shared_session-discovery", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -94,7 +94,7 @@ files(name="workspace_sources_package_config_pnpr", sources=["package/async-time
 
 files(name="workspace_sources_package_config_rolldown", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_config_tofu", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/wg/core-allowedips/**"])
+files(name="workspace_sources_package_config_tofu", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/wg/core-allowedips/**"])
 
 files(name="workspace_sources_package_config_typescript", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -142,7 +142,7 @@ files(name="workspace_sources_package_dsh-plugin_cost-dismissal", sources=["pack
 
 files(name="workspace_sources_package_dsh-plugin_neuralwatt", sources=["package/agent-harness-shared/neuralwatt-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
+files(name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
 files(name="workspace_sources_package_electron-infra_app-counter", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/electron-infra/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -322,7 +322,7 @@ files(name="workspace_sources_package_pi-plugin_neuralwatt", sources=["package/a
 
 files(name="workspace_sources_package_pi-plugin_openai-fast", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_pi-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
+files(name="workspace_sources_package_pi-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
 files(name="workspace_sources_package_pi-plugin_rate-limit-fallback", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-pool/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -510,6 +510,8 @@ files(name="external_inputs_package_monorepo-task_pants-build", sources=[".githu
 
 files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
 
+files(name="external_inputs_package_music-player_readme-gallery", sources=["monochromatic-lint.config.jsonc"])
+
 files(name="external_inputs_package_mutation-test_cli", sources=["package/mutation-test/cli.fixture/**"])
 
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
@@ -532,6 +534,8 @@ system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
 system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
 system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])
 system_binary(name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"])
+system_binary(name="avifdec", binary_name="avifdec", fingerprint_args=["--version"])
+system_binary(name="avifenc", binary_name="avifenc", fingerprint_args=["--version"])
 system_binary(name="bfs", binary_name="bfs", fingerprint_args=["--version"])
 system_binary(name="btrfs", binary_name="btrfs", fingerprint_args=["--version"])
 system_binary(name="bun", binary_name="bun", fingerprint_args=["--version"])
@@ -551,6 +555,7 @@ system_binary(name="dd", binary_name="dd", fingerprint_args=["--version"])
 system_binary(name="desktop-file-validate", binary_name="desktop-file-validate", fingerprint_args=["--version"])
 system_binary(name="dprint", binary_name="dprint", fingerprint_args=["--version"])
 system_binary(name="echo", binary_name="echo", fingerprint_args=["--version"])
+system_binary(name="emulator", binary_name="emulator", fingerprint_args=["--version"])
 system_binary(name="explorer", binary_name="explorer", fingerprint_args=["--version"])
 system_binary(name="fc-match", binary_name="fc-match", fingerprint_args=["--version"])
 system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])
@@ -600,6 +605,7 @@ system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
+system_binary(name="ssimulacra2_rs", binary_name="ssimulacra2_rs", fingerprint_args=["--version"])
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
 system_binary(name="sync", binary_name="sync", fingerprint_args=["--version"])

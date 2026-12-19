@@ -615,6 +615,20 @@ and matched all fifteen tasks.
 On the root Beam guest its `test:unit` exits 1 in both arms because its podman
 block-weight control expects the io controller,
 and its `test:integration` exits 1 in both arms.
+The packages cut over by the declared host programs,
+configuration input and manual targets step are committed too:
+`package/upstream-fork/conf`
+declares `podman` for its container tasks,
+marks `test:mutation` manual,
+and orders its linting step before the type check so the build both read
+finishes first;
+it matched 14 compared tasks with 0 mismatched and skipped 1 manual target.
+`package/music-player/readme-gallery`
+declares `monochromatic-lint.config.jsonc` in `pants.inputs`,
+runs `library` in the workspace with session scope,
+and marks its capture,
+avif and gallery targets manual;
+it matched 7 compared tasks with 0 mismatched and skipped 4 manual targets.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
@@ -816,8 +830,6 @@ non-deterministic:
   `_PANTS_SHIM_ROOT` included.
   It needs both tasks manual,
   workspace and session with `binaries: ["qdbus6"]`.
-- `package/upstream-fork/conf`:
-  `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
   `package/upstream-fork/matcher`,
   `package/upstream-fork/p-limit`,
@@ -1063,9 +1075,13 @@ Their declarations are committed:
 ## Packages of the second browser, emulator and media step still on `task-run`
 
 These packages stay on `task-run` because the generator cannot express the
-route of the plan's step 10 for them yet;
+route of the plan's step 10 for them yet,
+or,
+for `package/ssg/aquati.cat`,
+because the probe comparison of its publish
+targets still differs;
 the generator source is not this step's to change.
-Their `BUILD` files are not committed and their comparisons were not run.
+Their `BUILD` files are not committed.
 
 - `package/music-player/design`:
   `test:offline-pages:render` starts `agent-browser` and the cover validation
@@ -1073,18 +1089,6 @@ Their `BUILD` files are not committed and their comparisons were not run.
   the generator emits no `system_binary` target for either and runs the
   read-only tasks in the sandbox with `cache_scope="success"`,
   not in the browser route's workspace environment with session scope.
-- `package/music-player/readme-gallery`:
-  `library` calls `ffmpeg`,
-  `capture:android` starts the emulator and calls `adb`,
-  `capture:desktop` starts the nested compositor and PipeWire,
-  and `avif` calls `avifenc` and `ssimulacra2`;
-  the generator emits these Node tasks in the sandbox with
-  `cache_scope="success"`,
-  where their captures are discarded,
-  and emits no `system_binary` targets for the host tools or the
-  `ANDROID_HOME`,
-  `WAYLAND_DISPLAY`,
-  `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
 - `package/nested-wayland-session/cli`:
   the generator now expresses its relative commands and Slint host programs
   and tags its release tasks manual,
@@ -1093,15 +1097,15 @@ Their `BUILD` files are not committed and their comparisons were not run.
   which no locked tool provides,
   so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
-  `audit:weight` forwards arguments through `mise run //:page:weight --` and is
-  unsupported,
-  `test:sweep`,
-  `test:sweep:control`,
-  `test:caddy-block` and `dev:serve` start Caddy and `agent-browser` from Node
-  bodies without declared `system_binary` targets or the browser route's
-  workspace and session cache,
-  and `publish:aws`,
-  `publish:fastly` and `publish:verify` cannot carry `tags=["manual"]`.
+  its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
+  skipped,
+  and its `publish:*` targets are manual,
+  but `compare --probe` on the five manual publish targets had 5 probed and
+  5 mismatched:
+  task-run wraps each string body as `bash -c node publish/... task-run` where
+  Pants starts `node ...` directly,
+  and the arms differ in runner and ambient environment names;
+  the package also needs `pants-compare.json` masking `dist/pagefind/**`.
 
 ## Why not file-enforcer
 
