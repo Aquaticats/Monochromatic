@@ -27,6 +27,9 @@ pub const PANTS_TARGETS: &[&str] = &[
     "//:chromapm.outdated",
     "//:chromapm.outdated.global",
     "//:bootstrap",
+    "//:prepare",
+    "//:prepareAndBuild",
+    "//:prepareAndBuild--allowFailure",
     "//:prepare.android",
 ];
 
