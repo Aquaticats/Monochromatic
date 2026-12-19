@@ -526,11 +526,15 @@
         "asset": "tombi-cli-*"
       }
     },
+    // Linux only: the release's `marksman-macos` asset names no CPU, so it is not recorded as a macOS arm64 row.
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
       "route": "bin-sourced",
       "bins": [
         "marksman"
+      ],
+      "os": [
+        "linux"
       ]
     },
     "rumdl": {

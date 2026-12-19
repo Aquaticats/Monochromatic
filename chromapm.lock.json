@@ -1021,6 +1021,9 @@
       "bins": [
         "marksman"
       ],
+      "os": [
+        "linux"
+      ],
       "env": {},
       "options": {},
       "artifacts": {
@@ -1559,5 +1562,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:a6ec4b7381f1f1118c4b2063819b166d52a05733f91fb2167bb796e128bf51a8"
+  "digest": "sha256:147b62ee89b5f779e8bca2b608ae5db73cf5435d14838654e681e5bf08997e0f"
 }
