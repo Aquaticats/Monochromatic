@@ -24,9 +24,9 @@ export default {
   },
   'buildAndTest': {
     description: 'Build the Node bundle, then run unit tests against the built artifact',
-    depends: [
-      'build',
-      'test:unit',
+    run: [
+      'mise run build',
+      'mise run test:unit',
     ],
   },
 } satisfies PackageTaskFile;

@@ -66,14 +66,14 @@ export const createTool: ToolEntry = defineTool({
         'Fewest virtual CPUs the machine may have. libvirt gives exactly this many; Hetzner takes the smallest server type with at least this many; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and memory to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the memory floor unset',
       ),
       memory: optionalPositiveInteger(
-        'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the vCPU floor unset',
+        'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB, or 3 GiB for a libvirt reactos guest, whose network works only at 3 GiB or less; writing this alone leaves the vCPU floor unset',
       ),
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
         words: NETWORK_MODES,
       }),
       screen: optionalChoice({
-        description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, and either is refused beside from, because a clone keeps its source\'s setting',
+        description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, off is refused for reactos, whose agent never answered without one, and either is refused beside from, because a clone keeps its source\'s setting',
         words: SCREEN_MODES,
       }),
       backend: BACKEND_ARGUMENT,
