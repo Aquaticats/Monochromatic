@@ -252,7 +252,7 @@ and `~/.config/systemd/user` otherwise.
 and `--no-enable` writes the unit without asking the manager.
 On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
 linked in `default.target.wants`,
-and active over `/home/user/Monochromatic`
+and active over `~/Monochromatic`
 with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
 To stop the service without removing it:
