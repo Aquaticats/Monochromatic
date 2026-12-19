@@ -17,11 +17,13 @@ in pieces (the decision record,
 - The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
 - `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
 - `--expr` is merged into `main` (`81cc7a4f1bd`) after two gate reviews and three fix rounds.
-- Async calls (owner's answer 5) are being built by `pi-rust-cli-fy-async`
-  (branch `feat/fy-cli-rust-async-calls`,
-  worktree `.claude/worktrees/pi-rust-cli-fy-async`);
-  a gate review follows,
-  then the merge.
+- Async calls (owner's answer 5) are built on `feat/fy-cli-rust-async-calls`
+  (worktree `.claude/worktrees/pi-rust-cli-fy-async`,
+  `d11edff5b1e`):
+  a direct normal Tokio dependency selects a current-thread Tokio runtime pinned to the crate's locked Tokio,
+  a standard-library executor otherwise,
+  and plain values run outside any runtime.
+  Its gate review is running.
   Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
@@ -82,11 +84,18 @@ Delete that branch once the `cargo-shadow` change is merged.
   Cargo made a fresh database that passes `quick_check`,
   and the next run printed nothing.
   That one line carried every `quick_check` row (4,796 characters);
-  `pi-cargo-shadow-short-damage-line` (branch `fix/cargo-shadow-cli-short-damage-line`) shortens it,
-  to ship with the per-build cost work in the next release.
-- What `cargo-shadow` adds to each cargo command here (about a second,
-  measured by a gate review) is being measured and cut by `pi-cargo-shadow-per-build-cost`
-  (branch `perf/cargo-shadow-cli-per-build-cost`).
+  `main` now names the first damage row and counts the rest (`760b39ddc44`),
+  which ships in the next release.
+  That merge also raised `package/monorepo-task/pants-build` to `0.0.117` though it changed nothing there:
+  issue 7055 for the Git wrapper's `mono/changed-package-version-bump`.
+- What `cargo-shadow` adds to each cargo command here:
+  the cost was one `git check-ignore` through the Git wrapper on every command,
+  not the lock check.
+  `perf/cargo-shadow-cli-per-build-cost` (`6e616d7f898`) skips it while the crate's stamp is fresh:
+  a no-op build went from a median of 144 to 185 ms to 23 ms (the real cargo takes about 10 ms).
+  Its gate review is running;
+  after it merges,
+  `cargo-shadow` gets its next release.
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
   so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
   every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.
