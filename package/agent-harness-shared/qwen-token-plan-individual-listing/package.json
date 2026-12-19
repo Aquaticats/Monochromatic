@@ -25,12 +25,14 @@
   "pants": {
     "tasks": {
       "refresh-snapshot": {
-        "manual": true,
-        "env": ["QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY"]
+        "manual": true
       }
     }
   },
   "sideEffects": false,
+  "dependencies": {
+    "@monochromatic-dev/env-local-json-core": "workspace:*"
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
