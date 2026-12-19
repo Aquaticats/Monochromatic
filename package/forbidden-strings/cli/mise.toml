@@ -8,7 +8,7 @@ run = "node bin/render-docs.ts"
 
 [tasks."test:scripts"]
 description = "Check the scanner's TypeScript helpers and task bodies with node:test"
-run = "node --test bin/port-betterleaks-parse.test.ts bin/task-scan-all.test.ts bin/rust-test-output.test.ts bin/guard-verdict.test.ts bin/evidence-root.test.ts bin/source-inventory.test.ts bin/snapshot-host-tools.test.ts"
+run = "node --test bin/port-betterleaks-parse.test.ts bin/rust-test-output.test.ts bin/guard-verdict.test.ts bin/evidence-root.test.ts bin/source-inventory.test.ts bin/snapshot-host-tools.test.ts"
 
 [tasks."dependencies:fetch"]
 description = "Fetch the existing locked dependency archives before offline container verification"

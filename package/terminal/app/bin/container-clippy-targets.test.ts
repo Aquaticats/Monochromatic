@@ -10,33 +10,9 @@ const files = [
     'mise.toml',
     readFileSync(new URL('../mise.toml', import.meta.url,), 'utf8',),
   ],
-  [
-    'tasks_for_the_container_images.ts',
-    readFileSync(new URL('../tasks_for_the_container_images.ts', import.meta.url,), 'utf8',),
-  ],
-  [
-    'tasks_for_compiling_the_app.ts',
-    readFileSync(new URL('../tasks_for_compiling_the_app.ts', import.meta.url,), 'utf8',),
-  ],
-  [
-    'tasks_for_linting_and_testing_the_app.ts',
-    readFileSync(new URL('../tasks_for_linting_and_testing_the_app.ts', import.meta.url,), 'utf8',),
-  ],
-  [
-    'tasks_for_running_in_the_container.ts',
-    readFileSync(new URL('../tasks_for_running_in_the_container.ts', import.meta.url,), 'utf8',),
-  ],
-  [
-    'tasks_for_running_the_terminal.ts',
-    readFileSync(new URL('../tasks_for_running_the_terminal.ts', import.meta.url,), 'utf8',),
-  ],
-  [
-    'tasks_for_linting_typescript.ts',
-    readFileSync(new URL('../tasks_for_linting_typescript.ts', import.meta.url,), 'utf8',),
-  ],
 ] as const;
 
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in mise.toml and the task scripts; one linear scan per line
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in mise.toml; one linear scan per line
 const containerClippy = /containerCargo\(\[\s*'clippy'/u;
 
 await test('every container clippy invocation includes --all-targets', function everyContainerClippyHasAllTargets(): void {

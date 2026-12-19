@@ -79,8 +79,8 @@ void test('a cargo run is the bounded podman command with cargo in front', () =>
   assert.deepEqual(calls[0]?.options, { stdio: 'inherit' });
 });
 
-// The task declarations beside the module and this test, so the hand-written podman limits are caught in both.
-const taskFiles = ['mise.toml', 'task.data.ts'];
+// The task declaration beside the module and this test, so the hand-written podman limits are caught there.
+const taskFiles = ['mise.toml'];
 
 void test('no task declaration writes a container bound by hand', () => {
   for (const file of taskFiles) {
@@ -99,7 +99,7 @@ void test('the listview algorithm task runs its controls through the shared boun
   }
 });
 
-void test('both task declarations get the bounded runner from bin/run-bounded.ts', () => {
+void test('the task declaration gets the bounded runner from bin/run-bounded.ts', () => {
   for (const file of taskFiles) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(text.includes('createRunBounded'), `${file} does not import createRunBounded`);

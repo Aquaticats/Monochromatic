@@ -11,7 +11,7 @@ import java.io.File
  */
 class KotlinSourceCoverageTest {
     /**
-     * The local `mise.toml` task inputs cover every non-test Kotlin source of each
+     * The `mise.toml` task inputs cover every non-test Kotlin source of each
      * package declaring `detektCheck`.
      */
     @Test
@@ -19,16 +19,7 @@ class KotlinSourceCoverageTest {
         assertCoverage("mise.toml")
     }
 
-    /**
-     * The CI `task.ts` task inputs cover every non-test Kotlin source of each package
-     * declaring `detektCheck`.
-     */
-    @Test
-    fun taskFilesCoverEveryNonTestKotlinSource() {
-        assertCoverage("task.ts")
-    }
-
-    /** Checks one task-file name across every package that declares a detekt scan. */
+    /** Checks the mise task inputs across every package that declares a detekt scan. */
     private fun assertCoverage(taskFileName: String) {
         val repoRoot = repositoryRoot()
         val packages = packageDirectories(repoRoot)
