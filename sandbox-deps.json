@@ -448,6 +448,13 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/env-local-json-core": {
+        "kind": "workspace",
+        "path": "package/env-local-json/core",
+        "bin": {
+          "env-local-json": "dist/final/node/bin.mjs"
+        }
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -1427,6 +1434,13 @@
       }
     },
     "package/config/tofu": {
+      "@monochromatic-dev/env-local-json-core": {
+        "kind": "workspace",
+        "path": "package/env-local-json/core",
+        "bin": {
+          "env-local-json": "dist/final/node/bin.mjs"
+        }
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -2812,6 +2826,10 @@
       }
     },
     "package/fs-id/core": {
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
@@ -2839,10 +2857,6 @@
       "@types/node": {
         "kind": "store",
         "path": "@types/node/26.6.12/2f6a09b5686ab7d988367929b12ab0e7aaa93646e0255a7dbca5b99715b68f71/node_modules/@types/node"
-      },
-      "nano-spawn": {
-        "kind": "store",
-        "path": "@/nano-spawn/3.0.0/e8f4e781b7e78b73c9b84667bd16faaeec2ab09426ea73607215e6ad34647dcd/node_modules/nano-spawn"
       },
       "typescript": {
         "kind": "store",

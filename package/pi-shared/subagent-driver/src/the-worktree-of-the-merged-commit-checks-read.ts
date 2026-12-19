@@ -1,0 +1,156 @@
+/**
+ The fresh detached worktree a landing's after-merge checks run in: a worktree at the merged commit, made under the checkout's
+ `.claude/worktrees/` place and removed once the checks end, so another writer's uncommitted files in the main checkout decide
+ none of their verdicts.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+import {
+  mkdir,
+  rm,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
+import {
+  type GitRunner,
+  WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
+} from './worktree-of-a-run.ts';
+
+/**
+ The folder under the checkout that holds every worktree of the repository.
+ */
+const WORKTREES_FOLDER = '.claude/worktrees';
+
+/**
+ The prefix of the worktree one landing's checks run in.
+ */
+export const CHECKS_WORKTREE_PREFIX = 'landing-checks-';
+
+/**
+ The worktree a landing's checks were to run in could not be made.
+
+ The branch is already merged when this is thrown, so the refusal names the worktree operation rather than the merge.
+ */
+export class ChecksWorktreeError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'ChecksWorktreeError';
+}
+
+/**
+ The fresh worktree one landing's checks run in, disposed after the checks.
+ */
+export type ChecksWorktree = {
+  /**
+   The folder holding the detached worktree of the merged commit.
+   */
+  readonly folder: string;
+
+  /**
+   Removes the worktree and its registration, whether the checks passed, failed or threw.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes a fresh detached worktree of the merged commit, whose disposal removes it.
+
+ @param git - how git is asked, the main checkout and the commit to check out
+ 
+ @param checkoutFolder - one of the fields the request names.
+ 
+ @param commit - one of the fields the request names.
+
+ @returns the worktree and its disposer
+
+ @throws ChecksWorktreeError when git could not make the detached worktree
+
+ @example
+ ```ts
+ await using worktree = await makeChecksWorktreeOfTheMergedCommit({ git, checkoutFolder: '/repo', commit: 'abc123', });
+ ```
+ */
+export async function makeChecksWorktreeOfTheMergedCommit({
+  git,
+  checkoutFolder,
+  commit,
+}: {
+  readonly git: GitRunner;
+  readonly checkoutFolder: string;
+  readonly commit: string;
+},): Promise<ChecksWorktree> {
+  /**
+   The unique worktree folder this call owns.
+   */
+  const worktree = join(
+    checkoutFolder,
+    ...WORKTREES_FOLDER.split('/',),
+    `${CHECKS_WORKTREE_PREFIX}${String(process.pid,)}-${randomUUID()}`,
+  );
+  await mkdir(
+    dirname(worktree,),
+    { recursive: true, },
+  );
+  /**
+   What `git worktree add --detach` answered.
+   */
+  const added = await git({
+    folder: checkoutFolder,
+    words: [
+      'worktree',
+      'add',
+      '--detach',
+      worktree,
+      commit,
+    ],
+    silenceWindows: quietWindowsOf({ environment: process.env, },),
+  },);
+  if (added.status !== 0) {
+    throw new ChecksWorktreeError(
+      `git worktree add could not make the worktree ${worktree} at ${commit} to run the checks in: ${added.stderr
+        .trim()}`,
+    );
+  }
+  return {
+    folder: worktree,
+    async [Symbol.asyncDispose](): Promise<void> {
+      /**
+       What `git worktree remove --force` answered.
+       */
+      const removed = await git({
+        folder: checkoutFolder,
+        words: [
+          'worktree',
+          'remove',
+          '--force',
+          worktree,
+        ],
+        timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
+      },);
+      if (removed.status !== 0) {
+        // The checks may leave ignored or untracked build output in this worktree of our own; removing its folder and pruning
+        // the registration keeps a later worktree add or list from seeing the folder this run made.
+        await rm(
+          worktree,
+          {
+            recursive: true,
+            force: true,
+          },
+        );
+        await git({
+          folder: checkoutFolder,
+          words: [
+            'worktree',
+            'prune',
+          ],
+        },);
+      }
+    },
+  };
+}

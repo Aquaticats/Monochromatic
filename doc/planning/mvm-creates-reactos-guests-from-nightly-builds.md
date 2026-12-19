@@ -1,0 +1,153 @@
+# mvm creates ReactOS guests from nightly builds
+
+Status:
+in design,
+being settled with the owner question by question.
+Nothing is built.
+Only the owner declares the design accepted.
+
+## What the owner decided
+
+- The request:
+  "Make mvm support reactos".
+- The version rule,
+  given 2026-12-18:
+  "We're only supporting nightly+ for reactOS."
+  Read here as:
+  mvm builds its ReactOS image from a nightly build or something newer,
+  and released versions of ReactOS are not supported.
+- First round of questions,
+  answered 2026-12-18 in the question tool:
+  - Purpose:
+    run programs by command,
+    with the same commands as Windows guests,
+    and see the guest's screen.
+    Recording ReactOS's own debug output was offered and not picked.
+  - Freshness:
+    every create checks for a newer nightly and reinstalls when there is one.
+    The recommendation was to keep one build until `mvm update`,
+    because an install was expected to be slow.
+    The first measured install took about a minute,
+    so that reason is gone and the answer stands.
+  - A nightly that does not install or never becomes usable:
+    try the one before it once,
+    then stop,
+    naming the build used and the build that failed.
+  - Unpacking the archive:
+    `bsdtar`.
+- Second round of questions,
+  answered 2026-12-18 in the question tool:
+  - Build flavour:
+    the 64-bit debug build (`x64-msvc-win-dbg`).
+    The recommendation was the 32-bit evening release build,
+    because the 64-bit one was untried.
+    It is being tried before anything is built on it.
+  - A create that cannot reach the build listing:
+    use the installed template,
+    and say which build it is and that the check failed.
+  - The screen command:
+    "Everything with a screen.
+    Add a flag on creation to attach a screen or not.
+    Defaults to on for Win/React but off for Linux."
+  - The agent:
+    Fedora's archived agent 7.6.2,
+    its fingerprint checked on download.
+
+## Facts the design rests on
+
+### Where nightly builds come from
+
+Read 2026-12-18 from [the ReactOS build listing](https://iso.reactos.org/bootcd/):
+
+- The builds are 0.4.17-dev,
+  each a `.7z` archive holding one bootable ISO.
+- A name carries the version,
+  the commit count,
+  the commit,
+  the processor,
+  the compiler and the build type,
+  as in `reactos-bootcd-0.4.17-dev-1471-gf963749-x86-gcc-lin-rel.7z`.
+- `x86-gcc-lin-rel` appears once each evening on days with new commits.
+  The `dbg` builds appear after each commit.
+- 64-bit builds exist only as `x64-msvc-win-dbg`,
+  and not for every commit.
+- Old builds stay in the listing,
+  so the address of one build keeps working.
+- No checksum is published beside a build.
+
+### What a guest needs before mvm can use it
+
+Every libvirt command of mvm reaches the guest through the QEMU guest agent
+(`package/mvm/cli/src/guest-exec.ts`),
+so a ReactOS guest is usable only when some agent answers from inside it.
+
+- The agent on the current `virtio-win.iso` imports `api-ms-win-core-synch-l1-2-0.dll`,
+  which Windows 8 introduced,
+  and ReactOS reports itself as Windows Server 2003.
+- Agent builds 7.5.0,
+  7.6.2 and 100.0.0 from
+  [Fedora's agent archive](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-qemu-ga/)
+  hold `guest-exec` and import only older system libraries.
+  Agents 7.5.0 and 7.6.2 started and printed their version
+  on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
+- `virtio-win.iso` still carries the virtio serial driver for Windows XP and Server 2003 on x86.
+- ReactOS carries its own virtio network driver and no virtio disk driver,
+  so its disk cannot use the virtio bus mvm gives other guests.
+- ReactOS has no PowerShell,
+  so `mvm exec` needs a `cmd.exe` form.
+
+### The agent answers over the channel mvm already uses
+
+Tried 2026-12-18 on build `0.4.17-dev-1471-gf963749`,
+with agent 7.6.2 and the Server 2003 x86 serial driver from `virtio-win.iso`,
+over a virtio serial port named `org.qemu.guest_agent.0` as libvirt makes it:
+
+- The serial driver loaded with no prompt once its files were in the guest,
+  and ReactOS listed the port.
+- `guest-ping`,
+  `guest-sync`,
+  `guest-exec` with captured output and exit status,
+  and writing and reading a file all worked.
+- The guest had an address on QEMU's user network through ReactOS's own virtio network driver.
+- The agent hands a double quote to `cmd.exe` as `\"`,
+  which `cmd.exe` does not read as a quote.
+  mvm therefore has to write a command to a file in the guest and run that file.
+- The hardware wizard for "Other ACPI device" holds back every later device until someone closes it,
+  so the image must carry an answer for that device.
+- The agent was started by hand.
+  Starting it at boot is not tried yet.
+
+### How an install went without input
+
+Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
+
+- Overwriting `i386/unattend.inf` and `freeldr.ini` inside the ISO,
+  each padded to its old length,
+  was enough.
+  The ISO did not have to be built again.
+- The install reached a desktop with no key pressed.
+- A second install,
+  from empty disk to a guest that had shut itself down with the agent's files in place,
+  took 84.8 seconds on this machine while other work ran.
+- The `[GuiRunOnce]` section ran a command file from a second CD.
+- A wizard titled "New Hardware Wizard" stayed open for a device named "Other ACPI device".
+
+### What checking on every create changes
+
+- Each guest's disk is a layer over the template file
+  (`package/mvm/cli/src/create.ts`),
+  so a template that a guest uses must not be replaced under it.
+  ReactOS templates therefore get one file per nightly build,
+  and an old one is removed when no guest's disk refers to it.
+
+## Dependencies to choose
+
+- The nightly build flavour.
+- The guest agent and the channel it answers on.
+- The way the unattended answers reach the installer.
+
+## Questions still open
+
+- Whether the 64-bit debug build installs and runs the agent.
+- How the create flag for a screen is spelled.
+- Which limits against Windows guests are acceptable.

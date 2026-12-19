@@ -85,11 +85,11 @@ with native Wayland drag-and-drop.
 fullscreen on the GPU (dmabuf) path for GUI testing,
 screenshotting the framebuffer and injecting synthetic input over a Unix-socket control API.
 
-**True-peak music player**:
-[`music-player`](package/music-player/) normalizes playback to -1 dBTP
-with an attenuate-only gain derived from Catmull-Rom inter-sample peak estimation.
-The meter and policy identity live in a shared Rust core
-([`truepeak-core`](package/music-player/truepeak-core/)) consumed by a Slint desktop app and a Kotlin Android app.
+[**Music Player**](package/music-player/) plays music from your existing folders on desktop and Android.
+[Downloads](package/music-player/README.md#install) and a [screenshot gallery](package/music-player/README.md#gallery)
+are in the package README.
+Both apps use [`truepeak-core`](package/music-player/truepeak-core/) to lower peaks above `-1 dBTP`
+and [`paired-text`](package/music-player/paired-text/) to fit long folder and track names on the playback deck.
 
 **Security-audited dependency selection**:
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
@@ -336,8 +336,8 @@ package/
   mcp/                      Model Context Protocol servers (stdio framework, mvm)
   module/                   Core TypeScript libraries (logger, test harness, observable,
                               memoize, css/jsonc/toml editing, image diff, kv-store)
-  music-player/             True-peak-normalizing music player (shared Rust core,
-                              Slint desktop app, Kotlin Android app)
+  music-player/             Folder-based player (Slint desktop and Kotlin Android,
+                              shared Rust libraries for peak measurement and heading layout)
   ownership-marker/         Ownership boundary markers (foreign-borrowed)
   oxlint-plugin/            Custom Oxlint plugins (tsdoc, no-restricted-syntax,
                               stylistic, prefer-readonly-parameter-type, test-import)

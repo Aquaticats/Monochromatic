@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T17:47:39-05:00)
+### The coordinating session's open work (2026-12-18T20:38:00-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -201,8 +201,11 @@ the older sections are history this page has not yet been cut down from.
   which says 24 agents at once.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
-  and its deadline is 2026-12-18 at 22:33:18,
-  so a later session starts it again with the same settings.
+  and its deadline is 2026-12-18 at 22:33:18.
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
+  and a deadline 43200 seconds later;
+  a session after that starts it again the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -222,30 +225,90 @@ Each is landed when it ends:
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+  sent back at 19:42.
+  Its branch compares every task against one frozen source snapshot and prints a line per task;
+  its comparisons found regressions on main in packages already on Pants
+  (task-run passes,
+  Pants fails):
+  `qwen-token-plan-individual`'s `test:unit` and `verify:extension`,
+  and `ask-user-question`'s `verify:terminal` and `verify:terminal:run`,
+  which hang because the generator drops the Wayland session variables.
+  It now fixes those,
+  may change the generator,
+  and merges `main` over a `README` conflict.
+  When it lands,
+  run `queue-the-probe-compares-the-environment-a-task-is-defined-with.py` in the state folder.
+  Probes still compare the machine's whole environment,
+  which keeps these on task-run although their normal tasks read 0 mismatched:
+  `crate-release/cli`,
+  five host service packages,
+  `test-harness/core`,
+  `toml-edit/core`,
+  `jsonc-edit/core-ts`,
+  `config/tofu`,
+  `linter/kotlin`
+  and `music-player/android-app`
+  (the two Android packages differ by Beam's machine variables and `JAVA_HOME`).
+  The Qwen listing's probe also differs in its command sequence,
+  which the probe brief asks about but no landed change addresses.
+  The brief carries the owner's rule of 2026-12-18:
+  a variable is judged in the program first
+  (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+  section "A task's environment may be fixed in the program").
+- `landing-checks-read-only-the-merged-commit`,
+  sent back at 20:36.
+  Its change landed at 20:25:51 and runs a landing's checks in a fresh worktree of the merged commit,
+  but the first landing that used it,
+  at 20:35,
+  showed three defects:
+  the worktree's `node_modules` links resolve one folder off,
+  so every check fails in under two seconds without testing anything;
+  the verdict reads `DID NOT LAND` for a branch that reached `main`;
+  and the worktree stays,
+  because `//:check:files` leaves a `file-enforcer serve` that exits only after its idle time.
+  Until it lands again,
+  a landing's after-merge checks read red falsely,
+  and the agent's own reported checks stand for them.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
-- Ten retries of the packages earlier steps left on task-run,
+- The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
   `move-the-host-service-install-packages-to-pants`,
   `move-the-mutation-hardware-and-kwin-packages-to-pants`,
   `move-the-configuration-packages-to-pants`,
-  `move-the-test-harness-and-file-edit-libraries-to-pants`,
   `move-the-two-container-fuzz-packages-to-pants`,
   `move-the-remaining-host-tool-packages-to-pants`,
-  `move-the-two-android-packages-to-pants`,
   `move-the-rented-machine-tools-to-pants`,
   `move-the-development-servers-and-the-run-driver-to-pants`
   and `move-the-live-listing-and-infrastructure-packages-to-pants`.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+  The test harness and file-edit libraries retry landed its declarations at 20:03,
+  and the Android retry at 20:14:13;
+  neither moved a package.
+- `move-the-music-player-design-and-paired-text-to-pants`,
+  started at about 19:30 once no session of the other music-player writer ran on this machine
+  (its last commits were at about 17:30).
+- `document-the-music-players-new-rust-code-for-the-lint`:
+  the push run at `e756172e2b9` failed only on lint,
+  171 errors on main in seven music-player Rust files
+  (`rust/require-rustdoc` and comment line breaks).
+- Landed at 20:34:44 as `f9ac5647af8`,
+  no longer running,
+  `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen listing read their credentials through `env-local-json-core` in their task programs,
+  and the generator accepts `pants.tasks.<task>.env` for a name a program cannot read itself.
+  Both packages stay on task-run until the probe fix.
+- Landed at 19:41:45,
+  no longer running,
+  `a-beam-create-waits-for-room-under-the-processor-quota`:
+  with sixteen agents on Beam,
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
+  a create now waits for room up to a deadline the caller gives.
 
 What stays on task-run with no agent:
 `crate-release/cli` (open item 2),
-`music-player/design` and `music-player/paired-text` while another writer edits them,
 and the task runner's own `monorepo-task/cli`,
 `monorepo-task/core-exec` and `monorepo-task/pants-build`,
 which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
@@ -261,21 +324,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  The wrapper's 0.6.1-alpha.116,
-    which carries the connection retry,
-    is published and installed for the account and root,
-    but its gate after release failed one test of 14414,
-    `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
-    which passed in the gates of alpha.113 to alpha.115
-    (log `~/temp/agent/small-code-repairs-2026-12-15/rented-gate-116.log`).
-    When the sent-back agent's fix lands,
-    release alpha.117 with `release-wrapper-116.py` in the state folder as the pattern,
-    install it,
-    gate it,
-    and close the retry's work only on a green gate.
-2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
-    and `music-player/design` once nobody else is editing it.
-    `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+1.  The connection retry is finished:
+    the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
+    is installed for the account and root since 2026-12-18 at 18:21:55,
+    and its gate after release passed 14416 of 14416.
+    The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
+2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
     Mise keeps the job of giving shells their search path until after Pants

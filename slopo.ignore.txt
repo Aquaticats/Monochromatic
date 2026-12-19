@@ -233,12 +233,6 @@ b1bec03300d0
 # an Error with errorName 'UnicornError') and propertiedFailure (an Error with errorProperties
 # {code: 'ENOENT'}) each probe one error-decoration option of getResult.
 6070d0e8205f
-# stableResolution (fs-id/core/src/platform-resolvers.ts) and degradedResolution build the same
-# FsIdResolution record through createFsId,
-# one setting stable true over the three stable sources ('fs-uuid', 'volume-uuid',
-# 'volume-serial') and the other setting stable false plus a reason over the two degraded sources
-# ('f-fsid', 'device-number').
-55e2abeb8f05
 # Three coverage exercises in logger/core.fuzz/src/coverage-console.ts combine the override
 # disposables differently: exerciseSilentMode sets an empty verbose override and
 # MONOCHROMATIC_WARN 'false' then writes once;

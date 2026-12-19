@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/jsonc-edit-core-ts",
   "description": "Comment-preserving JSONC read, edit, and write utility. Free-function API over an immutable JsoncEditState; canonical serializer with comments as first-class, queryable data.",
   "type": "module",
-  "version": "0.0.51",
+  "version": "0.0.52",
   "private": true,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -32,6 +32,13 @@
     "src",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "test:mutation": {
+        "manual": true
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
