@@ -27,7 +27,7 @@ in the same direction,
 and the primary record settles it.
 
 Measured 2026-08-22 from the session transcript at
-`/home/user/.claude/projects/-var-home-user-Monochromatic/e94557c6-4127-423c-9303-371e578fb92f.jsonl`,
+`~/.claude/projects/-var-home-user-Monochromatic/e94557c6-4127-423c-9303-371e578fb92f.jsonl`,
 214701 lines,
 reading counts and line numbers only because that file carries corpus passages.
 It holds 254 advisor calls.

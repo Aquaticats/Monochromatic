@@ -905,7 +905,7 @@ Read on 2026-11-04 between 09:00 and 09:35 (-05:00),
 read-only,
 on this host under the load it had
 (load average 3.7 on 28 threads at the start of the linter timing).
-The scripts are `/var/home/user/temp/agent/ceiling-measure/measure.ts`,
+The scripts are `~/temp/agent/ceiling-measure/measure.ts`,
 `measure-lint.ts`,
 `quiet-names.ts` and `commits.ts`.
 
@@ -1023,7 +1023,7 @@ as the coordinator put it:
 a step keeps its ceiling exactly when it can run twice.
 Decided on a throwaway repository,
 per form of each step the wrapper starts that changes the repository in place.
-Method (`/var/home/user/temp/agent/ceiling-measure/cut-experiment.ts`,
+Method (`~/temp/agent/ceiling-measure/cut-experiment.ts`,
 Git 2.56.0,
 run in a capped scope):
 
@@ -1314,7 +1314,7 @@ Cold-store timing (`cold-measure.ts`,
 a copy of this repository's sources without `.git`,
 a capped systemd unit with four CPUs of quota,
 eight GiB of memory and an IO weight of 10;
-the output is kept in `/var/home/user/temp/agent/ceiling-measure/cold-measure.kept.out`):
+the output is kept in `~/temp/agent/ceiling-measure/cold-measure.kept.out`):
 
 - `pnpm install --frozen-lockfile` with an empty store directory and the network:
   20.9 s.
@@ -1378,7 +1378,7 @@ and it settles the open item of the earlier section ("a person's `git merge` has
 
 Both verdicts were "merge after the named fixes".
 Files:
-`/var/home/user/temp/agent/reviews/branch-write-sol-1.txt` and `branch-write-sol-2.txt`.
+`~/temp/agent/reviews/branch-write-sol-1.txt` and `branch-write-sol-2.txt`.
 
 - Withdrawal race (sol-1 P1):
   a landing that completes between the withdrawal's checks was answered `withdrawn`.
@@ -1606,7 +1606,7 @@ The owner chose B.
 ## Round 3, 2026-11-04T14:20:00-05:00 onward: the findings of the second reviews and what was done
 
 Files:
-`/var/home/user/temp/agent/reviews/branch-write-r2-sol-1.txt` and `branch-write-r2-sol-2.txt`.
+`~/temp/agent/reviews/branch-write-r2-sol-1.txt` and `branch-write-r2-sol-2.txt`.
 Both verdicts:
 correct after named fixes.
 Each finding,
@@ -1740,7 +1740,7 @@ the diffstat of the three merges with the most changed files in the Monochromati
 1850 and 1393 files),
 638,784,
 114,892 and 201,802 bytes,
-and of the three largest in `/var/home/user/resharp`,
+and of the three largest in `~/resharp`,
 at most 2,381 bytes.
 Git's own writers print one line (`HEAD is now at ...`) or nothing when their output is not a terminal.
 So the largest was 638,784 bytes,
@@ -1918,7 +1918,7 @@ for this one case.
 ## Round 4, 2026-11-04: the findings of the cross-vendor review of round 3
 
 Review:
-`/var/home/user/temp/agent/reviews/branch-write-r3-sol.txt` ("correct after named fixes").
+`~/temp/agent/reviews/branch-write-r3-sol.txt` ("correct after named fixes").
 Each finding,
 its fix and its test:
 
@@ -2028,7 +2028,7 @@ its fix and its test:
 ## Round 5, 2026-11-04: the findings of the cross-vendor review of round 4, and the shipped thread-start panic
 
 Review:
-`/var/home/user/temp/agent/reviews/branch-write-r4-sol.txt` ("correct after named fixes";
+`~/temp/agent/reviews/branch-write-r4-sol.txt` ("correct after named fixes";
 B "still lacks a valid safety proof").
 
 - B,

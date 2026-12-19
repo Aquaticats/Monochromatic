@@ -88,8 +88,8 @@ The observed failing selection was:
 
 ```text
 # Rio baseline log, timestamps and ANSI decoration removed
-face_source: Path source - /home/user/.local/share/fonts/JetBrainsMono-Variable.ttf, index 458752
-Failed to load font 'Query { families: [Name("JetBrains Mono")], weight: Weight(400), stretch: Normal, style: Normal }', Failed to load font from path: "/home/user/.local/share/fonts/JetBrainsMono-Variable.ttf"
+face_source: Path source - ~/.local/share/fonts/JetBrainsMono-Variable.ttf, index 458752
+Failed to load font 'Query { families: [Name("JetBrains Mono")], weight: Weight(400), stretch: Normal, style: Normal }', Failed to load font from path: "~/.local/share/fonts/JetBrainsMono-Variable.ttf"
 ```
 
 ### Inputs that fail
@@ -125,7 +125,7 @@ Its `[fonts]` section now includes:
 # ~/.config/rio/config.toml on the diagnosed host
 [fonts]
 # Prefer static faces to avoid Rio 0.5.29 variable-font index loading failures.
-additional-dirs = ["/home/user/.config/rio/static-fonts"]
+additional-dirs = ["~/.config/rio/static-fonts"]
 family = "JetBrains Mono"
 ```
 

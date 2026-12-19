@@ -18,7 +18,7 @@ Input design:
 `doc/planning/monorepo-manager-from-scratch-design.md`.
 Prior research this corrects:
 `doc/planning/monorepo-manager-route-research/stack-typescript.md`.
-Nothing under `/var/home/user/Monochromatic` was modified
+Nothing under `~/Monochromatic` was modified
 (`git status --short` still shows only the pre-existing `M mise.lock`).
 
 ## Conventions
@@ -508,7 +508,7 @@ Documentation problems are collected in "Documentation problems recorded".
 
 ### Setup cost on the checkout
 
-`node --max-old-space-size=2048 SCRATCH/node-libs/watch-scale.ts <lib> /var/home/user/Monochromatic`,
+`node --max-old-space-size=2048 SCRATCH/node-libs/watch-scale.ts <lib> ~/Monochromatic`,
 excluding `node_modules`,
 `.git`,
 `target`,

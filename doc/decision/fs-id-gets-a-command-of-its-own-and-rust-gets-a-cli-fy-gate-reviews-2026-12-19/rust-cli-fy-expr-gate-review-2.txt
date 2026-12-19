@@ -2,7 +2,7 @@
 
 **Verdict: hold for four fixes.** All four first-review findings are answered for the cases they named, and the merge with the name search is sound. The answers introduced a colour regression, noisy diagnostics on every failed build (word form included), and a classifier path that still lets caller text pick the explanation. A fourth item is pre-existing.
 
-Nothing was edited or committed. The worktree `/home/user/Monochromatic/.claude/worktrees/pi-rust-cli-fy-expr` is still clean (`git status --short` empty) at `cb3a4adc01b`. Scratch is `/home/user/temp/agent/rust-cli-fy-expr-gate-review-2-scratch`.
+Nothing was edited or committed. The worktree `~/Monochromatic/.claude/worktrees/pi-rust-cli-fy-expr` is still clean (`git status --short` empty) at `cb3a4adc01b`. Scratch is `~/temp/agent/rust-cli-fy-expr-gate-review-2-scratch`.
 
 Plain `git` calls printed notices from the git policy wrapper about removing other, landed worktrees. That is wrapper housekeeping, not something I did.
 

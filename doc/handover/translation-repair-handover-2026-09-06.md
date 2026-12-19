@@ -734,7 +734,7 @@ its "Next" list is still the queue the merge went ahead of.
 ## Repository state
 
 - Worktree:
-  `/var/home/user/worktrees/translation-repair`.
+  `~/worktrees/translation-repair`.
 - Branch:
   `translation-repair-rebased`,
   auto-push on.

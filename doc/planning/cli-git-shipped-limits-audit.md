@@ -3033,7 +3033,7 @@ Once the caps are removed,
   conflicted file after saving it;
   `177fb4ca9b` at 16:20:34 -05:00 bounds the folder).
   - Command:
-    `find /var/home/user -maxdepth 3 -name .git -type d` lists eleven repositories;
+    `find ~ -maxdepth 3 -name .git -type d` lists eleven repositories;
     `test -e <repo>/.git/cli-git/discarded` on each finds the folder in none of them.
     The linked worktrees under `.claude/worktrees` share the main repository's common Git directory,
     so they add no folder.
@@ -3153,7 +3153,7 @@ The audit file exists so that a loss of uncommitted work "is attributable" (`src
   2026-11-03T14:55Z,
   read-only,
   in the main repository's common Git directory
-  (`/var/home/user/Monochromatic/.git`;
+  (`~/Monochromatic/.git`;
   no `.1` file exists for any of the four).
   - Audit file:
     `wc -lc cli-git-audit.jsonl` prints 950 lines and 322,900 bytes;
@@ -4061,8 +4061,8 @@ systemd user directory and service were read only.
 
 This section is the measurement the quiet windows of picks 4 and 9 need,
 and what it found.
-Read-only reads of `/var/home/user/Monochromatic/.git` at 2026-11-03T10:53-05:00;
-no other repository on the host holds a timing log (checked for every directory in `/var/home/user`).
+Read-only reads of `~/Monochromatic/.git` at 2026-11-03T10:53-05:00;
+no other repository on the host holds a timing log (checked for every directory in `~`).
 
 **Finding.**
 No log held a quiet gap before this change.

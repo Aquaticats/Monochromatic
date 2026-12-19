@@ -462,7 +462,7 @@ The in-flight code work has its own document:
 
 ### The state of the tree
 
-Worktree `/var/home/user/worktrees/translation-repair`,
+Worktree `~/worktrees/translation-repair`,
 branch `translation-repair-rebased`,
 auto-push on.
 Tip is `748b54841`.

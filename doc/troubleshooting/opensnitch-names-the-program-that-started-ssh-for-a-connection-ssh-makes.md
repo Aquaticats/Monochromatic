@@ -1867,7 +1867,7 @@ section "The firewall's patched kernel program goes onto the workstation").
 
 ### What was built
 
-The recipe in `/home/user/aur/opensnitch-ebpf-module-git` was changed in place,
+The recipe in `~/aur/opensnitch-ebpf-module-git` was changed in place,
 with the recipe as it stood kept beside it as `PKGBUILD.before-the-program-table-patch-of-2026-11-30`:
 
 - `pkgrel` is 2,

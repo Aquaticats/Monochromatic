@@ -86,7 +86,7 @@ It was built in keyless worktree w242
 (base `7900a9a639`,
 16 commits `8fca5003b7` to `ce1b710326`,
 then docs and test commits to `0a4570d563`);
-handback `/var/home/user/temp/agent/x15-fix/neuralwatt/handback.md`;
+handback `~/temp/agent/x15-fix/neuralwatt/handback.md`;
 decision record `doc/decision/translation-repair-neuralwatt-provider.md`
 (no cache version moves,
 veto-open);
@@ -219,7 +219,7 @@ NeuralWatt's side served the 1017 weights before the migration too.
 and settled at 23:35 UTC in 35.6 min
 (`TALLY zheermao101 status=SETTLED ... repairAccepted=13 ... pageChanged=9`);
 its read is in the pass log of 2026-10-20,
-the full draft at `/var/home/user/temp/agent/x15-fix/reads/zheermao19-read.md`.
+the full draft at `~/temp/agent/x15-fix/reads/zheermao19-read.md`.
 NeuralWatt served 197 calls for 28.7 Wh measured,
 every estimate running 2 to 6 times its measured figure;
 the run-end `NeuralWatt PLAN ENERGY SPENT: 345.2 Wh` line is the owner's other key

@@ -49,7 +49,7 @@ The root-cause excerpts in this document describe the pre-fix revision and remai
 A Pi `read` event can add debug records such as:
 
 ```text
-[auto-mode] [git-worktree-read-allowlist] [resolveGitCandidate] git not executable at /var/home/user/Monochromatic/package/pi-shared/model-selection/node_modules/.bin/git: Error: ENOENT: no such file or directory, access '/var/home/user/Monochromatic/package/pi-shared/model-selection/node_modules/.bin/git'
+[auto-mode] [git-worktree-read-allowlist] [resolveGitCandidate] git not executable at ~/Monochromatic/package/pi-shared/model-selection/node_modules/.bin/git: Error: ENOENT: no such file or directory, access '~/Monochromatic/package/pi-shared/model-selection/node_modules/.bin/git'
 ```
 
 The named package directory is expected to be on `PATH`.

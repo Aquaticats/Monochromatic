@@ -41,7 +41,7 @@ and the run's feed carries the driver's own words at `t` 3174806 ms:
 ```
 
 while `sessionAtRest` adds "Pi's leaving could not be confirmed,
-so the session may still be written under /home/user/.pi/agent/sessions/…".
+so the session may still be written under ~/.pi/agent/sessions/…".
 The summary's `lastAssistantText` is the round's finished report,
 so nothing of the work was lost,
 and the launcher still saw a non-zero exit:

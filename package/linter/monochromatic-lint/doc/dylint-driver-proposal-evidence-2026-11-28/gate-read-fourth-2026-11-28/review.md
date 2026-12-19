@@ -1008,7 +1008,7 @@ The fewest changes:
   `chmod 700`,
   and the `git show` redirect that copied the proposal into scratch) and the second
   (`git archive | tar --extract` of the evidence folder and sources into scratch).
-  Both wrote only inside `/home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/`,
+  Both wrote only inside `~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/`,
   and neither was heavy.
   Every probe file was written inside a scope afterwards.
 - I used short options where a long form exists in a number of read commands (`sed -n`,

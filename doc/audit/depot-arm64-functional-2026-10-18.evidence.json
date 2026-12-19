@@ -263,7 +263,7 @@
     "node": {
       "version": "v26.12.0",
       "elf": {
-        "path": "/home/runner/.local/share/mise/installs/node/26.12.0/bin/node",
+        "path": "~/.local/share/mise/installs/node/26.12.0/bin/node",
         "bytes": 150293600,
         "sha256": "eb9c23a331c876ff7eeb7fd08b5c215da294bc18dc3a066d526254357f0f6942",
         "elfMachine": 183
@@ -272,7 +272,7 @@
     "rust": {
       "compilerVersion": "rustc 1.101.0-nightly (5d8fec066 2026-10-16)\nbinary: rustc\ncommit-hash: 5d8fec0669a64607db9ccbf663e7c23125bf4748\ncommit-date: 2026-10-16\nhost: aarch64-unknown-linux-gnu\nrelease: 1.101.0-nightly\nLLVM version: 23.1.4\n",
       "rustcEntrypointElf": {
-        "path": "/home/runner/.cargo/bin/rustc",
+        "path": "~/.cargo/bin/rustc",
         "bytes": 19502880,
         "sha256": "9732d6c5e2a098d3521fca8145d826ae0aaa067ef2385ead08e6feac88fa5792",
         "elfMachine": 183
@@ -964,7 +964,7 @@
           "cargo",
           "nextest",
           "--config-file",
-          "/home/runner/work/Monochromatic/Monochromatic/.depot/probe/arm64-functional/output/nextest.toml",
+          "~/work/Monochromatic/Monochromatic/.depot/probe/arm64-functional/output/nextest.toml",
           "run",
           "--locked",
           "--offline",

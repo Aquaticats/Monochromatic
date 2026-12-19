@@ -7996,7 +7996,7 @@ or migrated-host activation was performed.
 ### Resume checks and next work
 
 The canonical private progress file is
-`/var/home/user/temp/agent/auto-mode-consumer-contract.mDLkyNoP/contract/lifecycle/runtime-continuation/current-progress.json`.
+`~/temp/agent/auto-mode-consumer-contract.mDLkyNoP/contract/lifecycle/runtime-continuation/current-progress.json`.
 It retains the active `deliveryCompletion` queue and this pause.
 The maintained package is `package/pi-plugin/auto-mode`.
 Private SDK generators,

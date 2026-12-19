@@ -10,11 +10,11 @@ set -u
 PHASE="$1"
 MOMENT="$2"
 BINARY="$3"
-CLOCK=/home/ubuntu/ud-clock3.sh
-CLOCK_TEXT=/home/ubuntu/ud-clock3.txt
-REPO=/home/ubuntu/ud-service-scene-3/repo
-BIN_FOLDER=/home/ubuntu/ud-bin-3
-GIT=/home/ubuntu/ud-bin-3/git
+CLOCK=~/ud-clock3.sh
+CLOCK_TEXT=~/ud-clock3.txt
+REPO=~/ud-service-scene-3/repo
+BIN_FOLDER=~/ud-bin-3
+GIT=~/ud-bin-3/git
 
 say() {
   echo "==== $*"
@@ -38,7 +38,7 @@ begin)
     git -C "$REPO" -c user.name=ud -c user.email=ud@example.invalid commit --quiet --message "the base"
   fi
   ln --symbolic --force "$BINARY" "$GIT"
-  env PATH="/home/ubuntu/ud-bin-3:/usr/local/bin:/usr/bin:/bin" \
+  env PATH="~/ud-bin-3:/usr/local/bin:/usr/bin:/bin" \
       git -C "$REPO" -c user.name=ud -c user.email=ud@example.invalid commit --quiet \
       --allow-empty --message "through the wrapper" 2>&1
   say "the units the manager now holds, and the service's own record"
@@ -50,7 +50,7 @@ begin)
   say "a unit of this account that stands in for a removal under way: a clock every second"
   printf '#!/bin/sh\nwhile :; do date --iso-8601=seconds >> %s; sleep 1; done\n' "$CLOCK_TEXT" > "$CLOCK"
   chmod 755 "$CLOCK"
-  rm --force /home/ubuntu/ud-clock3.txt
+  rm --force ~/ud-clock3.txt
   systemd-run --user --unit=ud-removal-under-way-3 --property=Type=exec /bin/sh "$CLOCK" 2>&1
   sleep 4
   systemctl --user show ud-removal-under-way-3 --property=Id --property=MainPID --property=ControlGroup --property=ActiveState 2>&1

@@ -354,7 +354,7 @@ Both fail closed.
 
 Where the incumbent's variable pointed was observed in this session's shell,
 in the incumbent's debug output while running in this worktree:
-it resolved to `/var/home/user/Monochromatic/.cache/forbidden-strings.rules.txt`,
+it resolved to `~/Monochromatic/.cache/forbidden-strings.rules.txt`,
 the main checkout's file.
 That shell was started from the main checkout.
 A shell with mise activated inside a worktree resolves `{{config_root}}` to that worktree and would see no file,

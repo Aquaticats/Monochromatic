@@ -13,7 +13,7 @@
 # Every cell is one `make` in ebpf_prog, which builds all three programs
 # (ebpf_prog/Makefile lines 81 to 85: SRC := $(wildcard *.c), all: $(BIN)).
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 LOG=$XP/logs
 OUT=$XP/out
 RESULTS=$LOG/cells.tsv
@@ -97,11 +97,11 @@ for tag in v1.7.2 v1.8.0 master; do
   done
   echo "=== source hash $tag, head $(cat "$LOG/head-$tag.txt")"
   sha256sum "$XP/work/$tag-stock/ebpf_prog/opensnitch-procs.c" >> "$LOG/source-hashes.txt"
-  ( cd "$XP/work/$tag-stock" && git apply --check --verbose /home/ubuntu/record.patch > "$LOG/applycheck-record-on-$tag.log" 2>&1; echo "record patch --check status=$?" >> "$LOG/applycheck-record-on-$tag.log" )
-  ( cd "$XP/work/$tag-stock" && git apply --check --verbose /home/ubuntu/on-v1.8.0.patch > "$LOG/applycheck-v180-on-$tag.log" 2>&1; echo "v1.8.0 patch --check status=$?" >> "$LOG/applycheck-v180-on-$tag.log" )
+  ( cd "$XP/work/$tag-stock" && git apply --check --verbose ${HOME}/record.patch > "$LOG/applycheck-record-on-$tag.log" 2>&1; echo "record patch --check status=$?" >> "$LOG/applycheck-record-on-$tag.log" )
+  ( cd "$XP/work/$tag-stock" && git apply --check --verbose ${HOME}/on-v1.8.0.patch > "$LOG/applycheck-v180-on-$tag.log" 2>&1; echo "v1.8.0 patch --check status=$?" >> "$LOG/applycheck-v180-on-$tag.log" )
   case "$tag" in
-    master) patchfile=/home/ubuntu/record.patch ;;
-    *)      patchfile=/home/ubuntu/on-v1.8.0.patch ;;
+    master) patchfile=${HOME}/record.patch ;;
+    *)      patchfile=${HOME}/on-v1.8.0.patch ;;
   esac
   ( cd "$XP/work/$tag-patched" && git apply --verbose "$patchfile" > "$LOG/apply-$tag.log" 2>&1; echo "apply status=$?" >> "$LOG/apply-$tag.log" )
   echo "patched with $patchfile" >> "$LOG/source-hashes.txt"

@@ -89,25 +89,25 @@ These come from the design and decision records and close the choices they touch
 All measurements are from the development machine on 2026-09-17.
 
 - `XDG_CONFIG_HOME` is not set.
-  `XDG_CONFIG_DIRS` is `/home/user/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
+  `XDG_CONFIG_DIRS` is `~/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
    `XDG_RUNTIME_DIR` is `/run/user/1000`,
-   and `HOME` is `/home/user`
+   and `HOME` is `~`
    (Verified:
    `env | grep --extended-regexp '^(XDG_|HOME=|USER=|SHELL=)' | sort`).
 - Of the three `XDG_CONFIG_DIRS` entries,
    two are owned by `root`:
    `/etc/xdg` and `/usr/share/kde-settings/kde-profile/default/xdg`.
   The first entry,
-   `/home/user/.config/kdedefaults`,
+   `~/.config/kdedefaults`,
    is owned by the user but written by KDE
    (Verified:
    `ls -ld` on the three paths).
 - `/home` is a symbolic link to `var/home`,
-   so `HOME` names the directory through a link while its real path is `/var/home/user`
+   so `HOME` names the directory through a link while its real path is `~`
    (Verified:
-   `ls -ld /home /var/home /home/user && readlink /home`).
+   `ls -ld /home /var/home ~ && readlink /home`).
 - The machine is XDG-oriented:
-   `/home/user/.config` holds 159 entries,
+   `~/.config` holds 159 entries,
    including `gh`,
    `git`,
    `mise`,
@@ -117,20 +117,20 @@ All measurements are from the development machine on 2026-09-17.
    and `.npmrc`
    as plain configuration dotfiles
    (Verified:
-   `ls /home/user/.config | wc --lines`,
+   `ls ~/.config | wc --lines`,
    `ls -d` on the four paths,
-   and `ls -a /home/user | grep`).
+   and `ls -a ~ | grep`).
 - `git` uses both locations at once on this machine:
-   `/home/user/.gitconfig` holds the configuration
-   while `/home/user/.config/git/ignore` holds the ignore file
+   `~/.gitconfig` holds the configuration
+   while `~/.config/git/ignore` holds the ignore file
    (Verified:
-   `ls -la /home/user/.gitconfig /home/user/.config/git/`).
-- mise's per-user configuration is `/var/home/user/.config/mise/config.toml`,
+   `ls -la ~/.gitconfig ~/.config/git/`).
+- mise's per-user configuration is `~/.config/mise/config.toml`,
    and its state directory holds 687 trusted-config entries and 1,316 tracked-config entries,
    so one per-user file already serves hundreds of repository paths on this machine
    (Verified:
    `mise config ls --json | grep '"path"'`,
-   `ls /home/user/.local/state/mise/trusted-configs | wc --lines`,
+   `ls ~/.local/state/mise/trusted-configs | wc --lines`,
    and the same for `tracked-configs`).
 
 ### What the repository writes outside itself today
@@ -176,9 +176,9 @@ All measurements are from the development machine on 2026-09-17.
    (Verified:
    `package/terminal-exec/cli/src/xdg-paths.ts:85-135`).
 - The repository's `.editorconfig` begins with `root = true`,
-   and `/home/user/.editorconfig` does not exist
+   and `~/.editorconfig` does not exist
    (Verified:
-   `head -12 .editorconfig` and `ls -la /home/user/.editorconfig`).
+   `head -12 .editorconfig` and `ls -la ~/.editorconfig`).
 - file-enforcer writes managed files through a same-directory temporary file and an atomic rename,
    with an explicit "watch echo suppression" concern
    (Verified:
@@ -290,10 +290,10 @@ Each entry is either a live run against the installed binary or a quoted primary
    then this flag will also disable that behavior as well" (Verified:
    `rg --help`).
 - `gh` and starship on this machine use `$HOME/.config` with `XDG_CONFIG_HOME` unset:
-   `/home/user/.config/gh/config.yml` exists at mode `0600` inside a `0710` directory,
-   and `/home/user/.config/starship.toml` exists
+   `~/.config/gh/config.yml` exists at mode `0600` inside a `0710` directory,
+   and `~/.config/starship.toml` exists
    (Verified:
-   `ls -la /home/user/.config/gh/` and `ls -d`).
+   `ls -la ~/.config/gh/` and `ls -d`).
 - The XDG Base Directory Specification,
    version 0.8,
    08 May 2021,
@@ -1008,12 +1008,12 @@ and the acceptance that would permit it,
 following rules `DGT` and `DNL`.
 
 Containment must be decided on canonicalized real paths.
-On this machine `HOME` is `/home/user` while its real path is `/var/home/user` (Verified),
+On this machine `HOME` is `~` while its real path is `~` (Verified),
 so a prefix test between `$HOME`-derived strings and a repository root discovered through a different
 spelling disagrees with itself.
 The check resolves both sides before comparing,
 and compares path components rather than string prefixes,
-so that `/var/home/user/Monochromatic-notes` is not treated as inside `/var/home/user/Monochromatic`.
+so that `~/Monochromatic-notes` is not treated as inside `~/Monochromatic`.
 
 ## Question 4: identity and the cache
 

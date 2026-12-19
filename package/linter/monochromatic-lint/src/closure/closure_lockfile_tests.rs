@@ -18,13 +18,19 @@ use super::{
 use crate::test_fs::Fixture;
 use std::{
     fs,
-    path::PathBuf,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// The url cargo printed in the answer this round captured
 /// (`doc/cargo-offline-failure-answers-2026-11-28/git-rev-bumped-cold.stderr`),
-///  shortened to the file path it names at its own folder.
-const ANSWERED_URL: &str = "file:///home/user/temp/agent/alpha31-shapes/gitdep?rev=6ad075a549eb53d46de9f85265877a93c7a121fb";
+///  shortened to the file path it names at its own folder,
+///  under the test's fixture home.
+fn answered_url(home: &Path) -> String {
+    return format!("file://{}/gitdep?rev={ANSWERED_REVISION}", home.display());
+}
 
 /// The revision that url asks for,
 /// which is what a lockfile writes after the `#`.
@@ -36,26 +42,33 @@ const ANSWERED_REVISION: &str = "6ad075a549eb53d46de9f85265877a93c7a121fb";
 ///  the `portable-pty` entry,
 ///  `source = "git+https://github.com/wezterm/wezterm?rev=f78f72...#f78f72..."`),
 ///  with the url and revision this round's answer names.
-fn pinned_lock() -> String {
+fn pinned_lock(url: &str) -> String {
     return format!(
-        "[[package]]\nname = \"gdep\"\nversion = \"0.1.0\"\nsource = \"git+{ANSWERED_URL}#{ANSWERED_REVISION}\"\n"
+        "[[package]]\nname = \"gdep\"\nversion = \"0.1.0\"\nsource = \"git+{url}#{ANSWERED_REVISION}\"\n"
     );
 }
 
 /// A lockfile that pins the answered revision answers yes for the answered url.
 #[test]
 fn a_lockfile_that_pins_the_revision_answers_yes() {
-    assert!(pins_git_source(pinned_lock().as_str(), ANSWERED_URL));
+    let fixture: Fixture = Fixture::new();
+    let url: String = answered_url(fixture.path.as_path());
+    assert!(pins_git_source(
+        pinned_lock(url.as_str()).as_str(),
+        url.as_str()
+    ));
 }
 
 /// A lockfile that pins another revision of the same source answers no,
 ///  which is the repository's own shape when a `rev` moves in `Cargo.toml` alone.
 #[test]
 fn a_lockfile_that_pins_another_revision_answers_no() {
+    let fixture: Fixture = Fixture::new();
+    let url: String = answered_url(fixture.path.as_path());
     let other: String = String::from("0".repeat(ANSWERED_REVISION.len()));
     assert!(!pins_git_source(
-        pinned_lock().as_str(),
-        format!("{ANSWERED_URL}#")
+        pinned_lock(url.as_str()).as_str(),
+        format!("{url}#")
             .replace(ANSWERED_REVISION, other.as_str())
             .as_str()
     ));
@@ -64,16 +77,20 @@ fn a_lockfile_that_pins_another_revision_answers_no() {
 /// A lockfile that names the source and pins nothing answers no.
 #[test]
 fn a_lockfile_that_pins_no_revision_answers_no() {
-    let line: String = format!("source = \"git+{ANSWERED_URL}\"\n");
-    assert!(!pins_git_source(line.as_str(), ANSWERED_URL));
+    let fixture: Fixture = Fixture::new();
+    let url: String = answered_url(fixture.path.as_path());
+    let line: String = format!("source = \"git+{url}\"\n");
+    assert!(!pins_git_source(line.as_str(), url.as_str()));
 }
 
 /// A source whose path continues past the answered url answers no,
 ///  so a neighbour's lockfile never stands in for this one.
 #[test]
 fn a_source_that_only_starts_with_the_url_answers_no() {
-    let line: String = format!("source = \"git+{ANSWERED_URL}2#{ANSWERED_REVISION}\"\n");
-    assert!(!pins_git_source(line.as_str(), ANSWERED_URL));
+    let fixture: Fixture = Fixture::new();
+    let url: String = answered_url(fixture.path.as_path());
+    let line: String = format!("source = \"git+{url}2#{ANSWERED_REVISION}\"\n");
+    assert!(!pins_git_source(line.as_str(), url.as_str()));
 }
 
 /// The url without the fragment cargo appends when it already knows the commit,

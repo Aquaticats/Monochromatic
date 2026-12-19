@@ -652,7 +652,7 @@ and every measured arm's pulled log holds the fifteen markers with no `SKIP` lin
 
 **This file,
 by the repository's linter**:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this folder>/README.md`,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this folder>/README.md`,
 run from the worktree's root,
 answered nothing:
 no finding on any line.

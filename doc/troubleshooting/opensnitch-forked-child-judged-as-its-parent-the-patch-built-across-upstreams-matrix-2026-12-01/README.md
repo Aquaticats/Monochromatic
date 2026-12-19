@@ -466,7 +466,7 @@ not either version of the program:
 
 ```text
 # one-log-per-build-cell/cell-master-stock-loongarch64.txt, the first of that cell's six errors
-/home/ubuntu/xp/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:232:9: error: argument to '__builtin_loongarch_csrrd_w' must be a constant integer
+~/xp/kern/a-loongarch64/linux-6.0/arch/loongarch/include/asm/loongarch.h:232:9: error: argument to '__builtin_loongarch_csrrd_w' must be a constant integer
 ```
 
 and the six error lines are identical between the stock and the patched cell at every tag (`diff` of the two logs' error lines,
@@ -553,7 +553,7 @@ because those headers are written for the type's own compiler:
 
 ```text
 # one-log-per-arm/cell-master-stock-archonly-arm64.txt, the first of that arm's 19 errors
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
 ```
 
 The stock and the patched file fail with the same counts at every tag (`the-arms-that-are-not-cells/cells-archonly.tsv`):

@@ -118,7 +118,7 @@
     ],
     "rootMetadata": {
       "status": 101,
-      "stderr": "error: could not find `Cargo.toml` in `/home/user/Monochromatic` or any parent directory"
+      "stderr": "error: could not find `Cargo.toml` in `~/Monochromatic` or any parent directory"
     }
   },
   "coverage": {

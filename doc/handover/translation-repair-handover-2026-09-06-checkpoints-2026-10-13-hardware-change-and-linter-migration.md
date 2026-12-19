@@ -27,12 +27,12 @@ Every item is state,
 not plan,
 unless it sits under the heading "Next".
 A path written `s<N>/...`,
-`w<N>` or `prompts/...` is under `/var/home/user/temp/agent/tr-fan`.
+`w<N>` or `prompts/...` is under `~/temp/agent/tr-fan`.
 
 ### Branch
 
 - Branch `translation-repair-rebased`,
-  worktree `/var/home/user/worktrees/translation-repair`,
+  worktree `~/worktrees/translation-repair`,
   head `5db89c1b61`,
   pushed,
   clean.
@@ -63,7 +63,7 @@ A path written `s<N>/...`,
     the lockfile and `package/config/pnpr/config.yaml` are regenerated.
 - Verified for the linter migration,
   and where:
-  the evidence is in scratch `/var/home/user/temp/agent/tr-fan/s174`
+  the evidence is in scratch `~/temp/agent/tr-fan/s174`
   (hand-backs `handback-n119.md` and `handback-n119-second.md`).
   Parity over 598 inputs:
   591 are equal byte for byte;
@@ -94,7 +94,7 @@ A path written `s<N>/...`,
 
 ### In flight: the page-level consistency pass (uncommitted)
 
-- All of it is uncommitted in the keyless worktree `/var/home/user/temp/agent/tr-fan/w148`,
+- All of it is uncommitted in the keyless worktree `~/temp/agent/tr-fan/w148`,
   which sits at `211bb37537`:
   two merges behind in root files only,
   because the second merge and the linter commits touch no file the consistency work touches except through the suite.
@@ -105,19 +105,19 @@ A path written `s<N>/...`,
   `w141` and `w142`.
   After it came the fourth review
   (n108,
-  `/var/home/user/temp/agent/tr-fan/s160/review.md`)
+  `~/temp/agent/tr-fan/s160/review.md`)
   with fixes by n111 and n112 (`s163/handback-n111.md` and `s164/handback-n112.md`);
   those fixes and the earlier uncommitted work are the 49 uncommitted paths held as the baseline in
-  `/var/home/user/temp/agent/tr-fan/w144`.
+  `~/temp/agent/tr-fan/w144`.
   Then came the fifth review,
   the merge of its four authors' fixes into `w148`,
   and the sixth review.
   So `w140` to `w142` are superseded by `w144` and `w148`.
   - The fifth independent review (agent n113,
-    `/var/home/user/temp/agent/tr-fan/s166/review.md`) found F1 to F9.
+    `~/temp/agent/tr-fan/s166/review.md`) found F1 to F9.
   - Fixes by four authors were merged into `w148`:
     the mark rule (n116,
-    `/var/home/user/temp/agent/tr-fan/s170/handback-n116.md`),
+    `~/temp/agent/tr-fan/s170/handback-n116.md`),
     nested blocks of one group
     (n114,
     `s168/handback-n114.md`,
@@ -132,7 +132,7 @@ A path written `s<N>/...`,
     lint clean,
     49 scans.
   - The sixth independent review (n118,
-    `/var/home/user/temp/agent/tr-fan/s172/review.md`):
+    `~/temp/agent/tr-fan/s172/review.md`):
     F1 to F9 are fixed or turned into refusals;
     the new findings are G1 to G10.
     G1 is a wrong page:
@@ -140,7 +140,7 @@ A path written `s<N>/...`,
   - Fixes for the sixth review,
     first round
     (n120,
-    `/var/home/user/temp/agent/tr-fan/s175/handback-n120.md`):
+    `~/temp/agent/tr-fan/s175/handback-n120.md`):
     G1 (a splice is `unavailable` when the edge character class beside a mark would change),
     G7 (a carry keeps the receiving place's straight or curly marks),
     G3 (a place that can never be spliced no longer makes a neighbouring paragraph unwritable),
@@ -162,10 +162,9 @@ A path written `s<N>/...`,
     and generations 15 and 16 read as before.
     Its result is not yet known.
 - Lead decisions and accepted limits:
-  `/var/home/user/temp/agent/tr-fan/s159/ledger-notes.md` and
-  `/var/home/user/temp/agent/tr-fan/s159/ledger-notes-sixth-review.md`.
-  The briefs run from `/var/home/user/temp/agent/tr-fan/prompts/prompt-n113...` to
-  `/var/home/user/temp/agent/tr-fan/prompts/prompt-n120-sixth-review-fixes.md`.
+  `~/temp/agent/tr-fan/s159/ledger-notes.md` and `~/temp/agent/tr-fan/s159/ledger-notes-sixth-review.md`.
+  The briefs run from `~/temp/agent/tr-fan/prompts/prompt-n113...` to
+  `~/temp/agent/tr-fan/prompts/prompt-n120-sixth-review-fixes.md`.
 - The mark rule in one paragraph.
   A span is the words.
   The single marks are `'`,
@@ -186,20 +185,20 @@ A path written `s<N>/...`,
 ### Next
 
 Each step names where it runs and what it reads.
-The worktree `w148` is `/var/home/user/temp/agent/tr-fan/w148`;
-the branch worktree is `/var/home/user/worktrees/translation-repair`.
+The worktree `w148` is `~/temp/agent/tr-fan/w148`;
+the branch worktree is `~/worktrees/translation-repair`.
 
 1.  Receive the second hand-back of agent n120 (the G2 round on `w148`).
-    Its brief is `/var/home/user/temp/agent/tr-fan/prompts/prompt-n120-sixth-review-fixes.md`;
-    the first round's hand-back is `/var/home/user/temp/agent/tr-fan/s175/handback-n120.md`;
-    the second round's hand-back will be `/var/home/user/temp/agent/tr-fan/s175/handback-n120-second.md`,
+    Its brief is `~/temp/agent/tr-fan/prompts/prompt-n120-sixth-review-fixes.md`;
+    the first round's hand-back is `~/temp/agent/tr-fan/s175/handback-n120.md`;
+    the second round's hand-back will be `~/temp/agent/tr-fan/s175/handback-n120-second.md`,
     which did not exist when this checkpoint was written.
 2.  Resolve apostrophes deterministically where no guess is needed,
     instead of refusing.
     This is the owner's question of 2026-10-13.
     It is planned as the next round on `w148`,
     and its brief is not written yet:
-    the lead writes it as `/var/home/user/temp/agent/tr-fan/prompts/prompt-n122-apostrophes-resolved-without-a-guess.md`
+    the lead writes it as `~/temp/agent/tr-fan/prompts/prompt-n122-apostrophes-resolved-without-a-guess.md`
     after n120's second hand-back.
     The plan:
     (a) a keyless count over the corpus's English pages of each shape;
@@ -214,14 +213,14 @@ the branch worktree is `/var/home/user/worktrees/translation-repair`.
 3.  Have an independent reviewer who wrote none of it read the rounds since the sixth review
     (the apostrophe resolution and G2 change the record).
     It reads `w148`,
-    the sixth review `/var/home/user/temp/agent/tr-fan/s172/review.md`
+    the sixth review `~/temp/agent/tr-fan/s172/review.md`
     and the hand-backs of steps 1 and 2;
     the next free scratch directory is `s177`.
 4.  Lay the changed paths of `w148` onto the branch head in the branch worktree,
     and gate there with `CPUQuota=2800%`.
     This gate is also the first run of the whole suite on the branch worktree after the linter migration.
-5.  Write the ledger and mistake-prevention entries from `/var/home/user/temp/agent/tr-fan/s159/ledger-notes.md` and
-    `/var/home/user/temp/agent/tr-fan/s159/ledger-notes-sixth-review.md`.
+5.  Write the ledger and mistake-prevention entries from `~/temp/agent/tr-fan/s159/ledger-notes.md` and
+    `~/temp/agent/tr-fan/s159/ledger-notes-sixth-review.md`.
     The next free ids are B463 and M167.
     B463 goes in the file that holds B462,
     the last audit entry:
@@ -249,12 +248,11 @@ the branch worktree is `/var/home/user/worktrees/translation-repair`.
 ### Open items
 
 - `blockStandingOf` throws `RangeError` on 80,000 inline siblings
-  (`/var/home/user/temp/agent/tr-fan/s172/probes/p7-standing-perf.out` and `p8-standing-stack.out`).
+  (`~/temp/agent/tr-fan/s172/probes/p7-standing-perf.out` and `p8-standing-stack.out`).
   It was present before this work;
   the owner of the item is the lead,
   and it waits until after the launch.
-- The sixth reviewer overwrote the fifth review's probe outputs in `/var/home/user/temp/agent/tr-fan/s166/probes/`
-  on 2026-10-13,
+- The sixth reviewer overwrote the fifth review's probe outputs in `~/temp/agent/tr-fan/s166/probes/` on 2026-10-13,
   because its copied probes wrote to the old paths.
   `s166/review.md` and the probe sources are intact.
 - A year slot quoted bare (`1980` inside `1980's`) gets no slot,
@@ -265,8 +263,8 @@ the branch worktree is `/var/home/user/worktrees/translation-repair`.
 - Recorded marks cannot be checked by a reader,
   which holds no English:
   a stated limit.
-- Scratch worktrees `w128` to `w150` under `/var/home/user/temp/agent/tr-fan` are not yet in `/var/home/user/temp/agent/tr-fan/remove-worktrees.ts`;
-  the owner runs the forced removal with `! node /var/home/user/temp/agent/tr-fan/remove-worktrees.ts force`.
+- Scratch worktrees `w128` to `w150` under `~/temp/agent/tr-fan` are not yet in `~/temp/agent/tr-fan/remove-worktrees.ts`;
+  the owner runs the forced removal with `! node ~/temp/agent/tr-fan/remove-worktrees.ts force`.
 - A second independent reading of the history-archive fixes is still owed
   (from the checkpoint headed "2026-10-13 at the hardware change").
 

@@ -7,12 +7,12 @@
     "workflow": ".depot/workflows/depot-complete-vm-original.yml",
     "job": "vm-original",
     "workflowFile": {
-      "path": "/home/user/temp/agent/depot-complete-vm-worktree/.depot/workflows/depot-complete-vm-original.yml",
+      "path": "~/temp/agent/depot-complete-vm-worktree/.depot/workflows/depot-complete-vm-original.yml",
       "bytes": 3863,
       "sha256": "75551e0aa54cee6c21dd9a4d4b964ef9ec728c29207dd96ea53f00964df85d70"
     },
     "taskFile": {
-      "path": "/home/user/temp/agent/depot-complete-vm-worktree/package/dev-script/task-util/mise.toml",
+      "path": "~/temp/agent/depot-complete-vm-worktree/package/dev-script/task-util/mise.toml",
       "bytes": 84999,
       "sha256": "f1b588c76bcf4e2e2f6308cee20820f62963e5f40b02c9bb57a6028ed8cf52d0"
     },
@@ -763,7 +763,7 @@
         "sha256": "d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6"
       },
       "node": {
-        "path": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+        "path": "~/.local/share/mise/installs/node/26.11.1/bin/node",
         "sha256": "5a7b8a3cf5ccb57d297519754fd73238f64cf560afd0ef19a2f9bf7384cbb657",
         "version": "v26.11.1"
       },
@@ -2335,7 +2335,7 @@
       "sha256": "d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6"
     },
     "node": {
-      "path": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+      "path": "~/.local/share/mise/installs/node/26.11.1/bin/node",
       "sha256": "5a7b8a3cf5ccb57d297519754fd73238f64cf560afd0ef19a2f9bf7384cbb657",
       "version": "v26.11.1"
     },
@@ -2610,7 +2610,7 @@
         "--user",
         "1000:1000",
         "--env",
-        "HOME=/home/consumer",
+        "HOME=~",
         "--env",
         "PATH=/usr/bin",
         "--env",
@@ -2679,7 +2679,7 @@
           ],
           "exitCode": 0,
           "signal": null,
-          "stdout": "[info] [2026-10-17T08:41:32.802Z] [vmsync] [listVms] scanning /home/consumer/.local/share/vmsync\n[info] [2026-10-17T08:41:32.803Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:41:32.803Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
+          "stdout": "[info] [2026-10-17T08:41:32.802Z] [vmsync] [listVms] scanning ~/.local/share/vmsync\n[info] [2026-10-17T08:41:32.803Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:41:32.803Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
           "stderr": "",
           "expectedStdoutFragments": [
             "no managed VMs"
@@ -2726,7 +2726,7 @@
       "sha256": "d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6"
     },
     "node": {
-      "path": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+      "path": "~/.local/share/mise/installs/node/26.11.1/bin/node",
       "sha256": "5a7b8a3cf5ccb57d297519754fd73238f64cf560afd0ef19a2f9bf7384cbb657",
       "version": "v26.11.1"
     },
@@ -3003,7 +3003,7 @@
         "--user",
         "1000:1000",
         "--env",
-        "HOME=/home/consumer",
+        "HOME=~",
         "--env",
         "PATH=/usr/bin",
         "--env",
@@ -3072,7 +3072,7 @@
           ],
           "exitCode": 0,
           "signal": null,
-          "stdout": "[info] [2026-10-17T08:43:25.591Z] [vmsync] [listVms] scanning /home/consumer/.local/share/vmsync\n[info] [2026-10-17T08:43:25.592Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:43:25.592Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
+          "stdout": "[info] [2026-10-17T08:43:25.591Z] [vmsync] [listVms] scanning ~/.local/share/vmsync\n[info] [2026-10-17T08:43:25.592Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:43:25.592Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
           "stderr": "",
           "expectedStdoutFragments": [
             "no managed VMs"
@@ -3358,7 +3358,7 @@
   },
   "localDevelopment": {
     "task": {
-      "path": "/home/user/temp/agent/depot-vm-artifact-bridge-20261017/mise.toml",
+      "path": "~/temp/agent/depot-vm-artifact-bridge-20261017/mise.toml",
       "bytes": 20635,
       "sha256": "71dcc047dec17fa00c5405efe875ca71019aff4de9a0df026e842999c836d9c2"
     },
@@ -3434,7 +3434,7 @@
         },
         {
           "id": "root-mvm-help",
-          "command": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
             "package/cli/mvm/src/cli.ts",
             "--help"
@@ -3448,7 +3448,7 @@
         },
         {
           "id": "actual-root-cwd-file",
-          "command": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
             "/source/package/cli/vmsync/src/lifecycle.expensive.unit.test.ts"
           ],
@@ -3495,7 +3495,7 @@
       "steps": [
         {
           "id": "bundle-help",
-          "command": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
             "/bridge/artifact/index.mjs",
             "--help"
@@ -3514,7 +3514,7 @@
         },
         {
           "id": "bundle-list-empty",
-          "command": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
             "/bridge/artifact/index.mjs",
             "list"
@@ -3529,13 +3529,13 @@
     },
     "logs": {
       "actual-authored-task.stderr.log": {
-        "path": "/home/user/temp/agent/depot-vm-artifact-bridge-20261017/actual-authored-task.stderr.log",
+        "path": "~/temp/agent/depot-vm-artifact-bridge-20261017/actual-authored-task.stderr.log",
         "bytes": 3098,
         "sha256": "5f6c3e18f1e7875103b76e67fd5fbdedd5fe663cc8e9abc89c95f1278ff0c278",
         "text": "[//package/cli/vmsync:build:js:node] $ rolldown --configLoader native --config …\n[//package/cli/vmsync:test:e2e] $ node src/lifecycle.expensive.unit.test.ts\nfile:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:40\n\t\tthrow new SubprocessError(`Command failed with exit code ${exitCode}: ${command}`);\n\t\t      ^\n\nSubprocessError: Command failed with exit code 1: node package/cli/mvm/src/cli.ts create vmsync-e2e-linux\n    at checkFailure (file:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:40:9)\n    at getResult (file:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:17:3)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async mvm (file:///source/package/cli/vmsync/src/lifecycle.expensive.unit.test.ts:75:23)\n    at async file:///source/package/cli/vmsync/src/lifecycle.expensive.unit.test.ts:152:3 {\n  exitCode: 1,\n  isCanceled: false,\n  stdout: '',\n  stderr: 'node:internal/modules/cjs/loader:1607\\n' +\n    '  throw err;\\n' +\n    '  ^\\n' +\n    '\\n' +\n    \"Error: Cannot find module '/source/package/cli/vmsync/package/cli/mvm/src/cli.ts'\\n\" +\n    '    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\\n' +\n    '    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\\n' +\n    '    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\\n' +\n    '    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\\n' +\n    '    at Module._load (node:internal/modules/cjs/loader:1370:5)\\n' +\n    '    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\\n' +\n    '    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\\n' +\n    '    at node:internal/main/run_main_module:33:47 {\\n' +\n    \"  code: 'MODULE_NOT_FOUND',\\n\" +\n    '  requireStack: []\\n' +\n    '}\\n' +\n    '\\n' +\n    'Node.js v26.11.1',\n  output: 'node:internal/modules/cjs/loader:1607\\n' +\n    '  throw err;\\n' +\n    '  ^\\n' +\n    '\\n' +\n    \"Error: Cannot find module '/source/package/cli/vmsync/package/cli/mvm/src/cli.ts'\\n\" +\n    '    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\\n' +\n    '    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\\n' +\n    '    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\\n' +\n    '    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\\n' +\n    '    at Module._load (node:internal/modules/cjs/loader:1370:5)\\n' +\n    '    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\\n' +\n    '    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\\n' +\n    '    at node:internal/main/run_main_module:33:47 {\\n' +\n    \"  code: 'MODULE_NOT_FOUND',\\n\" +\n    '  requireStack: []\\n' +\n    '}\\n' +\n    '\\n' +\n    'Node.js v26.11.1',\n  command: 'node package/cli/mvm/src/cli.ts create vmsync-e2e-linux',\n  durationMs: 16.99366\n}\n\nNode.js v26.11.1\nFinished in 417.8ms\n[//package/cli/vmsync:test:e2e] ERROR task failed\n"
       },
       "actual-root-cwd-file.stderr.log": {
-        "path": "/home/user/temp/agent/depot-vm-artifact-bridge-20261017/actual-root-cwd-file.stderr.log",
+        "path": "~/temp/agent/depot-vm-artifact-bridge-20261017/actual-root-cwd-file.stderr.log",
         "bytes": 1886,
         "sha256": "062ecadfec94203a3b08ff0f8ac70807bfb6ee94cb3312413e36e6c1c68c1aca",
         "text": "file:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:40\n\t\tthrow new SubprocessError(`Command failed with exit code ${exitCode}: ${command}`);\n\t\t      ^\n\nSubprocessError: Command failed with exit code 1: node package/cli/mvm/src/cli.ts create vmsync-e2e-linux\n    at checkFailure (file:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:40:9)\n    at getResult (file:///source/node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:17:3)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async mvm (file:///source/package/cli/vmsync/src/lifecycle.expensive.unit.test.ts:75:23)\n    at async file:///source/package/cli/vmsync/src/lifecycle.expensive.unit.test.ts:152:3 {\n  exitCode: 1,\n  isCanceled: false,\n  stdout: '[info] [2026-10-17T08:20:48.767Z] [mvm] [create] creating VM vmsync-e2e-linux (image: ubuntu)\\n' +\n    '[info] [2026-10-17T08:20:48.769Z] [mvm] [ensureLinuxTemplate] creating template template-ubuntu.qcow2 with qemu-guest-agent pre-installed...\\n' +\n    '[info] [2026-10-17T08:20:48.769Z] [mvm] [ensureImage] downloading to /bridge/consumer-home/actual-root-cwd-file/.local/share/mvm/images/noble-server-cloudimg-amd64.img',\n  stderr: 'mvm: fetch failed',\n  output: '[info] [2026-10-17T08:20:48.767Z] [mvm] [create] creating VM vmsync-e2e-linux (image: ubuntu)\\n' +\n    '[info] [2026-10-17T08:20:48.769Z] [mvm] [ensureLinuxTemplate] creating template template-ubuntu.qcow2 with qemu-guest-agent pre-installed...\\n' +\n    '[info] [2026-10-17T08:20:48.769Z] [mvm] [ensureImage] downloading to /bridge/consumer-home/actual-root-cwd-file/.local/share/mvm/images/noble-server-cloudimg-amd64.img\\n' +\n    'mvm: fetch failed',\n  command: 'node package/cli/mvm/src/cli.ts create vmsync-e2e-linux',\n  durationMs: 154.505966\n}\n\nNode.js v26.11.1\n"
@@ -3564,7 +3564,7 @@
         "sha256": "d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6"
       },
       "node": {
-        "path": "/home/user/.local/share/mise/installs/node/26.11.1/bin/node",
+        "path": "~/.local/share/mise/installs/node/26.11.1/bin/node",
         "sha256": "5a7b8a3cf5ccb57d297519754fd73238f64cf560afd0ef19a2f9bf7384cbb657",
         "version": "v26.11.1"
       },
@@ -3749,7 +3749,7 @@
           "--user",
           "1000:1000",
           "--env",
-          "HOME=/home/consumer",
+          "HOME=~",
           "--env",
           "PATH=/usr/bin",
           "--env",
@@ -3817,7 +3817,7 @@
             ],
             "exitCode": 0,
             "signal": null,
-            "stdout": "[info] [2026-10-17T08:36:52.781Z] [vmsync] [listVms] scanning /home/consumer/.local/share/vmsync\n[info] [2026-10-17T08:36:52.782Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:36:52.782Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
+            "stdout": "[info] [2026-10-17T08:36:52.781Z] [vmsync] [listVms] scanning ~/.local/share/vmsync\n[info] [2026-10-17T08:36:52.782Z] [vmsync] [listVms] data directory does not exist, no VMs managed\n[info] [2026-10-17T08:36:52.782Z] [vmsync] [listVms] found 0 managed VMs\nno managed VMs (use `vmsync import` to add one)\n",
             "stderr": "",
             "expectedStdoutFragments": [
               "no managed VMs"

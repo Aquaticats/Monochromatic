@@ -373,7 +373,7 @@ which is the user's call and not an agent's.
 
 ### Concurrent work in the MAIN worktree, which is not mine and was not touched
 
-`/var/home/user/Monochromatic` carries uncommitted changes to `package.json` and `pnpm-lock.yaml`,
+`~/Monochromatic` carries uncommitted changes to `package.json` and `pnpm-lock.yaml`,
 adding `@monochromatic-dev/cli-open-code-review-issue` as a workspace dependency.
 Nothing in this session made them and nothing in this session touched them,
 per `EC1`.
@@ -443,7 +443,7 @@ which holds the design record;
 this file holds the WORKING STATE.
 
 Worktree:
-`/var/home/user/worktrees/translation-repair`,
+`~/worktrees/translation-repair`,
 branch `translation-repair-rebased`.
 All commands below assume it,
 not the main worktree.

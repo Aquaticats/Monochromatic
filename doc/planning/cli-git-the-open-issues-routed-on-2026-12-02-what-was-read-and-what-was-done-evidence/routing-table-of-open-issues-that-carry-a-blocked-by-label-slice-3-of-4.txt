@@ -345,7 +345,7 @@ Its approach is a confined systemd unit, which `main`'s unit template does not c
 Yes, three times after the issue was filed, and the first two are quoted in its own comments:
 
 - 2026-11-27, on the round for #6586: its `edit` tool was called with the main checkout's path
-  `/home/user/Monochromatic/doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`;
+  `~/Monochromatic/doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`;
   two release-pass agents saw the file untracked there at about 08:50 and 09:01.
   Nothing was merged or lost.
 - 2026-11-27, the round `wrapper-alpha-48-release-pass-four-small-points-outside-the-slot-route` wrote to the main

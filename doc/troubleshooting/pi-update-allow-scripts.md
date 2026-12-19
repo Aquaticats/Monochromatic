@@ -19,9 +19,9 @@ npm warn allow-scripts   protobufjs@7.6.2 (install: (install scripts present))
 The observed global Pi extension tree had one physical installed copy of each package:
 
 ```text
-/var/home/user/.pi/agent/npm/node_modules/@google/genai/package.json
-/var/home/user/.pi/agent/npm/node_modules/koffi/package.json
-/var/home/user/.pi/agent/npm/node_modules/protobufjs/package.json
+~/.pi/agent/npm/node_modules/@google/genai/package.json
+~/.pi/agent/npm/node_modules/koffi/package.json
+~/.pi/agent/npm/node_modules/protobufjs/package.json
 ```
 
 The `87 packages` count came from lockfile inventory duplication,
@@ -85,7 +85,7 @@ getNpmInstallRoot(scope, temporary) {
 
 That npm root is independent from the Monochromatic pnpm workspace.
 The pnpm overrides that remove `@earendil-works/pi-ai>@google/genai` and `@earendil-works/pi-tui>koffi` do not affect
-`/var/home/user/.pi/agent/npm`.
+`~/.pi/agent/npm`.
 
 ### `pi-mcp-adapter` directly depends on Pi host packages
 
@@ -96,7 +96,7 @@ and the global extension npm project records `pi-mcp-adapter` as a direct depend
 not peer dependencies:
 
 ```jsonc
-// /var/home/user/.pi/agent/npm/node_modules/pi-mcp-adapter/package.json:82-90
+// ~/.pi/agent/npm/node_modules/pi-mcp-adapter/package.json:82-90
 "dependencies": {
   "@earendil-works/pi-ai": "^0.74.0",
   "@earendil-works/pi-tui": "^0.74.0",
@@ -114,7 +114,7 @@ Those direct dependencies pull in the packages that the workspace had already re
 `@earendil-works/pi-ai@0.74.2` depends on `@google/genai`:
 
 ```jsonc
-// /var/home/user/.pi/agent/npm/node_modules/@earendil-works/pi-ai/package.json:71-78
+// ~/.pi/agent/npm/node_modules/@earendil-works/pi-ai/package.json:71-78
 "dependencies": {
   "@anthropic-ai/sdk": "^0.91.1",
   "@aws-sdk/client-bedrock-runtime": "^3.1030.0",
@@ -128,7 +128,7 @@ Those direct dependencies pull in the packages that the workspace had already re
 `@google/genai@1.52.0` depends on `protobufjs`:
 
 ```jsonc
-// /var/home/user/.pi/agent/npm/node_modules/@google/genai/package.json:160-164
+// ~/.pi/agent/npm/node_modules/@google/genai/package.json:160-164
 "dependencies": {
   "google-auth-library": "^10.3.0",
   "p-retry": "^4.6.2",
@@ -139,7 +139,7 @@ Those direct dependencies pull in the packages that the workspace had already re
 `@earendil-works/pi-tui@0.74.2` declares `koffi` as an optional dependency:
 
 ```jsonc
-// /var/home/user/.pi/agent/npm/node_modules/@earendil-works/pi-tui/package.json:39-44
+// ~/.pi/agent/npm/node_modules/@earendil-works/pi-tui/package.json:39-44
 "dependencies": {
   "get-east-asian-width": "^1.3.0",
   "marked": "^15.0.12"
@@ -154,7 +154,7 @@ Those direct dependencies pull in the packages that the workspace had already re
 npm 11 emits the warning by counting unreviewed install-script nodes and printing `unreviewedScripts.length`.
 
 ```js
-// /var/home/user/.local/share/mise/installs/node/26.3.0/lib/node_modules/npm/lib/utils/reify-output.js:242-256
+// ~/.local/share/mise/installs/node/26.3.0/lib/node_modules/npm/lib/utils/reify-output.js:242-256
 const count = unreviewedScripts.length
 const pkg = count === 1 ? 'package has' : 'packages have'
 const header = `${count} ${pkg} install scripts not yet covered by allowScripts:`
@@ -177,41 +177,41 @@ The observed global lockfile had 29 entries for each of the three warning packag
 node_modules/@google/genai: count=29 versions=1.52.0
 node_modules/koffi: count=29 versions=2.16.2
 node_modules/protobufjs: count=29 versions=7.6.2,7.6.1,7.6.0
-root version=file:../../../../../var/home/user/.pi/agent/npm
+root version=file:../../../../../var/~/.pi/agent/npm
 package entries=7011
 ```
 
-The duplication is reproducible when npm receives a `--prefix` path through `/home/user` while `/home` is a symlink to
+The duplication is reproducible when npm receives a `--prefix` path through `~` while `/home` is a symlink to
 `var/home`.
-Repeated lockfile-only installs in a scratch prefix under `/home/user` add another `var/` segment each run:
+Repeated lockfile-only installs in a scratch prefix under `~` add another `var/` segment each run:
 
 ```json
 [
   {
     "run": "1",
-    "version": "file:../../../var/home/user/pi-prefix-loop.i4irlY",
+    "version": "file:../../../var/~/pi-prefix-loop.i4irlY",
     "packageCount": 3,
     "sample": [
-      "../../../var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
+      "../../../var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
     ]
   },
   {
     "run": "2",
-    "version": "file:../../../var/home/user/pi-prefix-loop.i4irlY",
+    "version": "file:../../../var/~/pi-prefix-loop.i4irlY",
     "packageCount": 5,
     "sample": [
-      "../../../var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
-      "../../../var/var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
+      "../../../var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
+      "../../../var/var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
     ]
   },
   {
     "run": "3",
-    "version": "file:../../../var/home/user/pi-prefix-loop.i4irlY",
+    "version": "file:../../../var/~/pi-prefix-loop.i4irlY",
     "packageCount": 7,
     "sample": [
-      "../../../var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
-      "../../../var/var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
-      "../../../var/var/var/home/user/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
+      "../../../var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
+      "../../../var/var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup",
+      "../../../var/var/var/~/pi-prefix-loop.i4irlY/node_modules/@aliou/pi-linkup"
     ]
   }
 ]
@@ -228,7 +228,7 @@ Version context:
 - npm:
    `11.16.0`
 - `HOME`:
-   `/home/user`
+   `~`
 - `/home`:
    symlink to `var/home`
 
@@ -238,7 +238,7 @@ installed Pi peer packages are invalid for `@aliou/pi-linkup`'s exact `0.74.0` p
 but the dependency chain is still printed:
 
 ```text
-pi-extensions@ /var/home/user/.pi/agent/npm
+pi-extensions@ ~/.pi/agent/npm
 ├─┬ @aliou/pi-linkup@0.11.0
 │ ├─┬ @earendil-works/pi-ai@0.74.2 invalid: "0.74.0" from node_modules/@aliou/pi-linkup
 │ │ └─┬ @google/genai@1.52.0
@@ -332,9 +332,8 @@ and panel rendering imports runtime values from `@earendil-works/pi-tui`.
 
 ### Rebuild the Pi extension npm root from a canonical path
 
-A clean scratch install through a `/var/home/user/...` prefix did not create `var/var/...` lockfile entries.
-Rebuilding
-`/var/home/user/.pi/agent/npm` from a clean package root through the canonical path should remove the inflated warning
+A clean scratch install through a `~/...` prefix did not create `var/var/...` lockfile entries.
+Rebuilding `~/.pi/agent/npm` from a clean package root through the canonical path should remove the inflated warning
 count.
 Tradeoff:
 this only fixes duplicate lockfile inventory.
@@ -387,7 +386,7 @@ and `protobufjs`.
 1.  **Is it really upstream's fault?**
     Likely yes.
      npm repeatedly adds logically duplicate lockfile entries when
-    `--prefix` points through `/home/user` and `/home` is a symlink to `var/home`.
+    `--prefix` points through `~` and `/home` is a symlink to `var/home`.
 2.  **Can upstream fix it?**
     Unknown.
      The failing behavior is in npm's lockfile path handling,
@@ -401,7 +400,7 @@ and `protobufjs`.
      npm maintenance in this code path was not audited.
 5.  **Have we prototyped a minimal fix compatible with their architecture?**
     No. The consumer-side workaround is to run
-    Pi extension npm operations through canonical `/var/home/user/...` paths or rebuild the lockfile from that path.
+    Pi extension npm operations through canonical `~/...` paths or rebuild the lockfile from that path.
 
 ### Draft issue for `pi-mcp-adapter`, do not file as-is
 

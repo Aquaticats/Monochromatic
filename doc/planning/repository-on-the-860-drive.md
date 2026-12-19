@@ -120,7 +120,7 @@ so this plan no longer ranks designs for the decision;
 it specifies the picked one and makes it safe.
 
 - Decided by the owner:
-  `/var/home/user/Monochromatic` becomes a symbolic link into the 860,
+  `~/Monochromatic` becomes a symbolic link into the 860,
   every worktree moves with it,
   and a missing link target ("a dangling link") must be handled by every tool.
 - Decided by this plan from measurements,
@@ -144,7 +144,7 @@ it specifies the picked one and makes it safe.
 ## Cross-vendor review of the first symlink revision
 
 The plan as of commit `837fc9a6eb` was reviewed by `openai/gpt-6.1-sol`
-(review text kept at `/var/home/user/temp/agent/860-review/sol-review.txt`).
+(review text kept at `~/temp/agent/860-review/sol-review.txt`).
 Its bottom line:
 keep the owner's design,
 but write the plan as a state-preserving migration with a complete filesystem inventory,
@@ -414,9 +414,9 @@ None needs an answer for the plan to proceed.
   they move,
   because the owner said "All worktrees (Recommended)" and two of them hold uncommitted files that a reboot can lose.
   The old folder becomes a link so old paths keep working.
-- Third spelling `/home/user/Monochromatic`:
+- Third spelling `~/Monochromatic`:
   left as it resolves.
-  Configuration this plan writes uses `/var/home/user/Monochromatic`.
+  Configuration this plan writes uses `~/Monochromatic`.
 - Refusing writes with a plain message while the repository is unavailable:
   adopted (review item 20).
 - Freeze method:
@@ -427,7 +427,7 @@ From lines 39952 to 39960 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- The plan's scratch subvolumes in `/var/home/user/temp/agent/dangling` (`svfix`,
+- The plan's scratch subvolumes in `~/temp/agent/dangling` (`svfix`,
   `svfix-snap`,
   `svfix-snap-ro`,
   `svfix-asm` and two nested ones) are deleted,
@@ -622,7 +622,7 @@ because the nested worktrees decide what can fit:
 
 ### Whole-set figure
 
-`btrfs filesystem du --summarize --raw /var/home/user/Monochromatic`
+`btrfs filesystem du --summarize --raw ~/Monochromatic`
 (inside `systemd-run --user --scope` with the four bounds,
 started 2026-11-07T05:41:25-05:00,
 finished before 2026-11-07T05:53:59-05:00;
@@ -646,7 +646,7 @@ it descends into nested subvolumes) printed:
 ## Inventory of what names or depends on the repository path
 
 Spellings seen in the wild:
-`/var/home/user/Monochromatic` (the real path) and `/home/user/Monochromatic`
+`~/Monochromatic` (the real path) and `~/Monochromatic`
 (through the root symlink `/home -> var/home`).
 Both resolve to the same directory;
 programs that call `realpath` or `canonicalize` see the first.
@@ -654,7 +654,7 @@ programs that call `realpath` or `canonicalize` see the first.
 ### Commands and counts
 
 - Tracked files naming the absolute path:
-  `git grep --files-with-matches --fixed-strings '/home/user/Monochromatic' | wc -l` printed 191 files
+  `git grep --files-with-matches --fixed-strings '~/Monochromatic' | wc -l` printed 191 files
   (420 occurrences),
   mostly `doc/troubleshooting` 80,
   `doc/planning` 31,
@@ -674,7 +674,7 @@ programs that call `realpath` or `canonicalize` see the first.
   Without `--follow`,
   `rg` skips symlinks and misses the first:
   the unit file `claude-cpu-watch.service` is itself a
-  symlink to `/home/user/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
+  symlink to `~/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
   so the user manager dereferences the repository path when it loads units,
   before any `ExecStart` runs.
   Under the symlink design the same link is dangling at every login before the 860 is mounted,
@@ -698,7 +698,7 @@ programs that call `realpath` or `canonicalize` see the first.
   they are running work,
   not configuration.
 - Shell and mise:
-  `~/.bashrc` line 57 exports `ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json`;
+  `~/.bashrc` line 57 exports `ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json`;
   `~/.config/mise/config.toml` names only `~/.local/share/monochromatic-dev` paths.
   `$PATH` holds 6 repository directories at the front (`.cache/*-bin`) and a long tail of
   `package/*/node_modules/.bin`;
@@ -756,7 +756,7 @@ programs that call `realpath` or `canonicalize` see the first.
   statusline and permission lines naming `package/claude-code-plugin/...`;
   `~/.claude.json` names the repository 5 times (two MCP servers `mvm` and
   `search-fetch` run from `package/mcp/mvm/dist/` and `package/search-fetch/mcp/dist/`);
-  `~/.codex/config.toml` names it 3 times (one MCP server with `--cd /home/user/Monochromatic`).
+  `~/.codex/config.toml` names it 3 times (one MCP server with `--cd ~/Monochromatic`).
 - pnpm:
   `pnpm-workspace.yaml` sets `storeDir: ${HOME}/.local/share/pnpm/store` (on the NVMe),
   `packageImportMethod: clone-or-copy` and `virtualStoreType: global`.
@@ -772,7 +772,7 @@ programs that call `realpath` or `canonicalize` see the first.
   5 are in state `created` with bind mounts of worktree paths under `.claude/worktrees`;
   1 is running and does not mount the repository.
 - Backups:
-  `kopia snapshot list --all` lists the source `user@bazzite:/home/user/Monochromatic` among 10;
+  `kopia snapshot list --all` lists the source `user@bazzite:~/Monochromatic` among 10;
   the global policy has "Scan one filesystem only:
   false".
   The timer `kopia-snapshot-all.timer` runs one minute after login and hourly.
@@ -820,10 +820,10 @@ is in the section "Work items per tool".
   This is the item most sensitive to ordering.
 - Claude Code hooks (`bash-output-filter`,
   statusline) and the two MCP servers:
-  each command is `node /var/home/user/Monochromatic/...`;
+  each command is `node ~/Monochromatic/...`;
   with the path missing the command exits with an error,
   so tool calls and MCP servers fail for that session until restarted.
-- Codex MCP server with `--cd /home/user/Monochromatic`:
+- Codex MCP server with `--cd ~/Monochromatic`:
   fails to start.
 - `~/.config/autostart/key-helper-service.desktop`:
   already broken today,
@@ -912,8 +912,8 @@ so the fixture test in the runbook repeats these):
   the waiters get `-EHOSTDOWN` and the path becomes the bare directory underneath.
   So the directory underneath must be safe to expose.
 - The automount `Where=` must be a canonical path (`unit_fail_if_noncanonical_mount_path`),
-  so the unit is named for `/var/home/user/Monochromatic`,
-  not `/home/user/Monochromatic`.
+  so the unit is named for `~/Monochromatic`,
+  not `~/Monochromatic`.
 - A mount unit gains `Before=local-fs.target` unless `nofail` is among its options
   (`systemd.mount(5)`,
   "Default Dependencies";
@@ -933,7 +933,7 @@ so the fixture test in the runbook repeats these):
 
 - Layout:
   a subvolume `/var/mnt/encrypted/Monochromatic` holds the repository (nested worktree subvolumes inside it).
-  `var-home-user-Monochromatic.automount` and `.mount` (bind) serve `/var/home/user/Monochromatic`.
+  `var-home-user-Monochromatic.automount` and `.mount` (bind) serve `~/Monochromatic`.
   The mount unit has `Requires=mount-860.service` and `After=mount-860.service`,
   so the first access starts the unlock;
   `mount-860.service` gets a start timeout and a bounded notification.
@@ -1075,7 +1075,7 @@ so the fixture test in the runbook repeats these):
 - Before the 860 is mounted:
   a dangling link answers "No such file or directory",
   but a command that creates parents
-  through it (`mkdir --parents /var/home/user/Monochromatic/x`) creates `/var/mnt/encrypted/Monochromatic/x` on the
+  through it (`mkdir --parents ~/Monochromatic/x`) creates `/var/mnt/encrypted/Monochromatic/x` on the
   NVMe,
   hidden by the mount later.
 - Canonical path changes for every program that resolves links:
@@ -1270,11 +1270,11 @@ M3 does not fit.
   They are the parents of the final increments and stay until the owner removes them;
   they share extents with the live tree when they are made,
   and cost more as either side changes (section "Capacity policy").
-- `/var/home/user/Monochromatic`:
+- `~/Monochromatic`:
   a symbolic link (absolute target) to `/var/mnt/encrypted/repository/Monochromatic`.
-  `/var/home/user` is owned by `user` with mode 0750 (measured),
+  `~` is owned by `user` with mode 0750 (measured),
   so the owner can create and remove the link without root.
-- `/var/home/user/repository-move-snapshots`:
+- `~/repository-move-snapshots`:
   mode 0700 directory on the NVMe that holds the read-only source snapshots while the copy runs.
   They pin NVMe space until deleted,
   and the NVMe mount has `user_subvol_rm_allowed`,
@@ -1391,7 +1391,7 @@ the mountpoint is a directory on it;
 the "860" is a second tmpfs (mode 0777 like the real top level) mounted over the mountpoint;
 the link sits in a directory that uid 1000 owns,
 and points to `<mountpoint>/repository/Monochromatic`.
-The fixture script is `/var/home/user/temp/agent/dangling/guard-fixture.ts`
+The fixture script is `~/temp/agent/dangling/guard-fixture.ts`
 and its last output is `guard-result.txt` in the same folder.
 Run at 2026-11-07T06:09:00-05:00 inside `systemd-run --user --scope` (`CPUQuota=100%`,
 `MemoryMax=1G`,
@@ -1494,7 +1494,7 @@ repository directory present
 - The guard does not stop this.
   `rm -f L` then `mkdir -p L/x` as the owner of the containing directory succeeded,
   and the new directory sits on the NVMe.
-  The link lives in `/var/home/user`,
+  The link lives in `~`,
   which the user owns,
   so no mode,
   sticky bit or flag on a symbolic link prevents its replacement.
@@ -1513,7 +1513,7 @@ repository directory present
   the 860 is mounted without `user_subvol_rm_allowed` (`findmnt`),
   so `btrfs subvolume delete` as the user printed `deletion failed with EPERM`.
   Emptying a subvolume and then `rmdir` works without the option (kernel feature `rmdir_subvol`):
-  the coordinator deleted the plan's six scratch subvolumes in `/var/home/user/temp/agent/dangling`
+  the coordinator deleted the plan's six scratch subvolumes in `~/temp/agent/dangling`
   that way as the user,
   after clearing `ro` on the read-only one,
   at 2026-11-07T07:22:58-05:00.
@@ -1653,7 +1653,7 @@ The probe returns one of these answers:
   the target is missing and `/var/mnt/encrypted` is not a mount point in `/proc/self/mountinfo`.
   Message:
   "the 860 drive is not mounted yet (/var/mnt/encrypted is empty),
-  so the repository at /var/home/user/Monochromatic is not there;
+  so the repository at ~/Monochromatic is not there;
   unlock it (the mount-860 service does that at login) and run this again".
 - Mounted but the folder is missing:
   the mountpoint is a mount point and the target is missing.
@@ -1661,9 +1661,9 @@ The probe returns one of these answers:
   "the 860 drive is mounted but /var/mnt/encrypted/repository/Monochromatic does not exist;
   nothing was written".
 - A real folder replaced the link (phase `after`):
-  `lstat` of `/var/home/user/Monochromatic` says directory.
+  `lstat` of `~/Monochromatic` says directory.
   Message:
-  "/var/home/user/Monochromatic is a real folder,
+  "~/Monochromatic is a real folder,
   not the link to the 860;
   nothing was written".
 - Wrong filesystem or wrong repository:
@@ -1744,7 +1744,7 @@ none creates anything.
     function `instance_of`) [read from source].
     Change:
     run W1 first for any target path that names the repository link,
-    for its alternate spellings (`/home/user/Monochromatic`,
+    for its alternate spellings (`~/Monochromatic`,
     the approved canonical root,
     the stale NVMe path),
     and for any Git directory the wrapper resolves through `GIT_DIR`,
@@ -1836,7 +1836,7 @@ none creates anything.
 6.  W6,
     Claude Code hooks and the status line in `~/.claude/settings.json`.
     Today:
-    `PreToolUse` on `Bash` runs `node /var/home/user/Monochromatic/package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs`,
+    `PreToolUse` on `Bash` runs `node ~/Monochromatic/package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs`,
     and the status line runs `node .../statusline/src/statusline.ts`.
     Node with a missing script printed a stack with `Error: Cannot find module` and exited 1 [measured].
     Claude Code treats an exit code other than 0 or 2 from a hook as a non-blocking error and lets the action go ahead;
@@ -1861,7 +1861,7 @@ none creates anything.
     Claude's `mvm` and `search-fetch`
     (`~/.claude.json`,
     `node .../package/mcp/mvm/dist/...` and `.../package/search-fetch/mcp/dist/...`)
-    and Codex's server with `--cd /home/user/Monochromatic` (`~/.codex/config.toml`).
+    and Codex's server with `--cd ~/Monochromatic` (`~/.codex/config.toml`).
     Today:
     a missing script fails the server start with the Node stack [measured for Node with a missing script];
     Codex's `--cd` to a missing folder is inferred to fail the same way [not measured].
@@ -1886,7 +1886,7 @@ none creates anything.
     `claude-cpu-watch.service`.
     Today:
     the unit file in `~/.config/systemd/user` is a symbolic link into the repository
-    (`ls -l` printed `-> /home/user/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`),
+    (`ls -l` printed `-> ~/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`),
     so the user manager reads through the link while loading units;
     if the repository is away at manager start or at `daemon-reload` the unit is not loaded and nothing retries
     [read from the earlier measurement of 2026-11-07T05:47:00-05:00].
@@ -1937,7 +1937,7 @@ none creates anything.
     Tests:
     run each with the link dangling.
 10. W10,
-    `env-local-json` (`ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json` in `~/.bashrc`).
+    `env-local-json` (`ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json` in `~/.bashrc`).
     Today:
     the reader throws a typed error naming the path (`EnvLocalJsonPathError`,
     `EnvLocalJsonReadError`) [read from source];
@@ -1976,7 +1976,7 @@ none creates anything.
 12. W12,
     `kopia-snapshot-all.service`.
     Today:
-    the source stays `user@bazzite:/home/user/Monochromatic`.
+    the source stays `user@bazzite:~/Monochromatic`.
     kopia resolves a symbolic-link source before reading it:
     `getLocalFSEntry` calls `resolveSymlink` and returns an error if it fails
     (`cli/config.go`,
@@ -1995,7 +1995,7 @@ none creates anything.
     size and modification time,
     so btrfs send and receive (which keeps modification times) should keep it incremental [inferred,
     check the first run's upload size].
-    The ten kopia sources do not include `/home/user` or `/var/home/user`
+    The ten kopia sources do not include `~` or `~`
     (`kopia snapshot list --all`,
     2026-11-07T06:50:00-05:00),
     so the renamed old tree `Monochromatic.nvme-before-860-...` beside the link is not backed up
@@ -2102,9 +2102,9 @@ so the order below is the order in which they stop a bad first login.
     only the output filter (`PreToolUse` on `Bash`,
     no `onFailure`) and the status line are configured as hooks,
     so no rule-enforcing hook needs `onFailure: block` yet;
-    `mvm` is spelled `/home/user/Monochromatic/...`,
-    `search-fetch` `/var/home/user/Monochromatic/...`,
-    and Codex runs `mise exec --cd /home/user/Monochromatic -- node ...`;
+    `mvm` is spelled `~/Monochromatic/...`,
+    `search-fetch` `~/Monochromatic/...`,
+    and Codex runs `mise exec --cd ~/Monochromatic -- node ...`;
     `spawn-claude` and `spawn-pi` are links into the repository.
     Change and test as in items 6,
     7 and 9,
@@ -2123,7 +2123,7 @@ so the order below is the order in which they stop a bad first login.
 6.  W10,
     owner `package/env-local-json/core`:
     the cause text from W1 in the two typed errors (`ENV_LOCAL_JSON_PATH` in `~/.bashrc` still names
-    `/var/home/user/Monochromatic/.env.local.json`),
+    `~/Monochromatic/.env.local.json`),
     and the dangling-path tests of item 10.
 7.  W11,
     owner the file `/etc/systemd/system/mount-860.service` (root).
@@ -2220,14 +2220,14 @@ That pair is the source of every two-spelling effect below.
   That did not reproduce the failure for a symlinked project root.
   Handling:
   the configuration keeps one spelling,
-  the link `/var/home/user/Monochromatic` (not the third spelling `/home/user/Monochromatic`);
+  the link `~/Monochromatic` (not the third spelling `~/Monochromatic`);
   after cut-over run `pnpm install` in a fresh worktree and then `find node_modules -xtype l` in it,
   which must print nothing;
   the existing store setting `${HOME}/.local/share/pnpm/store` is unchanged.
   Not measured:
   a real install in the real tree (3 GiB).
 - Worktree `.git` and `gitdir` files.
-  340 absolute paths spelled `/var/home/user/Monochromatic/...` resolve through the link,
+  340 absolute paths spelled `~/Monochromatic/...` resolve through the link,
   so the copy works without `git worktree repair`.
   Measured (scratch repository):
   `git worktree repair` run from a linked spelling reported ".git file incorrect" and rewrote the worktree's `.git`
@@ -2252,7 +2252,7 @@ That pair is the source of every two-spelling effect below.
   (Existing folders named `-var-mnt-encrypted-temp-agent-...` fit the same rule but may also come from sessions
   started at the physical path.)
   The old folder `-var-home-user-Monochromatic` holds the history (10716 entries).
-  `~/.claude.json` has a `projects` entry for `/var/home/user/Monochromatic` with trust and MCP settings;
+  `~/.claude.json` has a `projects` entry for `~/Monochromatic` with trust and MCP settings;
   `~/.pi/agent/sessions/--var-home-user-Monochromatic--` is keyed the same way.
   Handling,
   in this order and only after the first session after cut-over has shown which key the harness uses:
@@ -2335,7 +2335,7 @@ The mechanisms and their measured limits:
   Any holder blocks the cut-over (below).
 - An accident worth recording:
   while probing the property at 2026-11-07T06:52:00-05:00 the agent that wrote this revision ran
-  `btrfs property set -ts /var/home/user/Monochromatic ro true` on the real main checkout by mistake and ran
+  `btrfs property set -ts ~/Monochromatic ro true` on the real main checkout by mistake and ran
   `ro false` within about a minute (`ro=false` confirmed at 2026-11-07T06:52:28-05:00;
   a write test then succeeded).
   `.git` is inside that subvolume,
@@ -2361,7 +2361,7 @@ Steps:
 
     ```bash
     # Holders by working folder and open file, repository and every nested worktree. Not the shadowed find.
-    /usr/bin/find /proc -maxdepth 3 \( -name cwd -o -path '/proc/*/fd/*' \) -lname '/var/home/user/Monochromatic*' -printf '%p %l\n'
+    /usr/bin/find /proc -maxdepth 3 \( -name cwd -o -path '/proc/*/fd/*' \) -lname '~/Monochromatic*' -printf '%p %l\n'
     ```
 
     Processes of other users (rootless containers run under subuids) are listed by root with the same command.
@@ -2372,7 +2372,7 @@ Steps:
     the Codex server,
     the IDE,
     and `rust-*` runs (30 processes with the repository as working folder at 2026-11-07T05:47:00-05:00).
-    The same scan runs for `/var/home/user/worktrees` and for the 77 worktrees on the 860,
+    The same scan runs for `~/worktrees` and for the 77 worktrees on the 860,
     because their processes write the common `.git`.
 2.  Ask each session to finish,
     with a deadline of the owner's choosing.
@@ -2406,7 +2406,7 @@ Steps:
     with the script below.
     Values taken earlier legitimately differ because sessions commit while they finish.
 
-The baseline script is `/var/home/user/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts`.
+The baseline script is `~/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts`.
 For each line of `git worktree list --porcelain` it runs
 `/usr/bin/git --no-optional-locks -C <worktree> status --porcelain=v1 --untracked-files=all`,
 counts changed and untracked files,
@@ -2420,8 +2420,8 @@ Run:
 
 ```bash
 systemd-run --user --scope --property=CPUQuota=100% --property=MemoryMax=1G --property=TasksMax=64 --property=IOWeight=10 \
-  timeout 3000 node /var/home/user/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts \
-  /var/home/user/Monochromatic /var/home/user/repository-move-state/wizard/baseline-frozen.tsv 180
+  timeout 3000 node ~/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts \
+  ~/Monochromatic ~/repository-move-state/wizard/baseline-frozen.tsv 180
 ```
 
 The copy carries uncommitted files and the old tree is kept,
@@ -2447,9 +2447,9 @@ rebase,
 cherry-pick,
 revert or bisect,
 and none has a held `index.lock`.
-The largest is 782 files in `/var/home/user/temp/agent/music-player-theme-compose-prototype` (on the 860,
+The largest is 782 files in `~/temp/agent/music-player-theme-compose-prototype` (on the 860,
 so it does not move).
-The table is `/var/home/user/temp/agent/dangling/real-uncommitted.tsv`.
+The table is `~/temp/agent/dangling/real-uncommitted.tsv`.
 Only the dirty nested worktrees and the 2 dirty external ones move.
 This is a snapshot:
 other sessions keep working.
@@ -2643,8 +2643,8 @@ the owner runs as root:
 
 ```bash
 # R0: every subvolume of the NVMe filesystem; the script keeps those below the main checkout, at any depth.
-sudo btrfs subvolume list -u /var/home > /var/home/user/repository-move-state/inventory-nested.txt
-sudo findmnt --list --output TARGET,SOURCE,FSTYPE | grep -F /var/home/user/Monochromatic
+sudo btrfs subvolume list -u /var/home > ~/repository-move-state/inventory-nested.txt
+sudo findmnt --list --output TARGET,SOURCE,FSTYPE | grep -F ~/Monochromatic
 ```
 
 `btrfs-subvolume(8)` documents `list -o` as not recursive,
@@ -2668,15 +2668,15 @@ read the output,
 then run):
 
 ```bash
-mkdir -m 0700 /var/home/user/repository-move-snapshots
+mkdir -m 0700 ~/repository-move-snapshots
 sudo mkdir -m 0700 /var/mnt/encrypted/repository
 sudo chown user:user /var/mnt/encrypted/repository
 mkdir -m 0700 /var/mnt/encrypted/repository/received-read-only
-node /var/home/user/Monochromatic/package/repository-move/cli/src/move-repository.ts --pass=first --main=/var/home/user/Monochromatic \
-  --snapshots=/var/home/user/repository-move-snapshots --received=/var/mnt/encrypted/repository/received-read-only \
-  --final=/var/mnt/encrypted/repository/Monochromatic --state=/var/home/user/repository-move-state \
-  --inventory=/var/home/user/repository-move-state/inventory-nested.txt --inventory-main=home/user/Monochromatic
-sudo /absolute/path/of/node /var/home/user/Monochromatic/package/repository-move/cli/src/move-repository.ts --run --pass=first ...same arguments...
+node ~/Monochromatic/package/repository-move/cli/src/move-repository.ts --pass=first --main=~/Monochromatic \
+  --snapshots=~/repository-move-snapshots --received=/var/mnt/encrypted/repository/received-read-only \
+  --final=/var/mnt/encrypted/repository/Monochromatic --state=~/repository-move-state \
+  --inventory=~/repository-move-state/inventory-nested.txt --inventory-main=home/user/Monochromatic
+sudo /absolute/path/of/node ~/Monochromatic/package/repository-move/cli/src/move-repository.ts --run --pass=first ...same arguments...
 ```
 
 Worked example,
@@ -2684,12 +2684,12 @@ the first lines of the first pass in print mode for the main checkout and the fi
 (each `systemd-run` line is one line in the output):
 
 ```bash
-btrfs subvolume snapshot -r /var/home/user/Monochromatic /var/home/user/repository-move-snapshots/s000
+btrfs subvolume snapshot -r ~/Monochromatic ~/repository-move-snapshots/s000
 systemd-run --scope --collect --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=32 --property=IOWeight=10 \
-  timeout --kill-after=30 14400 bash -o pipefail -c 'btrfs send /var/home/user/repository-move-snapshots/s000 | btrfs receive /var/mnt/encrypted/repository/received-read-only'
-btrfs subvolume snapshot -r /var/home/user/Monochromatic/.claude/worktrees/add-explains-slow-route /var/home/user/repository-move-snapshots/s001
+  timeout --kill-after=30 14400 bash -o pipefail -c 'btrfs send ~/repository-move-snapshots/s000 | btrfs receive /var/mnt/encrypted/repository/received-read-only'
+btrfs subvolume snapshot -r ~/Monochromatic/.claude/worktrees/add-explains-slow-route ~/repository-move-snapshots/s001
 systemd-run --scope --collect --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=32 --property=IOWeight=10 \
-  timeout --kill-after=30 14400 bash -o pipefail -c 'btrfs send -c /var/home/user/repository-move-snapshots/s000 /var/home/user/repository-move-snapshots/s001 | btrfs receive /var/mnt/encrypted/repository/received-read-only'
+  timeout --kill-after=30 14400 bash -o pipefail -c 'btrfs send -c ~/repository-move-snapshots/s000 ~/repository-move-snapshots/s001 | btrfs receive /var/mnt/encrypted/repository/received-read-only'
 ```
 
 The final pass prints,
@@ -2728,7 +2728,7 @@ in the same two passes:
 sudo btrfs subvolume create /var/mnt/encrypted/repository/external-worktrees/<name>
 sudo systemd-run --scope --collect --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=32 \
   --property=IOWeight=10 timeout --kill-after=30 7200 rsync --archive --hard-links --acls --xattrs --numeric-ids \
-  --one-file-system /var/home/user/worktrees/<name>/ /var/mnt/encrypted/repository/external-worktrees/<name>/
+  --one-file-system ~/worktrees/<name>/ /var/mnt/encrypted/repository/external-worktrees/<name>/
 ```
 
 Pass two repeats the `rsync` after the read-only bind mount of the source.
@@ -2736,8 +2736,8 @@ Pass two repeats the `rsync` after the read-only bind mount of the source.
 After the swap `~/worktrees` is moved aside like the repository and a link
 `~/worktrees -> /var/mnt/encrypted/repository/external-worktrees` takes its place,
 so the old paths keep working.
-The `.git` files of these worktrees name `/var/home/user/Monochromatic/.git/worktrees/<id>`,
-and the administrative `gitdir` file in the main tree names `/var/home/user/worktrees/<name>/.git`;
+The `.git` files of these worktrees name `~/Monochromatic/.git/worktrees/<id>`,
+and the administrative `gitdir` file in the main tree names `~/worktrees/<name>/.git`;
 both resolve through the two links.
 
 ### Fixture test before the real run (root, throwaway loop files)
@@ -2759,7 +2759,7 @@ and the `ro` property freeze.
 ```bash
 # F1: a fresh private folder; nothing is overwritten and only what this invocation creates is removed.
 set -o noclobber
-fixture=$(mktemp --directory /var/home/user/temp/agent/send-fixture.XXXXXX)
+fixture=$(mktemp --directory ~/temp/agent/send-fixture.XXXXXX)
 : > "$fixture/source.img"
 : > "$fixture/dest.img"
 truncate --no-create --size=3G "$fixture/source.img" "$fixture/dest.img"
@@ -2803,7 +2803,7 @@ and `source-baseline.txt` records the source's own total and shared figures for 
 
 ```bash
 # F3: the first pass with the real script, then a change, then the final pass with a freeze.
-sudo /absolute/path/of/node /var/home/user/Monochromatic/package/repository-move/cli/src/move-repository.ts --run --pass=first --main="$fixture/source/main" --snapshots="$fixture/snap" \
+sudo /absolute/path/of/node ~/Monochromatic/package/repository-move/cli/src/move-repository.ts --run --pass=first --main="$fixture/source/main" --snapshots="$fixture/snap" \
   --received="$fixture/dest/recv" --final="$fixture/dest/final" --state="$fixture/state" --inventory="$fixture/inventory.txt" \
   --inventory-prefix="<path prefix reported by the list>=$fixture/" --deadline-seconds=600 --min-free-gib=1
 echo changed >> "$fixture/source/main/.claude/worktrees/b/extra.txt"
@@ -2856,7 +2856,7 @@ sudo unshare --mount --propagation private bash -euo pipefail -c "
   mount --bind '$fixture/dest/final' '$fixture/source/main'
   git -C '$fixture/source/main' worktree list
   git -C '$fixture/source/main' fsck --full
-  node /var/home/user/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts '$fixture/source/main' '$fixture/staged.tsv' 60
+  node ~/Monochromatic/package/repository-move/cli/src/list-uncommitted-work.ts '$fixture/source/main' '$fixture/staged.tsv' 60
 "
 ```
 
@@ -2896,8 +2896,8 @@ with the staged tree bind-mounted over it,
 
 ```bash
 sudo unshare --mount --propagation private bash -euo pipefail -c '
-  mount --bind /var/mnt/encrypted/repository/Monochromatic /var/home/user/Monochromatic
-  # the external worktrees are bound the same way: mount --bind <staged external folder> /var/home/user/worktrees
+  mount --bind /var/mnt/encrypted/repository/Monochromatic ~/Monochromatic
+  # the external worktrees are bound the same way: mount --bind <staged external folder> ~/worktrees
   ...checks...
 '
 ```
@@ -2996,10 +2996,10 @@ Until the swap the NVMe tree is the repository.
     in the same quiet window and as the user:
 
     ```bash
-    mv /var/home/user/Monochromatic /var/home/user/Monochromatic.nvme-before-860-<timestamp>
-    ln -s /var/mnt/encrypted/repository/Monochromatic /var/home/user/Monochromatic
-    mv /var/home/user/worktrees /var/home/user/worktrees.nvme-before-860-<timestamp>
-    ln -s /var/mnt/encrypted/repository/external-worktrees /var/home/user/worktrees
+    mv ~/Monochromatic ~/Monochromatic.nvme-before-860-<timestamp>
+    ln -s /var/mnt/encrypted/repository/Monochromatic ~/Monochromatic
+    mv ~/worktrees ~/worktrees.nvme-before-860-<timestamp>
+    ln -s /var/mnt/encrypted/repository/external-worktrees ~/worktrees
     ```
 
     Replace the timestamps with real ones.
@@ -3012,7 +3012,7 @@ Until the swap the NVMe tree is the repository.
     The renames are within one filesystem and atomic;
     the commands leave a short window with no path,
     which is why the window is quiet.
-    The old tree's worktrees' `.git` files still name `/var/home/user/Monochromatic/.git`,
+    The old tree's worktrees' `.git` files still name `~/Monochromatic/.git`,
     which is now the 860 tree,
     so the old tree is cold storage,
     not a second working repository.
@@ -3100,7 +3100,7 @@ The two cases are different because writes after the swap change the state.
       and capture a new baseline of the 860 tree (the table includes worktrees added since the move).
   2.  Run `move-repository.ts` with the 860 tree as `--main`,
       a new NVMe staging folder as the destination
-      (`/var/home/user/Monochromatic.rollback-staging`),
+      (`~/Monochromatic.rollback-staging`),
       and a new state folder.
       It copies the main checkout,
       every nested subvolume (including worktrees created after the move),
@@ -3115,7 +3115,7 @@ The two cases are different because writes after the swap change the state.
       and re-run `mise trust --all`.
   5.  Swap:
       move the link aside,
-      move the staging tree to `/var/home/user/Monochromatic`,
+      move the staging tree to `~/Monochromatic`,
       restore the `~/worktrees` folder the same way,
       set the phase to `before`,
       and run the second end-to-end validation.
@@ -3219,7 +3219,7 @@ so its length depends on what changed since the first pass.
 - Scratch subvolumes `svfix`,
   `svfix-snap`,
   `svfix-snap-ro`,
-  `svfix-asm` and the nested subvolumes inside `svfix` and `svfix-asm` in `/var/home/user/temp/agent/dangling`
+  `svfix-asm` and the nested subvolumes inside `svfix` and `svfix-asm` in `~/temp/agent/dangling`
   were deleted without root (emptied,
   then `rmdir`),
   so none remain.

@@ -3,10 +3,10 @@
 #
 # Each call is the package's own task, with one filter word, so the log says which control ran and what it answered.
 set -u
-cd -- /home/user/Monochromatic/.claude/worktrees/pi-planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner || exit 1
+cd -- ~/Monochromatic/.claude/worktrees/pi-planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner || exit 1
 export MVM_BACKEND=ovh
 export MVM_OVH_FLAVOR=c3-16-flex
-D=/home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/measurements
+D=~/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/measurements
 
 timeout 2800 mise run //package/git-policy/cli:native:rented:test -- ue-r1 \
   'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number' \

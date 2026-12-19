@@ -46,7 +46,7 @@ On 2026-10-31 (EDT 2026-10-30 23:54),
 every git command in the main checkout began failing through the git wrapper with:
 
 ```json
-{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"/var/home/user/Monochromatic/cli-git.config.jsonc: Configuration key policies.security/forbidden-strings[1].rulesFile must be a string, found an array.","hint":"Hint: if you just edited cli-git.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
+{"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"config-invalid","message":"~/Monochromatic/cli-git.config.jsonc: Configuration key policies.security/forbidden-strings[1].rulesFile must be a string, found an array.","hint":"Hint: if you just edited cli-git.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs."}
 ```
 
 `git status`,
@@ -64,7 +64,7 @@ The configuration was fine;
 the wrapper binary had been replaced by an older one.
 
 1.  The git on `PATH` in the main checkout is a link chain into the shared cargo install directory:
-    `.cache/cli-git-bin/git -> /home/user/.cargo/bin/cli-git-native`,
+    `.cache/cli-git-bin/git -> ~/.cargo/bin/cli-git-native`,
     and `.cache/toolchain-bin/cli-git-native` links to the same file.
     Every worktree's links resolve to that one binary.
 2.  The toolchain sync installs `cargo-binstall`-route tools with the exact locked version and no install location,
@@ -99,10 +99,10 @@ move the config modules into a config folder).
     binaries are installed to the global location `$CARGO_HOME/bin`".
 3.
 At 23:53:45 to 23:54:08 the translation session's worktree setup script (`finish-setup.ts`) ran a sync in
-`/var/home/user/worktrees/tr-g245`,
+`~/worktrees/tr-g245`,
 whose `toolchain.lock.json` pins `monochromatic-git-policy-cli` 0.4.0 (main pins 0.4.4).
 Measured afterwards:
-`/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
+`~/.cargo/bin/cli-git-native` ctime 23:54:02,
 `cargo-dylint` 23:53:45,
 `dylint-link` 23:53:56,
 `~/.cargo/.crates.toml` rewritten at 23:54:02 and listing `monochromatic-git-policy-cli 0.4.0`,

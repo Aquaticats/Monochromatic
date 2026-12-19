@@ -272,7 +272,7 @@ const alreadyInlineSet = new Set([...existingSet, 3]);
 const alreadyInlineMap = new Map([...existingEntries, ["b", 2]]);
 TS
 cd "$scratch_dir"
-/var/home/user/Monochromatic/node_modules/.bin/oxlint \
+~/Monochromatic/node_modules/.bin/oxlint \
   --allow all \
   --warn unicorn/no-immediate-mutation \
   --format json \
@@ -516,7 +516,7 @@ and the successful verification used a target directory outside `/tmp`:
 
 ```bash
 # /tmp/agent/oxc-no-immediate-mutation-prototype.ufNRqZu4
-env CARGO_TARGET_DIR=/var/home/user/temp/oxc-no-immediate-mutation-target \
+env CARGO_TARGET_DIR=~/temp/oxc-no-immediate-mutation-target \
   cargo test --package oxc_linter no_immediate_mutation::test
 ```
 
@@ -732,7 +732,7 @@ When the constructor has exactly one non-array-literal expression argument,
 The targeted test passed:
 
 ```bash
-env CARGO_TARGET_DIR=/var/home/user/temp/oxc-no-immediate-mutation-target \
+env CARGO_TARGET_DIR=~/temp/oxc-no-immediate-mutation-target \
   cargo test --package oxc_linter no_immediate_mutation::test
 ```
 

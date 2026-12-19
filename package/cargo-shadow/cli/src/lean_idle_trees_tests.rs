@@ -372,7 +372,7 @@ fn a_tree_a_process_runs_a_program_from_is_kept_even_through_a_link() {
         5 * DAY,
     );
     let program: PathBuf =
-        crate::lean_test_support::copy_a_program(&tree.join("debug").join("build"));
+        crate::lean_test_support::compile_a_sleeping_program(&tree.join("debug").join("build"));
     let child: Child = Command::new(&program)
         .arg("120")
         .spawn()

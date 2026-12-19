@@ -245,7 +245,7 @@ Observed current-library summary:
 - `3992` audio-extension files found.
 - `3991` measured.
 - One decode failure remains:
-  `/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4`.
+  `~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4`.
 - Full decode total is `887897.8663151219` seconds.
 - Target is `439889.5` seconds.
 
@@ -412,8 +412,8 @@ which need full scan under this candidate,
 are:
 
 ```text
-/home/user/Seafile/Plain/Music/Alesso/Alesso Ryan Tedder - Scars.opus
-/home/user/Seafile/Plain/Music/水木年华 (Shui Mu Nian Hua) 老狼 (Lao Lang) 李健 (Li Jian) 叶世荣 (Ye Shirong) - 青春再见 (Goodbye Youth).opus
+~/Seafile/Plain/Music/Alesso/Alesso Ryan Tedder - Scars.opus
+~/Seafile/Plain/Music/水木年华 (Shui Mu Nian Hua) 老狼 (Lao Lang) 李健 (Li Jian) 叶世荣 (Ye Shirong) - 青春再见 (Goodbye Youth).opus
 ```
 
 Important caveat:

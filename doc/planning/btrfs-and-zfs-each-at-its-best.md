@@ -50,7 +50,7 @@ Every number below came from the campaign described under "How to repeat it".
   `/dev/vdb` 24 GiB raw for btrfs,
   `/dev/vdc` 24 GiB raw for ZFS,
   `/dev/vdd` 512 MiB raw read-only payload.
-  The two subject images live on the NVMe (`/var/home/user/nvme-agent`),
+  The two subject images live on the NVMe (`~/nvme-agent`),
   never on the encrypted SATA volume,
   and both are attached with `--cache none`,
   so a guest flush is an `O_DIRECT` flush of the host file:
@@ -1383,7 +1383,7 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
 
 The harness is scratch,
 not repository code,
-and lives at `/var/home/user/nvme-agent/btrfs-zfs-best/`:
+and lives at `~/nvme-agent/btrfs-zfs-best/`:
 
 - `build/guest-in-container.sh` builds the CachyOS root filesystem,
   its kernel,
@@ -1405,4 +1405,4 @@ and lives at `/var/home/user/nvme-agent/btrfs-zfs-best/`:
 
 Raw per-round JSON,
 including every probe duration and every sampler tally,
-is under `/var/home/user/nvme-agent/btrfs-zfs-best/results/` in the guest and is not committed.
+is under `~/nvme-agent/btrfs-zfs-best/results/` in the guest and is not committed.

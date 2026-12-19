@@ -148,8 +148,7 @@ Its release is `0.6.1-alpha.12`,
 source commit `418ef369a6bb34e829ea90a50c64d9bb5d353d1a`.
 
 The wrapper's live template is `/run/user/1000/systemd/user/monochromatic-git-policy-cli@.service`;
-it names
-`/var/home/user/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.12/...`
+it names `~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.12/...`
 as the program.
 
 Do not run a diagnostic reload against the live desktop manager.

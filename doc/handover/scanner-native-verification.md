@@ -1013,7 +1013,7 @@ and no timeouts.
 
 The `mvm` MCP tools still cannot reach libvirt on this host,
 so the run used the scratch bridges of `Host bridges` again,
-adapted in `/home/user/temp/agent/scanner-windows-baseline-20261005/`:
+adapted in `~/temp/agent/scanner-windows-baseline-20261005/`:
 
 - The `virsh` and `qemu-img` shims ran the virt-manager Flatpak's tools,
   first on `PATH` for the `mvm` CLI only.

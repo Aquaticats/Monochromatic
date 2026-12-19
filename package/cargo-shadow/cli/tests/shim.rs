@@ -2763,19 +2763,46 @@ fn a_staged_copy_in_an_ignored_directory_is_left_to_cargo_and_the_tracked_crate_
 // What the region covers: a real cargo that is a compiled program (rustup's proxy is one) is started through the file the shadow
 // checked, by both of the shadow's own starts, and the descriptor stays open until the start.
 
-/// A compiled program that prints its arguments,
-/// and no script:
-/// the system's `echo`.
-const COMPILED_PROGRAM: &str = "/usr/bin/echo";
+/// C source for a compiled program that prints its arguments separated by spaces and ends with a newline.
+/// Why:
+/// The hosted runner's coreutils programs are one multi-call binary that refuses another name,
+/// so the fixture compiles its own echo-like program.
+const ECHO_PROGRAM_SOURCE: &str = r#"#include <stdio.h>
+int main(int argc, char **argv) {
+  for (int index = 1; index < argc; index += 1) {
+    if (index > 1) { putchar(' '); }
+    fputs(argv[index], stdout);
+  }
+  putchar('\n');
+  return 0;
+}
+"#;
 
-/// The fake cargo of the world is replaced by a copy of a compiled program with the given mode.
+/// What:
+/// `fn compile_echo_program(target: &Path) -> PathBuf` builds the argument-printing fixture at `target`.
+/// Why:
+/// The compiled real cargo fixtures need a program that ignores its own copied name.
+fn compile_echo_program(target: &Path) -> PathBuf {
+    let source: PathBuf = target.with_extension("c");
+    std::fs::write(&source, ECHO_PROGRAM_SOURCE).expect("write the fixture program's source");
+    let status = Command::new("cc")
+        .arg("-o")
+        .arg(target)
+        .arg(&source)
+        .status()
+        .expect("a C compiler named cc must be on PATH: the shim test compiles a fixture program");
+    assert!(status.success(), "the C fixture did not compile");
+    return target.to_path_buf();
+}
+
+/// The fake cargo of the world is replaced by a compiled program with the given mode.
 fn use_compiled_real_cargo(
     world: &World,
     mode: u32,
 ) {
     let real: PathBuf = world.fake_directory.join("cargo");
     std::fs::remove_file(&real).expect("remove the script");
-    std::fs::copy(COMPILED_PROGRAM, &real).expect("copy a compiled program as the real cargo");
+    compile_echo_program(&real);
     std::fs::set_permissions(&real, std::fs::Permissions::from_mode(mode))
         .expect("set the mode of the real cargo");
 }
@@ -2883,7 +2910,8 @@ fn an_execute_only_compiled_real_cargo_is_started_like_any_other() {
 fn an_execute_only_script_real_cargo_is_given_its_own_path_by_the_kernel() {
     let world = make_world();
     let real: PathBuf = world.fake_directory.join("cargo");
-    std::fs::write(&real, format!("#!{COMPILED_PROGRAM}\n")).expect("write the script");
+    let interpreter: PathBuf = compile_echo_program(&world.fake_directory.join("echo-interpreter"));
+    std::fs::write(&real, format!("#!{}\n", interpreter.display())).expect("write the script");
     std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o111))
         .expect("make it execute-only");
     if !cannot_read_real_cargo(&world) {

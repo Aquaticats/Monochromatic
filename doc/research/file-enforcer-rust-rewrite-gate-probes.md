@@ -21,11 +21,11 @@ no image was built or pulled.
 ## Things created
 
 - Scratch root (mode 700):
-  `/var/home/user/temp/agent/fe-rust/gates/` with `p1/` (scanner build + fixtures),
+  `~/temp/agent/fe-rust/gates/` with `p1/` (scanner build + fixtures),
   `p2/` (browserslist),
   `p3/` (mpm sandbox).
 - Clone:
-  `/var/home/user/temp/agent/mpm-8.2.0-20261029` (meta-package-manager tag v8.2.0,
+  `~/temp/agent/mpm-8.2.0-20261029` (meta-package-manager tag v8.2.0,
   commit 99eb596b75f6cff8f6a7319af893c2beb8d4e90c).
 - systemd unit:
   `fe-gate-p1build` (finished;
@@ -464,4 +464,4 @@ units,
 processes:
 none left.
 No image built or pulled.
-Scratch is kept under `/var/home/user/temp/agent/fe-rust/gates/` and the clone at `/var/home/user/temp/agent/mpm-8.2.0-20261029` for the coordinator to inspect or delete.
+Scratch is kept under `~/temp/agent/fe-rust/gates/` and the clone at `~/temp/agent/mpm-8.2.0-20261029` for the coordinator to inspect or delete.

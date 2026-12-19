@@ -2,7 +2,7 @@ The gate read of the design page, of 2026-11-30
 
 A copy, kept because the folder it was written in expires a day after its last change.
 Its own text follows unaltered, from the file
-/home/user/temp/agent/gate-read-of-the-design-on-ending-what-stops-the-unmount-2026-11-30/keep/review.md,
+~/temp/agent/gate-read-of-the-design-on-ending-what-stops-the-unmount-2026-11-30/keep/review.md,
 copied into this evidence folder on 2026-12-01, at the time this round's record gives.
 It is a document captured as its writer wrote it, so it is kept as plain text beside the
 probe's own outputs and is not a Markdown file of this repository.
@@ -52,7 +52,7 @@ This review keeps the brief's label.
 Already answered: Questions 2 and 3, with the sentences under "Is any question already answered"; Question 1's options C and D (C is Question 2's matter, D is the case the 2026-11-30 answer was about).
 Neither answer of 2026-11-30 answers Question 2 by itself; the answers of 2026-11-22 and 2026-11-28 do, and the first answer of 2026-11-30 does not contradict them.
 
-The copy of the questions at `/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/two-force-removal-page-three-questions.txt`
+The copy of the questions at `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/two-force-removal-page-three-questions.txt`
 matches the page's own question section (page lines 1255 to 1538) except that the copy ends with one more blank line
 [run: `sed --quiet '1255,1538p'` of the page against the copy, `diff` printed only `284a285 > (blank)`].
 
@@ -74,7 +74,7 @@ the checker counted eleven, because the marker at page line 70 cites one line (`
 so that quotation is never compared.
 I compared it by hand: the quoted sentence is a substring of line 305 of `removal_stop_sentences.rs` and matches [read].
 
-For the caller's report: the earlier same-vendor gate read of the record (`/home/user/temp/agent/gate-read-of-the-forced-removals-order-record-2026-11-30/keep/review.md`)
+For the caller's report: the earlier same-vendor gate read of the record (`~/temp/agent/gate-read-of-the-forced-removals-order-record-2026-11-30/keep/review.md`)
 quotes the line-305 sentence as what a person sees for this holder (its Question 2, option B example).
 By finding 1 that was wrong for this holder too, and the page took it over.
 

@@ -6,7 +6,7 @@ From the repository root,
 on 2026-09-22:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm update -r --no-save
 ```
 

@@ -16,7 +16,7 @@ gathered 2026-10-29 by a read-only research agent;
 file reads and source citations only,
 nothing was executed.
 
-All paths are repo-relative to /var/home/user/Monochromatic.
+All paths are repo-relative to ~/Monochromatic.
 "Fact" = read in a file;
 "Inference" = mine.
 

@@ -521,7 +521,7 @@ but also established two important algorithm requirements:
   disabled by construction after source discovery;
   the probe read only repository packages and disposable fixture files.
 - Filesystem:
-  disposable fixture under `/var/home/user/temp/agent/readonly-parameter-probe-2026-07-12`;
+  disposable fixture under `~/temp/agent/readonly-parameter-probe-2026-07-12`;
   current-file overlays remained in memory.
 - Command boundary:
   `mise` task invoking installed Oxlint against the disposable fixture,

@@ -513,7 +513,7 @@ fn post_decision_unmeasured(
         Ok(Raced::Quiet) => Err(String::from("The operation was aborted due to timeout")),
         Err(_elapsed) => Err(format!(
             "the standards-review gateway call ran for {} seconds, the longest monochromatic-git-policy-cli lets it run, and was ended, so this commit has no \
-             verdict; review it again with `review it again when the service starts another review`",
+             verdict; review it again with `SHADOW_REVIEW_SHA=<commit> pants --no-pantsd export-codegen //:shadow-review`",
             ceiling.as_secs()
         )),
     };

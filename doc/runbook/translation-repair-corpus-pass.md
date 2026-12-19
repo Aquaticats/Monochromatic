@@ -112,7 +112,7 @@ TODO | DONE
     without printing their values.
 
     ```sh
-    cd -- /var/home/user/worktrees/translation-repair
+    cd -- ~/worktrees/translation-repair
     grep --only-matching '"TRANSLATION_REPAIR_[A-Z_]*"' .env.local.json | sort --unique
     ```
 
@@ -150,7 +150,7 @@ TODO | DONE
     where the bundle is `package/translation-repair/corpus-pass/dist/final/node/corpus-pass.mjs`:
 
     ```sh
-    cd /var/home/user/Monochromatic
+    cd ~/Monochromatic
     TRANSLATION_REPAIR_STARTED_BY=corpus-pass mise exec -- node <worktree>/<bundle> --only <id>
     ```
 
@@ -289,7 +289,7 @@ TODO | DONE
     with its output captured.
 
     ```sh
-    cd -- /var/home/user/worktrees/translation-repair
+    cd -- ~/worktrees/translation-repair
     TRANSLATION_REPAIR_RUNS_DIR="${RUNDIR}" nohup setsid \
       mise run //package/translation-repair/corpus-pass:corpus-pass \
       > "${RUNDIR}.log" 2>&1 < /dev/null &
@@ -307,7 +307,7 @@ TODO | DONE
     ```sh
     systemd-run --user --unit="corpus-pass-$(basename -- "${RUNDIR}")" --collect \
       --property=MemoryMax=12G \
-      --working-directory=/var/home/user/worktrees/translation-repair \
+      --working-directory=~/worktrees/translation-repair \
       --setenv=TRANSLATION_REPAIR_RUNS_DIR="${RUNDIR}" \
       --property=StandardOutput=truncate:"${RUNDIR}.log" \
       "$(command -v mise)" run //package/translation-repair/corpus-pass:corpus-pass

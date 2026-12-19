@@ -16,7 +16,7 @@ on `package/mpm-shadow/cli`,
 through the root task (`mise run //:lint:monochromatic-lint -- package/mpm-shadow/cli`) and through the binary alone,
 with the same result:
 one `rust/avoidable-closure` line whose message begins "rust/avoidable-closure skipped package/mpm-shadow/cli:
-the Dylint driver for toolchain `nightly-x86_64-unknown-linux-gnu` at /home/user/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver is absent (cargo-dylint is 6.4.0),
+the Dylint driver for toolchain `nightly-x86_64-unknown-linux-gnu` at ~/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver is absent (cargo-dylint is 6.4.0),
 and `dylint_driver` 6.4.0 with its dependencies is not in the cargo cache,
 so `cargo dylint` would have to download it,
 which this linter does not do".

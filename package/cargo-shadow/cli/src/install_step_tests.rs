@@ -460,9 +460,9 @@ fn repository_with_a_crate_the_workspace_excludes(
 }
 
 /// A directory outside every catalog repository:
-/// the session's runtime directory is the one writable place this account owns whose ancestors hold no
-/// `rust-catalog.toml`,
-/// and every directory under this build output has this repository's own above it,
+/// the session's runtime directory is preferred when it is set,
+/// and otherwise the shared writable places every user may enter are tried,
+/// because every directory under this build output has this repository's own `rust-catalog.toml` above it
 /// while this repository bans `/tmp`.
 /// Why:
 /// Two of the step's skips are about a working directory outside a catalog repository,
@@ -473,23 +473,38 @@ fn repository_with_a_crate_the_workspace_excludes(
 /// function outsideEveryCatalogRepository(): TempDir
 /// ```
 fn outside_every_catalog_repository() -> tempfile::TempDir {
-    let runtime: PathBuf = match std::env::var_os("XDG_RUNTIME_DIR") {
-        Some(found) => PathBuf::from(found),
-        None => panic!(
-            "this host sets no XDG_RUNTIME_DIR, and every directory under the build output has this repository's rust-catalog.toml above it, so a directory outside every catalog repository cannot be made here without /tmp, which this repository bans"
-        ),
-    };
-    let made: tempfile::TempDir =
-        tempfile::tempdir_in(&runtime).expect("make a directory outside every catalog repository");
-    assert!(
-        !made
+    // What: the candidate parents, the runtime directory first when this host sets one, then the shared writable places.
+    // Why: neither `/dev/shm` nor `/var/tmp` has a catalog repository above it, and a host may have only one of them.
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
+        candidates.push(PathBuf::from(runtime));
+    }
+    candidates.push(PathBuf::from("/dev/shm"));
+    candidates.push(PathBuf::from("/var/tmp"));
+    for candidate in &candidates {
+        // What: `tempdir_in` makes a directory of its own below the candidate, or returns an error that passes to the next one.
+        // Why: a host need not have every candidate, and a refused parent is not an answer for this test.
+        let Ok(made) = tempfile::tempdir_in(candidate) else {
+            continue;
+        };
+        // What: the new directory's ancestors, checked for this repository's catalog marker.
+        // Why: a directory with a catalog above it would exercise the step's policy path instead of its outside-repository skip.
+        let inside: bool = made
             .path()
             .ancestors()
-            .any(|directory| return directory.join(CATALOG_MARKER).is_file()),
-        "{} has a catalog repository above it, so it is not outside every catalog repository",
-        made.path().display()
+            .any(|directory| return directory.join(CATALOG_MARKER).is_file());
+        if !inside {
+            return made;
+        }
+    }
+    panic!(
+        "this host has no writable directory outside every catalog repository (tried {}), and every directory under this build output has this repository's rust-catalog.toml above it while this repository bans /tmp",
+        candidates
+            .iter()
+            .map(|candidate| return candidate.display().to_string())
+            .collect::<Vec<String>>()
+            .join(", ")
     );
-    return made;
 }
 
 /// Asserts that one skip is the silent kind:
