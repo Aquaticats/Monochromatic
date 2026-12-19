@@ -54,6 +54,10 @@
         "env": [
           "DBUS_SESSION_BUS_ADDRESS"
         ]
+      },
+      "test:unit": {
+        "workspace": true,
+        "session": true
       }
     }
   },
