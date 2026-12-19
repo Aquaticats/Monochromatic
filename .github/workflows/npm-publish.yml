@@ -34,15 +34,15 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
-      - run: task-run "//package/$NPM_PACKAGE:build"
-      - run: task-run "//package/$NPM_PACKAGE:test:unit"
-      - run: task-run npm:package:pack
+      - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"
+      - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:test.unit"
+      - run: pnpm --filter "./package/$NPM_PACKAGE" pack --pack-destination "$NPM_PACK_DIR"
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
-      - run: task-run //package/config/pnpr:inspect:tarballs
+      - run: pants --no-pantsd export-codegen //package/config/pnpr:inspect.tarballs
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
-      - run: task-run //package/config/pnpr:smoke:tarballs
+      - run: pants --no-pantsd export-codegen //package/config/pnpr:smoke.tarballs
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -67,6 +67,6 @@ jobs:
         with:
           name: package-tarball
           path: ${{ runner.temp }}/npm-pack
-      - run: task-run npm:package:publish
+      - run: npm publish "$NPM_PACK_DIR"/*.tgz --access public --provenance --registry=https://registry.npmjs.org
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
