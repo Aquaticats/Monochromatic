@@ -12,8 +12,8 @@ never a hardcoded username or `/home`;
 environment-sensitive tests inject disposable homes.
 
 SCR:
-Never write bash or PowerShell scripts or `mise.<action>.ts` files.
-Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.
+Never write bash or PowerShell scripts or extra task-script files beside a package.
+Put task logic in a package bin or inline in a Pants `BUILD` target with `node --input-type=module-typescript -e`.
 
 NMJ:
 Write scripts as `.ts`,
@@ -41,9 +41,9 @@ session type filter,
 transcript size check).
 
 CM2:
-In `mise.toml`,
-sequence tasks with `run = ["a", "b"]`.
-Use `shell = "node --input-type=module-typescript -e"` only for logic.
+In a Pants `BUILD` file,
+sequence tasks with `execution_dependencies`.
+Use `node --input-type=module-typescript -e` only for logic.
 
 WC2:
 Before adding or editing a root file or a package `Cargo.toml`,
@@ -463,7 +463,7 @@ Image choice and minimum release:
 
 AP1:
 New packages go under `package/<category>/<name>`,
-with a `mise.toml` whose tasks mirror sibling packages.
+with a committed `BUILD` file whose targets mirror sibling packages.
 
 AP4:
 Start CLI `bin` files with `#!/usr/bin/env node`.
@@ -822,7 +822,7 @@ Commit subjects:
 Scope:
 package name minus `@monochromatic-dev/`,
 doc family (`docs(planning)`),
-root file or tool (`mise`,
+root file or tool (`pants`,
 `AGENTS.md`),
 or `*` for multi-package.
 

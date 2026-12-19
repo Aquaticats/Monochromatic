@@ -679,8 +679,8 @@ inspect the files,
 processes and installs it touched before acting.
 
 UPN:
-Upgrade one named tool with `mise run chromapm:update -- <id>` and review the changes in [`chromapm.lock.json`](chromapm.lock.json).
-Full updates are for the scheduled run or an explicit request.
+Upgrade one named tool with `node package/monorepo-task/core-exec/src/chromapm.ts update -- <id>` and review [`chromapm.lock.json`](chromapm.lock.json).
+Full updates wait for the scheduled run or an explicit request.
 
 TRB:
 An external tool prints a diagnostic:
@@ -893,28 +893,25 @@ never `ydotool` from an agent command.
 ### Essential commands
 
 CM3:
-Run package tasks with `pants --no-pantsd export-codegen <target>`,
-root:
-`mise run`;
-never `pnpm exec`,
-scripts or raw tools (`tsc`).
-None fits:
-add one to `mise.toml`.
-Tests may use `node <file>`.
+Run package tasks with `pants --no-pantsd export-codegen //package/<path>:<target>`,
+root tasks with `//:<target>`.
+Never `pnpm exec` or raw tools (`tsc`).
+Add one if none fits;
+tests may use `node`.
 
 CM5:
-Find tasks in root and package `mise.toml`.
+Find tasks in `BUILD` files.
 Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
-Never `mise run --cd` or reflexive `mise run test`.
+Never change directory or run the test aggregate reflexively.
 
 CM6:
 After editing TypeScript,
 run `pants --no-pantsd export-codegen //package/<path>:lint.types`.
 
 CM7:
-Install tools only with `mise run chromapm:install` (CI and containers use locked archive and sha256).
-Never compile a locked tool we ship;
-chromapm may build a third-party tool no archive fits.
+Install tools only with `pants --no-pantsd export-codegen //:chromapm.install` (CI uses locked archive and sha256).
+Never compile a locked tool;
+chromapm builds a third-party tool without an archive.
 
 ## Before editing code
 
@@ -988,8 +985,8 @@ never a hardcoded username or `/home`;
 environment-sensitive tests inject disposable homes.
 
 SCR:
-Never write bash or PowerShell scripts or `mise.<action>.ts` files.
-Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.
+Never write bash or PowerShell scripts or extra task-script files beside a package.
+Put task logic in a package bin or inline in a Pants `BUILD` target with `node --input-type=module-typescript -e`.
 
 NMJ:
 Write scripts as `.ts`,
@@ -1017,9 +1014,9 @@ session type filter,
 transcript size check).
 
 CM2:
-In `mise.toml`,
-sequence tasks with `run = ["a", "b"]`.
-Use `shell = "node --input-type=module-typescript -e"` only for logic.
+In a Pants `BUILD` file,
+sequence tasks with `execution_dependencies`.
+Use `node --input-type=module-typescript -e` only for logic.
 
 WC2:
 Before adding or editing a root file or a package `Cargo.toml`,
@@ -1439,7 +1436,7 @@ Image choice and minimum release:
 
 AP1:
 New packages go under `package/<category>/<name>`,
-with a `mise.toml` whose tasks mirror sibling packages.
+with a committed `BUILD` file whose targets mirror sibling packages.
 
 AP4:
 Start CLI `bin` files with `#!/usr/bin/env node`.
@@ -1798,7 +1795,7 @@ Commit subjects:
 Scope:
 package name minus `@monochromatic-dev/`,
 doc family (`docs(planning)`),
-root file or tool (`mise`,
+root file or tool (`pants`,
 `AGENTS.md`),
 or `*` for multi-package.
 
