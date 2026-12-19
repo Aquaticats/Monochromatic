@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `mise run chromapm:timer:install`; see `daily-update-timer-install-logic.ts` for the options.
+ Command-line entry of `pants --no-pantsd export-codegen //:chromapm.timer.install`; see
+ `daily-update-timer-install-logic.ts` for the options.
 
  @example
  ```bash
- mise run chromapm:timer:install
+ pants --no-pantsd export-codegen //:chromapm.timer.install
  ```
  */
 

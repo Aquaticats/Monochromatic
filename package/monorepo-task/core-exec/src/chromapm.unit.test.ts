@@ -936,7 +936,7 @@ await describe({
             expect(run.exitCode,).toBe(0,);
             expect(run.stdout.trim(),).toBe('locked 0.2.3 ran: list',);
             expect(run.stderr,).toContain(noteNaming({ root, usedVersion: '0.2.3', },),);
-            expect(UPGRADE_COMMAND,).toBe('mise run chromapm:update -- chromapm',);
+            expect(UPGRADE_COMMAND,).toBe('pants --no-pantsd export-codegen //:chromapm.update',);
             expect(served.requests.length,).toBe(0,);
           },
         },),

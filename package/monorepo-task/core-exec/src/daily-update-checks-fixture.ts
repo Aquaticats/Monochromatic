@@ -350,15 +350,17 @@ export function packageCheckEffects({
   return {
     listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
       return options.listingFails === true
-        ? Promise.reject(new Error('mise tasks ls failed',),)
+        ? Promise.reject(new Error('pants list failed',),)
         : Promise.resolve([...new Set([
           ...Object.keys(options.checks,),
           ...Object.keys(options.commands ?? {},),
+          ...Object.keys(options.dependencies ?? {},),
         ],),]
           .map(function listed(name,) {
             return {
               name,
               command: options.commands?.[name] ?? '',
+              dependencies: options.dependencies?.[name] ?? [],
             };
           },),);
     },

@@ -18,7 +18,7 @@
 
  @example
  ```bash
- mise run lint:monochromatic-lint -- package/wg/cli-quicker-exempt
+ pants --no-pantsd export-codegen //:lint.monochromatic-lint
  ```
  */
 
@@ -40,7 +40,7 @@ import { rustLockDirectoriesForLint, } from './lint-monochromatic-lint-rust-lock
 import { runFetchTask, } from './fetch-rust-dependencies-that-are-missing.ts';
 
 /**
- The linter, found on `PATH` in the mise environment the task runs in.
+ The linter, found on `PATH` in the repository environment the target runs in.
  */
 const LINTER_PROGRAM = 'monochromatic-lint';
 
@@ -369,11 +369,9 @@ async function warmDriver({
 }
 
 /**
- The repository root: mise names the monorepo root of the checkout it runs in.
+ The repository root: the working directory the target runs in.
  */
-const repository = process.env
-  .MISE_MONOREPO_ROOT
-  ?? process.cwd();
+const repository = process.cwd();
 
 /**
  The lock directories this run's linter inputs need fetched before its offline closure check reads the Cargo cache.
