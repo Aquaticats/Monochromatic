@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T01:04:38-05:00)
+### The coordinating session's open work (2026-12-19T01:13:58-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -216,12 +216,21 @@ the older sections are history this page has not yet been cut down from.
 
 Each is landed when it ends:
 
-- `the-generator-runs-tasks-that-write-tracked-files-in-the-workspace`,
-  started at about 22:17:
-  `music-player/design`'s `build:*` tasks and `kwin/key-helper`'s `build` rewrite tracked files in the workspace,
-  and `kwin/key-helper`'s `sea` and `binary` leave an undeclared `key-helper-service` in the package;
-  it routes them as the plan's step 1 and step 4 say
-  and cuts both packages over.
+- Landed on 2026-12-19,
+  no longer running:
+  the workspace writers with `kwin/key-helper` and `music-player/design` (00:58:50),
+  `aquati.cat`'s declarations without a cut-over (01:08:41),
+  the comparison's fresh copy at 4 to 9 times the old speed (01:12:37),
+  and `test-harness/core`,
+  `jsonc-edit/core-ts` and `toml-edit/core` (01:13:19).
+  `kwin/key-helper:run:dev` and `aquati.cat`'s five publish tasks still read
+  `task-run 0 commands, pants 1 commands` in the probe,
+  which `the-probe-sees-the-commands-task-run-runs-through-bash` (queued 01:00) fixes;
+  a task its package's `task.ts` names gets a prelude under task-run that the comparison does not normalize,
+  left alone because the plan deletes every `task.ts`.
+- `probe-again-the-machine-renting-tools` cut `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli` over at 0 mismatched;
+  it was sent back at 01:14 to merge `main` after its landing conflicted in the generator README and `sandbox-deps.json`.
 - Landed at 22:45:20 as `6335257ec1c`,
   no longer running,
   `ci-setup-puts-pants-on-path-beside-task-run`:
