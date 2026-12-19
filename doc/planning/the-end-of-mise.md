@@ -1163,6 +1163,15 @@ to Homebrew's stable `claude-code` cask
 then removes the Mise activation from the Mac's shell startup file and uninstalls Mise and its folders,
 keeping a copy of everything it removes.
 
+The gate has one more condition,
+the owner's of 2026-12-19 at about 16:16:
+every open task and initiative outside the held issues is handled first,
+because "splitting your attention is bad for everyone"
+(quoted in the decision record).
+The held issues start only when that work is finished,
+handed to its own record,
+or waiting on the owner alone.
+
 ## Open questions
 
 The owner answered every question here on 2026-12-19:

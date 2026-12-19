@@ -194,12 +194,37 @@ pub(crate) fn tell_about_given_up(
 /// ```
 pub(crate) struct SkipNotice<'a>(pub(crate) &'a Path);
 
-impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
+impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for SkipNotice<'_> {
     fn tell(
         &self,
         given_up: &WorkItem,
     ) -> bool {
         return tell_about_given_up(self.0, std::slice::from_ref(given_up));
+    }
+
+    /// What:
+    ///  The answer the last try of a relink gave,
+    ///  which the failed record names as `lastFailure`.
+    /// Why:
+    ///   The reason file is taken away once the record settles,
+    ///  and the worktree's notice goes with the worktree,
+    ///  so the record in `failed` is the one place a later reader can find why.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lastFailureForTheRecord(item) { return item.kind === 'relink' ? recall(item.gitDir, item.id()) : undefined; }
+    /// ```
+    fn last_failure_for_the_record(
+        &self,
+        given_up: &WorkItem,
+    ) -> Option<String> {
+        if given_up.kind != WorkKind::Relink {
+            return None;
+        }
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::recall(
+            given_up.git_dir.as_path(),
+            given_up.id().as_str(),
+        );
     }
 
     /// What:

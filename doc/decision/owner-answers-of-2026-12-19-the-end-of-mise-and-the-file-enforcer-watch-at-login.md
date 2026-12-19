@@ -206,6 +206,65 @@ This answers the owner's words of 2026-12-16,
 "we'll enable it and run it as a service at login once we are more confident in it",
 recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.
 
+## Other open work goes before the held issues
+
+At about 16:16 on 2026-12-19,
+with Mise gone from this workstation and the Mac and only the clean-checkout check left of the gate,
+the owner wrote:
+"I'm still seeing you have lots of tasks and initiatives and whatever that aren't relevant to the held issues?
+Why don't you handle them first?
+I'm doing this because splitting your attention is bad for everyone."
+So before the held issues start,
+the coordinating session finishes,
+hands to its own record,
+or puts to the owner every open task and initiative outside them,
+and starts no new initiative of its own meanwhile.
+
+## Six answers on the open work outside the hold
+
+At about 16:52 on 2026-12-19 the owner answered six questions in the question tool,
+each quoted here with the option chosen.
+
+- **`AGENTS.md` gains rule `SYO`:**
+  "Add SYO as written (Recommended)".
+  The rule text is
+  "Stop or remove only processes,
+  units and containers you started,
+  known by a name or ID you recorded at start;
+  never one because `ps` or `podman ps` lists it."
+  It answers an agent stopping another session's container test gate at test 8446 of 9199.
+- **`AGENTS.md` gains rule `KDT`:**
+  "Add KDT as written (Recommended)".
+  The rule text is
+  "Never set `GIT_AUTHOR_DATE`,
+  `GIT_COMMITTER_DATE` or `--date`;
+  a label naming a commit's time names one already made,
+  never the commit that writes the label."
+  It answers fifteen commits whose dates an agent set to match their labels.
+- **Rule `MD1` becomes one clause per line:**
+  "One clause per line (Recommended)".
+  The rule,
+  the line-break fixer and the swept tree now agree.
+- **The mended OpenSnitch kernel program is installed on this workstation:**
+  "Install the mended patch (Recommended)".
+  The session builds and installs it as root,
+  keeps the package it replaces so it can be put back,
+  and records the install in
+  `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`.
+- **The IVPN split-tunnel reproduction repository is created in the owner's account:**
+  "Create it (Recommended)".
+  It starts private and is made public only after two CI runs fail on the asserting step
+  and the session has read every file,
+  commit and author line.
+  Filing the report stays a separate decision of the owner's.
+- **The committed `/home/` paths are cleaned before the held issues start:**
+  "Now,
+  before the held issues".
+  The session had ranked "After the held issues" first,
+  because the names leak nothing about the owner;
+  the owner's pick fixes the rule breach first,
+  and the session builds it.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

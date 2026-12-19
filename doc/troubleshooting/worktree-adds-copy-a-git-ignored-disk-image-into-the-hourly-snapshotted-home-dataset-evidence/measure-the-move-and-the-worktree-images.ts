@@ -5,7 +5,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const WORKTREES = '/home/user/Monochromatic/.claude/worktrees';
+const WORKTREES = '~/Monochromatic/.claude/worktrees';
 const IMAGE = 'package/vm-builder/cli/output/qcow2/disk.qcow2';
 const MOVE = Date.parse('2026-11-30T02:54:48-05:00');
 
