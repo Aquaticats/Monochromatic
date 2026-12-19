@@ -30,6 +30,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -344,6 +345,26 @@ run = "import { probe } from '{{config_root}}/src/probe.ts'"
 run = "mise run //package/demo/ts:lint:types"
 `,);
   return { root, };
+}
+
+/**
+ Put every file of a fixture into a Git commit, so its checkout has a tracked set.
+
+ @param root - fixture repository root
+ */
+async function commitFixtureCheckout(root: string,): Promise<void> {
+  for (const args of [
+    ['init', '--quiet',],
+    ['add', '--all',],
+    ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '--message', 'initial',],
+  ]) {
+    const result = spawnSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      env: fixtureGitEnvironment(),
+    },);
+    expect(result.status,).toBe(0,);
+  }
 }
 
 /**
@@ -1647,6 +1668,43 @@ run = "node test-empty.ts"
               [...generateRepository(bare.root,).files],
             ).toEqual(
               [...generateRepository(installed.root,).files],
+            );
+          },
+        },),
+        it({
+          name: 'generates identical BUILD files for checkouts that differ only in ignored files',
+          fn: async () => {
+            const clean = await makeFixture();
+            const withIgnored = await makeFixture();
+            await Promise.all([clean, withIgnored,].map(async function prepare(fixture,) {
+              await writeFixtureFile(
+                fixture.root,
+                '.gitignore',
+                '.browserslistrc.resolved.local.json\n*.tsbuildinfo\nmutants.out/\nignored-source.ts\n.local.input\n',
+              );
+              await writeFixtureFile(
+                fixture.root,
+                'package/demo/ts/package.json',
+                `${JSON.stringify({
+                  name: '@demo/ts',
+                  pants: { inputs: ['.local.input',], },
+                },)}\n`,
+              );
+              await commitFixtureCheckout(fixture.root,);
+            },),);
+            await writeFixtureFile(withIgnored.root, '.browserslistrc.resolved.local.json', '[]\n',);
+            await writeFixtureFile(withIgnored.root, '.local.input', 'local\n',);
+            await writeFixtureFile(withIgnored.root, 'package/demo/ts/tsconfig.tsbuildinfo', '{}\n',);
+            await writeFixtureFile(withIgnored.root, 'package/demo/ts/mutants.out/report.txt', 'ignored\n',);
+            await writeFixtureFile(
+              withIgnored.root,
+              'package/demo/ts/ignored-source.ts',
+              "execFileSync('ffmpeg', ['-version'])\n",
+            );
+            expect(
+              [...generateRepository(withIgnored.root,).files],
+            ).toEqual(
+              [...generateRepository(clean.root,).files],
             );
           },
         },),

@@ -8,7 +8,7 @@ files(name="sandbox_deps_manifest", sources=["sandbox-deps.json"])
 
 files(name="sandbox_setup", sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"])
 
-files(name="sandbox_root_inputs", sources=[".gitignore", "oxlint.config.ts", "unit_test_exempt_packages.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".browserslistrc", ".browserslistrc.resolved.local.json", "browserslist-data.lock.json", "chromapm.lock.json", "chromapm.plan.jsonc", "mise.toml", "pants.toml"])
+files(name="sandbox_root_inputs", sources=[".gitignore", "oxlint.config.ts", "unit_test_exempt_packages.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".browserslistrc", "browserslist-data.lock.json", "chromapm.lock.json", "chromapm.plan.jsonc", "mise.toml", "pants.toml"])
 
 files(name="sandbox_tools", sources=["package/monorepo-task/core-exec/src/**", "package/monorepo-task/core-exec/package.json", "package/config/oxlint/src/**", "package/config/oxlint/package.json", "package/config/oxlint/tsconfig.json", "package/config/oxlint/rolldown.node.config.ts", "package/config/oxlint/dist/final/node/**", "package/oxlint-plugin/**"])
 

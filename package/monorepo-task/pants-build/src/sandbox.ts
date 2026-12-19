@@ -21,6 +21,11 @@ import {
   resolve,
 } from 'node:path';
 
+import {
+  NOT_A_GIT_CHECKOUT,
+  type TrackedPaths,
+  trackedPathKind,
+} from './tracked-files.ts';
 import type {
   SandboxConfig,
 } from './types.ts';
@@ -283,15 +288,23 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
 }
 
 /**
- Root configuration files read by tasks, when they exist in the checkout.
+ Root configuration files Git tracks and tasks read.
 
  @param rootDir - repository root
 
- @returns existing repository-relative paths
+ @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
+
+ @returns repository-relative paths
  */
-export function existingRootInputs(rootDir: string,): string[] {
+export function existingRootInputs({
+  rootDir,
+  trackedPaths = NOT_A_GIT_CHECKOUT,
+}: {
+  readonly rootDir: string;
+  readonly trackedPaths?: TrackedPaths;
+},): string[] {
   /**
-   Value of candidates.
+   Fixed root configuration files the generator names, never discovered from an ignored path.
    */
   const candidates = [
     '.gitignore',
@@ -300,14 +313,16 @@ export function existingRootInputs(rootDir: string,): string[] {
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
     '.browserslistrc',
-    '.browserslistrc.resolved.local.json',
     'browserslist-data.lock.json',
     'chromapm.lock.json',
     'chromapm.plan.jsonc',
     'mise.toml',
     'pants.toml',
   ];
-  return candidates.filter(function existsInRoot(path: string,) {
+  return candidates.filter(function isRootInput(path: string,) {
+    if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
+      return trackedPaths.has(path,);
+    }
     return existsSync(join(
       rootDir,
       path,
@@ -320,9 +335,17 @@ export function existingRootInputs(rootDir: string,): string[] {
 
  @param rootDir - repository root
 
+ @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
+
  @returns sandbox configuration
  */
-export function sandboxConfigFor(rootDir: string,): SandboxConfig {
+export function sandboxConfigFor({
+  rootDir,
+  trackedPaths = NOT_A_GIT_CHECKOUT,
+}: {
+  readonly rootDir: string;
+  readonly trackedPaths?: TrackedPaths;
+},): SandboxConfig {
   /**
    Value of setupPath.
    */
@@ -330,21 +353,26 @@ export function sandboxConfigFor(rootDir: string,): SandboxConfig {
   /**
    Value of extras.
    */
-  const extras = existingRootInputs(rootDir,);
+  const extras = existingRootInputs({
+    rootDir,
+    trackedPaths,
+  },);
   /**
    Value of hasManifest.
    */
-  const hasManifest = existsSync(join(
-    rootDir,
-    'pnpm-lock.yaml',
-  ),);
+  const hasManifest = trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: 'pnpm-lock.yaml',
+    trackedPaths,
+  },) === 'file';
   /**
    Value of hasSetup.
    */
-  const hasSetup = existsSync(join(
-    rootDir,
-    setupPath,
-  ),);
+  const hasSetup = trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: setupPath,
+    trackedPaths,
+  },) === 'file';
   /**
    Value of hasPrebuilt.
    */
@@ -352,14 +380,16 @@ export function sandboxConfigFor(rootDir: string,): SandboxConfig {
   /**
    Value of hasOxlintHelpers.
    */
-  const hasOxlintHelpers = existsSync(join(
-    rootDir,
-    'package/config/oxlint/src',
-  ),)
-    && existsSync(join(
-      rootDir,
-      'package/oxlint-plugin',
-    ),);
+  const hasOxlintHelpers = (trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: 'package/config/oxlint/src',
+    trackedPaths,
+  },) === 'directory')
+    && (trackedPathKind({
+      repoRoot: rootDir,
+      relativePath: 'package/oxlint-plugin',
+      trackedPaths,
+    },) === 'directory');
   return {
     enabled: hasManifest && hasSetup,
     hasManifest,
