@@ -83,6 +83,8 @@ Each is open to the owner's veto.
   as `windows` is.
 - A command line is written to a command file in the guest and run from there,
   because the agent breaks double quotes otherwise.
+- A ReactOS guest cannot be restarted from inside.
+  The README says so.
 
 ## Facts the design rests on
 
@@ -186,6 +188,35 @@ the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
   An agent run as a service would not give that,
   so mvm starts it at logon.
 
+### Size, disk and shutdown
+
+Tried 2026-12-18 on the 64-bit build,
+each case booted from the same installed disk:
+
+- On an IDE disk,
+  2 GiB and 3 GiB reached the desktop.
+  4 GiB crashed in `fastfat.sys`,
+  and 8 GiB crashed in `pciidex.sys` in both tries.
+- On a SATA disk,
+  mvm's default of 4 processors and 8 GiB reached the desktop
+  and the agent answered in all three tries.
+  Copying 949 files twice worked,
+  and the one file compared afterwards was identical.
+  ReactOS guests therefore get a SATA disk,
+  as the Windows install step already does.
+- The guest reports one processor,
+  whatever number it is given.
+- Shutting down while the virtio serial driver is loaded crashes in `vioser.sys`.
+  mvm never stops a guest,
+  it only destroys it,
+  and the install machine has no virtio serial device,
+  so neither meets this.
+  A restart from inside a ReactOS guest does.
+- The hardware wizard for the agent's port (`vport0p1`) stays on the screen.
+  The agent works behind it,
+  but a screenshot shows it,
+  so the image must answer for that device too.
+
 ### How an install went without input
 
 Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
@@ -218,5 +249,3 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 ## Questions still open
 
 - None for the owner until the design review is read.
-- To measure:
-  whether the guest runs with the processors and memory mvm gives by default.
