@@ -323,6 +323,12 @@ export type CheckDecision = {
    Only a check that selects packages at the package level carries it.
    */
   readonly packages?: string;
+  /**
+   The matrix the workflow expands for a check that runs its packages in parallel shards, as JSON text.
+
+   Only a check that shards its work carries it.
+   */
+  readonly matrix?: string;
 };
 
 //endregion The words the decision is written in

@@ -1,8 +1,10 @@
 /**
- The whole daily update path once, over a disposable repository with a recording stand-in for `gh`: baseline checks,
- the update's commits, the second checks, and the one issue for the crate the update broke.
+ The whole daily update path once, over a disposable repository with recording stand-ins for `gh` and the
+ notification program: baseline checks, the update's commits, the second checks, and the one issue for the crate the
+ update broke.
 
- No real issue can be opened: the repository has no remote and the stand-in `gh` is first on `PATH`.
+ No real issue can be opened: the repository has no remote and the stand-in `gh` is first on `PATH`. No desktop
+ notification is sent: the update's notification step runs a stand-in that records what it would have shown.
 
  @module
  */
@@ -12,13 +14,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
 
-import {
-  assertHostedOnPrivateBus,
-  findRecorder,
-} from './daily-update-notification-recorder-fixture.ts';
 import {
   type RecordedGhCall,
   runWholePath,
@@ -31,24 +27,6 @@ import {
   RUST_CATALOG,
   SANDBOX_DEPS,
 } from './daily-update-whole-path-scripts-fixture.ts';
-
-/**
- The repository root, where the recorder's build is looked for.
- */
-const REPOSITORY = join(import.meta.dirname, '..', '..', '..', '..',);
-
-/**
- Environment of the host as a process sees it, without the variables that are unset.
-
- @returns the variables that have a value
- */
-function hostEnvironment(): Readonly<Record<string, string>> {
-  return Object.fromEntries(Object.entries(process.env,).filter(function isSet(entry,) {
-    return entry[1] !== undefined;
-  },).map(function asText(entry,) {
-    return [entry[0], String(entry[1],),] as const;
-  },),);
-}
 
 /**
  Calls of one `gh` verb pair, such as `issue create`.
@@ -73,31 +51,8 @@ function callsOf({
 }
 
 await describe({
-  name: 'the whole daily update path with a stand-in gh',
+  name: 'the whole daily update path with stand-in gh and notifier',
   children: [
-    describe({
-      name: assertHostedOnPrivateBus.name,
-      children: [
-        it({
-          name: 'passes for a command hosted by the recorder, whose environment has the private bus and no runtime directory',
-          fn: async () => {
-            const recorder = await findRecorder(REPOSITORY,);
-            await expect(assertHostedOnPrivateBus({
-              launcher: [recorder, '--log', join(scratchRoot(), 'notification-probe.log',), '--',],
-              environment: hostEnvironment(),
-            },),).resolves.toBe(undefined,);
-          },
-        },),
-        it({
-          name: 'fails for a command run outside the recorder, before anything could reach the host bus',
-          fn: async () => {
-            await expect(assertHostedOnPrivateBus({ launcher: [], environment: hostEnvironment(), },),).rejects.toThrow(
-              'would not run on a private session bus',
-            );
-          },
-        },),
-      ],
-    },),
     it({
       name: 'opens one issue for the crate the update broke, none for the crate that was already red, and keeps both commits',
       fn: async () => {
@@ -128,7 +83,7 @@ await describe({
         expect(create?.stdin,).toContain('pants --no-pantsd export-codegen //package/a/broken-crate:lint.clippy',);
         expect(create?.stdin,).toContain('toolchain-daily-update package=package/a/broken-crate task=lint:clippy cause=E0433',);
         expect(result.pendingText,).toBe('',);
-        // The real `notify-send` ran on the recorder's private bus, and the recorder read back what it sent.
+        // The notification step ran the stand-in notifier and recorded what it would have shown.
         expect(result.notifications.map((notification,) => notification.summary,),).toEqual(['Daily update needs a look',],);
         expect(result.notifications[0]?.app,).toBe('toolchain-daily-update',);
         expect(result.notifications[0]?.body,).toContain('issue opened (https://github.com/example/fixture/issues/1)',);
@@ -213,7 +168,7 @@ await describe({
         expect(result.journal,).toContain('launcher exec -- pnpm install --frozen-lockfile',);
         expect(result.journal,).toContain('nothing from this group was landed',);
         expect(result.journal,).toContain('pnpm-workspace.yaml has ">=1.94", pnpm-lock.yaml has ">=1.93"',);
-        // The desktop body is the journal's opening, so only the start is on the bus.
+        // The desktop body is the journal's opening, so only the start is shown.
         expect(result.notifications.length,).toBe(1,);
         expect(result.notifications[0]?.body,).toContain('dependency locks',);
       },
