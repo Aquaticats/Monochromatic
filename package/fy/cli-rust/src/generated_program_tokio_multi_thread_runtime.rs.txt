@@ -1,0 +1,48 @@
+// What:
+//     The multi-thread Tokio runtime executor the generated program uses when the called crate's resolved Tokio enables `rt-multi-thread`.
+// Why:
+//     A future from a crate that uses Tokio can wait on Tokio timers or tasks,
+//     and `block_in_place` and multi-thread task scheduling need the multi-thread runtime.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function blockOn<T>(promise: Promise<T>): T {
+//   // Run the Promise inside the library's own multi-thread runtime and return its value.
+// }
+// ```
+
+/// What:
+///     `rust_cli_fy_block_on` runs a future to completion on a multi-thread Tokio runtime.
+///     The `Future` bound is Rust's trait for a value producing its result when polled later;
+///     its siblings are `Stream` (many values over time) and `Iterator` (many values now).
+/// Why:
+///     The called crate enables `rt-multi-thread`,
+///     so its futures may call `block_in_place` or expect tasks on several runtime threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockOn<F extends Future>(future: F): F['Output'] {
+///   const runtime = tokio.runtime.Builder.newMultiThread().enableAll().build();
+///   return runtime.blockOn(future);
+/// }
+/// ```
+fn rust_cli_fy_block_on<F: ::std::future::Future>(future: F) -> F::Output {
+    // `Builder::new_multi_thread` selects Tokio's multi-thread scheduler, which needs the `rt-multi-thread` feature.
+    let mut builder = ::tokio::runtime::Builder::new_multi_thread();
+    // `enable_all` turns on every runtime driver the called crate's enabled Tokio features provide, such as time and I/O.
+    builder.enable_all();
+    // `build` creates the runtime or returns an error when the operating system refuses its resources.
+    let runtime = match builder.build() {
+        // `Ok` holds the ready runtime.
+        Ok(runtime) => runtime,
+        // `Err` reports the build failure on standard error and exits with the shared failure status.
+        Err(error) => {
+            // `eprintln!` writes the runtime build error to standard error.
+            eprintln!("cannot build the Tokio runtime for the call: {error}");
+            // `exit` ends the generated program with the failure status.
+            ::std::process::exit(FAILURE_EXIT_STATUS);
+        }
+    };
+    // `block_on` polls the future on this runtime until it returns its output.
+    return runtime.block_on(future);
+}

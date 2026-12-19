@@ -45,6 +45,8 @@
 //!   names the built binary,
 //!   starts it,
 //!   and explains Cargo build failures.
+//! - `resolved_tokio_runtime.rs`:
+//!   finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
 //! - `call_lockfile.rs`:
 //!   resolves and verifies the copied call lockfile inside its entry folder.
 //! - `run_call.rs`:
@@ -193,6 +195,16 @@ mod public_function_paths;
 /// import { searchRepositoryForPackage } from './repository_crate_search.ts';
 /// ```
 mod repository_crate_search;
+/// What:
+///     Finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
+/// Why:
+///     Futures whose crate receives Tokio through another dependency need its runtime too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolvedTokioRuntime } from './resolved_tokio_runtime.ts';
+/// ```
+mod resolved_tokio_runtime;
 /// What:
 ///     Runs one call end to end.
 /// Why:

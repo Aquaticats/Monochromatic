@@ -47,6 +47,30 @@ use std::path::{
 use std::process::{
     Command,
     Output,
+    Stdio,
+};
+/// What:
+///     `thread` sleeps between deadline polls of a spawned tool process.
+/// Why:
+///     A bounded timeout test must wait without an unbounded blocking `wait`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Atomics.wait or a Promise delay around a timed child process.
+/// ```
+use std::thread;
+/// What:
+///     `Duration` and `Instant` bound a spawned tool process with a deadline.
+/// Why:
+///     A missing wake must fail the test instead of hanging forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.now() and setTimeout milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    Instant,
 };
 /// What:
 ///     `TempDir` and `Builder` create a temporary folder with a chosen prefix.
@@ -185,16 +209,63 @@ pub(crate) fn make_standalone_crate_with_dependencies(
     extra_manifest: &str,
 ) -> TempDir {
     let folder: TempDir = fixture_folder(label);
-    fs::create_dir_all(folder.path()).expect("create the fixture crate folder");
+    write_standalone_crate_with_dependencies_at(
+        folder.path(),
+        package_name,
+        source,
+        extra_manifest,
+    );
+    return folder;
+}
+
+/// What:
+///     Writes a standalone library crate with extra manifest sections at a chosen folder and generates its lock.
+/// Why:
+///     Transitive and path-Tokio fixtures need sibling crates in one disposable folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeStandaloneCrateWithDependenciesAt(folder: string, packageName: string, source: string, extraManifest: string): string
+/// ```
+pub(crate) fn write_standalone_crate_with_dependencies_at(
+    folder: &Path,
+    package_name: &str,
+    source: &str,
+    extra_manifest: &str,
+) -> PathBuf {
+    fs::create_dir_all(folder).expect("create the fixture crate folder");
     let manifest: String = format!(
         "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n{extra_manifest}"
     );
-    let manifest_path: PathBuf = folder.path().join("Cargo.toml");
+    let manifest_path: PathBuf = folder.join("Cargo.toml");
     fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
-    fs::create_dir_all(folder.path().join("src")).expect("create the fixture src folder");
-    fs::write(folder.path().join("src/lib.rs"), source).expect("write the fixture library source");
+    fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
+    fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
     generate_lockfile(&manifest_path);
-    return folder;
+    return manifest_path;
+}
+
+/// What:
+///     Writes a library crate from complete manifest text at a chosen folder and generates its Cargo.lock.
+/// Why:
+///     Transitive and path-Tokio fixtures need sibling crates with exact manifests and no extra workspace tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeCrateAt(folder: string, manifest: string, source: string): string
+/// ```
+pub(crate) fn write_crate_at(
+    folder: &Path,
+    manifest: &str,
+    source: &str,
+) -> PathBuf {
+    fs::create_dir_all(folder).expect("create the fixture crate folder");
+    let manifest_path: PathBuf = folder.join("Cargo.toml");
+    fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
+    fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
+    fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
+    generate_lockfile(&manifest_path);
+    return manifest_path;
 }
 
 /// What:
@@ -367,6 +438,62 @@ pub(crate) fn run_tool(
     arguments: &[&str],
 ) -> Output {
     return run_tool_with_environment(cwd, arguments, &[]);
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command and fails the test if it runs past a deadline.
+/// Why:
+///     A lost wake in the standard executor must fail with a timeout instead of hanging forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithTimeout(cwd: string, args: string[], timeoutMs: number): Output {
+///   const child = spawn(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true' } });
+///   while (!exited && Date.now() < deadline) wait(5);
+///   if (!exited) { child.kill(); throw new Error('timeout'); }
+///   return captureOutput(child);
+/// }
+/// ```
+pub(crate) fn run_tool_with_timeout(
+    cwd: &Path,
+    arguments: &[&str],
+    timeout: Duration,
+) -> Output {
+    // `command` starts the built tool with piped streams so its output is read after it ends.
+    let mut command: Command = Command::new(BIN);
+    command
+        .current_dir(cwd)
+        .args(arguments)
+        .env("CARGO_NET_OFFLINE", "true")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    // `child` is the started tool process whose exit is bounded by the deadline.
+    let mut child = command
+        .spawn()
+        .expect("start the built rust-cli-fy program");
+    // `deadline` is the instant after which the tool is killed and the test fails.
+    let deadline: Instant = Instant::now() + timeout;
+    loop {
+        // `try_wait` returns the status once the process exits without blocking.
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) => {}
+            Err(error) => panic!("cannot check the built rust-cli-fy program: {error}"),
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the built rust-cli-fy program did not finish within {} ms",
+                timeout.as_millis()
+            );
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    // `wait_with_output` collects the exited process's captured streams and status.
+    return child
+        .wait_with_output()
+        .expect("collect the built rust-cli-fy program output");
 }
 
 /// What:

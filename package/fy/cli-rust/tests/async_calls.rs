@@ -116,7 +116,7 @@ const ASYNC_RESULT_SOURCE: &str = "pub async fn accept() -> Result<String, Strin
 ///   export function plainRuntimeState() { return tokio.runtime.Handle.tryCurrent().isOk() ? 'inside' : 'outside'; }
 /// `;
 /// ```
-const TOKIO_SOURCE: &str = "pub async fn wake_after_delay() -> String {\n    tokio::time::sleep(std::time::Duration::from_millis(1)).await;\n    return String::from(\"woke\");\n}\n\npub async fn has_runtime() -> bool {\n    return tokio::runtime::Handle::try_current().is_ok();\n}\n\npub fn plain_runtime_state() -> &'static str {\n    if tokio::runtime::Handle::try_current().is_ok() {\n        return \"inside\";\n    }\n    return \"outside\";\n}\n";
+const TOKIO_SOURCE: &str = "pub async fn wake_after_delay() -> String {\n    tokio::time::sleep(std::time::Duration::from_millis(1)).await;\n    return String::from(\"woke\");\n}\n\npub async fn has_runtime() -> bool {\n    return tokio::runtime::Handle::try_current().is_ok();\n}\n\npub async fn flavor() -> String {\n    return format!(\"{:?}\", tokio::runtime::Handle::current().runtime_flavor());\n}\n\npub fn plain_runtime_state() -> &'static str {\n    if tokio::runtime::Handle::try_current().is_ok() {\n        return \"inside\";\n    }\n    return \"outside\";\n}\n";
 
 /// What:
 ///     The manifest dependency section that declares Tokio as a direct normal dependency.
@@ -364,7 +364,11 @@ fn an_async_function_in_a_tokio_crate_uses_the_locked_tokio_runtime() {
         TOKIO_DEPENDENCY_MANIFEST,
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    for (function, expected_stdout) in [("wake_after_delay", "woke\n"), ("has_runtime", "true\n")] {
+    for (function, expected_stdout) in [
+        ("wake_after_delay", "woke\n"),
+        ("has_runtime", "true\n"),
+        ("flavor", "CurrentThread\n"),
+    ] {
         let output: Output = run_tool(folder.path(), &[path_text(&manifest), function]);
         assert_eq!(
             output.status.code(),
@@ -395,6 +399,8 @@ fn an_async_function_in_a_tokio_crate_uses_the_locked_tokio_runtime() {
         script.contains(&expected_dependency),
         "the generated script names the locked Tokio dependency: {script}"
     );
+    assert!(script.contains("::tokio::runtime::Builder::new_current_thread"));
+    assert!(!script.contains("new_multi_thread"));
     let entry_lock: String =
         fs::read_to_string(generated_entry_directory(folder.path()).join("Cargo.lock"))
             .expect("read the generated entry Cargo.lock");

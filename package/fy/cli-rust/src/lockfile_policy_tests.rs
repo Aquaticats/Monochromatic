@@ -241,43 +241,6 @@ fn the_fast_root_check_requires_the_expected_root_dependencies() {
 }
 
 /// What:
-///     Checks that the locked dependency version helper matches the requirement and refuses ambiguous locks.
-/// Why:
-///     The generated program needs the one locked Tokio version the called crate's manifest allows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(lockedDependencyVersion(lock, 'Cargo.lock', 'tokio', '^1.54.2')).toBe('1.54.2');
-/// expect(lockedDependencyVersion(lock, 'Cargo.lock', 'tokio', '^2')).toBeUndefined();
-/// expect(() => lockedDependencyVersion(twoVersions, 'Cargo.lock', 'tokio', '^1')).toThrow();
-/// ```
-#[test]
-fn the_locked_dependency_version_matches_its_requirement() {
-    let lock: String = String::from(
-        "version = 4\n\n[[package]]\nname = \"tokio\"\nversion = \"1.54.2\"\nsource = \"registry+x\"\n",
-    );
-    let matching = cargo_metadata::semver::VersionReq::parse("^1.54.2").expect("parse req");
-    assert_eq!(
-        locked_dependency_version(&lock, Path::new("Cargo.lock"), "tokio", &matching)
-            .expect("the lock parses"),
-        Some(String::from("1.54.2"))
-    );
-    let other = cargo_metadata::semver::VersionReq::parse("^2").expect("parse req");
-    assert_eq!(
-        locked_dependency_version(&lock, Path::new("Cargo.lock"), "tokio", &other)
-            .expect("the lock parses"),
-        None
-    );
-    let two_versions: String = String::from(
-        "version = 4\n\n[[package]]\nname = \"tokio\"\nversion = \"1.54.2\"\nsource = \"registry+x\"\n\n[[package]]\nname = \"tokio\"\nversion = \"1.55.0\"\nsource = \"registry+x\"\n",
-    );
-    assert!(
-        locked_dependency_version(&two_versions, Path::new("Cargo.lock"), "tokio", &matching)
-            .is_err()
-    );
-}
-
-/// What:
 ///     Checks that a generated lock without exactly one root record is refused.
 /// Why:
 ///     The verifier must know which generated record is the script's own package.

@@ -7,7 +7,7 @@ It is the Rust counterpart of [`cli-fy`](../cli/README.md).
 The plain-word call,
 the `--expr` expression form,
 and `--list` are built.
-Both call forms await a future before printing its value.
+Both call forms await an `IntoFuture` value before printing its output.
 
 ## Use
 
@@ -240,7 +240,7 @@ and a returned `Result::Err` prints on standard error and exits nonzero in the s
   wrap it in a braced block expression such as `{ if cond { ... } 5 }`.
 - The called crate's own dependencies are not nameable unless the crate re-exports them;
   the generated program depends only on the called crate and `std`,
-  plus Tokio at the called crate's locked version when the crate declares a direct normal Tokio dependency.
+  plus Tokio at the resolved crates.io 1.x version when the crate's host graph contains one.
 - The generated Cargo script uses Rust edition 2024.
 - A returned value needs `Display` or `Debug`;
   a type with neither gives a compiler error about a missing printing method,
@@ -252,30 +252,51 @@ and a returned `Result::Err` prints on standard error and exits nonzero in the s
 
 ### Async functions
 
-Both the plain-word call and `--expr` await a returned future before printing its value:
-a call whose value implements `std::future::Future` is polled to completion,
-and its output goes to the same `Display`/`Debug` and `Result` handling.
-A value that is not a future prints directly.
+Both the plain-word call and `--expr` await an `IntoFuture` value before printing its result:
+a value implementing `std::future::IntoFuture` is converted to its future and polled to completion,
+and every `Future` implements `IntoFuture`.
+Its output goes to the same `Display`/`Debug` and `Result` handling.
+A value that is not an `IntoFuture` prints directly.
 
-A runtime is chosen from the called crate's own manifest.
-When the crate declares a direct normal dependency named `tokio`,
+The runtime is chosen from the called crate's resolved dependency graph for this host platform,
+read with `cargo metadata --filter-platform`:
+normal edges count,
+transitive dependencies count,
+optional dependencies count only when enabled,
+dependencies for other target platforms stay out,
+and dev and build edges stay out.
+When that graph contains a Tokio 1.x package from crates.io,
 the generated program adds `tokio` with `default-features = false`,
 the `rt` feature only,
-and the exact version pinned in the crate's `Cargo.lock`,
-then awaits the future on a current-thread Tokio runtime with `enable_all`.
+and the exact resolved version,
+then awaits the future on a Tokio runtime with `enable_all`.
+The runtime is multi-thread when the resolved Tokio features include `rt-multi-thread`,
+and current-thread otherwise.
 Tokio's `rt` feature adds no dependency entry,
 so the copied lock and `--locked` build still hold.
-A crate with no direct normal Tokio dependency gets a small standard-library `block_on` and no new dependency.
-A Tokio dev or build dependency does not select the Tokio runtime,
-and a transitive Tokio dependency does not either,
-because only a direct normal dependency means the library itself chose Tokio.
+A crate whose graph has no crates.io Tokio 1.x (including a path Tokio or Tokio 0.2)
+gets a small standard-library `block_on` and no new dependency;
+its executor keeps a notified flag so a wake consumed by a nested park is not lost.
 
 A function that is not async runs outside any runtime:
 in a crate that uses Tokio,
 `tokio::runtime::Handle::try_current()` fails inside a plain function,
 while an async function sees the runtime that awaits it.
+A plain function that returns a runtime-bound future such as `tokio::spawn` or `tokio::time::sleep`
+still runs outside the runtime and panics when that future needs the runtime;
+wrapping the call in `async { ... }` in `--expr` runs it on the runtime,
+for example `--expr 'async { job().await.unwrap() }'`.
 An async function returning `Result::Err` prints that error on standard error and exits nonzero,
 as a plain `Result::Err` does.
+
+Some future shapes are not awaited directly:
+`Result<impl Future, _>` is a `Result`,
+not an `IntoFuture`,
+and a non-`Unpin` `Box<dyn Future>` does not implement `Future`.
+Write an `async { ... }` expression that unwraps and awaits the result,
+such as `--expr 'async { Ok::<_, String>(result_future()?.await) }'`,
+or pin the box with `--expr 'Box::into_pin(boxed_future)'` (or await it inside `async { ... }`).
+A `Pin<Box<dyn Future>>` and a `Box<dyn Future + Unpin>` are awaited directly.
 An expression that returns a future is awaited automatically;
 to use `.await` syntax inside the expression itself,
 write an async block such as `--expr 'async { fetch().await }'`.
@@ -464,34 +485,45 @@ The scan reads `package/*/*/Cargo.toml` directly without a Git file listing or a
 about 4 ms at the root,
 far below the 160.8 ms the design proposal measured for a search without an index.
 
-### Async call build cost
+### Async call cost against main
 
-Measured on 2026-12-19 on this machine with the release binary of this package,
-using fresh copies of two fixture crates for each trial.
-The control was a crate without Tokio whose async function yields once before answering,
-built and run through the standard-library executor.
-The Tokio arm was a crate with a direct normal `tokio` dependency (features `rt` and `time`)
-whose async function awaits a Tokio timer,
-built and run through the locked Tokio runtime.
+Measured on 2026-12-19 on this machine with the release binary of this branch against a release binary built from `main`.
+Both binaries called the same plain function `value() -> String` on three fresh fixture crates:
+a crate without Tokio,
+a crate with a direct normal Tokio dependency (features `rt` and `time`),
+and a crate whose dependency graph reaches Tokio transitively through a path dependency.
+The branch adds a full `cargo metadata --filter-platform` graph lookup and,
+on the two Tokio crates,
+the generated Tokio dependency and runtime support that main never built.
 Seven trials ran interleaved,
-alternating which arm ran first in each paired trial.
-Each trial used fresh fixture copies,
-so both arms measured a fresh build of the called crate and generated program.
+alternating which binary ran first for each crate pair and rotating the crate order.
+Each arm used a fresh fixture copy and build directory,
+so both binaries measured a fresh first call.
 
-- First call,
-  crate without Tokio (control):
-  median 249.3 ms,
-  range 240.0 to 296.5 ms.
-- First call,
-  crate with Tokio runtime:
-  median 784.1 ms,
-  range 775.3 to 932.0 ms.
-- Ratio of Tokio to control:
-  median 3.17,
-  range 2.74 to 3.74.
+- Crate without Tokio:
+  - branch median 298.6 ms,
+    range 278.2 to 408.6 ms;
+  - main median 232.9 ms,
+    range 213.9 to 280.0 ms;
+  - branch/main ratio median 1.30,
+    range 1.25 to 1.64.
+- Crate with direct Tokio:
+  - branch median 874.8 ms,
+    range 778.6 to 935.2 ms;
+  - main median 827.5 ms,
+    range 702.7 to 1061.3 ms;
+  - branch/main ratio median 1.03,
+    range 0.83 to 1.11.
+- Crate with transitive Tokio:
+  - branch median 853.8 ms,
+    range 785.5 to 1043.4 ms;
+  - main median 757.7 ms,
+    range 670.4 to 966.1 ms;
+  - branch/main ratio median 1.12,
+    range 1.07 to 1.20.
 
-The absolute times include the command's Cargo metadata lookup and build overhead on this machine;
-the ratio is the paired comparison (rule `TVC`).
+The absolute times include each command's Cargo metadata lookup and build overhead on this machine;
+each ratio is the paired comparison against main on the same crate and trial (rule `TVC`).
 These figures rest on the measured trials described here.
 
 ## Checks
@@ -559,11 +591,24 @@ a stale JSON removed before rustdoc,
 format-version mismatch at the unit and binary boundaries,
 and the async controls:
 an awaited future without Tokio,
-a Tokio timer and runtime check through the crate's locked Tokio,
-Tokio's feature addition leaving lock entries unchanged,
+a Tokio timer and runtime check through the resolved Tokio,
+current-thread and multi-thread runtime selection with `block_in_place`,
+a time-only crate getting the generated `rt` feature without lock changes,
 a plain function running outside a runtime,
+a plain function returning a runtime-bound future panicking until wrapped in `async { ... }`,
 an awaited `Result` keeping its exit status,
-and a Tokio dev dependency not selecting the Tokio runtime.
+a transitive Tokio dependency,
+optional Tokio off and on,
+a Tokio dependency for another target,
+a Tokio dev dependency,
+a Tokio build dependency,
+a renamed Tokio dependency,
+a workspace-inherited Tokio dependency,
+a path Tokio dependency and Tokio 0.2 staying on the standard executor,
+`IntoFuture` values and values that also implement `Display`,
+the documented workarounds for `Result<impl Future, _>` and non-`Unpin` boxed futures,
+libraries exporting `Some` or a `std` module,
+and a park inside `poll` not losing the standard executor wakeup.
 
 ## Status
 
@@ -577,8 +622,9 @@ revised by Pi on 2026-12-19 to answer the gate review of `--list`;
 the `--expr` form was added by Pi on 2026-12-19,
 revised by Pi on 2026-12-19 to answer its first gate review,
 revised by Pi on 2026-12-19 to answer its second gate review,
-and revised by Pi on 2026-12-19 to await async functions on the standard executor
-or the called crate's locked Tokio.
+revised by Pi on 2026-12-19 to await async functions on the standard executor
+or the called crate's locked Tokio,
+and revised by Pi on 2026-12-19 to answer the gate review of async calls.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

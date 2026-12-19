@@ -54,7 +54,6 @@ fn target() -> CrateTarget {
         workspace_lock_path: PathBuf::from("/crate/Cargo.lock"),
         target_directory: root,
         build_directory: None,
-        tokio_requirement: None,
     };
 }
 

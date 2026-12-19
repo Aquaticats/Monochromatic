@@ -64,19 +64,36 @@ pub(crate) struct LockPackage {
 }
 
 /// What:
-///     `parse_lockfile` reads the package records out of a Cargo.lock document.
+///     `LockEntry` holds one parsed package record and its dependency names from a Cargo.lock file.
 /// Why:
-///     Lockfiles are TOML,
-///     and the `toml` crate already parses TOML in this repository.
+///     The root dependency check needs both the package identity and its dependency list from one parse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseLockfile(text: string, path: string): LockPackage[]
+/// type LockEntry = { package: LockPackage; dependencies: string[] };
 /// ```
-pub(crate) fn parse_lockfile(
+struct LockEntry {
+    /// The package name,
+    /// version and source read from the package table.
+    package: LockPackage,
+    /// Dependency strings Cargo listed for this package.
+    dependencies: Vec<String>,
+}
+
+/// What:
+///     `parse_lockfile_entries` reads every package record and its dependency strings from a Cargo.lock document.
+/// Why:
+///     Lockfiles are TOML,
+///     and one parse answers both package verification and the generated root dependency check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseLockfileEntries(text: string, path: string): LockEntry[]
+/// ```
+fn parse_lockfile_entries(
     text: &str,
     path: &Path,
-) -> Result<Vec<LockPackage>, CliError> {
+) -> Result<Vec<LockEntry>, CliError> {
     // `from_str` parses the whole document as a TOML value tree.
     let document: toml::Value = match toml::from_str(text) {
         Ok(document) => document,
@@ -98,8 +115,8 @@ pub(crate) fn parse_lockfile(
             )));
         }
     };
-    // `Vec::new()` is an empty growable list of parsed records.
-    let mut packages: Vec<LockPackage> = Vec::new();
+    // `Vec::new()` is an empty growable list of parsed entries.
+    let mut parsed: Vec<LockEntry> = Vec::new();
     for entry in entries {
         // Each `[[package]]` entry must be a table.
         let table = match entry.as_table() {
@@ -140,75 +157,67 @@ pub(crate) fn parse_lockfile(
                 )));
             }
         };
-        packages.push(LockPackage {
-            name: name.to_owned(),
-            version: version.to_owned(),
-            source,
+        // `dependencies` lists the packages this entry depends on; Cargo omits the key when empty.
+        let mut dependencies: Vec<String> = Vec::new();
+        match table.get("dependencies") {
+            None => {}
+            Some(toml::Value::Array(dependency_values)) => {
+                for dependency in dependency_values {
+                    // `as_str` refuses a malformed dependency entry.
+                    let dependency_text: &str = match dependency.as_str() {
+                        Some(dependency_text) => dependency_text,
+                        None => {
+                            return Err(CliError::new(format!(
+                                "cannot read Cargo.lock at {}: package {name} has a non-string dependency",
+                                path.display()
+                            )));
+                        }
+                    };
+                    dependencies.push(dependency_text.to_owned());
+                }
+            }
+            Some(_) => {
+                return Err(CliError::new(format!(
+                    "cannot read Cargo.lock at {}: package {name} has a non-array `dependencies`",
+                    path.display()
+                )));
+            }
+        }
+        parsed.push(LockEntry {
+            package: LockPackage {
+                name: name.to_owned(),
+                version: version.to_owned(),
+                source,
+            },
+            dependencies,
         });
     }
-    return Ok(packages);
+    return Ok(parsed);
 }
 
 /// What:
-///     `locked_dependency_version` returns the one locked version satisfying a dependency requirement.
+///     `parse_lockfile` reads the package records out of a Cargo.lock document.
 /// Why:
-///     The generated program must name the exact Tokio version the called crate's Cargo.lock pins,
-///     not a fresh resolution that could differ from the crate's locked build.
+///     Lockfile verification compares package identities without needing dependency lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lockedDependencyVersion(text: string, path: string, packageName: string, requirement: SemVerReq): string | undefined {
-///   const matching = parseLockfile(text).filter(p => p.name === packageName && requirement.matches(semver.parse(p.version)));
-///   if (matching.length === 0) return undefined;
-///   if (matching.length > 1) throw new Error(...);
-///   return matching[0].version;
+/// function parseLockfile(text: string, path: string): LockPackage[] {
+///   return parseLockfileEntries(text, path).map(entry => entry.package);
 /// }
 /// ```
-pub(crate) fn locked_dependency_version(
+pub(crate) fn parse_lockfile(
     text: &str,
     path: &Path,
-    package_name: &str,
-    requirement: &cargo_metadata::semver::VersionReq,
-) -> Result<Option<String>, CliError> {
-    // `parse_lockfile` reads every locked package record or reports why the lock cannot be read.
-    let packages = parse_lockfile(text, path)?;
-    // `matching_versions` collects every locked version of the dependency that satisfies the requirement.
-    let mut matching_versions: Vec<String> = Vec::new();
-    for package in packages {
-        // Other package records cannot answer this dependency's locked version.
-        if package.name != package_name {
-            continue;
-        }
-        // `parse` checks the lock text is a real semantic version before matching it.
-        let version = match cargo_metadata::semver::Version::parse(&package.version) {
-            Ok(version) => version,
-            Err(error) => {
-                return Err(CliError::new(format!(
-                    "cannot read Cargo.lock at {}: package {package_name} has version `{}` that Cargo cannot parse: {error}",
-                    path.display(),
-                    package.version
-                )));
-            }
-        };
-        // `matches` accepts only versions the called crate's manifest requirement allows.
-        if requirement.matches(&version) {
-            matching_versions.push(package.version);
-        }
+) -> Result<Vec<LockPackage>, CliError> {
+    // `?` returns a parse error or the validated entries list.
+    let entries: Vec<LockEntry> = parse_lockfile_entries(text, path)?;
+    // `Vec::new()` is an empty growable list of package identities.
+    let mut packages: Vec<LockPackage> = Vec::new();
+    for entry in entries {
+        packages.push(entry.package);
     }
-    if matching_versions.is_empty() {
-        // `None` reports that the lock pins no version satisfying the requirement.
-        return Ok(None);
-    }
-    if matching_versions.len() > 1 {
-        matching_versions.sort();
-        return Err(CliError::new(format!(
-            "the Cargo.lock at {} pins more than one {package_name} version matching `{requirement}`: {}; keep one version of {package_name} in the lock and retry",
-            path.display(),
-            matching_versions.join(", ")
-        )));
-    }
-    // `remove(0)` takes the single matching owned version text out of the list.
-    return Ok(Some(matching_versions.remove(0)));
+    return Ok(packages);
 }
 
 /// What:
@@ -219,9 +228,9 @@ pub(crate) fn locked_dependency_version(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lockfileHasGeneratedRoot(text: string, rootName: string, expectedDependencies: string[]): boolean {
+/// function lockfileHasGeneratedRoot(text: string, path: string, rootName: string, expectedDependencies: string[]): boolean {
 ///   try {
-///     const root = parseLockfile(text).find(p => p.name === rootName && p.version === '0.0.0' && p.source === undefined);
+///     const root = parseLockfileEntries(text, path).find(e => e.package.name === rootName && e.package.version === '0.0.0' && e.package.source === undefined);
 ///     return root !== undefined && sameNames(root.dependencies, expectedDependencies);
 ///   } catch { return false; }
 /// }
@@ -232,64 +241,30 @@ pub(crate) fn lockfile_has_generated_root(
     root_name: &str,
     expected_dependencies: &[&str],
 ) -> bool {
-    // `parse_lockfile` validates package names and versions and reports a malformed lock as untrusted.
-    if parse_lockfile(text, path).is_err() {
-        return false;
-    }
-    // `from_str` parses the whole lock document so the root record's dependency names can be read.
-    let document: toml::Value = match toml::from_str(text) {
-        Ok(document) => document,
+    // `parse_lockfile_entries` parses and validates the lock once; a malformed lock is not trusted.
+    let entries: Vec<LockEntry> = match parse_lockfile_entries(text, path) {
+        Ok(entries) => entries,
         Err(_) => return false,
     };
-    // A malformed package list is not trusted; the caller re-resolves it.
-    let entries: &Vec<toml::Value> = match document.get("package") {
-        Some(toml::Value::Array(entries)) => entries,
-        _ => return false,
-    };
     for entry in entries {
-        // `as_table` skips non-table package entries in this readiness check.
-        let table = match entry.as_table() {
-            Some(table) => table,
-            None => continue,
-        };
-        // `name` and `version` identify the root package record.
-        let name: &str = table
-            .get("name")
-            .and_then(toml::Value::as_str)
-            .unwrap_or("");
-        let version: &str = table
-            .get("version")
-            .and_then(toml::Value::as_str)
-            .unwrap_or("");
-        // The root package is the generated script, which has no source entry.
-        let has_source: bool = table.contains_key("source");
-        if name != root_name || version != "0.0.0" || has_source {
-            continue;
-        }
-        // `locked_dependency_names` reads the names the root record depends on.
-        let mut locked_dependency_names: Vec<&str> = Vec::new();
-        match table.get("dependencies") {
-            None => {}
-            Some(toml::Value::Array(dependencies)) => {
-                for dependency in dependencies {
-                    // `as_str` refuses a malformed dependency entry as untrusted.
-                    let dependency_text: &str = match dependency.as_str() {
-                        Some(dependency_text) => dependency_text,
-                        None => return false,
-                    };
-                    // Cargo writes a name alone or a name followed by its version and source.
-                    let dependency_name: &str =
-                        dependency_text.split_whitespace().next().unwrap_or("");
-                    locked_dependency_names.push(dependency_name);
-                }
+        // The root package has the script name, version 0.0.0 and no source entry.
+        if entry.package.name == root_name
+            && entry.package.version == "0.0.0"
+            && entry.package.source.is_none()
+        {
+            // `locked_dependency_names` reads each Cargo dependency string's package name.
+            let mut locked_dependency_names: Vec<&str> = Vec::new();
+            for dependency in &entry.dependencies {
+                // Cargo writes a name alone or a name followed by its version and source.
+                let dependency_name: &str = dependency.split_whitespace().next().unwrap_or("");
+                locked_dependency_names.push(dependency_name);
             }
-            Some(_) => return false,
+            // `to_vec` copies the expected names so both lists can be sorted for comparison.
+            let mut expected: Vec<&str> = expected_dependencies.to_vec();
+            locked_dependency_names.sort();
+            expected.sort();
+            return locked_dependency_names == expected;
         }
-        // `to_vec` copies the expected names so both lists can be sorted for comparison.
-        let mut expected: Vec<&str> = expected_dependencies.to_vec();
-        locked_dependency_names.sort();
-        expected.sort();
-        return locked_dependency_names == expected;
     }
     return false;
 }

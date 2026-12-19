@@ -2,7 +2,7 @@
 //!     Checks and resolves the generated call's copied Cargo.lock inside its entry folder.
 //! Why:
 //!     The generated program stays inside the called crate's locked dependency versions,
-//!     including the exact locked Tokio version when the crate uses Tokio.
+//!     including the resolved Tokio version when the crate uses Tokio.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,18 +44,16 @@ use crate::entry_files::{
 /// ```
 use crate::error::CliError;
 /// What:
-///     The lockfile policy helpers parse locks,
-///     find the locked dependency version and verify every generated package version.
+///     The lockfile policy helpers parse locks and verify every generated package version.
 /// Why:
 ///     The generated lock may add only the script root package,
-///     and the Tokio dependency must use the called crate's pinned version.
+///     every dependency version must stay pinned in the called crate's lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { lockfileHasGeneratedRoot, lockedDependencyVersion, parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
+/// import { lockfileHasGeneratedRoot, parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
 /// ```
 use crate::lockfile_policy::{
-    locked_dependency_version,
     lockfile_has_generated_root,
     parse_lockfile,
     verify_generated_lock_matches_source,
@@ -115,55 +113,6 @@ use std::path::Path;
 /// import { spawnSync } from 'node:child_process';
 /// ```
 use std::process::Command;
-
-/// What:
-///     `locked_tokio_version` reads the Tokio version the called crate's lockfile pins for its Tokio requirement.
-/// Why:
-///     The generated program must depend on the exact locked Tokio version,
-///     and a direct Tokio dependency with no matching locked version needs the lock update fix.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lockedTokioVersion(target: CrateTarget, sourceLock: Uint8Array): string | undefined {
-///   if (!target.tokioRequirement) return undefined;
-///   const version = lockedDependencyVersion(decodeUtf8(sourceLock), target.workspaceLockPath, 'tokio', target.tokioRequirement);
-///   if (version === undefined) throw new Error('... update Cargo.lock ...');
-///   return version;
-/// }
-/// ```
-pub(crate) fn locked_tokio_version(
-    target: &CrateTarget,
-    source_lock: &[u8],
-) -> Result<Option<String>, CliError> {
-    // `tokio_requirement` is absent when the crate has no direct normal Tokio dependency.
-    let requirement = match &target.tokio_requirement {
-        Some(requirement) => requirement,
-        None => return Ok(None),
-    };
-    // `from_utf8` reads the lockfile text Cargo wrote so its package records can be parsed.
-    let lock_text: &str = match std::str::from_utf8(source_lock) {
-        Ok(text) => text,
-        Err(error) => {
-            return Err(CliError::new(format!(
-                "the Cargo.lock at {} is not UTF-8: {error}",
-                target.workspace_lock_path.display()
-            )));
-        }
-    };
-    // `?` returns a lock parse error or an ambiguous Tokio version refusal from the helper.
-    let locked_version: Option<String> =
-        locked_dependency_version(lock_text, &target.workspace_lock_path, "tokio", requirement)?;
-    match locked_version {
-        Some(version) => return Ok(Some(version)),
-        None => {
-            return Err(CliError::new(format!(
-                "the called crate's Cargo.toml depends on tokio, but its Cargo.lock at {} pins no tokio version matching `{requirement}`; update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update` in {} and retry",
-                target.workspace_lock_path.display(),
-                target.crate_directory.display()
-            )));
-        }
-    }
-}
 
 /// What:
 ///     `ensure_lockfile` copies the called crate's lock and verifies Cargo resolved no other version.

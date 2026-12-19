@@ -14,19 +14,17 @@
 //! ```
 
 /// What:
-///     `cargo_script_command`,
-///     `ensure_lockfile` and `locked_tokio_version` resolve the copied lockfile.
+///     `cargo_script_command` and `ensure_lockfile` resolve the copied lockfile.
 /// Why:
-///     Lock resolution reads the crate's pinned Tokio version and verifies every generated version.
+///     Lock resolution verifies every generated version against the crate's lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { cargoScriptCommand, ensureLockfile, lockedTokioVersion } from './call_lockfile.ts';
+/// import { cargoScriptCommand, ensureLockfile } from './call_lockfile.ts';
 /// ```
 use crate::call_lockfile::{
     cargo_script_command,
     ensure_lockfile,
-    locked_tokio_version,
 };
 /// What:
 ///     `Cli` carries the parsed arguments and the release choice.
@@ -113,7 +111,21 @@ use crate::function_path::validate_function_path;
 use crate::generated_program::{
     GeneratedCall,
     GeneratedInput,
+    GeneratedTokioRuntime,
     render_generated_program,
+};
+/// What:
+///     `resolved_tokio_runtime` finds the called crate's resolved registry Tokio 1.x on this platform.
+/// Why:
+///     The generated program selects the Tokio runtime and flavor from that resolved graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolvedTokioRuntime, type ResolvedTokioRuntime } from './resolved_tokio_runtime.ts';
+/// ```
+use crate::resolved_tokio_runtime::{
+    ResolvedTokioRuntime,
+    resolved_tokio_runtime,
 };
 /// What:
 ///     `run_program` names the binary,
@@ -206,8 +218,8 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
     let source_lock: Vec<u8> = read_source_lock(&target)?;
-    // `tokio_version` is the crate's locked Tokio version when its manifest declares a direct normal Tokio dependency.
-    let tokio_version: Option<String> = locked_tokio_version(&target, &source_lock)?;
+    // `tokio_runtime` is the crate's resolved registry Tokio 1.x runtime when its host dependency graph has one.
+    let tokio_runtime: Option<ResolvedTokioRuntime> = resolved_tokio_runtime(&target)?;
     // `&target` lends the crate facts to build the entry paths; `paths` owns the entry file paths.
     let paths: EntryPaths = entry_paths(&target);
     create_entry_directory(&paths)?;
@@ -222,12 +234,15 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
             )));
         }
     };
+    // `generated_tokio` lends the resolved runtime fields to the generated call description.
+    let generated_tokio: Option<GeneratedTokioRuntime<'_>> =
+        tokio_runtime.as_ref().map(generated_tokio_runtime);
     let generated: GeneratedCall<'_> = GeneratedCall {
         package_name: &target.package_name,
         library_name: &target.library_name,
         crate_directory,
         input: call_input,
-        tokio_version: tokio_version.as_deref(),
+        tokio_runtime: generated_tokio,
     };
     let source: String = render_generated_program(&generated);
     // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
@@ -236,7 +251,7 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let mut expected_root_dependencies: Vec<&str> = Vec::new();
     // The called package is always a direct dependency of the generated script.
     expected_root_dependencies.push(target.package_name.as_str());
-    if tokio_version.is_some() {
+    if tokio_runtime.is_some() {
         // A Tokio runtime build also lists Tokio as a direct root dependency.
         expected_root_dependencies.push("tokio");
     }
@@ -248,6 +263,24 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
     // The guard moves into the start helper, which releases it after `spawn` returns.
     return run_generated_binary(&binary_path, &cli.words, guard);
+}
+
+/// What:
+///     `generated_tokio_runtime` borrows the resolved runtime fields into the generated call description.
+/// Why:
+///     The generated program needs the exact version and runtime flavor without owning the resolved record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generatedTokioRuntime(runtime: ResolvedTokioRuntime): GeneratedTokioRuntime {
+///   return { version: runtime.version, multiThread: runtime.multiThread };
+/// }
+/// ```
+fn generated_tokio_runtime(runtime: &ResolvedTokioRuntime) -> GeneratedTokioRuntime<'_> {
+    return GeneratedTokioRuntime {
+        version: runtime.version.as_str(),
+        multi_thread: runtime.multi_thread,
+    };
 }
 
 /// What:

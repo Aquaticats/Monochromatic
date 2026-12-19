@@ -41,12 +41,17 @@ fn a_no_argument_call_fills_every_placeholder() {
             function_path: "version",
             word_count: 0,
         },
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("some-package = { path = \"/tmp/some-crate\" }"));
     assert!(source.contains("    match (\n        some_library::version()\n    ) {"));
     assert!(source.contains("(&&rust_cli_fy_awaiting).rust_cli_fy_await()"));
-    assert!(source.contains("fn rust_cli_fy_block_on<F: Future>(future: F) -> F::Output"));
+    assert!(source.contains("RustCliFyThreadWaker"));
+    assert!(!source.contains("new_current_thread"));
+    assert!(!source.contains("new_multi_thread"));
+    assert!(
+        source.contains("::std::cell::Cell::new(::core::option::Option::Some(rust_cli_fy_value)")
+    );
     assert!(!source.contains("tokio = { version ="));
     assert!(!source.contains("__RUST_CLI_FY_"));
 }
@@ -73,7 +78,7 @@ fn each_word_declares_an_argument_and_passes_it_in_order() {
             function_path: "add",
             word_count: 2,
         },
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("    let argument_0 = argument(&words[0])?;\n"));
     assert!(source.contains("    let argument_1 = argument(&words[1])?;\n"));
@@ -99,7 +104,7 @@ fn a_crate_directory_with_quotes_and_backslashes_is_escaped() {
             function_path: "value",
             word_count: 0,
         },
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("path = \"/tmp/with\\\\slash\\\"quote\""));
 }
@@ -126,7 +131,7 @@ fn marker_text_in_the_crate_folder_is_not_substituted_again() {
             function_path: "value",
             word_count: 0,
         },
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("path = \"/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__\""));
     assert!(source.contains("        quoted::value()\n"));
@@ -153,7 +158,7 @@ fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
         library_name: "math",
         crate_directory: "/tmp/math",
         input: GeneratedInput::Expression("add(1, 2)"),
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("math = { path = \"/tmp/math\" }"));
     assert!(source.contains("        use ::math::*;"));
@@ -184,7 +189,7 @@ fn an_expression_with_block_body_syntax_is_wrapped_in_a_block() {
         library_name: "math",
         crate_directory: "/tmp/math",
         input: GeneratedInput::Expression("let x = 5; x + 1"),
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains("match (\n        {\nlet x = 5; x + 1\n}\n    ) {"));
 }
@@ -212,7 +217,7 @@ fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
         library_name: "quoted",
         crate_directory: "/tmp/quoted",
         input: GeneratedInput::Expression(expression),
-        tokio_version: None,
+        tokio_runtime: None,
     });
     assert!(source.contains(expression));
     assert!(source.contains("quoted = { path = \"/tmp/quoted\" }"));
@@ -229,20 +234,20 @@ fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
 }
 
 /// What:
-///     Checks that a locked Tokio version adds one exact dependency with only the `rt` feature,
-///     and that the standard executor stays out of a Tokio build.
+///     Checks that a resolved Tokio version adds one exact dependency with only the `rt` feature,
+///     and that the current-thread executor stays out of a multi-thread build.
 /// Why:
-///     The generated program must await on the crate's own locked Tokio when it uses Tokio.
+///     The generated program must await on the crate's own resolved Tokio when it uses Tokio.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const source = renderGeneratedProgram({ tokioVersion: '1.54.2', ... });
+/// const source = renderGeneratedProgram({ tokioRuntime: { version: '1.54.2', multiThread: false }, ... });
 /// expect(source).toContain('tokio = { version = "=1.54.2", default-features = false, features = ["rt"] }');
 /// expect(source).toContain('tokio::runtime::Builder::new_current_thread');
 /// expect(source).not.toContain('RustCliFyThreadWaker');
 /// ```
 #[test]
-fn a_locked_tokio_version_renders_exact_tokio_runtime_support() {
+fn a_resolved_tokio_runtime_renders_exact_current_thread_runtime_support() {
     let source: String = render_generated_program(&GeneratedCall {
         package_name: "math",
         library_name: "math",
@@ -251,13 +256,47 @@ fn a_locked_tokio_version_renders_exact_tokio_runtime_support() {
             function_path: "value",
             word_count: 0,
         },
-        tokio_version: Some("1.54.2"),
+        tokio_runtime: Some(GeneratedTokioRuntime {
+            version: "1.54.2",
+            multi_thread: false,
+        }),
     });
     assert!(source.contains(
         "tokio = { version = \"=1.54.2\", default-features = false, features = [\"rt\"] }"
     ));
-    assert!(source.contains("tokio::runtime::Builder::new_current_thread"));
-    assert!(source.contains("rust_cli_fy_block_on"));
+    assert!(source.contains("::tokio::runtime::Builder::new_current_thread"));
+    assert!(!source.contains("new_multi_thread"));
+    assert!(!source.contains("RustCliFyThreadWaker"));
+    assert!(!source.contains("__RUST_CLI_FY_"));
+}
+
+/// What:
+///     Checks that a multi-thread Tokio runtime renders the multi-thread builder and leaves out the current-thread builder.
+/// Why:
+///     The resolved `rt-multi-thread` feature changes which runtime the generated program can build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(source).toContain('Builder::new_multi_thread');
+/// expect(source).not.toContain('Builder::new_current_thread');
+/// ```
+#[test]
+fn a_multi_thread_tokio_runtime_renders_multi_thread_runtime_support() {
+    let source: String = render_generated_program(&GeneratedCall {
+        package_name: "math",
+        library_name: "math",
+        crate_directory: "/tmp/math",
+        input: GeneratedInput::Words {
+            function_path: "value",
+            word_count: 0,
+        },
+        tokio_runtime: Some(GeneratedTokioRuntime {
+            version: "1.54.2",
+            multi_thread: true,
+        }),
+    });
+    assert!(source.contains("::tokio::runtime::Builder::new_multi_thread"));
+    assert!(!source.contains("new_current_thread"));
     assert!(!source.contains("RustCliFyThreadWaker"));
     assert!(!source.contains("__RUST_CLI_FY_"));
 }

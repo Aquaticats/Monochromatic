@@ -119,7 +119,6 @@ fn target(
         workspace_lock_path: PathBuf::from("/fixture/Cargo.lock"),
         target_directory: target_directory.to_path_buf(),
         build_directory: None,
-        tokio_requirement: None,
     };
 }
 

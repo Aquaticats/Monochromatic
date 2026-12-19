@@ -1,13 +1,13 @@
 // What:
-//     The Tokio runtime executor the generated program uses when the called crate has a direct Tokio dependency.
+//     The current-thread Tokio runtime executor the generated program uses when the called crate's resolved Tokio lacks `rt-multi-thread`.
 // Why:
 //     A future from a crate that uses Tokio can wait on Tokio timers or tasks,
-//     so it must be polled inside a Tokio runtime built from the called crate's locked Tokio version.
+//     and without the multi-thread feature the current-thread runtime is the runtime the crate can build.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function blockOn<T>(promise: Promise<T>): T {
-//   // Run the Promise inside the library's own runtime and return its value.
+//   // Run the Promise inside the library's own current-thread runtime and return its value.
 // }
 // ```
 
@@ -17,7 +17,8 @@
 ///     its siblings are `Stream` (many values over time) and `Iterator` (many values now).
 /// Why:
 ///     Tokio timers and tasks need a Tokio runtime context,
-///     and the current-thread builder suffices for one awaited result without enabling extra Tokio features.
+///     and the called crate does not enable `rt-multi-thread`,
+///     so the first-party current-thread builder matches the features the crate can build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,9 +27,9 @@
 ///   return runtime.blockOn(future);
 /// }
 /// ```
-fn rust_cli_fy_block_on<F: Future>(future: F) -> F::Output {
+fn rust_cli_fy_block_on<F: ::std::future::Future>(future: F) -> F::Output {
     // `Builder::new_current_thread` selects Tokio's single-threaded scheduler, which needs only the `rt` feature.
-    let mut builder = tokio::runtime::Builder::new_current_thread();
+    let mut builder = ::tokio::runtime::Builder::new_current_thread();
     // `enable_all` turns on every runtime driver the called crate's enabled Tokio features provide, such as time and I/O.
     builder.enable_all();
     // `build` creates the runtime or returns an error when the operating system refuses its resources.
@@ -40,7 +41,7 @@ fn rust_cli_fy_block_on<F: Future>(future: F) -> F::Output {
             // `eprintln!` writes the runtime build error to standard error.
             eprintln!("cannot build the Tokio runtime for the call: {error}");
             // `exit` ends the generated program with the failure status.
-            std::process::exit(FAILURE_EXIT_STATUS);
+            ::std::process::exit(FAILURE_EXIT_STATUS);
         }
     };
     // `block_on` polls the future on this runtime until it returns its output.

@@ -61,13 +61,24 @@ const STD_RUNTIME_SUPPORT: &str = include_str!("generated_program_std_runtime.rs
 /// What:
 ///     `TOKIO_RUNTIME_SUPPORT` is the Rust source that runs a future on a current-thread Tokio runtime.
 /// Why:
-///     Choosing this snippet adds only a Tokio dependency with the `rt` feature and no extra runtime source file.
+///     A crate whose resolved Tokio lacks `rt-multi-thread` builds only the current-thread runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const tokioRuntime = await import('./generated_program_tokio_runtime.rs.txt?raw');
 /// ```
 const TOKIO_RUNTIME_SUPPORT: &str = include_str!("generated_program_tokio_runtime.rs.txt");
+/// What:
+///     `TOKIO_MULTI_THREAD_RUNTIME_SUPPORT` is the Rust source that runs a future on a multi-thread Tokio runtime.
+/// Why:
+///     A crate whose resolved Tokio enables `rt-multi-thread` may use `block_in_place` and multi-thread tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tokioMultiThreadRuntime = await import('./generated_program_tokio_multi_thread_runtime.rs.txt?raw');
+/// ```
+const TOKIO_MULTI_THREAD_RUNTIME_SUPPORT: &str =
+    include_str!("generated_program_tokio_multi_thread_runtime.rs.txt");
 
 /// What:
 ///     `GeneratedInput` is what the generated program evaluates:
@@ -135,7 +146,7 @@ pub(crate) enum GeneratedInput<'a> {
 ///   libraryName: string;
 ///   crateDirectory: string;
 ///   input: GeneratedInput;
-///   tokioVersion: string | undefined;
+///   tokioRuntime: GeneratedTokioRuntime | undefined;
 /// };
 /// ```
 pub(crate) struct GeneratedCall<'a> {
@@ -148,8 +159,24 @@ pub(crate) struct GeneratedCall<'a> {
     /// Function call with words,
     /// or a Rust expression.
     pub(crate) input: GeneratedInput<'a>,
-    /// Exact locked Tokio version when the called crate declares a direct normal Tokio dependency.
-    pub(crate) tokio_version: Option<&'a str>,
+    /// Resolved Tokio runtime when the called crate's host graph contains a registry Tokio 1.x.
+    pub(crate) tokio_runtime: Option<GeneratedTokioRuntime<'a>>,
+}
+
+/// What:
+///     `GeneratedTokioRuntime` holds the exact Tokio version and the runtime flavor the generated program builds.
+/// Why:
+///     The manifest pins the resolved version and the executor matches the crate's enabled Tokio features.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GeneratedTokioRuntime = { version: string; multiThread: boolean };
+/// ```
+pub(crate) struct GeneratedTokioRuntime<'a> {
+    /// Exact resolved Tokio version written into the generated manifest.
+    pub(crate) version: &'a str,
+    /// Whether the resolved Tokio features include `rt-multi-thread`.
+    pub(crate) multi_thread: bool,
 }
 
 /// What:
@@ -178,27 +205,31 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         call.package_name,
         escape_toml_string(call.crate_directory)
     );
-    // `runtime_support` holds the executor source chosen by the called crate's Tokio dependency.
-    let runtime_support: &str = match call.tokio_version {
-        // What:     A locked Tokio version adds one exact dependency with only the `rt` feature,
+    // `runtime_support` holds the executor source chosen by the called crate's resolved Tokio runtime.
+    let runtime_support: &str = match &call.tokio_runtime {
+        // What:     A resolved registry Tokio 1.x adds one exact dependency with only the `rt` feature,
         //           so Cargo resolves the same locked Tokio and adds no dependency entries.
         // Why:      A future using Tokio timers or tasks needs a Tokio runtime from the crate's own locked Tokio.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // dependency += `\ntokio = { version = "=${version}", default-features = false, features = ["rt"] }`;
-        // const runtimeSupport = tokioRuntime;
+        // const runtimeSupport = multiThread ? tokioMultiThreadRuntime : tokioRuntime;
         // ```
-        Some(version) => {
+        Some(runtime) => {
             dependency.push_str(&format!(
                 "\ntokio = {{ version = \"={}\", default-features = false, features = [\"rt\"] }}",
-                escape_toml_string(version)
+                runtime.version
             ));
-            TOKIO_RUNTIME_SUPPORT
+            if runtime.multi_thread {
+                TOKIO_MULTI_THREAD_RUNTIME_SUPPORT
+            } else {
+                TOKIO_RUNTIME_SUPPORT
+            }
         }
-        // What:     No Tokio version leaves the manifest with only the called crate
+        // What:     No Tokio runtime leaves the manifest with only the called crate
         //           and inserts the standard-library executor.
-        // Why:      A crate without Tokio needs no new dependency and no Tokio build cost.
+        // Why:      A crate without a usable registry Tokio 1.x needs no new dependency and no Tokio build cost.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -243,7 +274,7 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
             word_count,
         } => {
             let words_line: String =
-                String::from("let words: Vec<String> = std::env::args().skip(1).collect();");
+                String::from("let words: Vec<String> = ::std::env::args().skip(1).collect();");
             // `String::new()` is an empty growable string for the generated argument declarations.
             let mut argument_lines: String = String::new();
             // `Vec::new()` is an empty growable list of argument variable names.

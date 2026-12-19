@@ -29,7 +29,7 @@ __RUST_CLI_FY_DEPENDENCY__
 /// ```ts
 /// // Built in: `String(value)` and `util.inspect(value)` are the two forms.
 /// ```
-use std::fmt::{Debug, Display};
+use ::std::fmt::{Debug, Display};
 /// What:
 ///     `Path` is a borrowed filesystem path and `PathBuf` is the sibling that owns one.
 ///     Its other sibling `&str` holds text rather than a path but is accepted as a word too.
@@ -40,19 +40,7 @@ use std::fmt::{Debug, Display};
 /// ```ts
 /// // Built in: paths are plain strings.
 /// ```
-use std::path::{Path, PathBuf};
-/// What:
-///     `Future` is Rust's trait for a value that produces its result when polled later.
-///     Its siblings are `Stream` (many values over time) and `Iterator` (many values now).
-/// Why:
-///     A call whose value implements `Future` is awaited before printing,
-///     while any other value prints directly outside a runtime.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `Promise<T>`.
-/// ```
-use std::future::Future;
+use ::std::path::{Path, PathBuf};
 
 /// What:
 ///     `FAILURE_EXIT_STATUS` is the status a failed argument conversion uses.
@@ -210,7 +198,7 @@ impl<'a> FromCliArgument<'a> for PathBuf {
 fn parse_word<T>(word: &str) -> Result<T, String>
 where
     // `FromStr` gives the `parse` call its conversion for every primitive type.
-    T: std::str::FromStr,
+    T: ::std::str::FromStr,
     // `Display` lets the parse error be formatted into the plain message.
     T::Err: Display,
 {
@@ -226,7 +214,7 @@ where
         .map_err(|error| {
             return format!(
                 "cannot parse {word:?} as {}: {error}",
-                std::any::type_name::<T>()
+                ::std::any::type_name::<T>()
             );
         });
 }
@@ -685,7 +673,7 @@ pub fn argument<'a, T: FromCliArgument<'a>>(word: &'a str) -> Result<T, String> 
 struct Wrap<T>(T);
 
 /// What:
-///     `AwaitWrap<T>` is a transparent newtype around one value held in `std::cell::Cell<Option<T>>`.
+///     `AwaitWrap<T>` is a transparent newtype around one value held in `::std::cell::Cell<Option<T>>`.
 ///     Its sibling `Wrap<T>` owns its value directly but cannot hand it out while borrowed.
 ///     `Option<T>` is a present or absent slot; its sibling `Result<T, E>` also carries an error.
 ///     `Cell` allows one mutation through a shared reference; its siblings `RefCell` track borrows at run time
@@ -700,7 +688,7 @@ struct Wrap<T>(T);
 /// ```ts
 /// type AwaitWrap<T> = { value: { current: T | undefined } };
 /// ```
-struct AwaitWrap<T>(std::cell::Cell<Option<T>>);
+struct AwaitWrap<T>(::std::cell::Cell<::core::option::Option<T>>);
 
 /// What:
 ///     `RustCliFyAwait` is the trait whose associated `Output` type is the printable value after awaiting when needed.
@@ -718,7 +706,7 @@ trait RustCliFyAwait {
     /// What:
     ///     `Output` is the type this implementation returns to the printer.
     /// Why:
-    ///     A future yields its `Future::Output` while a plain value yields itself.
+    ///     An `IntoFuture` yields its future output while a plain value yields itself.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -769,33 +757,34 @@ impl<T> RustCliFyAwait for &AwaitWrap<T> {
     /// ```
     fn rust_cli_fy_await(self) -> T {
         // `take` moves the `Option<T>` out and leaves `None` in the cell.
-        let stored: Option<T> = self.0.take();
+        let stored: ::core::option::Option<T> = self.0.take();
         // `expect` unwraps the present value and reports a message if the one-shot wrapper was empty.
         return stored.expect("the evaluated value is stored once");
     }
 }
 
 /// What:
-///     `impl<T: Future> RustCliFyAwait for &&AwaitWrap<T>` awaits a future and returns its output.
+///     `impl<T: IntoFuture> RustCliFyAwait for &&AwaitWrap<T>` awaits an `IntoFuture` and returns its output.
 /// Why:
-///     The extra reference layer makes method lookup choose this implementation only when `T` implements `Future`;
-///     otherwise lookup falls back to the plain implementation on `&AwaitWrap<T>`.
+///     The extra reference layer makes method lookup choose this implementation only when `T` implements `IntoFuture`;
+///     every `Future` implements `IntoFuture`, and other types can convert into a future too.
+///     Otherwise lookup falls back to the plain implementation on `&AwaitWrap<T>`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // More specific overload chosen when T is a Promise.
+/// // More specific overload chosen when T has an awaitable future.
 /// ```
-impl<T: Future> RustCliFyAwait for &&AwaitWrap<T> {
+impl<T: ::std::future::IntoFuture> RustCliFyAwait for &&AwaitWrap<T> {
     /// What:
-    ///     `Output` is the future's output type `T::Output`.
+    ///     `Output` is the `IntoFuture` output type `<T as IntoFuture>::Output`.
     /// Why:
-    ///     The printer prints the resolved value, not the future itself.
+    ///     The printer prints the resolved value, not the future or its builder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// type Output = Awaited<T>;
     /// ```
-    type Output = T::Output;
+    type Output = <T as ::std::future::IntoFuture>::Output;
     /// What:
     ///     Takes the future out of the cell and blocks until it resolves.
     /// Why:
@@ -806,11 +795,13 @@ impl<T: Future> RustCliFyAwait for &&AwaitWrap<T> {
     /// ```ts
     /// return await cell.current!;
     /// ```
-    fn rust_cli_fy_await(self) -> T::Output {
-        // `take` moves the future out of the shared cell.
-        let stored: Option<T> = self.0.take();
-        // `expect` unwraps the one-shot stored future.
-        let future: T = stored.expect("the evaluated future is stored once");
+    fn rust_cli_fy_await(self) -> <T as ::std::future::IntoFuture>::Output {
+        // `take` moves the awaitable value out of the shared cell.
+        let stored: ::core::option::Option<T> = self.0.take();
+        // `expect` unwraps the one-shot stored awaitable.
+        let awaitable: T = stored.expect("the evaluated future is stored once");
+        // `into_future` converts a `Future` or another `IntoFuture` into the future that gets polled.
+        let future = ::std::future::IntoFuture::into_future(awaitable);
         // `crate::rust_cli_fy_block_on` runs the future on the runtime selected for the called crate.
         return crate::rust_cli_fy_block_on(future);
     }
@@ -918,7 +909,7 @@ impl<T: Debug, E: Debug> RustCliFyOutput for &&&Wrap<Result<T, E>> {
                 // `eprintln!` writes the Debug error to standard error.
                 eprintln!("{:?}", error);
                 // `exit` ends the generated program with the failure status.
-                std::process::exit(FAILURE_EXIT_STATUS);
+                ::std::process::exit(FAILURE_EXIT_STATUS);
             }
         }
     }
@@ -953,7 +944,7 @@ impl<T: Debug, E: Display> RustCliFyOutput for &&&&Wrap<Result<T, E>> {
                 // `eprintln!` writes the Display error to standard error.
                 eprintln!("{}", error);
                 // `exit` ends the generated program with the failure status.
-                std::process::exit(FAILURE_EXIT_STATUS);
+                ::std::process::exit(FAILURE_EXIT_STATUS);
             }
         }
     }
@@ -988,7 +979,7 @@ impl<T: Display, E: Debug> RustCliFyOutput for &&&&&Wrap<Result<T, E>> {
                 // `eprintln!` writes the Debug error to standard error.
                 eprintln!("{:?}", error);
                 // `exit` ends the generated program with the failure status.
-                std::process::exit(FAILURE_EXIT_STATUS);
+                ::std::process::exit(FAILURE_EXIT_STATUS);
             }
         }
     }
@@ -1023,13 +1014,13 @@ impl<T: Display, E: Display> RustCliFyOutput for &&&&&&Wrap<Result<T, E>> {
                 // `eprintln!` writes the Display error to standard error.
                 eprintln!("{}", error);
                 // `exit` ends the generated program with the failure status.
-                std::process::exit(FAILURE_EXIT_STATUS);
+                ::std::process::exit(FAILURE_EXIT_STATUS);
             }
         }
     }
 }
 
-// The runtime executor for this generated program: Tokio for a crate with a direct normal Tokio dependency,
+// The runtime executor for this generated program: Tokio for a crate whose resolved host graph contains a registry Tokio 1.x,
 // or the standard library executor for every other crate.
 __RUST_CLI_FY_RUNTIME_SUPPORT__
 
@@ -1054,7 +1045,7 @@ fn main() {
             // `eprintln!` writes the conversion error to standard error.
             eprintln!("{error}");
             // `exit` ends the program with the failure status.
-            std::process::exit(FAILURE_EXIT_STATUS);
+            ::std::process::exit(FAILURE_EXIT_STATUS);
         }
     }
 }
@@ -1075,7 +1066,7 @@ fn main() {
 /// ```
 #[allow(unused_parens, unused_variables, unreachable_code)]
 fn run() -> Result<(), String> {
-    // `std::env::args` yields the program arguments; `skip(1)` drops the program's own name.
+    // `::std::env::args` yields the program arguments; `skip(1)` drops the program's own name.
     // `collect` gathers the remaining words into a growable `Vec<String>`.
     __RUST_CLI_FY_WORDS__
     // Each generated line below converts one word with `argument`:
@@ -1099,8 +1090,8 @@ fn run() -> Result<(), String> {
         // `rust_cli_fy_value` owns or borrows the single evaluated result for this arm.
         rust_cli_fy_value => {
             // `AwaitWrap` holds the value so the compiler can choose the future or plain await method.
-            let rust_cli_fy_awaiting = crate::AwaitWrap(std::cell::Cell::new(Some(rust_cli_fy_value)));
-            // `&&rust_cli_fy_awaiting` picks the future implementation only when the value is a `Future`,
+            let rust_cli_fy_awaiting = crate::AwaitWrap(::std::cell::Cell::new(::core::option::Option::Some(rust_cli_fy_value)));
+            // `&&rust_cli_fy_awaiting` picks the awaiting implementation only when the value is an `IntoFuture`,
             // and falls back to the plain implementation that touches no runtime otherwise.
             let rust_cli_fy_value = (&&rust_cli_fy_awaiting).rust_cli_fy_await();
             // `Wrap` carries the value to the autoref printer without naming its type here.
