@@ -202,10 +202,14 @@ the older sections are history this page has not yet been cut down from.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
   and its deadline is 2026-12-18 at 22:33:18.
-  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` started its successor at 22:34:00 with the same command,
   `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
-  and a deadline 43200 seconds later;
-  a session after that starts it again the same way.
+  and a deadline 43200 seconds later.
+  That successor ended at its deadline near 10:34 on 2026-12-19 with no successor of its own,
+  so briefs queued after it waited until 10:49,
+  when `start-each-waiting-brief-from-the-repository-command-20261219-1050` started with the same command
+  and the timer `start-each-waiting-brief-from-the-repository-command-20261219-2250` was set to start the next one at 22:49:13;
+  whoever comes after that sets the next timer the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -781,11 +785,36 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `file-enforcer-watch.service` was restarted on 0.1.4-alpha.8 with its 128M cap loaded;
     the manager reports `NeedDaemonReload=yes` for it,
     left for the next boot because a reload can end the desktop session.
-    Steps 5 and step 4's Slint part were queued at 10:45;
-    steps 6,
-    7,
-    8 and 11 wait for step 5,
+    Step 9's apps part landed at 11:05:50,
+    step 11 (the VM image installs a pinned Pants instead of Mise) at 11:15:50,
+    and step 4's Slint part at 11:16:33,
+    so steps 1,
+    2,
+    3,
+    3b,
+    4,
+    9 and 11 are on `main`.
+    Steps 5,
+    7 and 8 have agents since 10:49 (the plan's step 7 records why 7 and 8 run beside 5);
+    step 6 waits for step 5,
     and step 10 for steps 5 to 9.
+    The `git-clone-size` red came from `package/scratch/parent`,
+    not from a Git root:
+    it put scratch under the nearest `node_modules/.monochromatic`,
+    which lies under the system temporary folder when Pants runs its sandbox there;
+    the fix falls back to `~/.cache/monochromatic-dev/<name>` and landed at 11:06:58.
+    No push-checks run has finished since 15:20Z because the `Oxlint package lint` job stops at its `timeout-minutes: 30`
+    when a change selects all 206 packages
+    (29 min 25 s in run 50496832081,
+    ended at 30 min 15 s in run 50503325331,
+    which GitHub shows as `cancelled`);
+    agent `push-checks-oxlint-finishes-for-every-package` shards it.
+    `music-player/android-app`'s 76 detekt findings in the Kotlin files of `c31335dacfc` were fixed with no rule loosened and no release,
+    landed at 11:15:06.
+    `ide/app:lint.rustfmt` ran in a container without the root `rustfmt.toml`,
+    and so did `nested-wayland-session/cli`'s container format step;
+    both now mount it read-only at `/rustfmt.toml`,
+    landed at 11:11:21.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

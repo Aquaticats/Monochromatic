@@ -45,7 +45,7 @@ export class NoBuiltImageError extends Error {
     },
   ) {
     super(
-      `no qcow2 to import: looked in the account's cache folder at ${builtQcow2Path}, where a build run from any checkout or worktree now writes, and a build made before the output moved still sits in the checkout that made it, at ${retiredQcow2Path}. Nothing was moved or deleted. Build one with: mise run //package/vm-builder/cli:run, or promote the older image yourself with: mkdir --parents ${dirname(builtQcow2Path,)} && sudo cp ${retiredQcow2Path} ${builtQcow2Path}`,
+      `no qcow2 to import: looked in the account's cache folder at ${builtQcow2Path}, where a build run from any checkout or worktree now writes, and a build made before the output moved still sits in the checkout that made it, at ${retiredQcow2Path}. Nothing was moved or deleted. Build one with: pants --no-pantsd export-codegen //package/vm-builder/cli:run, or promote the older image yourself with: mkdir --parents ${dirname(builtQcow2Path,)} && sudo cp ${retiredQcow2Path} ${builtQcow2Path}`,
     );
     this.name = 'NoBuiltImageError';
   }

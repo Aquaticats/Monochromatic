@@ -1999,6 +1999,8 @@ The container runs with 2 GiB,
 512 processes and the lowest disk weight
 (`--blkio-weight=10` and `--cgroup-conf=io.weight=10`,
 so both the BFQ and the other I/O schedulers see it).
+It mounts the repository-root `clippy.toml` read-only at `/clippy-conf` and `rustfmt.toml` read-only at `/rustfmt.toml`,
+so clippy and `cargo fmt` in it read the same repository configuration as the host.
 
 - `mise run //package/nested-wayland-session/cli:build` builds the release binary.
 - `mise run //package/nested-wayland-session/cli:test` runs the unit tests.

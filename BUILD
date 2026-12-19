@@ -516,6 +516,8 @@ files(name="external_inputs_package_git-executable_core", sources=["package/*/*/
 
 files(name="external_inputs_package_git-policy_cli", sources=[".github/workflows/cargo-publish.yml", ".github/workflows/monochromatic-lint.config.jsonc", ".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
 
+files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
+
 files(name="external_inputs_package_linter_monochromatic-lint", sources=[".github/actions/**", ".github/actions/**/action.yml/*.sh", ".github/workflows/**", ".github/workflows/*.yml", ".github/workflows/*.yml/*.cmd", ".github/workflows/*.yml/*.fish", ".github/workflows/*.yml/*.ps1", ".github/workflows/*.yml/*.sh", ".github/workflows/music-player-release.yml"])
 
 files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/task-cli-setup/**", ".github/actions/task-cli-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**"])
@@ -531,6 +533,8 @@ files(name="external_inputs_package_mutation-test_cli", sources=["package/mutati
 files(name="external_inputs_package_mutation-test_cli-cargo-mutants", sources=["package/forbidden-strings/core/.cargo/mutants.toml", "package/forbidden-strings/core/bin/build-test-image.ts"])
 
 files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md", "package/monorepo-task/core-exec/src/processor-allowance.ts"])
+
+files(name="external_inputs_package_nested-wayland-session_cli", sources=["rustfmt.toml"])
 
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 

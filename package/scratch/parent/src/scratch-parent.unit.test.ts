@@ -51,6 +51,7 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
   readonly work: string;
   readonly home: string;
   readonly cache: string;
+  readonly systemTemporary: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -78,13 +79,19 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
    Cache directory used by an absolute override.
    */
   const cache = join(volume, 'cache',);
+  /**
+   Directory the process's system temporary directory is pointed at, outside the home directory.
+   */
+  const systemTemporary = join(directory.path, 'system-temporary',);
   await mkdir(work, { recursive: true, },);
   await mkdir(home, { recursive: true, },);
+  await mkdir(systemTemporary, { recursive: true, },);
   cleanup.use(withWorkingDirectory({ path: work, },),);
   cleanup.use(withEnvironmentVariables({
     changes: [
       { name: 'HOME', value: home, },
       { name: 'XDG_CACHE_HOME', },
+      { name: 'TMPDIR', value: systemTemporary, },
     ],
   },),);
   /**
@@ -96,6 +103,7 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
     work,
     home,
     cache,
+    systemTemporary,
     async [Symbol.asyncDispose](): Promise<void> {
       await owned.disposeAsync();
     },
@@ -205,6 +213,31 @@ await describe({
           expect((await stat(parent,)).isDirectory(),).toBe(true,);
         },
       },);
+    },),
+
+    it({
+      name: 'falls back to the home cache directory when the project lies inside the system temporary directory',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'inside-system-temporary-directory-', },);
+        /**
+         Project whose `node_modules` lies inside the fixture's system temporary directory.
+         */
+        const project = join(fixture.systemTemporary, 'project',);
+        /**
+         Nested working directory under the project.
+         */
+        const nested = join(project, 'src', 'deep',);
+        await mkdir(join(project, 'node_modules',), { recursive: true, },);
+        await mkdir(nested, { recursive: true, },);
+        process.chdir(nested,);
+        delete process.env.XDG_CACHE_HOME;
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: TOOL_NAME, },);
+        expect(parent,).toBe(join(fixture.home, '.cache', 'monochromatic-dev', TOOL_NAME,),);
+        expect(parent.startsWith(fixture.systemTemporary,),).toBe(false,);
+      },
     },),
 
     it({
