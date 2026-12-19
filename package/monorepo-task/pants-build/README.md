@@ -699,6 +699,19 @@ and its new package manifest declares podman for `build` and `smoke` with
 workspace and session scope.
 Neither package needed a comparison mask.
 
+The packages cut over by the application container step are committed too:
+`package/ide/app`,
+`package/music-player/desktop-app`,
+`package/search-shadow/cli`
+and `package/terminal/app`.
+Their comparisons matched `task-run` on every deterministic task run for each,
+the release and credential targets are tagged `manual` and probed without
+creating anything,
+and the GUI,
+host-tool and nested compositor targets use the host-tool route.
+`package/terminal/app` and `package/ide/app` now call `mise run` instead of
+`task-run` from their task mirrors.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
