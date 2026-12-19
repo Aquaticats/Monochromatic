@@ -424,18 +424,30 @@ which is the daily update's own `takeRunLock` rule.
 ## What changed
 
 - The wrapper reads `.cache/chromapm-daily-update.lock` under the checkout root before writing a merge:
-  a live holder makes the merge save its commit on `refs/cli-git/kept/<n>`, exit 0, and state in its line that
+  a live holder makes the merge save its commit on `refs/cli-git/kept/<n>`,
+  exit 0,
+  and state in its line that
   the daily update holds the run lock and the merge does not wait for it.
-- A fast-forward merge, which native Git would otherwise run, takes the same save path while the lock lives.
+- A fast-forward merge,
+  which native Git would otherwise run,
+  takes the same save path while the lock lives.
 - A later command does not finish a saved merge while the lock still names a live process;
-  once the update removes its lock, the next command finishes the merge with the catalog entry in place.
+  once the update removes its lock,
+  the next command finishes the merge with the catalog entry in place.
 - `a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry` in
   `package/git-policy/cli/src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_repository_tests.rs`
-  interleaves the live lock, the merge, the update's stale catalog write, a recovery while the lock lives,
-  and the recovery after the lock is released; it failed before the fix (`Forward { notice: None }`)
+  interleaves the live lock,
+  the merge,
+  the update's stale catalog write,
+  a recovery while the lock lives,
+  and the recovery after the lock is released;
+  it failed before the fix (`Forward { notice: None }`)
   and passes after.
-- The fix was checked, linted with Clippy and tested on a rented Beam machine (crate check,
-  Clippy, the touched merge modules and the source guards); no wrapper release was made.
+- The fix was checked,
+  linted with Clippy and tested on a rented Beam machine (crate check,
+  Clippy,
+  the touched merge modules and the source guards);
+  no wrapper release was made.
 
 ## Verification
 

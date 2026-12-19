@@ -54,7 +54,9 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// What:
 ///  Whether the daily update's run lock has a live holder under the checkout's root.
 /// Why:
-///  A saved merge waits while that lock lives, exactly as a merge waits for a held index lock, so no later command lands it in the
+///  A saved merge waits while that lock lives,
+///  exactly as a merge waits for a held index lock,
+///  so no later command lands it in the
 ///  checkout the update is writing from its earlier read.
 ///
 /// In TS you'd write (pseudocode):

@@ -173,7 +173,9 @@ pub(crate) fn a_deferred_save_finding(
 ///  The line for a merge that is saved on a side ref because the daily update holds its run lock.
 /// Why:
 ///   The command exits 0 and the branch has not moved,
-///  so the person must be told that the update, not the index lock, held the checkout,
+///  so the person must be told that the update,
+///  not the index lock,
+///  held the checkout,
 ///  where the merge is,
 ///  what finishes it once the update releases the lock,
 ///  what the checkout holds meanwhile,
@@ -252,7 +254,8 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 ///  or a merge another command left open.
 /// Why:
 ///  A line naming what held the checkout must name the right file and the right way to end it;
-///  the index lock's removal is not the daily update's, and an open merge is neither lock.
+///  the index lock's removal is not the daily update's,
+///  and an open merge is neither lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

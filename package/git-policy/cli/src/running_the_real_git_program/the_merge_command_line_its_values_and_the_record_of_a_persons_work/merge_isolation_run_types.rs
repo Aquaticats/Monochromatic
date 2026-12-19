@@ -193,9 +193,11 @@ pub struct Plan<'a> {
     pub root: &'a Path,
     /// The commit the branch holds before the merge.
     pub old_oid: &'a str,
-    /// The merge commit, or the target commit of a fast-forward saved for the daily update.
+    /// The merge commit,
+    /// or the target commit of a fast-forward saved for the daily update.
     pub new_oid: &'a str,
-    /// Whether the merge lands as a fast-forward of `new_oid`, saved while the daily update ran.
+    /// Whether the merge lands as a fast-forward of `new_oid`,
+    /// saved while the daily update ran.
     pub(crate) fast_forward: bool,
     /// The person's own work in the paths the merge changes,
     /// kept outside the checkout before the first of them is written,

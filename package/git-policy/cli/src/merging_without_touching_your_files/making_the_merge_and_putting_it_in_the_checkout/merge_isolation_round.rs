@@ -65,9 +65,11 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
 /// What:
-///  The writing half of an isolated merge, for a fast-forward saved while the daily update runs.
+///  The writing half of an isolated merge,
+///  for a fast-forward saved while the daily update runs.
 /// Why:
-///  A fast-forward is normally native Git's, but while the daily update holds its run lock the merge is saved on a side ref and
+///  A fast-forward is normally native Git's,
+///  but while the daily update holds its run lock the merge is saved on a side ref and
 ///  the next command finishes it once the lock is gone.
 ///
 /// In TS you'd write (pseudocode):

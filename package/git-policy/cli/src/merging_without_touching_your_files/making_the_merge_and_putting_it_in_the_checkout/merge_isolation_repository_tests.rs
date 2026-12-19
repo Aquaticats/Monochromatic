@@ -2276,10 +2276,16 @@ fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
 ///  the update's write of the catalog it read before the merge does not lose the merge's entry,
 ///  and the next command after the lock is released finishes the merge with that entry in place.
 /// Why:
-///   Issue 7054's incident: the daily update read `rust-catalog.toml` before a merge added an entry,
-///  and the merge landed while the update's lock was held, so the update's write dropped the entry.
-///  This control interleaves the lock, the merge, the stale catalog write, a recovery while the lock still lives,
-///  and the recovery after the lock goes, and checks every state a user sees.
+///   Issue 7054's incident:
+///  the daily update read `rust-catalog.toml` before a merge added an entry,
+///  and the merge landed while the update's lock was held,
+///  so the update's write dropped the entry.
+///  This control interleaves the lock,
+///  the merge,
+///  the stale catalog write,
+///  a recovery while the lock still lives,
+///  and the recovery after the lock goes,
+///  and checks every state a user sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
