@@ -2,7 +2,7 @@
 # F: an add run from a bare repository, whose top level holds an invalid settings file.
 # Fixture: a bare clone of <scratch>/fixture/two under <scratch>/fixture/two-bare.git.
 set -u
-S=/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
+S=~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
 export HOME="$S/run-home"
 export XDG_RUNTIME_DIR="$S/run-runtime"
 unset DBUS_SESSION_BUS_ADDRESS
@@ -23,6 +23,6 @@ git worktree add ../outside-d/topicF -b topicF 2>&1
 printf 'F2 exit %s\n' "$?"
 
 printf '\n== F3: remove the invalid file, add from the bare repository again ==\n'
-rm -- /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-bare.git/monochromatic-git-policy-cli.config.jsonc
+rm -- ~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-bare.git/monochromatic-git-policy-cli.config.jsonc
 git worktree add ../outside-d/topicF2 -b topicF2 2>&1
 printf 'F3 exit %s\n' "$?"

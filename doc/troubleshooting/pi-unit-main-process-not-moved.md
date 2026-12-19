@@ -24,7 +24,7 @@ so the match was never the gap:
 - `package/wg/cli-quicker-exempt/src/update_entry_points.rs:classify` tests `is_under_any(exe, install_roots)` first,
   and returns `MatchReason::ToolchainPath`.
 - A running Pi's `/proc/<pid>/exe` is the toolchain's node:
-  `/var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node` on this host,
+  `~/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node` on this host,
   which lies below the install root the watcher accepts in both home spellings.
 
 The move is what fails,

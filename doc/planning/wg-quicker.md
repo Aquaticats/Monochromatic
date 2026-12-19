@@ -120,7 +120,7 @@ Helium uses its own delegated scope.
    plus a reconciliation rescan after installing the watch to close the create race.
   Race window (a brand-new window's first socket before attach) is bounded and documented.
 - Helium:
-  `systemd-run --user --scope --collect --unit=helium -- /home/user/AppImages/helium.appimage`
+  `systemd-run --user --scope --collect --unit=helium -- ~/AppImages/helium.appimage`
   gives one stable cgroup (`helium.scope`) all browser/renderer/zygote processes inherit;
    attach once.
    (Slice change accepted for Helium;

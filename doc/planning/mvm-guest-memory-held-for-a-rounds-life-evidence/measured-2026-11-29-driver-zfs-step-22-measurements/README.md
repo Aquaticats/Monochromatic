@@ -396,9 +396,9 @@ mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend
 mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --backend ovh --name yr-a1 --log-dir <the arm's log folder>
 
 # a file into the machine, and a command in it as root
-mise run //package/mvm/cli:run -- --backend ovh push yr-a1 <a host file> /home/ubuntu/<a name>
+mise run //package/mvm/cli:run -- --backend ovh push yr-a1 <a host file> ~/<a name>
 mise run //package/mvm/cli:run -- --backend ovh exec yr-a1 -- 'sudo --non-interactive -- sh -c <the script>'
-mise run //package/mvm/cli:run -- --backend ovh pull yr-a1 /home/ubuntu/yr/build.log <a host file>
+mise run //package/mvm/cli:run -- --backend ovh pull yr-a1 ~/yr/build.log <a host file>
 
 # the container build, under one of the two slots and in its own scope
 flock --exclusive --nonblocking --conflict-exit-code 200 <a slot file> \

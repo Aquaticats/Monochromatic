@@ -19,7 +19,7 @@ Scope:
 library-level redo of the Rust daemon core research in `doc/planning/monorepo-manager-route-research/stack-rust.md`,
 for the option "Rust daemon core with the TypeScript file-enforcer run as Node child processes"
 in `doc/planning/monorepo-manager-from-scratch-design.md`.
-Nothing under `/var/home/user/Monochromatic` was modified.
+Nothing under `~/Monochromatic` was modified.
 No cgroup,
 systemd unit,
 or scope was created.

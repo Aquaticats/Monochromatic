@@ -7,7 +7,7 @@
 - Status:
   design research only.
   No Bazel was installed or run.
-  Nothing under `/var/home/user/Monochromatic` was modified.
+  Nothing under `~/Monochromatic` was modified.
 - Purpose:
   turn Route A of `doc/planning/monorepo-manager-build-routes.md` into a concrete design,
   so any disqualifying ("yikes") problem shows up before a route is chosen.

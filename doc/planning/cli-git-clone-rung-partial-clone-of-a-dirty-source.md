@@ -2472,7 +2472,7 @@ not a measurement:
 the one observation taken for this round,
 2026-11-21T22:20:51-05:00,
 read `git --no-optional-locks status --porcelain` in
-`/home/user/Monochromatic` as four modified tracked paths and no untracked path.
+`~/Monochromatic` as four modified tracked paths and no untracked path.
 The small-file half ends only where a size rule declines,
 which A and D do not do.
 

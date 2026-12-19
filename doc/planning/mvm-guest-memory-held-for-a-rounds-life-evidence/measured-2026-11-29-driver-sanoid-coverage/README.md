@@ -214,7 +214,7 @@ exit $status
 ```
 
 The two slot files are
-`/home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one`
+`~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one`
 and `slot-two`.
 The first is tried,
 then the second,
@@ -482,7 +482,7 @@ and each is a reading of this round:
   no `env!("CARGO_BIN_EXE_...")` and no `CARGO_TARGET_TMPDIR`;
   it starts `zfs`,
   `perl` and the two Sanoid programs from `PATH`,
-  and writes its own fixture under `/home/sanoid-step-20-fixture`.
+  and writes its own fixture under `~`.
   So the binary built at the crate's path in the container ran at the same path in the guest,
   and the arm step printed `cargo is not on PATH in this guest`,
   which is a statement about that step's `PATH` and about no compiler running there.

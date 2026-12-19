@@ -34,7 +34,7 @@ so any icon converted from those SVGs needs the closing line removed.
 
 ## Evidence and limits
 
-- The probe is `/home/user/temp/agent/agent-desktop-settings/probe2.slint`,
+- The probe is `~/temp/agent/agent-desktop-settings/probe2.slint`,
   hosted in the nested compositor with `PROBE_BACKEND=winit-femtovg`.
   It is a scratch file on the machine that found it,
   not in the repository.

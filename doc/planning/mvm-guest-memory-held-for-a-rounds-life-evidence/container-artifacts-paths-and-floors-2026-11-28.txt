@@ -8,7 +8,7 @@ path: package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/3
 bytes: 17682608
 glibc floor: GLIBC_2.39
 occurrences of the driver CRATE_DIR /opt/git-policy-cli-lock: 27
-occurrences of the host checkout /home/user/Monochromatic: 1
+occurrences of the host checkout ~/Monochromatic: 1
 the paths it carries under the driver CRATE_DIR:
 /opt/git-policy-cli-lock/package/git-policy/clisrcbulk/anchor.binmeasured
 /opt/git-policy-cli-lock/package/git-policy/clitargetmd2add--all60commit--quietMESSAGEpartial.mdrecords.txt--not
@@ -21,7 +21,7 @@ path: package/git-policy/cli/target/release/monochromatic-git-policy-cli
 bytes: 32547448
 glibc floor: GLIBC_2.39
 occurrences of the driver CRATE_DIR /opt/git-policy-cli-lock: 97
-occurrences of the host checkout /home/user/Monochromatic: 0
+occurrences of the host checkout ~/Monochromatic: 0
 the paths it carries under the driver CRATE_DIR:
 
 == the forced act one artifact, built at /opt/forced-act
@@ -40,6 +40,6 @@ the paths it carries under /opt/forced-act:
 
 == the one host path a lock artifact carries, and what it is
 It is a test fixture string in the crate own tests, not a baked build path:
-86:        "/home/user/Monochromatic",
-91:        "/home/user/Monochromatic/.claude/worktrees/topic",
-104:        "/home/user/Monochromatic",
+86:        "~/Monochromatic",
+91:        "~/Monochromatic/.claude/worktrees/topic",
+104:        "~/Monochromatic",

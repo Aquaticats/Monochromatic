@@ -1,6 +1,6 @@
 # Gate review of `feat/fy-cli-rust-expr` (`241d8e404c2`): `rust-cli-fy --expr`
 
-**Verdict: hold for fixes.** The change works for ordinary expressions, and its own suite and both lints pass. But three findings need a fix or a README note, and the hostile-text tests have the gap the brief named. Nothing was edited or committed. The worktree is still clean at `241d8e404c2`. Scratch is `/home/user/temp/agent/rust-cli-fy-expr-gate-review-scratch`.
+**Verdict: hold for fixes.** The change works for ordinary expressions, and its own suite and both lints pass. But three findings need a fix or a README note, and the hostile-text tests have the gap the brief named. Nothing was edited or committed. The worktree is still clean at `241d8e404c2`. Scratch is `~/temp/agent/rust-cli-fy-expr-gate-review-scratch`.
 
 ## What I ran
 

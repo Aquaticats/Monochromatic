@@ -31,7 +31,7 @@ the single-file all-Rust monorepo manager accepted in `doc/decision/monorepo-man
 This file replaces the configuration-hosting research in
 `doc/planning/monorepo-manager-route-research/stack-all-rust-rewrite.md`
 and reuses its measurements instead of repeating them.
-Nothing under `/var/home/user/Monochromatic` was modified,
+Nothing under `~/Monochromatic` was modified,
 installed,
 or committed.
 No cgroup,

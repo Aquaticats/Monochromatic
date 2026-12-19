@@ -1349,7 +1349,7 @@ Build and run (all under `${HOME}/temp/agent/fe-rust/global-rehearsal/`):
 
     ```text
     # global-rehearsal/update-3.log
-    env HOME=/var/home/user/temp/agent/fe-rust/global-rehearsal/home
+    env HOME=~/temp/agent/fe-rust/global-rehearsal/home
     env PATH=/usr/bin:/bin
     env XDG_DATA_HOME=.../global-rehearsal/home/.local/share
     env XDG_CONFIG_HOME=.../global-rehearsal/home/.config

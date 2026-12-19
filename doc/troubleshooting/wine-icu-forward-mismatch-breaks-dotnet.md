@@ -51,7 +51,7 @@ Step by step:
 
 ```bash
 $ md5sum ".../Proton - Experimental/files/lib/wine/x86_64-windows/icu.dll" \
-         "/var/home/user/.local/share/wineprefixes/pvzfusion/drive_c/windows/system32/icu.dll"
+         "~/.local/share/wineprefixes/pvzfusion/drive_c/windows/system32/icu.dll"
 4c50b6945a6b519fb9175363795fbf10  .../files/lib/wine/x86_64-windows/icu.dll
 4c50b6945a6b519fb9175363795fbf10  .../system32/icu.dll
 ```
@@ -119,20 +119,20 @@ Harness (cwd is the game directory;
 the game itself is not needed):
 
 ```bash
-cd '/var/home/user/Games/PvZ-Fusion/Game Files'
+cd '~/Games/PvZ-Fusion/Game Files'
 env -u DISPLAY WINE_VIDEO_DRIVER=wayland WINEDLLOVERRIDES="version=n,b" \
   flatpak run org.winehq.Wine \
-  '/var/home/user/Games/PvZ-Fusion/Game Files/MelonLoader/Dependencies/Il2CppAssemblyGenerator/Cpp2IL/Cpp2IL.exe' \
+  '~/Games/PvZ-Fusion/Game Files/MelonLoader/Dependencies/Il2CppAssemblyGenerator/Cpp2IL/Cpp2IL.exe' \
   --help
 ```
 
 To confirm the emitter and the forwarder identity:
 
 ```bash
-PFX="/var/home/user/.local/share/wineprefixes/pvzfusion"
+PFX="~/.local/share/wineprefixes/pvzfusion"
 grep -aob 'Cannot get symbol' \
   "$PFX/drive_c/Program Files/dotnet/shared/Microsoft.NETCore.App/6.0.36/coreclr.dll"
-md5sum "/var/home/user/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/wine/x86_64-windows/icu.dll"
+md5sum "~/.local/share/Steam/steamapps/common/Proton - Experimental/files/lib/wine/x86_64-windows/icu.dll"
 ```
 
 ### Catalog that fails

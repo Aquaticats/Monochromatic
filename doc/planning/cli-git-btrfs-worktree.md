@@ -25,7 +25,7 @@ Scope:
 Linux only.
 The proposal changed no product code;
 the implementation is on the branch `btrfs-worktree-ladder` and its successors.
-The measurements ran on throwaway copies under `/var/home/user/.cache/agent-btrfs-wt` (same btrfs filesystem and mount
+The measurements ran on throwaway copies under `~/.cache/agent-btrfs-wt` (same btrfs filesystem and mount
 as the repository;
 `${HOME}/temp` is a different filesystem,
 so a reflink or snapshot from the repository into it fails with `Invalid cross-device link`).
@@ -108,7 +108,7 @@ so a reflink or snapshot from the repository into it fails with `Invalid cross-d
   The option is not persistent:
   the first mount of the filesystem comes from the kernel argument `rootflags=subvol=root` (`/proc/cmdline`),
   and a later mount of the same superblock does not change its options.
-- The repository root `/var/home/user/Monochromatic` is an ordinary directory (inode 2595895);
+- The repository root `~/Monochromatic` is an ordinary directory (inode 2595895);
   `/var/home` is inode 256.
 - `${HOME}/temp` resolves to `/var/mnt/encrypted/temp`,
   another btrfs filesystem (`/dev/mapper/crypt_sda`,

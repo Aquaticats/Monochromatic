@@ -173,7 +173,7 @@ Established by source and by probe:
   That is why the skip names the floating toolchain.
 - `rustc_dev_missing` asks `rustc --print sysroot` on `PATH` (`closure_cargo.rs:291-305`),
   and `.cache/toolchain-bin/cargo` is a symlink straight into the dated toolchain
-  (`/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo`).
+  (`~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo`).
   So the machine check in `closure_step.rs:202-205` looks at the dated toolchain and passes
   (the driver-gap skip the issue quotes is reachable only after that check returns `None`,
   `closure_step.rs:202-221`,
@@ -267,8 +267,8 @@ and line 1005 ("because its `cargo` is not the rustup proxy").
 Source,
 read on this machine:
 `type -a cargo` lists three candidates in `PATH` order:
-`/home/user/Monochromatic/.cache/cargo-shadow-bin/cargo`,
-`/home/user/Monochromatic/.cache/toolchain-bin/cargo`,
+`~/Monochromatic/.cache/cargo-shadow-bin/cargo`,
+`~/Monochromatic/.cache/toolchain-bin/cargo`,
 and `/usr/bin/cargo`.
 `ls -la /usr/bin/cargo` prints `/usr/bin/cargo -> /usr/bin/rustup`,
 and `pacman --query --owns /usr/bin/rustup` says it belongs to `rustup 1.29.3-1`.
@@ -300,7 +300,7 @@ not a `cargo dylint` driver build.
 The same family records a successful `cargo dylint` warm on this repository's host on 2026-10-30
 (`cargo-dylint-driver-pin-offline-after-upgrade.md:350-352`,
 "with the toolchain-exposed cargo (`.cache/toolchain-bin/cargo`)"),
-on a host whose records use `/var/home/user`;
+on a host whose records use `~`;
 that record does not say what `.cache/toolchain-bin/cargo` linked to then
 (`:173` shows `.cache/toolchain-bin/cargo-dylint` linking into `~/.cargo/bin`,
 where rustup proxies live on such a host).
@@ -788,11 +788,11 @@ Proposal lines 213 to 215,
   "on this machine a run restricted to one Rust file still took 89.65 seconds" (`:102-104`,
   which the proposal cites at line 927),
   and a driver rebuilt on 2026-10-30.
-  The records use `/var/home/user`,
-  this checkout is `/home/user`,
+  The records use `~`,
+  this checkout is `~`,
   so the machine changed;
   the proposal does not say what changed between a 2026-11-07 run that produced 516 findings and today.
-  "Does not exist now" is supported (`ls /home/user/.dylint_drivers`:
+  "Does not exist now" is supported (`ls ~/.dylint_drivers`:
   No such file or directory);
   "never" is not.
 - The issue says "The rule exists and its findings are unknown for every Rust package here."
@@ -828,7 +828,7 @@ let rustflags = format!("{} -C link-args=-Wl,-rpath,{}/lib ", env::var("RUSTFLAG
 with `toolchain_path` the ancestor of `rustup which rustc` (`internal/src/rustup.rs:59-72`),
 that is `<builder's rustup home>/toolchains/<name>`.
 A driver built on a release runner carries `<runner home>/.rustup/toolchains/<name>/lib`,
-which does not exist on this machine (`/home/user/.rustup/...`).
+which does not exist on this machine (`~/.rustup/...`).
 Whether the loader then finds `librustc_driver` by another route (for example a search path that `cargo` sets for the workspace wrapper) is not shown by anything I read.
 So E's "no code change" and "one build per pair" are unexamined:
 an asset may be usable only where the toolchain sits at the builder's absolute path.
@@ -1293,7 +1293,7 @@ which does not change the order.
   the `cargo` link target I recorded was read after that.
 
 Same-vendor second pass;
-nothing in `/home/user/Monochromatic` was changed,
+nothing in `~/Monochromatic` was changed,
 no build,
 test,
 container,

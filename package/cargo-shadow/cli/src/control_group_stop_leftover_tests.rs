@@ -222,15 +222,14 @@ impl Drop for MovedMember {
 /// ```ts
 /// function movedInto(member: MovedMember, directory: string): void  // write, then wait until listed
 /// ```
-fn moved_into(
+fn write_member_number(
     member: &MovedMember,
     directory: &Path,
-) {
+) -> std::io::Result<()> {
     let procs: PathBuf = directory.join("cgroup.procs");
     // What:     `fs::write(&procs, format!("{}\n", member.pid()))` writes the number the kernel reads as a move.
     // Why:      The group then holds the member, and the listing names it.
-    fs::write(&procs, format!("{}\n", member.pid()))
-        .unwrap_or_else(|error| panic!("{} cannot be written ({error})", procs.display()));
+    fs::write(&procs, format!("{}\n", member.pid()))?;
     let wanted: i32 = member.pid();
     wait_until("the member this control moved into the group", &|| {
         return fs::read_to_string(&procs).is_ok_and(|text| {
@@ -239,6 +238,52 @@ fn moved_into(
                 .any(|line| return line.trim().parse::<i32>() == Ok(wanted));
         });
     });
+    return Ok(());
+}
+
+/// What:
+/// `fn moved_into(member: &MovedMember, directory: &Path)` writes the member's number into a group's `cgroup.procs`.
+/// Why:
+/// A process is moved into a group under the same slice by writing its number there.
+fn moved_into(
+    member: &MovedMember,
+    directory: &Path,
+) {
+    write_member_number(member, directory).unwrap_or_else(|error| {
+        panic!(
+            "{} cannot be written ({error})",
+            directory.join("cgroup.procs").display()
+        );
+    });
+}
+
+/// What:
+/// `fn moved_into_scope_or_skip(member: &MovedMember, scope: &TestScope) -> bool`
+/// moves one member into the scope's own group,
+/// or prints a skip and answers false where this host refuses the write.
+/// Why:
+/// The GitHub-hosted runner's user manager creates the scope's `cgroup.procs` without write access for this user,
+/// so the controls that move an extra member into the scope cannot run there;
+/// every other host writes it and the control runs.
+fn moved_into_scope_or_skip(
+    member: &MovedMember,
+    scope: &TestScope,
+) -> bool {
+    match write_member_number(member, scope.group.directory()) {
+        Ok(()) => return true,
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+            crate::test_scratch::skip_or_fail(&format!(
+                "this host refuses writing a member's process number into the scope's cgroup.procs ({error})"
+            ));
+            return false;
+        }
+        Err(error) => {
+            panic!(
+                "{} cannot be written ({error})",
+                scope.group.directory().join("cgroup.procs").display()
+            );
+        }
+    }
 }
 
 /// What:
@@ -357,7 +402,9 @@ fn a_member_that_ended_after_it_was_listed_is_a_leftover_the_run_is_refused_on()
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let member: MovedMember = MovedMember::started();
-    moved_into(&member, scope.group.directory());
+    if !moved_into_scope_or_skip(&member, &scope) {
+        return;
+    }
     let ended: Reaped = the_direct_child_has_ended(&mut scope);
     // The stop answers at once with a report of the scope as it really is, and the member it lists reads as one that has
     // ended by the time its threads are read.
@@ -403,7 +450,9 @@ fn a_listing_cut_before_it_read_one_member_refuses_the_run_and_says_so() {
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let member: MovedMember = MovedMember::started();
-    moved_into(&member, scope.group.directory());
+    if !moved_into_scope_or_skip(&member, &scope) {
+        return;
+    }
     let ended: Reaped = the_direct_child_has_ended(&mut scope);
     arm(Point::ContainmentStopStuck);
     // The first check is the one at the top of a group, so a clock that lets no check pass cuts before its members are read.
@@ -448,7 +497,9 @@ fn a_listing_cut_after_one_member_names_it_and_refuses_the_run() {
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let member: MovedMember = MovedMember::started();
-    moved_into(&member, scope.group.directory());
+    if !moved_into_scope_or_skip(&member, &scope) {
+        return;
+    }
     let below: GroupBelowTheScope = a_group_below_the_scope(&scope.group, "nested");
     let ended: Reaped = the_direct_child_has_ended(&mut scope);
     arm(Point::ContainmentStopStuck);
@@ -495,7 +546,9 @@ fn a_group_below_the_scope_that_cannot_be_read_keeps_the_members_already_read() 
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let member: MovedMember = MovedMember::started();
-    moved_into(&member, scope.group.directory());
+    if !moved_into_scope_or_skip(&member, &scope) {
+        return;
+    }
     let below: GroupBelowTheScope = a_group_below_the_scope(&scope.group, "nested");
     below.deny_the_read();
     let ended: Reaped = the_direct_child_has_ended(&mut scope);
@@ -581,7 +634,9 @@ fn a_listing_that_read_no_member_while_the_kernel_said_populated_refuses_the_run
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let member: MovedMember = MovedMember::started();
-    moved_into(&member, scope.group.directory());
+    if !moved_into_scope_or_skip(&member, &scope) {
+        return;
+    }
     let ended: Reaped = the_direct_child_has_ended(&mut scope);
     // The stop answers at once with the report of a scope that really holds the member, and the listing reads none of it.
     arm(Point::ContainmentStopStuck);
@@ -726,7 +781,9 @@ fn the_listing_names_the_scope_s_own_group_first_and_the_groups_below_it_greates
     this_test_needs_a_delegated_scope();
     let mut scope: TestScope = a_program_in_a_scope();
     let at_home: MovedMember = MovedMember::started();
-    moved_into(&at_home, scope.group.directory());
+    if !moved_into_scope_or_skip(&at_home, &scope) {
+        return;
+    }
     let alpha: GroupBelowTheScope = a_group_below_the_scope(&scope.group, "alpha");
     // `beta` starts empty, so its two members can be moved in an order of this control's choosing.
     let beta_group: GroupOfItsOwn = GroupOfItsOwn::made_below(scope.group.directory(), "beta");

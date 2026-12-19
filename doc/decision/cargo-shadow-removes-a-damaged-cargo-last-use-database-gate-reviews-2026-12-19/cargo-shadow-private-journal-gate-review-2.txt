@@ -10,7 +10,7 @@
 - **`probeZfs`.** I rbound two real worktree mounts (mine and `november-fixes-tried-together`) into scratch homes as stand-ins for the `registry` and `build` mounts. Nothing wrote to them.
   - My `git status` calls printed two "owed destruction … did not run" lines. Both plan files still exist, dated 2026-12-17.
   - `november-fixes-tried-together` shows ` M pnpm-lock.yaml`, last modified 2026-12-15, so not mine.
-- **Scratch.** `/home/user/temp/agent/cargo-shadow-namespace-gate-review-2-scratch`. The fix probes used a patched copy in `src-mut`. My arms were the new binary built from `HEAD` and a binary built from `main`; the installed 0.1.5-alpha.56 was only a timing reference. All three print the same version string.
+- **Scratch.** `~/temp/agent/cargo-shadow-namespace-gate-review-2-scratch`. The fix probes used a patched copy in `src-mut`. My arms were the new binary built from `HEAD` and a binary built from `main`; the installed 0.1.5-alpha.56 was only a timing reference. All three print the same version string.
 
 ## Important
 

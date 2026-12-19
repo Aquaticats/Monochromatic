@@ -134,7 +134,7 @@ the sheet deliberately shows no source anchor for addition-class claims,
 because an addition points at nothing in the original,
 so an addition claim cannot be graded from the sheet alone.
 For those the corpus was read directly at the pinned commit
-(`/var/home/user/one-among-us/data`,
+(`~/one-among-us/data`,
 read-only,
 never committed),
 and several claims resolved cleanly in one direction or the other on evidence the sheet could not carry.

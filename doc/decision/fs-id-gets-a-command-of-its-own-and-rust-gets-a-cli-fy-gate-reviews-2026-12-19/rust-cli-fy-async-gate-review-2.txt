@@ -125,4 +125,4 @@ Ran unless noted.
 
 ## State after my run
 
-The worktree is clean and no process of mine is left. The one stray process is pid 4092314, from nit 4. My fixtures, binaries and logs are in `/home/user/temp/agent/rust-cli-fy-async-gate-review-2-scratch`.
+The worktree is clean and no process of mine is left. The one stray process is pid 4092314, from nit 4. My fixtures, binaries and logs are in `~/temp/agent/rust-cli-fy-async-gate-review-2-scratch`.

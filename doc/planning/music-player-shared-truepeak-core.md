@@ -1178,57 +1178,57 @@ not as a production exception list and not as the final corrected-target result.
 Some very long paths are wrapped across physical lines to keep this document readable.
 
 ```text
-/home/user/Seafile/Plain/Music/3LAU/3LAU - Star Crossed.opus
-/home/user/Seafile/Plain/Music/Afrojack/Afrojack Martin Garrix - Turn Up The Speakers (Original Mix).opus
-/home/user/Seafile/Plain/Music/Alesso/Alesso Ryan Tedder - Scars.opus
-/home/user/Seafile/Plain/Music/Alesso/Falling.opus
-/home/user/Seafile/Plain/Music/Avicii/Avicii - Levels (Radio Edit).opus
-/home/user/Seafile/Plain/Music/Avicii/Avicii Audra Mae - Long Road to Hell.opus
-/home/user/Seafile/Plain/Music/Bassjackers/Bassjackers & KSHMR feat. Sidnie Tipton - Extreme.opus
-/home/user/Seafile/Plain/Music/Boyhood's end OST/The Old Days.opus
-/home/user/Seafile/Plain/Music/Calvin Harris/Calvin Harris - How Deep Is Your Love (Radio Edit).opus
-/home/user/Seafile/Plain/Music/Coldplay/Coldplay - Up&Up.opus
-/home/user/Seafile/Plain/Music/Coldplay/Parachutes/09 We Never Change.opus
-/home/user/Seafile/Plain/Music/David Guetta/David Guetta Sia - Titanium (Alesso Remix) - remix.opus
-/home/user/Seafile/Plain/Music/Don Diablo/Don Diablo BullySongs - Found You.opus
-/home/user/Seafile/Plain/Music/Don Diablo/Don Diablo Holly Winter - Don't Let Go.opus
-/home/user/Seafile/Plain/Music/Ed Sheeran/Ed Sheeran - Shape of You (Extended Mix).opus
-/home/user/Seafile/Plain/Music/Fun. Janelle Monáe - We Are Young.opus
-/home/user/Seafile/Plain/Music/Gloriana - (Kissed You) Good Night.opus
-/home/user/Seafile/Plain/Music/Halsey/Halsey - 01. So Good.opus
-/home/user/Seafile/Plain/Music/Halsey/Manic (Explicit)/Halsey - 06. Dominic's Interlude.opus
-/home/user/Seafile/Plain/Music/Halsey/Manic (Explicit)/Halsey - 08. 3am (Explicit).opus
-/home/user/Seafile/Plain/Music/Hardwell/Being Alive feat_JGUAR Extended Mix.opus
-/home/user/Seafile/Plain/Music/Hardwell/Hardwell - 2017 End of the Year Mix.opus
-/home/user/Seafile/Plain/Music/Hardwell/Hardwell feat. Jake Reese - Run Wild (extended mix).opus
-/home/user/Seafile/Plain/Music/Imagine Dragons/Imagine Dragons - 02. Boomerang.opus
-/home/user/Seafile/Plain/Music/Imagine Dragons/Night Visions (Deluxe)/Imagine Dragons - 09. Bleeding Out.opus
-/home/user/Seafile/Plain/Music/KLYMVX/KLYMVX - Lean On (KLYMVX Remix).opus
-/home/user/Seafile/Plain/Music/Kygo/Kygo & St. Lundi - To Die For.opus
-/home/user/Seafile/Plain/Music/Kygo/Kygo & Zac Brown - Someday.opus
-/home/user/Seafile/Plain/Music/Kygo/Kygo, Patrick Droney & Petey Martin - Say You Will.opus
-/home/user/Seafile/Plain/Music/Kygo/Kygo, Zara Larsson & Tyga - Like It Is.opus
-/home/user/Seafile/Plain/Music/Lost Frequencies/Are You With Me/Are You With Me (Dimaro radio edit).opus
-/home/user/Seafile/Plain/Music/Magnet マグネット (Magnet) - Hatsune Miku Megurine Luka 初音ミク
+~/Seafile/Plain/Music/3LAU/3LAU - Star Crossed.opus
+~/Seafile/Plain/Music/Afrojack/Afrojack Martin Garrix - Turn Up The Speakers (Original Mix).opus
+~/Seafile/Plain/Music/Alesso/Alesso Ryan Tedder - Scars.opus
+~/Seafile/Plain/Music/Alesso/Falling.opus
+~/Seafile/Plain/Music/Avicii/Avicii - Levels (Radio Edit).opus
+~/Seafile/Plain/Music/Avicii/Avicii Audra Mae - Long Road to Hell.opus
+~/Seafile/Plain/Music/Bassjackers/Bassjackers & KSHMR feat. Sidnie Tipton - Extreme.opus
+~/Seafile/Plain/Music/Boyhood's end OST/The Old Days.opus
+~/Seafile/Plain/Music/Calvin Harris/Calvin Harris - How Deep Is Your Love (Radio Edit).opus
+~/Seafile/Plain/Music/Coldplay/Coldplay - Up&Up.opus
+~/Seafile/Plain/Music/Coldplay/Parachutes/09 We Never Change.opus
+~/Seafile/Plain/Music/David Guetta/David Guetta Sia - Titanium (Alesso Remix) - remix.opus
+~/Seafile/Plain/Music/Don Diablo/Don Diablo BullySongs - Found You.opus
+~/Seafile/Plain/Music/Don Diablo/Don Diablo Holly Winter - Don't Let Go.opus
+~/Seafile/Plain/Music/Ed Sheeran/Ed Sheeran - Shape of You (Extended Mix).opus
+~/Seafile/Plain/Music/Fun. Janelle Monáe - We Are Young.opus
+~/Seafile/Plain/Music/Gloriana - (Kissed You) Good Night.opus
+~/Seafile/Plain/Music/Halsey/Halsey - 01. So Good.opus
+~/Seafile/Plain/Music/Halsey/Manic (Explicit)/Halsey - 06. Dominic's Interlude.opus
+~/Seafile/Plain/Music/Halsey/Manic (Explicit)/Halsey - 08. 3am (Explicit).opus
+~/Seafile/Plain/Music/Hardwell/Being Alive feat_JGUAR Extended Mix.opus
+~/Seafile/Plain/Music/Hardwell/Hardwell - 2017 End of the Year Mix.opus
+~/Seafile/Plain/Music/Hardwell/Hardwell feat. Jake Reese - Run Wild (extended mix).opus
+~/Seafile/Plain/Music/Imagine Dragons/Imagine Dragons - 02. Boomerang.opus
+~/Seafile/Plain/Music/Imagine Dragons/Night Visions (Deluxe)/Imagine Dragons - 09. Bleeding Out.opus
+~/Seafile/Plain/Music/KLYMVX/KLYMVX - Lean On (KLYMVX Remix).opus
+~/Seafile/Plain/Music/Kygo/Kygo & St. Lundi - To Die For.opus
+~/Seafile/Plain/Music/Kygo/Kygo & Zac Brown - Someday.opus
+~/Seafile/Plain/Music/Kygo/Kygo, Patrick Droney & Petey Martin - Say You Will.opus
+~/Seafile/Plain/Music/Kygo/Kygo, Zara Larsson & Tyga - Like It Is.opus
+~/Seafile/Plain/Music/Lost Frequencies/Are You With Me/Are You With Me (Dimaro radio edit).opus
+~/Seafile/Plain/Music/Magnet マグネット (Magnet) - Hatsune Miku Megurine Luka 初音ミク
 (Hatsune Miku) 巡音ルカ (Megurine Luka) DIVA English lyrics romaji subtitles.opus
-/home/user/Seafile/Plain/Music/Maksim Mrvica - Somewhere in Time (Barry).opus
-/home/user/Seafile/Plain/Music/Martin Garrix/Midnight Sun Extended Version.opus
-/home/user/Seafile/Plain/Music/Medicine イガク (Igaku - Medicine) - 重音テト (Kasane Teto).opus
-/home/user/Seafile/Plain/Music/ONE OK ROCK/Ambitions/ONE OK ROCK - Bombs away.opus
-/home/user/Seafile/Plain/Music/ONE OK ROCK/Kanjo Effect/Break My Strings.opus
-/home/user/Seafile/Plain/Music/ONE OK ROCK/ONE OK ROCK (ワンオクロック) Avril Lavigne - Listen (Japanee Verion).opus
-/home/user/Seafile/Plain/Music/Retrograde Extended Mix.opus
-/home/user/Seafile/Plain/Music/Rihanna Eminem - Love The Way You Lie (Part II).opus
-/home/user/Seafile/Plain/Music/Riot Extended Mix.opus
-/home/user/Seafile/Plain/Music/Selena Gomez/Selena Gomez - Back to You.opus
-/home/user/Seafile/Plain/Music/Tetoris テトリス (Tetoris) - 重音テトSV (Kasane Teto SV).opus
-/home/user/Seafile/Plain/Music/Tsukihime/Tsukihime - Natsu no Ao (Summer Blue).opus
-/home/user/Seafile/Plain/Music/Zedd/Zedd Logic X Ambassadors - Transmission.opus
-/home/user/Seafile/Plain/Music/secret - Megurine Luka - sm11401862.opus
-/home/user/Seafile/Plain/Music/【なつうた (Natsu Uta - Summer Song) 2015】Meltdown
+~/Seafile/Plain/Music/Maksim Mrvica - Somewhere in Time (Barry).opus
+~/Seafile/Plain/Music/Martin Garrix/Midnight Sun Extended Version.opus
+~/Seafile/Plain/Music/Medicine イガク (Igaku - Medicine) - 重音テト (Kasane Teto).opus
+~/Seafile/Plain/Music/ONE OK ROCK/Ambitions/ONE OK ROCK - Bombs away.opus
+~/Seafile/Plain/Music/ONE OK ROCK/Kanjo Effect/Break My Strings.opus
+~/Seafile/Plain/Music/ONE OK ROCK/ONE OK ROCK (ワンオクロック) Avril Lavigne - Listen (Japanee Verion).opus
+~/Seafile/Plain/Music/Retrograde Extended Mix.opus
+~/Seafile/Plain/Music/Rihanna Eminem - Love The Way You Lie (Part II).opus
+~/Seafile/Plain/Music/Riot Extended Mix.opus
+~/Seafile/Plain/Music/Selena Gomez/Selena Gomez - Back to You.opus
+~/Seafile/Plain/Music/Tetoris テトリス (Tetoris) - 重音テトSV (Kasane Teto SV).opus
+~/Seafile/Plain/Music/Tsukihime/Tsukihime - Natsu no Ao (Summer Blue).opus
+~/Seafile/Plain/Music/Zedd/Zedd Logic X Ambassadors - Transmission.opus
+~/Seafile/Plain/Music/secret - Megurine Luka - sm11401862.opus
+~/Seafile/Plain/Music/【なつうた (Natsu Uta - Summer Song) 2015】Meltdown
 ENGLISH_Piano ver. を 歌ってみた (Cover)【Lizz Robinett】.opus
-/home/user/Seafile/Plain/Music/李克勤 (Hacken Lee) - 红日 (Red Sun) (粤语).opus
-/home/user/Seafile/Plain/Music/水木年华 (Shui Mu Nian Hua) 老狼 (Lao Lang) 李健 (Li Jian)
+~/Seafile/Plain/Music/李克勤 (Hacken Lee) - 红日 (Red Sun) (粤语).opus
+~/Seafile/Plain/Music/水木年华 (Shui Mu Nian Hua) 老狼 (Lao Lang) 李健 (Li Jian)
 叶世荣 (Ye Shirong) - 青春再见 (Goodbye Youth).opus
 ```
 

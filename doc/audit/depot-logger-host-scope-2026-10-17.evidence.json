@@ -5923,7 +5923,7 @@
   "providerDispatch": false,
   "finalDispatch": false,
   "controlReport": {
-    "path": "/home/user/temp/agent/depot-logger-host-scope-controls-cwYGF9/results.json",
+    "path": "~/temp/agent/depot-logger-host-scope-controls-cwYGF9/results.json",
     "sha256": "766d2025278d6960818fd6da30e54cea737b3aebdeb704adccef48cfaa14ea0d"
   },
   "sourceWorkflows": [
@@ -6050,7 +6050,7 @@
   },
   "initialSensitivityFixtureFailures": [
     {
-      "path": "/home/user/temp/agent/depot-logger-host-scope-controls-tzkn2t/sensitivity.removed-outcome-guard/stderr.log",
+      "path": "~/temp/agent/depot-logger-host-scope-controls-tzkn2t/sensitivity.removed-outcome-guard/stderr.log",
       "sha256": "5b155aebb900a2ecb2d463032716470e9d7d23b804f966a33cb873fc0313be0d",
       "diagnostic": "mise ERROR Monorepo task paths (like `//path:task` or `:task`) require a monorepo root configuration.\n\nTo set up monorepo support, add this to your root mise.toml:\n  monorepo_root = true\n\nThen create task files in subdirectories that will be automatically discovered.\nSee https://mise.jdx.dev/tasks/task-configuration.html#monorepo-support for more information.\nmise ERROR Version: 2026.10.0 linux-x64 (2026-10-02)\nmise ERROR Run with --verbose or MISE_VERBOSE=1 for more information\n",
       "classification": "Disposable sensitivity fixture omitted monorepo_root; fixed without source execution or source credit"
@@ -6106,13 +6106,13 @@
     "providerDispatch": false,
     "sourceChecksExecuted": false,
     "reusedHelperControls": {
-      "path": "/home/user/temp/agent/depot-logger-host-scope-controls-cwYGF9/results.json",
+      "path": "~/temp/agent/depot-logger-host-scope-controls-cwYGF9/results.json",
       "positive": 4,
       "rejected": 70,
       "sensitivity": 1,
       "helperUnchanged": true
     },
-    "path": "/home/user/temp/agent/depot-logger-host-artifact-controls-86480D/results.json",
+    "path": "~/temp/agent/depot-logger-host-artifact-controls-86480D/results.json",
     "sha256": "fa02d1c837df6d6d36b893a1632ee45ea4741987432ebfce69038b7826fb3657"
   }
 }

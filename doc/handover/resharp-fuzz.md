@@ -307,13 +307,13 @@ the user cleans up.
    Reads `<hexpat> <hexhay>` lines on stdin,
    prints `im=..|fa=..|le=..` or `err=UnsupportedPatternException`
   or `err=...`.
-   REQUIRES `export DOTNET_ROOT=/home/user/.local/share/mise/installs/dotnet/10.0.300` in any fresh shell,
+   REQUIRES `export DOTNET_ROOT=~/.local/share/mise/installs/dotnet/10.0.300` in any fresh shell,
    or it prints "You must install .
   NET".
    Rebuild:
    `cd "${HOME}/temp/agent/dnharness" && DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_ROOT=... <dotnet> build -c Release`.
 - Lean reference:
-   `/var/home/user/Downloads/extended-regexes` (Zhuchko,
+   `~/Downloads/extended-regexes` (Zhuchko,
    Veanes,
   Ebner).
    Toolchain via elan;
@@ -327,10 +327,10 @@ the user cleans up.
    `EliminationNegLookarounds .lean` proves negative lookarounds are eliminable with primitive anchors (a
   rewrite roadmap for the complement-of-lookaround limit).
    Run an eval file:
-  `cd /var/home/user/Downloads/extended-regexes && export PATH="$HOME/.elan/bin:$PATH"
+  `cd ~/Downloads/extended-regexes && export PATH="$HOME/.elan/bin:$PATH"
   && lake env lean <file>.lean` (prints `#eval IO.println` lines to stdout).
 - Paper:
-   `/var/home/user/Downloads/3704837.pdf`,
+   `~/Downloads/3704837.pdf`,
    text at `/tmp/agent/paper.txt`.
 
 ## Tooling: exact invocations
@@ -430,7 +430,7 @@ plus translator flags `dot_matches_new_line`,
 
 ### dnharness (dotnet, secondary)
 
-`export DOTNET_ROOT=/home/user/.local/share/mise/installs/dotnet/10.0.300` first.
+`export DOTNET_ROOT=~/.local/share/mise/installs/dotnet/10.0.300` first.
 `echo '<hexpat> <hexhay>' | "${HOME}/temp/agent/dnharness/bin/Release/net10.0/dnharness"`.
 Throws `err=UnsupportedPatternException` on constructs it cannot parse (nested lookarounds,
 some complements,
@@ -448,7 +448,7 @@ Useful only as a hint.
    `$`=line-end lookahead,
    `\b`/`\B`=word-boundary lookaround pairs.
    Validated against the 19 known-answer anchor cases that `/tmp/agent/val_expected.txt` and
-  `/var/home/user/Downloads/extended-regexes/leanval2.lean` hold.
+  `~/Downloads/extended-regexes/leanval2.lean` hold.
    KNOWN UNFAITHFUL for lookbehind whose body contains a lookahead or anchor
   (`(?<=(?=...)...)`,
    `(?<=$)`);
@@ -464,7 +464,7 @@ Useful only as a hint.
   (`<hexpat> <hexhay>` per line,
    index-aligned to the `R<idx>` lines).
 - Encoding validator:
-   `/var/home/user/Downloads/extended-regexes/leanval2.lean`
+   `~/Downloads/extended-regexes/leanval2.lean`
   (19 known-answer anchor cases) vs `/tmp/agent/val_expected.txt`.
    Run before trusting any anchor round;
    all 19 must match.
@@ -474,7 +474,7 @@ Useful only as a hint.
    do not exceed ~16 concurrent `lake env lean` since each reloads mathlib oleans):
 
   ```sh
-  cd /var/home/user/Downloads/extended-regexes
+  cd ~/Downloads/extended-regexes
   export PATH="$HOME/.elan/bin:$PATH"
   head -3 /tmp/agent/<round>.lean > /tmp/agent/hdr.txt
   tail -n +4 /tmp/agent/<round>.lean > /tmp/agent/ev.txt
@@ -746,7 +746,7 @@ A separate `limits-and-recommendations.md` documents every deliberate compile-ti
 
 - `DOTNET_ROOT` is NOT set in fresh shells;
    export it before any dnharness call.
-- Lean `<round>_out_*.txt` land in `/var/home/user/Downloads/extended-regexes`,
+- Lean `<round>_out_*.txt` land in `~/Downloads/extended-regexes`,
   not /tmp/agent.
 - `le` in repro output is `find_anchored().end` (anchored at 0),
    not longest-end.

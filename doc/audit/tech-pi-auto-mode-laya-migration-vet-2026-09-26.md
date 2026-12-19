@@ -124,7 +124,7 @@ No runtime has been promoted to validated status.
 Discovery source:
 user-supplied <https://github.com/NandhaKishorM/laya>.
 Clone:
-`/home/user/temp/agent/laya-auto-mode-2026-09-26`.
+`~/temp/agent/laya-auto-mode-2026-09-26`.
 Revision:
 `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`.
 Lifecycle:
@@ -226,7 +226,7 @@ and serving behavior remain pending.
 
 ## Local hardware probe
 
-Commands run from `/var/home/user/Monochromatic`:
+Commands run from `~/Monochromatic`:
 `uname --all`,
 `lscpu`,
 `free --bytes`,

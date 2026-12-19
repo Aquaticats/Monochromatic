@@ -9,10 +9,10 @@ You have filesystem access but not the conversation that produced the lesson.
 ## What to review
 
 Repository:
-`/var/home/user/Monochromatic`.
+`~/Monochromatic`.
 
 Current artifact:
-`/var/home/user/Monochromatic/doc/planning/promises-teaching.local.html`.
+`~/Monochromatic/doc/planning/promises-teaching.local.html`.
 
 Review whether it can teach its intended learner to build and explain the intended application,
 not merely whether the supplied application works.
@@ -124,8 +124,8 @@ optional background may be disclosed separately.
 
 5.  After your independent pass,
     consult these records and challenge their conclusions:
-    - `/var/home/user/Monochromatic/doc/planning/teaching-skill.md`
-    - `/var/home/user/Monochromatic/doc/planning/teaching-skill-acceptance.md`
+    - `~/Monochromatic/doc/planning/teaching-skill.md`
+    - `~/Monochromatic/doc/planning/teaching-skill-acceptance.md`
 
     They contain chronological history,
     prior corrections,
@@ -140,11 +140,11 @@ optional background may be disclosed separately.
 ## Supporting files and boundaries
 
 Authoring fragments and verification helpers:
-`/var/home/user/temp/agent/promises-revision/`.
+`~/temp/agent/promises-revision/`.
 Compare relevant fragments with the delivered artifact rather than assuming they match.
 
 Generated print output:
-`/var/home/user/temp/agent/promises-revision/revised-lesson-print.pdf`.
+`~/temp/agent/promises-revision/revised-lesson-print.pdf`.
 The sibling `revised-lesson-print.txt` and inventory files assist content checks,
 but cannot establish visual readability or complete teaching coverage by themselves.
 

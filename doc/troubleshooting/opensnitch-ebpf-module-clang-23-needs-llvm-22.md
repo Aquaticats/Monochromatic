@@ -442,7 +442,7 @@ The `PATH` form is the one verified here.
 
 ### The AUR recipe change
 
-The change is local commit `b809be8` in `/home/user/aur/opensnitch-ebpf-module-git`
+The change is local commit `b809be8` in `~/aur/opensnitch-ebpf-module-git`
 (comments omitted here):
 
 ```diff

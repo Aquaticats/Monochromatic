@@ -790,9 +790,7 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
     // ```
     use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join(NAME);
-    std::fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
-    std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
-        .expect("set the mode");
+    crate::test_scratch::compile_echo_program(&chosen);
     let vetted = crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new("cargo"))
         .expect("a program that is not the shadow passes the check");
     // What:     The swap happens here, between the check and the command: the open file and the link made for this
@@ -914,9 +912,7 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
     // ```
     use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join(NAME);
-    std::fs::copy("/usr/bin/true", &chosen).expect("a compiled stand-in for the real cargo");
-    std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
-        .expect("set the mode");
+    crate::test_scratch::compile_true_program(&chosen);
     let vetted = crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new(NAME))
         .expect("a program that is not the shadow passes the check");
 

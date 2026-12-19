@@ -969,7 +969,7 @@ and `mise.no-env.toml` was removed on 2026-10-31 (`7bbe5719d5`).
 ## Reproduction
 
 The benchmark scripts were scratch artifacts under `/tmp/agent/zbench/` (ephemeral,
-RAM-backed) and a throwaway SSD data dir under `/var/home/user/.cache/agent-zstd-bench/`.
+RAM-backed) and a throwaway SSD data dir under `~/.cache/agent-zstd-bench/`.
 The two load-bearing units are reproduced here in full so the measurement can be rebuilt.
 
 `compress-node-wt.ts`,
