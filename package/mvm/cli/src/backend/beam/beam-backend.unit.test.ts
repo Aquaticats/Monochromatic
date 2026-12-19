@@ -197,11 +197,13 @@ function tierOfNewCall({ call, }: { readonly call: readonly string[]; },): strin
 async function startInterruptedCreate({
   args,
   env,
+  readyText,
   sandbox,
   state,
 }: {
   readonly args: readonly string[];
   readonly env: Readonly<Record<string, string>>;
+  readonly readyText?: string;
   readonly sandbox: Sandbox;
   readonly state: string;
 },): Promise<{
@@ -275,24 +277,48 @@ async function startInterruptedCreate({
     child,
     'close',
   );
-  /**
-   Waits for the stand-in to report that the create made its machine.
-   */
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the child to reach the marker
-      await access(join(
-        state,
-        'new-started',
-      ),);
-      break;
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
-        throw error;
-      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+  if (readyText !== undefined) {
+    /**
+     When the bounded wait for the child's text ends.
+     */
+    const textDeadline = Date.now() + 10_000;
+    for (;;) {
+      /**
+       Both streams collected so far.
+       */
+      const seen = `${Buffer.concat(stdout,).toString('utf8',)}${
+        Buffer.concat(stderr,).toString('utf8',)
+      }`;
+      if (seen.includes(readyText,))
+        break;
+      if ((child.exitCode !== null) || (child.signalCode !== null))
+        throw new Error(`the create ended before it said "${readyText}": ${seen}`,);
+      if (Date.now() >= textDeadline)
+        throw new Error(`the create never said "${readyText}": ${seen}`,);
+      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll for the child's output
       await wait(20,);
+    }
+  }
+  else {
+    /**
+     Waits for the stand-in to report that the create made its machine.
+     */
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the child to reach the marker
+        await access(join(
+          state,
+          'new-started',
+        ),);
+        break;
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+          throw error;
+        // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+        await wait(20,);
+      }
     }
   }
   /**
@@ -865,6 +891,8 @@ await describe({
             '4',
             '--memory',
             '8',
+            '--quota-wait-seconds',
+            '0',
             'yd-new',
           ],
           env: beamEnv({ state, }),
@@ -925,6 +953,8 @@ await describe({
             '4',
             '--memory',
             '8',
+            '--quota-wait-seconds',
+            '0',
             'yd-new',
           ],
           env: beamEnv({ state, }),
@@ -977,6 +1007,8 @@ await describe({
             '4',
             '--memory',
             '8',
+            '--quota-wait-seconds',
+            '0',
             'dev-refused',
           ],
           env: beamEnv({ state, }),
@@ -1001,6 +1033,197 @@ await describe({
           return (after[1] === 'rm') && (after[2] === 'mvm-dev-refused');
         },),).toBe(true,);
       },
+    },),
+    it({
+      name: 'waits for room under the account processor quota and retries the same request until Beam accepts it',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first create answers the account processor quota
+         refusal and whose next create has room.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { quotaRefusalsBeforeRoom: 1, },
+        },);
+        /**
+         What this waiting create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '2',
+            '--memory',
+            '4',
+            '--quota-wait-seconds',
+            '3',
+            'dev-quota-room',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('waiting for room on Beam',);
+        expect(result.stdout,).toContain('the account holds 30 vCPUs',);
+        expect(result.stdout,).toContain('this request needs 2 vCPUs',);
+        expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
+        /**
+         Tiers this create tried, in order, which keeps retrying the same tier.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'spot',
+        ],);
+        /**
+         World after the create got room.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-quota-room']?.spec.cpu,).toBe(2_000,);
+        expect(world.machines['mvm-dev-quota-room']?.spec.memory,).toBe(4_096,);
+      },
+    },),
+    it({
+      name: 'stops at its deadline when the account processor quota stays full',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose creates keep answering the account processor
+         quota refusal.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { quotaRefusalsBeforeRoom: 100, },
+        },);
+        /**
+         What this create printed when its deadline passed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '2',
+            '--memory',
+            '4',
+            '--quota-wait-seconds',
+            '2',
+            'dev-quota-deadline',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('the account\'s processors are all in use',);
+        expect(result.stderr,).toContain('deadline',);
+        /**
+         Creates tried: the first refusal, then at least one retry before the
+         deadline.
+         */
+        const attempts = newCalls({ calls: await beamCalls({ state, },), },);
+        expect(attempts.length,).toBeGreaterThanOrEqual(2,);
+        /**
+         World after the deadline: no machine was made.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-quota-deadline'],).toBeUndefined();
+      },
+      timeout: 10_000,
+    },),
+    it({
+      name: 'ends a wait for quota room on SIGTERM',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose creates keep refusing for the account processor
+         quota until the wait is signalled.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { quotaRefusalsBeforeRoom: 100, },
+        },);
+        /**
+         Child process while it waits for room, and its ending.
+         */
+        const { child, ended, } = await startInterruptedCreate({
+          args: [
+            'create',
+            '--vcpus',
+            '2',
+            '--memory',
+            '4',
+            '--quota-wait-seconds',
+            '60',
+            'dev-quota-sigterm',
+          ],
+          env: beamEnv({ state, }),
+          readyText: 'waiting for room on Beam',
+          sandbox,
+          state,
+        },);
+        child.kill('SIGTERM',);
+        /**
+         How the waiting child ended.
+         */
+        const ending = await ended;
+        expect(ending.signal,).toBe('SIGTERM',);
+        expect(ending.stderr,).toContain('interrupted by SIGTERM',);
+        /**
+         World after the interrupted wait: no machine was made.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-quota-sigterm'],).toBeUndefined();
+      },
+      timeout: 10_000,
+    },),
+    it({
+      name: 'passes --quota-wait-seconds through a run that creates an ephemeral Beam machine',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first ephemeral create answers the quota
+         refusal and whose next has room.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { quotaRefusalsBeforeRoom: 1, },
+        },);
+        /**
+         What this waiting run printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'run',
+            '--quota-wait-seconds',
+            '3',
+            '--',
+            'true',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('waiting for room on Beam',);
+        expect(result.stdout,).toContain('Beam accepted mvm-',);
+        /**
+         Creates tried: the refusal then the retry that got room.
+         */
+        const attempts = newCalls({ calls: await beamCalls({ state, },), },);
+        expect(attempts,).toHaveLength(2,);
+        /**
+         World after the run: the ephemeral machine was destroyed.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(Object.keys(world.machines,),).toEqual([],);
+      },
+      timeout: 10_000,
     },),
     it({
       name: 'removes the error-state machine a generic refused create left and says when that removal failed',

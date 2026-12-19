@@ -165,6 +165,9 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  user-mode networking, or `none` for a guest with no network device at all; a
  clone's definition takes the user-mode interface every guest got before the
  switch, so `none` beside `from` is refused
+
+ @param quotaWaitSeconds - longest a Beam create waits for room under the
+ account processor quota, in seconds, or omitted for no deadline
  
  @param ops - backend create/clone/destroy/exec used to provision and run
  
@@ -191,6 +194,7 @@ export async function ephemeralRun(
     memoryGiB,
     network,
     ops,
+    quotaWaitSeconds,
     vcpus,
     words,
   }: {
@@ -198,6 +202,7 @@ export async function ephemeralRun(
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
+    readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },
@@ -361,6 +366,7 @@ export async function ephemeralRun(
       name,
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...(network === undefined ? {} : { network, }),
+      ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
     },)
     : await cloneKeepingSourceSize({

@@ -36,7 +36,10 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
 The compare command runs every task the generator emits for one package or the
 root through `task-run` and through Pants on the same commit,
-each runner in its own fresh clone copy of `HEAD`:
+each runner in its own fresh clone copy of a source snapshot made once before
+the comparison starts,
+so commits landing in the source checkout while it runs
+never reach the copies or appear as differences:
 
 ```sh
 # compares every emitted task of one package
@@ -122,6 +125,20 @@ The report prints a `probed <spec>` line and one `probe difference:` line for
 each difference in the command arguments or differing environment variable names,
 never printing environment values;
 a probe difference fails the comparison.
+The probe compares every environment variable of each captured command and every
+command an arm starts,
+dependencies included.
+A `task-run` arm that hands a task to mise passes ambient host variables,
+`TASK_*`,
+`MISE_*`,
+`__MISE_*` and mise's rewritten `PATH`,
+and records a mise fanout as one node command;
+the Pants arm passes only `extra_env_vars`,
+adds `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`,
+and records each dependency's own runnable.
+Packages whose manual task differs that way stay on `task-run` until the
+comparison can compare only the selected task's command and the variables it reads,
+or the generator can pass the same environment and dependency commands for both.
 A task body that runs entirely inside the runner without starting a command
 has nothing to intercept and is reported as differing in command count.
 
@@ -217,6 +234,13 @@ only one copy is `real`.
 comparison;
 real differences and status differences do.
 The per-arm logs go to `--log-dir` when given.
+While it runs,
+the command prints one `progress <scope>: starting <spec>` line before
+it prepares each task's fresh copies and one `progress <scope>: ...` line when
+that task ends,
+then the final report,
+so a long comparison shows where it stands
+and a stopped run names the last task it started.
 
 ## What a target carries
 
@@ -302,6 +326,8 @@ The per-arm logs go to `--log-dir` when given.
   in the sandbox and receives both the named build target and `:build_outputs`,
   so it reads the built files without writing into the checkout.
   A task that depends on another package's build task,
+  on its own build task when some build task of its package depends on another
+  package's build task (whose generated files may land outside `dist`),
   or a sequence whose run array starts a build,
   still runs in the workspace,
   with session scope when its package declares that placement or when any
@@ -340,6 +366,16 @@ The per-arm logs go to `--log-dir` when given.
   workspace with the reason `package declares this task runs in the workspace`;
   `session: true` gives it `cache_scope="session"`;
   `manual: true` adds `tags=["manual"]` so ordinary runs and comparisons skip it;
+  `env: ["NAME_ONE", "NAME_TWO"]` adds each named environment variable to the
+  task's `extra_env_vars` beside the names the generator finds in its shell body
+  and host signals,
+  passes through only a value the invoking shell already has,
+  never reads `.env.local.json`,
+  and refuses a name that is not a valid environment variable name with a
+  message naming the task;
+  a credential the package can read from `.env.local.json` with
+  `@monochromatic-dev/env-local-json-core` is read in its program instead,
+  and a passthrough name is declared only with its reason beside it;
   `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
   runs,
   adding each as a root `system_binary` target and a `runnable_dependency`
@@ -394,6 +430,37 @@ The per-arm logs go to `--log-dir` when given.
   watch tasks get a notice saying the timeout ends them,
   with a one-day default
   timeout unless the task sets its own.
+
+### Tasks that launch a desktop terminal through a library
+
+`package/pi-plugin/ask-user-question`'s `verify:terminal` and
+`verify:terminal:run`
+launch the default terminal through `@monochromatic-dev/terminal-exec-cli`,
+whose source and the task body name no display variable and no terminal binary.
+The generator therefore emits `verify:terminal.run` as a sandbox target whose
+`extra_env_vars` holds only the standard names and the `MISE_*` entries.
+On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`,
+`DISPLAY`,
+`XDG_RUNTIME_DIR`,
+`DBUS_SESSION_BUS_ADDRESS`,
+`XDG_SESSION_TYPE` and `XDG_CURRENT_DESKTOP`;
+the terminal opens and the answer helper connects.
+The Pants arm strips those variables:
+the terminal exits before the helper
+connects,
+`requestExternalAnswer` waits for an answer that never comes,
+and the target's `timeout=900` ends the task with exit status 124.
+In a container with no desktop both arms fail fast or both time out,
+so the comparison matches there while a desktop run differs.
+
+Declaring `binaries: ["odytty"]` under `pants.tasks` makes the target a host
+tool in the workspace,
+adds the system binary,
+and copies the six host session variables,
+because a declared display terminal marks the task as a Wayland task in
+`package/monorepo-task/pants-build/src/plan.ts`.
+`package/pi-plugin/ask-user-question` declares `odytty` for `verify:terminal`
+and `verify:terminal:run`.
 
 ## Which generated files are committed
 
@@ -535,6 +602,19 @@ files in its `pants-compare.json`.
 its release tasks' probe differs in `PATH` and Git environment variables
 that the commands they spawn read,
 and the `task-run` arm's mise handover rewrites `PATH`.
+The packages cut over by the mutation,
+hardware watcher and KWin step are
+committed too:
+`package/hardware-error/watch`
+declares `since-boot` and `check:installed-unit` in the workspace with session
+scope and matched all seven tasks,
+and `package/mutation-test/cli`
+declares `run` and `test:integration` in the workspace with session scope,
+declares the fixture package in `pants.inputs`,
+and matched all fifteen tasks.
+On the root Beam guest its `test:unit` exits 1 in both arms because its podman
+block-weight control expects the io controller,
+and its `test:integration` exits 1 in both arms.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
@@ -640,6 +720,17 @@ non-deterministic:
   `install` writes `~/.local/share/claude-cpu-cap/daemon` and runs its start check,
   and `check:installed-unit` reads
   `~/.config/systemd/user/claude-cpu-watch.service`.
+  Its normal comparison read 0 mismatched,
+  with `test:unit`,
+  `buildAndTest` and `check:installed-unit` exiting 1 in both arms,
+  and the `install` probe differs in command and environment:
+  the `task-run` arm's mise build dependency records its fanout node script
+  while Pants records `rolldown`,
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session,
+  and `check:installed-unit` workspace and session.
 - `package/cloudflare-worker/rand`:
   `deploy` and `deploy:dry-run` start Wrangler;
   `deploy` needs a Cloudflare login.
@@ -654,13 +745,40 @@ non-deterministic:
   and `serve:site` starts the site server.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
-- `package/hardware-error/watch`:
-  `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
-  and runs `systemctl --user show`,
-  and `since-boot` reads the host's live tree.
+  Its normal comparison read 0 mismatched,
+  with `check:installed` exiting 1 in both arms,
+  and the `install` probe differs only in runner and ambient environment names
+  (`PATH`,
+  `MISE_*`,
+  `TASK_*`,
+  `__MISE_*`,
+  `__PANTS_*` and the host's variables).
+  It needs `install` manual,
+  workspace and session,
+  and `check:installed` workspace and session.
 - `package/kwin/key-helper`:
-  `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
-  and `run` and `run:dev` start the daemon.
+  `install`,
+  `run` and `run:dev` are manual;
+  `run` and `run:dev` declare `DBUS_SESSION_BUS_ADDRESS` passthrough,
+  and their probe differs in `PATH`,
+  `MISE_*` and ambient Beam variables,
+  and `run:dev` also records the task-run mise handover command,
+  `build` and tasks depending on it time out because the workspace step
+  rewrites `kwin-script/contents/code/main.js` and Pants retries
+  `Filesystem changed during run`,
+  its `test:unit` is declared workspace and session because it walks up to the
+  repository `.git`,
+  and `sea` and `binary` write `key-helper-service` without a declared output,
+  so the Pants sandbox discards it.
+- `package/mutation-test/cli-cargo-mutants`:
+  the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
+  `MUT_ROOT`,
+  `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
+  are probed and differ in `PATH`,
+  `MISE_*` and ambient Beam variables;
+  the other five tasks matched,
+  with `test:unit` exiting 1 in both arms on the
+  Beam guest.
 - `package/music-player/desktop-app`:
   `image`,
   `image:windows-gnu`,
@@ -693,6 +811,11 @@ non-deterministic:
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
+  Its normal comparison read 0 mismatched,
+  and each manual task's probe differs only in runner and ambient environment names,
+  `_PANTS_SHIM_ROOT` included.
+  It needs both tasks manual,
+  workspace and session with `binaries: ["qdbus6"]`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -703,6 +826,27 @@ non-deterministic:
   `package/upstream-fork/pify`
   and `package/upstream-fork/quick-lru`:
   `test:mutation` starts a podman container through the mutation-test CLI.
+- `package/repository-link/check`:
+  `install:outside-repository` copies built binaries to a data folder outside the repository,
+  and the unit tests spawn the built binaries and read
+  `package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json`.
+  Its normal comparison read 0 mismatched with that file in `pants.inputs`
+  and `test:unit` in the workspace with session scope,
+  and the manual install probe differs only in runner and ambient environment names.
+  It needs that input,
+  that placement and `install:outside-repository` manual,
+  workspace and session.
+- `package/terminal-exec/cli`:
+  `install` writes the built launcher into `~/.local/bin` or updates an existing copy.
+  Its normal comparison read 0 mismatched,
+  with `run` exiting 1 in both arms and the three watch tasks timing out in both,
+  and the `install` probe differs in command and environment:
+  the `task-run` arm's mise build dependency records its fanout node script
+  while Pants records `rolldown`,
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session.
 - `package/typeface/aquaticat`:
   `build` and `build:font` run opentype.js,
   which stamps `head.created` and `head.modified` from the current time,
@@ -744,8 +888,20 @@ non-deterministic:
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
 - `package/jsonc-edit/core-ts`:
-  `test:mutation` starts a podman container through the mutation-test CLI;
-  other compared tasks match.
+  `test:mutation` starts a podman container through the mutation-test CLI.
+  Its normal comparison read 0 mismatched,
+  and with `test:mutation` tagged manual its probe matches the command and
+  differs in the environment variables Mise and Pants add
+  (`FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` bookkeeping names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  the two `SLINT_*` names,
+  `__MISE_DIFF`,
+  `container`,
+  `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
+  It needs `test:mutation` manual.
 - `package/runtime-error/bun`:
   the eight `run:*` tasks start the Bun runtime and several crash or hang;
   their four lint tasks match.
@@ -753,17 +909,38 @@ non-deterministic:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
 - `package/test-harness/core`:
-  `test:browser` starts `podman run` with the Playwright image;
-  other compared tasks match.
+  `test:browser` starts `podman run` with the Playwright image.
+  Its normal comparison read 0 mismatched,
+  though `test:unit` and `buildAndTest` exit 1 in both arms on their
+  concurrency timing assertion in the comparison container;
+  with `test:browser` tagged manual its probe matches the browser target's
+  command and its two bundling dependencies and differs in the same Mise and
+  Pants environment names as `package/jsonc-edit/core-ts` above.
+  It needs `test:browser` manual.
 - `package/test-harness/core-expect`:
   `test:unit` fails in both runners on the two-size timing harness's
   `base thread CPU time timing 0 ms` floor,
   and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
 - `package/toml-edit/core`:
-  `test:mutation` starts a podman container through the mutation-test CLI,
-  and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
-  fixtures inside the Pants sandbox (task-run exits 0,
-  Pants exits 1).
+  `test:mutation` starts a podman container through the mutation-test CLI.
+  Its normal comparison read 0 mismatched with
+  `package/test-fixture/toml-edit/src` in `pants.inputs`,
+  and with `test:mutation` tagged manual its probe differs in command because
+  the `task.ts` body's shared prelude differs from the `mise.toml` body the
+  Pants target expands,
+  and in the environment variables `HOSTNAME`,
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
+  `MISE_TRUSTED_CONFIG_PATHS`,
+  `PATH`,
+  `TASK_AVAILABLE_PROCESSORS`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_REPO_ROOT`,
+  `usage_args`,
+  `_PANTS_SHIM_ROOT`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container`.
+  It needs `test:mutation` manual and the fixture input.
 
 These fuzz and conformance sidecars stay on `task-run`:
 
@@ -816,6 +993,73 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
+## The two Android packages still on `task-run`
+
+These packages have no committed `BUILD` file because their comparisons did not
+reach 0 mismatched.
+Their declarations are committed:
+`package/music-player/android-app/package.json` marks `test:instrumented` and
+`test:instrumented:device` manual alongside the generator's manual
+`install`,
+`build:release` and `run:release` targets.
+
+- `package/linter/kotlin`:
+  the generator emits its tasks and tags the Maven Central publish and
+  verification tasks manual.
+  Its `--probe` comparison had 8 probed and 8 mismatched.
+  Its normal comparison also mismatched after the locked Android SDK and JDK
+  were installed:
+  every shell task failed in the Pants arm before Gradle started,
+  because the root `system_binary` target for `sh` probes candidates with
+  `--version`,
+  which dash refuses with exit 2,
+  so Pants skipped `/usr/bin/sh` and `/bin/sh` and exited 1,
+  while the task-run arm exited 0 and wrote the Gradle build files.
+  Probe mode finds these command differences:
+  task-run runs a string body as `bash -c <body> task-run`,
+  while the generator emits `sh -c <body>`;
+  task-run wraps an inline Node body in its prelude and block,
+  which the Pants target omits;
+  the detekt argument reads `src/main/kotlin` in `task.ts` and
+  `./src/main/kotlin` from the expanded `{{config_root}}`;
+  and `verify:central`,
+  which has no `task.ts` entry,
+  hands over to `mise`,
+  so its command and environment carry mise's variables.
+  The environments also differ in every task:
+  the task-run arm inherits the process environment,
+  adds `TASK_REPO_ROOT`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_AVAILABLE_PROCESSORS` and its node_modules `PATH`,
+  while the Pants target gets only its declared environment names plus
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and sometimes
+  `_PANTS_SHIM_ROOT`.
+- `package/music-player/android-app`:
+  the generator emits all its tasks in the workspace with session scope and the
+  Android environment.
+  Its `--probe` comparison had 16 probed and 16 mismatched,
+  and its normal comparison of `lint:detekt` failed the same shell startup in
+  the Pants arm.
+  The probe differences are the same `bash -c <body> task-run` against
+  `sh -c <body>` shell form,
+  the task-run wrapper around run-array and simple `node` commands,
+  the omitted Node prelude and block wrapper,
+  the expanded `{{config_root}}` text (`./app/src` against
+  `$TASK_REPO_ROOT/$TASK_PACKAGE_PATH/app/src`),
+  the `mise` handover of `test:heading` with its `MISE_*` variables and
+  `sh -o errexit -c` form,
+  and the same environment differences,
+  with `usage_class` on
+  `test:instrumented:device`.
+  A rerun needs a generator that matches task-run's shell argv,
+  Node prelude and `{{config_root}}` spelling,
+  a `sh` fingerprint dash accepts,
+  and either a comparison that ignores runner-scaffolding variables or a
+  generator that passes the environment task-run gives.
+
 ## Packages of the second browser, emulator and media step still on `task-run`
 
 These packages stay on `task-run` because the generator cannot express the
@@ -823,14 +1067,6 @@ route of the plan's step 10 for them yet;
 the generator source is not this step's to change.
 Their `BUILD` files are not committed and their comparisons were not run.
 
-- `package/music-player/android-app`:
-  `./gradlew` and `../../linter/kotlin/gradlew` are relative commands the
-  generator marks unsupported,
-  and the tasks need `ANDROID_HOME`,
-  `JAVA_HOME`,
-  `gradlew`,
-  `adb` and the emulator as declared tools and environment,
-  which the generator cannot emit.
 - `package/music-player/design`:
   `test:offline-pages:render` starts `agent-browser` and the cover validation
   calls `magick` from Node bodies;
@@ -936,7 +1172,13 @@ written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
 the comparison probe,
 mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
-the task-comment host-scan round of 2026-12-18
-and the browser batch round of 2026-12-18;
+and the runner comparison progress,
+snapshot and terminal diagnosis round of
+2026-12-18,
+the task-comment host-scan round of 2026-12-18,
+the browser batch round of 2026-12-18,
+the host service install packages round of 2026-12-18,
+the test harness and edit libraries round of 2026-12-18
+and the Android packages round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

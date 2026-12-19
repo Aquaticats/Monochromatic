@@ -20,6 +20,7 @@ import {
   IMAGE_PIXELS_PER_DISPLAYED_PIXEL,
   imageName,
   isColumnWide,
+  LONG_SEEK_SECONDS,
   MAX_RENDER_SCALE,
   MODE_IN_ORDER,
   MODE_REPEAT,
@@ -194,6 +195,17 @@ await describe({
           fn: async () => {
             expect(stateConditionHolds({ condition: 'playing', state: sampleState(), },),).toBe(false,);
             expect(stateConditionHolds({ condition: 'menu-open', state: sampleState(), },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'waits for a minute of progress on a playing deck before the gallery takes its picture',
+          fn: async () => {
+            const playing = sampleState({ playing: true, position: LONG_SEEK_SECONDS, },);
+            const beforeSeek = sampleState({ playing: true, position: 0, },);
+            const paused = sampleState({ playing: false, position: LONG_SEEK_SECONDS, },);
+            expect(stateConditionHolds({ condition: 'minute-in', state: playing, },),).toBe(true,);
+            expect(stateConditionHolds({ condition: 'minute-in', state: beforeSeek, },),).toBe(false,);
+            expect(stateConditionHolds({ condition: 'minute-in', state: paused, },),).toBe(false,);
           },
         },),
         it({
