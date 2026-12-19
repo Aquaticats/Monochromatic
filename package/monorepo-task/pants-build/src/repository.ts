@@ -117,6 +117,10 @@ export type Generation = {
    Planned root tasks.
    */
   readonly rootPlans: ReadonlyMap<string, TaskPlan>;
+  /**
+   Package metadata keyed by repository-relative package path.
+   */
+  readonly packageInfo: ReadonlyMap<string, PackageInfo>;
 };
 
 /**
@@ -1649,6 +1653,7 @@ export function generateRepository(rootDir: string,): Generation {
     },
     packagePlans,
     rootPlans,
+    packageInfo,
   };
 }
 

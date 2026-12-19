@@ -69,10 +69,10 @@ type MachineDisk = {
 
  @example
  ```ts
- const identity = await identityOf('/home/user/.cache/mvm/images/template-ubuntu.qcow2');
+ const identity = await fileIdentityOf('/home/user/.cache/mvm/images/template-ubuntu.qcow2');
  ```
  */
-async function identityOf(path: string,): Promise<string> {
+export async function fileIdentityOf(path: string,): Promise<string> {
   /**
    The file's status.
    */
@@ -181,7 +181,7 @@ export async function machinesByBackingFile(): Promise<ReadonlyMap<string, reado
        The backing file's identity, the name read relative to the disk's folder when relative.
        */
       // oxlint-disable-next-line no-await-in-loop -- one stat per disk
-      const identity = await identityOf(resolve(
+      const identity = await fileIdentityOf(resolve(
         dirname(disk,),
         backing,
       ),);
@@ -224,7 +224,7 @@ export async function machinesBackedBy(path: string,): Promise<readonly string[]
    */
   const identity = await (async function identified(): Promise<string | typeof NO_SUCH_FILE> {
     try {
-      return await identityOf(path,);
+      return await fileIdentityOf(path,);
     }
     catch (error) {
       if (hasErrorCode({

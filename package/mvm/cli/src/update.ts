@@ -1,19 +1,13 @@
-import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   DATA_IMAGES_DIR,
   IMAGES_DIR,
-  VMS_DIR,
 } from './config.ts';
 import {
   refreshImage,
   refreshVirtioWin,
 } from './image.ts';
-import {
-  DISKS_UNREADABLE,
-  machinesBackedBy,
-} from './machine-disks-and-their-backing-files.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { installedReactosTemplates, } from './reactos-image-files.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
@@ -38,18 +32,33 @@ import { refreshTemplate, } from './template.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Updates all template images unconditionally by downloading each replacement
- base image beside the cached one and rebuilding each template beside the
- cached template, replacing each file only when it is whole. A failed or
- interrupted update therefore leaves the cached images and templates that were
- already there working. Builds templates for every fixed image in the registry,
- even those that were never previously used; the ReactOS template is renewed
- last, and only when one is already here (`renewReactosIfInstalled`).
+ Environment variable naming the registry images an update renews, separated
+ by commas: a test hook so a live run can renew one image without downloading
+ every other image's installer.
+ */
+const UPDATE_ONLY_IMAGES_ENV = 'MVM_TEST_UPDATE_ONLY_IMAGES';
 
- A template a guest's disk is an overlay on is kept, because replacing it would
- change the data under that guest: the update renews everything else and then
- throws {@link TemplatesKeptForGuestsError} naming the guests. A disk under the
- machines folder that cannot be read keeps every template the same way.
+/**
+ A registry name and its fixed image.
+ */
+type FixedImageEntry = readonly [
+  string,
+  FixedImageSpec,
+];
+
+/**
+ Updates all template images unconditionally by downloading each replacement
+ base image beside the cached one and baking each template under a new dated
+ name beside the cached ones, publishing each file only when it is whole. A
+ failed or interrupted update therefore leaves the cached images and templates
+ that were already there working. Builds templates for every fixed image in the
+ registry, even those that were never previously used; the ReactOS template is
+ renewed last, and only when one is already here (`renewReactosIfInstalled`).
+
+ Old templates of an image are removed once no guest's disk names them as its
+ backing file; a template a guest's disk names is kept without error, so an
+ update always renews the image. A disk under the machines folder that cannot be
+ read keeps every old template.
  
  For Linux images, re-downloads cloud images and re-bakes templates with
  qemu-guest-agent. For Windows images, re-downloads the evaluation ISO
@@ -63,8 +72,6 @@ const l = tagged({ tag: 'mvm', },);
  @throws Error when any download or template creation fails, leaving any
  previously cached files whole; a ReactOS failure is thrown after every other
  image is renewed
-
- @throws TemplatesKeptForGuestsError when a template was kept for a guest that uses it
  
  @example
  ```ts
@@ -90,9 +97,6 @@ export async function update(): Promise<void> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
-  rl.info(`refreshing cached virtio-win ISO: ${VIRTIO_WIN_FILENAME}`,);
-  await refreshVirtioWin();
-
   /**
    Materialised registry entries; iterated serially below and counted for the final summary.
    */
@@ -100,81 +104,87 @@ export async function update(): Promise<void> {
   const fixedEntries = Object.entries(IMAGES,)
     .filter(isFixedEntry,);
   /**
-   Why each template a guest's disk may still be using was kept, in order.
+   The entries this run renews: every fixed image, or those the test hook names.
    */
-  const kept: string[] = [];
-  for (const [name, spec,] of fixedEntries) {
+  const selectedEntries = entriesToRenew(fixedEntries,);
+  /**
+   Whether any selected image is a Windows image, which alone uses the virtio-win ISO.
+   */
+  const refreshesWindows = selectedEntries.some(function isWindows([, spec,],) {
+    return spec.osFamily === 'windows';
+  },);
+  if (refreshesWindows) {
+    rl.info(`refreshing cached virtio-win ISO: ${VIRTIO_WIN_FILENAME}`,);
+    await refreshVirtioWin();
+  }
+  else {
+    rl.info('skipping the virtio-win ISO refresh because no selected image uses it',);
+  }
+
+  for (const [name, spec,] of selectedEntries) {
     rl.info(`refreshing cached base image for ${name}: ${spec.fileName}`,);
     // oxlint-disable-next-line no-await-in-loop -- images refresh sequentially to avoid resource contention
     await refreshImage(spec,);
-    /**
-     Why this template must stay, when a guest's disk may be using it.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- each template is checked just before it would be replaced
-    const reason = await whyTemplateStays(spec,);
-    if (reason !== TEMPLATE_FREE) {
-      rl.info(reason,);
-      kept.push(reason,);
-      continue;
-    }
     rl.info(`rebuilding template for ${name}...`,);
+    /**
+     Path of the new dated template this image's update published.
+     */
     // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
-    await refreshTemplate(spec,);
-    rl.info(`template for ${name} rebuilt successfully`,);
+    const templatePath = await refreshTemplate(spec,);
+    rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
-  rl.info(`${String(fixedEntries.length - kept.length,)} of ${String(fixedEntries.length,)} fixed-image templates updated`,);
+  rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
   await renewReactosIfInstalled(REACTOS_IMAGE,);
-  if (kept.length > 0)
-    throw new TemplatesKeptForGuestsError({ reasons: kept, },);
 }
 
 /**
- Thrown by an update that renewed everything it could but kept one or more
- templates a guest's disk may still be using.
- */
-export class TemplatesKeptForGuestsError extends Error {
-  /**
-   @param reasons - one sentence per kept template, naming its guests
-   */
-  constructor({ reasons, }: { readonly reasons: readonly string[]; },) {
-    super(`mvm update renewed everything else and kept ${String(reasons.length,)} template${(reasons.length === 1) ? '' : 's'}: ${reasons.join('; ',)}`,);
-    this.name = 'TemplatesKeptForGuestsError';
-  }
-}
+ The fixed-image entries an update renews: every entry, or the ones named in
+ {@link UPDATE_ONLY_IMAGES_ENV} when the test hook is set.
 
-/**
- Returned when no guest's disk uses a template, so it may be replaced.
- */
-const TEMPLATE_FREE: unique symbol = Symbol('a template no guest disk uses',);
+ @param entries - every fixed-image registry entry
 
-/**
- Why a template must not be replaced now: a create's guest is a qcow2 overlay on
- its template, so replacing the template changes the data under the guest.
+ @returns the selected entries
 
- @param spec - the image whose template would be rebuilt
-
- @returns the sentence naming the guests and what to do, or {@link TEMPLATE_FREE}
+ @throws Error when the hook names an image the registry has no fixed entry for
 
  @example
  ```ts
- const reason = await whyTemplateStays(IMAGES.ubuntu);
+ const selected = entriesToRenew(fixedEntries);
  ```
  */
-async function whyTemplateStays(spec: FixedImageSpec,): Promise<string | typeof TEMPLATE_FREE> {
+function entriesToRenew(entries: readonly FixedImageEntry[],): readonly FixedImageEntry[] {
   /**
-   The guests whose disks are overlays on the template.
+   Names the test hook asks for, empty when it is unset or names none.
    */
-  const holders = await machinesBackedBy(join(
-    IMAGES_DIR,
-    spec.templateFileName,
-  ),);
-  if (holders === DISKS_UNREADABLE) {
-    return `kept ${spec.templateFileName}, because a disk under ${VMS_DIR} could not be read to tell whether it is an overlay on it; make that disk readable, or destroy its machine, and run mvm update again`;
-  }
-  if (holders.length === 0)
-    return TEMPLATE_FREE;
-  return `kept ${spec.templateFileName}, because the disks of ${holders.join(', ',)} are overlays on it and replacing it would change the data under them; destroy ${(holders.length === 1) ? 'that guest' : 'those guests'} (mvm --backend libvirt destroy ${holders.join(' ',)}) and run mvm update again`;
+  const only = (process.env[UPDATE_ONLY_IMAGES_ENV] ?? '')
+    .split(',')
+    .map(function trimmed(name,) {
+      return name.trim();
+    },)
+    .filter(function named(name,) {
+      return name.length > 0;
+    },);
+  if (only.length === 0)
+    return entries;
+  return only.map(function entryFor(name,): FixedImageEntry {
+    /**
+     The matching fixed-image entry, absent when the hook names no fixed image.
+     */
+    const entry = entries.find(function hasName([entryName,],) {
+      return entryName === name;
+    },);
+    if (entry === undefined) {
+      /**
+       Names of every fixed image, listed in the refusal.
+       */
+      const fixedNames = entries.map(function nameOf([entryName,],) {
+        return entryName;
+      },);
+      throw new Error(`${UPDATE_ONLY_IMAGES_ENV} names "${name}", which is not one of the fixed images: ${fixedNames.join(', ',)}`,);
+    }
+    return entry;
+  },);
 }
 
 /**

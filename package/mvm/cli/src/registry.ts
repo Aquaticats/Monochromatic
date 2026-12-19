@@ -172,7 +172,8 @@ export type LinuxImageSpec = LinuxGuestConfig & {
    */
   readonly fileName: string;
   /**
-   Template filename derived from this image (e.g. `template-ubuntu.qcow2`).
+   Undated template filename of this image, `template-ubuntu.qcow2` for example:
+   the name an earlier mvm baked, which counts as the oldest beside dated ones.
    */
   readonly templateFileName: string;
   /**
@@ -198,7 +199,8 @@ export type WindowsImageSpec = WindowsGuestConfig & {
    */
   readonly fileName: string;
   /**
-   Template filename derived from this image (e.g. `template-windows.qcow2`).
+   Undated template filename of this image, `template-windows.qcow2` for example:
+   the name an earlier mvm baked, which counts as the oldest beside dated ones.
    */
   readonly templateFileName: string;
   /**
@@ -435,8 +437,8 @@ function templateFileNameOf(spec: ImageSpec,): readonly string[] {
 
 /**
  Names of every file mvm downloads or bakes into an images folder: the cloud
- images and installer ISOs of the registry, one baked template per registry
- image, and the installers it caches beside them.
+ images and installer ISOs of the registry, the undated template each registry
+ image had before dated names, and the installers it caches beside them.
 
  A file in an images folder whose name is not one of these was neither downloaded
  nor baked by mvm, so it can only be a template a person made, and nothing mvm
@@ -456,12 +458,13 @@ export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Names of the templates mvm bakes, which a guest's disk may record as the file it
- was made from.
+ Names of the undated templates mvm baked before dated names, which a guest's disk
+ may record as the file it was made from.
 
  They are the only files a move leaves a link behind for: a downloaded image is
  the backing file of nothing, and a bake's own disk is temporary
- (`move-images-into-the-cache-folder.ts`).
+ (`move-images-into-the-cache-folder.ts`). Dated templates are baked directly in
+ the cache folder and are never moved from the data folder.
  */
 export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
   Object.values(IMAGES,)
