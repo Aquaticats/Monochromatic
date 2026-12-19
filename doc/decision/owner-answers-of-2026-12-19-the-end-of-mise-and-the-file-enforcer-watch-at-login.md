@@ -165,6 +165,29 @@ is read in its widest sense:
 the held old review issues start only when Mise is gone from the repository,
 this workstation and the Mac.
 
+## Who removes the Mise package from this workstation
+
+Mise on this workstation is the pacman package `mise` (2026.12.12-1.1,
+explicitly installed,
+required by nothing),
+and removing it needs `sudo pacman --remove mise`,
+outside the sudo uses the owner had authorized.
+Asked at about 15:27 on 2026-12-19,
+the owner chose "You remove it (Recommended)".
+The option's text:
+"I run `sudo --non-interactive pacman --remove mise` once the units and shell no longer use it,
+then check that `command -v mise` prints nothing.
+Pros:
+no wait for you;
+undone with `pacman --sync mise`.
+Cons:
+one sudo use beyond your standing list."
+The same question named the rest of step 13 as account work done and reported:
+the two Mise lines leave `~/.bashrc`,
+the daily-update unit and the portfolio preview unit stop running `mise run`
+(the preview keeps the same `python3` server on port 4173),
+and Mise's folders are copied aside before they are deleted.
+
 ## file-enforcer's watch at login
 
 The owner chose "Start watch at login (Recommended)".

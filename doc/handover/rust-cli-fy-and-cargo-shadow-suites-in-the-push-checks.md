@@ -16,9 +16,12 @@ Neither runs there yet.
 - `pi-ci-cargo-shadow-tests-review-fixes` answers the gate review of the `cargo-shadow` check
   (branch `ci/monorepo-task-core-exec-run-cargo-shadow-tests`,
   worktree `.claude/worktrees/pi-ci-cargo-shadow-tests`):
-  it gives the job a lingering user manager so the 172 tests that need one can run,
-  makes skip reasons reach the log,
-  and removes a wrapper path Pants never reaches.
+  with a lingering user manager on the runner,
+  dispatched run `50536203255` ran 1,731 of 1,732 tests and skipped only the 30 that skip on this machine too.
+  The one failure is a control that moves a process into a scope cgroup,
+  which the runner refuses;
+  `pi-ci-cargo-shadow-tests-last-failure` makes it skip with its reason there,
+  and the check merges after a green dispatched run.
 
 Both change `package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts`,
 so the second to merge takes a catalogue merge.

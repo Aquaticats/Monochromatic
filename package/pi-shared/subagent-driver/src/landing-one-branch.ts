@@ -6,6 +6,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   appendHandledKey,
   branchNamedBy,
@@ -50,6 +51,89 @@ const MERGE_FAILURE_CHARACTERS = 900;
  How many trailing characters of the package-link install's output the line shows.
  */
 const LINKS_FAILURE_CHARACTERS = 300;
+
+/**
+ Turns a failure after the merge that stopped the checks from running into one line naming why.
+
+ @param error - what the checks work stopped with
+
+ @returns the failure as one line, without terminal colour codes
+
+ @example
+ ```ts
+ const reason = checksNotRunTextOf({ error: new Error('pnpm could not relink the worktree'), });
+ ```
+ */
+function checksNotRunTextOf({ error, }: { readonly error: unknown },): string {
+  return withoutTerminalColors(caughtValueText(error,))
+    .split('\n',)
+    .join(' ',)
+    .trim();
+}
+
+/**
+ Runs the checks after a merge, answering either the failing checks or one line naming why they could not run.
+
+ @param checks - the checks the settings name
+
+ @param checkoutFolder - the main checkout the checks worktree is made from
+
+ @param commit - the merged commit the checks run on
+
+ @param stateFolder - the folder each check's log goes in
+
+ @param timeoutMilliseconds - the bound on one check
+
+ @param git - how git is asked
+
+ @param run - how a check is run
+
+ @param report - where each check's line goes
+
+ @returns the failing checks when they ran, or the reason they did not run
+
+ @example
+ ```ts
+ const ran = await checksAfterMergeOf({ checks: [], checkoutFolder: '/repo', commit: 'abc123', stateFolder: '/state', timeoutMilliseconds: 60_000, git, run, report, });
+ ```
+ */
+async function checksAfterMergeOf({
+  checks,
+  checkoutFolder,
+  commit,
+  stateFolder,
+  timeoutMilliseconds,
+  git,
+  run,
+  report,
+}: {
+  readonly checks: readonly string[];
+  readonly checkoutFolder: string;
+  readonly commit: string;
+  readonly stateFolder: string;
+  readonly timeoutMilliseconds: number;
+  readonly git: GitRunner;
+  readonly run: RunCommand;
+  readonly report: Report;
+},): Promise<{ readonly red: readonly string[] } | { readonly checksNotRun: string }> {
+  try {
+    return {
+      red: await runChecksOfALanding({
+        checks,
+        checkoutFolder,
+        commit,
+        stateFolder,
+        timeoutMilliseconds,
+        git,
+        run,
+        report,
+      },),
+    };
+  }
+  catch (error) {
+    return { checksNotRun: checksNotRunTextOf({ error, }), };
+  }
+}
 
 /**
  What one landing was given besides its settings file.
@@ -119,6 +203,11 @@ export type LandingOutcome = {
    Whether a check after the merge failed, which leaves the branch on main with the verdict `RED`.
    */
   readonly red: boolean;
+
+  /**
+   Why the checks after the merge did not run, which leaves the branch on main with its checks not run.
+   */
+  readonly checksNotRun?: string;
 };
 
 /**
@@ -326,9 +415,9 @@ export async function landOneBranch({
     checkoutFolder: context.checkoutFolder,
   },);
   /**
-   The checks that failed after the merge.
+   What the checks after the merge ended with: the failing checks, or why they did not run.
    */
-  const red = await runChecksOfALanding({
+  const ranChecks = await checksAfterMergeOf({
     checks: settings.checks,
     checkoutFolder: context.checkoutFolder,
     commit: mergedCommit,
@@ -338,6 +427,19 @@ export async function landOneBranch({
     run: context.run,
     report: context.report,
   },);
+  if ('checksNotRun' in ranChecks) {
+    context.report(`${timedLineOf({ line: `CHECKS NOT RUN, no issue touched: ${branch} landed on main and its checks were not run: ${ranChecks.checksNotRun}`, },)}\n`,);
+    return {
+      status: 1,
+      landed: true,
+      red: false,
+      checksNotRun: ranChecks.checksNotRun,
+    };
+  }
+  /**
+   The checks that failed after the merge.
+   */
+  const { red, } = ranChecks;
   if (red.length > 0) {
     context.report(`${timedLineOf({ line: `RED, no issue touched: ${bracketedListTextOf(red,)} (${branch} landed on main and a check after the merge is red)`, },)}\n`,);
     return {
