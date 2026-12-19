@@ -20,6 +20,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import spawn from 'nano-spawn';
 
 import { matrixCheckoutRoot, } from '../dist/final/node/index.mjs';
@@ -72,15 +76,9 @@ async function makeDisposableDirectory(prefix: string,): Promise<DisposableDirec
  */
 async function runFixtureGit(args: readonly string[],): Promise<void> {
   await spawn(
-    'git',
+    standingGitProgram,
     [...args,],
-    {
-      env: {
-        ...process.env,
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
-      },
-    },
+    { env: fixtureGitEnvironment(), },
   );
 }
 
@@ -131,7 +129,10 @@ await describe({
             '--eval',
             `const { matrixCheckoutRoot } = await import(${JSON.stringify(artifactUrl,)}); process.stdout.write(await matrixCheckoutRoot());`,
           ],
-          { cwd: linkedWorktree, },
+          {
+            cwd: linkedWorktree,
+            env: fixtureGitEnvironment(),
+          },
         );
         const foundRoot = await realpath(lookup.stdout.trim(),);
         const expectedRoot = await realpath(linkedWorktree,);
