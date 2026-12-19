@@ -22,9 +22,6 @@ export default {
     ]
   },
   "lint:types": {
-    "extends": "lint:types",
-    "depends": [
-      "//package/agent-harness-shared/neuralwatt-listing:generate:listing-recording"
-    ]
+    "extends": "lint:types"
   }
 } as const;

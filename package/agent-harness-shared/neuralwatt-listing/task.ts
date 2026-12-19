@@ -48,7 +48,6 @@ export default {
   'lint': { extends: 'lint', },
   'lint:types': {
     extends: 'lint:types',
-    depends: ['generate:listing-recording'],
   },
   'lint:oxlint': {
     extends: 'lint:oxlint',
