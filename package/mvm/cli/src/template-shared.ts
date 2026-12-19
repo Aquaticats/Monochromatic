@@ -22,22 +22,32 @@ export const TEMPLATE_VM_NAME = 'template-setup';
  when the enclosing `await using` block exits (normally or via error).
  
  @param rl - Logger for status messages
- 
+
+ @param name - the bake machine's name without the mvm- prefix; a ReactOS bake passes
+ one of its own, so two bakes never end each other's machine
+
  @returns disposable that calls {@link cleanupTemplateVm} on dispose
  
  @example
  ```ts
- await using _guard = templateVmGuard(rl);
+ await using _guard = templateVmGuard({ rl });
  // ... VM operations ...
  // cleanupTemplateVm runs automatically on block exit
  ```
  */
-export function templateVmGuard(
-  rl: { readonly debug: (msg: string,) => void; },
-): AsyncDisposable {
+export function templateVmGuard({
+  name = TEMPLATE_VM_NAME,
+  rl,
+}: {
+  readonly name?: string;
+  readonly rl: { readonly debug: (msg: string,) => void; };
+},): AsyncDisposable {
   return {
     async [Symbol.asyncDispose](): Promise<void> {
-      await cleanupTemplateVm(rl,);
+      await cleanupTemplateVm({
+        name,
+        rl,
+      },);
     },
   };
 }
@@ -47,16 +57,24 @@ export function templateVmGuard(
  Tolerates errors since the VM may already be stopped or undefined.
  
  @param rl - Logger for status messages
- 
+
+ @param name - the bake machine's name without the mvm- prefix
+
  @example
  ```ts
- await cleanupTemplateVm(rl);
+ await cleanupTemplateVm({ name: TEMPLATE_VM_NAME, rl });
  ```
  */
-async function cleanupTemplateVm(rl: { readonly debug: (msg: string,) => void; },): Promise<void> {
-  rl.debug('cleaning up template VM...',);
+async function cleanupTemplateVm({
+  name,
+  rl,
+}: {
+  readonly name: string;
+  readonly rl: { readonly debug: (msg: string,) => void; };
+},): Promise<void> {
+  rl.debug(`cleaning up template VM ${name}...`,);
   try {
-    await destroyVm({ name: TEMPLATE_VM_NAME, },);
+    await destroyVm({ name, },);
   }
   catch (error) {
     if (!(Error.isError(error,)))
@@ -65,7 +83,7 @@ async function cleanupTemplateVm(rl: { readonly debug: (msg: string,) => void; }
     rl.debug('template VM was already stopped',);
   }
   try {
-    await undefineVm({ name: TEMPLATE_VM_NAME, },);
+    await undefineVm({ name, },);
   }
   catch (error) {
     if (!(Error.isError(error,)))
@@ -76,7 +94,7 @@ async function cleanupTemplateVm(rl: { readonly debug: (msg: string,) => void; }
   await rm(
     join(
       VMS_DIR,
-      TEMPLATE_VM_NAME,
+      name,
     ),
     {
       force: true,

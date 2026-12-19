@@ -116,7 +116,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   /**
    Disposable guard that tears down the template VM on scope exit, even on early throws.
    */
-  await using _cleanup = templateVmGuard(rl,);
+  await using _cleanup = templateVmGuard({ rl, },);
 
   rl.info('creating overlay disk from base image...',);
   await qemuImg({

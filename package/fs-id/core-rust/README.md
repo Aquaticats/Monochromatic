@@ -34,15 +34,30 @@ because another volume may be mounted at the same path by then.
 A stable identity is stored on the volume:
 
 - Linux:
-  the UUID `findmnt` prints.
+  the UUID `findmnt` prints,
+  or for a ZFS dataset the number ZFS stores on it,
+  which the kernel reports as `f_fsid`.
 - macOS:
   the Volume UUID `diskutil` prints for the device `df` names.
 - Windows:
-  the volume serial number PowerShell prints for the drive.
+  the serial number of the volume that holds the path,
+  read from the opened path,
+  also when that volume is mounted in a folder of another drive.
+
+ZFS keeps that number through a reboot,
+an export and an import,
+a rename and a rollback.
+A byte copy of a pool imported beside the original starts with the same numbers,
+as a disk copied with its UUID does,
+until OpenZFS gives one of the two a new one
+([why](../../../doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md)).
 
 Some volumes have none.
-ZFS and `tmpfs` have no UUID for `findmnt`,
-and a network share has no drive.
+`tmpfs` has no UUID for `findmnt`.
+On Windows a network share has no drive:
+its server reports a serial,
+and Samba makes it from the names of the share and the server
+([why](../../../doc/decision/windows-reads-the-volume-serial-of-the-file-itself.md)).
 Those get a number from the running system,
 which may change at the next reboot:
 
@@ -69,6 +84,7 @@ and a volume that gives no usable answer are errors.
 fs-uuid_1bb3d23e-...
 volume-uuid_1234abcd-...
 volume-serial_1a2b3c4d
+zfs-fsid_9979e8b900c1ddb3
 f-fsid_a281dfd5d0534daf
 device-number_2049
 ```

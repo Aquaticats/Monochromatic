@@ -3359,6 +3359,8 @@ importers:
 
   package/music-player/android-app: {}
 
+  package/music-player/design: {}
+
   package/music-player/desktop-e2e:
     dependencies:
       '@monochromatic-dev/async-time-core':
@@ -6676,6 +6678,8 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
+
+  package/zfs/request-to-openzfs-kernel-device.fuzz: {}
 
   package/zip-writer/core:
     dependencies:

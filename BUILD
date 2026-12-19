@@ -494,6 +494,10 @@ files(name="external_inputs_package_container-limit_core", sources=[".github/wor
 
 files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
 
+files(name="external_inputs_package_done_app", sources=["package/done/variant-postcss/src/**"])
+
+files(name="external_inputs_package_done_variant-postcss", sources=["package/done/app/src/**"])
+
 files(name="external_inputs_package_file-enforcer_core-rust", sources=["package/*/*/package.json"])
 
 files(name="external_inputs_package_forbidden-strings_cli", sources=[".github/**", ".github/workflows/push-checks.yml"])
@@ -518,7 +522,7 @@ files(name="external_inputs_package_mutation-test_cli", sources=["package/mutati
 
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
-files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/test-fixture/oxlint-test-import/case/standard/package.json"])
+files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/git-policy/cli/README.md", "package/git-policy/cli/src/**", "package/test-fixture/oxlint-test-import/case/standard/package.json"])
 
 files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])
 
@@ -531,6 +535,8 @@ files(name="external_inputs_package_test-harness_core-matrix", sources=[".github
 files(name="external_inputs_package_toml-edit_core", sources=["package/test-fixture/toml-edit/src/**"])
 
 files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
+
+files(name="external_inputs_package_vm-builder_cli", sources=["package/config/dotfiles/kdeglobals", "package/config/dotfiles/odytty/**", "package/config/dotfiles/xdg-terminals.list"])
 
 files(name="external_inputs_package_wg_cli-quicker", sources=["chromapm.lock.json", "chromapm.plan.jsonc", "package/agent-harness-shared/neuralwatt-listing/src/constants.ts", "package/chromapm/cli/src/toolchain/**", "package/file-enforcer/core-rust/src/**", "package/search-fetch/core/src/deepseek-client.ts", "package/wg/cli-quicker-exempt/src/**"])
 
@@ -553,6 +559,7 @@ system_binary(name="changeset", binary_name="changeset", fingerprint_args=["--ve
 system_binary(name="claude", binary_name="claude", fingerprint_args=["--version"])
 system_binary(name="codex", binary_name="codex", fingerprint_args=["--version"])
 system_binary(name="corepack", binary_name="corepack", fingerprint_args=["--version"])
+system_binary(name="cosign", binary_name="cosign", fingerprint_args=["--version"])
 system_binary(name="cp", binary_name="cp", fingerprint_args=["--version"])
 system_binary(name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"])
 system_binary(name="dbus-monitor", binary_name="dbus-monitor", fingerprint_args=["--version"])
@@ -567,11 +574,15 @@ system_binary(name="fc-match", binary_name="fc-match", fingerprint_args=["--vers
 system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])
 system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["-version"])
 system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"])
+system_binary(name="findmnt", binary_name="findmnt", fingerprint_args=["--version"])
+system_binary(name="flatpak", binary_name="flatpak", fingerprint_args=["--version"])
 system_binary(name="flock", binary_name="flock", fingerprint_args=["--version"])
 system_binary(name="gdbus", binary_name="gdbus", fingerprint_args=["--version"])
 system_binary(name="gh", binary_name="gh", fingerprint_args=["--version"])
 system_binary(name="gio", binary_name="gio", fingerprint_args=["--version"])
+system_binary(name="git", binary_name="git", fingerprint_args=["--version"])
 system_binary(name="git-lfs", binary_name="git-lfs", fingerprint_args=["--version"])
+system_binary(name="hyperfine", binary_name="hyperfine", fingerprint_args=["--version"])
 system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])
 system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])
 system_binary(name="iptables", binary_name="iptables", fingerprint_args=["--version"])
@@ -579,6 +590,7 @@ system_binary(name="kstart", binary_name="kstart", fingerprint_args=["--version"
 system_binary(name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"])
 system_binary(name="ldd", binary_name="ldd", fingerprint_args=["--version"])
 system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=["--version"])
+system_binary(name="loginctl", binary_name="loginctl", fingerprint_args=["--version"])
 system_binary(name="magick", binary_name="magick", fingerprint_args=["--version"])
 system_binary(name="mise", binary_name="mise", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
@@ -600,7 +612,10 @@ system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"
 system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
 system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
+system_binary(name="ps", binary_name="ps", fingerprint_args=["--version"])
+system_binary(name="python3", binary_name="python3", fingerprint_args=["--version"])
 system_binary(name="qdbus6", binary_name="qdbus6", fingerprint_args=["--version"])
+system_binary(name="qemu-img", binary_name="qemu-img", fingerprint_args=["--version"])
 system_binary(name="rcodesign", binary_name="rcodesign", fingerprint_args=["--version"])
 system_binary(name="rg", binary_name="rg", fingerprint_args=["--version"])
 system_binary(name="rm", binary_name="rm", fingerprint_args=["--version"])
@@ -608,17 +623,21 @@ system_binary(name="rolldown", binary_name="rolldown", fingerprint_args=["--vers
 system_binary(name="rsync", binary_name="rsync", fingerprint_args=["--version"])
 system_binary(name="rustc", binary_name="rustc", fingerprint_args=["--version"])
 system_binary(name="rustfmt", binary_name="rustfmt", fingerprint_args=["--version"])
+system_binary(name="scp", binary_name="scp", fingerprint_args=["--version"])
 system_binary(name="setpriv", binary_name="setpriv", fingerprint_args=["--version"])
 system_binary(name="setsid", binary_name="setsid", fingerprint_args=["--version"])
 system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
+system_binary(name="ssh", binary_name="ssh", fingerprint_args=["--version"])
+system_binary(name="ssh-keygen", binary_name="ssh-keygen", fingerprint_args=["--version"])
 system_binary(name="ssimulacra2_rs", binary_name="ssimulacra2_rs", fingerprint_args=["--version"])
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
 system_binary(name="sync", binary_name="sync", fingerprint_args=["--version"])
 system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])
+system_binary(name="systemd-analyze", binary_name="systemd-analyze", fingerprint_args=["--version"])
 system_binary(name="systemd-run", binary_name="systemd-run", fingerprint_args=["--version"])
 system_binary(name="task-run", binary_name="task-run", fingerprint_args=["--version"])
 system_binary(name="tofu", binary_name="tofu", fingerprint_args=["--version"])
@@ -627,6 +646,7 @@ system_binary(name="tsrs", binary_name="tsrs", fingerprint_args=["--version"])
 system_binary(name="unshare", binary_name="unshare", fingerprint_args=["--version"])
 system_binary(name="update-desktop-database", binary_name="update-desktop-database", fingerprint_args=["--version"])
 system_binary(name="uv", binary_name="uv", fingerprint_args=["--version"])
+system_binary(name="virsh", binary_name="virsh", fingerprint_args=["--version"])
 system_binary(name="wl-copy", binary_name="wl-copy", fingerprint_args=["--version"])
 system_binary(name="wl-paste", binary_name="wl-paste", fingerprint_args=["--version"])
 system_binary(name="wrangler", binary_name="wrangler", fingerprint_args=["--version"])

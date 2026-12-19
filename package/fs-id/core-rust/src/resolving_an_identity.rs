@@ -18,10 +18,11 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Computer, thisComputer } from './asking_this_computer.ts';
+/// import { type Computer, type KernelFilesystem, thisComputer } from './asking_this_computer.ts';
 /// ```
 use crate::asking_this_computer::{
     Computer,
+    KernelFilesystem,
     ThisComputer,
 };
 /// What:
@@ -260,18 +261,30 @@ fn log_outcome(
 
 /// What:
 ///     Tries the stable mechanism of the operating system and then the one that lasts until a reboot.
+///     On Linux a ZFS dataset answers first,
+///     because `findmnt` has no UUID for it.
 /// Why:
 ///     Each failure is kept in words,
 ///     because it is either the reason a caller reads or half of the error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// try { return stable(); } catch (stableFailure) { return runtime(stableFailure); }
+/// try { return zfsDataset() ?? stable(); } catch (stableFailure) { return runtime(stableFailure); }
 /// ```
 fn resolve_target(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<FsIdResolution, FsIdError> {
+    // `if let Some(value) = ...` runs the block only when the call gives a value, and names it.
+    if computer.operating_system() == "linux"
+        && let Some(value) = linux_zfs_dataset(computer, target)
+    {
+        return Ok(FsIdResolution {
+            value,
+            source: FsIdSource::ZfsFsid,
+            reason: None,
+        });
+    }
     // `(a, b)` is a tuple, a pair made and taken apart on the spot. `other` fits every name not listed before it.
     let (source, output): (FsIdSource, Result<String, AnyError>) = match computer.operating_system()
     {
@@ -314,6 +327,36 @@ fn resolve_target(
             });
         }
     }
+}
+
+/// What:
+///     The number ZFS stores on the dataset holding a path,
+///     or nothing when the filesystem is not ZFS or the kernel does not answer.
+///     `Option<FsId>` is an `FsId` (`Some`) or nothing (`None`);
+///     its sibling `Result` would also carry why.
+/// Why:
+///     OpenZFS reads this number from the dataset whenever it opens it,
+///     so it survives a reboot
+///     (`doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`).
+///     Nothing is lost by dropping a failure here:
+///     `findmnt` and the runtime number are asked next and report their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function zfsDataset(computer: Computer, path: string): FsId | undefined
+/// ```
+fn linux_zfs_dataset(
+    computer: &impl Computer,
+    target: &Path,
+) -> Option<FsId> {
+    // `.ok()` turns a failure into `None`, and `?` then returns that `None` at once.
+    let kernel: KernelFilesystem = computer.kernel_filesystem(target).ok()?;
+    // OpenZFS never hands out zero, so a zero is no number of a dataset.
+    if !kernel.is_zfs || kernel.f_fsid == "0" {
+        return None;
+    }
+    // A refused text becomes `None` the same way.
+    return FsId::from_output(FsIdSource::ZfsFsid, &kernel.f_fsid).ok();
 }
 
 /// What:
@@ -369,32 +412,35 @@ fn macos_volume_uuid(
 }
 
 /// What:
-///     The serial number PowerShell prints for the drive of a path.
+///     The serial number of the volume that holds a path on a drive of this computer,
+///     read from the opened path.
 /// Why:
-///     This property is the same in every display language,
-///     unlike the output of `vol`.
-///     The only changing part of the command is a checked drive such as `C:`.
+///     A volume mounted in a folder of `C:` resolves to a path on `C:`,
+///     so asking about the drive would give it the identity of `C:`.
+///     The opened path names its own volume.
+///     A mapped network drive resolves to `\\server\share`,
+///     which has no drive and gets the runtime number:
+///     the server reports that serial,
+///     and Samba makes it from the names of the share and the server
+///     (`doc/decision/windows-reads-the-volume-serial-of-the-file-itself.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawnSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', query]).stdout
+/// windowsDrive(path); // throws for a network share
+/// return statSync(path, { bigint: true }).dev.toString(16).padStart(8, '0');
 /// ```
 fn windows_volume_serial(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<String, AnyError> {
-    let drive: String = windows_drive(&target.to_string_lossy())?;
-    let query: String = format!(
-        "(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='{drive}'\").VolumeSerialNumber"
-    );
-    let arguments: [&str; 5] = [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        &query,
-    ];
-    return Ok(computer.command_output("powershell.exe", &arguments.map(OsStr::new))?);
+    // Only the check counts here, so the drive it returns is not kept.
+    windows_drive(&target.to_string_lossy())?;
+    let serial: String = computer.volume_serial(target)?;
+    // A serial of zero names no volume, because many share it.
+    if serial.trim_start_matches('0').is_empty() {
+        return Err("the volume serial is zero, which many volumes share".into());
+    }
+    return Ok(serial);
 }
 
 /// What:
@@ -415,7 +461,8 @@ fn runtime_identity(
     target: &Path,
 ) -> Result<(FsId, FsIdSource), AnyError> {
     if computer.operating_system() == "linux" {
-        let f_fsid: String = computer.f_fsid(target)?;
+        // `.f_fsid` takes one field of the answer.
+        let f_fsid: String = computer.kernel_filesystem(target)?.f_fsid;
         if f_fsid != "0" {
             return Ok((
                 FsId::from_output(FsIdSource::FFsid, &f_fsid)?,

@@ -23,6 +23,10 @@ struct PlayedComputer {
     outputs: RefCell<VecDeque<Result<&'static str, &'static str>>>,
     /// The `f_fsid` of every path.
     f_fsid: Result<&'static str, &'static str>,
+    /// Whether the kernel names every path's filesystem ZFS.
+    is_zfs: bool,
+    /// The Windows volume serial of every path.
+    volume_serial: Result<&'static str, &'static str>,
     /// The device number of every path.
     device_number: Result<&'static str, &'static str>,
     /// Each command with its arguments,
@@ -42,6 +46,8 @@ impl PlayedComputer {
             // `iter()` walks the list, `copied()` copies each answer and `collect()` puts them into the queue.
             outputs: RefCell::new(outputs.iter().copied().collect()),
             f_fsid: Err("f_fsid failed"),
+            is_zfs: false,
+            volume_serial: Err("no serial"),
             device_number: Err("stat failed"),
             commands: RefCell::new(Vec::new()),
         };
@@ -105,12 +111,15 @@ impl Computer for PlayedComputer {
         );
     }
 
-    /// The listed number.
-    fn f_fsid(
+    /// The listed type and number.
+    fn kernel_filesystem(
         &self,
         _path: &Path,
-    ) -> io::Result<String> {
-        return answer(self.f_fsid);
+    ) -> io::Result<KernelFilesystem> {
+        return Ok(KernelFilesystem {
+            is_zfs: self.is_zfs,
+            f_fsid: answer(self.f_fsid)?,
+        });
     }
 
     /// The listed number.
@@ -119,6 +128,14 @@ impl Computer for PlayedComputer {
         _path: &Path,
     ) -> io::Result<String> {
         return answer(self.device_number);
+    }
+
+    /// The listed serial.
+    fn volume_serial(
+        &self,
+        _path: &Path,
+    ) -> io::Result<String> {
+        return answer(self.volume_serial);
     }
 }
 
@@ -159,6 +176,43 @@ fn linux_falls_back_to_f_fsid() {
             return reason.starts_with("no fs-uuid: ");
         }));
     }
+}
+
+/// ZFS stores the number on the dataset,
+/// so it is stable and nothing is started for it.
+#[test]
+fn linux_takes_the_number_zfs_stores() {
+    let mut computer: PlayedComputer = PlayedComputer::new("linux", &[]);
+    computer.is_zfs = true;
+    computer.f_fsid = Ok("9979e8b900c1ddb3");
+    let resolution: FsIdResolution = computer.resolve("/repo").expect("a dataset number");
+    assert_eq!(resolution.value.as_str(), "zfs-fsid_9979e8b900c1ddb3");
+    assert!(resolution.is_stable());
+    assert_eq!(resolution.reason, None);
+    assert!(computer.commands.borrow().is_empty());
+}
+
+/// ZFS without a usable number goes on to `findmnt` and the runtime number,
+/// as any other filesystem does.
+#[test]
+fn linux_zfs_without_a_number_goes_on() {
+    let mut unreadable: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
+    unreadable.is_zfs = true;
+    assert_eq!(
+        unreadable
+            .resolve("/repo")
+            .expect("a UUID")
+            .value
+            .as_str(),
+        "fs-uuid_abcd"
+    );
+    let mut zero: PlayedComputer = PlayedComputer::new("linux", &[Ok("\n")]);
+    zero.is_zfs = true;
+    zero.f_fsid = Ok("0");
+    zero.device_number = Ok("71");
+    let resolution: FsIdResolution = zero.resolve("/repo").expect("a device number");
+    assert_eq!(resolution.value.as_str(), "device-number_71");
+    assert!(!resolution.is_stable());
 }
 
 /// Every FUSE mount has the `f_fsid` zero,
@@ -211,20 +265,35 @@ fn macos_falls_back_to_the_device_number() {
     }
 }
 
-/// Windows asks PowerShell for the serial of the drive,
-/// and nothing but the drive enters the command.
+/// Windows reads the serial of the volume that holds the path itself,
+/// also for a volume mounted in a folder of another drive,
+/// and starts no program for it.
 #[test]
-fn windows_takes_the_volume_serial_of_the_drive() {
-    let computer: PlayedComputer = PlayedComputer::new("windows", &[Ok("1A2B3C4D\r\n")]);
-    let resolution: FsIdResolution = computer.resolve(r"c:\repo' & calc").expect("a serial");
-    assert_eq!(resolution.value.as_str(), "volume-serial_1a2b3c4d");
-    assert!(resolution.is_stable());
-    assert_eq!(
-        *computer.commands.borrow(),
-        [
-            "powershell.exe -NoLogo -NoProfile -NonInteractive -Command \
-          (Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='C:'\").VolumeSerialNumber"
-        ]
+fn windows_takes_the_volume_serial_of_the_path() {
+    for path in [r"c:\repo' & calc", r"C:\mnt\volume\repo"] {
+        let mut computer: PlayedComputer = PlayedComputer::new("windows", &[]);
+        computer.volume_serial = Ok("2a794519");
+        let resolution: FsIdResolution = computer.resolve(path).expect("a serial");
+        assert_eq!(resolution.value.as_str(), "volume-serial_2a794519");
+        assert!(resolution.is_stable());
+        assert!(computer.commands.borrow().is_empty());
+    }
+}
+
+/// A serial of zero names no volume,
+/// so it is not taken for an identity.
+#[test]
+fn windows_does_not_take_a_zero_serial() {
+    let mut computer: PlayedComputer = PlayedComputer::new("windows", &[]);
+    computer.volume_serial = Ok("00000000");
+    computer.device_number = Ok("0");
+    let message: String = computer
+        .resolve(r"C:\repo")
+        .expect_err("no usable serial")
+        .to_string();
+    assert!(
+        message.contains("the volume serial is zero"),
+        "{message}"
     );
 }
 
@@ -250,6 +319,7 @@ fn a_total_failure_names_both_attempts() {
             PlayedComputer::new(operating_system, &[Err("the program failed")]);
         computer.f_fsid = Ok("0");
         computer.device_number = Ok("0");
+        computer.volume_serial = Err("the program failed");
         let message: String = computer
             .resolve(r"C:\repo")
             .expect_err("nothing usable")

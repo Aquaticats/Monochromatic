@@ -189,6 +189,7 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
  */
 export function beamRun({
   from,
+  image,
   memoryGiB,
   network,
   quotaWaitSeconds,
@@ -196,6 +197,7 @@ export function beamRun({
   words,
 }: {
   readonly from?: string;
+  readonly image?: string;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly quotaWaitSeconds?: number;
@@ -208,6 +210,7 @@ export function beamRun({
   },);
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
+    ...((image === undefined) ? {} : { image, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),

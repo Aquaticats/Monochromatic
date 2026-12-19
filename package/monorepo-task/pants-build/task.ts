@@ -20,6 +20,14 @@ export default {
     description: 'Write or refresh Pants BUILD files for every package and the root',
     run: 'node src/generate.ts --all --write',
   },
+  'write:root-builds': {
+    description: 'Write the root BUILD file and sandbox-deps.json without writing package BUILD files',
+    run: 'node src/generate.ts --write --root-only',
+  },
+  'write:root-build': {
+    description: 'Write the root BUILD file without writing package BUILD files or sandbox-deps.json',
+    run: 'node src/generate.ts --write --root-build-only',
+  },
   'write:sandbox-deps': {
     description: 'Write sandbox-deps.json for the installed pnpm store entries without writing BUILD files',
     run: 'node src/generate.ts --write --sandbox-deps-only',

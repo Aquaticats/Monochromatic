@@ -208,7 +208,7 @@ export async function createSeedIso({
   readonly vmDir: string;
 },): Promise<string | typeof NO_SEED_ISO> {
   if (guest.osFamily
-    === 'windows') {
+    !== 'linux') {
     /**
      Logger for the Windows skip-path; namespaced so the info line is attributable.
      */
@@ -216,7 +216,7 @@ export async function createSeedIso({
       tag: createSeedIso.name,
       l,
     },);
-    rl.info('skipping seed ISO for Windows guest (uses guest agent for provisioning)',);
+    rl.info(`skipping seed ISO for ${guest.osFamily} guest (uses guest agent for provisioning)`,);
     return NO_SEED_ISO;
   }
 

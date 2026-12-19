@@ -13,6 +13,14 @@ The two commands are the package tasks and the same flags on the generator:
 task-run //package/monorepo-task/pants-build:write:builds
 node package/monorepo-task/pants-build/src/generate.ts --all --write
 
+# writes only the root BUILD and sandbox-deps.json
+task-run //package/monorepo-task/pants-build:write:root-builds
+node package/monorepo-task/pants-build/src/generate.ts --write --root-only
+
+# writes only the root BUILD without writing package BUILD files or sandbox-deps.json
+task-run //package/monorepo-task/pants-build:write:root-build
+node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
+
 # writes only sandbox-deps.json from the lock and installed node_modules
 task-run //package/monorepo-task/pants-build:write:sandbox-deps
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
@@ -30,6 +38,13 @@ matches;
 the daily update's dependency group runs `write:sandbox-deps` after the
 lock and install are final so the file lands in the same commit as the lock.
 `--package <path>` limits writing or checking to one package and the root `BUILD`;
+`--root-only` and `--root-build-only` are write-only modes that skip every package `BUILD` file,
+the first also writing `sandbox-deps.json` and the second leaving it alone.
+`builtFiles` in `monochromatic-git-policy-cli.config.jsonc` names `write:root-build` for `/BUILD`
+and `write:sandbox-deps` for `/sandbox-deps.json`,
+not the combined `write:root-builds`,
+because the wrapper judges each entry's task against that entry's pattern alone
+and a task that writes both files would write outside either single-file pattern.
 `--report` prints the covered,
 unsupported and restricted counts with every task name.
 The built command is `dist/final/node/generate.mjs` (`pants-build`).
@@ -683,6 +698,35 @@ and variant-qt `test` times out on one QML probe in both arms under host load.
 The two file-manager GTK `run` tasks now read `WAYLAND_DISPLAY` so the generator
 passes the host session variables to their Pants targets.
 
+The two container fuzz sidecars are committed too.
+`package/upstream-fork/deepmerge-ts.fuzz` compared 24 tasks with
+0 mismatched and 1 skipped manual task (`surface:install`):
+`recall:report` runs in the workspace with session scope,
+`fuzz` gets a one-day timeout for its unbounded campaign and timed out at the
+comparison deadline in both arms,
+and `fuzz:declared-types` and `recall:packaging` now refuse their missing
+required arguments in the task body as mise already did.
+The two declared-type corpus tasks differed only by copy paths.
+`package/zfs/request-to-openzfs-kernel-device.fuzz` compared its 7 tasks with
+0 mismatched after the guest installed `g++` and `cargo-fuzz`:
+all seven tasks exit 0 in both arms,
+and its new package manifest declares podman for `build` and `smoke` with
+workspace and session scope.
+Neither package needed a comparison mask.
+
+The packages cut over by the application container step are committed too:
+`package/ide/app`,
+`package/music-player/desktop-app`,
+`package/search-shadow/cli`
+and `package/terminal/app`.
+Their comparisons matched `task-run` on every deterministic task run for each,
+the release and credential targets are tagged `manual` and probed without
+creating anything,
+and the GUI,
+host-tool and nested compositor targets use the host-tool route.
+`package/terminal/app` and `package/ide/app` now call `mise run` instead of
+`task-run` from their task mirrors.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -783,10 +827,46 @@ non-deterministic:
   which starts `llama-server`,
   and `dev:site`;
   `serve:site` starts the site server.
+  Its four server and llama tasks
+  (`serve:site`,
+  `dev:site`,
+  `dev` and `dev:llama`)
+  are declared manual,
+  workspace and session with `timeout = "24h"`,
+  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
+  and the address-source unit test reads
+  `package/done/variant-postcss/src` declared in `pants.inputs`.
+  Its normal comparison read 0 mismatched,
+  with `watch:build*` ending at the comparison deadline in both arms
+  and `test:unit` passing in both.
+  Its four probes differ in runner and ambient environment names
+  (`PATH`,
+  `MISE_*`,
+  `__MISE_*`,
+  `_PANTS_*`,
+  `__PANTS_*` and the host's variables),
+  and `dev:site`'s `task-run` arm records the mise handover command
+  instead of `mise watch --watch src --restart serve:site`.
+  It waits on a comparison that compares only the selected task's command and
+  the variables it reads,
+  or a generator change passing the same environment and dependency commands for
+  both.
 - `package/done/variant-postcss`:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
+  Its four server and llama tasks are declared manual,
+  workspace and session with `timeout = "24h"`,
+  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
+  and the address-source unit test reads
+  `package/done/app/src` declared in `pants.inputs`.
+  Its normal comparison read 0 mismatched,
+  with `watch:build*` ending at the comparison deadline in both arms
+  and `test:unit` passing in both.
+  Its four probes differ in the same runner and ambient environment names
+  as `package/done/app`,
+  and `dev:site`'s `task-run` arm records the mise handover command
+  instead of `mise watch --watch src --restart serve:site`.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
   Its normal comparison read 0 mismatched,
@@ -852,6 +932,38 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
+- `package/pi-shared/subagent-driver`:
+  its tasks start and stop Pi runs in systemd user units,
+  list process and unit state,
+  handle worktrees,
+  write briefs and read remote machine listings;
+  its 28 tasks that touch running Pi runs,
+  systemd units,
+  worktrees,
+  briefs or rented machines are declared manual,
+  workspace and session,
+  with the programs they run outside this package declared as `binaries`,
+  `test:unit` is declared workspace and session with
+  `sops`,
+  `age` and `age-keygen` because it reads the checkout's `.git` and runs
+  those fixtures,
+  and the manifest declares `package/git-policy/cli/src` and its README in
+  `pants.inputs` for the wrapper-source test.
+  Its normal comparison read 0 mismatched;
+  many deterministic helpers (including
+  `check-a-start-after-a-merge-to-the-drivers-source`,
+  `list-processes-whose-command-line-holds-text` and
+  `list-running-units-whose-worktree-is-gone`),
+  `test:unit` and `buildAndTest` exit 1 in both arms on the Beam guest
+  with 0 differing files,
+  and `format:dprint` needed the locked `dprint` on the guest.
+  Its 28 manual probes match in command and differ in runner and ambient
+  environment names (`PATH`,
+  `MISE_*`,
+  `__MISE_*`,
+  `_PANTS_*`,
+  `__PANTS_*` and the host's variables).
+  It waits on the same comparison change as the two Done packages.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
@@ -1020,12 +1132,6 @@ These fuzz and conformance sidecars stay on `task-run`:
   containers.
 - `package/linter/monochromatic-lint.fuzz`:
   `build` and `smoke` start podman containers.
-- `package/zfs/request-to-openzfs-kernel-device.fuzz`:
-  `build` and `smoke` start podman containers.
-- `package/upstream-fork/deepmerge-ts.fuzz`:
-  its fuzz,
-  mutation,
-  recall and surface tasks start podman containers.
 - `package/forbidden-strings/core.bench`:
   its comparison did not complete in the sized container;
   the `run` benchmark task finished in the `task-run` arm and exceeded the
@@ -1098,6 +1204,98 @@ Their declarations are committed:
   a `sh` fingerprint dash accepts,
   and either a comparison that ignores runner-scaffolding variables or a
   generator that passes the environment task-run gives.
+
+## The rented-machine packages still on `task-run`
+
+These packages have their Pants declarations committed and no committed `BUILD` file,
+because their normal tasks matched `task-run` but each manual task's probe differs
+in runner and ambient environment names.
+
+- `package/mvm/cli`:
+  its normal comparison read 0 mismatched for 15 tasks,
+  with `run`,
+  `test:unit` and `buildAndTest` exiting 1 in both arms,
+  `scan:branch` exiting 2 in both arms,
+  and the three watch tasks timing out in both arms;
+  the manual `test:hetzner` and `test:ovh` tasks were skipped.
+  The manifest declares `test:hetzner` and `test:ovh` manual with
+  `binaries: ["scp", "ssh", "ssh-keygen"]`,
+  and `scan:branch` workspace and session.
+  The two manual tasks' probes had 4 differences each:
+  the task-run arm's mise build dependency records its node fanout script
+  while Pants records `rolldown`,
+  and the arms differ in runner and ambient environment names,
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container` included.
+  It needs a comparison that compares only the selected task's command and the
+  variables it reads,
+  or a generator that passes the same environment and dependency commands for both.
+- `package/vm-builder/cli`:
+  its normal comparison read 0 mismatched for 13 tasks,
+  with the three watch tasks timing out in both arms
+  and the manual `run`,
+  `image:build`,
+  `image:check`,
+  `import` and `push` tasks skipped.
+  The manifest declares those five tasks manual,
+  workspace and session,
+  declares `run` binaries `flatpak`,
+  `podman`,
+  `sudo` and `virsh`,
+  `image:build` and `image:check` binaries `podman` and `sudo`,
+  `import` binaries `flatpak`,
+  `sudo` and `virsh`,
+  `push` binaries `cosign`,
+  `podman` and `sudo`,
+  and `pants.inputs` names `package/config/dotfiles/odytty`,
+  `package/config/dotfiles/kdeglobals` and
+  `package/config/dotfiles/xdg-terminals.list`,
+  which the image build copies.
+  All five manual probes matched on command and differed only in environment:
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
+  `container` and,
+  for every task except `run`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
+  It needs the same comparison or generator change as `package/mvm/cli`.
+- `package/vmsync/cli`:
+  its normal comparison read 0 mismatched for 14 tasks,
+  with `run`,
+  `test:unit` and `buildAndTest` exiting 1 in both arms,
+  the three watch tasks timing out in both arms,
+  and the manual `test:e2e` task skipped.
+  The manifest declares `test:e2e` manual,
+  workspace and session,
+  with `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`.
+  Its probe matched on both commands,
+  `node src/lifecycle.expensive.unit.test.ts` and its `rolldown` build dependency,
+  and differed only in environment:
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
+  `container` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
+  It needs the same comparison or generator change as `package/mvm/cli`.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
@@ -1209,7 +1407,10 @@ snapshot and terminal diagnosis round of
 the task-comment host-scan round of 2026-12-18,
 the browser batch round of 2026-12-18,
 the host service install packages round of 2026-12-18,
-the test harness and edit libraries round of 2026-12-18
-and the Android packages round of 2026-12-19;
+the test harness and edit libraries round of 2026-12-18,
+the Android packages round of 2026-12-19,
+the container fuzz batch round of 2026-12-18,
+the development servers and subagent driver round of 2026-12-19
+and the rented-machine batch round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

@@ -16,6 +16,7 @@ const IDENTITIES: readonly string[] = [
   'fs-uuid_abcd',
   'volume-uuid_abcd',
   'volume-serial_1a2b-3c4d',
+  'zfs-fsid_9979e8b900c1ddb3',
   'f-fsid_abcd',
   'device-number_1',
 ];

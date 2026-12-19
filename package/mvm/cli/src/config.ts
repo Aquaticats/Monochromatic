@@ -120,6 +120,15 @@ export const DEFAULT_DISK_SIZE = '20G';
 export const WINDOWS_DISK_SIZE = '40G';
 
 /**
+ Disk size of a ReactOS template and of every guest made from it.
+
+ The unattended install makes one partition over the whole disk it is given, so a
+ guest's overlay cannot give it more room than the template's disk; both use the
+ Linux size, the size mvm already gives a guest that names none.
+ */
+export const REACTOS_DISK_SIZE: string = DEFAULT_DISK_SIZE;
+
+/**
  Name of the shared directory inside each VM directory, exposed via virtiofs.
  */
 export const SHARED_DIR_NAME = 'shared';

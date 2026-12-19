@@ -185,15 +185,25 @@ export async function shutdownVm({ name, }: { readonly name: string; },): Promis
  Polls VM state until it reaches "shut off", indicating graceful shutdown completed.
  
  @param name - VM name without the mvm- prefix
- 
+
+ @param timeoutMs - longest wait, in milliseconds; omitted, the two minutes a guest
+ asked to shut down is given
+
  @throws Error when the VM does not shut down within the timeout
  
  @example
  ```ts
  await waitForShutdown({ name: 'dev-01' });
+ await waitForShutdown({ name: 'reactos-bake-1f2e3d4c', timeoutMs: 900_000 });
  ```
  */
-export async function waitForShutdown({ name, }: { readonly name: string; },): Promise<void> {
+export async function waitForShutdown({
+  name,
+  timeoutMs = SHUTDOWN_TIMEOUT_MS,
+}: {
+  readonly name: string;
+  readonly timeoutMs?: number;
+},): Promise<void> {
   /**
    Logger scoped to this call so polling logs are namespaced.
    */
@@ -227,10 +237,10 @@ export async function waitForShutdown({ name, }: { readonly name: string; },): P
      */
     const elapsed = Date.now()
       - startTime;
-    if (elapsed >= SHUTDOWN_TIMEOUT_MS) {
+    if (elapsed >= timeoutMs) {
       throw new Error(
         `VM ${name} did not shut down within ${
-          String(SHUTDOWN_TIMEOUT_MS / MS_PER_SECOND,)
+          String(timeoutMs / MS_PER_SECOND,)
         }s`,
       );
     }
