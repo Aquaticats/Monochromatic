@@ -62,13 +62,20 @@ pub fn run_cli(arguments: Vec<std::ffi::OsString>) -> i32 {
 /// Clean superseded cached registry copies,
 /// preserving all installed versions.
 fn prune_now() -> i32 {
-    let Some(directory) = cargo_home(env::var("CARGO_HOME").ok(), env::var("HOME").ok()) else {
+    let mut environment: EnvMap = EnvMap::from_process();
+    if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
+        environment = environment.with("HOME", &home);
+    }
+    let Some(directory) = cargo_home(
+        env::var("CARGO_HOME").ok(),
+        environment.get("HOME").map(str::to_string),
+    ) else {
         crate::notices::say(
             "chromapm: neither CARGO_HOME nor HOME is set, so cargo's home cannot be found",
         );
         return 1;
     };
-    let roots: Vec<PathBuf> = toolchain_roots(&EnvMap::from_process());
+    let roots: Vec<PathBuf> = toolchain_roots(&environment);
     let deleted = prune_stale_own_crates(&directory, &roots);
     for path in &deleted {
         crate::notices::report_line(&format!("deleted stale {}", shown_in_a_sentence(path)));
