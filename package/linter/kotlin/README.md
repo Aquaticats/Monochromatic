@@ -145,7 +145,8 @@ Sonatype's current requirements and API contract are documented in:
 
 `.github/workflows/kotlin-linter-publish.yml` runs
 `pants --no-pantsd export-codegen //package/linter/kotlin:verify.publication`.
-This rewritten workflow line has not run in GitHub Actions yet,
+This rewritten workflow line is unapproved and non-final;
+it has not run in GitHub Actions yet,
 so the next real release tries it.
 It was checked locally with `pants --no-pantsd list //package/linter/kotlin::`
 and a probe that the target receives its declared environment variables;
