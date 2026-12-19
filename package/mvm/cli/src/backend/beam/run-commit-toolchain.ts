@@ -6,8 +6,9 @@
 
  Every tool lives under `/root/.mvm/toolchain` or `/root/.cargo`, and the links
  under `/usr/local/bin`, the podman configuration under `/etc/containers` and
- the `task-run` launcher are checked each run because a fresh machine starts
- from the template's root filesystem.
+ the task launcher are checked each run because a fresh machine starts
+ from the template's root filesystem. A task is named on such a machine as its
+ Pants address, `pants --no-pantsd export-codegen //<package>:<task>`.
 
  @module
  */
@@ -298,7 +299,7 @@ function linkLinesOf(): readonly string[] {
 }
 
 /**
- The lines that write the `task-run` launcher for the checkout.
+ The lines that write the task launcher for the checkout.
 
  @returns the shell lines
 
