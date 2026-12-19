@@ -101,6 +101,11 @@ type StandInWorld = {
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
+  /**
+   Number of `vm new` calls the scenario refuses for the account processor
+   quota before answering with room; absent or zero makes the first attempt.
+   */
+  readonly quotaRefusalsBeforeRoom?: number;
   readonly newEndsInError?: {
     readonly message: string;
     readonly exitStatus?: number;
@@ -592,6 +597,23 @@ async function vmNew(args: readonly string[],): Promise<void> {
    The world as it stood.
    */
   const world = await readWorld();
+  /**
+   Remaining account processor quota refusals this scenario answers before a
+   create has room.
+   */
+  const quotaRefusals = world.quotaRefusalsBeforeRoom ?? 0;
+  if (quotaRefusals > 0) {
+    await writeWorld({
+      ...world,
+      quotaRefusalsBeforeRoom: quotaRefusals - 1,
+    },);
+    // Copied from the real Beam answer captured on 2026-12-17 in
+    // `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+    process.stderr
+      .write('Error: concurrency_limit_reached: cpu quota exceeded\n',);
+    process.exitCode = 1;
+    return;
+  }
   /**
    Exact failure text the case set for this tier, when it set one.
    */

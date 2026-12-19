@@ -62,6 +62,7 @@ export async function runOneShotInAMachine({
   const outcome = await backend.run({
     ...(args.from !== undefined ? { from: args.from, } : {}),
     ...(args.network !== undefined ? { network: args.network, } : {}),
+    ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     words: args.words,

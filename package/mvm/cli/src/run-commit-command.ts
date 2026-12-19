@@ -50,6 +50,7 @@ export async function runCommitInAMachine({
   const outcome = await backend.runCommit({
     ...(args.name === undefined ? {} : { name: args.name, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+    ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.pull === undefined ? {} : { pull: args.pull, }),
