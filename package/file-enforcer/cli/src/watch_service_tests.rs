@@ -115,9 +115,9 @@ fn installing_refuses_a_missing_binary_without_writing() {
 #[test]
 fn the_unit_directory_follows_xdg_then_home() {
     let root = scratch_dir();
-    let home = root.path().join("person-home");
-    std::fs::create_dir_all(&home).expect("the fixture home is made");
-    let home = home.as_path();
+    let home_dir = root.path().join("person-home");
+    std::fs::create_dir_all(&home_dir).expect("the fixture home is made");
+    let home = home_dir.as_path();
     assert_eq!(
         unit_directory_from(home, Some(std::path::Path::new("/config"))),
         std::path::PathBuf::from("/config/systemd/user")
