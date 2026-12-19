@@ -1659,6 +1659,10 @@ The package steps use this check sequence before committing a package's
     comments,
     and the `package/config/pnpr` comments and log line that name
     `task-run`.
+    Before the root changes,
+    the landing command in `package/pi-shared/subagent-driver` must run its package checks through Pants:
+    `src/checks-of-a-landing.ts` starts `task-run` for every check that names a package task,
+    so removing `task-run` first would make every landing fail.
     In the root,
     remove the `install-task-run.ts` entry from `mise.toml`,
     remove the node postinstall block and launcher comment from
