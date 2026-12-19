@@ -6568,3 +6568,45 @@ each with exit status 0.
 
 To reverse it,
 delete the two local files and reload both profiles with `apparmor_parser --replace`.
+
+## A nested worktree's HE-AAC fixture is outside the FFmpeg local rule, 2026-12-19T18:26:42-05:00
+
+A Pi run in a worktree nested two `.claude/worktrees` levels below `~` ran
+`pants --no-pantsd run //package/music-player/desktop-app:test`.
+The worktree names are:
+
+- `pi-pants-task-targets-take-arguments-again`
+- `fix-tests-read-run-shell-command-task-targets`
+`decode::he_aac_tests::he_aac_plays_seeks_and_measures_through_the_desktop_source` failed in 0.319 s with:
+
+```text
+FFmpeg can read the HE-AAC fixture: Decode(Unsupported("core (probe): no suitable format reader found"))
+```
+
+The rule under `Read the player's synthetic HE-AAC fixture at 2026-12-17T11:08:52-05:00`
+allowed only one `.claude/worktrees` level:
+
+```apparmor
+# /etc/apparmor.d/local/ffmpeg
+owner @{HOME}/Monochromatic/{,.claude/worktrees/*/}package/music-player/desktop-app/fixture/tone.he-aac.m4a r,
+```
+
+The nested worktree path has two `.claude/worktrees` components,
+so `ffmpeg` (enforce) denied the fixture read and its audio pipe stayed empty.
+The WAV probe then reported the generic error above.
+The same failure appears for another fixture file the profile does not name:
+`ffmpeg -nostdin -v error -i fixture/tone.flac -f null -` prints `Error opening input: Permission denied`.
+
+A needed line for `/etc/apparmor.d/local/ffmpeg` is:
+
+```apparmor
+owner @{HOME}/Monochromatic/.claude/worktrees/**/package/music-player/desktop-app/fixture/tone.he-aac.m4a r,
+```
+
+Then reload the profile with `apparmor_parser --replace /etc/apparmor.d/ffmpeg`.
+This run did not change the host's AppArmor profile;
+the added line and reload are open for the coordinating session.
+In a one-level worktree the test passes after the previous rule and with this run's build.
+This entry is unapproved and non-final,
+written by the Pi run for `music-player-he-aac-desktop-test-passes`,
+and only the code reading and test runs in that worktree were checked.
