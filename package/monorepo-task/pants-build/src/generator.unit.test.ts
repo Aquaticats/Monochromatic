@@ -666,6 +666,17 @@ run = ["mise run build", "mise run forward:argv"]
           },
         },),
         it({
+          name: 'keeps the retired package task mirror out of sources and invalidation lists',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const retiredMirrorName = ['task', '.ts',].join('',);
+            await writeFixtureFile(fixture.root, `package/demo/ts/${retiredMirrorName}`, 'export default {};\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).not.toContain(`"${retiredMirrorName}"`,);
+          },
+        },),
+        it({
           name: 'excludes generated sources named by the root gitignore',
           fn: async () => {
             const fixture = await makeFixture();
