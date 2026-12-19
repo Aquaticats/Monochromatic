@@ -12,16 +12,30 @@ in pieces (the decision record,
 "Building it").
 
 - Piece one,
-  the plain-word call:
+  the plain-word call by path,
+  narrowed on 2026-12-19 to that one task (rule `A1T`):
   Pi writer `pi-rust-cli-fy-piece-1`,
   run folder `~/temp/agent/pi-runs/rust-cli-fy-piece-1`,
-  brief `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/rust-cli-fy-piece-1.md`,
   worktree `.claude/worktrees/pi-rust-cli-fy` on `feat/fy-cli-rust`.
+  It codes against `cargo_metadata` but leaves `rust-catalog.toml` alone;
+  when the vetting of `cargo_metadata` is merged into `main`,
+  tell it through `~/temp/agent/pi-runs/rust-cli-fy-piece-1/inbox/` to merge `main`,
+  or what to use instead if the vetting refused it.
   When it ends:
-  read its report and commits,
-  have Claude Sonnet review it as a gate,
-  send findings back to the same session,
-  then merge into `main`.
+  Claude Sonnet reviews it as a gate,
+  findings go back to the same session,
+  then it merges into `main`.
+- Vetting `cargo_metadata`:
+  Pi writer `pi-vet-cargo-metadata`,
+  worktree `.claude/worktrees/pi-vet-cargo-metadata` on `chore/rust-catalog-add-cargo-metadata`.
+- Vetting `rustdoc-types`:
+  Pi writer `pi-vet-rustdoc-types`,
+  worktree `.claude/worktrees/pi-vet-rustdoc-types` on `chore/rust-catalog-add-rustdoc-types`.
+- Marking the proposal as answered:
+  Pi writer `pi-rust-cli-fy-proposal-sync`,
+  on `main`.
+- Finding a crate by bare name across the repository (answer 7):
+  a fresh agent once piece one is merged.
 - Piece two,
   `--expr` and async functions (answers 2 and 5),
   and piece three,
@@ -45,6 +59,8 @@ so it stays out of the repository).
   brief `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/cargo-global-cache-repair.md`,
   worktree `.claude/worktrees/pi-cargo-global-cache-repair` on `feat/cargo-home-global-cache-repair`,
   builds a package whose unit deletes the database when SQLite reports it damaged.
+- Narrowed on 2026-12-19 to the package alone (rule `A1T`);
+  the troubleshooting record for the Cargo symptom goes to a fresh agent once the package is merged.
 - When it ends:
   review it,
   merge it,
