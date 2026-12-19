@@ -8,7 +8,6 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   access,
-  mkdir,
   mkdtemp,
   readFile,
   rm,
@@ -18,6 +17,9 @@ import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
 import { fileURLToPath, } from 'node:url';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region What is under control
 
@@ -175,8 +177,8 @@ function statedNumber({
 }
 
 /**
- Write a stand-in package the step can be pointed at, in this package's ignored cache folder.
- 
+ Write a stand-in package the step can be pointed at, under the test harness scratch root.
+
  The stand-ins stand for a release whose public interface moved or whose reader answers nothing: none
  is a copy of a real release, and no claim about a real one rests on it.
 
@@ -194,18 +196,10 @@ async function standInPackage({
   readonly source: string;
 },): Promise<string> {
   /**
-   Folder the stand-in is written in, which the type check already writes beside.
-   */
-  const folder = join(
-    PACKAGE_ROOT,
-    '.cache',
-  );
-  await mkdir(folder, { recursive: true, },);
-  /**
-   The stand-in module itself.
+   The stand-in module itself, in the scratch root that every checkout and sandbox has.
    */
   const path = join(
-    folder,
+    scratchRoot(),
     name,
   );
   await writeFile(path, source,);
@@ -322,12 +316,11 @@ await describe({
       name: 'writes the pair it read, the same bytes for the same release',
       fn: async () => {
         /**
-         Folder a control's own file goes in, so this package's module is only ever written by the
-         task.
+         Folder a control's own file goes in under the test harness scratch root, so this package's
+         module is only ever written by the task.
          */
         const folder = await mkdtemp(join(
-          PACKAGE_ROOT,
-          '.cache',
+          scratchRoot(),
           'generated-pair-control-',
         ),);
         /**
@@ -375,11 +368,10 @@ await describe({
           source: 'export const somethingElse = 1;\n',
         },);
         /**
-         Folder a refused run would have written into.
+         Folder a refused run would have written into, under the test harness scratch root.
          */
         const folder = await mkdtemp(join(
-          PACKAGE_ROOT,
-          '.cache',
+          scratchRoot(),
           'refused-run-',
         ),);
         /**

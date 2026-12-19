@@ -1,13 +1,18 @@
 /**
- Identity resolution and curated child-environment tests.
+ Identity resolution, default-path fallback, store decryption through disposable
+ homes, and curated child-environment tests.
 
- These tests use plain identifier files with synthetic placeholder text; no
- real age key is needed to resolve a path or build the child environment.
+ Every identity and store here is disposable and synthetic; no real age key or
+ repository store is read.
 
  @module
  */
 
-import { mkdir, writeFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -16,12 +21,19 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { createTempRoot, } from './fixture.ts';
+import {
+  createIdentityFile,
+  createSopsFixture,
+  createTempRoot,
+  readerEnvironment,
+} from './fixture.ts';
 import {
   EnvLocalJsonMissingIdentityError,
+  readEnvLocalJson,
 } from '../dist/final/node/index.mjs';
 import {
   buildSopsChildEnv,
+  defaultAgeIdentityLocations,
   resolveSopsIdentity,
 } from '../dist/final/node/testing.mjs';
 
@@ -33,6 +45,16 @@ import {
 const INLINE_KEY = 'AGE-SECRET-KEY-1TESTSYNTHETICINLINEVALUE';
 
 /**
+ Synthetic placeholder identity text for path-only cases.
+ */
+const SYNTHETIC_IDENTITY_TEXT = 'synthetic identity placeholder';
+
+/**
+ Sentinel value encrypted into each disposable store.
+ */
+const STORE_VALUE = 'sentinel-identity-home-store-value';
+
+/**
  Disposable fixture root shared by the cases, removed when this module's scope
  ends.
  */
@@ -42,13 +64,7 @@ await using tempRoot = await createTempRoot({ prefix: 'env-local-json-identity-'
 const temp = tempRoot;
 
 /**
- Existing identity file named by the mise variable.
- */
-const miseIdentityPath = join(temp.root, 'mise-identity.txt',);
-await writeFile(miseIdentityPath, INLINE_KEY, 'utf8',);
-
-/**
- Existing identity file named by the sops variable.
+ Existing identity file named by the sops file variable.
  */
 const sopsIdentityPath = join(temp.root, 'sops-identity.txt',);
 await writeFile(sopsIdentityPath, INLINE_KEY, 'utf8',);
@@ -90,6 +106,48 @@ async function captureIdentityError({
   throw new Error('expected identity resolution to fail',);
 }
 
+/**
+ Reads the text of a disposable fixture identity file.
+
+ @param path - identity file to read
+
+ @returns file text
+
+ @example
+ ```ts
+ const content = await readIdentityText({ path: store.identityPath });
+ ```
+ */
+async function readIdentityText({ path, }: { readonly path: string },): Promise<string> {
+  return await readFile(path, 'utf8',);
+}
+
+/**
+ Creates one identity file under a disposable home.
+
+ @param path - identity path to create
+
+ @param content - placeholder text written into the file
+
+ @example
+ ```ts
+ await writeIdentityAt({ path: oldPath, content: SYNTHETIC_IDENTITY_TEXT });
+ ```
+ */
+async function writeIdentityAt({
+  path,
+  content,
+}: {
+  readonly path: string;
+  readonly content: string;
+},): Promise<void> {
+  await mkdir(
+    join(path, '..',),
+    { recursive: true, },
+  );
+  await writeFile(path, content, 'utf8',);
+}
+
 //endregion Helpers
 
 //region Resolution order
@@ -99,59 +157,20 @@ await describe({
     it({
       fn: async () => {
         /**
-         Resolved identity for an inline mise key and an existing file.
+         Resolved identity when both the file variable and inline key are set.
          */
         const identity = await resolveSopsIdentity({
           env: {
-            MISE_SOPS_AGE_KEY: INLINE_KEY,
-            MISE_SOPS_AGE_KEY_FILE: miseIdentityPath,
-          },
-          home: temp.root,
-        },);
-        expect(identity.kind,).toBe('inline',);
-        expect(identity.source,).toBe('MISE_SOPS_AGE_KEY',);
-        expect(identity.value,).toBe(INLINE_KEY,);
-      },
-      name: 'MISE_SOPS_AGE_KEY wins over every file candidate',
-    },),
-    it({
-      fn: async () => {
-        /**
-         Resolved identity when both file variables name existing files.
-         */
-        const identity = await resolveSopsIdentity({
-          env: {
-            MISE_SOPS_AGE_KEY_FILE: miseIdentityPath,
+            SOPS_AGE_KEY: INLINE_KEY,
             SOPS_AGE_KEY_FILE: sopsIdentityPath,
           },
           home: temp.root,
         },);
         expect(identity.kind,).toBe('file',);
-        expect(identity.source,).toBe('MISE_SOPS_AGE_KEY_FILE',);
-        expect(identity.value,).toBe(miseIdentityPath,);
-      },
-      name: 'existing MISE_SOPS_AGE_KEY_FILE wins over SOPS_AGE_KEY_FILE',
-    },),
-    it({
-      fn: async () => {
-        /**
-         Missing mise file path that must be skipped.
-         */
-        const missingMisePath = join(temp.root, 'missing-mise.txt',);
-        /**
-         Resolved identity after skipping the missing file.
-         */
-        const identity = await resolveSopsIdentity({
-          env: {
-            MISE_SOPS_AGE_KEY_FILE: missingMisePath,
-            SOPS_AGE_KEY_FILE: sopsIdentityPath,
-          },
-          home: temp.root,
-        },);
         expect(identity.source,).toBe('SOPS_AGE_KEY_FILE',);
         expect(identity.value,).toBe(sopsIdentityPath,);
       },
-      name: 'missing MISE_SOPS_AGE_KEY_FILE is skipped',
+      name: 'existing SOPS_AGE_KEY_FILE wins over SOPS_AGE_KEY',
     },),
     it({
       fn: async () => {
@@ -164,15 +183,62 @@ await describe({
          */
         const identity = await resolveSopsIdentity({
           env: {
-            SOPS_AGE_KEY_FILE: missingSopsPath,
             SOPS_AGE_KEY: INLINE_KEY,
+            SOPS_AGE_KEY_FILE: missingSopsPath,
           },
           home: temp.root,
         },);
+        expect(identity.kind,).toBe('inline',);
         expect(identity.source,).toBe('SOPS_AGE_KEY',);
         expect(identity.value,).toBe(INLINE_KEY,);
       },
       name: 'missing SOPS_AGE_KEY_FILE is skipped in favor of SOPS_AGE_KEY',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Fake home with no identity anywhere.
+         */
+        const home = join(temp.root, 'home-ignored-mise-vars',);
+        await mkdir(home, { recursive: true, },);
+        /**
+         Rejection when only retired mise identity variables are set.
+         */
+        const caught = await captureIdentityError({
+          env: {
+            MISE_CONFIG_DIR: join(temp.root, 'mise-config-dir-ignored',),
+            MISE_SOPS_AGE_KEY: INLINE_KEY,
+            MISE_SOPS_AGE_KEY_FILE: sopsIdentityPath,
+          },
+          home,
+        },);
+        expect(caught,).toBeInstanceOf(EnvLocalJsonMissingIdentityError,);
+        if (!(caught instanceof EnvLocalJsonMissingIdentityError))
+          throw new Error('mise-variable rejection was not the missing-identity error',);
+        expect(caught.candidates.join('\n',),).not.toContain('MISE_');
+      },
+      name: 'ignores the retired MISE_SOPS_AGE_KEY and MISE_SOPS_AGE_KEY_FILE variables',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Mise configuration directory holding a legacy identity file.
+         */
+        const miseConfigDir = join(temp.root, 'mise-config-dir',);
+        await writeIdentityAt({
+          path: join(miseConfigDir, 'age.txt',),
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
+        /**
+         Rejection when only MISE_CONFIG_DIR names an identity.
+         */
+        const caught = await captureIdentityError({
+          env: { MISE_CONFIG_DIR: miseConfigDir, },
+          home: join(temp.root, 'home-ignores-mise-config-dir',),
+        },);
+        expect(caught,).toBeInstanceOf(EnvLocalJsonMissingIdentityError,);
+      },
+      name: 'does not honor MISE_CONFIG_DIR as an identity path fallback',
     },),
   ],
   name: resolveSopsIdentity.name,
@@ -180,34 +246,10 @@ await describe({
 
 //endregion Resolution order
 
-//region Default mise paths
+//region Default identity paths
 
 await describe({
   children: [
-    it({
-      fn: async () => {
-        /**
-         Explicit mise configuration directory.
-         */
-        const configDir = join(temp.root, 'mise-config-dir',);
-        await mkdir(configDir, { recursive: true, },);
-        /**
-         Default identity inside the explicit configuration directory.
-         */
-        const defaultPath = join(configDir, 'age.txt',);
-        await writeFile(defaultPath, INLINE_KEY, 'utf8',);
-        /**
-         Resolved identity from the configuration directory.
-         */
-        const identity = await resolveSopsIdentity({
-          env: { MISE_CONFIG_DIR: configDir, },
-          home: temp.root,
-        },);
-        expect(identity.source,).toBe('mise-config-dir',);
-        expect(identity.value,).toBe(defaultPath,);
-      },
-      name: 'honors MISE_CONFIG_DIR',
-    },),
     it({
       fn: async () => {
         /**
@@ -215,15 +257,17 @@ await describe({
          */
         const xdgRoot = join(temp.root, 'xdg-root',);
         /**
-         Mise configuration directory under the XDG root.
+         Preferred identity path under the XDG configuration root.
          */
-        const configDir = join(xdgRoot, 'mise',);
-        await mkdir(configDir, { recursive: true, },);
-        /**
-         Default identity under the XDG root.
-         */
-        const defaultPath = join(configDir, 'age.txt',);
-        await writeFile(defaultPath, INLINE_KEY, 'utf8',);
+        const defaultPath = join(
+          xdgRoot,
+          'monochromatic-dev',
+          'age.txt',
+        );
+        await writeIdentityAt({
+          path: defaultPath,
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
         /**
          Resolved identity from the XDG configuration root.
          */
@@ -231,10 +275,40 @@ await describe({
           env: { XDG_CONFIG_HOME: xdgRoot, },
           home: temp.root,
         },);
-        expect(identity.source,).toBe('xdg-config-home',);
+        expect(identity.source,).toBe('monochromatic-dev-xdg-config-home',);
         expect(identity.value,).toBe(defaultPath,);
       },
-      name: 'honors XDG_CONFIG_HOME',
+      name: 'honors XDG_CONFIG_HOME for the monochromatic-dev age identity',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Explicit XDG configuration root.
+         */
+        const xdgRoot = join(temp.root, 'xdg-root-legacy',);
+        /**
+         Legacy identity path under the XDG configuration root.
+         */
+        const legacyPath = join(
+          xdgRoot,
+          'mise',
+          'age.txt',
+        );
+        await writeIdentityAt({
+          path: legacyPath,
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
+        /**
+         Resolved identity after falling back to the legacy path.
+         */
+        const identity = await resolveSopsIdentity({
+          env: { XDG_CONFIG_HOME: xdgRoot, },
+          home: temp.root,
+        },);
+        expect(identity.source,).toBe('legacy-mise-xdg-config-home',);
+        expect(identity.value,).toBe(legacyPath,);
+      },
+      name: 'falls back to XDG_CONFIG_HOME/mise/age.txt when the new file is missing',
     },),
     it({
       fn: async () => {
@@ -243,32 +317,134 @@ await describe({
          */
         const home = join(temp.root, 'home-default',);
         /**
-         Default mise configuration directory under the fake home.
+         Preferred identity under the fake home.
          */
-        const configDir = join(home, '.config', 'mise',);
-        await mkdir(configDir, { recursive: true, },);
+        const defaultPath = join(
+          home,
+          '.config',
+          'monochromatic-dev',
+          'age.txt',
+        );
+        await writeIdentityAt({
+          path: defaultPath,
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
         /**
-         Default identity under the fake home.
-         */
-        const defaultPath = join(configDir, 'age.txt',);
-        await writeFile(defaultPath, INLINE_KEY, 'utf8',);
-        /**
-         Resolved identity from the home-based default path.
+         Resolved identity from the home-based preferred path.
          */
         const identity = await resolveSopsIdentity({
           env: {},
           home,
         },);
-        expect(identity.source,).toBe('home-config',);
+        expect(identity.source,).toBe('monochromatic-dev-home-config',);
         expect(identity.value,).toBe(defaultPath,);
       },
-      name: 'falls back to $HOME/.config/mise/age.txt',
+      name: 'reads $HOME/.config/monochromatic-dev/age.txt',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Fake home directory for the legacy fallback path.
+         */
+        const home = join(temp.root, 'home-legacy',);
+        /**
+         Legacy identity under the fake home.
+         */
+        const legacyPath = join(
+          home,
+          '.config',
+          'mise',
+          'age.txt',
+        );
+        await writeIdentityAt({
+          path: legacyPath,
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
+        /**
+         Resolved identity from the legacy fallback.
+         */
+        const identity = await resolveSopsIdentity({
+          env: {},
+          home,
+        },);
+        expect(identity.source,).toBe('legacy-mise-home-config',);
+        expect(identity.value,).toBe(legacyPath,);
+      },
+      name: 'falls back to $HOME/.config/mise/age.txt when the new file is missing',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Fake home holding both identity paths.
+         */
+        const home = join(temp.root, 'home-both-paths',);
+        /**
+         New identity path that must win.
+         */
+        const preferredPath = join(
+          home,
+          '.config',
+          'monochromatic-dev',
+          'age.txt',
+        );
+        await writeIdentityAt({
+          path: preferredPath,
+          content: SYNTHETIC_IDENTITY_TEXT,
+        },);
+        await writeIdentityAt({
+          path: join(
+            home,
+            '.config',
+            'mise',
+            'age.txt',
+          ),
+          content: 'other placeholder',
+        },);
+        /**
+         Resolved identity when both files exist.
+         */
+        const identity = await resolveSopsIdentity({
+          env: {},
+          home,
+        },);
+        expect(identity.source,).toBe('monochromatic-dev-home-config',);
+        expect(identity.value,).toBe(preferredPath,);
+      },
+      name: 'prefers the monochromatic-dev path when both files exist',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Locations for a home without an XDG override.
+         */
+        const locations = defaultAgeIdentityLocations({
+          env: {},
+          home: temp.root,
+        },);
+        expect(locations.preferred.path,).toBe(
+          join(
+            temp.root,
+            '.config',
+            'monochromatic-dev',
+            'age.txt',
+          ),
+        );
+        expect(locations.legacy.path,).toBe(
+          join(
+            temp.root,
+            '.config',
+            'mise',
+            'age.txt',
+          ),
+        );
+      },
+      name: 'names the preferred and legacy paths consistently',
     },),
   ],
-  name: 'default mise identity paths',
+  name: 'default identity paths',
 },);
 
-//endregion Default mise paths
+//endregion Default identity paths
 
 //region Missing identity
 
@@ -290,8 +466,11 @@ await describe({
           throw new Error('missing-identity rejection was not the named error',);
         expect(caught.candidates.length,).toBeGreaterThan(0,);
         expect(new Set(caught.candidates,).size,).toBe(caught.candidates.length,);
-        expect(caught.candidates.join('\n',),).toContain('MISE_SOPS_AGE_KEY',);
         expect(caught.candidates.join('\n',),).toContain('SOPS_AGE_KEY_FILE',);
+        expect(caught.candidates.join('\n',),).toContain('SOPS_AGE_KEY',);
+        expect(caught.candidates.join('\n',),).toContain('monochromatic-dev');
+        expect(caught.candidates.join('\n',),).toContain('legacy mise identity');
+        expect(caught.candidates.join('\n',),).not.toContain('MISE_');
         expect(caught.message,).not.toContain(INLINE_KEY,);
       },
       name: 'names every candidate and never echoes key material',
@@ -301,6 +480,131 @@ await describe({
 },);
 
 //endregion Missing identity
+
+//region Decryption through default identity paths
+
+await describe({
+  children: [
+    it({
+      fn: async () => {
+        await using store = await createSopsFixture({
+          values: { IDENTITY_HOME_KEY: STORE_VALUE, },
+        },);
+        /**
+         Disposable home holding the identity fixtures.
+         */
+        const home = join(temp.root, 'home-store-old-only',);
+        await writeIdentityAt({
+          path: join(
+            home,
+            '.config',
+            'mise',
+            'age.txt',
+          ),
+          content: await readIdentityText({ path: store.identityPath, }),
+        },);
+        /**
+         Reader result using only the legacy default identity path.
+         */
+        const result = await readEnvLocalJson({
+          cwd: home,
+          env: readerEnvironment({ home, },),
+          home,
+          keys: ['IDENTITY_HOME_KEY',],
+          path: store.storePath,
+        },);
+        expect(result.loaded,).toBe(true,);
+        expect(result.values.IDENTITY_HOME_KEY,).toBe(STORE_VALUE,);
+      },
+      name: 'decrypts a store with only the legacy mise age identity file',
+    },),
+    it({
+      fn: async () => {
+        await using store = await createSopsFixture({
+          values: { IDENTITY_HOME_KEY: STORE_VALUE, },
+        },);
+        /**
+         Disposable home holding the identity fixtures.
+         */
+        const home = join(temp.root, 'home-store-new-only',);
+        await writeIdentityAt({
+          path: join(
+            home,
+            '.config',
+            'monochromatic-dev',
+            'age.txt',
+          ),
+          content: await readIdentityText({ path: store.identityPath, }),
+        },);
+        /**
+         Reader result using only the new default identity path.
+         */
+        const result = await readEnvLocalJson({
+          cwd: home,
+          env: readerEnvironment({ home, },),
+          home,
+          keys: ['IDENTITY_HOME_KEY',],
+          path: store.storePath,
+        },);
+        expect(result.loaded,).toBe(true,);
+        expect(result.values.IDENTITY_HOME_KEY,).toBe(STORE_VALUE,);
+      },
+      name: 'decrypts a store with only the monochromatic-dev age identity file',
+    },),
+    it({
+      fn: async () => {
+        await using store = await createSopsFixture({
+          values: { IDENTITY_HOME_KEY: STORE_VALUE, },
+        },);
+        /**
+         A second identity that opens nothing in this fixture store.
+         */
+        const wrongIdentity = await createIdentityFile({
+          fileName: 'wrong-old-home-identity.txt',
+          fixture: store,
+        },);
+        /**
+         Disposable home holding both identity files.
+         */
+        const home = join(temp.root, 'home-store-both',);
+        await writeIdentityAt({
+          path: join(
+            home,
+            '.config',
+            'monochromatic-dev',
+            'age.txt',
+          ),
+          content: await readIdentityText({ path: store.identityPath, }),
+        },);
+        await writeIdentityAt({
+          path: join(
+            home,
+            '.config',
+            'mise',
+            'age.txt',
+          ),
+          content: await readIdentityText({ path: wrongIdentity, }),
+        },);
+        /**
+         Reader result when both identity files exist and the new one wins.
+         */
+        const result = await readEnvLocalJson({
+          cwd: home,
+          env: readerEnvironment({ home, },),
+          home,
+          keys: ['IDENTITY_HOME_KEY',],
+          path: store.storePath,
+        },);
+        expect(result.loaded,).toBe(true,);
+        expect(result.values.IDENTITY_HOME_KEY,).toBe(STORE_VALUE,);
+      },
+      name: 'decrypts a store when both identity files exist and prefers the new one',
+    },),
+  ],
+  name: 'default identity home decryption',
+},);
+
+//endregion Decryption through default identity paths
 
 //region Child environment
 
@@ -312,7 +616,7 @@ await describe({
          Inline identity passed to the child environment.
          */
         const identity = await resolveSopsIdentity({
-          env: { MISE_SOPS_AGE_KEY: INLINE_KEY, },
+          env: { SOPS_AGE_KEY: INLINE_KEY, },
           home: temp.root,
         },);
         /**

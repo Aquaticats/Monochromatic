@@ -18,9 +18,21 @@ export const STORE_FILE_NAME = '.env.local.json';
 export const ENV_PATH_VARIABLE_NAME = 'ENV_LOCAL_JSON_PATH';
 
 /**
- File name of the age identity inside the mise configuration directory.
+ File name of the age identity inside a configuration directory.
  */
-export const MISE_AGE_IDENTITY_FILE_NAME = 'age.txt';
+export const AGE_IDENTITY_FILE_NAME = 'age.txt';
+
+/**
+ Directory under the XDG configuration root that holds this repository's
+ configuration, including the age identity.
+ */
+export const MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME = 'monochromatic-dev';
+
+/**
+ Legacy directory under the XDG configuration root that holds the older mise
+ age identity, read as a fallback when the new identity file is missing.
+ */
+export const LEGACY_MISE_CONFIG_DIRECTORY_NAME = 'mise';
 
 /**
  Key groups that prove a parsed store carries sops metadata for a supported
@@ -77,12 +89,6 @@ export const CURATED_CHILD_ENV_NAMES: readonly string[] = [
   'LANGUAGE',
   'LC_ALL',
   'LC_CTYPE',
-  'MISE_CONFIG_DIR',
-  'MISE_DATA_DIR',
-  'MISE_STATE_DIR',
-  'MISE_CACHE_DIR',
-  'MISE_SOPS_STRICT',
-  'MISE_TRUSTED_CONFIG_PATHS',
 ];
 
 /**
