@@ -68,10 +68,10 @@ pub struct Cli {
     /// What:
     ///     `pub crate_argument: PathBuf` is the manifest path,
     ///     crate folder,
-    ///     or package name in the current Cargo workspace.
+    ///     or package name in the current Cargo workspace or this repository.
     ///     Its sibling `String` would also hold a name but would lose path handling.
     /// Why:
-    ///     The lookup accepts either a path on disk or a workspace package name.
+    ///     The lookup accepts either a path on disk or a package name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -80,7 +80,7 @@ pub struct Cli {
     /// ```
     #[arg(
         value_name = "CRATE",
-        help = "Path to a Cargo.toml or crate folder, or a package name in the current Cargo workspace",
+        help = "Path to a Cargo.toml or crate folder, or a package name in the current Cargo workspace or this repository",
         long_help = None
     )]
     pub crate_argument: PathBuf,
