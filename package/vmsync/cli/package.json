@@ -13,6 +13,21 @@
       "vmsync": "dist/final/node/cli.published.mjs"
     }
   },
+  "pants": {
+    "tasks": {
+      "test:e2e": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "flatpak",
+          "qemu-img",
+          "systemd-run",
+          "virsh"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
