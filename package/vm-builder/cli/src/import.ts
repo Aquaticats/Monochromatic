@@ -2,13 +2,13 @@
 /**
  Imports an already-built qcow2 disk image into libvirt as a VM.
  Skips the container build and bootc-image-builder conversion steps.
- Use this after `mise run ...:run` has built the qcow2 at least once.
+ Use this after `pants --no-pantsd export-codegen //package/vm-builder/cli:run` has built the qcow2 at least once.
  
  The image is read from the account's cache folder, which is where a build run from any checkout or worktree writes
  since the owner's answer of 2026-11-29. An image a build made before that still sits in the checkout that made it;
  this command names it and reads nothing else, so it never imports a copy nobody chose.
  
- Run: mise run //package/vm-builder/cli:import
+ Run: pants --no-pantsd export-codegen //package/vm-builder/cli:import
  */
 import {
   findRootCached,
