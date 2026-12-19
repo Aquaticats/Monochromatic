@@ -68,6 +68,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { writeFileSync } = await import('node:fs')
+const { readEnvLocalJson } = await import('@monochromatic-dev/env-local-json-core/ts')
 const {
   fetchQwenTokenPlanIndividualListing,
   qwenTokenPlanIndividualFacts,
@@ -82,9 +83,17 @@ const LISTING_BASE_URL = 'https://token-plan.maas.qwencloudapi.com/compatible-mo
 // `packages/web/src/server.ts` in the models.dev repository, 2026-11-11).
 const MODELS_DEV_V2_URL = 'https://models.dev/experimental/v2.0/api.json'
 const MODELS_DEV_PROVIDER_ID = 'alibaba-token-plan'
-const apiKey = process.env[QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME]
+const { values: storeValues } = await readEnvLocalJson({
+  keys: [QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME],
+  env: process.env,
+})
+const resolvedEnvironment = {
+  ...process.env,
+  ...storeValues,
+}
+const apiKey = resolvedEnvironment[QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME]
 if (apiKey === undefined || apiKey.length === 0) {
-  throw new Error(`refresh-snapshot needs ${QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME} set in the environment`)
+  throw new Error(`refresh-snapshot needs ${QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME} in the environment or the encrypted env store`)
 }
 const listing = await fetchQwenTokenPlanIndividualListing({ baseUrl: LISTING_BASE_URL, apiKey })
 const factsById = new Map(qwenTokenPlanIndividualFacts.map(function toEntry(row) { return [row.id, row] }))

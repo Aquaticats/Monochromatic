@@ -960,6 +960,87 @@ run = ["sudo id"]
           },
         },),
         it({
+          name: 'passes declared environment names through beside shell-read names and leaves undeclared names out',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/env/package.json', JSON.stringify({
+              name: '@demo/env',
+              pants: {
+                tasks: {
+                  read: { env: ['NAME_ONE', 'NAME_TWO', 'NAME_ONE',], },
+                  shelled: { env: ['DECLARED_SHELL',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/env/src/read.ts', 'export const naming = process.env.UNDECLARED_NAME;\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/env/mise.toml', `
+[tasks.read]
+run = "node read.ts"
+
+[tasks.shelled]
+run = "node shelled.ts \\"$SHELL_NAME\\" && echo done"
+
+[tasks.plain]
+run = "node plain.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const readPlan = generation.packagePlans.get('package/demo/env\0read',);
+            const shelledPlan = generation.packagePlans.get('package/demo/env\0shelled',);
+            const plainPlan = generation.packagePlans.get('package/demo/env\0plain',);
+            expect(readPlan?.extraEnvNames,).toEqual(['NAME_ONE', 'NAME_TWO',],);
+            expect(shelledPlan?.extraEnvNames,).toEqual(['DECLARED_SHELL', 'SHELL_NAME',],);
+            expect(plainPlan?.extraEnvNames,).toEqual([],);
+            const text = generation.files.get('package/demo/env/BUILD',) ?? '';
+            const readBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="read"',),) ?? '';
+            const shelledBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="shelled"',),) ?? '';
+            const plainBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="plain"',),) ?? '';
+            expect(readBlock,).toContain('"NAME_ONE"',);
+            expect(readBlock,).toContain('"NAME_TWO"',);
+            expect(readBlock.split('"NAME_ONE"',).length - 1,).toBe(1,);
+            expect(shelledBlock,).toContain('"DECLARED_SHELL"',);
+            expect(shelledBlock,).toContain('"SHELL_NAME"',);
+            expect(plainBlock,).not.toContain('"NAME_ONE"',);
+            expect(plainBlock,).not.toContain('"UNDECLARED_NAME"',);
+          },
+        },),
+        ...([
+          {
+            label: 'invalid name',
+            env: ['BAD-NAME',],
+            expected: /pants\.tasks\.check\.env names invalid environment variable "BAD-NAME"/u,
+          },
+          {
+            label: 'non-array',
+            env: 'NAME_ONE',
+            expected: /pants\.tasks\.check\.env must be a list/u,
+          },
+          {
+            label: 'non-string entry',
+            env: [42,],
+            expected: /pants\.tasks\.check\.env has a non-string entry 42/u,
+          },
+        ] as const).map(function invalidCase(testCase,) {
+          return it({
+            name: `refuses a declared environment ${testCase.label} and names the task`,
+            fn: async () => {
+              const fixture = await makeFixture();
+              await writeFixtureFile(fixture.root, 'package/demo/env/package.json', JSON.stringify({
+                name: '@demo/env',
+                pants: {
+                  tasks: {
+                    check: { env: testCase.env, },
+                  },
+                },
+              },),);
+              await writeFixtureFile(fixture.root, 'package/demo/env/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+`,);
+              expect(() => generateRepository(fixture.root,),).toThrow(testCase.expected,);
+            },
+          },);
+        },),
+        it({
           name: 'honours a package task placement declaration for workspace and session runs',
           fn: async () => {
             const fixture = await makeFixture();
