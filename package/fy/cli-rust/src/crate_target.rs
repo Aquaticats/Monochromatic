@@ -11,6 +11,22 @@
 //! ```
 
 /// What:
+///     `package_not_found_error` builds the plain not-found message,
+///     `WorkspaceAbsence` records which workspace look found nothing,
+///     and `RepositorySearchInfo` carries the repository root and skipped entries.
+/// Why:
+///     The lookup needs the final message facts without duplicating the message builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { packageNotFoundError, type RepositorySearchInfo, type WorkspaceAbsence } from './crate_lookup_message.ts';
+/// ```
+use crate::crate_lookup_message::{
+    RepositorySearchInfo,
+    WorkspaceAbsence,
+    package_not_found_error,
+};
+/// What:
 ///     `CliError` carries a lookup failure message for standard error.
 /// Why:
 ///     Every refusal names the crate argument or manifest that failed.
@@ -21,15 +37,36 @@
 /// ```
 use crate::error::CliError;
 /// What:
-///     `find_package_manifests_in_repository` searches this repository's `package/*/*/Cargo.toml` manifests by name.
+///     `looks_like_path` tells path-shaped words from bare package names,
+///     and `has_cargo_manifest_ancestor` tells whether a workspace can stand above the folder.
 /// Why:
-///     A bare package name missing from the current workspace can name a crate elsewhere in this checkout.
+///     Path lookup happens first,
+///     and bare names need a workspace or repository search anchored at the current folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { findPackageManifestsInRepository } from './repository_crate_search.ts';
+/// import { hasCargoManifestAncestor, looksLikePath } from './package_argument.ts';
 /// ```
-use crate::repository_crate_search::find_package_manifests_in_repository;
+use crate::package_argument::{
+    has_cargo_manifest_ancestor,
+    looks_like_path,
+};
+/// What:
+///     `search_repository_for_package` searches this repository's `package/*/*/Cargo.toml` manifests by name,
+///     returning the repository root,
+///     matches and skipped entries.
+/// Why:
+///     A bare package name missing from the current workspace can name a crate elsewhere in this checkout,
+///     and the final not-found message must name every place looked and every skipped path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { searchRepositoryForPackage } from './repository_crate_search.ts';
+/// ```
+use crate::repository_crate_search::{
+    RepositorySearch,
+    search_repository_for_package,
+};
 /// What:
 ///     `Metadata`,
 ///     `MetadataCommand`,
@@ -103,27 +140,27 @@ pub(crate) struct CrateTarget {
 /// What:
 ///     `WorkspaceLookup` is the current Cargo workspace's answer for one bare package name.
 /// Why:
-///     A missing package or unreadable workspace lets repository lookup run,
-///     while an ambiguous workspace is refused at once.
+///     A missing package or absent workspace lets repository lookup run,
+///     while a Cargo metadata failure stops with Cargo's own error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type WorkspaceLookup =
 ///   | { kind: 'found'; target: CrateTarget }
-///   | { kind: 'no-match'; error: CliError };
+///   | { kind: 'no-match'; absence: WorkspaceAbsence };
 /// ```
 enum WorkspaceLookup {
     /// The workspace holds exactly one package with the requested name.
-    Found(
+    Found {
         /// The resolved crate facts.
-        CrateTarget,
-    ),
-    /// The workspace has no such package,
-    /// or could not be read at all.
-    NoMatch(
-        /// The refusal to return when no repository package or folder matches.
-        CliError,
-    ),
+        target: CrateTarget,
+    },
+    /// The workspace was absent or held no package with that name.
+    NoMatch {
+        /// Which workspace look happened,
+        /// for the final not-found message.
+        absence: WorkspaceAbsence,
+    },
 }
 
 /// What:
@@ -141,9 +178,9 @@ enum WorkspaceLookup {
 ///   const workspace = locateInCurrentWorkspace(argument);
 ///   if (workspace.kind === 'found') return workspace.target;
 ///   const repository = locateInRepository(argument);
-///   if (repository !== undefined) return repository;
+///   if (repository.target !== undefined) return repository.target;
 ///   if (existsSync(argument)) return locateByPath(argument);
-///   throw workspace.error;
+///   throw notFoundError(argument, workspace.absence, repository);
 /// }
 /// ```
 pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
@@ -177,57 +214,33 @@ pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
         }
     };
     // A workspace package wins over a repository package and over a same-named folder.
-    let workspace_error: CliError =
+    let workspace_absence: WorkspaceAbsence =
         match locate_in_current_workspace(package_name, &current_directory) {
-            Ok(WorkspaceLookup::Found(target)) => return Ok(target),
-            // An ambiguous workspace has packages of that name, so it is refused without searching elsewhere.
+            Ok(WorkspaceLookup::Found {
+                target,
+            }) => return Ok(target),
+            // A Cargo metadata failure stops the lookup with Cargo's own error.
             Err(error) => return Err(error),
-            Ok(WorkspaceLookup::NoMatch(error)) => error,
+            Ok(WorkspaceLookup::NoMatch {
+                absence,
+            }) => absence,
         };
     // A single repository package is resolved through its manifest; ambiguity is refused with both paths.
-    match locate_in_repository(package_name, &current_directory) {
-        Ok(Some(target)) => return Ok(target),
-        Ok(None) => {}
-        Err(error) => return Err(error),
+    let (repository_target, repository_info): (Option<CrateTarget>, RepositorySearchInfo) =
+        locate_in_repository(package_name, &current_directory)?;
+    if let Some(target) = repository_target {
+        return Ok(target);
     }
     // A folder on disk keeps its old fallback when neither workspace nor repository has the name.
     if argument.exists() {
         return locate_by_path(argument);
     }
-    return Err(workspace_error);
-}
-
-/// What:
-///     `looks_like_path` says whether the crate word has path shape.
-/// Why:
-///     A bare word may name a workspace package even when a same-named folder exists;
-///     separators,
-///     absolute paths,
-///     `.` and `..`,
-///     and `.toml` names always mean paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function looksLikePath(argument: string): boolean {
-///   return isAbsolute(argument) || argument.includes('/') || argument.endsWith('.toml');
-/// }
-/// ```
-fn looks_like_path(argument: &Path) -> bool {
-    // An absolute path always names a path on disk.
-    if argument.is_absolute() {
-        return true;
-    }
-    // More than one component means a separator appeared in the word.
-    if argument.components().count() > 1 {
-        return true;
-    }
-    // `.`, `..` and a `.toml` word are path spellings even when the file is missing.
-    if let Some(text) = argument.to_str()
-        && (text == "." || text == ".." || text.ends_with(".toml"))
-    {
-        return true;
-    }
-    return false;
+    return Err(package_not_found_error(
+        package_name,
+        &current_directory,
+        &workspace_absence,
+        &repository_info,
+    ));
 }
 
 /// What:
@@ -303,12 +316,11 @@ fn locate_by_path(argument: &Path) -> Result<CrateTarget, CliError> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function locateInCurrentWorkspace(name: string, cwd: string): WorkspaceLookup {
-///   if (!ancestors(cwd).some(dir => existsSync(join(dir, 'Cargo.toml')))) return { kind: 'no-match', error };
-///   const metadata = cargoMetadata({ noDeps: true });
-///   const matches = metadata.packages.filter(package => workspaceMembers.includes(package.id) && package.name === name);
-///   if (matches.length === 0) return { kind: 'no-match', error };
-///   if (matches.length > 1) throw new Error(...);
-///   return { kind: 'found', target: crateTarget(metadata, matches[0]) };
+///   if (!ancestors(cwd).some(dir => existsSync(join(dir, 'Cargo.toml')))) return { kind: 'no-match', absence: { kind: 'no-manifest' } };
+///   const metadata = cargoMetadata({ noDeps: true }); // throws on Cargo failure
+///   const match = workspaceMembers.find(package => package.name === name);
+///   if (match === undefined) return { kind: 'no-match', absence: { kind: 'no-package', workspaceRoot: metadata.workspaceRoot } };
+///   return { kind: 'found', target: crateTarget(metadata, match) };
 /// }
 /// ```
 fn locate_in_current_workspace(
@@ -317,18 +329,19 @@ fn locate_in_current_workspace(
 ) -> Result<WorkspaceLookup, CliError> {
     // Without an ancestor manifest there is no Cargo workspace to ask, so skip the metadata process.
     if !has_cargo_manifest_ancestor(current_directory) {
-        return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
-            "cannot find package {name:?}: the current folder is not in a readable Cargo workspace (no Cargo.toml at or above {})",
-            current_directory.display()
-        ))));
+        return Ok(WorkspaceLookup::NoMatch {
+            absence: WorkspaceAbsence::NoManifest {
+                current_directory: current_directory.to_path_buf(),
+            },
+        });
     }
     // Metadata without dependencies reads the workspace Cargo finds from the current folder.
     let metadata: Metadata = match MetadataCommand::new().no_deps().exec() {
         Ok(metadata) => metadata,
         Err(error) => {
-            return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
+            return Err(CliError::new(format!(
                 "cannot find package {name:?}: the current folder is not in a readable Cargo workspace ({error})"
-            ))));
+            )));
         }
     };
     // Only workspace members count; metadata can list other packages in dependency graphs.
@@ -338,48 +351,17 @@ fn locate_in_current_workspace(
             matches.push(package);
         }
     }
-    // `match` picks the empty, single and ambiguous cases.
-    match matches.as_slice() {
-        [] => {
-            return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
-                "no package named {name:?} is in the Cargo workspace at {}",
-                metadata.workspace_root
-            ))));
-        }
-        [package] => {
-            // The workspace match is resolved through the same metadata reader as path lookup.
-            return Ok(WorkspaceLookup::Found(crate_target_from_package(
-                &metadata, package,
-            )?));
-        }
-        _ => {
-            return Err(CliError::new(format!(
-                "more than one package named {name:?} is in the Cargo workspace at {}",
-                metadata.workspace_root
-            )));
-        }
+    if let Some(package) = matches.first() {
+        // The workspace match is resolved through the same metadata reader as path lookup.
+        return Ok(WorkspaceLookup::Found {
+            target: crate_target_from_package(&metadata, package)?,
+        });
     }
-}
-
-/// What:
-///     `has_cargo_manifest_ancestor` says whether `start` or an ancestor holds a `Cargo.toml` file.
-/// Why:
-///     `cargo metadata` can only answer inside a workspace,
-///     and skipping it outside one keeps the repository search off that failed process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hasCargoManifestAncestor(start: string): boolean {
-///   return ancestors(start).some(dir => statSync(join(dir, 'Cargo.toml'), { throwIfNoEntry: false })?.isFile() === true);
-/// }
-/// ```
-fn has_cargo_manifest_ancestor(start: &Path) -> bool {
-    for directory in start.ancestors() {
-        if directory.join("Cargo.toml").is_file() {
-            return true;
-        }
-    }
-    return false;
+    return Ok(WorkspaceLookup::NoMatch {
+        absence: WorkspaceAbsence::NoPackage {
+            workspace_root: PathBuf::from(metadata.workspace_root.as_str()),
+        },
+    });
 }
 
 /// What:
@@ -390,30 +372,51 @@ fn has_cargo_manifest_ancestor(start: &Path) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function locateInRepository(name: string, cwd: string): CrateTarget | undefined {
-///   const manifests = findPackageManifestsInRepository(cwd, name);
-///   if (manifests.length === 0) return undefined;
-///   if (manifests.length > 1) throw new Error(`more than one package named ${name} is in the repository: ...`);
-///   return locateByPath(manifests[0]);
+/// function locateInRepository(name: string, cwd: string): [CrateTarget | undefined, RepositorySearchInfo] {
+///   const search = searchRepositoryForPackage(cwd, name);
+///   if (search.matches.length === 0) return [undefined, { repositoryRoot: search.repositoryRoot, skipped: search.skipped }];
+///   if (search.matches.length > 1) throw new Error(`more than one package named ${name} is in the repository: ...; pass one of these paths ...`);
+///   return [locateByPath(search.matches[0]), { repositoryRoot: search.repositoryRoot, skipped: search.skipped }];
 /// }
 /// ```
 fn locate_in_repository(
     name: &str,
     current_directory: &Path,
-) -> Result<Option<CrateTarget>, CliError> {
-    let manifests: Vec<PathBuf> = find_package_manifests_in_repository(current_directory, name)?;
+) -> Result<(Option<CrateTarget>, RepositorySearchInfo), CliError> {
+    let RepositorySearch {
+        repository_root,
+        matches,
+        skipped,
+    } = search_repository_for_package(current_directory, name);
     // `match` picks no repository package, one package and an ambiguous pair.
-    match manifests.as_slice() {
-        [] => return Ok(None),
-        [manifest] => return Ok(Some(locate_by_path(manifest)?)),
+    match matches.as_slice() {
+        [] => {
+            return Ok((
+                None,
+                RepositorySearchInfo {
+                    repository_root,
+                    skipped,
+                },
+            ));
+        }
+        [manifest] => {
+            let target: CrateTarget = locate_by_path(manifest)?;
+            return Ok((
+                Some(target),
+                RepositorySearchInfo {
+                    repository_root,
+                    skipped,
+                },
+            ));
+        }
         _ => {
             // Every matching manifest is named so the caller can choose one by path.
             let mut paths: Vec<String> = Vec::new();
-            for manifest in manifests {
+            for manifest in &matches {
                 paths.push(manifest.display().to_string());
             }
             return Err(CliError::new(format!(
-                "more than one package named {name:?} is in the repository: {}",
+                "more than one package named {name:?} is in the repository: {}; pass one of these paths to choose the crate folder or its Cargo.toml directly",
                 paths.join(", ")
             )));
         }
@@ -512,9 +515,3 @@ fn crate_target_from_package(
         build_directory,
     });
 }
-
-/// The controls of this file,
-/// compiled only for a test run.
-#[cfg(test)]
-#[path = "crate_target_tests.rs"]
-mod tests;

@@ -232,6 +232,9 @@ pub(crate) fn make_workspace_with_members(
     );
     fs::write(folder.path().join("Cargo.toml"), workspace_manifest)
         .expect("write the workspace Cargo.toml");
+    // The fixture workspace is its own repository root so a miss never searches the real repository's manifests.
+    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
+        .expect("write the fixture mise.toml marker");
     for (package_name, source) in members {
         let member_folder: PathBuf = folder.path().join(package_name);
         fs::create_dir_all(member_folder.join("src")).expect("create the member src folder");
