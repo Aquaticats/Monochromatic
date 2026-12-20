@@ -193,10 +193,12 @@ smithay = "=0.7.0"
 # package/linter/monochromatic-lint: Unicode tables matching ra-ap-rustc_lexer.
 unicode-ident = "=1.0.24"
 unicode-properties = "=0.1.4"
-# package/music-player/android-app/uniffi-bindgen: the Kotlin generator, the JNI runtime and `uniffi` must always
-# be one version, because the generated Kotlin and the generated Rust scaffolding call each other by name.
+# package/music-player/android-app/uniffi-bindgen and package/music-player/android-app/rust: the Kotlin
+# generator, the JNI runtime and `uniffi` must always be one version, because the generated Kotlin and
+# the generated Rust scaffolding call each other by name.
 uniffi = "=0.33.0"
 uniffi-bindgen-kotlin-jni = "=0.33.0"
+uniffi-bindgen-kotlin-jni-runtime = "=0.33.0"
 
 # package/file-manager/app stays on the windows 0.58 API; see the comment beside its windows dependency.
 [catalogs.windows-legacy]
