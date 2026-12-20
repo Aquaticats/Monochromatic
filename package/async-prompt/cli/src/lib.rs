@@ -21,3 +21,7 @@ pub mod naming_the_program;
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.
 pub mod reading_the_command_line;
+
+/// Keeps what each folder needed between prompts:
+/// the rows each width needed and each slow segment's last shown value.
+pub mod keeping_what_a_folder_needed;
