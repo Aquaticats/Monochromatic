@@ -8,17 +8,13 @@ the owner's requirements and the evidence:
 ## A run still going
 
 It is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-When one ends,
+When it ends,
 read `summary.json` in its run folder and the case results of the file it committed,
 and check that the images it built are removed.
 
 - `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
   and ends the writer at Enter through `PS0`.
   It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
-
-
-
-
 
 ## The PowerShell prototypes are in
 
