@@ -1,6 +1,8 @@
 //! Records of a server process that ended unexpectedly or did not finish starting,
 //!  with the last lines it wrote to standard error (`src/logging/stderr_tail.rs`).
-//!  The lines go into the log and, through the end cause, into the state that
+//!  The lines go into the log and,
+//!  through the end cause,
+//!  into the state that
 //!  names a failed start or a crash on screen.
 
 /// The kept standard-error lines of each server.

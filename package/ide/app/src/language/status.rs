@@ -68,7 +68,8 @@ pub enum ServerState {
     ///  with the cause and its last standard-error lines once they arrived;
     ///  the next open or position request starts a new one.
     Crashed {
-        /// What was observed, and the server's last standard-error lines when it wrote any.
+        /// What was observed,
+        /// and the server's last standard-error lines when it wrote any.
         reason: String,
     },
     /// Helix would root this server at a directory outside the project,
