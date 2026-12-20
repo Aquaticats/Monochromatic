@@ -504,6 +504,7 @@ pub(super) fn install_finding(
                 reason: said,
                 run_instead: String::from(MANUAL_COMMAND),
             },
+            note: None,
         }),
     };
 }
@@ -591,6 +592,7 @@ pub async fn repair_toolchain_awaiting(
                 ),
                 run_instead: String::from(MANUAL_COMMAND),
             },
+            note: None,
         }),
     };
 }

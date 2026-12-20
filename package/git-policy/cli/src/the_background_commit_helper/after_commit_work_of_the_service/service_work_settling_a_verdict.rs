@@ -100,7 +100,7 @@ pub(super) async fn settle_after_the_push(
     let newest: Option<&Claimed> = members.last();
     let settling: Vec<Claimed> = members.to_vec();
     match verdict {
-        Verdict::Done => {
+        Verdict::Done | Verdict::DoneWithNote(_) => {
             // A push of the branch went through, so an earlier failure to push it is no longer true.
             if let Some(latest) = newest {
                 clear_push_failures_before_awaiting(

@@ -635,6 +635,7 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
                     detail: String::from("a stand-in hands no filling to the service"),
                     millis: 0,
                 },
+                note: None,
             };
         });
     }

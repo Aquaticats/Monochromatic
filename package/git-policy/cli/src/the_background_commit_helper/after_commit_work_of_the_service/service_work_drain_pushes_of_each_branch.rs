@@ -159,6 +159,7 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 // One line for every push the service ran, so a branch that was not backed up (or was) is found by its name.
                 let (priority, outcome, said): (Priority, &str, &str) = match &verdict {
                     Verdict::Done
+                    | Verdict::DoneWithNote(_)
                     | Verdict::Delivered {
                         ..
                     } => (Priority::Info, "done", ""),

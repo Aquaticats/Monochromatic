@@ -24,11 +24,17 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     WorkItem,
 };
 /// Import the writer that puts a failed relink's answer into its own record.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::name_the_last_failure;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    name_the_last_failure,
+    name_the_note,
+};
 /// Import the kind whose failed record names its last try's answer.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 /// Import the state whose record is the one a person reads after the worktree is gone.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    DONE,
+    FAILED,
+};
 use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -66,8 +72,19 @@ pub(crate) fn settle_all(
     claimed: &[Claimed],
     state: &str,
     last_failure: Option<&str>,
+    note: Option<&str>,
 ) {
     for item in claimed {
+        // What: write a finished relink's note into its still-claimed record before the move publishes it.
+        // Why:  the `done` record keeps the fact that missing metadata was fetched with the network and for which package.
+        // In TS: `if (state === DONE && note && item.item.kind === 'relink') nameTheNote(workDir, item.name, item.item, note);`
+        if let Some(said) = note
+            && state == DONE
+            && item.item.kind == WorkKind::Relink
+            && let Err(problem) = name_the_note(work_dir, item.name.as_str(), &item.item, said)
+        {
+            warn(problem.as_str());
+        }
         match held.settle(work_dir, item.id.as_str(), state) {
             Ok(()) => {
                 // What: the answer written into a failed relink's record, when this settlement has one.

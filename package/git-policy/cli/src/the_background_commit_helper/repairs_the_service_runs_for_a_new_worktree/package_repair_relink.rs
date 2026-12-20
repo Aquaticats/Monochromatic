@@ -282,7 +282,7 @@ fn answered_for_merge(answer: Answer) -> Result<WrittenRecord, NotTaken> {
         }),
         Answer::Stays(reason, queued) => {
             if let Some(queued_record) = queued_back(queued)
-                && let Err(refusal) = run_on_runtime(queued_record.take_back())
+                && let Err(refusal) = run_on_runtime(queued_record.take_back(None))
             {
                 debug(
                     TAG,

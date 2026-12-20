@@ -216,13 +216,16 @@ impl RelinkTool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LinksHandedOver = { pnpm: Finding[]; toolchain: Finding[] };
+/// type LinksHandedOver = { pnpm: Finding[]; toolchain: Finding[]; note?: string };
 /// ```
 pub(super) struct LinksHandedOver {
     /// pnpm's findings.
     pub(super) pnpm: Vec<Finding>,
     /// The toolchain program's findings.
     pub(super) toolchain: Vec<Finding>,
+    /// The note a successful pnpm run leaves for the work record,
+    /// naming the package whose metadata the network fetched.
+    pub(super) note: Option<String>,
 }
 
 /// What:
@@ -246,6 +249,7 @@ async fn relink_here(
 ) -> LinksHandedOver {
     let mut pnpm: Vec<Finding> = Vec::new();
     let mut toolchain: Vec<Finding> = Vec::new();
+    let mut note: Option<String> = None;
     for tool in tools {
         match tool {
             RelinkTool::Pnpm => {
@@ -253,6 +257,9 @@ async fn relink_here(
                 let found: Option<Finding> =
                     repair_pnpm_awaiting(request.destination, request.environment).await;
                 steps.note("repairPnpm", began.elapsed());
+                if let Some(finding) = found.as_ref() {
+                    note = finding.note.clone();
+                }
                 pnpm.extend(found);
             }
             RelinkTool::Toolchain => {
@@ -271,6 +278,7 @@ async fn relink_here(
     return LinksHandedOver {
         pnpm,
         toolchain,
+        note,
     };
 }
 
@@ -301,6 +309,7 @@ pub(super) async fn hand_the_links_over(
     let mut findings: LinksHandedOver = LinksHandedOver {
         pnpm: Vec::new(),
         toolchain: Vec::new(),
+        note: None,
     };
     let mut tools: Vec<RelinkTool> = Vec::new();
     match crate::repairing_installed_packages::package_repair_pnpm::need_of(
@@ -329,6 +338,7 @@ pub(super) async fn hand_the_links_over(
                 ),
                 run_instead: String::from(MANUAL_COMMAND),
             },
+            note: None,
         }),
     }
     if tools.is_empty() {
@@ -380,8 +390,9 @@ pub(super) async fn hand_the_links_over(
             // The record goes only now: a kill before this run finished leaves it queued, and a service then relinks the
             //  worktree this record names rather than nothing at all.
             if let Some(still_queued) = queued {
-                still_queued.take_back().await;
+                still_queued.take_back(here.note.clone()).await;
             }
+            findings.note = here.note.clone();
             findings.pnpm.extend(here.pnpm);
             findings.toolchain.extend(here.toolchain);
         }

@@ -126,6 +126,7 @@ pub(crate) async fn relink_with(
         crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
     let mut failures: Vec<String> = Vec::new();
     let mut repaired: usize = 0;
+    let mut done_note: Option<String> = None;
     for tool in &entry.tools {
         // The tool before this one can take a minute, so the directory the record names is proved again here: a worktree
         //  removed and replaced meanwhile is another directory, whatever its pointer says.
@@ -147,8 +148,17 @@ pub(crate) async fn relink_with(
                 outcome: Outcome::Repaired {
                     ..
                 },
+                note,
                 ..
-            }) => repaired += 1,
+            }) => {
+                repaired += 1;
+                // What: the note a successful relink leaves for its record, naming any package fetched online.
+                // Why:  the service's verdict carries it to settlement so the done record keeps it.
+                // In TS: `if (note) doneNote = note;`
+                if note.is_some() {
+                    done_note = note;
+                }
+            }
             // A service runs the tool inline. Another hand-over would leave the result unproved.
             Some(Finding {
                 outcome:
@@ -181,7 +191,13 @@ pub(crate) async fn relink_with(
         .as_str(),
     );
     return match failures.first() {
-        None => Verdict::Done,
+        // What: a clean run, with the note a finished relink record keeps when there is one.
+        // Why:  a successful run after an online fetch says so in the done record as well as the journal line.
+        // In TS: `return doneNote ? { kind: 'doneWithNote', note: doneNote } : { kind: 'done' };`
+        None => match done_note {
+            Some(note) => Verdict::DoneWithNote(note),
+            None => Verdict::Done,
+        },
         // A tool that failed under the conditions this machine calls ordinary is not given up on after one try: another
         //  installer can hold the worktree's `node_modules` at this instant, and pnpm answers that with `File exists` rather
         //  than by waiting. The record keeps its claim, and its own count of tries bounds the retries (`MAX_TRIES`).

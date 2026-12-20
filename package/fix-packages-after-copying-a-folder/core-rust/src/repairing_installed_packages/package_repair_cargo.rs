@@ -202,6 +202,7 @@ pub async fn repair_cargo_awaiting(
                             &[String::from("<member>")],
                         ),
                     },
+                    note: None,
                 }];
             }
         };
@@ -263,6 +264,7 @@ pub async fn repair_cargo_awaiting(
                     reason,
                     run_instead: manual_command(directory.as_path(), &[String::from("<member>")]),
                 },
+                note: None,
             }),
         }
     }
@@ -305,6 +307,7 @@ pub async fn repair_cargo_awaiting(
                         &[String::from("<member>")],
                     ),
                 },
+                note: None,
             }),
         });
     }
@@ -337,7 +340,7 @@ pub async fn repair_cargo_awaiting(
         } else {
             format!("; {}", displaced.join("; "))
         };
-        findings.push(Finding { tool: Tool::Cargo, outcome: Outcome::Repaired { detail: format!("Cargo kept dependency builds and cleaned the worktree's own crates in {cleaned} {workspace_noun}{kept}"), millis: started.elapsed().as_millis() } });
+        findings.push(Finding { tool: Tool::Cargo, outcome: Outcome::Repaired { detail: format!("Cargo kept dependency builds and cleaned the worktree's own crates in {cleaned} {workspace_noun}{kept}"), millis: started.elapsed().as_millis() }, note: None });
     }
     if !handed_over.is_empty() {
         findings.push(
