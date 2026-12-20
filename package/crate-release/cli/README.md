@@ -1031,7 +1031,13 @@ pass the repository environment names to the release tasks.
 - Asked whether the publish job's build guard on unit tests that read built output (issue 1658) should land now,
   the owner answered at 2026-11-10T09:48:06-05:00:
   "Hold until Pants (Recommended)".
-  So branch `fix/pnpr-open-issues` stays unmerged and issue 1658 stays open.
+  Branch `fix/pnpr-open-issues` stayed unmerged and issue 1658 stayed open until 2026-12-19.
+  On 2026-12-19 the owner called that premise "invalid under our model"
+  and chose "Remove guard and build steps (Recommended)";
+  issues 1658 and 6637 were closed as not planned
+  (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+  section "Unit tests read the build, and a test task builds nothing").
+  The guard and the test-task build steps it held are removed.
 - Asked how the publish job should tell that a package has a build (issue 1267),
   the owner answered at 2026-11-10T08:13:03-05:00:
   "Parse the task file properly".
