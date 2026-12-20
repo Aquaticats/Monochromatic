@@ -633,7 +633,9 @@ leave `KEYSTORE_NOTICE` and `KEYSTORE_LINE` without a line cap and without an el
 while the other feedback kinds keep the two-line limit (D83).
 `KeystoreNoticeWiringTest` lays the measuring-again notice out at the narrowest two-pane overlay width
 and checks that its last line ends at the end of its text with no ellipsis.
-Unapproved and non-final: an agent round wrote this paragraph, and it stands open until the owner checks it.
+Unapproved and non-final:
+an agent round wrote this paragraph,
+and it stands open until the owner checks it.
 
 ## The feedback overlay
 
