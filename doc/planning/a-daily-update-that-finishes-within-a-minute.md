@@ -250,9 +250,9 @@ and the first clippy check started at 09:15:52.5.
 A fuzz package whose original moved runs its `test:unit` suite
 (issue 6984;
 commit for 2026-12-15;
-`src/daily-update-fork-test-issues.ts`),
+`package/monorepo-task/core-exec/src/daily-update-fork-test-issues.ts`),
 and when the linter packages moved every package declaring `lint:oxlint` runs it,
-with the list of known red packages in `src/known-red-oxlint-packages.ts`
+with the list of known red packages in `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`
 (issue 6986;
 2026-12-16).
 
@@ -801,7 +801,7 @@ A lost or unreadable record selects every package.
 The repository already keeps local update state in `.cache`:
 `.cache/chromapm-daily-update-holds.json` and `.cache/chromapm-daily-update-pending-issues.json`,
 and the unaccepted baseline proposal named `.cache/toolchain-daily-update-baseline.json`.
-`src/known-red-oxlint-packages.ts` is a static list only for Oxlint after its move.
+`package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts` is a static list only for Oxlint after its move.
 A recorded verdict remains valid while its check's own inputs are unchanged:
 the package's own files,
 its own `Cargo.lock` or its pnpm importer block,
@@ -1472,7 +1472,7 @@ this question is where and in what form.
   Why it ranks second:
   it survives cache loss but needs network and is not a clean verdict record.
 - **Option 4C:
-  a static list in the repository such as `src/known-red-oxlint-packages.ts`.**
+  a static list in the repository such as `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`.**
   Pros:
   reviewable in a commit and no local state to lose.
   Cons:
