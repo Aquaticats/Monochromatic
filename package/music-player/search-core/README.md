@@ -96,6 +96,72 @@ checks and measurements live in the round's report.
   the helpers shared with the desktop's folder rail,
   pagination and track rows.
 
+## Root-order collation data
+
+`folder_rail::collation_key` writes ICU4X's root-order primary sort key from the baked data in
+`src/root_order_collator_data/`,
+with `icu_collator`'s bundled compiled data turned off.
+The module holds the collator's root files,
+its empty tailoring provider macro and the normalizer's NFD files,
+wrapped by `RootOrderCollatorData` in `mod.rs` and the generated macros in `generated_data.rs.data`.
+The root order's tailoring data is omitted because the root metadata is not tailored;
+the empty macro returns `IdentifierNotFound`.
+The committed collator and normalizer files are `icu4x-datagen` 2.4.0 output for CLDR 49.0.0
+and Unicode's ICU export `release-79.1rc`,
+run with `--pretty` and the `--und` locale,
+with the tailoring file replaced by the empty macro described below.
+
+### Making the files again with icu4x-datagen
+
+`icu4x-datagen` 2.4.0 generates the data set.
+It downloads Unicode's CLDR release from `github.com` and ICU's export data from GitHub's
+release host,
+so it needs a network connection that allows both.
+
+```sh
+# package/music-player/search-core
+icu4x-datagen \
+  --format baked \
+  --pretty \
+  --locales @und \
+  --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1 CollationJamoV1 \
+  CollationMetadataV1 CollationReorderingV1 CollationSpecialPrimariesV1 \
+  NormalizerNfcV1 NormalizerNfdDataV1 NormalizerNfdSupplementV1 NormalizerNfdTablesV1 \
+  NormalizerNfkdDataV1 NormalizerNfkdTablesV1 NormalizerUts46DataV1 \
+  LocaleLikelySubtagsLanguageV1 LocaleParentsV1 \
+  --out target/root-order-data
+```
+
+After generation,
+copy the six `collation_*` root files and the two `normalizer_nfd_*` files into `src/root_order_collator_data/`,
+replace `collation_tailoring_v1.rs.data` with the empty macro in
+`doc/audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20-evidence/measuring-program/empty-collation-tailoring.rs.data`,
+and refresh `generated_data.rs.data` from datagen's `mod.rs` while keeping `mod.rs`'s
+`RootOrderCollatorData` provider and `icu` re-exports.
+The empty tailoring macro is kept because the root metadata is not tailored and the root collator
+never loads the generated `und` script tailoring,
+which would otherwise add about 1.5 MB.
+
+### Making the files again offline
+
+The local Cargo registry carries the published `icu_collator_data` 2.4.0 and
+`icu_normalizer_data` 2.4.0 crates once the crate's dependencies are fetched.
+This command copies their six collator root files,
+their two normalizer NFD files and the empty tailoring macro into the module:
+
+```sh
+# package/music-player/search-core
+python3 scripts/assemble-root-data-from-registry.py
+```
+
+The script takes `--cargo-registry-src` and `--out` when the registry is elsewhere or the files go
+to another directory.
+It overwrites the data files and leaves the `mod.rs` and `generated_data.rs.data` wrappers in place.
+The published crate files include every locale's entries in the diacritics,
+metadata and reordering files,
+while the datagen `@und` output holds only the `und` entries;
+both hold the same root-order data the collator loads.
+
 ## Tasks
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.
