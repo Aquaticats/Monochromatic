@@ -1,0 +1,122 @@
+Initialized empty Git repository in /home/user/temp/agent/opensnitch-process-chain-readiness-check-2026-12-20/repro-run/opensnitch-repro.gbmBFgDs/opensnitch/.git/
+From https://github.com/evilsocket/opensnitch
+ * branch            a1353848ba1b660320e90cefea782c3fba272c00 -> FETCH_HEAD
+Note: switching to 'FETCH_HEAD'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at a135384 ui: fixed crash calling undefined variable
+Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
+Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [332 kB]
+Fetched 10.2 MB in 1s (7919 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libmnl0 libnetfilter-queue1 libnfnetlink-dev libnfnetlink0 libprotobuf32t64
+  libprotoc32t64
+Suggested packages:
+  libnetfilter-queue-doc protobuf-mode-el
+Recommended packages:
+  libprotobuf-dev
+The following NEW packages will be installed:
+  libmnl0 libnetfilter-queue-dev libnetfilter-queue1 libnfnetlink-dev
+  libnfnetlink0 libprotobuf32t64 libprotoc32t64 protobuf-compiler
+0 upgraded, 8 newly installed, 0 to remove and 13 not upgraded.
+Need to get 2056 kB of archives.
+After this operation, 7524 kB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian trixie/main amd64 libmnl0 amd64 1.0.5-3 [11.9 kB]
+Get:2 http://deb.debian.org/debian trixie/main amd64 libnfnetlink0 amd64 1.0.2-3 [14.4 kB]
+Get:3 http://deb.debian.org/debian trixie/main amd64 libnetfilter-queue1 amd64 1.0.5-4+b1 [14.7 kB]
+Get:4 http://deb.debian.org/debian trixie/main amd64 libnfnetlink-dev amd64 1.0.2-3 [7940 B]
+Get:5 http://deb.debian.org/debian trixie/main amd64 libnetfilter-queue-dev amd64 1.0.5-4+b1 [18.2 kB]
+Get:6 http://deb.debian.org/debian trixie/main amd64 libprotobuf32t64 amd64 3.21.12-11+deb13u1 [981 kB]
+Get:7 http://deb.debian.org/debian trixie/main amd64 libprotoc32t64 amd64 3.21.12-11+deb13u1 [922 kB]
+Get:8 http://deb.debian.org/debian trixie/main amd64 protobuf-compiler amd64 3.21.12-11+deb13u1 [85.0 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+Fetched 2056 kB in 0s (12.7 MB/s)
+Selecting previously unselected package libmnl0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 16735 files and directories currently installed.)
+Preparing to unpack .../0-libmnl0_1.0.5-3_amd64.deb ...
+Unpacking libmnl0:amd64 (1.0.5-3) ...
+Selecting previously unselected package libnfnetlink0:amd64.
+Preparing to unpack .../1-libnfnetlink0_1.0.2-3_amd64.deb ...
+Unpacking libnfnetlink0:amd64 (1.0.2-3) ...
+Selecting previously unselected package libnetfilter-queue1:amd64.
+Preparing to unpack .../2-libnetfilter-queue1_1.0.5-4+b1_amd64.deb ...
+Unpacking libnetfilter-queue1:amd64 (1.0.5-4+b1) ...
+Selecting previously unselected package libnfnetlink-dev:amd64.
+Preparing to unpack .../3-libnfnetlink-dev_1.0.2-3_amd64.deb ...
+Unpacking libnfnetlink-dev:amd64 (1.0.2-3) ...
+Selecting previously unselected package libnetfilter-queue-dev:amd64.
+Preparing to unpack .../4-libnetfilter-queue-dev_1.0.5-4+b1_amd64.deb ...
+Unpacking libnetfilter-queue-dev:amd64 (1.0.5-4+b1) ...
+Selecting previously unselected package libprotobuf32t64:amd64.
+Preparing to unpack .../5-libprotobuf32t64_3.21.12-11+deb13u1_amd64.deb ...
+Unpacking libprotobuf32t64:amd64 (3.21.12-11+deb13u1) ...
+Selecting previously unselected package libprotoc32t64:amd64.
+Preparing to unpack .../6-libprotoc32t64_3.21.12-11+deb13u1_amd64.deb ...
+Unpacking libprotoc32t64:amd64 (3.21.12-11+deb13u1) ...
+Selecting previously unselected package protobuf-compiler.
+Preparing to unpack .../7-protobuf-compiler_3.21.12-11+deb13u1_amd64.deb ...
+Unpacking protobuf-compiler (3.21.12-11+deb13u1) ...
+Setting up libprotobuf32t64:amd64 (3.21.12-11+deb13u1) ...
+Setting up libmnl0:amd64 (1.0.5-3) ...
+Setting up libnfnetlink0:amd64 (1.0.2-3) ...
+Setting up libprotoc32t64:amd64 (3.21.12-11+deb13u1) ...
+Setting up libnfnetlink-dev:amd64 (1.0.2-3) ...
+Setting up protobuf-compiler (3.21.12-11+deb13u1) ...
+Setting up libnetfilter-queue1:amd64 (1.0.5-4+b1) ...
+Setting up libnetfilter-queue-dev:amd64 (1.0.5-4+b1) ...
+Processing triggers for libc-bin (2.41-12+deb13u5) ...
+go: downloading google.golang.org/protobuf v1.34.1
+go: downloading google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.3.0
+go: downloading google.golang.org/grpc v1.3.0
+go: downloading google.golang.org/protobuf v1.28.1
+go: downloading github.com/cilium/ebpf v0.22.0
+go: downloading github.com/vishvananda/netlink v1.3.0
+go: downloading golang.org/x/sys v0.43.0
+go: downloading github.com/vishvananda/netns v0.0.4
+go: downloading github.com/google/gopacket v1.1.19
+go: downloading google.golang.org/grpc v1.32.0
+go: downloading google.golang.org/protobuf v1.26.0
+go: downloading golang.org/x/net v0.48.0
+go: downloading google.golang.org/genproto v0.0.0-20190819201941-24fa4b261c55
+go: downloading github.com/golang/protobuf v1.5.0
+go: downloading golang.org/x/text v0.32.0
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=5250 max_tree_entries=102 cache_len=100 feed_duration=74.226313ms feed_duration_ns=74226313 heap_inuse_after=6627328 heap_inuse_delta=3276800 heap_alloc_after=4822384 heap_alloc_delta=2373480
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=20500 max_tree_entries=202 cache_len=200 feed_duration=282.633417ms feed_duration_ns=282633417 heap_inuse_after=16580608 heap_inuse_delta=12214272 heap_alloc_after=14071136 heap_alloc_delta=10666160
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=81000 max_tree_entries=402 cache_len=400 feed_duration=1.191617852s feed_duration_ns=1191617852 heap_inuse_after=54976512 heap_inuse_delta=48685056 heap_alloc_after=50034928 heap_alloc_delta=44721840
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 100 has 5250 entries, depth 200 has 20500 entries (limit 15750)
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 200 has 20500 entries, depth 400 has 81000 entries (limit 61500)
+--- FAIL: TestProcessTreeCopyGrowth (8.74s)
+FAIL
+FAIL	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.754s
+FAIL

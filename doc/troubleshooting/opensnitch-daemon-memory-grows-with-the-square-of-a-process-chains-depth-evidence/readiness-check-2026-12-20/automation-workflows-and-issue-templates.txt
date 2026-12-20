@@ -1,0 +1,247 @@
+===== .github/workflows/build_ebpf_modules.yml =====
+# This is a basic workflow to help you get started with Actions
+
+name: CI - build eBPF modules
+
+# Controls when the workflow will run
+on:
+  # Triggers the workflow on push or pull request events but only for the "master" branch
+  push:
+    paths:
+      - 'ebpf_prog/*'
+      - '.github/workflows/build_ebpf_modules.yml'
+  pull_request:
+    paths:
+      - 'ebpf_prog/*'
+      - '.github/workflows/build_ebpf_modules.yml'
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+
+  # This workflow contains a single job called "build"
+  # The matrix configuration will execute the steps, once per dimension defined:
+  # kernel 5.8 + tag 1.5.0
+  # kernel 5.8 + tag master
+  # kernel 6.0 + tag 1.5.0, etc
+  build:  
+    strategy:
+        matrix:
+          kernel: ["6.0"]
+          tag: ["v1.7.2", "v1.8.0", "master"]
+          
+    runs-on: ubuntu-22.04
+
+    steps:
+        - name: Check out code into the Go module directory
+          uses: actions/checkout@v3
+          with:
+            # ref: can be a branch name, tag, commit, etc
+            ref: ${{ matrix.tag }}
+      
+        - name: Get dependencies
+          run: |
+            sudo apt-get install git dpkg-dev rpm flex bison ca-certificates wget python3 rsync bc libssl-dev clang llvm libelf-dev libzip-dev git libnetfilter-queue-dev libpcap-dev protobuf-compiler python3-pip dh-golang golang-any golang-golang-x-net-dev golang-google-grpc-dev golang-goprotobuf-dev libmnl-dev golang-github-vishvananda-netlink-dev golang-github-evilsocket-ftrace-dev golang-github-google-gopacket-dev golang-github-fsnotify-fsnotify-dev linux-headers-$(uname -r)
+        - name: Download kernel sources and compile eBPF modules
+          run: |
+            kernel_version="${{ matrix.kernel }}"
+            if [ ! -d utils/packaging/ ]; then
+              mkdir -p utils/packaging/
+            fi
+            bash utils/packaging/build_modules.sh $kernel_version
+            sha1sum ebpf_prog/modules/opensnitch*o > ebpf_prog/modules/checksums.txt
+
+        - uses: actions/upload-artifact@v4
+          with:
+            name: opensnitch-ebpf-modules-${{ matrix.kernel }}-${{ matrix.tag }}
+            path: ebpf_prog/modules/*
+
+===== .github/workflows/generic_validations.yml =====
+name: Test resources validation
+on:
+
+  # Trigger this workflow only when ebpf modules changes.
+  push:
+    paths:
+      - 'ui/resources/*'
+      - '.github/workflows/generic_validations.yml'
+  pull_request:
+    paths:
+      - 'ui/resources/*'
+      - '.github/workflows/generic_validations.yml'
+
+  # Allow to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+
+  build:
+    name: Install tools
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Check out git code
+      uses: actions/checkout@v2
+
+    - name: Get and prepare dependencies
+      run: |
+        set -e
+        set -x
+        sudo apt install desktop-file-utils appstream
+    - name: Validate resources
+      run: |
+        set -e
+        set -x
+        desktop-file-validate ui/resources/opensnitch_ui.desktop
+        appstreamcli validate ui/resources/io.github.evilsocket.opensnitch.appdata.xml
+
+===== .github/workflows/go.yml =====
+name: Build status
+on:
+  push:
+    paths:
+      - 'daemon/**'
+      - '.github/workflows/go.yml'
+  pull_request:
+    paths:
+      - 'daemon/**'
+      - '.github/workflows/go.yml'
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Go 1.23.0
+        uses: actions/setup-go@v3
+        with:
+          go-version: 1.23.0
+        id: go
+
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@v3
+
+      - name: Get dependencies
+        run: |
+          sudo apt-get install git libnetfilter-queue-dev libmnl-dev libpcap-dev protobuf-compiler
+          export GOPATH=~/go
+          export PATH=$PATH:$GOPATH/bin
+          go install github.com/golang/protobuf/protoc-gen-go@latest
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
+          cd proto
+          make ../daemon/ui/protocol/ui.pb.go
+          cd ../daemon
+          go mod tidy; go mod vendor
+
+      - name: Build
+        run: |
+          cd daemon
+          go build -v .
+      - name: Test
+        run: |
+          cd daemon
+          sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...
+
+===== .github/ISSUE_TEMPLATE/bug_report.md =====
+---
+name: 🐞 Bug report
+about: Create a report to help us improve
+title: '[Bug Report] <title>'
+labels: 'bug'
+assignees: ''
+
+---
+
+<!--
+Please, check the FAQ and Known Problems pages before creating the bug report:
+
+https://github.com/evilsocket/opensnitch/wiki/FAQs
+
+GUI related issues:
+https://github.com/evilsocket/opensnitch/wiki/GUI-known-problems
+
+Daemon related issues:
+ - Run `opensnitchd -check-requirements` to see if your kernel is compatible.
+ - https://github.com/evilsocket/opensnitch/wiki/daemon-known-problems
+-->
+
+### Describe the bug:
+<!-- A clear and concise description of what the bug is. -->
+
+Include the following information:
+ - OpenSnitch version: 
+ - OS: [e.g. Debian GNU/Linux, ArchLinux, Slackware, ...]
+ - OS version: [e.g. Buster, 10.3, 20.04]
+ - Window Manager: [e.g. GNOME Shell, KDE, enlightenment, i3wm, ...]
+ - Kernel version: [`uname -a`]
+
+### To Reproduce:
+<!-- Describe in detail as much as you can what happened. -->
+
+Steps to reproduce the behavior:
+1. Go to '...'
+2. Click on '....'
+3. Scroll down to '....'
+4. See error
+
+### Post error logs:
+<!--
+If it's a crash of the GUI: 
+ - Launch it from a terminal and reproduce the issue.
+ - Post the errors logged to the terminal.
+
+If the daemon doesn't start or doesn't intercept connections:
+ - Run `opensnitchd -check-requirements` to see if your kernel is compatible.
+ - Post last 15 lines of the log file `/var/log/opensnitchd.log`
+ - Or launch it from a terminal as root (`# /usr/bin/opensnitchd -rules-path /etc/opensnitchd/rules`) and post the errors logged to the terminal.
+
+If the deb or rpm packages fail to install:
+ - Install them from a terminal (`$ sudo dpkg -i opensnitch*` / `$ sudo yum install opensnitch*`), and post the errors logged to stdout.
+-->
+
+### Expected behavior (optional):
+<!-- A clear and concise description of what you expected to happen. -->
+
+### Screenshots:
+<!-- If applicable, add screenshots or videos to help explain your problem. It may help to understand the issue much better. -->
+
+### Additional context:
+<!-- Add any other context about the problem here. -->
+
+===== .github/ISSUE_TEMPLATE/config.yml =====
+contact_links:
+  - name: 🙋 Question
+    url: https://github.com/evilsocket/opensnitch/discussions/new
+    about: Ask your question here
+
+===== .github/ISSUE_TEMPLATE/feature-request.md =====
+---
+name: 💡 Feature request
+about: Suggest an idea 
+title: '[Feature Request] <title>'
+labels: feature
+assignees: ''
+
+---
+
+<!--
+Note: Please, use the search box to see if this feature has already been requested.
+-->
+
+### Summary:
+<!-- A concise description of the new feature. -->
+
+===== .github tree =====
+file	FUNDING.yml
+dir	ISSUE_TEMPLATE
+dir	workflows
+===== root files matching contributing/code of conduct/pr template =====
+none at root
+===== community profile =====
+{"code_of_conduct":null,"contributing":null,"files":{"code_of_conduct":null,"code_of_conduct_file":null,"contributing":null,"issue_template":null,"license":{"html_url":"https://github.com/evilsocket/opensnitch/blob/master/LICENSE","key":"gpl-3.0","name":"GNU General Public License v3.0","node_id":"MDc6TGljZW5zZTk=","spdx_id":"GPL-3.0","url":"https://api.github.com/licenses/gpl-3.0"},"pull_request_template":null,"readme":{"html_url":"https://github.com/evilsocket/opensnitch/blob/master/README.md","url":"https://api.github.com/repos/evilsocket/opensnitch/contents/README.md"}},"health_percentage":57}

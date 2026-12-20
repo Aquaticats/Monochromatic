@@ -312,6 +312,9 @@ podman run --rm --cpus 2 --memory 4g --pids-limit 1000 --network none \
   go test -count=1 -v -run TestProcessTreeCopyGrowth ./procmon/ebpf
 ```
 
+A fresh clone also needs the generated `daemon/ui/protocol` files and the Go modules before this command runs;
+the reproduction in "Readiness check" item 6 does both inside the container.
+
 Before the change
 ([log](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/prototype-test-before-the-change.txt)),
 for chains 100,
@@ -677,12 +680,81 @@ before it leaves draft.
 
 ### Readiness check
 
-Not run.
-Owed once the prototype and the reproduction report:
-the reproduction on the latest release line and on `master`,
-prior art in the touched functions,
-the intake form,
-the tracker's automation,
-the day-of searches,
-the draft's own reproduction,
-and a reproduction others can run.
+Items 1,
+2,
+4 and 6 ran on 2026-12-20 between 17:30 and 17:41 (offset -05:00)
+in the agent run `pi-opensnitch-process-chain-readiness-check-1`;
+its report and raw outputs are in [`readiness-check-2026-12-20/`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/).
+Items 3,
+5 and 7 are recorded with them.
+
+1.  **Release lines:**
+    `v1.8.0` (tag commit `b404c4c`,
+    published 2025-12-15) is the latest release,
+    and `master` is the only branch with recent commits;
+    the `1.4.0`,
+    `1.5.0` and `1.6.0` branches have had none since 2025-04-27 and were not tested.
+    On `master` the test fails as recorded.
+    On `v1.8.0` it passes,
+    yet the release's heap still grows with the square of depth
+    (6.7,
+    16.3 and 53.3 MB after collection at depth 100,
+    200 and 400,
+    [output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/release-v1.8.0-test-only-output.txt)):
+    the release has no `TreeInsertItem`,
+    which commit `42600fc` added on 2025-12-30,
+    so its trees stay three entries long and only `GetParent`'s copies grow.
+    The test's assertion on tree entries alone is therefore a false green on the release;
+    the prototype run is adding an assertion on the copies `GetParent` keeps.
+    The full patch does not apply to `v1.8.0` (its `TreeInsertItem` hunk);
+    its `GetParent` and `BuildTree` hunks do,
+    and make the release linear
+    ([output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/release-v1.8.0-with-hunks-1-to-4-output.txt)).
+2.  **Prior art:**
+    every change to `GetParent`,
+    `BuildTree`,
+    `TreeInsertItem` and `processExecEvent` since 2023 is a direct push by the maintainer,
+    with no pull request.
+    The maintainer's own words in commit `19d376a` (2023-10-03):
+    "Deoptimizing GetParents() until we figure out how to do it without leaking mem."
+    and in commit `01edd36` (2024-01-18):
+    "When discovering the hierarchy of a process,
+    reuse components of the tree if they're already on cache,
+    to improve speed and reduce mem allocs."
+    So the memory cost of the ancestor walk is a known concern upstream,
+    and the draft should present the fix as finishing that work,
+    not as an oversight.
+    No statement gives a reason for an unbounded tree or a maximum depth.
+3.  **Intake:**
+    `.github/ISSUE_TEMPLATE/bug_report.md` asks for version,
+    OS,
+    OS version,
+    window manager,
+    kernel,
+    steps to reproduce and the last log lines;
+    the draft carries each,
+    and the daemon logged no error at `LogLevel` 2,
+    which the "Post error logs" section has to say.
+    There is no pull request template and no `CONTRIBUTING.md`,
+    and blank issues are allowed.
+4.  **Automation:**
+    no workflow runs on issues;
+    the bug template adds the label `bug`.
+    A pull request from a fork that touches `daemon/**` runs `go.yml`,
+    which builds and runs `sudo PRIVILEGED_TESTS=1 NETLINK_TESTS=1 go test ./...` on `ubuntu-latest` with Go 1.23.0.
+5.  **Day-of searches:**
+    not run;
+    they belong to the day of any posting.
+6.  **The draft's reproduction as written:**
+    a stranger's version needing only `git` and `podman`
+    ([commands](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/reproduction-as-the-draft-would-carry-it.txt))
+    ran red on its asserting step on `master`
+    ([output](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/readiness-check-2026-12-20/reproduction-as-the-draft-would-carry-it-run1-output.txt)).
+    It also showed that the command in "Source-level reproduction,
+    and the prototype's test" needs two steps a fresh clone lacks:
+    generating `daemon/ui/protocol` and fetching the Go modules,
+    which that version does inside the container.
+7.  **A reproduction others can run:**
+    not made.
+    It means a repository in the owner's account with a workflow that runs the test,
+    which needs the owner's answer.
