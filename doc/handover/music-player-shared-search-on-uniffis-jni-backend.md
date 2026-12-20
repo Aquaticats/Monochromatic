@@ -34,12 +34,13 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T14:31:10-05:00)
+## State (2026-12-20T14:45:01-05:00)
 
-Steps 1,
-2 and 3 of the shared Search plan are on `main`;
-step 2 is the UniFFI surface over the parts,
-with no lock and no entry for warming.
+Steps 1 to 4 of the shared Search plan are on `main`.
+Step 2 is the UniFFI surface over the parts,
+with no lock and no entry for warming;
+step 4 is the JNI scaffolding in Android's Rust crate,
+whose runtime crate the catalog's trust policy admitted with no exclusion.
 The owner chose the shape of the shared index on 2026-12-20:
 immutable parts read as snapshots,
 the desktop moving onto it right after,
@@ -114,15 +115,20 @@ Shared Search:
 - When the candidate's run has ended and the record holds its figures,
    the two rules go to the owner through the question tool,
    one question a rule.
-- `music-player-android-app-jni-scaffolding-for-the-shared-search-surface`
-   (branch `feat/music-player-android-app-jni-scaffolding-for-the-shared-search-surface`):
-   step 4 of the plan,
-   the JNI scaffolding in Android's Rust crate.
-   It stops and reports if the catalog's trust policy refuses the JNI runtime crate,
-   because an exclusion needs the owner's approval.
-   It runs beside the Android keystore run and does not wait for it:
-   the two meet only in that crate's manifest and `lib.rs`,
-   and a run merges `main` before its last checks.
+- `music-player-android-app-generates-the-shared-search-kotlin-in-gradle`
+   (branch `feat/music-player-android-app-generates-the-shared-search-kotlin-in-gradle`):
+   step 5 of the plan,
+   the Gradle task that generates the Kotlin.
+   Its first job is an answer:
+   whether the host tests load the generated Kotlin as it comes,
+   or its load of the library by name breaks them.
+   If it breaks,
+   the run stops and reports,
+   because the fix the owner chose is a commit on a fork of UniFFI,
+   and which account holds that fork is the owner's to say.
+   Step 6,
+   the keep rules,
+   follows it.
 - [The proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
    is revised,
    and its last section holds what a second reviewer found in the revision.
@@ -228,10 +234,9 @@ The peak cache:
    and one compare-and-swap publishes it or refuses it.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
-- Steps 5 and 6:
-   step 4 merged.
-   Step 5 is the generator crate's first check inside the repository.
-   Its fix for library loading waits for a Robolectric run of the unmodified generated Kotlin.
+- Step 6:
+   step 5 merged.
+   Step 5's fix for library loading waits for its own run of the host tests on the unmodified generated Kotlin.
    UniFFI offers no way to name the loader,
    at its 0.33.0 tag or on its main branch
    (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`),
