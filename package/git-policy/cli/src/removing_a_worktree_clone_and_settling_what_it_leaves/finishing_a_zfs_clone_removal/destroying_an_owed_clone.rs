@@ -22,6 +22,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
     OwedCloneDestroyer,
     OwedDestruction,
     TheLiveOwedCloneDestroyer,
+    destroy_an_owed_clone_with,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
@@ -31,10 +32,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
@@ -101,90 +98,8 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
                 };
             }
         };
-        match the_clone_absence(
-            probe,
-            plan.facts.clone_dataset.as_str(),
-            plan.facts.clone_guid,
-        ) {
-            Ok(CloneAbsence::Gone) => {}
-            Ok(CloneAbsence::There {
-                ..
-            }) => {
-                let pool: &str = match plan.facts.clone_dataset.split_once('/') {
-                    Some((pool, _rest)) => pool,
-                    None => {
-                        return OwedDestruction::Refused {
-                            said: String::from("the clone dataset name holds no pool"),
-                        };
-                    }
-                };
-                let mut names: Vec<String> = Vec::new();
-                for snapshot in plan.named_snapshots() {
-                    names.push(snapshot.name);
-                }
-                if !names.is_empty() {
-                    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-                    match device.destroy_snaps(pool, refs.as_slice()) {
-                        Ok(_) => {}
-                        Err(error) if error.errno() == Some(libc::EBUSY) => {
-                            return OwedDestruction::StillBusy;
-                        }
-                        Err(error) => {
-                            return OwedDestruction::Refused {
-                                said: format!("the snapshot destroy was refused ({error})"),
-                            };
-                        }
-                    }
-                }
-                match device.destroy(plan.facts.clone_dataset.as_str(), false) {
-                    Ok(_) => {}
-                    Err(error) if error.errno() == Some(libc::EBUSY) => {
-                        return OwedDestruction::StillBusy;
-                    }
-                    Err(error) => {
-                        return OwedDestruction::Refused {
-                            said: format!(
-                                "the clone head destroy was refused ({error}) and its plan stays",
-                            ),
-                        };
-                    }
-                }
-                match the_clone_absence(
-                    probe,
-                    plan.facts.clone_dataset.as_str(),
-                    plan.facts.clone_guid,
-                ) {
-                    Ok(CloneAbsence::Gone) => {}
-                    Ok(CloneAbsence::There {
-                        name,
-                        ..
-                    }) => {
-                        return OwedDestruction::Refused {
-                            said: format!("`{name}` still answers after its head destroy"),
-                        };
-                    }
-                    Ok(CloneAbsence::Reused {
-                        ..
-                    })
-                    | Err(_) => {
-                        return OwedDestruction::Refused {
-                            said: String::from(
-                                "the clone's absence could not be proved after its head destroy",
-                            ),
-                        };
-                    }
-                }
-            }
-            Ok(CloneAbsence::Reused {
-                ..
-            })
-            | Err(_) => {
-                return OwedDestruction::Refused {
-                    said: String::from(
-                        "the clone's identity could not be proved before its destroy",
-                    ),
-                };
-            }
+        if let Err(outcome) = destroy_an_owed_clone_with(&device, probe, plan) {
+            return outcome;
         }
         let now: String = now_with_offset();
         let origin: OriginCleanupDone =
@@ -303,3 +218,8 @@ fn attempt_the_origin_cleanup_now(
         }
     };
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "destroying_an_owed_clone_tests.rs"]
+mod tests;

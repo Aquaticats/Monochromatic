@@ -598,6 +598,82 @@ never counted against the plan's limits,
 "much slower") should become the writer's member before Neuralwatt's paid energy,
 the owner answered "Don't add".
 
+## Ember takes the overflow, and the starter keeps no agent count
+
+At about 18:55,
+after the per-run comparison showed Ember dearer than DeepSeek on the Qwen and OpenCode Go plans,
+about equal on Synthetic and cheaper than DeepSeek bought outright or on Neuralwatt past its allowance,
+the owner wrote "Ember for overflow.".
+The coordinating session first read it as Ember taking requests once the plans' allowances were spent,
+before Neuralwatt's paid overage,
+and sent that to the agent building the expiry order.
+The owner corrected it at about 18:58:
+"\"Once the plan allowances are spent,
+a request goes to Ember instead of Neuralwatt's paid overage.
+\" - that's not
+it.
+I'm only talking about parallelizm limits from the providers."
+The session then read it as Ember answering only concurrency refusals,
+and the owner corrected that too at about 19:00:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+So Ember is the last member of the virtual model's member list,
+which the writer and the reviewer share,
+asked after every other member has refused for any reason,
+with the other members in the expiry order;
+both earlier readings were withdrawn from that agent's task through its `inbox/`.
+The route is Vercel AI Gateway (`vercel-ai-gateway`,
+`meta/muse-ember-1.1`),
+chosen because it was cheaper and faster than Vertex in both trial pairs and met no rate limit where Vertex met 72;
+a veto of that route is the owner's.
+Until the change lands,
+overflow writers stay where the Pi skill sends them.
+
+The owner also wrote "And level of \"24\" is arbritrary and probably shouldn't be there.":
+the waiting-brief starter's `level.txt` count goes,
+and every queued brief starts as soon as it is queued.
+Where the work then runs follows `AGENTS.md` rule `LXO`,
+local first and elsewhere once a local resource passes 60%,
+so no other number takes the count's place.
+Agent `starter-keeps-no-agent-count` makes that change.
+
+## The advisor's reviewer list, and Pi rebuilds its plugins before loading them
+
+Asked whether Pi's advisor supports an ordered fallback in its config,
+the session found it does not:
+`~/.pi/agent/extensions/pi-advisor.json` takes one `defaultReviewerModel`,
+and fallback after it follows a ranking that tries the highest expected cost first,
+which is how a trial run's advisor call fell from `neuralwatt/mimo-v2.6-pro` to `openai/gpt-6-astra` at USD 0.99.
+Offered an ordered list,
+the owner answered in place of the options:
+"If defaultReviewerModel is an array,
+we use only that array,
+in order;
+else as it is now."
+Agent `advisor-default-reviewer-model-may-be-an-ordered-list` builds it,
+and the owner asked to be notified when it is done.
+
+The owner asked why every Pi start showed "Reloaded keybindings,
+extensions,
+skills,
+prompts,
+themes,
+and context files" and interrupted them.
+18 of the 19 Pi plugins load from a build,
+175 commits touched Pi plugin sources on 2026-12-19,
+and `refresh-before-load` rebuilt a changed plugin after the start and then reloaded Pi,
+whose reload prints that line.
+Offered loading from source (recommended),
+rebuilding before load,
+rebuilding for the next start only,
+or no change,
+the owner chose "Rebuild before load":
+changed plugins are rebuilt before Pi loads extensions,
+holding the start only when something changed,
+and Pi is never reloaded.
+Agent `refresh-before-load-rebuilds-before-pi-loads` builds it,
+first checking from Pi's source that a rebuild in the plugin's factory reaches the later plugins' imports.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

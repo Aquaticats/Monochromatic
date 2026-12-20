@@ -219,8 +219,13 @@ which any of these does:
   or the folder `PI_CODING_AGENT_DIR` names),
   which is what
   `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
-  Its `--remove` takes the entry out,
-  and `--check` says where it stands and changes nothing.
+  That target runs in the workspace environment and passes `--install`,
+  so the entry names the checkout path rather than a Pants sandbox path.
+  The entry script's `--remove` takes the entry out,
+  and its `--check` says where it stands and changes nothing;
+  run it directly with
+  `node package/pi-plugin/refresh-before-load/src/put-this-plugin-first-in-the-account-settings.ts --check`,
+  because a Pants `adhoc_tool` takes fixed arguments.
 - **a folder in this repository's `.pi/extensions/`**,
   which needs no account change and depends on the repository starting trusted.
 
@@ -312,11 +317,17 @@ against a stand-in model endpoint:
 
 ## Tests
 
-`src/index.unit.test.ts` runs with `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:test.unit`.
-It imports the same files Pi loads,
+`src/index.unit.test.ts` and `src/put-this-plugin-first-in-the-account-settings.unit.test.ts` run with
+`pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:test.unit`.
+The first imports the same files Pi loads,
 which is deliberate:
 this package declares no build task,
 and a test of a built copy would prove nothing about what Pi runs.
+The second runs the install target in a disposable home with its own settings file,
+covering an entry that is missing,
+one that is present but not first,
+and one that is already first,
+with unrelated settings kept and no read or write of the account's own file.
 
 What the suite covers:
 the refresh entry and the checkout it is resolved from,
