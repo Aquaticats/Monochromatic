@@ -121,7 +121,7 @@ each from the bundle's `DESIGN.md` and `REPO_PLAN.md`:
    resume on the desktop where the keystore gives the secret.
    Resume from a folder's locks needs locks tried while the folder is listed.
    The owner chose to have that built once page reads have merged
-   ([owner answers of 2026-12-20 on the cache](../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md));
+   ([owner answers of 2026-12-20 on the cache][cache-answers]);
    its round is not started.
 - `music-player-android-app-writes-and-tries-time-and-opus-locks`
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
@@ -155,7 +155,11 @@ and what each waits for:
    step 1 merged.
 - Step 2,
    with the path swap Android needs (`prepare_replacement` and `apply_replacement`):
-   step 1 merged.
+   step 1 merged,
+   and a design of the index's Android surface with no concurrency lock,
+   which the owner sees before the step starts
+   ([the answers' section "Concurrency locks"][shared-search-answers]).
+   The outside prototype held the index behind a read-write lock and two mutexes.
 - Step 4:
    steps 2 and 3 merged.
 - Steps 5 and 6:
@@ -214,3 +218,6 @@ Found by reading the plan against the repository on 2026-12-20.
    which `main` replaced with rusqlite on 2026-12-19,
    and it dates UniFFI 0.33.0 to 2026-11-20 where crates.io shows 2026-11-25.
 - Each UniFFI bug or gap in `UNIFFI.md` gets its own file in `doc/troubleshooting/`.
+
+[shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
+[cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
