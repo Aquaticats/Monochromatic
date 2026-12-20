@@ -9,6 +9,7 @@ no lock and no issue.
 It follows the "What was left out" section of
 [type checks and type-aware lint on tsrs](type-checks-and-type-aware-lint-on-tsrs.md).
 No other model vendor has reviewed it.
+Updated 2026-12-20 with the final sweep in the section "The move landed".
 
 ## Issue 6965 and owner words
 
@@ -460,3 +461,25 @@ What would change this order:
 a trigger of #1035 or #1278 appearing in repository code after a future edit,
 a `tsrs --api` panic on a new layout,
 or a `tsrs` stable release replacing the current prerelease.
+
+## The move landed, 2026-12-20T16:44:47-05:00
+
+Status:
+complete on this branch for issue 6965;
+the steps in "What I would do" and the measurements above record the earlier plan rounds.
+
+Both Oxlint plugins run on the `tsrs` API, the linter backend is `tsrs-lint`,
+and the compiler wrapper, direct type check tasks, mutation-test container and IDE language server use `tsrs`.
+The closing sweep removed `typescript` from every workspace package manifest,
+from the runtime dependencies of `package/config/oxlint` and `package/monorepo-task/pants-build`,
+from the `tsc` tool word in `package/mvm/cli`, and from the VS Code workspace SDK path.
+The `lint.parse` task in `package/monorepo-task/core-exec` now imports `tsrs/sync`.
+
+`typescript` stays only as the optional peer of `rolldown-plugin-dts`:
+root `package.json` installs the catalog pin 7.1.2, and upstream `rolldown-plugin-dts` main at 0.31.3
+still declares that optional peer beside its `tsrs` peer on 2026-12-20.
+When upstream drops the `typescript` peer, the catalog entry and root dependency can go.
+Pinned old TypeScript releases stay in `package/upstream-fork/deepmerge-ts.fuzz` for its surface probes and mutation image.
+
+A repository guard in `package/monorepo-task/core-exec/src/typescript-compiler-callers.unit.test.ts`
+fails when a new caller of TypeScript's own compiler appears outside those named real consumers.

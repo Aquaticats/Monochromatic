@@ -111,8 +111,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "typebox": "catalog:",
-    "typescript": "catalog:"
+    "typebox": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/dsh-plugin"
 }

@@ -51,8 +51,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "@types/node": "catalog:",
-    "typebox": "catalog:",
-    "typescript": "catalog:"
+    "typebox": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-fetch/pi-plugin"
 }

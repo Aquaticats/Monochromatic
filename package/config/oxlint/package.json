@@ -13,8 +13,7 @@
     "@monochromatic-dev/oxlint-plugin-stylistic": "workspace:*",
     "@monochromatic-dev/oxlint-plugin-test-import": "workspace:*",
     "@monochromatic-dev/oxlint-plugin-tsdoc": "workspace:*",
-    "oxlint": "catalog:",
-    "typescript": "catalog:"
+    "oxlint": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

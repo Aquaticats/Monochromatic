@@ -47,8 +47,7 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "@types/semver": "catalog:",
-    "typescript": "catalog:"
+    "@types/semver": "catalog:"
   },
   "files": [
     "dist/final",

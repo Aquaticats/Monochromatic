@@ -59,8 +59,7 @@
     "@types/node": "catalog:",
     "@types/chai": "catalog:",
     "@types/chai-as-promised": "catalog:",
-    "@types/sinon-chai": "catalog:",
-    "typescript": "catalog:"
+    "@types/sinon-chai": "catalog:"
   },
   "pants": {
     "tasks": {

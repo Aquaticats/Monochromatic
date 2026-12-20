@@ -33,8 +33,7 @@
     "@earendil-works/pi-coding-agent": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-shared/extension-verification"
 }

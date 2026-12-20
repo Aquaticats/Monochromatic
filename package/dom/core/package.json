@@ -22,8 +22,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
-    "@playwright/test": "catalog:",
-    "typescript": "catalog:"
+    "@playwright/test": "catalog:"
   },
   "version": "0.0.14",
   "private": true,

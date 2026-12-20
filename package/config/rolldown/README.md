@@ -5,6 +5,12 @@ Successor to `@monochromatic-dev/config-tsdown`;
 see `doc/planning/tsdown-removal.md` for the migration record
 and `doc/philosophy/tool-choices.md` for the bundler decision.
 
+## The `typescript` peer
+
+`rolldown-plugin-dts` declares `typescript` as an optional peer (0.31.2 locked here: `^5.0.0 || ^6.0.0 || ~7.0.0 || ~7.1.0-0 || ~7.1.1-0`; upstream `main` at 0.31.3 on 2026-12-20 still declares it).
+Root `package.json` therefore installs `typescript` from the catalog at 7.1.2, and this package selects the `oxc` generator explicitly, so no repository code imports TypeScript's API.
+The catalog entry and root dependency can go once upstream drops the `typescript` peer; `tsrs`, the generator actually used, is already declared as a peer there.
+
 ## Pi dependency trust
 
 PJJ:

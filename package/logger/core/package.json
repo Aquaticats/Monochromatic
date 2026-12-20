@@ -42,8 +42,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@playwright/test": "catalog:",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "dependencies": {},
   "version": "0.5.71",

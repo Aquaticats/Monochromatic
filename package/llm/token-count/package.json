@@ -33,7 +33,6 @@
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "nano-spawn": "catalog:",
-    "typescript": "catalog:"
+    "nano-spawn": "catalog:"
   }
 }
