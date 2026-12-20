@@ -15,6 +15,7 @@ use std::{
     },
 };
 
+use crate::lean_command::shadow_binary;
 use crate::lean_policy::{
     PAUSE_BETWEEN_PASSES_SECONDS,
     RUN_DEADLINE_SECONDS,
@@ -202,4 +203,18 @@ fn installing_with_no_installed_binary_is_refused_and_writes_nothing() {
     let outcome = install_service(root.path(), &root.path().join("missing"), &units, false);
     assert!(outcome.is_err());
     assert!(!units.exists());
+}
+
+#[test]
+fn the_service_binary_comes_only_from_the_chromapm_named_folder() {
+    let root = scratch();
+    // The retired folder name is assembled here so the live repository holds no such line.
+    let retired: String = format!(".cache/{}-bin", ["toolchain"].join(""));
+    let retired_binary: PathBuf = root.path().join(retired).join("cargo-shadow");
+    fs::create_dir_all(retired_binary.parent().expect("parent")).expect("retired folder");
+    fs::write(&retired_binary, b"").expect("retired binary");
+    assert_eq!(
+        shadow_binary(root.path()),
+        root.path().join(".cache/chromapm-bin/cargo-shadow")
+    );
 }

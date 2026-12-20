@@ -206,52 +206,6 @@ use super::util::file_name_text;
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
-/// What:
-/// Makes two names change places in one kernel call,
-/// for a caller outside this module that replaces a folder with a link.
-/// Why:
-/// The exchange and its error classification already live here,
-/// so the folder-name change in the toolchain phase asks this wrapper rather than spelling the system call again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function exchangeTwoNames(left: string, right: string): void  // throws
-/// ```
-pub(crate) fn exchange_two_names(
-    left: &Path,
-    right: &Path,
-) -> io::Result<()> {
-    return exchange_the_two_names(left, right);
-}
-
-/// What:
-/// Whether an error says the file system cannot exchange two names at all.
-/// Why:
-/// The folder-name change falls back to two renames on such a file system,
-/// the way an archive publish does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function twoNamesCannotBeExchanged(error: Error): boolean
-/// ```
-pub(crate) fn two_names_cannot_be_exchanged(error: &io::Error) -> bool {
-    return cannot_exchange(error);
-}
-
-/// What:
-/// Whether an exchange error is a denial of permission.
-/// Why:
-/// A policy that refuses only the exchange is named on standard error,
-/// the way the archive publish names it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function anExchangeWasDenied(error: Error): boolean
-/// ```
-pub(crate) fn an_exchange_was_denied(error: &io::Error) -> bool {
-    return a_permission_denial(error);
-}
-
 /// The purpose in a hidden sibling's name that holds an install being unpacked.
 pub(crate) const STAGING_PURPOSE: &str = "staging";
 

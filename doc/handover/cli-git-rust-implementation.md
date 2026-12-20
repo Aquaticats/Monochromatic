@@ -343,8 +343,8 @@ Each line below names its issue and any owner's words recorded for it.
   "We should eliminate .cache/toolchain-* .
   Because it should be called chromapm."
   Step one landed 2026-12-17;
-  step two waits until nothing uses the old names
-  (`doc/runbook/chromapm-cache-folder-names-between-the-steps.md`);
+  step two is committed on branch `fix/chromapm-toolchain-folders-keep-their-own-names-issue-7025` on 2026-12-19 and removes the links and the code that knew the old names;
+  open until that branch lands and a chromapm release carries it;
   open to work since the hold ended.
 - 7030 chromapm:
   three prune tests count the unreadable processes of the whole machine.

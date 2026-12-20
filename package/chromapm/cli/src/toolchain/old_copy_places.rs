@@ -155,8 +155,7 @@ fn add_checkout_directories(
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().to_string();
         // What: `entry.file_type()` answers a link as a link and not as the folder it points at.
-        // Why: the older folder name is a symbolic link to the new folder,
-        //  and counting both spellings would scan one link directory twice and re-point each link twice.
+        // Why: a link is not a folder holding adjacent links, so only real directories are scanned.
         //
         // In TS you'd write (pseudocode):
         // ```ts

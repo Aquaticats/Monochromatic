@@ -90,5 +90,3 @@ src/toolchain/worktrees.rs	1	root.to_string_lossy()	not-printed	an argument of t
 src/toolchain/worktrees.rs	5	worktree.directory.display()	shown-at-the-line	the sentences of an unreadable worktree lock, which reach `notices::say` through the refusal and through the prune's own lines
 src/toolchain/update/the_update_entry_points.rs	1	&scope.plan_file.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
 src/toolchain/update/the_update_entry_points.rs	1	let label: String = scope.plan_file.display()	shown-at-the-line	the refusal that names the plan which holds no such tool, which reaches `notices::say`
-src/toolchain/the_old_folder_names_become_links/the_copy_into_the_new_folder.rs	2	entry.file_name().to_string_lossy()	not-printed	an entry name in an older or the new folder, joined into a path or read for the install it records, and never a printed line
-src/toolchain/the_old_folder_names_become_links/the_persons_entry_survives.rs	1	entry.file_name().to_string_lossy()	not-printed	an entry name in an older folder, judged and moved into the new folder, and shown through shown_in_a_sentence when its move is told
