@@ -183,6 +183,15 @@ Cons:
 each prompt pays for one process through this repo's git wrapper (about 0.06 to 0.07 s here);
 an operation in progress needs its own check."
 
+That option was marked "(Recommended)" before the gates of the `choosing-technology` skill were complete:
+each candidate had stopped at source evidence,
+none had been run for the vet,
+and the question's line that running `git` "took about the same time here as gix did inside Starship" set timings from separate rounds side by side.
+Rounds that alternated the two afterwards are in the planning record,
+section `What was measured`:
+`git` through the wrapper took less time than Starship's status command in each.
+The owner was told so on 2026-12-20.
+
 Asked whether PowerShell means Linux only or Windows too,
 the owner chose "Windows too",
 against the recommendation of Linux only.

@@ -115,6 +115,15 @@ with Starship 1.28.0 and runs interleaved.
   A `custom` module whose `command` is a bash script printed the mask at the same length and the same speed;
   the owner rejected a script for this.
 
+- On 2026-12-20T12:16:36-05:00,
+  in rounds that alternated the two in this checkout,
+  `git --no-optional-locks status --porcelain=v2 --branch --show-stash` through the wrapper took 78 to 105 ms,
+  and `starship module git_status` of Starship 1.28.0 took 105 to 247 ms.
+  The Starship command took 1.24 to 2.35 times as long as `git` in the same round,
+  and 1.42 times in the middle round.
+  The Starship figure includes its own start and its configuration read,
+  so it bounds `gix` from the slow side and does not measure `gix` alone.
+
 ## Candidates against the requirements
 
 None of these was run except Starship.
@@ -211,18 +220,48 @@ who may veto any of them:
   is built by Pants tasks like its sibling,
   and reaches `PATH` through the same launcher.
 
+What the wider scope leaves open in these.
+`before-enter` hooks bash,
+zsh and fish,
+and has no PowerShell hook:
+
+- Its configuration folder comes from `XDG_CONFIG_HOME` or `HOME`,
+  and it fails when neither is set
+  (`package/before-enter/cli/src/reading_rule_files/reading_the_rule_folder.rs`,
+  function `config_directory`),
+  so where the configuration lives on Windows is not answered.
+- Its manifest names archive formats for the `windows-msvc` targets
+  (`package/before-enter/cli/Cargo.toml`,
+  the `binstall` overrides);
+  whether a release builds them,
+  and how a program reaches `PATH` on Windows,
+  was not checked.
+- Whether `portable-pty` drives a console on Windows was not checked,
+  and OdyTTY does not run there.
+- A layout library was not vetted;
+  `taffy`,
+  a flexbox engine for Rust,
+  is one the owner may want read before rules of our own are kept.
+
 ## What each shell's prototype showed
 
 Each ran in a container under `tmux`,
 and none in OdyTTY.
+Each record's section `Case results` holds the screens these lines are read from.
 
 - bash with readline has no way to draw its prompt again,
   so a process of our own paints rows the prompt reserves
   ([the bash record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md)).
-  Segments arriving while the user typed and history search came out right.
-  Clear screen,
-  a completion listing,
-  a wrapped typed line and a command of several lines left the first line wrong until the next prompt.
+  Segments arriving while the user typed and history search came out right,
+  and a whole segment moved to a second row when the prompt reserved that row.
+  After clear screen the first line stayed blank until a segment arrived or the next prompt came.
+  A completion listing left the first line off the prompt until a segment arrived.
+  With a wrapped typed line or a command of several lines,
+  the writer painted over typed text on the screen,
+  while what the shell ran was unchanged.
+  A result that arrived after Enter was written where the old prompt had been:
+  it left a stale row,
+  and during a command's output it replaced a row of that output for good.
 - zsh draws its whole prompt again with `zle reset-prompt`,
   reached from a `zle -F` descriptor handler or a guarded signal trap
   ([the zsh record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-zsh-2026-12-20.md)).
@@ -230,21 +269,33 @@ and none in OdyTTY.
   a completion listing,
   history search and a wrapped typed line came out right,
   and a whole segment moved to a row of its own with no row reserved.
+  After a change of window size,
+  whole segments were laid out again only with a `TRAPWINCH` handler that rebuilt the prompt.
   The first line was not drawn again while a command of several lines was being typed.
+  A result that arrived after Enter was painted on the prompt then showing,
+  damaging neither output nor typed text;
+  one that arrived during a command's output was shown on the next prompt or dropped,
+  by the route used.
   A trap without its guard printed an error into a command's output.
 - fish draws its prompt again with `commandline --function repaint`,
   reached from a signal handler or a handler for a job's exit
   ([the fish record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-fish-2026-12-20.md)).
-  The cases that came out right in zsh came out right,
-  and a command of several lines with them.
-  fish cuts a prompt line wider than the window from the left.
-- In every shell tried,
-  a result that arrives after Enter is painted into the next prompt unless the work a prompt started is ended at Enter,
-  and no shell ends that work unasked.
-  In fish a handler at `fish_preexec` that ended the jobs made it hold;
-  bash and zsh were not run with one.
-- In every shell tried,
-  a single segment wider than the window cannot be shown whole.
+  Clear screen,
+  a completion listing,
+  history search,
+  a wrapped typed line and a command of several lines came out right,
+  and fish moved the prompt row itself when the prompt grew by a row.
+  After a change of window size fish ran the prompt function again at the new width;
+  the layout in that case did not wrap,
+  and fish cut the over-wide line from the left,
+  losing its start.
+  A result that arrived after Enter was painted on the prompt then showing and again on later prompts,
+  until a handler at `fish_preexec` ended the prompt's jobs and gave each prompt its own folder of results.
+- No shell tried ends the work a prompt started when Enter is pressed;
+  the fish run alone was repeated with that work ended at Enter.
+- No shell tried shows a single segment wider than the window whole:
+  it is cut,
+  or wrapped inside the segment.
 
 ## What is still to choose
 
@@ -277,6 +328,14 @@ and the candidates named are unvetted:
   `ab` became `a*`.
   An earlier line of this record said such a rewrite cannot keep a length;
   that was wrong.
+  `before-enter` replaces every match,
+  which this pattern needs:
+  its design says "Every match of `replace` in the text the rule sees is replaced"
+  (`doc/planning/warn-about-or-rewrite-a-typed-command-before-it-runs.md`,
+  the `rewrite` entry),
+  and `package/before-enter/cli/src/applying_rules_to_a_line/applying_one_rule.rs` walks `captures_iter`.
+  The pattern itself was run with ripgrep,
+  not with `before-enter`.
 - How it hooks into each shell beside `before-enter`,
   whose variables,
   bindings,
@@ -285,7 +344,7 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Read the PowerShell prototype when it ends,
+Read the PowerShell prototypes for Linux and for Windows when they end,
 and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
