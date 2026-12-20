@@ -1,4 +1,4 @@
-//! Non-spacing combining marks:
+//! Non-spacing combining marks shared by the music players:
 //!  the Unicode `Mn` general category,
 //!  the only marks search normalization removes.
 //!
@@ -174,8 +174,7 @@ fn is_emoji_modifier(character: char) -> bool {
 /// never inside one:
 /// a letter with its accent,
 /// an emoji sequence (a joiner sequence,
-///      a flag or a skin tone) or a Hangul syllable written as separate jamo
-/// must stay in one piece on screen.
+///      a flag or a skin tone) or a Hangul syllable written as separate jamo must stay in one piece on screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

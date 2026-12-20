@@ -76,19 +76,27 @@ use music_player::title_prefix::{
     shared_prefix_len,
 };
 /// What:
-///      `use music_player::track_entries::{deck_folder_label, track_title_for};`.
-///  The deck's folder label and the title of one track's file name.
+///      `use music_player::track_entries::deck_folder_label;`.
+///  The deck's folder label for one track.
 /// Why:
-///       The deck heading and the title shortening read them.
+///       The deck heading reads it from the desktop's track-row module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { deckFolderLabel, trackTitleFor } from "music-player/track_entries";
+/// import { deckFolderLabel } from "music-player/track_entries";
 /// ```
-use music_player::track_entries::{
-    deck_folder_label,
-    track_title_for,
-};
+use music_player::track_entries::deck_folder_label;
+/// What:
+///      `use search_core::track_entries::track_title_for;`.
+///  The shared title of one track's file name.
+/// Why:
+///       The deck heading and the title shortening read the same title Search shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trackTitleFor } from "search_core/track_entries";
+/// ```
+use search_core::track_entries::track_title_for;
 /// What:
 ///      `use music_player::track_measure::lookup_for_positions;`.
 ///  The length and peak of each path on the page.
@@ -234,7 +242,7 @@ fn deck_title_of(
     let folder: &str = if parent.is_empty() {
         ""
     } else {
-        music_player::display_path::last_segment(parent)
+        search_core::display_path::last_segment(parent)
     };
     return display_title(&stem, prefix, folder).to_string();
 }

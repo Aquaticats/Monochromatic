@@ -1,4 +1,4 @@
-// What:     Unit tests for `folder_index.rs`, pulled in by
+// What:     Unit tests for the shared crate's `folder_index.rs`, pulled in by
 //           `#[cfg(test)] #[path = "folder_index_tests.rs"] mod tests;` at the bottom of
 //           `folder_index.rs`. Mirrors every `@Test` of `FolderIndexTest.kt`. The last two
 //           cases are extras with no Kotlin counterpart. They cover the dot-segment drop and the

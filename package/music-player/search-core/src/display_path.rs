@@ -1,4 +1,4 @@
-//! Display-path helpers:
+//! Shared display-path helpers:
 //!  one provider-supplied name becomes one path segment.
 //!
 //! Ported from `core/DisplayPath.kt` (`sanitizeComponent` and `joinDisplayPath`).

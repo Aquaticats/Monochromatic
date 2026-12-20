@@ -1,4 +1,4 @@
-// What:     Unit tests for `non_spacing_mark.rs`, pulled in by
+// What:     Unit tests for the shared crate's `non_spacing_mark.rs`, pulled in by
 //           `#[cfg(test)] #[path = "non_spacing_mark_tests.rs"] mod tests;` at the bottom of
 //           `non_spacing_mark.rs`. These are positive and negative controls for the `Mn` table, not
 //           mirrors of a Kotlin case, since the Kotlin tests only reach the table through search matching.

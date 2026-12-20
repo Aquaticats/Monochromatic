@@ -50,6 +50,17 @@
 use std::collections::BTreeMap;
 
 /// What:
+///      `use search_core::pagination::letter_key;` brings the shared root-level letter bucket.
+/// Why:
+///      A root-level track lands in the same A-Z or `#` bucket as Search names its folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { letterKey } from "search_core/pagination";
+/// ```
+use search_core::pagination::letter_key;
+
+/// What:
 ///      `const SEPARATOR: char = '/';`.
 ///  `char` is a single Unicode scalar value
 ///           (sibling:
@@ -82,49 +93,6 @@ const SEPARATOR: char = '/';
 /// const FOLDER_GROUP = 0;
 /// ```
 const FOLDER_GROUP: u8 = 0;
-
-/// What:
-///      `const LETTER_GROUP: u8 = 1;`.
-///  Sort-group tag for the A-Z letter pages.
-/// Why:
-///       Letter pages sort after folder pages,
-///  before the catch-all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LETTER_GROUP = 1;
-/// ```
-const LETTER_GROUP: u8 = 1;
-
-/// What:
-///      `const CATCH_ALL_GROUP: u8 = 2;`.
-///  Sort-group tag for the `#` page.
-/// Why:
-///       The catch-all sorts last,
-///  after every A-Z letter page.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CATCH_ALL_GROUP = 2;
-/// ```
-const CATCH_ALL_GROUP: u8 = 2;
-
-/// What:
-///      `const CATCH_ALL_LABEL: &str = "#";`.
-///  `&str` is a BORROWED string slice
-///           (here pointing at text baked into the binary);
-///  sibling:
-///  the owned `String`.
-///           The label of the catch-all page.
-/// Why:
-///       One spot defines the catch-all caption,
-///  shared by the key and any test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CATCH_ALL_LABEL = "#";
-/// ```
-const CATCH_ALL_LABEL: &str = "#";
 
 // What:     `#[derive(Debug, Clone, PartialEq, Eq)]` runs the listed macros to
 //           auto-implement behaviour: `Debug` enables `{:?}` formatting (used by
@@ -259,79 +227,6 @@ pub fn page_identity(page: &Page) -> String {
         return format!("folder:{}", page.label);
     }
     return format!("root:{}", page.label);
-}
-
-/// What:
-///      `fn letter_key(name: &str) -> (u8, String)`.
-///  The page key for a root-level track (one with no folder):
-///  a `(group, label)` pair using the first letter.
-///           `(u8, String)` is a TUPLE (a fixed pair of two types).
-///  Private helper.
-/// Why:
-///       Fixed A-Z buckets plus a `#` catch-all,
-///  so a flat folder is browsable by first letter without exploding into one page per distinct character.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function letterKey(name: string): [number, string] { ... }
-/// ```
-fn letter_key(name: &str) -> (u8, String) {
-    // What:     `match name.chars().next() { ... }`. `name.chars()` iterates the string's
-    //           Unicode characters; `.next()` pulls the first as `Option<char>` (`Some(c)`
-    //           or `None` for an empty string).
-    // Why:      The first character decides the letter bucket.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const c = [...name][0]; // may be undefined
-    // ```
-    match name.chars().next() {
-        // What:     `Some(c) if c.is_ascii_alphabetic() => (LETTER_GROUP, c.to_ascii_uppercase().to_string())`.
-        //           A match arm with a GUARD (`if ...`): taken only when the first char is
-        //           one of the 26 English letters a-z/A-Z. `c.to_ascii_uppercase()` returns
-        //           the uppercase `char` (identity for A-Z); `.to_string()` makes an owned
-        //           one-character `String`.
-        // Why:      Case-fold so `a` and `A` share the `A` page; non-letters fall through
-        //           to the catch-all arm below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (/[a-z]/i.test(c)) return [LETTER_GROUP, c.toUpperCase()];
-        // ```
-        Some(c) if c.is_ascii_alphabetic() => {
-            return (LETTER_GROUP, c.to_ascii_uppercase().to_string());
-        }
-        // What:     `_ => (CATCH_ALL_GROUP, CATCH_ALL_LABEL.to_string())`. The wildcard `_`
-        //           matches everything else: a digit, symbol, CJK or accented/non-English
-        //           letter, or an empty name. `.to_string()` copies the `&str` constant
-        //           into an owned `String`.
-        // Why:      Everything that is not a plain English letter lands on `#`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return [CATCH_ALL_GROUP, CATCH_ALL_LABEL];
-        // ```
-        _ => return (CATCH_ALL_GROUP, CATCH_ALL_LABEL.to_string()),
-    }
-}
-
-/// What:
-///      `pub fn root_level_folder_label(display_name: &str) -> String`.
-///  The name of the virtual folder that a root-level track sits in:
-/// its first letter in upper case for an ASCII letter,
-/// otherwise `#`.
-/// Why:
-///       The picker lists loose files in virtual folders named by their rail letter.
-/// Search names the folder of a loose track result the same way,
-/// so opening it selects the page that shows it (the polish review finding LS1:
-/// Search said `Unfiled` while the picker said `A`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rootLevelFolderLabel = (name: string) => /^[a-z]/i.test(name) ? name[0].toUpperCase() : "#";
-/// ```
-pub fn root_level_folder_label(display_name: &str) -> String {
-    return letter_key(display_name).1;
 }
 
 /// What:
