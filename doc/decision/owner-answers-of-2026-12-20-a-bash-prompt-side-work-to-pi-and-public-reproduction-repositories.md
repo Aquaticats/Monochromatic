@@ -73,6 +73,15 @@ I count 3."
 The run was narrowed to Flyline,
 and a run of its own was started for each of the other two.
 
+Asked whether the skill should close off the reading that one shared report makes one task,
+the owner chose "Add the rule (Recommended)".
+The option's text:
+"Adds to the pi-as-subagent skill,
+after A1T:
+"V1C:
+Each candidate of a vet is its own task and its own agent,
+even when the candidates share one report.""
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,
