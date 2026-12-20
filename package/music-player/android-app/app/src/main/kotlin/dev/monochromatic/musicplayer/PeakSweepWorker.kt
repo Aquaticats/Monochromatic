@@ -303,7 +303,7 @@ class PeakSweepWorker(
         //     `failed=${tally.failed} stopped=${this.isStopped})`,
         // );
         // ```
-        TruePeakGain.viewLookupsDone(applicationContext, tracks)
+        TruePeakGain.viewLookupsDone(tracks)
         Log.i(
             WORKER_TAG,
             "PeakSweepWorker swept ${tally.processed}/${tally.total} tracks " +

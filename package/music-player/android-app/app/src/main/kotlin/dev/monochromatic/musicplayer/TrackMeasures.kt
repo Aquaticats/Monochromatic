@@ -150,7 +150,7 @@ object TrackMeasures {
             val measured: Map<String, TrackMeasure> = tracks.associate { track ->
                 track.uri to measureOf(context, track)
             }
-            TruePeakGain.viewLookupsDone(context, tracks)
+            TruePeakGain.viewLookupsDone(tracks)
             // Legacy plain duration TSV files are deleted natively when TruePeakGain opens; never recreate them.
             return@withContext measured
         }

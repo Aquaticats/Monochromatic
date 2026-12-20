@@ -147,10 +147,9 @@ object TruePeakGain {
     /**
      * Tells the native side that one batch of view lookups finished, so changed folders append fresh locks.
      *
-     * @param context any context of this app
      * @param tracks tracks whose lookups just finished
      */
-    suspend fun viewLookupsDone(context: Context, tracks: List<Track>) {
+    suspend fun viewLookupsDone(tracks: List<Track>) {
         withContext(Dispatchers.IO) {
             /** Shared native service handle, or 0 when no service has opened in this process. */
             val h: Long = handle

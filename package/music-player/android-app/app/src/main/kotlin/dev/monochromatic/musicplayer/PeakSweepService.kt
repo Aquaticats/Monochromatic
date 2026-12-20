@@ -173,7 +173,7 @@ class PeakSweepService : Service() {
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
-            TruePeakGain.viewLookupsDone(applicationContext, library)
+            TruePeakGain.viewLookupsDone(library)
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
             return false
         }
@@ -223,7 +223,7 @@ class PeakSweepService : Service() {
         SweepProgress.report(done = tally.total, total = tally.total)
         newPublisher.report(done = tally.total, total = tally.total)
         newPublisher.complete()
-        TruePeakGain.viewLookupsDone(applicationContext, library)
+        TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
         /** The ledger with this sweep's results and the files that failed for the first time. */
