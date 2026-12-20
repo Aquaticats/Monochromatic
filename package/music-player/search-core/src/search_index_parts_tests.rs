@@ -154,6 +154,33 @@ fn assert_parts_equal(
     );
 }
 
+// What: Compares one query on the forced parallel parts path against the sequential parts path, the whole index and the oracle.
+// Why:  The small parity libraries never reach the production threshold, so a low threshold proves the parallel parts path itself.
+fn assert_parallel_parts_equal(
+    parts: &SearchIndexParts,
+    whole: &SearchIndex,
+    tracks: &[Track],
+    query: &str,
+    context: &str,
+) {
+    let expected_whole: SearchState = whole.search(query);
+    let expected_oracle: SearchState = oracle_search_library(query, tracks, true);
+    let sequential: SearchState = parts.search_with(query, usize::MAX);
+    let parallel: SearchState = parts.search_with(query, 1);
+    assert_eq!(
+        parallel, sequential,
+        "{context}: parallel parts differ from sequential parts for {query:?}"
+    );
+    assert_eq!(
+        parallel, expected_whole,
+        "{context}: parallel parts differ from the whole index for {query:?}"
+    );
+    assert_eq!(
+        parallel, expected_oracle,
+        "{context}: parallel parts differ from the oracle for {query:?}"
+    );
+}
+
 // What: The queries every generated library is checked with.
 // Why: They cover one character, two, three and more, folder matches, misses and blank queries.
 const GENERATED_QUERIES: &[&str] = &[
@@ -466,6 +493,67 @@ fn shared_parts_index_is_send_and_sync() {
     // This function only compiles when its type parameter is both Send and Sync.
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<SearchIndexParts>();
+}
+
+// What: A forced parallel parts scan with fewer parts than scan threads equals the sequential scan, the whole index and the oracle.
+// Why:  With one, two or three parts some workers must shrink or disappear rather than invent empty groups or drop a part.
+#[test]
+fn parallel_parts_scan_with_fewer_parts_than_threads_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = generated_names(600);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    for sizes in [vec![600], vec![350, 250], vec![200, 200, 200]] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["ka", "kal", "kaleidoscope", "café", "カラス"] {
+            assert_parallel_parts_equal(&parts, &whole, &tracks, query, "fewer parts than threads");
+        }
+    }
+}
+
+// What: A forced parallel parts scan with one large part among many small ones equals the sequential scan, the whole index and the oracle.
+// Why:  One large part at the start, middle or end must join its group with every small part around it without losing candidates.
+#[test]
+fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = generated_names(650);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let mut large_first: Vec<usize> = vec![600];
+    large_first.extend(vec![1; 50]);
+    let mut large_last: Vec<usize> = vec![1; 50];
+    large_last.push(600);
+    let mut large_middle: Vec<usize> = vec![1; 25];
+    large_middle.push(600);
+    large_middle.extend(vec![1; 25]);
+    for sizes in [large_first, large_last, large_middle] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["ka", "kal", "kaleidoscope"] {
+            assert_parallel_parts_equal(&parts, &whole, &tracks, query, "one large part among many small ones");
+        }
+    }
+}
+
+// What: A forced parallel parts scan where some parts have no matching tracks equals the sequential scan, the whole index and the oracle.
+// Why:  A part may have no bucket key for a term or a bucket with no match, and both must leave its group's candidates empty without shifting another part.
+#[test]
+fn parallel_parts_scan_when_a_part_has_no_match_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = vec![
+        "Zed/one.flac".to_string(),
+        "Quiet/rain.flac".to_string(),
+        "Kaleidoscope/kalimba.flac".to_string(),
+        "Kalorama/kale.flac".to_string(),
+        "Camera/camera.flac".to_string(),
+        "Kazoo/kazoo.flac".to_string(),
+    ];
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let sizes: [usize; 4] = [2, 2, 1, 1];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&parts, &names, &sizes);
+    for query in ["ka", "kal", "camera", "café"] {
+        assert_parallel_parts_equal(&parts, &whole, &tracks, query, "a part has no match");
+    }
 }
 
 // What: A folder result and a track result with equal keys sort by kind across parts.

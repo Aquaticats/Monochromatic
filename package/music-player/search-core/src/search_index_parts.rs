@@ -8,6 +8,9 @@
 //! Each append builds one part from a prepared batch,
 //! publishes a new list of parts that shares every older part atomically with `arc-swap`,
 //! and a search loads one snapshot and never waits for a writer.
+//! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
+//! sharing consecutive groups of parts among them;
+//! a one-character query keeps its sequential path over parts.
 //! Why:
 //! the owner chose immutable parts on 2026-12-20 so no search waits behind a writer or a shared cache guard;
 //! every part is read through shared references only,
@@ -28,6 +31,8 @@ use arc_swap::ArcSwap;
 use std::collections::HashMap;
 /// Imports the shared reference that lets old and new snapshots share immutable parts.
 use std::sync::Arc;
+/// Imports the thread module whose scope shares a snapshot's parts among workers.
+use std::thread;
 
 /// Imports the prepared batch that one append turns into one part.
 use crate::search_index_batch::PreparedBatch;
@@ -43,8 +48,13 @@ use crate::search_index_query::{
     finish_track_query,
     start_query,
 };
-/// Imports the shared track scanning that matches one part's tracks.
-use crate::search_index_query_scan::track_matches;
+/// Imports the shared track scanning and rules that decide and share a parts scan among threads.
+use crate::search_index_query_scan::{
+    SCAN_THREADS,
+    candidate_member_count,
+    single_character_query,
+    track_matches,
+};
 /// Imports the ranked candidate type and the result view trait.
 use crate::search_index_rank::Ranked;
 /// Imports the immutable storage of one part.
@@ -92,6 +102,134 @@ impl Part {
             storage: PartStorage::from_batch(batch),
         };
     }
+}
+
+/// What:
+/// `part_candidates` scans one part for `terms`,
+/// shifts its part-local candidates to library positions,
+/// and returns them with how many matched.
+/// Why:
+/// the sequential parts path and each parallel worker turn part-local track numbers into library positions by one rule,
+/// and the `parallel_from` argument lets a one-part snapshot keep the whole index's own scan rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function partCandidates(part: Part, terms: string[], joined: string, parallelFrom: number): [Ranked[], number] {
+///   const [ranked, total] = trackMatches(part.storage, terms, joined, parallelFrom);
+///   for (const candidate of ranked) candidate.id = part.start + candidate.id;
+///   return [ranked, total];
+/// }
+/// ```
+fn part_candidates(
+    part: &Part,
+    terms: &[String],
+    joined: &str,
+    parallel_from: usize,
+) -> (Vec<Ranked>, usize) {
+    // Tier this part's chosen bucket with the caller's thread rule.
+    let (mut ranked, total): (Vec<Ranked>, usize) =
+        track_matches(&part.storage, terms, joined, parallel_from);
+    // Shift every part-local candidate number to its library position.
+    for candidate in &mut ranked {
+        candidate.id = u32::try_from(part.start + candidate.id as usize)
+            .expect("a library holds under four billion tracks");
+    }
+    // Hand back the shifted candidates and how many matched.
+    return (ranked, total);
+}
+
+/// What:
+/// `scan_parts_group` scans one consecutive group of parts on the calling thread and adds up its match count.
+/// Why:
+/// the parallel parts scan gives each worker one consecutive group of parts,
+/// and joining groups in order keeps the candidate list in library order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanPartsGroup(parts: Part[], terms: string[], joined: string, parallelFrom: number): [Ranked[], number] {
+///   const candidates: Ranked[] = []; let total = 0;
+///   for (const part of parts) {
+///     const [more, count] = partCandidates(part, terms, joined, parallelFrom);
+///     candidates.push(...more); total += count;
+///   }
+///   return [candidates, total];
+/// }
+/// ```
+fn scan_parts_group(
+    parts: &[Arc<Part>],
+    terms: &[String],
+    joined: &str,
+    parallel_from: usize,
+) -> (Vec<Ranked>, usize) {
+    // Accumulate every part's candidates and match count in group order.
+    let mut candidates: Vec<Ranked> = Vec::new();
+    let mut track_total: usize = 0;
+    for part in parts {
+        // Scan this part and extend the group list with its shifted candidates.
+        let (part_ranked, part_total): (Vec<Ranked>, usize) =
+            part_candidates(part, terms, joined, parallel_from);
+        track_total += part_total;
+        candidates.extend(part_ranked);
+    }
+    // Return the group's candidates and count.
+    return (candidates, track_total);
+}
+
+/// What:
+/// `scan_parts_in_parallel` scans a snapshot's parts in at most `SCAN_THREADS` consecutive groups
+/// and joins their candidates in order.
+/// Why:
+/// a search over parts uses the whole index's four-thread rule,
+/// and the threads share the snapshot read-only with no lock between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanPartsInParallel(parts: Part[], terms: string[], joined: string): [Ranked[], number] {
+///   const groupLength = Math.ceil(parts.length / SCAN_THREADS);
+///   const groups = chunks(parts, groupLength);
+///   return joinInOrder(groups.map((group) => spawn(() => scanPartsGroup(group, terms, joined, MAX))));
+/// }
+/// ```
+fn scan_parts_in_parallel(
+    parts: &[Arc<Part>],
+    terms: &[String],
+    joined: &str,
+) -> (Vec<Ranked>, usize) {
+    // Cut the parts into at most SCAN_THREADS consecutive groups and log the scan shape.
+    let group_len: usize = parts.len().div_ceil(SCAN_THREADS);
+    tracing::debug!(
+        parts = parts.len(),
+        group_len,
+        "scanning a snapshot's parts on several threads"
+    );
+    // Spawn one scoped thread per group and join their candidates in group order.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the part group, the terms and the joined text; no named function can carry them and no loop can start the threads"
+        )
+    )]
+    return thread::scope(|scope| {
+        let mut workers: Vec<thread::ScopedJoinHandle<'_, (Vec<Ranked>, usize)>> = Vec::new();
+        for group in parts.chunks(group_len) {
+            workers.push(scope.spawn(move || {
+                return scan_parts_group(group, terms, joined, usize::MAX);
+            }));
+        }
+        let mut candidates: Vec<Ranked> = Vec::new();
+        let mut track_total: usize = 0;
+        for worker in workers {
+            match worker.join() {
+                Ok((group_ranked, group_total)) => {
+                    track_total += group_total;
+                    candidates.extend(group_ranked);
+                }
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        return (candidates, track_total);
+    });
 }
 
 /// What:
@@ -367,6 +505,21 @@ impl SearchIndexParts {
         &self,
         query: &str,
     ) -> SearchState {
+        return self.search_with(query, PARALLEL_SCAN_FROM);
+    }
+
+    /// What:
+    /// `search_with` answers one query,
+    /// scanning the snapshot's parts on several threads when their work together reaches `parallel_from`.
+    /// Why:
+    /// tests force the parallel parts path on small libraries and the sequential path on large ones,
+    /// so both are proven to answer as the whole index and the oracle.
+    #[must_use]
+    pub(crate) fn search_with(
+        &self,
+        query: &str,
+        parallel_from: usize,
+    ) -> SearchState {
         // Load one snapshot for the whole query.
         let snapshot = self.snapshot.load();
         // Decide the early states or split the query into terms.
@@ -375,19 +528,30 @@ impl SearchIndexParts {
                 QueryStart::Finished(state) => return state,
                 QueryStart::Ready(terms, joined) => (terms, joined),
             };
-        // Match every part and shift its candidates to library positions.
-        let mut candidates: Vec<Ranked> = Vec::new();
-        let mut track_total: usize = 0;
-        for part in &snapshot.parts {
-            let (mut part_ranked, part_total): (Vec<Ranked>, usize) =
-                track_matches(&part.storage, &terms, &joined, PARALLEL_SCAN_FROM);
-            track_total += part_total;
-            for candidate in &mut part_ranked {
-                candidate.id = u32::try_from(part.start + candidate.id as usize)
-                    .expect("a library holds under four billion tracks");
-            }
-            candidates.extend(part_ranked);
-        }
+        // Scan every part through one rule and shift candidates to library positions.
+        let (candidates, track_total): (Vec<Ranked>, usize) =
+            if single_character_query(&terms).is_some() {
+                // A one-character query keeps its sequential path over the parts, with each part's own threshold.
+                scan_parts_group(&snapshot.parts, &terms, &joined, PARALLEL_SCAN_FROM)
+            } else if snapshot.parts.len() == 1 {
+                // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
+                let part: &Arc<Part> = &snapshot.parts[0];
+                part_candidates(part, &terms, &joined, parallel_from)
+            } else {
+                // Sum the chosen bucket work across every part; the parts together decide whether threads are used.
+                let total_work: usize = snapshot
+                    .parts
+                    .iter()
+                    .map(|part| return candidate_member_count(&part.storage, &terms))
+                    .sum();
+                if total_work >= parallel_from {
+                    // Share the parts out among the threads that scan them.
+                    scan_parts_in_parallel(&snapshot.parts, &terms, &joined)
+                } else {
+                    // The work together is below the threshold, so scan the parts one after another.
+                    scan_parts_group(&snapshot.parts, &terms, &joined, usize::MAX)
+                }
+            };
         // Merge folders, select the best rows and build the state on the snapshot view.
         return finish_track_query(&**snapshot, query, &terms, &joined, candidates, track_total);
     }
