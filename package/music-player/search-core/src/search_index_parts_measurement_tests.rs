@@ -106,7 +106,7 @@ fn build_parts(
     assert!(parts_count > 0, "part count is positive");
     assert_eq!(names.len() % parts_count, 0, "the names split into equal parts");
     let chunk_size: usize = names.len() / parts_count;
-    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let index: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
     for chunk in names.chunks(chunk_size) {
         let batch = prepare_batch(chunk);
@@ -360,7 +360,7 @@ fn timed_load(
     with_answers: bool,
 ) -> f64 {
     let started: Instant = Instant::now();
-    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let index: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
     for chunk in names.chunks(LOAD_BATCH) {
         let batch = prepare_batch(chunk);
@@ -973,7 +973,7 @@ fn timed_load_batched(
     with_answers: bool,
 ) -> (f64, SearchIndexParts) {
     let started: Instant = Instant::now();
-    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let index: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
     for chunk in names.chunks(batch) {
         let prepared = prepare_batch(chunk);

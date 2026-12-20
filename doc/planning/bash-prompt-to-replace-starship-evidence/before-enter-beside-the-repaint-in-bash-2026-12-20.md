@@ -1006,7 +1006,7 @@ per command: A 2.12 to 2.34 ms, B 2.68 to 2.75 ms
 Arm A had the hook's own `PS0` arithmetic mark alone;
 arm B added `PS0+='$(__prototype_end_writer)'`.
 The command substitution forks a subshell and runs the function for every command.
-The difference was about 0.45 to 0.53 ms per command in this container,
+The difference was about 0.34 to 0.60 ms per command in this container,
 with the range from the six alternating rounds in the measurement block of this section.
 A Python script opened a pseudo-terminal for each arm,
 typed 200 `:` lines and a final marker,
@@ -1065,7 +1065,7 @@ and did not break the other order.
   The writer must go on in those cases,
   and it did.
 - The check through `PS0` costs a command substitution per command,
-  about 0.45 to 0.53 ms extra in this container,
+  about 0.34 to 0.60 ms extra in this container,
   and did not change `$?`.
 
 ## Limits
@@ -1120,7 +1120,7 @@ it stays alive for a line handed back for editing,
 a dropped line,
 and Ctrl+C at the question,
 because no command runs and `PS0` is not expanded.
-The command substitution costs about 0.45 to 0.53 ms per command in this container and did not change `$?`.
+The command substitution costs about 0.34 to 0.60 ms per command in this container and did not change `$?`.
 
 What breaks:
 without that end,

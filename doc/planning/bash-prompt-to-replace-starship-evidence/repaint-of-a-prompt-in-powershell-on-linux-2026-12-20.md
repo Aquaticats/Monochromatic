@@ -1,6 +1,6 @@
 # Repaint of a prompt's segments in PowerShell on Linux (2026-12-20)
 
-State on 2026-12-20T16:23:45-05:00:
+State on 2026-12-20T17:06:55-05:00:
 unapproved and non-final.
 This file records one throwaway prototype's answer to one design question;
 it makes no recommendation and changes no configuration.
@@ -110,19 +110,38 @@ no Windows machine was used in this run.
   neither called `InvokePrompt()` nor read any cursor position.
   It ran the deciding three-result no-key case and the listed writer cases on `pwsh 7.7.1`,
   and read `PSReadLine 2.4.5` source for other drawing paths.
+- Ran a fourth pass on the same current releases,
+  `pwsh 7.7.1`,
+  `.NET 11.0.1`,
+  `PSReadLine 2.4.5`,
+  `tmux 3.4` and Ubuntu 24.04.5,
+  with `procps` added to the same image recipe for `ps`;
+  the derived image ID was `f5a452521ff75d7ace28ad6b252ded1974d0a7795233d233702f588577e78052`.
+  It added a PSReadLine Enter key handler that ended the writer's process group
+  before `AcceptLine()` ran,
+  and made the prompt function read the writer's result files so far.
+  The writer ran in its own process group through `setsid` and held a child `sleep 600`
+  as a stand-in for a slow segment child.
+  It ran the Enter-with-results-coming case with a process listing,
+  the command-of-several-lines case,
+  the Ctrl+C-at-prompt case,
+  the clear-screen-after-two-results case,
+  and the three-results-no-key control.
 - The first run's captures remain under each section as the `pwsh 7.4.7` result;
   the second run's captures are under `On pwsh 7.7.1 with PSReadLine 2.4.5`
   in the experiment and in each case that was run again,
-  and the third run's captures are under the two direct writer route sections.
+  the third run's captures are under the two direct writer route sections,
+  and the fourth run's captures are under section `Enter handler and prompt reading the writer results`.
 - Touched no host shell file,
   installed nothing on the host,
   ran no interactive shell in the owner's session,
   and used no `git` inside the container.
 - Removed the first run's derived image and the pulled base image after its runs,
-  and removed the second and third runs' derived image `localhost/pwsh-repaint-prototype-current:2026-12-20`
-  (image IDs `8e9c6d041e0cfc1d4855394ae611d117161c84b1e5b0960021c6f36df0334ee9`
-  and `d9113025011beef7bbeda6759e8045299c15b50db6aff533b21cf428d02d7f30`) before finishing.
-  Both later runs used the locally cached `ubuntu:24.04` base image with `--pull=never`,
+  and removed the later runs' derived image `localhost/pwsh-repaint-prototype-current:2026-12-20`
+  (image IDs `8e9c6d041e0cfc1d4855394ae611d117161c84b1e5b0960021c6f36df0334ee9`,
+  `d9113025011beef7bbeda6759e8045299c15b50db6aff533b21cf428d02d7f30`
+  and `f5a452521ff75d7ace28ad6b252ded1974d0a7795233d233702f588577e78052`) before finishing.
+  The later runs used the locally cached `ubuntu:24.04` base image with `--pull=never`,
   so they pulled no base image.
   Each container removed itself with `--rm`;
   no prototype process or `tmux` session was left running.
@@ -150,9 +169,10 @@ no Windows machine was used in this run.
   `pwsh 7.4.7` with `PSReadLine 2.3.6`,
   `.NET 8.0.12`,
   tmux 3.3a and Debian 12;
-  and on the next two passes `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+  and on the next three passes `pwsh 7.7.1` with `PSReadLine 2.4.5`,
   `.NET 11.0.1`,
   tmux 3.4 and Ubuntu 24.04.5.
+  The fourth pass added `procps` to the image for its `ps` process listing.
   `PSReadLine 2.4.5` was both the newest stable release on 2026-12-20
   and the version `pwsh 7.7.1` ships,
   so no other `PSReadLine` release was installed.
@@ -170,6 +190,8 @@ no Windows machine was used in this run.
   The direct writer cases were run only on `pwsh 7.7.1` with `PSReadLine 2.4.5`,
   and the event-action direct writer was run only on the deciding three-result no-key case
   because it failed that case.
+  The fourth pass's Enter-handler and prompt-reading cases were run only on `pwsh 7.7.1` with `PSReadLine 2.4.5`
+  and the external writer.
   The other `InvokePrompt` cases and the `before-enter` hook stand at the `pwsh 7.4.7` result.
 - Width was counted with `[Console]::WindowWidth` and `.Length` in characters.
   Every fixture is ASCII;
@@ -178,14 +200,20 @@ no Windows machine was used in this run.
 - Each segment's result was a one-shot `System.Timers.Timer` event action in the shell process
   on the `InvokePrompt` route and the event-action writer route,
   standing for a result that arrives at its own time.
-  On the external writer route the writer process itself wrote each result file at its due time.
+  On the external writer route the writer process itself wrote each result file at its due time
+  and held a child `/usr/bin/sleep 600` as a stand-in for a slow segment child.
   A real segment that starts a child process writing a result file was not run.
 - The prototype keeps result files in one state directory and starts its timers once at profile load.
-  It does not cancel anything or clear results at Enter,
-  and it does not start new segment timers for later prompts.
-  A later prompt therefore shows previous values as placeholders,
-  and a late result from a previous prompt can repaint a later prompt.
-  Nothing in this prototype implements the adopted rule that what a prompt starts ends with that prompt.
+  The fourth pass's Enter handler stops the external writer's process group before `AcceptLine()`
+  and logs `enter-key` and `enter-ready` timestamps just before `AcceptLine()`,
+  not the exact first instruction of the command;
+  the command's output began within the same millisecond range.
+  It also ends the writer at the first Enter of a command of several lines,
+  while the command is still being typed;
+  later results due during that continuation are cancelled.
+  It does not clear result files at Enter or start new segment timers for later prompts,
+  so a later prompt shows previous values as placeholders.
+  The `before-enter` hook was not run.
 - Direct writers beside the line editor were tried in the third pass:
   an external process and an event-action writer,
   both writing ANSI cursor save and restore sequences (`ESC 7` and `ESC 8`) to the pane's stdout.
@@ -194,11 +222,22 @@ no Windows machine was used in this run.
   tmux 3.4 was the only screen capture.
   The other `PSReadLine 2.4.5` drawing paths in section `Other PSReadLine 2.4.5 drawing paths` were read from source,
   not run.
+- The fourth pass's Enter handler relied on Linux process groups and `setsid`,
+  `/bin/bash`,
+  `kill` against `-$pgid`,
+  and `ps -eo pgid=,stat=` from `procps-ng 4.0.4` to notice when the group was gone.
+  The writer's parent was the pane's bash process,
+  which reaped the writer so the process listing held no row after the stop;
+  with a pane launcher that ran `exec pwsh` instead of running pwsh as a child,
+  the killed writer stayed as a `<defunct>` row until its parent exited.
+  Whether Windows can stop a process tree from a PSReadLine Enter key handler the same way was not run;
+  the Windows record used `Stop-Process` on a child it had started with `Start-Process`.
 - The prototype calls the public `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()` with no arguments.
   Its reflection signature is `InvokePrompt(ConsoleKeyInfo? key = null, object arg = null)`;
   the zero-argument call worked in PowerShell 7.4.7 and 7.7.1 and is the only form used here.
-- The `before-enter` hook was not run,
-  and overriding Enter was not run.
+- The `before-enter` hook was not run.
+  Overriding Enter was run only by the fourth pass's prototype key handler;
+  the real `before-enter` hook beside it was not run.
 - Timings are container measurements under a `--cpus=1` cap,
   and event-action start times were quantized by the idle wait loop.
   They are observations,
@@ -986,6 +1025,79 @@ up N rows,
 The third pass's driver ran cases through
 `bash /work/run-one3.sh <case> external` or `bash /work/run-one3.sh <case> event console`,
 with the same `podman run --rm --cpus=1 --memory=1g --pids-limit=256` image and a fresh run folder per invocation.
+
+For the fourth pass,
+the external writer ran in its own process group,
+its prompt function read the result files on every call,
+and the profile added this Enter key handler:
+
+```powershell
+# prototype-enter/profile-externalwriter4.ps1, Enter key handler
+Set-PSReadLineKeyHandler -Key Enter -ScriptBlock {
+  param($key, $arg)
+  $caseDir = $env:PROTO_CASE
+  $enterLog = Join-Path $caseDir 'enter.log'
+  $enterMs = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+  [System.IO.File]::AppendAllText($enterLog, "$enterMs $([DateTime]::Now.ToString('HH:mm:ss.fff')) enter-key`n")
+  $pgid = ''
+  $pgidPath = Join-Path $caseDir 'writer.pgid'
+  if (Test-Path -LiteralPath $pgidPath) {
+    $pgid = ([System.IO.File]::ReadAllText($pgidPath)).Trim()
+  }
+  $stopExit = -1
+  if ($pgid -match '^\d+$') {
+    & /bin/bash /work/writer/stop-group.sh $pgid
+    $stopExit = $LASTEXITCODE
+  }
+  $readyMs = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+  [System.IO.File]::AppendAllText($enterLog, "$readyMs $([DateTime]::Now.ToString('HH:mm:ss.fff')) enter-ready stop-exit=$stopExit pgid=$pgid`n")
+  [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+}
+```
+
+The group stop script and pane launcher:
+
+```bash
+# prototype-enter/stop-group.sh
+#!/bin/bash
+set -u
+pgid="$1"
+group_alive() {
+  ps -eo pgid=,stat= | awk -v g="$pgid" '$1 == g && $2 !~ /^Z/ { found = 1 } END { exit found ? 0 : 1 }'
+}
+kill -TERM -- "-$pgid" 2>/dev/null || true
+for i in $(seq 1 20); do
+  if ! group_alive; then exit 0; fi
+  sleep 0.01
+done
+kill -KILL -- "-$pgid" 2>/dev/null || true
+for i in $(seq 1 20); do
+  if ! group_alive; then exit 0; fi
+  sleep 0.01
+done
+exit 1
+```
+
+```bash
+# prototype-enter/pane.sh
+#!/bin/bash
+set -u
+MODE="$1"
+CASE_DIR="$2"
+HOME_DIR="$3"
+if [ "$MODE" = "external" ]; then
+  setsid /usr/bin/pwsh -NoLogo -NoProfile -File /work/writer/writer.ps1 "$CASE_DIR" < /dev/null &
+  writer_pid=$!
+  pgid=$(ps -o pgid= -p "$writer_pid" | tr -d ' ')
+  echo "$pgid" > "$CASE_DIR/writer.pgid"
+  echo "$writer_pid" > "$CASE_DIR/writer.pid"
+fi
+env -i HOME="$HOME_DIR" TERM=screen-256color LANG=C.UTF-8 PROTO_CASE="$CASE_DIR" PATH=/opt/microsoft/powershell/7:/usr/bin:/bin pwsh -NoLogo
+```
+
+The writer started one child process in its group at startup
+(`[System.Diagnostics.Process]::Start('/usr/bin/sleep', '600')`) and logged its PID as `child-pid` in `writer.log`;
+the process listing named it beside the writer before Enter.
 
 ## Case results
 
@@ -2993,6 +3105,325 @@ no other public drawing path without a cursor read was found in the `PSReadLine 
 this is a source reading,
 not a run.
 
+### Enter handler and prompt reading the writer results
+
+These cases ran on `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+`tmux 3.4` and Ubuntu 24.04.5,
+with the external writer in its own process group
+and the prompt function reading the result files.
+
+#### Enter while results are still coming and a one-second command
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `FIRST`,
+`SECOND` and `THIRD` at 0.4,
+0.9 and 1.4 s from the writer's `go`,
+typed `1..5 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }` at 100 ms,
+captured and listed the writer group at 650 ms,
+pressed Enter at 750 ms,
+listed and captured at 800,
+1100,
+1600 and 2300 ms.
+The writer held a child `sleep 600` in its process group.
+
+```text
+# screen capture: enter-stops-writer before Enter, 80x24
+before Enter, t+658:
+ 1|FIRST
+ 2|PS> 1..5 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+```
+
+```text
+# process listing: writer group before Enter, t+694
+    PID    PPID    PGID COMMAND         COMMAND
+     14      11      14 pwsh            /usr/bin/pwsh -NoLogo -NoProfile -File /work/writer/writer.ps1 /work/run/30-enter-stops-writer-results-coming/case
+     66      14      14 sleep           /usr/bin/sleep 600
+```
+
+Enter log after Enter at 750 ms:
+
+```text
+# enter.log, case 30
+1797804118300 22:01:58.301 enter-key
+1797804118331 22:01:58.331 enter-ready stop-exit=0 pgid=14
+```
+
+```text
+# process listing: writer group after Enter, t+808
+    PID    PPID    PGID COMMAND         COMMAND
+```
+
+```text
+# screen capture: enter-stops-writer during output, 80x24
+during output, t+1105:
+ 1|FIRST
+ 2|PS> 1..5 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|out-1
+ 4|out-2
+during output, t+1606:
+ 1|FIRST
+ 2|PS> 1..5 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|out-1
+ 4|out-2
+ 5|out-3
+ 6|out-4
+after the command returned, t+2305:
+ 1|FIRST
+ 2|PS> 1..5 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|out-1
+ 4|out-2
+ 5|out-3
+ 6|out-4
+ 7|out-5
+ 8|FIRST
+ 9|PS>
+```
+
+```text
+# process listing: writer group during and after command
+t+1626:
+    PID    PPID    PGID COMMAND         COMMAND
+t+2319:
+    PID    PPID    PGID COMMAND         COMMAND
+```
+
+Writer log:
+`child-pid 66` 22:01:57.475,
+`go seen` 22:01:57.626,
+`result-write s1` 22:01:58.036 and `paint` 22:01:58.062 with `FIRST`;
+no `s2` or `s3` write followed.
+
+Outcome:
+right.
+The Enter handler logged `enter-key` at 58.301 and `enter-ready` at 58.331,
+then `stop-exit=0`,
+and the group listing held no row at t+808,
+t+1626 or t+2319.
+The command printed `out-1` through `out-5` with none of its output rows overwritten,
+and the new prompt on rows 8 and 9 showed the last result `FIRST` and `PS>`.
+The later results due at 58.526 and 59.026 never arrived because the writer had ended.
+
+#### A command of several lines
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `FIRST`,
+`SECOND` and `THIRD` at 0.3,
+0.8 and 1.3 s,
+typed `Write-Output "one` at 100 ms,
+captured at 450 ms,
+Enter at 550 ms,
+listed at 600 ms,
+captured at 750 ms,
+typed `two"` at 850 ms,
+captured at 1000 ms,
+Enter at 1150 ms,
+captured and listed at 1450 ms.
+
+```text
+# screen capture: enter-handler multiline-command, 80x24
+before Enter, t+455:
+ 1|FIRST
+ 2|PS> Write-Output "one
+```
+
+```text
+# process listing: writer group after first Enter, t+609
+    PID    PPID    PGID COMMAND         COMMAND
+```
+
+```text
+# screen capture: enter-handler multiline-command, 80x24
+at continuation, t+757:
+ 1|FIRST
+ 2|PS> Write-Output "one
+ 3|>>
+after typing two", t+1016:
+ 1|FIRST
+ 2|PS> Write-Output "one
+ 3|>> two"
+after command returned, t+1456:
+ 1|FIRST
+ 2|PS> Write-Output "one
+ 3|>> two"
+ 4|one
+ 5|two
+ 6|FIRST
+ 7|PS>
+```
+
+Enter log:
+
+```text
+# enter.log, case 31
+1797804129141 22:02:09.141 enter-key
+1797804129159 22:02:09.159 enter-ready stop-exit=0 pgid=14
+1797804129745 22:02:09.745 enter-key
+1797804129755 22:02:09.755 enter-ready stop-exit=0 pgid=14
+```
+
+Writer log:
+`result-write s1` 22:02:09.003 and `paint` 22:02:09.031 with `FIRST`;
+no `s2` or `s3` write followed.
+
+Outcome:
+right for the command and process cleanup,
+with the writer ended at the first Enter.
+The key handler ran on the incomplete first line at 09.141 and ended the group at 09.159,
+before `>>` appeared;
+the continuation prompt and typed `two"` stayed on rows 3,
+Enter ran the command and printed `one` and `two` on rows 4 and 5,
+and the new prompt on rows 6 and 7 showed `FIRST` and `PS>`.
+The writer group was empty at t+609 and t+1475.
+Results due at 09.493 and 09.993 during the continuation never arrived because the writer had already ended at the first Enter.
+
+#### Ctrl+C at the prompt
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `FIRST`,
+`SECOND` and `THIRD` at 0.4,
+1.1 and 1.7 s,
+typed `abc` at 100 ms,
+captured at 800 ms,
+Ctrl+C at 950 ms,
+captured at 1150 ms,
+listed at 1150 ms,
+captured at 1550 and 2250 ms,
+listed at 2250 ms.
+
+```text
+# screen capture: enter-handler ctrl-c-at-prompt, 80x24
+after s1, t+813:
+ 1|FIRST
+ 2|PS> abc
+after Ctrl+C, t+1165:
+ 1|FIRST
+ 2|PS> abc^C
+ 3|FIRST
+ 4|PS>
+after s2, t+1559:
+ 1|FIRST
+ 2|PS> abc^C
+ 3|FIRST | SECOND
+ 4|PS>
+after s3, t+2267:
+ 1|FIRST
+ 2|PS> abc^C
+ 3|FIRST | SECOND | THIRD
+ 4|PS>
+```
+
+```text
+# process listing: writer group after Ctrl+C and after s3
+t+1191:
+    PID    PPID    PGID COMMAND         COMMAND
+     14      11      14 pwsh            /usr/bin/pwsh -NoLogo -NoProfile -File /work/writer/writer.ps1 /work/run/32-ctrl-c-at-prompt/case
+     69      14      14 sleep           /usr/bin/sleep 600
+t+2295:
+    PID    PPID    PGID COMMAND         COMMAND
+     14      11      14 pwsh            /usr/bin/pwsh -NoLogo -NoProfile -File /work/writer/writer.ps1 /work/run/32-ctrl-c-at-prompt/case
+     69      14      14 sleep           /usr/bin/sleep 600
+```
+
+Writer log:
+`result-write` and `paint` at 16.061/16.078 (`FIRST`),
+16.749/16.751 (`FIRST | SECOND`),
+17.361/17.391 (`FIRST | SECOND | THIRD`).
+Enter log was empty.
+
+Outcome:
+right for keeping the writer painting after Ctrl+C.
+Ctrl+C did not run the Enter handler and did not end the writer;
+the group listing still held the writer and its `sleep 600` child after s3.
+PSReadLine drew the old prompt block on rows 1 and 2 with `PS> abc^C`,
+then a new prompt block on rows 3 and 4;
+its prompt function read the writer's first result and drew `FIRST` on row 3 and `PS>` on row 4.
+The writer then updated row 3 to `FIRST | SECOND` and `FIRST | SECOND | THIRD` with no key,
+while the old `abc^C` block stayed in scrollback.
+
+#### Clear screen after two of three results
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `FIRST`,
+`SECOND` and `THIRD` at 0.3,
+0.8 and 1.8 s,
+captured at 600 and 1050 ms,
+Ctrl+L at 1200 ms,
+captured at 1350 and 2100 ms.
+
+```text
+# screen capture: enter-handler clear-screen-two-of-three, 80x24
+after s1, t+612:
+ 1|FIRST
+ 2|PS>
+after s2, t+1064:
+ 1|FIRST | SECOND
+ 2|PS>
+after Ctrl+L, t+1359:
+ 1|FIRST | SECOND
+ 2|PS>
+after s3, t+2109:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+```
+
+Writer log:
+`result-write` and `paint` at 58.546/58.562 (`FIRST`),
+59.040/59.041 (`FIRST | SECOND`),
+60.027/60.028 (`FIRST | SECOND | THIRD`).
+
+Outcome:
+right.
+Ctrl+L ran after two results had arrived and before the third at 60.028.
+PSReadLine's clear-screen path called the prompt function,
+which read the writer's two result files and drew `FIRST | SECOND` on row 1 and `PS>` on row 2.
+The third result then painted `FIRST | SECOND | THIRD` on row 1 with no key.
+
+#### Three results with no key (control)
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `FIRST`,
+`SECOND` and `THIRD` at 0.5,
+1.0 and 1.5 s,
+captured at 96,
+859,
+1356 and 2107 ms,
+with no key sent.
+
+```text
+# screen capture: enter-handler three-results-no-key, 80x24
+before first, t+96:
+ 2|PS>
+after s1, t+859:
+ 1|FIRST
+ 2|PS>
+after s2, t+1356:
+ 1|FIRST | SECOND
+ 2|PS>
+after s3, t+2107:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+```
+
+Outcome:
+right.
+The external writer route still painted all three results with no key pressed,
+with `PS>` and the cursor staying on the prompt row.
+
 ## Answer
 
 Yes,
@@ -3051,9 +3482,11 @@ while `PS>` and the cursor stayed on the prompt row.
 The same writer kept typing,
 the completion listing,
 history search and clear screen right.
+Without an Enter handler it broke a result arriving while a command printed output;
+the fourth pass's Enter handler ended the writer's process group before `AcceptLine()`
+and kept `out-1` through `out-5` intact.
 It still broke a wrapped typed line,
-a command of several lines,
-a result arriving while a command prints output,
+a command of several lines while it was being typed,
 a resize to 30 columns and the bottom row:
 its row anchor moves up from the cursor row,
 so a cursor on a wrapped continuation or a `>>` continuation moves onto the prompt or command row,
@@ -3075,6 +3508,32 @@ so Windows may meet the idle requirement with its `InvokePrompt` route already.
 Whether the external writer's `ESC 7` and `ESC 8` bytes and raw row writes behave the same in ConPTY or a Windows console,
 and whether a Windows event-action writer would need keys,
 were not run.
+
+The fourth pass showed on `pwsh 7.7.1` with `PSReadLine 2.4.5` and the external writer:
+
+- A PSReadLine Enter key handler ended the writer and its `sleep 600` child before `AcceptLine()`.
+  In the Enter-while-results-come case,
+  `enter-key` was logged at 58.301 and `enter-ready` at 58.331 with `stop-exit=0`;
+  the process listing held the writer and child before Enter and no row after Enter,
+  during output or after the command.
+  The one-second command's `out-1` through `out-5` rows were untouched,
+  the writer logged only `s1` and never `s2` or `s3`,
+  and the new prompt showed `FIRST` and `PS>`.
+- The prompt function reading the writer's result files showed the latest values when PSReadLine redrew by itself:
+  after Ctrl+L with two of three results,
+  it drew `FIRST | SECOND` and `PS>`,
+  and the third result painted `FIRST | SECOND | THIRD` with no key.
+- Ctrl+C at the prompt did not run the Enter handler and did not end the writer:
+  the writer and its child stayed in the process listing,
+  PSReadLine drew a new prompt block on the rows under `PS> abc^C`,
+  and the writer updated that block to `FIRST | SECOND | THIRD`.
+- A command of several lines showed the cost of the key handler ending the writer at Enter:
+  the handler ran on the incomplete first line and ended the writer before `>>` appeared,
+  so results due during the continuation never arrived;
+  the continuation prompt,
+  typed `two"`,
+  the command's output and the new prompt were intact.
+- The three-results-no-key control still painted all three with no key.
 
 What breaks it:
 
@@ -3117,16 +3576,21 @@ What breaks it:
   a plain PowerShell prompt and a multiline prompt without a repaint kept their content through the same resize on both.
 - Segment state persisted across prompts,
   so old values appeared as placeholders,
-  a late result painted on a later prompt,
-  and a queued result at the Enter transition also changed the previous prompt's reserved row.
-  Stopping what a prompt starts at Enter and resetting each prompt's results were not implemented in this prototype.
+  and a late result painted on a later prompt.
+  The fourth pass stopped the external writer's process group in an Enter key handler;
+  it did not clear result files at Enter or start new segment timers for later prompts.
+  The handler ends the writer at the first Enter of a command of several lines,
+  before the command runs,
+  so results due during that continuation are cancelled.
+  Ctrl+C at the prompt does not end the writer and leaves the old prompt block visible in scrollback.
 
 All wrong prompt displays in the cases either stayed wrong by design
 (raw overflow,
 truncation,
 bottom-row wrapping,
 one reserved row for a wrapped layout) or mended at a fresh prompt while the damaged rows stayed in scrollback.
-The command-output case damaged output permanently.
+The command-output case damaged output permanently when the writer ran past Enter;
+the fourth pass's Enter handler kept that command's output rows intact.
 The current release reproduced all of those wrong screens in the cases run again;
 the change from `PSReadLine 2.3.6` to `2.4.5` moved which cursor read blocks,
 not the visible failures.
@@ -3166,6 +3630,15 @@ Compared with [the bash repaint record][bash-repaint]:
   In PowerShell,
   the row count is declared once with `ExtraPromptLineCount` and the prompt function returns all rows of the prompt;
   adding an unpredicted wrapped row breaks the same way in both.
+- In bash,
+  the worker ends when `PS0` expands as a command is about to run,
+  so a command of several lines keeps the worker while it is typed.
+  In the PowerShell on Linux prototype,
+  Enter itself is the trigger:
+  an incomplete first line ended the writer before `>>` appeared,
+  so results due during the continuation were cancelled,
+  while the continuation,
+  typed text and command still worked.
 - PowerShell ties the `InvokePrompt` repaint to the event loop and the standard input reader lock,
   adding the key-dependent blocking and the 300 ms idle quantization that bash's separate writer did not have.
   On `pwsh 7.7.1` with `PSReadLine 2.4.5` the six cases run again showed the same wrong screens as on `pwsh 7.4.7`;
@@ -3176,6 +3649,7 @@ Compared with [the bash repaint record][bash-repaint]:
   it lost `out-1` to a late result during command output,
   overwrote the command row on a `>>` continuation and the prompt row on a wrapped line,
   and duplicated or truncated overlong rows at 30 columns and the bottom row.
+  Its Enter key handler did end the writer group before `AcceptLine()` and kept a printing command's output intact.
 
 ## What rests on Linux and would have to be shown again on Windows
 
@@ -3189,7 +3663,16 @@ These parts of the result are from Linux and would need their own Windows run:
 - How a process is started and ended:
   the prototype ran one `pwsh` process per container with `podman run`,
   a throwaway `HOME`,
-  and `tmux` panes.
+  `tmux` panes,
+  and an external writer process in its own process group.
+- The Enter handler's process-group stop:
+  `setsid`,
+  negative-PID `TERM` and `KILL`,
+  `/bin/bash` `kill` and `ps` from `procps` are Linux and POSIX tools,
+  and the pane's parent bash reaped the writer so the process listing held no row.
+  Windows would need its own process-tree stop;
+  the Windows record used `Stop-Process` on a child it had started with `Start-Process`,
+  a reading and not this run.
 - The .NET cursor-position read and the standard input reader lock that make a cursor read block until a key:
   `TryGetCursorPosition` and `SyncTextReader` are Unix implementations.
   Both releases showed the block on Linux,

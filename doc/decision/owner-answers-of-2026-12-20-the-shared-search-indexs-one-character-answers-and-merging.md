@@ -98,6 +98,8 @@ because the option named it without a figure:
   The session chooses it from a measurement,
   records it,
   and the owner may veto it.
+  It chose 10,000 names on 2026-12-20
+  ([the record's heading on tail merging as built](../planning/music-player-shared-search-parts-one-character-answers-and-merging.md#tail-merging-as-built-2026-12-20)).
 
 What the option's text makes a requirement of the build:
 

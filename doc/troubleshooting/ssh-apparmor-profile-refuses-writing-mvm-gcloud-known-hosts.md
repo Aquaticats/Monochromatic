@@ -15,24 +15,18 @@ Failed to add the host to the list of known hosts (/home/user/.local/share/mvm/g
 ```
 
 The file does not exist after the run,
-and a first connection therefore records no host key in the backend's own
-known-hosts policy file.
+and a first connection therefore records no host key in the backend's own known-hosts policy file.
 
 ## Root cause
 
-The backend passes OpenSSH `-o UserKnownHostsFile=${knownHostsPath}` through
-`gcloud compute ssh --plain --ssh-flag`:
+The backend passes OpenSSH `-o UserKnownHostsFile=${knownHostsPath}` through `gcloud compute ssh --plain --ssh-flag`:
 
-- `package/mvm/cli/src/backend/gcloud/ssh-arguments.ts:53-61`
-  builds `UserKnownHostsFile=${knownHostsPath}` and
+- `package/mvm/cli/src/backend/gcloud/ssh-arguments.ts:53-61` builds `UserKnownHostsFile=${knownHostsPath}` and
   `StrictHostKeyChecking=accept-new`;
-- `package/mvm/cli/src/backend/gcloud/ssh-key.ts:123-128`
-  places that file at `~/.local/share/mvm/gcloud/known_hosts`;
-- `package/mvm/cli/src/backend/gcloud/target.ts:108-116`
-  passes those arguments to `gcloud compute ssh`.
+- `package/mvm/cli/src/backend/gcloud/ssh-key.ts:123-128` places that file at `~/.local/share/mvm/gcloud/known_hosts`;
+- `package/mvm/cli/src/backend/gcloud/target.ts:108-116` passes those arguments to `gcloud compute ssh`.
 
-The `ssh` AppArmor profile allows `known_hosts` writes only under the account
-`.ssh` directories:
+The `ssh` AppArmor profile allows `known_hosts` writes only under the account `.ssh` directories:
 
 ```text
 /etc/apparmor.d/ssh:49-50
@@ -51,8 +45,7 @@ owner @{HOME}/.local/share/mvm/gcloud/{,*} r,
 So `ssh` can read the private key in that folder and connect,
 but its attempt to create or write `known_hosts` there is refused.
 The folder itself is mode 0755 and owned by the account,
-and `ssh-keygen` can write its keypair there because
-`/etc/apparmor.d/local/ssh-keygen:20-21` grants `rw`;
+and `ssh-keygen` can write its keypair there because `/etc/apparmor.d/local/ssh-keygen:20-21` grants `rw`;
 `ssh` has only `r`.
 
 ## Verification
@@ -61,8 +54,7 @@ Version under test:
 OpenSSH_10.6p2,
 OpenSSL 4.1.1,
 1 Dec 2026,
-with Google Cloud SDK 596.0.1 and the enforcing AppArmor profile read on
-2026-12-20.
+with Google Cloud SDK 596.0.1 and the enforcing AppArmor profile read on 2026-12-20.
 
 What fails:
 
@@ -73,37 +65,34 @@ What fails:
 
 What works:
 
-- `ssh` reads the managed private key under
-  `~/.local/share/mvm/gcloud/id_ed25519` because the profile grants `r`.
-- `ssh-keygen` writes the keypair in the same folder because its separate
-  profile grants `rw`.
+- `ssh` reads the managed private key under `~/.local/share/mvm/gcloud/id_ed25519` because the profile grants `r`.
+- `ssh-keygen` writes the keypair in the same folder because its separate profile grants `rw`.
 - IAP SSH reaches the guest and runs its command despite the warning.
 
 ## Verified workarounds
 
-None is applied on this host.
-The host change is in the coordinating session's hands:
+Applied on this host at 2026-12-20T16:06-05:00 by the coordinating session,
+and logged in the tuning record:
 
 ```text
 # /etc/apparmor.d/local/ssh
 owner @{HOME}/.local/share/mvm/gcloud/known_hosts{,.*} rwl,
 ```
 
-Reloading the `ssh` profile after adding that line lets the backend's own
-policy file record a machine's host key;
-the rule should also be logged in
+Reloading the `ssh` profile after adding that line lets the backend's own policy file record a machine's host key;
+the rule is logged in
 [`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md).
+It is loaded and not yet seen working:
+the default run of 2026-12-20T16:48:42-05:00 ended before ssh reached the host-key step,
+because Google Cloud's IAP answered `4047: 'Failed to lookup instance'` for the new machine.
 
 ## What does not work
 
 - Changing `MVM_GCLOUD_DATA_DIR` to another path moves the work away from the
   profile's rule instead of widening the profile,
-  which the project's AppArmor
-  rule forbids.
-- Passing `UserKnownHostsFile=/dev/null` removes the host-key policy file and
-  its changed-key refusal,
-  so it drops the documented behaviour rather than
-  repairing it.
+  which the project's AppArmor rule forbids.
+- Passing `UserKnownHostsFile=/dev/null` removes the host-key policy file and its changed-key refusal,
+  so it drops the documented behaviour rather than repairing it.
 
 ## Upstream filing decision
 

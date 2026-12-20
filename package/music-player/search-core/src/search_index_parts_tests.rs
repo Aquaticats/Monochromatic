@@ -637,7 +637,7 @@ fn parts_with_sizes(
         names.len(),
         "the part sizes cover every name of the library"
     );
-    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    let parts: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
     for &size in sizes {
         let end: usize = position + size;

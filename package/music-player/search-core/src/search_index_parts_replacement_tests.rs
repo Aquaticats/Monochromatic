@@ -855,7 +855,7 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
     }
     assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
     // Build the parts layouts the round measures: 16 parts and 100 parts.
-    let parts16: SearchIndexParts = SearchIndexParts::new(1);
+    let parts16: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     let mut position: usize = 0;
     for chunk in names.chunks(ANDROID_BATCH) {
         assert!(
@@ -864,7 +864,7 @@ fn path_swap_against_whole_index_at_one_million_tracks() {
         );
         position += chunk.len();
     }
-    let parts100: SearchIndexParts = SearchIndexParts::new(1);
+    let parts100: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
     position = 0;
     for chunk in names.chunks(DESKTOP_FEED_BATCH) {
         assert!(
