@@ -23,14 +23,16 @@ use super::keystore_retry::{
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
-/// Import the queue types,
-/// wake sender and dequeue helper from the service module.
-use super::{
+/// Import the work selector from the scheduling module.
+use super::scheduling::{
     NextWork,
+    next_work,
+};
+/// Import the queue types and wake sender from the service module.
+use super::{
     Read,
     SharedQueues,
     WakeSender,
-    next_work,
 };
 
 /// Open the encrypted cache library at `root`.
@@ -93,7 +95,12 @@ pub(super) fn run(
         actor.poll_keystore_retry();
         let save_deadline = actor.save_deadline();
         let retry_deadline = actor.next_retry_deadline();
-        match next_work(&shared, save_deadline, retry_deadline) {
+        match next_work(
+            &shared,
+            save_deadline,
+            retry_deadline,
+            actor.read_ahead_wants_work(),
+        ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -130,7 +137,22 @@ pub(super) fn run(
                     paths,
                     reply,
                 } => {
-                    let _ = reply.send(actor.lookup_page(&paths));
+                    let _ = reply.send(actor.lookup_page(&paths, true));
+                }
+                #[cfg(test)]
+                Read::SetReadAheadPaused {
+                    paused,
+                    reply,
+                } => {
+                    actor.set_read_ahead_paused(paused);
+                    let _ = reply.send(());
+                }
+                #[cfg(test)]
+                Read::DrainReadAhead {
+                    reply,
+                } => {
+                    actor.drain_read_ahead();
+                    let _ = reply.send(());
                 }
                 #[cfg(test)]
                 Read::Stats {
@@ -185,6 +207,9 @@ pub(super) fn run(
                     let _ = reply.send(());
                 }
             },
+            NextWork::ReadAhead => {
+                let _ = actor.run_read_ahead_step();
+            }
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
             #[cfg(test)]
             NextWork::FlushBarrier {

@@ -22,6 +22,17 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the write trait so the wide-page fixture can set each file's modified time on the handle it wrote.
+use std::io::Write;
+/// Import the shared ownership and lock for the recording sink of the ordering test.
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// Import the measure type the recording sink collects.
+use crate::track_measure::TrackMeasure;
+/// Import the update type the recording sink matches.
+use crate::command::Update;
 
 /// What:
 ///     `fn page_fixture(root: &Path, count: usize) -> Vec<PathBuf>` writes one folder page of fake audio files.
@@ -103,6 +114,314 @@ fn sample_decision(index: usize) -> Decision {
         measured_peak: 0.8,
         duration_secs: 120.0 + index as f64,
     };
+}
+
+/// What:
+///     `const WIDE_PAGE_SCREEN_ROWS: usize = 20` is the row count of one 1080p screen at the design's 48 px minimum row.
+/// Why:
+///     The wide-page test scrolls by whole screens and checks the two-screen read ahead and one-screen behind window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_SCREEN_ROWS = 20;
+/// ```
+const WIDE_PAGE_SCREEN_ROWS: usize = 20;
+/// What:
+///     `const WIDE_PAGE_AHEAD_ROWS: usize = WIDE_PAGE_SCREEN_ROWS * 2` is the two-screen read ahead distance.
+/// Why:
+///     The design reads two screens ahead on a page wider than one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_AHEAD_ROWS = WIDE_PAGE_SCREEN_ROWS * 2;
+/// ```
+const WIDE_PAGE_AHEAD_ROWS: usize = WIDE_PAGE_SCREEN_ROWS * 2;
+/// What:
+///     `const WIDE_PAGE_TOTAL_ROWS: usize = 12_040` is the row count of the reference wide page.
+/// Why:
+///     Truepeak-core's wide-page test uses 20 screen rows and 12,020 off-screen rows so 47-byte stat records span more
+///     than the 512 KiB read size;
+///     this fixture uses the same total,
+///     split by screen and read-ahead folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_TOTAL_ROWS = 12_040;
+/// ```
+const WIDE_PAGE_TOTAL_ROWS: usize = 12_040;
+/// What:
+///     `const WIDE_PAGE_OFFSCREEN_ROWS: usize` is the rows left in the off-screen folder after the screen rows.
+/// Why:
+///     The folder holds every row beyond the initial screen so the page spans more than one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_OFFSCREEN_ROWS = WIDE_PAGE_TOTAL_ROWS - WIDE_PAGE_SCREEN_ROWS;
+/// ```
+const WIDE_PAGE_OFFSCREEN_ROWS: usize = WIDE_PAGE_TOTAL_ROWS - WIDE_PAGE_SCREEN_ROWS;
+/// What:
+///     `const WIDE_PAGE_NEWER_SCREEN_START: usize = WIDE_PAGE_SCREEN_ROWS * 150` is a screen start deep in the far folder
+///     of the ordering test's page.
+/// Why:
+///     The replacement test moves to a distant screen whose read ahead lands only in the far folder and never in the
+///     first read ahead's folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_NEWER_SCREEN_START = WIDE_PAGE_SCREEN_ROWS * 150;
+/// ```
+const WIDE_PAGE_NEWER_SCREEN_START: usize = WIDE_PAGE_SCREEN_ROWS * 150;
+/// What:
+///     `const WIDE_PAGE_ORDERING_SIDE_ROWS: usize = 2_000` is the row count of the ordering test's middle folder.
+/// Why:
+///     Its folder fits one read length in stat records and is a whole folder away from the far folder,
+///     so an unrun read ahead into it still costs a read when looked up later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_ORDERING_SIDE_ROWS = 2_000;
+/// ```
+const WIDE_PAGE_ORDERING_SIDE_ROWS: usize = 2_000;
+/// What:
+///     `const WIDE_PAGE_ORDERING_FAR_ROWS: usize = 11_200` is the row count of the ordering test's far folder.
+/// Why:
+///     Its stat records span more than the 512 KiB page read,
+///     so row lookups read record chunks individually.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WIDE_PAGE_ORDERING_FAR_ROWS = 11_200;
+/// ```
+const WIDE_PAGE_ORDERING_FAR_ROWS: usize = 11_200;
+/// What:
+///     `const STAT_RECORD_BYTES: usize = 47` is the serialized size of one clustered size+time record.
+/// Why:
+///     The test asserts the fixture's stat records exceed the cache's one-read page cap using the record layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STAT_RECORD_BYTES = 47;
+/// ```
+const STAT_RECORD_BYTES: usize = 47;
+
+/// What:
+///     `fn wide_page_fixture(root: &Path, folders: &[(&str, usize)]) -> Vec<PathBuf>` writes one top-folder page whose
+///     subfolders hold the given row counts.
+/// Why:
+///     The desktop scan gives each folder files metadata and walk order,
+///     so the page's stat records span more than one read and each folder's rows land on known queue indices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const widePageFixture = (root: string, folders: [string, number][]): string[] => { ... };
+/// ```
+fn wide_page_fixture(
+    root: &Path,
+    folders: &[(&str, usize)],
+) -> Vec<PathBuf> {
+    // What:     Sum the requested folder row counts for the page total.
+    // Why:      The span check below needs the whole page's stat record count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const totalRows = folders.reduce((n, [, count]) => n + count, 0);
+    // ```
+    let mut total_rows: usize = 0;
+    for (_folder, count) in folders {
+        total_rows += count;
+    }
+    // What:     Check the fixture's stat records exceed the cache's page read size.
+    // Why:      A page at or below the cap is read whole and schedules no read ahead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(totalRows * STAT_RECORD_BYTES > PRIVACY_CACHE_DEFAULT_READ_SIZE);
+    // ```
+    assert!(
+        total_rows * STAT_RECORD_BYTES > truepeak_core::PRIVACY_CACHE_DEFAULT_READ_SIZE,
+        "the fixture page's stat records must span more than one page read"
+    );
+    // What:     Collect every written path in queue order, one per row.
+    // Why:      The tests map queue index slices to track paths and check the same row metrics came back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tracks: string[] = [];
+    // ```
+    let mut tracks: Vec<PathBuf> = Vec::with_capacity(total_rows);
+    // What:     Number rows across all folders uniquely.
+    // Why:      Unique bytes, sizes and modified times give every row a distinct content and stat record ID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let ordinal = 0;
+    // ```
+    let mut ordinal: usize = 0;
+    // What:     Visit each folder and write its row files.
+    // Why:      The page's three folders place screen, ahead and past-ahead rows on known record ranges.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [folder, count] of folders) { ... }
+    // ```
+    for (folder, count) in folders {
+        // What:     Create the folder under the page's one top-level folder.
+        // Why:      All three folders belong to the same page while each keeps its own folder cluster.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const dir = `${root}/Album/${folder}`; mkdirSync(dir, { recursive: true });
+        // ```
+        let dir: PathBuf = root.join("Album").join(folder);
+        std::fs::create_dir_all(&dir).expect("the wide-page folder is created");
+        // What:     Write each row of this folder in natural order.
+        // Why:      The scan reports files in natural order, so row index equals ordinal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let index = 0; index < count; index++) { ... }
+        // ```
+        for index in 0..*count {
+            // What:     Name the row file with a fixed-width index for natural order.
+            // Why:      Fixed width sorts lexicographically the same as numerically.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const path = `${dir}/Track ${String(index).padStart(5, '0')}.flac`;
+            // ```
+            let path: PathBuf = dir.join(format!("Track {index:05}.flac"));
+            // What:     Open the new file for writing.
+            // Why:      The unique content bytes make each row's raw content ID distinct.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const file = createWriteStream(path);
+            // ```
+            let mut file = std::fs::File::create(&path).expect("the wide-page track is created");
+            // What:     Write eight bytes holding this row's ordinal.
+            // Why:      Every file has a unique payload despite its tiny size, so content IDs never collide.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // file.write(Buffer.from(ordinal.toString()));
+            // ```
+            file.write_all(&ordinal.to_le_bytes())
+                .expect("the wide-page track bytes are written");
+            // What:     Set a modified time unique to this row, offset by one nanosecond so none is a whole second.
+            // Why:      Stat record IDs come from size and modified time; unique values keep every row's stat ID distinct.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // file.utimes(new Date(baseMs + ordinal), ...);
+            // ```
+            let modified = std::time::UNIX_EPOCH
+                + std::time::Duration::new(1_700_000_000, ordinal as u32 * 100_000 + 1);
+            file.set_modified(modified)
+                .expect("the wide-page track modified time is set");
+            // What:     Record the path in queue order and advance the shared ordinal.
+            // Why:      The caller indexes the returned paths by queue position.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // tracks.push(path); ordinal += 1;
+            // ```
+            tracks.push(path);
+            ordinal += 1;
+        }
+    }
+    // What:     Return every fixture path in queue order. Tail expression.
+    // Why:      The tests map queue indices to these paths.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return tracks;
+    // ```
+    return tracks;
+}
+
+/// What:
+///     `fn scan_with_cache_recording(root, cache_dir)` scans the root through a controller whose cache updates are
+///     recorded.
+/// Why:
+///     The ordering test checks the screen rows were answered before read ahead began,
+///     so it needs the emitted measures as well as the read counters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scanWithCacheRecording = (root, cacheDir) => { ... };
+/// ```
+fn scan_with_cache_recording(
+    root: &Path,
+    cache_dir: &Path,
+) -> (
+    Controller,
+    CacheHandle,
+    Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>>,
+) {
+    // What:     Open the test cache actor on the throwaway folder.
+    // Why:      The store holds the seeded decisions whose read counts the test prices.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cache = CacheHandle.openAt(cacheDir);
+    // ```
+    let cache: CacheHandle = CacheHandle::open_at(cache_dir.to_path_buf());
+    // What:     Create the shared log that collects emitted cached measures.
+    // Why:      The controller callback runs while the lookup is in progress.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = [];
+    // ```
+    let recorded: Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>> = Arc::new(Mutex::new(Vec::new()));
+    // What:     Clone the shared log for the callback closure.
+    // Why:      The controller owns the callback for its lifetime.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sink = recorded;
+    // ```
+    let sink: Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>> = Arc::clone(&recorded);
+    // What:     Build the controller with a callback that records cached measures.
+    // Why:      The test reads the answered rows from this log before the read ahead is drained.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controller = new Controller((u) => { if (u.kind === 'cachedMeasures') sink.push(...u.measures); }, null, cache.clone());
+    // ```
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            if let Update::CachedMeasures(measures) = update {
+                sink.lock().expect("the recorded measures lock").extend(measures);
+            }
+        }),
+        None,
+        cache.clone(),
+    );
+    // What:     Scan the root into the queue, building the actor's page catalog.
+    // Why:      Page clusters and row positions come from this scan.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.scanIntoQueue(root);
+    // ```
+    controller.scan_root_into_queue(root.to_path_buf());
+    // What:     Wait for the actor to process the scan's listing messages.
+    // Why:      A synchronous stats read is the queue barrier that proves the page catalog exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.readStats();
+    // ```
+    let _ = cache.read_stats();
+    // What:     Return the controller, the cache and the shared recorded measures. Tail expression.
+    // Why:      The caller drives lookups through the controller and reads counts and measures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [controller, cache, recorded];
+    // ```
+    return (controller, cache, recorded);
 }
 
 /// What:
@@ -439,6 +758,480 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // ```ts
     // rmSync(root, { recursive: true, force: true });
     // ```
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
+///     A page wider than one read looks up its screen rows,
+///     reads two screens ahead and one behind,
+///     and scrolling into the read-ahead rows reads nothing more while scrolling past it reads again.
+/// Why:
+///     This is the desktop half of the design's read-ahead while scrolling on a wide page (DESIGN section 3 step 5).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("a wide page reads ahead two screens and one behind", () => { ... });
+/// ```
+#[test]
+fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
+    // What:     Make a throwaway root and its cache folder under the test scratch area.
+    // Why:      The fixture writes the wide page and its store without touching real state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("wide-read-ahead"); const cacheDir = root.join("cache");
+    // ```
+    let root: PathBuf = unique_root("wide-read-ahead");
+    let cache_dir: PathBuf = root.join("cache");
+    // What:     Write the two-folder wide page and keep its paths in queue order.
+    // Why:      The screen rows sit in the small first folder and every off-screen row in the huge second folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tracks = widePageFixture(root, [["F0", 20], ["F1", 12020]]);
+    // ```
+    let tracks: Vec<PathBuf> = wide_page_fixture(
+        &root,
+        &[("F0", WIDE_PAGE_SCREEN_ROWS), ("F1", WIDE_PAGE_OFFSCREEN_ROWS)],
+    );
+    // What:     First open: scan the root so the actor learns the page listing, then seed every row's decision.
+    // Why:      Seeded decisions make the read-ahead lookup read only stat records, not probe files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [firstController, firstCache] = scanWithCache(root, cacheDir);
+    // ```
+    let (first_controller, first_cache) = scan_with_cache(&root, &cache_dir);
+    // What:     Queue one exact decision for every row in queue order.
+    // Why:      Every lookup row then has its own duration to identify the row it came from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tracks.forEach((path, i) => firstCache.upsertPath(path, sampleDecision(i)));
+    // ```
+    for (index, path) in tracks.iter().enumerate() {
+        first_cache.upsert_path(path, sample_decision(index));
+    }
+    // What:     Flush the seeded rows into one saved segment before closing the first actor.
+    // Why:      The reopen starts cold with empty chunk caches and fresh counters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // firstCache.flush();
+    // ```
+    first_cache.flush();
+    drop(first_controller);
+    drop(first_cache);
+    // What:     Second open: scan the same root again so this actor builds the same page catalog.
+    // Why:      The counted lookups run against a fresh actor and store state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [controller, cache] = scanWithCache(root, cacheDir);
+    // ```
+    let (controller, cache) = scan_with_cache(&root, &cache_dir);
+    // What:     Hold read ahead so each scroll lookup can be priced before its own read ahead begins.
+    // Why:      Without the hold, the next pending read ahead can start between a lookup and its read count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.pauseReadAhead();
+    // ```
+    cache.pause_read_ahead();
+    // What:     Snapshot the counters before the screen lookup.
+    // Why:      Subtracting this snapshot prices the screen and its read ahead separately.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = cache.readStats();
+    // ```
+    let before = cache.read_stats();
+    // What:     Look up the first screen rows as the controller reports the window's built track rows.
+    // Why:      This is the path that schedules the wide page's read ahead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.lookupVisibleTracks(Array.from({ length: WIDE_PAGE_SCREEN_ROWS }, (_, i) => i));
+    // ```
+    let screen: Vec<usize> = (0..WIDE_PAGE_SCREEN_ROWS).collect();
+    controller.lookup_visible_tracks(&screen);
+    // What:     Read the counters after the screen lookup and before the held read ahead.
+    // Why:      The screen's rows were answered with only their own folder's read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const afterScreen = cache.readStats();
+    // ```
+    let after_screen = cache.read_stats();
+    let screen_reads: u64 = after_screen.store_reads.0 - before.store_reads.0;
+    // What:     Assert the screen lookup stayed within the index and folder read bound and took no single-path lookup.
+    // Why:      On a wide page reading the folder on screen is the screen's whole read cost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(screenReads >= 1 && screenReads <= 3);
+    // // assert.equal(afterScreen.pathLookups - before.pathLookups, 0);
+    // ```
+    assert!(
+        (1..=3).contains(&screen_reads),
+        "the wide page screen cost {screen_reads} store reads; expected its folder span"
+    );
+    // What:     Assert the screen lookup queued the two ahead screens while the hold kept them unread.
+    // Why:      The plan's row count proves read ahead was scheduled after the screen rows were answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(afterScreen.readAheadPending, WIDE_PAGE_AHEAD_ROWS);
+    // ```
+    assert_eq!(
+        after_screen.read_ahead_pending, WIDE_PAGE_AHEAD_ROWS,
+        "the screen lookup queued {} read-ahead rows",
+        after_screen.read_ahead_pending
+    );
+    assert_eq!(
+        after_screen.path_lookups - before.path_lookups,
+        0,
+        "the screen lookup fell back to single-path lookups"
+    );
+    // What:     Finish the held read ahead for the two screens ahead and one behind.
+    // Why:      The test then prices scrolling into those rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.drainReadAhead();
+    // ```
+    cache.drain_read_ahead();
+    let after_ahead = cache.read_stats();
+    let ahead_reads: u64 = after_ahead.store_reads.0 - after_screen.store_reads.0;
+    // What:     Assert the drain emptied the hold's pending read-ahead plan.
+    // Why:      The read count after this point prices the screen lookup and its complete read ahead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(afterAhead.readAheadPending, 0);
+    // ```
+    assert_eq!(
+        after_ahead.read_ahead_pending, 0,
+        "the drained read ahead left {} pending rows",
+        after_ahead.read_ahead_pending
+    );
+    assert!(
+        ahead_reads > 0,
+        "the read ahead of the next two screens read {ahead_reads} store reads"
+    );
+    // What:     Scroll two screens on into the read-ahead rows and price that lookup.
+    // Why:      The design says a scroll into read-ahead rows reads nothing more.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoOn = range(2 * SCREEN, 3 * SCREEN); controller.lookupVisibleTracks(twoOn);
+    // ```
+    let two_screens_on: Vec<usize> =
+        (WIDE_PAGE_SCREEN_ROWS * 2..WIDE_PAGE_SCREEN_ROWS * 3).collect();
+    let before_two_on = cache.read_stats();
+    controller.lookup_visible_tracks(&two_screens_on);
+    let after_two_on = cache.read_stats();
+    let two_on_reads: u64 = after_two_on.store_reads.0 - before_two_on.store_reads.0;
+    assert_eq!(
+        two_on_reads, 0,
+        "scrolling two screens on into read-ahead rows took {two_on_reads} store reads"
+    );
+    // What:     Scroll one screen back into the read-ahead rows and price that lookup.
+    // Why:      The one screen behind the first screen was read ahead too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneBack = range(SCREEN, 2 * SCREEN); controller.lookupVisibleTracks(oneBack);
+    // ```
+    let one_screen_back: Vec<usize> =
+        (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
+    let before_back = cache.read_stats();
+    controller.lookup_visible_tracks(&one_screen_back);
+    let after_back = cache.read_stats();
+    let back_reads: u64 = after_back.store_reads.0 - before_back.store_reads.0;
+    assert_eq!(
+        back_reads, 0,
+        "scrolling one screen back into read-ahead rows took {back_reads} store reads"
+    );
+    // What:     Scroll past the read-ahead rows and price that lookup.
+    // Why:      Rows beyond the two-screen window were not read ahead, so this lookup reads again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const past = range(3 * SCREEN, 4 * SCREEN); controller.lookupVisibleTracks(past);
+    // ```
+    let past_read_ahead: Vec<usize> =
+        (WIDE_PAGE_SCREEN_ROWS * 3..WIDE_PAGE_SCREEN_ROWS * 4).collect();
+    let before_past = cache.read_stats();
+    controller.lookup_visible_tracks(&past_read_ahead);
+    let after_past = cache.read_stats();
+    let past_reads: u64 = after_past.store_reads.0 - before_past.store_reads.0;
+    assert!(
+        past_reads > 0,
+        "scrolling past the read-ahead rows took {past_reads} store reads; expected a new read"
+    );
+    // What:     Print the measured read counts so the test log records the before-and-after evidence.
+    // Why:      The report quotes these measured deltas for the screen, read ahead and scrolls.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log({ screenReads, aheadReads, twoOnReads, backReads, pastReads });
+    // ```
+    println!(
+        "wide page read-ahead test: screen_reads={screen_reads}, ahead_reads={ahead_reads}, two_screens_on_reads={two_on_reads}, one_screen_back_reads={back_reads}, past_read_ahead_reads={past_reads}"
+    );
+    // What:     Drop the controller and handle before removing the fixture root.
+    // Why:      The actor stops before the test deletes the cache folder it owns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller = null; cache = null;
+    // ```
+    drop(controller);
+    cache.pause_read_ahead();
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
+///     The screen's rows are answered before any read ahead begins,
+///     and a newer screen position replaces a read ahead that has not started.
+/// Why:
+///     The design keeps the on-screen rows first and lets a newer scroll position supersede pending read ahead;
+///     the test holds read ahead so both orders are observable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("screen rows answer before read ahead and a newer position replaces it", () => { ... });
+/// ```
+#[test]
+fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
+    // What:     Make a throwaway root and cache folder for the wide page.
+    // Why:      Both checks write files and a store under the test scratch area only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("wide-order"); const cacheDir = root.join("cache");
+    // ```
+    let root: PathBuf = unique_root("wide-order");
+    let cache_dir: PathBuf = root.join("cache");
+    // What:     Write the ordering test's three-folder wide page and keep its paths in queue order.
+    // Why:      The small screen folder, a separate side folder, and a far folder over the read cap keep old and new
+    //           read-ahead plans apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tracks = widePageFixture(root, [["F0", 20], ["F1", 2000], ["F2", 11200]]);
+    // ```
+    let tracks: Vec<PathBuf> = wide_page_fixture(
+        &root,
+        &[
+            ("F0", WIDE_PAGE_SCREEN_ROWS),
+            ("F1", WIDE_PAGE_ORDERING_SIDE_ROWS),
+            ("F2", WIDE_PAGE_ORDERING_FAR_ROWS),
+        ],
+    );
+    // What:     First open: scan and seed every row's exact decision.
+    // Why:      The reopened actor can answer every row from its stat record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [firstController, firstCache] = scanWithCache(root, cacheDir);
+    // ```
+    let (first_controller, first_cache) = scan_with_cache(&root, &cache_dir);
+    for (index, path) in tracks.iter().enumerate() {
+        first_cache.upsert_path(path, sample_decision(index));
+    }
+    first_cache.flush();
+    drop(first_controller);
+    drop(first_cache);
+    // What:     Second open: scan with a recorder that captures emitted cached measures.
+    // Why:      The test proves the screen rows were answered before read ahead began.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [controller, cache, recorded] = scanWithCacheRecording(root, cacheDir);
+    // ```
+    let (controller, cache, recorded) = scan_with_cache_recording(&root, &cache_dir);
+    // What:     Hold read ahead until the test drains it explicitly.
+    // Why:      Pending read ahead stays unstarted so the next screen position can replace it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.pauseReadAhead();
+    // ```
+    cache.pause_read_ahead();
+    let before_first = cache.read_stats();
+    // What:     Look up the first screen rows and check they were answered while read ahead stayed unstarted.
+    // Why:      The screen rows must come first and the held read ahead must add no store reads yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const screenA = range(0, SCREEN); controller.lookupVisibleTracks(screenA);
+    // ```
+    let first_screen: Vec<usize> = (0..WIDE_PAGE_SCREEN_ROWS).collect();
+    controller.lookup_visible_tracks(&first_screen);
+    let after_first_screen = cache.read_stats();
+    let first_screen_reads: u64 = after_first_screen.store_reads.0 - before_first.store_reads.0;
+    // What:     Assert the screen lookup's own read bound before any read ahead runs.
+    // Why:      Reading the second folder ahead would exceed the on-screen folder's span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(firstScreenReads >= 1 && firstScreenReads <= 3);
+    // ```
+    assert!(
+        (1..=3).contains(&first_screen_reads),
+        "the first screen cost {first_screen_reads} reads before its read ahead"
+    );
+    // What:     Assert the screen answer queued its read ahead before the actor could start it.
+    // Why:      The pending count proves the plan exists while the hold keeps it from reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(afterFirstScreen.readAheadPending, WIDE_PAGE_AHEAD_ROWS);
+    // ```
+    assert_eq!(
+        after_first_screen.read_ahead_pending, WIDE_PAGE_AHEAD_ROWS,
+        "the first screen queued {} read-ahead rows",
+        after_first_screen.read_ahead_pending
+    );
+    // What:     Check the recorder received all screen rows' exact measures before read ahead ran.
+    // Why:      The rows were answered first with their own durations, not left waiting for read ahead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = recorded.lock().unwrap().clone();
+    // // assert.equal(answered.length, SCREEN);
+    // ```
+    let answered = recorded.lock().expect("the recorded measures lock").clone();
+    assert_eq!(
+        answered.len(),
+        WIDE_PAGE_SCREEN_ROWS,
+        "the screen lookup answered {} rows before read ahead",
+        answered.len()
+    );
+    for (index, (_path, measure)) in answered.iter().enumerate() {
+        assert_eq!(
+            measure.duration_secs,
+            Some(120.0 + index as f64),
+            "answered screen row {index} carried another row's measure"
+        );
+    }
+    // What:     Hold a newer screen position well inside the third folder and look it up before draining the old one.
+    // Why:      The newer position must replace the unstarted read ahead of the first folder's next screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newerB = range(NEW_START, NEW_START + SCREEN); controller.lookupVisibleTracks(newerB);
+    // ```
+    let newer_screen: Vec<usize> =
+        (WIDE_PAGE_NEWER_SCREEN_START..WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS)
+            .collect();
+    controller.lookup_visible_tracks(&newer_screen);
+    let after_newer_screen = cache.read_stats();
+    let newer_screen_reads: u64 =
+        after_newer_screen.store_reads.0 - after_first_screen.store_reads.0;
+    assert!(
+        newer_screen_reads > 0,
+        "the newer screen lookup read {newer_screen_reads} store reads for its own rows"
+    );
+    // What:     Assert the newer screen replaced the old two-ahead plan with its own two-ahead and one-behind plan.
+    // Why:      The old plan had two screens of rows and the new plan has three screens, so this count distinguishes them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(afterNewerScreen.readAheadPending, WIDE_PAGE_SCREEN_ROWS * 3);
+    // ```
+    assert_eq!(
+        after_newer_screen.read_ahead_pending,
+        WIDE_PAGE_SCREEN_ROWS * 3,
+        "the newer screen queued {} read-ahead rows",
+        after_newer_screen.read_ahead_pending
+    );
+    // What:     Drain the newer position's read ahead and check it read the third folder's nearby rows.
+    // Why:      Only the newer position's read ahead should remain pending after the replacement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.drainReadAhead();
+    // ```
+    cache.drain_read_ahead();
+    let after_newer_ahead = cache.read_stats();
+    let newer_ahead_reads: u64 =
+        after_newer_ahead.store_reads.0 - after_newer_screen.store_reads.0;
+    assert!(
+        newer_ahead_reads > 0,
+        "the newer position's read ahead read {newer_ahead_reads} store reads"
+    );
+    // What:     Assert the newer read ahead plan drained completely.
+    // Why:      The scroll check after this point needs the plan's reads complete.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(afterNewerAhead.readAheadPending, 0);
+    // ```
+    assert_eq!(
+        after_newer_ahead.read_ahead_pending, 0,
+        "the newer read ahead left {} pending rows",
+        after_newer_ahead.read_ahead_pending
+    );
+    // What:     Scroll into the newer read-ahead rows and require zero store reads.
+    // Why:      The replaced read ahead actually read the newer position's rows around it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newerAhead = range(NEW_START + SCREEN, NEW_START + 2 * SCREEN); controller.lookupVisibleTracks(newerAhead);
+    // ```
+    let newer_ahead: Vec<usize> = (WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS
+        ..WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS * 2)
+        .collect();
+    let before_newer_ahead_scroll = cache.read_stats();
+    controller.lookup_visible_tracks(&newer_ahead);
+    let after_newer_ahead_scroll = cache.read_stats();
+    let newer_ahead_scroll_reads: u64 =
+        after_newer_ahead_scroll.store_reads.0 - before_newer_ahead_scroll.store_reads.0;
+    assert_eq!(
+        newer_ahead_scroll_reads, 0,
+        "scrolling into the newer read-ahead rows took {newer_ahead_scroll_reads} store reads"
+    );
+    // What:     Visit the older position's next-screen rows and require a fresh read.
+    // Why:      If the unstarted first read ahead had run, its second folder would already be cached here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldAhead = range(SCREEN, 2 * SCREEN); controller.lookupVisibleTracks(oldAhead);
+    // ```
+    let old_ahead: Vec<usize> =
+        (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
+    let before_old_ahead = cache.read_stats();
+    controller.lookup_visible_tracks(&old_ahead);
+    let after_old_ahead = cache.read_stats();
+    let old_ahead_reads: u64 = after_old_ahead.store_reads.0 - before_old_ahead.store_reads.0;
+    assert!(
+        old_ahead_reads > 0,
+        "the replaced first read ahead still read {old_ahead_reads} store reads before its replacement"
+    );
+    // What:     Print the measured read counts so the log keeps the ordering and replacement evidence.
+    // Why:      The report quotes the screen read, newer read ahead and replacement reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log({ firstScreenReads, newerAheadReads, newerAheadScrollReads, oldAheadReads });
+    // ```
+    println!(
+        "wide page ordering test: first_screen_reads={first_screen_reads}, newer_screen_reads={newer_screen_reads}, newer_ahead_reads={newer_ahead_reads}, newer_ahead_scroll_reads={newer_ahead_scroll_reads}, old_ahead_reads={old_ahead_reads}"
+    );
+    // What:     Drop the controller and handle before removing the fixture root.
+    // Why:      The actor stops before the test deletes the cache folder it owns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller = null; cache = null;
+    // ```
+    drop(controller);
+    cache.pause_read_ahead();
+    drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
 

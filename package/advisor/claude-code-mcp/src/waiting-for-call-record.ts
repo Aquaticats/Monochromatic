@@ -16,7 +16,10 @@ import {
   findStartedCallInCandidate,
   type LocatedCallRecord,
 } from './finding-call-record.ts';
-import type { TranscriptRecordReader, } from './session-file-records.ts';
+import type {
+  SearchBoundNote,
+  TranscriptRecordReader,
+} from './session-file-tail-types.ts';
 
 //region Types
 
@@ -39,6 +42,10 @@ type DirectWaitOutcome =
      The wait bound elapsed without a matching record.
      */
       readonly kind: 'timed-out';
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
 /**
@@ -64,6 +71,10 @@ type ScriptWaitOutcome =
      No call-started record with a tool-call id appeared.
      */
       readonly reason: 'no-started-call';
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>
     | Readonly<{
     /**
@@ -78,6 +89,10 @@ type ScriptWaitOutcome =
      Tool-call id of the newest started call seen.
      */
       readonly startedToolUseId: string;
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
 //endregion Types
@@ -167,6 +182,10 @@ async function waitForCallRecord({
    Time the wait must not pass without a match.
    */
   const deadlineAtMs = Date.now() + waitLimitMs;
+  /**
+   Files whose earlier bytes were not read because the tail search bound was reached.
+   */
+  const boundNotes = new Map<string, SearchBoundNote>();
   for (;;) {
     /**
      Search result for this poll.
@@ -182,6 +201,12 @@ async function waitForCallRecord({
       kind: 'found',
       location: outcome.location,
     };
+    for (const note of outcome.boundNotes) {
+      boundNotes.set(
+        note.transcriptPath,
+        note,
+      );
+    }
     /**
      Milliseconds left before the wait bound.
      */
@@ -194,7 +219,10 @@ async function waitForCallRecord({
       remainingMs,
     },),);
   }
-  return { kind: 'timed-out', };
+  return {
+    kind: 'timed-out',
+    boundNotes: [...boundNotes.values(),],
+  };
 }
 
 /**
@@ -247,9 +275,12 @@ async function waitForStartedCallRecord({
    */
   const deadlineAtMs = Date.now() + waitLimitMs;
   /**
-   Latest started call's tool-call id seen while polling, mutable across polls.
+   Latest started call's tool-call id and bound notes seen while polling, mutable across polls.
    */
-  const seen: { startedToolUseId?: string; } = {};
+  const seen: {
+    startedToolUseId?: string;
+    boundNotes: readonly SearchBoundNote[];
+  } = { boundNotes: [], };
   for (;;) {
     /**
      Search result for this poll.
@@ -265,6 +296,7 @@ async function waitForStartedCallRecord({
       kind: 'found',
       location: outcome.location,
     };
+    seen.boundNotes = outcome.boundNotes;
     if (outcome.kind === 'started-record-absent') seen.startedToolUseId = outcome.startedToolUseId;
     /**
      Milliseconds left before the wait bound.
@@ -282,12 +314,14 @@ async function waitForStartedCallRecord({
     return {
       kind: 'timed-out',
       reason: 'no-started-call',
+      boundNotes: seen.boundNotes,
     };
   }
   return {
     kind: 'timed-out',
     reason: 'started-record-absent',
     startedToolUseId: seen.startedToolUseId,
+    boundNotes: seen.boundNotes,
   };
 }
 

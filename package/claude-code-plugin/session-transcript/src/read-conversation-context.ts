@@ -13,7 +13,7 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
 import { selectConversationChain, } from './conversation-chain.ts';
 import { buildConversationMessages, } from './conversation-messages.ts';
-import { loadSessionRecords, } from './conversation-record-reading.ts';
+import { loadConversationRecordsFromEnd, } from './read-conversation-records-from-end.ts';
 import type {
   ConversationReadResult,
   ReadConversationContextOptions,
@@ -118,8 +118,9 @@ async function readConversationWithResolvedOptions({
   /**
    Known records and record-layer skips of the session file.
    */
-  const read = await loadSessionRecords({
+  const read = await loadConversationRecordsFromEnd({
     transcriptPath,
+    ...(endRecordUuid === undefined ? {} : { endRecordUuid, }),
     logger: log,
   },);
   /**
@@ -153,6 +154,8 @@ async function readConversationWithResolvedOptions({
     ],
     unknownKindCounts: read.unknownKindCounts,
     unreadableLineCount: read.unreadableLineCount,
+    nonConversationKindCounts: read.nonConversationKindCounts,
+    readByteRange: read.readByteRange,
   };
 }
 

@@ -260,6 +260,30 @@ impl PageCatalog {
     }
 
     /// What:
+    ///     `pub(super) fn has_page(&self, slot: usize) -> bool` reports whether one page slot still exists.
+    /// Why:
+    ///     A queued read-ahead row names its page by slot,
+    ///     and a cleared catalog must not make the actor index a missing page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasPage(slot: number): boolean { return slot < this.pages.length; }
+    /// ```
+    pub(super) fn has_page(
+        &self,
+        slot: usize,
+    ) -> bool {
+        // What:     Return true when the slot is inside the pages vector.
+        // Why:      The catalog stores pages densely in creation order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return slot < this.pages.length;
+        // ```
+        return slot < self.pages.len();
+    }
+
+    /// What:
     ///     `pub(super) fn page_mut(&mut self, slot: usize) -> &mut PageData` mutably borrows one page by slot.
     /// Why:
     ///     Cluster computation writes the page's cluster vector and marks it computed.

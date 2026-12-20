@@ -129,7 +129,7 @@ function buildConversationClosing({
     },),);
   }
   else {
-    lines.push('No focus question was supplied.',);
+    lines.push('No focus question was supplied, which is usual: review the conversation as a whole.',);
   }
   lines.push('Omitted or skipped by the session parser:',);
   if (conversation.skipped

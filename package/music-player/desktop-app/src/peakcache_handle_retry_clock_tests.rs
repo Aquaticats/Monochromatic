@@ -1,15 +1,52 @@
-//! Test-only movement of the cache handle's manual retry clock.
+//! Test-only retry clock and scripted keystore constructors for the cache handle.
 //!
 //! What:
-//! `advance_keystore_retry_clock` sets the manual clock and waits for the actor to poll its retry schedule.
+//! `open_at_with_keystore_source` builds a test actor with a scripted quiet keystore and manual clock,
+//! and `advance_keystore_retry_clock` sets that clock and waits for the actor to poll its retry schedule.
 //! Why:
-//! retry tests give time to the code explicitly instead of sleeping.
+//! retry tests give time to the code explicitly instead of sleeping and never ask the host keyring.
 
 /// Import the bounded one-shot reply channel.
 use std::sync::mpsc;
+/// Import the owned path type for the test cache folder.
+use std::path::PathBuf;
+/// Import the quiet keystore source and retry clock types used by the test constructor.
+use super::super::service::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 
-/// Test-only retry clock movement over the cache handle.
+/// Test-only retry clock movement and scripted keystore setup over the cache handle.
 impl super::CacheHandle {
+    /// Start a test actor with a scripted quiet keystore source and a manual retry clock.
+    /// What:
+    ///     `open_at_with_keystore_source` opens a throwaway cache folder,
+    ///     answers every quiet keystore call from `source`,
+    ///     and drives retry time from `clock`.
+    /// Why:
+    ///     retry tests script successive answers and move the clock instead of asking the host keyring or sleeping.
+    ///
+    pub(crate) fn open_at_with_keystore_source(
+        path: PathBuf,
+        source: KeystoreSource,
+        clock: RetryClock,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> super::CacheHandle {
+        let (read_tx, write_tx) = super::super::service::spawn_with_keystore_source(
+            Some(path),
+            false,
+            source,
+            true,
+            clock.clone(),
+            events,
+        );
+        return super::CacheHandle {
+            read_tx,
+            write_tx,
+            retry_clock: clock,
+        };
+    }
+
     /// Move a test retry clock to `elapsed` and wait until the actor polled its retry schedule.
     /// Why:
     ///     retry tests give time to the code explicitly instead of sleeping.

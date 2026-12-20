@@ -1,18 +1,23 @@
 # @monochromatic-dev/advisor-claude-code-mcp
 
-The reviewer process boundary, the calling-conversation finder, the settings reader, the call ledger
-and the writer of the text the reviewer reads, of the Claude Code advisor MCP server.
+The Claude Code advisor stdio MCP server with one `advisor` tool,
+built from the reviewer process boundary,
+the calling-conversation finder,
+the settings reader,
+the call ledger,
+the serialized conversation writer and the whole-message cutter.
 
-The package starts `claude -p` for one model,
+The server starts `claude -p` for one model,
 writes a text on its standard input,
 reads the JSON result the run prints,
 and asks each model of an ordered list in turn until one answers.
-It also finds which Claude Code session file holds the conversation that made one MCP tool call
+It finds which Claude Code session file holds the conversation that made one MCP tool call
 and the record that conversation ends at,
 reads the owner's global settings file,
-and appends one line per call to the call ledger.
-It also writes the conversation as the text the reviewer reads.
-The MCP tool is a later piece and is not in this package.
+appends one line per call to the call ledger,
+and returns the reviewer's answer with a final line naming the model,
+any fallback reason and whether the review saw a cut conversation.
+It registers nothing and changes no owner setting.
 
 ## Status
 
@@ -22,15 +27,92 @@ The runs that wrote this package wrote its code,
 build,
 unit tests,
 types and lint,
-and checked the reviewer boundary with the stand-in described under "Tests"
-and the settings and ledger with disposable homes.
-No independent review has read it,
-and no test starts the real `claude`;
-checking the built package against the real `claude` is the coordinating session's later step.
-A separate run added the calling-conversation finder and its tests;
-the finder's fixtures are hand-written from the probe records and no test runs Claude Code against it.
-The finder's records come from the probe records named under "Finding the calling conversation"
-and no independent review has read them.
+and checked the reviewer boundary,
+the settings and ledger,
+the calling-conversation finder,
+the serialized text and the MCP server with stand-ins and hand-written session fixtures in disposable homes.
+No independent review has read the package,
+and no test starts the real `claude` or a real Claude Code session;
+checking the built server against the real `claude` and registering it are the coordinating session's later steps.
+The server's behavior claims below rest on its built-artifact tests over the test's stand-in and record fixtures
+built from the probe records,
+not on a real Claude Code invocation.
+
+## Starting the server
+
+The package declares the bin `advisor-mcp` pointing at `src/index.ts`,
+and the build emits the bundled program at `dist/final/node/index.published.mjs`.
+Build it with:
+
+```sh
+# repository root
+pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:build
+```
+
+In this checkout the built entry `dist/final/node/index.mjs` is a launcher that runs the source beside it,
+so start it with `node` or through the bin:
+
+```sh
+# repository root; speaks MCP 2026-07-28 over stdin and stdout
+node package/advisor/claude-code-mcp/dist/final/node/index.mjs
+```
+
+The server expects Claude Code to set `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PROJECT_DIR`
+in its environment,
+and each `tools/call` request to carry `_meta["claudecode/toolUseId"]`.
+It serves only MCP revision 2026-07-28 through `@monochromatic-dev/mcp-stdio`;
+see that package's README for the removed `initialize` handshake and the health-check caveat.
+
+### User-scope registration it would get later
+
+This package registers nothing and edits no owner file.
+The coordinating session registers the built server at user scope in Claude Code's own user settings later,
+as `package/mcp/mvm` and `package/search-fetch/mcp` are registered,
+with `node` running the built entry:
+
+```sh
+# the coordinated registration step, not run by this package
+claude mcp add --scope user advisor -- \
+  node /absolute/path/to/Monochromatic/package/advisor/claude-code-mcp/dist/final/node/index.mjs
+```
+
+The equivalent hand-written user-scope entry is:
+
+```json
+{
+  "mcpServers": {
+    "advisor": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/Monochromatic/package/advisor/claude-code-mcp/dist/final/node/index.mjs"]
+    }
+  }
+}
+```
+
+The owner's user settings also get the permission rule that lets headless sessions call the tool,
+`mcp__advisor__advisor` in `permissions.allow`,
+and the later settings changes Q28 to Q31 describe.
+None of those edits is made by this package.
+
+## The advisor tool
+
+The server is named `advisor` and exposes one tool named `advisor` (`mcp__advisor__advisor`).
+Its tool list entry carries:
+its name,
+the description naming the three decision points from Q11
+(before committing to an approach,
+when an error keeps recurring,
+and before declaring the task done),
+one optional `question` string argument,
+and `_meta: { "anthropic/alwaysLoad": true }`.
+The server's MCP `instructions` carry the same three decision points.
+
+The tool asks `@monochromatic-dev/mcp-stdio` for the request `_meta` and a cancellation signal,
+and sets `runsConcurrently` so each call runs side by side with its own reviewer run (Q29).
+A call cancelled while its reviewer runs ends the reviewer's process group;
+its reply is withheld by the transport,
+and its ledger line still records `cancelled`.
 
 ## What one call does
 
@@ -61,7 +143,10 @@ the probe record measured that `--setting-sources ''` removes the owner's auto-m
 and that the built-in advisor is removed by the environment variable below.
 `--fallback-model`, `--max-budget-usd`, `--bare` and resume flags are never passed;
 the server drives the ordered fallback itself so it can name why an earlier model did not answer,
-and no cost cap or deadline number is decided yet.
+and no cost cap is implemented.
+The deadline is an input of the code that composes a call;
+the entry file passes a named ten-minute constant whose comment cites the one measured 5 min 22 s read of 348,000 tokens,
+and step nine of the planning document replaces it with the measured deadline.
 
 The reviewer's environment is built from the base environment,
 with every inherited variable whose name starts with `CLAUDE` removed
@@ -92,6 +177,7 @@ as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 
 An answer returns `status: 'answered'` with the answer,
 the reported model name from `modelUsage`,
+the model's reported `contextWindow` in tokens when the JSON named one (`OLR`: read from the owner, never typed),
 the requested model,
 why each earlier model did not answer,
 and every attempt with its token counts and timing.
@@ -99,6 +185,48 @@ Every other model failure asks the next model in the list.
 When no model answers,
 or on cancellation or the shared deadline,
 `runReviewer` throws `AdvisorReviewerError` carrying `kind` and every `attempts` entry.
+
+## One tool call
+
+The tool handler composes the package pieces in this order:
+
+- resolve the calling session id from `CLAUDE_CODE_SESSION_ID` and the tool-call id from request `_meta`;
+- refuse when the recursion marker variable is present in the server environment;
+- read the settings file and refuse when it is invalid or `enabled` is false;
+- refuse when the session id or tool-call id is missing;
+- find the calling conversation with `findCallingConversation`, refusing with the finder's plain reason and a fix when it cannot be traced to a file;
+- read the conversation with `readConversationContext` and write it with `serializeConversation`;
+- send the full text to `runReviewer`, and after each `input-too-large` refusal send again with a whole-message fit from `fitWholeMessages`;
+- format the answer with `formatAdvisorAnswer`, whose last line names the answering model, earlier fallback reasons, any unknown record kinds the parser skipped, and any cut conversation;
+- append one ledger line for the call however it ended.
+
+### Size refusals and whole-message cuts
+
+The first attempt sends the full serialized text.
+A measured refusal of a nine-megabyte text gave no size and returned in about a second at no cost.
+`shrinkWholeMessages` leaves out one more whole message per step,
+so for a conversation several times too large the number of attempts would grow with the message count.
+The server therefore chooses each next room itself as half the previous fit's characters
+(or the reported context window in tokens as a conservative one-character-per-token cap when the refusal JSON reports one)
+and calls `fitWholeMessages` with that room.
+This is written beside the rule in `src/advisor-review-with-fitting.ts`.
+Attempts are bounded by the logarithm of the conversation's size, not its message count.
+The final fit's `cut`, `omittedItems` and `omittedChars` become the answer's cut notice.
+When no whole-message fit can be shorter, the tool refuses with the reason and a fix.
+
+### Refusals the calling model sees
+
+Every refusal and failure is a tool result with `isError: true` and plain text saying what happened and what would fix it:
+disabled settings,
+invalid settings naming the file and key,
+the recursion marker,
+missing session or tool-call metadata,
+a conversation that cannot be traced to a file,
+a conversation that cannot be cut small enough,
+an exhausted model list,
+a deadline,
+or an unexpected failure.
+A cancelled call's reply is withheld by the transport.
 
 ## Settings
 
@@ -134,13 +262,15 @@ The writer creates the folder when it is absent.
 Each line is a JSON object with:
 
 - `time`: ISO 8601 finish time, defaulting to the moment of writing;
-- `sessionId` and `toolCallId`: the calling session and tool call identifiers;
-- `model`: the model that answered, when one did;
+- `sessionId` and `toolCallId`: the calling session and tool call identifiers, with `(unknown)` when a refusal arrived without one;
+- `model`: the reported model that answered, when one did;
 - `fallbackReason`: why an earlier model did not answer, when one failed;
-- `serializedTextBytes`: size of the serialized text in UTF-8 bytes;
-- `tokens`: total tokens the call used;
+- `serializedTextBytes`: size of the full serialized conversation text in UTF-8 bytes before any size cut, zero when the call refused before serialization;
+- `tokens`: total tokens the call used, each attempt counted once, including size-refusal retries and fallback attempts; input, cache-creation, cache-read and output counts are summed and thinking is not counted twice inside output;
 - `seconds`: wall-clock seconds the call took;
-- `outcome`: how the call ended.
+- `outcome`: how the call ended, one of `answered`, `disabled`, `settings-invalid`, `recursion-refused`, `missing-call-metadata`, `conversation-not-found`, `input-too-large`, `reviewer-exhausted`, `reviewer-deadline`, `cancelled` or `error`.
+
+One line is written for every call, however it ended.
 
 A line holds neither the conversation nor the advice.
 `appendAdvisorLedgerEntry` opens the ledger in append mode and writes one line and its newline in one write,
@@ -167,19 +297,51 @@ and its session folder sits under `<homeFolder>/.claude/projects`,
 named with every character outside ASCII letters and digits replaced by a hyphen,
 as `doc/handover/claude-code-mcp-advisor-grilling-evidence/probe-seven-server-source.txt` measured.
 Candidate root session files in that folder are the file named `<sessionId>.jsonl`
-and every other `.jsonl` file whose complete records carry `sessionId`
+and every other `.jsonl` file whose records carry `sessionId`
 as their top-level `session_id` field.
+Choosing among files reads only each file's metadata, one look per file.
+A file whose modification time is older than `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS` (120000 ms, two minutes)
+is never opened.
+That window is sized from the measured run of 2026-12-20:
+a real project's session folder held 170 files of about 18 GB together,
+the largest 6.7 GB,
+and two of those files had changed in the two minutes before the finder ran,
+while the live call's record appears between 11 ms and about one second into the call.
+The environment-named file is a candidate by its name.
+For each other recent file the finder reads the end of the file
+to see whether a record carries `sessionId` as `session_id`,
+going further back only while no record states a `session_id`.
 The file written last by modification time is tried first;
 equal times fall back to path order.
 The finder does not rely on `derived-from` records:
 probe eight measured that after a second `/clear` the new file's `derived-from` names only the file before it,
 while its `assistant`, `user` and `attachment` records still carry the calling process's id as `session_id`.
 
+File content is read from its end through `readSessionTranscript` with `tailBytes`.
+The first window is `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` (262144 bytes, 256 KiB),
+the same last-262144-byte window the cost-dismissal reader uses;
+the measured example assistant records in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/shapes-of-the-records-in-an-interactive-code-mode-session.txt`
+carry strings at most 3,784 characters long.
+When the answer is absent the window doubles until it covers the whole file or reaches
+`CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES` (4194304 bytes, 4 MiB).
+That bound is sized from the measured workload:
+one file was 6.7 GB and a whole-file read exhausted a four-gigabyte heap after 24 seconds,
+the longest string in the measured example records is 51,099 characters,
+and the measured example assistant records carry strings under four thousand characters.
+A record larger than the first window is found when a larger window reaches it.
+When a search stops at the bound before the start of a file,
+the refusal message says so and names the file and the bytes read;
+when membership of a recent file cannot be decided within the bound,
+the finder refuses with `session-file-search-bound-reached`.
+The cache keeps each file's last tail window by size and modification time.
+
 For a direct model call (`toolUseId` not starting `repl_`),
 the finder looks for a complete assistant record whose `tool_use` or `server_tool_use` block holds `toolUseId`
-in the candidate root file first and then its direct `subagents` files in name order.
+from the end of each candidate root file first and then from the end of its recent direct `subagents` files in name order.
 A subagent call is found in its own file under the selected root session's `subagents` folder,
 as probe one and probe eight measured.
+A subagent file older than the recent-file window is not opened.
 A partial trailing line is ignored by the session-transcript reader, so it cannot match by substring.
 
 The session file is still being written while the tool runs,
@@ -191,13 +353,13 @@ probe two saw the assistant record absent at 1 ms and present at 51 ms,
 probe four saw it absent at 201 ms and present at 1005 ms,
 probe one saw a subagent call's record absent at 54 ms and present at 202 ms,
 and probe six saw a script's assistant record present at 11 ms.
-Unchanged files are not reread; the reader caches a file's records by size and modification time.
+Unchanged files are not reread; the reader caches a file's tail window by size and modification time.
 
 For a call made from a script in Code Mode,
 the request's `toolUseId` starts `repl_` and no record holds it while the call runs,
 as probe six measured.
 The finder selects the newest candidate root file (the file written last),
-reads its newest `call-started` record,
+reads its newest `call-started` record from the end,
 and waits for the complete assistant record holding that started call's `toolUseId`.
 That assistant record is the model's message holding the script, and the conversation ends there.
 
@@ -208,8 +370,11 @@ naming the selected root file; a subagent transcript sits under that root sessio
 Refusals are `CallingConversationFinderError` instances with plain messages naming what was looked for and where
 and one of these kinds:
 `invalid-input`, `session-folder-not-found` (a session started with `--no-session-persistence` leaves no folder),
-`session-folder-unreadable`, `session-file-not-found`, `call-record-not-found`, `started-call-not-found`
-and `started-call-record-not-found`.
+`session-folder-unreadable`, `session-file-not-found`, `session-file-search-bound-reached`,
+`call-record-not-found`, `started-call-not-found` and `started-call-record-not-found`.
+The finder also exports `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS`,
+`CALLING_CONVERSATION_TAIL_WINDOW_BYTES` and `CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES`
+as the stated bounds.
 
 What the finder does not cover:
 
@@ -230,6 +395,10 @@ because probe eight measured all cleared files carrying the calling process's id
   from `src/advisor-call-ledger.ts`;
 - `advisorSettingsFilePath`, `advisorLedgerFilePath` and the
   `AdvisorUserPathOptions` type from `src/advisor-user-paths.ts`;
+- `createAdvisorServer` and `CreateAdvisorServerOptions` from `src/advisor-server.ts`,
+  which takes the call deadline in milliseconds and optional environment, home, working folder and executable overrides;
+- the server name, title, tool name, instructions, description, question description and `_meta` constants from `src/advisor-server-text.ts`;
+- the `AdvisorCallOutcome` type from `src/advisor-call-types.ts`;
 - the `AdvisorSettings`, `AdvisorLedgerEntry`, `AdvisorLedgerEntryInput`,
   `AdvisorLedgerRead` and `AppendAdvisorLedgerEntryOptions` types;
 - `runReviewer` from `src/reviewer-run.ts`;
@@ -243,6 +412,30 @@ because probe eight measured all cleared files carrying the calling process's id
 - the finder option, result, found-by, found-in and error-kind types from `src/calling-conversation-types.ts`.
 
 ## Tests
+
+`src/advisor-server.unit.test.ts` starts the built server `dist/final/node/index.mjs`,
+speaks newline-delimited MCP JSON-RPC to it over its standard streams,
+uses a stand-in `claude` written by the test,
+and builds session folders by hand in disposable homes.
+It covers the tool list entry and decision-point instructions,
+a direct call from start to answer,
+a call from a script in Code Mode,
+a subagent call,
+the focus question passed on,
+the advisor turned off,
+malformed settings,
+a call from inside a reviewer run,
+a conversation that cannot be found,
+a missing tool-call id,
+a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts,
+a first model failing and the second answering with reasons in the last line,
+every model failing,
+a deadline,
+a cancel ending the reviewer process,
+two calls side by side each with its own answer and ledger line,
+and the ledger line of each case.
+Its stand-in and fixtures are stand-ins for real Claude Code,
+not captures of a real session.
 
 `src/reviewer-run.unit.test.ts` writes a made-up stand-in executable into a disposable folder for each test and drives the built package through it.
 The stand-in records its arguments,
@@ -298,17 +491,21 @@ and blank inputs.
 ## Validation
 
 ```sh
+pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:build
 pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:test.unit
 pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 ```
 
 ## Open
 
-- The real `claude` check against the built package is the coordinating session's later step.
-- Reviewer effort and the shipped deadline are still unmeasured.
-- The MCP tool belongs to a later run.
+- The real `claude` and real Claude Code session check against the built server is the coordinating session's later step;
+  this package registers nothing and edits no owner setting.
+- Reviewer effort and the shipped deadline are still unmeasured;
+  the entry's ten-minute constant is pending step nine of the planning document.
+- How the cutter shares the room between head and tail is still the proposal in `@monochromatic-dev/advisor-evidence-size`.
 - The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
   or nested and duplicate-call-id subagent files, as the section above states.
+- Whether a size refusal reports a context window is unmeasured; the retry uses one when reported and falls back to halving when not.
 
 ## Serializing the conversation for the reviewer
 

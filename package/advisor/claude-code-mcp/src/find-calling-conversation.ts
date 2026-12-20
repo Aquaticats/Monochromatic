@@ -32,10 +32,12 @@ import {
   homeFolderOfOption,
   sessionFolderOfProject,
 } from './session-file-discovery.ts';
-import {
-  createTranscriptRecordReader,
-  type TranscriptRecordReader,
-} from './session-file-records.ts';
+import { CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES, } from './session-file-tail-bounds.ts';
+import { createTranscriptRecordReader, } from './session-file-tail-reading.ts';
+import type {
+  SearchBoundNote,
+  TranscriptRecordReader,
+} from './session-file-tail-types.ts';
 
 //region Constants
 
@@ -122,6 +124,35 @@ function candidateFilesText({
       return candidate.rootPath;
     },)
     .join(', ',);
+}
+
+/**
+ Renders the refusal sentence for files whose tail search stopped at the bound.
+
+ @param notes - files whose earlier bytes were not read
+
+ @returns a sentence naming the bound and each file, or an empty string
+
+ @example
+ ```ts
+ boundSearchNotesText({ notes: [] }); // ''
+ ```
+ */
+function boundSearchNotesText({
+  notes,
+}: {
+  readonly notes: readonly SearchBoundNote[];
+},): string {
+  if (notes.length === 0) return '';
+  /**
+   Files with the bytes read from each end.
+   */
+  const filesText = notes
+    .map(function describeNote(note,) {
+      return `${note.transcriptPath} (last ${note.searchedBytes} bytes)`;
+    },)
+    .join(', ',);
+  return ` The tail search stopped at the ${CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES}-byte bound before the start of ${filesText}, so records earlier in those files were not read.`;
 }
 
 /**
@@ -315,6 +346,16 @@ async function findCallingConversation(
       toolUseId: resolved.toolUseId,
     },);
   }
+  if (discovery.kind === 'session-file-search-bound-reached') {
+    logger.warn(`session file ${discovery.transcriptPath} reached the tail search bound before its session_id could be decided`,);
+    throw new CallingConversationFinderError({
+      kind: 'session-file-search-bound-reached',
+      message: `The recent Claude Code session file ${discovery.transcriptPath} is larger than the ${CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES}-byte tail search bound: its last ${discovery.searchedBytes} bytes carried no session_id, so the finder could not tell whether it belongs to session ${resolved.sessionId} without reading further back.`,
+      sessionId: resolved.sessionId,
+      projectFolder: resolved.projectFolder,
+      toolUseId: resolved.toolUseId,
+    },);
+  }
   /**
    Candidate root session files, newest modification time first.
    */
@@ -354,7 +395,7 @@ async function findCallingConversation(
       logger.warn(`no call-started record appeared in ${active.rootPath} while waiting`,);
       throw new CallingConversationFinderError({
         kind: 'started-call-not-found',
-        message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, no call-started record with a tool-call id appeared. Candidate session files were ${candidatesText}.`,
+        message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, no call-started record with a tool-call id appeared. Candidate session files were ${candidatesText}.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
         sessionId: resolved.sessionId,
         projectFolder: resolved.projectFolder,
         toolUseId: resolved.toolUseId,
@@ -363,7 +404,7 @@ async function findCallingConversation(
     logger.warn(`started call ${outcome.startedToolUseId} had no assistant record in ${active.rootPath}`,);
     throw new CallingConversationFinderError({
       kind: 'started-call-record-not-found',
-      message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, the newest call-started record named tool call ${outcome.startedToolUseId}, but no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}.`,
+      message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, the newest call-started record named tool call ${outcome.startedToolUseId}, but no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,
@@ -384,7 +425,7 @@ async function findCallingConversation(
     logger.warn(`no assistant record held tool call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
     throw new CallingConversationFinderError({
       kind: 'call-record-not-found',
-      message: `While waiting ${resolved.waitLimitMs} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.`,
+      message: `While waiting ${resolved.waitLimitMs} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,
@@ -414,4 +455,9 @@ export {
   CALLING_CONVERSATION_POLL_INTERVAL_MS,
   CALLING_CONVERSATION_WAIT_LIMIT_MS,
 } from './finding-call-record.ts';
+export {
+  CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS,
+  CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
+  CALLING_CONVERSATION_TAIL_WINDOW_BYTES,
+} from './session-file-tail-bounds.ts';
 export { findCallingConversation, };

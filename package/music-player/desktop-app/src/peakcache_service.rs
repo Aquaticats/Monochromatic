@@ -55,7 +55,6 @@ pub(crate) struct PageLookup {
 
 /// Re-export the read request list defined in the sibling file.
 pub(super) use self::read_requests::Read;
-
 /// What:
 ///     `pub(super) struct CacheReadStats { store_reads, path_lookups, folder_lock_attempts }` is a snapshot of the
 ///     actor's read counters.
@@ -74,6 +73,8 @@ pub(crate) struct CacheReadStats {
     pub(crate) store_reads: (u64, u64, u64),
     /// Count of single-path `get_path` lookups served.
     pub(crate) path_lookups: u64,
+    /// Count of wide-page read-ahead rows still waiting in the actor's plan.
+    pub(crate) read_ahead_pending: usize,
     /// Count of finished folders whose time locks this listing tried.
     pub(crate) folder_lock_attempts: u64,
 }
@@ -148,18 +149,15 @@ pub(super) fn spawn_with_keystore_source(
         return (read_tx, write_tx);
     }
 
-/// Re-export the queue types and next-work helper to the actor modules.
+/// Re-export the queue types to the actor modules.
 pub(super) use self::queues::{
-    NextWork,
     ReadSender,
     SharedQueues,
     Upsert,
     WakeSender,
     Write,
     WriteSender,
-    next_work,
 };
-
 /// In-memory page listing catalog owned by the actor.
 #[path = "peakcache_service/page_catalog.rs"]
 mod page_catalog;
@@ -186,6 +184,12 @@ mod queues;
 /// and lookup operations of the actor state.
 #[path = "peakcache_service/actor_pages.rs"]
 mod actor_pages;
+/// Wide-page read-ahead planning and row execution.
+#[path = "peakcache_service/read_ahead.rs"]
+mod read_ahead;
+/// Queued-work selection for the actor loop.
+#[path = "peakcache_service/scheduling.rs"]
+mod scheduling;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;

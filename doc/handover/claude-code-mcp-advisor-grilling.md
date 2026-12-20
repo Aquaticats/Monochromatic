@@ -869,11 +869,15 @@ Started 2026-12-20.
   The settings keys are `enabled` and `reviewerModels` and the ledger file is `calls.jsonl`,
   names the run chose.
   On the interview's own session the writer produced 736 items and about 1.7 million characters.
-- The finder is wrong on the owner's machine as merged:
-  it reads session files whole,
-  and on this repository's session folder it ran out of memory.
-  The probe record's section "The sizes of real session files, and what reading them whole costs" holds the figures,
-  and "Running" names the two runs that mend it and the parser.
+- The finder as first merged read session files whole and ran out of memory on this repository's session folder
+  (the probe record,
+  "The sizes of real session files, and what reading them whole costs").
+  Its mend opens only files changed in the two minutes before the call and reads their ends
+  (`git log --grep="read only recent session file ends"` finds the commit),
+  and on the same folder it finds the interview's session file and the right end record in 11 to 14 ms,
+  for a call given by its own id and for a script's call
+  (the probe record,
+  "The finder on the real session folder after its mend").
 - Step five's last parts:
   the cost-dismissal reader reads through the parser,
   its pinned tests unchanged
@@ -884,31 +888,54 @@ Started 2026-12-20.
   `session-transcript-check-against-request-log`
   (`git log --grep="check the conversation layer against a session"`),
   not yet run on a real file by the session.
+- The conversation layer reads from the end of a file
+  (`git log --grep="read conversation context backwards from the file end"` finds the commit),
+  accepted on the owner's real files:
+  the newest conversation of a 6.7 GB session file is read in 123 ms from its last 21 MB,
+  and the request-log command agrees for the interview's session at all three requests.
+  The probe record's section "The conversation layer reading from the end of real files" holds the figures.
+  With it step five is done.
+- The request-log command compared events with their delivery `nonce` and so reported every `Poll` result with events
+  as different on a real session;
+  the session mended that itself,
+  with a test that failed before the change
+  (`git log --grep="compares events without their delivery nonce"` finds the commit).
+- Step seven is done:
+  the server and its one tool join the pieces
+  (`git log --grep="join the advisor MCP server"` finds the commit).
+  A size refusal is answered by fitting to half the characters of the last fit,
+  so the number of attempts does not grow with the number of messages.
+  Two wordings were mended after real calls
+  (`git log --grep="the last line names a failed model once"` finds the commit).
+  The server carries a ten-minute deadline as a placeholder,
+  `ADVISOR_CALL_DEADLINE_MS`,
+  which step nine replaces;
+  the owner chose measurement over that number in Q12,
+  so it must not reach the owner's settings as it is.
+- Step eight passed:
+  a real headless session connected to the built server,
+  called the tool and got a review whose last line names the model.
+- Step ten,
+  the cases run so far,
+  each from a real session with the server given by `--mcp-config` and its settings and ledger in scratch:
+  a first model that fails and a second that answers,
+  the advisor turned off,
+  a call from inside a reviewer,
+  a caller that keeps no session file,
+  an empty model list,
+  a call with no question,
+  and a call from a script in an interactive Code Mode session.
+  Each did what the design says and wrote the matching ledger line;
+  `the-built-server-called-from-real-sessions.txt` in the evidence folder holds what each session printed.
 ### Running
 
-Three Pi runs,
-each a user unit with its own branch and worktree:
+No Pi run.
+The session runs the rest of step ten itself,
+each real session as its own user unit whose name starts `claude-advisor-step-ten`.
 
-- `pi-session-transcript-conversation-layer-reads-from-the-end`,
-  on branch `fix/claude-code-plugin-session-transcript-read-from-the-end-of-a-file`:
-  the conversation layer reads from the end of a file only as far back as the conversation needs.
-- `pi-advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`,
-  on branch `fix/advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`:
-  the finder opens only files changed in the moments before the call,
-  and reads their ends.
-- `pi-advisor-claude-code-mcp-the-server-and-its-tool`,
-  on branch `feat/advisor-claude-code-mcp-the-server-and-its-tool`:
-  the last piece of step seven,
-  the MCP server with its one tool,
-  which joins the pieces,
-  sends again after a refusal for size,
-  writes the result with its last line and refuses a call from a reviewer.
-
-Each run's report is `summary.json` in its run folder under the owner's scratch.
-When a unit ends:
-read its report and its diff,
-merge its branch into `main`,
-and remove its worktree and branch.
+Until the defect of `gh issue view 7129` is mended,
+a Pants build can exit zero and write no files when another checkout built the same sources:
+pass `--no-local-cache` to a build whose files a check or a program reads next.
 When a merge collides,
 the Git wrapper parks it and leaves `main` as it was:
 merge `main` into the branch in the branch's own worktree,
@@ -917,21 +944,23 @@ regenerate the lockfile with `pnpm install --lockfile-only --offline`,
 commit,
 and merge again from the main checkout.
 
-A run is accepted on what its piece does when called,
-not on its tests alone.
-The two mends are accepted on the owner's real session folder:
-the finder on its time and memory there and on choosing this session's file;
-the conversation layer on its time and memory for the largest file,
-and on the request-log command still agreeing for a real session.
-
-Until the defect of `gh issue view 7129` is mended,
-a Pants build can exit zero and write no files when another checkout built the same sources:
-pass `--no-local-cache` to a build whose files a check or a program reads next.
-
 ### Not started
 
-- Steps eight to twelve.
-  Step eight is the first call of the built server from a real session in a throwaway profile.
+- The rest of step ten:
+  a subagent caller,
+  two calls at once,
+  a session that is not told to call the advisor,
+  a conversation too large for the reviewer,
+  a cancel,
+  and an interactive call that runs past one minute.
+  The plan asks for a throwaway home with copied settings;
+  the session gives the server with `--mcp-config` to sessions under the owner's own login instead,
+  because a throwaway home would need a copy of the owner's login,
+  and removes the session files those runs leave.
+- Step nine,
+  the measurement of the deadline and the reviewer's effort on recorded long sessions,
+  which waits for the owner's answer on how much of the plan's usage it may spend.
+- Steps eleven and twelve.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,

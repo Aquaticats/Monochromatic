@@ -129,6 +129,10 @@ export async function runReviewer(options: ReviewerRunOptions,): Promise<Reviewe
        */
       const { reportedModel, } = attempt;
       /**
+       Context window the run reported for the answering model, when it did.
+       */
+      const { contextWindow, } = attempt;
+      /**
        Answer text from the successful attempt.
        */
       const { answer, } = interpreted;
@@ -144,6 +148,7 @@ export async function runReviewer(options: ReviewerRunOptions,): Promise<Reviewe
         status: 'answered',
         answer,
         model: reportedModel,
+        ...(contextWindow === undefined ? {} : { contextWindow, }),
         requestedModel: model,
         fallbacks: [...fallbacks,],
         attempts: [...attempts,],

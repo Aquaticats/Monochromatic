@@ -52,6 +52,8 @@ use super::keystore_retry::{
 use super::WakeSender;
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
+/// Import the wide-page read-ahead state owned by this actor state.
+use super::read_ahead::ReadAheadState;
 
 /// What:
 ///     `PendingInitialAsk` holds one running first quiet keystore call and the listing replies waiting on it.
@@ -133,6 +135,8 @@ pub(super) struct ActorState {
     pub(super) events: KeystoreNoticeSink,
     /// Page listing rows and cached page clusters built from the current folder scan.
     pub(super) pages: PageCatalog,
+    /// Wide-page read-ahead rows waiting for the actor's next turn.
+    pub(super) read_ahead: ReadAheadState,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
@@ -201,6 +205,7 @@ impl ActorState {
             next_ask_id: 1,
             events,
             pages: PageCatalog::new(),
+            read_ahead: ReadAheadState::new(),
             #[cfg(test)]
             path_lookups: 0,
             listing_active: false,
@@ -250,6 +255,7 @@ impl ActorState {
         return super::CacheReadStats {
             store_reads: reads,
             path_lookups: self.path_lookups,
+            read_ahead_pending: self.read_ahead_pending_len(),
             folder_lock_attempts: self.folder_lock_attempts,
         };
     }
@@ -389,7 +395,7 @@ impl ActorState {
         // ```ts
         // return this.lookupPage([path]).decisions[0];
         // ```
-        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()));
+        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()), false);
         return result.decisions.first_mut().and_then(Option::take);
     }
 

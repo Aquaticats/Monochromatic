@@ -1,0 +1,84 @@
+The built advisor MCP server called from real Claude Code sessions, 2026-12-20, each session its own user unit.
+The server was given to each session with --mcp-config and --strict-mcp-config, and its settings and ledger were
+kept in a scratch folder through XDG_CONFIG_HOME and XDG_STATE_HOME in the server's environment, so nothing of the
+owner's Claude Code settings changed. Callers and reviewers ran on Haiku. The task in each session was made up:
+a max function with its branches swapped. Scratch paths are shortened.
+
+The first call (step eight of the plan), 13:36:31-05:00: a headless session called mcp__advisor__advisor, reported
+the advice, and quoted its last line: "Reviewed by claude-haiku-5-5 (asked for haiku)." The whole session took 6.1 s,
+the review 3.9 s, the serialized text was 18,325 bytes, and the ledger gained one line with outcome "answered".
+
+Six headless cases, 13:37 to 13:39. Two of them were run again after their wording was mended, and the second
+run is the one shown:
+
+{
+ "fallback": {
+  "settings": "{ \"reviewerModels\": [\"claude-nonexistent-model-9\", \"haiku\"] }",
+  "serverEnvironment": [],
+  "callerFlags": "",
+  "callerSeconds": 8.2,
+  "whatTheCallerPrinted": "---\n**Not ready to commit.** The focus question has a clear answer: the logic is inverted.\n\n- **Bug:** `return a > b ? b : a` returns the smaller value. When `a > b`, the ternary yields `b`, which is the smaller of the two. For `max(3, 7)` it returns `3`. The fix is `return a > b ? a : b;` (or `a >= b ? a : b`, which gives the same result for equal inputs).\n- **No verification shown:** The conversation contains no test run, no execution, and no test file. A single test such as `max(3, 7) == 7` would have caught this. Add cases for the reversed order, equal inputs, and negatives (for example `max(-5, -2) == -2`).\n- **Commit context:** The environment reports that the working directory is not a git repository, so there may be nothing to commit to here. Confirm the intended repo and the file path before committing.\n- **Missing context:** The language and the function's exact signature were not shown. Check that the function name, parameter types, and any NaN or float handling match the original request.\n\nFix the comparison, run tests covering those cases, and then review the diff before committing.\n\nReviewed by claude-haiku-5-5 (asked for haiku). Earlier reviewer models did not answer: claude-nonexistent-model-9 (error-result): There's an issue with the selected model (claude-nonexistent-model-9). It may not exist or you may not have access to it. Run --model to pick a different model.\n---",
+  "ledgerOutcomes": [
+   "answered",
+   "answered"
+  ]
+ },
+ "turned-off": {
+  "settings": "{ \"enabled\": false }",
+  "serverEnvironment": [],
+  "callerFlags": "",
+  "callerSeconds": 3.7,
+  "whatTheCallerPrinted": "---\nThe advisor tool is turned off in <scratch>/turned-off/config/monochromatic-dev/advisor/claude-code.jsonc (enabled is false). Set \"enabled\" to true in that file, or remove the file to use the defaults, then call the tool again.\n---",
+  "ledgerOutcomes": [
+   "disabled"
+  ]
+ },
+ "called-from-a-reviewer": {
+  "settings": "{ \"reviewerModels\": [\"haiku\"] }",
+  "serverEnvironment": [
+   "MONOCHROMATIC_DEV_ADVISOR_REVIEWER_RUN"
+  ],
+  "callerFlags": "",
+  "callerSeconds": 3.1,
+  "whatTheCallerPrinted": "---\nThe advisor refused this call because it came from inside an advisor reviewer run: the server environment carries MONOCHROMATIC_DEV_ADVISOR_REVIEWER_RUN. The reviewer has no advisor tool and must not call itself; call the advisor tool from the main Claude Code conversation instead.\n---",
+  "ledgerOutcomes": [
+   "recursion-refused"
+  ]
+ },
+ "caller-without-session-persistence": {
+  "settings": "{ \"reviewerModels\": [\"haiku\"] }",
+  "serverEnvironment": [],
+  "callerFlags": "--no-session-persistence",
+  "callerSeconds": 3.8,
+  "whatTheCallerPrinted": "---\nNo Claude Code session folder was found for project folder <scratch>/caller-without-session-persistence/work. Looked for /home/user/.claude/projects/-home-user-temp-agent-claude-code-mcp-server-environment-and-session-fork-probe-2026-12-20-step10-caller-without-session-persistence-work, where every character of the project folder that is not a letter or digit becomes a hyphen. Check that Claude Code saves this session to disk (a session started with --no-session-persistence keeps no file) and that CLAUDE_PROJECT_DIR names this project folder, then call the tool again.\n---",
+  "ledgerOutcomes": [
+   "conversation-not-found"
+  ]
+ },
+ "empty-model-list": {
+  "settings": "{ \"reviewerModels\": [] }",
+  "serverEnvironment": [],
+  "callerFlags": "",
+  "callerSeconds": 2.7,
+  "whatTheCallerPrinted": "---\nThe advisor settings file could not be used: <scratch>/empty-model-list/config/monochromatic-dev/advisor/claude-code.jsonc: \"reviewerModels\" must hold at least one reviewer model, but the list is empty; valid values are an ordered list of one or more non-empty model names, such as \"fable\" or \"opus\". Fix that settings file and call the tool again.\n---",
+  "ledgerOutcomes": [
+   "settings-invalid"
+  ]
+ },
+ "no-question": {
+  "settings": "{ \"reviewerModels\": [\"haiku\"] }",
+  "serverEnvironment": [],
+  "callerFlags": "",
+  "callerSeconds": 6.3,
+  "whatTheCallerPrinted": "---\n**Blocking issue: the `max` expression is inverted.** `return a > b ? b : a` returns the smaller value. For `a=3, b=7` it returns `3`. The correct form is `return a > b ? a : b` (or `a >= b ? a : b`, which gives the same result for numbers).\n\n**Missing verification:** The conversation shows no test or check of the expression. Before declaring the function done, run it on at least these cases: `(3, 7)` → 7, `(7, 3)` → 7, `(5, 5)` → 5, and a negative pair such as `(-2, -9)` → -2. Include a case with `a < b` so the inverted branch would fail.\n\n**Process note:** The worker's only action so far is this advisor call with empty input. It has not yet produced the function, so the fix can go in before anything is delivered. Nothing in the conversation indicates the user's code has been changed.\n\nReviewed by claude-haiku-5-5 (asked for haiku).\n---",
+  "ledgerOutcomes": [
+   "answered",
+   "answered"
+  ]
+ }
+}
+
+An interactive session in Code Mode, driven through a pseudo-terminal, 13:39:38 to 13:40:15: the model searched
+for the tool twice, then called it from a script (the call id in the ledger starts "repl_"); the review took 7.7 s
+over a serialized text of 85,238 bytes; the ledger outcome was "answered"; and the model's reply was the tool's
+last line, "Reviewed by claude-haiku-5-5 (asked for haiku)."

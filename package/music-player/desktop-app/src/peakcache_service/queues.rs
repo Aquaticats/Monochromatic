@@ -2,12 +2,8 @@
 //!
 //! What:
 //! `SharedQueues` owns the mutex and condition variable behind the read and write queues,
-//! `ReadSender`,
-//! `WriteSender` and `WakeSender` enqueue work,
-//! and `next_work` waits for the next request,
-//! write batch,
-//! save or retry deadline,
-//! or shutdown.
+//! and `ReadSender`,
+//! `WriteSender` and `WakeSender` enqueue work.
 //! Why:
 //! keeping the queue machinery in its own file keeps the service module within the code-line budget
 //! while the actor remains the single owner of cache state.
@@ -24,12 +20,6 @@ use std::sync::{
     Condvar,
     Mutex,
 };
-/// Import the bounded one-shot reply channel sender used by the test flush barrier.
-#[cfg(test)]
-use std::sync::mpsc::SyncSender;
-/// Import the instant type for save and retry deadlines.
-use std::time::Instant;
-
 /// Import the cached decision type carried by queued writes.
 use truepeak_core::Decision;
 
@@ -59,23 +49,23 @@ pub(crate) enum Write {
 }
 
 /// Shared queues guarded by one mutex and woken by one condition variable.
-struct QueueState {
+pub(super) struct QueueState {
     /// Pending read requests drained ahead of writes.
-    reads: VecDeque<Read>,
+    pub(super) reads: VecDeque<Read>,
     /// Pending write requests.
-    writes: VecDeque<Write>,
+    pub(super) writes: VecDeque<Write>,
     /// Whether any read sender still exists.
-    read_open: bool,
+    pub(super) read_open: bool,
     /// Whether any write sender still exists.
-    write_open: bool,
+    pub(super) write_open: bool,
 }
 
 /// Lock-and-condvar pair shared between the actor thread and all senders.
 pub(crate) struct SharedQueues {
     /// Queue state behind the mutex.
-    state: Mutex<QueueState>,
+    pub(super) state: Mutex<QueueState>,
     /// Wakeup condition variable for the actor thread.
-    wake: Condvar,
+    pub(super) wake: Condvar,
 }
 
 /// Methods that build the shared queues.
@@ -289,125 +279,5 @@ impl WriteSender {
         guard.writes.push_back(request);
         self.lifetime.shared.wake.notify_one();
         return true;
-    }
-}
-
-/// Next event popped from the actor queues or save timer.
-pub(crate) enum NextWork {
-    /// Serve one read request ahead of any pending writes.
-    Read(
-        /// The read request waiting on its reply sender.
-        Read,
-    ),
-    /// Store one drained batch of writes.
-    WriteBatch(
-        /// The writes gathered from the queue for one commit.
-        Vec<Upsert>,
-    ),
-    /// Rebuild locks for one complete scanned unit.
-    RelockUnit(
-        /// Paths belonging to the scanned unit.
-        Vec<PathBuf>,
-    ),
-    #[cfg(test)]
-    /// Drain pending writes before flushing for a test barrier.
-    FlushBarrier {
-        /// Writes drained ahead of the flush.
-        pending_writes: Vec<Upsert>,
-        /// One-shot channel signalling that the flush finished.
-        reply: SyncSender<()>,
-    },
-    /// Flush unsaved writes at the save deadline.
-    SaveTick,
-    /// Ask the actor to poll a due keystore retry.
-    RetryTick,
-    /// Flush and stop after both senders closed.
-    Stop,
-}
-
-/// Wait for the next read,
-/// write batch,
-/// save or retry deadline,
-/// or shutdown.
-pub(crate) fn next_work(
-    shared: &SharedQueues,
-    save_deadline: Option<Instant>,
-    retry_deadline: Option<Instant>,
-) -> NextWork {
-    let mut guard = shared
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    loop {
-        if let Some(read) = guard.reads.pop_front() {
-            #[cfg(test)]
-            if let Read::Flush { reply } = read {
-                // Drain every queued write before flushing so Flush is a true persistence barrier.
-                let mut pending_writes: Vec<Upsert> = Vec::new();
-                while let Some(front) = guard.writes.front() {
-                    if matches!(front, Write::PutPath(_))
-                        && let Some(Write::PutPath(upsert)) = guard.writes.pop_front()
-                    {
-                        pending_writes.push(upsert);
-                    } else {
-                        break;
-                    }
-                }
-                return NextWork::FlushBarrier {
-                    pending_writes,
-                    reply,
-                };
-            }
-            return NextWork::Read(read);
-        }
-        if let Some(first) = guard.writes.pop_front() {
-            match first {
-                Write::RelockUnit { paths } => {
-                    return NextWork::RelockUnit(paths);
-                }
-                Write::PutPath(upsert) => {
-                    let mut batch: Vec<Upsert> = vec![upsert];
-                    while let Some(front) = guard.writes.front() {
-                        if matches!(front, Write::PutPath(_))
-                            && let Some(Write::PutPath(next_upsert)) = guard.writes.pop_front()
-                        {
-                            batch.push(next_upsert);
-                        } else {
-                            break;
-                        }
-                    }
-                    return NextWork::WriteBatch(batch);
-                }
-            }
-        }
-        if !guard.read_open && !guard.write_open {
-            return NextWork::Stop;
-        }
-        let now = Instant::now();
-        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
-            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::RetryTick)),
-            (Some(save), _) => Some((save, NextWork::SaveTick)),
-            (None, Some(retry)) => Some((retry, NextWork::RetryTick)),
-            (None, None) => None,
-        };
-        match deadline {
-            Some((at, tick)) => {
-                if now >= at {
-                    return tick;
-                }
-                let wait_for = at.saturating_duration_since(now);
-                let (next_guard, _) = shared
-                    .wake
-                    .wait_timeout(guard, wait_for)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                guard = next_guard;
-            }
-            None => {
-                guard = shared
-                    .wake
-                    .wait(guard)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-            }
-        }
     }
 }
