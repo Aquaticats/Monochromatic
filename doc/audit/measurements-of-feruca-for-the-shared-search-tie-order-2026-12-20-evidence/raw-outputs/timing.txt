@@ -1,0 +1,68 @@
+Running as unit: run-p336501-i12901772.scope; invocation ID: 3859c663b3da498e8821be3f5374fe1a
+== generate names ==
+generated=1000000 hard=331 total=1000331
+ 1000331 /work/names.txt
+     331 /work/hard-cases.txt
+ 1000662 total
+== spread: desktop key 1000000, 7 runs ==
+spread round=1 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=503389978 key_bytes=54940359
+spread round=2 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=501151560 key_bytes=54940359
+spread round=3 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=522156968 key_bytes=54940359
+spread round=4 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=501098691 key_bytes=54940359
+spread round=5 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=492672090 key_bytes=54940359
+spread round=6 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=506148601 key_bytes=54940359
+spread round=7 arm=desktop task=key arm=desktop task=key n=1000000 elapsed_ns=506214102 key_bytes=54940359
+== interleaved key1m ==
+interleaved round=1 task=key1m arm=desktop arm=desktop task=key n=1000000 elapsed_ns=494020437 key_bytes=54940359
+interleaved round=1 task=key1m arm=feruca arm=feruca task=sort n=1000000 elapsed_ns=1114635645 first=389870
+interleaved round=1 task=key1m arm=icu4j arm=icu4j task=key n=1000000 elapsed_ns=482551160 key_bytes=53140035
+interleaved round=2 task=key1m arm=feruca arm=feruca task=sort n=1000000 elapsed_ns=1020427574 first=389870
+interleaved round=2 task=key1m arm=icu4j arm=icu4j task=key n=1000000 elapsed_ns=442452637 key_bytes=53140035
+interleaved round=2 task=key1m arm=desktop arm=desktop task=key n=1000000 elapsed_ns=524370023 key_bytes=54940359
+interleaved round=3 task=key1m arm=icu4j arm=icu4j task=key n=1000000 elapsed_ns=484575178 key_bytes=53140035
+interleaved round=3 task=key1m arm=desktop arm=desktop task=key n=1000000 elapsed_ns=564730891 key_bytes=54940359
+interleaved round=3 task=key1m arm=feruca arm=feruca task=sort n=1000000 elapsed_ns=1036967886 first=389870
+== interleaved sort500 ==
+interleaved round=1 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=13660 first=0
+interleaved round=1 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=1446934 first=99
+interleaved round=1 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=284478
+interleaved round=2 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=570247 first=99
+interleaved round=2 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=273589
+interleaved round=2 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=13940 first=0
+interleaved round=3 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=322569
+interleaved round=3 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=12750 first=0
+interleaved round=3 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=611087 first=99
+interleaved round=4 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=15270 first=0
+interleaved round=4 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=604388 first=99
+interleaved round=4 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=327209
+interleaved round=5 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=563327 first=99
+interleaved round=5 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=296968
+interleaved round=5 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=12510 first=0
+interleaved round=6 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=274298
+interleaved round=6 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=14190 first=0
+interleaved round=6 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=636167 first=99
+interleaved round=7 task=sort500 arm=desktop arm=desktop task=sort n=500 elapsed_ns=13120 first=0
+interleaved round=7 task=sort500 arm=feruca arm=feruca task=sort n=500 elapsed_ns=569038 first=99
+interleaved round=7 task=sort500 arm=icu4j arm=icu4j task=sort n=500 elapsed_ns=275959
+== interleaved sort100000 ==
+interleaved round=1 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=6015424 first=70740
+interleaved round=1 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=46912507 first=46490
+interleaved round=1 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=7901016
+interleaved round=2 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=41996088 first=46490
+interleaved round=2 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=11115592
+interleaved round=2 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=5784655 first=70740
+interleaved round=3 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=7971575
+interleaved round=3 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=6100373 first=70740
+interleaved round=3 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=41727360 first=46490
+interleaved round=4 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=5153387 first=70740
+interleaved round=4 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=40237995 first=46490
+interleaved round=4 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=11796919
+interleaved round=5 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=41127652 first=46490
+interleaved round=5 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=8389164
+interleaved round=5 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=5111548 first=70740
+interleaved round=6 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=6704551
+interleaved round=6 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=4928039 first=70740
+interleaved round=6 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=37977826 first=46490
+interleaved round=7 task=sort100000 arm=desktop arm=desktop task=sort n=100000 elapsed_ns=4779580 first=70740
+interleaved round=7 task=sort100000 arm=feruca arm=feruca task=sort n=100000 elapsed_ns=38302905 first=46490
+interleaved round=7 task=sort100000 arm=icu4j arm=icu4j task=sort n=100000 elapsed_ns=8402494

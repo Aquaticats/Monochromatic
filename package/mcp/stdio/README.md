@@ -60,6 +60,53 @@ const server = createMcpServer({
 await serve({ server, },);
 ```
 
+### Tool `_meta` and request `_meta`
+
+A tool definition may carry a `_meta` object,
+which `tools/list` returns with that tool.
+The advisor server uses this to ask Claude Code to load its tool upfront:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'advisor',
+  entry: {
+    description: 'Reviews the current conversation.',
+    schema: strictArguments({},),
+    _meta: { 'anthropic/alwaysLoad': true, },
+    handler: async () => ({ content: [{ type: 'text', text: 'ok', },], }),
+  },
+},);
+```
+
+A tool asks to receive the `_meta` of the `tools/call` request that invoked it
+by setting `receivesRequestMeta: true`.
+Its handler then receives the request's `_meta` object as its second argument,
+after the validated arguments.
+That object carries the protocol keys plus any client keys,
+such as `claudecode/toolUseId` and `progressToken`:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'advisor',
+  entry: {
+    description: 'Reviews the current conversation.',
+    schema: strictArguments({ question: v.optional(v.string(),), },),
+    receivesRequestMeta: true,
+    handler: async (args, requestMeta) => {
+      const toolUseId = requestMeta?.['claudecode/toolUseId'];
+      return { content: [{ type: 'text', text: String(toolUseId), },], };
+    },
+  },
+},);
+```
+
+A tool that declares neither behaves as before:
+its `tools/list` entry has no `_meta`,
+and its handler receives only the validated arguments.
+A tool `_meta` that is not a JSON object is refused when the server is constructed.
+
 ## Protocol coverage
 
 Implements MCP spec revision **2026-07-28** (stdio transport only),

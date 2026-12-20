@@ -505,6 +505,312 @@ fn a_folder_precedes_an_equal_track() {
     }
 }
 
+/// What:
+///      `replacing_paths_matches_a_fresh_index_on_a_generated_library` swaps a generated library's
+///      prefixed paths for relative ones and compares searches with a fresh index built from those paths.
+/// Why:
+///       After a swap,
+///  Search must return the same rows in the same order as a fresh index,
+///  with the new parent folders and folder names,
+///  including after single-character answers were cached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // build raw with "Music/<position>/" + name, then replace paths with name
+/// // expect swapped.search(query) === fresh.search(query) for every query
+/// ```
+#[test]
+fn replacing_paths_matches_a_fresh_index_on_a_generated_library() {
+    let mut rng: Rng = Rng(0x5EED_1200_0000_0001);
+    let count: usize = if cfg!(debug_assertions) { 120 } else { 300 };
+    // Generate each track's relative path first so both libraries share the same names.
+    let relative_names: Vec<String> = (0..count)
+        .map(|_| return random_name(&mut rng))
+        .collect();
+    // Give every old path a distinct `Music/<position>/` prefix, so old and new path orders differ.
+    let raw_names: Vec<String> = relative_names
+        .iter()
+        .enumerate()
+        .map(|(position, name)| return format!("Music/{position:04}/{name}"))
+        .collect();
+    // Build the index that will be swapped and the fresh index the swapped one must equal.
+    let mut swapped: SearchIndex = index_of(&raw_names);
+    let fresh: SearchIndex = index_of(&relative_names);
+    // Warm the old single-character cache before swapping so stale answers would show.
+    for character in ["a", "e", "c", "l", "1", "é"] {
+        let warmed: SearchState = swapped.search(character);
+        assert_ne!(warmed, SearchState::Unavailable, "warming {character} answers from the index");
+    }
+    // Prepare the replacement off the index and apply it; every title survives the prefix strip.
+    let replacement: Option<PathReplacement> = swapped.prepare_replacement(&relative_names);
+    let prepared: PathReplacement = replacement.expect("stripping the prefix keeps every title");
+    assert!(swapped.apply_replacement(prepared), "the prepared replacement applies");
+    // Every display path must be the new relative name.
+    for (position, name) in relative_names.iter().enumerate() {
+        assert_eq!(swapped.path(position), name.as_str(), "path {position}");
+    }
+    // Query the old folder name, common words, and every new top-level folder name.
+    let mut queries: Vec<String> = strings(&[
+        "music", "unfiled", "cam", "live", "a", "e", "c", "l", "1", "é",
+    ]);
+    for name in &relative_names {
+        let (folder, segments) = crate::search_index_batch::folder_of(name);
+        if let (Some(folder_name), true) = (folder, segments >= 2) {
+            // `.to_string()` copies the borrowed folder name into a query string.
+            queries.push(folder_name.to_string());
+        }
+    }
+    // Add seeded random queries so ties, highlights and folder hits are all exercised.
+    let random_query_count: usize = if cfg!(debug_assertions) { 60 } else { 160 };
+    for _ in 0..random_query_count {
+        queries.push(random_query(&mut rng, &relative_names));
+    }
+    for query in &queries {
+        // The swapped index must match both a fresh index and the oracle for every query.
+        assert_eq!(
+            swapped.search(query),
+            fresh.search(query),
+            "swapped index differs from a fresh index for {query:?}"
+        );
+        assert_same(&swapped, &relative_names, query, "after a path swap");
+    }
+}
+
+/// What:
+///      `replacing_paths_updates_folders_and_parent_context` checks a folder result and a track row after a swap.
+/// Why:
+///       The old paths hid every folder under `Music`;
+///  after the swap,
+///  the folder table and each row's parent path and folder name must show the new top-level folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // before: search("rock") has no match; after swap: folder Rock and track row folderName "Rock"
+/// ```
+#[test]
+fn replacing_paths_updates_folders_and_parent_context() {
+    // Build the library under one shared `Music` folder so no `Rock` folder exists yet.
+    let mut index: SearchIndex =
+        index_of(&strings(&["Music/Rock/song.flac", "Music/Pop/tune.flac"]));
+    assert_eq!(
+        index.search("rock"),
+        SearchState::NoMatch("rock".to_string()),
+        "the old folder table has no Rock folder"
+    );
+    // Prepare and apply the replacement that removes the shared `Music` prefix.
+    let replacement: Option<PathReplacement> =
+        index.prepare_replacement(&strings(&["Rock/song.flac", "Pop/tune.flac"]));
+    let prepared: PathReplacement = replacement.expect("the new paths keep both titles");
+    assert!(index.apply_replacement(prepared), "the swap applies");
+    // The query now finds the Rock folder result.
+    match index.search("rock") {
+        SearchState::Results {
+            items,
+            ..
+        } => {
+            assert_eq!(items.len(), 1, "only the Rock folder matches");
+            assert_eq!(items[0].kind, SearchResultKind::Folder);
+            assert_eq!(items[0].name, "Rock");
+        }
+        other => panic!("expected the Rock folder, got {other:?}"),
+    }
+    // The track row carries the new parent path and top-level folder name.
+    match index.search("song") {
+        SearchState::Results {
+            items,
+            ..
+        } => {
+            let row = items
+                .iter()
+                .find(|item| return item.kind == SearchResultKind::Track)
+                .expect("the song track row is present");
+            assert_eq!(row.folder_name, "Rock");
+            assert_eq!(row.parent_context.as_deref(), Some("Rock"));
+        }
+        other => panic!("expected the song track, got {other:?}"),
+    }
+}
+
+/// What:
+///      `a_replacement_with_a_different_path_count_is_refused` asks to prepare replacements with too few and too many paths.
+/// Why:
+///       A replacement describes every appended track,
+///  so another count must be refused and leave the index as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(index.prepareReplacement(["Rock/song.flac"])).toBeUndefined();
+/// expect(index.prepareReplacement([...three paths...])).toBeUndefined();
+/// ```
+#[test]
+fn a_replacement_with_a_different_path_count_is_refused() {
+    // Start from a two-track library whose old folder table has only `Music`.
+    let index: SearchIndex =
+        index_of(&strings(&["Music/Rock/song.flac", "Music/Pop/tune.flac"]));
+    // One path is too few for two tracks.
+    let too_short: Vec<String> = strings(&["Rock/song.flac"]);
+    assert!(
+        index.prepare_replacement(&too_short).is_none(),
+        "one path for two tracks is refused"
+    );
+    // Three paths are too many for two tracks.
+    let too_long: Vec<String> = strings(&["Rock/song.flac", "Pop/tune.flac", "Extra/late.flac"]);
+    assert!(
+        index.prepare_replacement(&too_long).is_none(),
+        "three paths for two tracks are refused"
+    );
+    // Both refusals left the paths, count and search answer exactly as they were.
+    assert_eq!(index.track_count(), 2);
+    assert_eq!(index.path(0), "Music/Rock/song.flac");
+    assert_eq!(
+        index.search("rock"),
+        SearchState::NoMatch("rock".to_string()),
+        "the old folder table is still in place"
+    );
+}
+
+/// What:
+///      `a_replacement_that_changes_a_title_is_refused` changes one track's title while keeping the other.
+/// Why:
+///       The buckets and normalized titles stay after a swap,
+///  so a path whose title differs must be refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(index.prepareReplacement(["Unfiled", "a/b.flac"])).toBeUndefined();
+/// expect(index.prepareReplacement(["Music/Unfiled/", "a/b.flac"])).not.toBeUndefined();
+/// ```
+#[test]
+fn a_replacement_that_changes_a_title_is_refused() {
+    // The first path's file name is empty, so the new path `Unfiled` would change its title.
+    let index: SearchIndex =
+        index_of(&strings(&["Music/Unfiled/", "Music/a/b.flac"]));
+    let changed_title: Vec<String> = strings(&["Unfiled", "a/b.flac"]);
+    assert!(
+        index.prepare_replacement(&changed_title).is_none(),
+        "a path naming another title is refused"
+    );
+    // Keeping the first title lets the same second path through.
+    let same_titles: Vec<String> = strings(&["Music/Unfiled/", "a/b.flac"]);
+    assert!(
+        index.prepare_replacement(&same_titles).is_some(),
+        "the same titles are accepted"
+    );
+    // The refused preparation changed nothing in the index.
+    assert_eq!(index.path(0), "Music/Unfiled/");
+    assert_eq!(index.path(1), "Music/a/b.flac");
+}
+
+/// What:
+///      `applying_a_replacement_after_an_append_is_refused` prepares a replacement and then appends a track.
+/// Why:
+///       An append changes the track count,
+///  so the old prepared replacement no longer covers the index and must be refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = index.prepareReplacement(twoPaths);
+/// index.append(prepareBatch(["Music/Extra/late.flac"]));
+/// expect(index.applyReplacement(prepared)).toBe(false);
+/// ```
+#[test]
+fn applying_a_replacement_after_an_append_is_refused() {
+    // Prepare a replacement for the two initial tracks.
+    let mut index: SearchIndex =
+        index_of(&strings(&["Music/Rock/song.flac", "Music/Pop/tune.flac"]));
+    let replacement: Option<PathReplacement> =
+        index.prepare_replacement(&strings(&["Rock/song.flac", "Pop/tune.flac"]));
+    let prepared: PathReplacement = replacement.expect("the new paths keep both titles");
+    // Append a third track after preparation, changing the track count.
+    let extra: Vec<String> = strings(&["Music/Extra/late.flac"]);
+    index.append(prepare_batch(&extra));
+    // Applying the two-track replacement must return false and leave everything as it was.
+    assert!(
+        !index.apply_replacement(prepared),
+        "a replacement for two tracks is refused after a third is appended"
+    );
+    assert_eq!(index.track_count(), 3);
+    assert_eq!(index.path(0), "Music/Rock/song.flac");
+    assert_eq!(index.path(2), "Music/Extra/late.flac");
+    assert_eq!(
+        index.search("rock"),
+        SearchState::NoMatch("rock".to_string()),
+        "the old folder table is still in place"
+    );
+    assert!(
+        matches!(index.search("late"), SearchState::Results { .. }),
+        "the appended track stays searchable"
+    );
+}
+
+/// What:
+///      `replacing_paths_on_an_empty_index_is_accepted` swaps an empty path list into an empty index.
+/// Why:
+///       A library with no tracks still has a valid path count of zero,
+///  and the swap must leave it empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new SearchIndex(5).prepareReplacement([]);
+/// expect(empty.applyReplacement(prepared!)).toBe(true);
+/// expect(empty.search("cam")).toBe(SearchState.EmptyInventory);
+/// ```
+#[test]
+fn replacing_paths_on_an_empty_index_is_accepted() {
+    // An empty index accepts an empty replacement and stays empty.
+    let mut index: SearchIndex = SearchIndex::new(5);
+    let no_paths: Vec<String> = Vec::new();
+    let replacement: Option<PathReplacement> = index.prepare_replacement(&no_paths);
+    let prepared: PathReplacement = replacement.expect("an empty library accepts an empty replacement");
+    assert!(index.apply_replacement(prepared), "the empty swap applies");
+    assert_eq!(index.track_count(), 0);
+    assert_eq!(index.path(0), "");
+    assert_eq!(index.search("cam"), SearchState::EmptyInventory);
+    assert_eq!(index.search("  "), SearchState::EmptyQuery);
+    // A nonempty path list is still refused for an empty index.
+    let one_path: Vec<String> = strings(&["a.flac"]);
+    assert!(
+        index.prepare_replacement(&one_path).is_none(),
+        "one path for an empty index is refused"
+    );
+}
+
+/// What:
+///      `replacing_paths_drops_cached_single_character_answers` warms `x`,
+///      then swaps paths whose order reverses.
+/// Why:
+///       Cached one-character answers remember the old display-path tie order,
+///  so the swap must drop the cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // old paths ["A/x.flac", "B/x.flac"]; new paths ["Z/x.flac", "A/x.flac"]
+/// // search("x") before the swap must not decide the order after the swap
+/// ```
+#[test]
+fn replacing_paths_drops_cached_single_character_answers() {
+    // Two equal titles had old path order [A/x, B/x] and new path order [A/x (track 1), Z/x (track 0)].
+    let old_names: Vec<String> = strings(&["A/x.flac", "B/x.flac"]);
+    let new_names: Vec<String> = strings(&["Z/x.flac", "A/x.flac"]);
+    let mut swapped: SearchIndex = index_of(&old_names);
+    let before: SearchState = swapped.search("x");
+    assert_eq!(
+        before,
+        oracle_search_library("x", &tracks_of(&old_names), true),
+        "the old cache is warmed from the old paths"
+    );
+    // Build the fresh index that the swapped index must match after dropping the cache.
+    let fresh: SearchIndex = index_of(&new_names);
+    let replacement: Option<PathReplacement> = swapped.prepare_replacement(&new_names);
+    let prepared: PathReplacement = replacement.expect("both paths keep the title x");
+    assert!(swapped.apply_replacement(prepared), "the swap applies");
+    assert_eq!(
+        swapped.search("x"),
+        fresh.search("x"),
+        "the swapped one-character answer matches a fresh index"
+    );
+}
+
 // What:     The title-length vector holds `u32` entries, so each reserved entry costs four bytes.
 // Why:      Counting twelve bytes per entry overstated the index by two thirds of that vector; an index holding only
 //           reserved lengths makes the reported figure the vector's own size.

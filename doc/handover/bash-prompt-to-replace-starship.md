@@ -1,18 +1,21 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:47:00-05:00.
+State on 2026-12-20T11:01:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## A run still going
+## Runs still going
 
-Pi unit `pi-record-before-enter-as-precedent-for-a-shell-hot-path-program-1`,
-with its run folder under `~/temp/agent/pi-runs/`,
-records what `before-enter` already decided for a program on the shell's hot path,
-in `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md`.
-When it ends,
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+vetting one way for a Rust program to read the status of a Git working tree,
+through targeted source evidence and no further.
+When one ends,
 read `summary.json` in its run folder and what it committed.
+
+- `pi-vet-gix-for-reading-git-status-in-a-prompt-1` writes the vet report under `doc/audit/` and vets `gix`.
+- `pi-vet-git2-for-reading-git-status-in-a-prompt-1` vets `git2` into `doc/audit/evidence-on-git2-for-reading-git-status-in-a-prompt-2026-12-20.md`.
+- `pi-vet-running-git-for-reading-git-status-in-a-prompt-1` vets running the `git` program into `doc/audit/evidence-on-running-git-for-reading-git-status-in-a-prompt-2026-12-20.md`.
 
 ## The Flyline vet is in
 
@@ -75,13 +78,16 @@ not in OdyTTY.
 
 ## Next
 
-- The owner chose readline kept,
-  with a repaint of our own,
-  as the line editor.
-  The dependencies of a program of our own are listed in the planning record,
-  section `What is still to choose`;
-  put them to the owner one question each,
-  with the precedent record read first.
+- The owner chose every segment offered,
+  asked for fish,
+  zsh and PowerShell beside bash,
+  and chose regular expressions for transforming a value;
+  the planning record holds each.
+- With the three vets read,
+  put the way of reading Git to the owner,
+  then the rest of the planning record's section `What is still to choose`,
+  one question each.
+- Ask the owner whether PowerShell means Linux alone or Windows too.
 
 ## Not started
 

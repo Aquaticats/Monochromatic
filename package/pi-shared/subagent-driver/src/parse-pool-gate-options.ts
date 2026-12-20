@@ -204,6 +204,7 @@ export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateO
       base: { type: 'string', },
       prompt: { type: 'string', },
       cpu: { type: 'string', },
+      'cpu-percent': { type: 'string', },
       memory: { type: 'string', },
       tasks: { type: 'string', },
       wall: { type: 'string', },

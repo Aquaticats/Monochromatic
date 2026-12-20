@@ -1936,7 +1936,7 @@ It takes these options:
 - `--name`,
   `--branch`,
   `--prompt`,
-  `--cpu` (a percentage of one processor,
+  `--cpu-percent` (a percentage of one processor,
   so `200` is two processors),
   `--memory`,
   `--tasks`,
@@ -1988,7 +1988,19 @@ It takes these options:
   `--runs-folder`,
   and `--checkout-folder`.
 
-A `--cpu` below `25` is refused before a worktree,
+The old option name `--cpu` is refused before a worktree,
+a run folder,
+a unit or a file is made,
+with a sentence naming `--cpu-percent` and `cpuPercent`,
+the unit in plain words,
+and the value the caller gave.
+An old launcher process carries the old name in the words it parsed when it wakes or resumes a run,
+and the launcher carries that value over only when the run's own record names the session file the launch continues.
+`src/old-cpu-option-of-a-resumed-run.ts` reads the record that names it:
+the `session.json` or `summary.json` of a folder of that run's name under the runs folder.
+That bridge is removed once no launcher started before 2026-12-20 can still be running.
+
+A `--cpu-percent` below `25` is refused before a worktree,
 before a run folder and before a unit is made,
 naming the option,
 that its unit is a percentage of one processor,
@@ -2737,7 +2749,7 @@ as `--property=` words of `systemd-run`:
   `stop`,
   terminates the unit's processes cleanly and loses the run
   (`OOMPolicy=` in `systemd.service(5)`).
-- `--property=CPUQuota=<the run's --cpu, in percent>`,
+- `--property=CPUQuota=<the run's --cpu-percent, in percent>`,
   `--property=TasksMax=<the run's --tasks>`,
   and `--property=IOWeight=10`.
 
@@ -3314,7 +3326,7 @@ which is two hours by default.
 The file holds a JSON array of entries,
 each with `name` and `branch` required.
 An entry may also name `prompt`,
-`cpu` (a percentage of one processor,
+`cpuPercent` (a percentage of one processor,
 so `200` is two processors),
 `memory`,
 `tasks`,
@@ -3330,9 +3342,14 @@ and never used when the run's branch already exists).
 An entry that names a field this command does not read refuses the whole list,
 with a message naming the field and the entry,
 so a field is never dropped silently.
-An entry whose `cpu` is below `25` refuses the whole list before any entry starts,
+An entry whose `cpuPercent` is below `25` refuses the whole list before any entry starts,
 with the same refusal the launcher gives,
 so a batch list that can only fail is never started.
+An entry naming the old field `cpu` refuses the whole list before any entry starts,
+with a sentence naming `cpuPercent` and `--cpu-percent`,
+the unit,
+and the value the entry gave.
+`rewrite-batch-lists-from-cpu-to-cpu-percent` moves queued lists from `cpu` to `cpuPercent`.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
 A `sessionOf` names the run folder whose session this entry continues,
@@ -3374,6 +3391,22 @@ Before this it exited 0 whatever happened,
 so a unit that ran a batch,
 or a coordinator reading that unit's status,
 could not tell ten started runs from ten refusals.
+
+### `rewrite-batch-lists-from-cpu-to-cpu-percent`
+
+`--batch-file=<file>` rewrites one batch list,
+or `--runs-folder=<folder>` rewrites every batch list under a folder.
+Each entry's old `cpu` field becomes `cpuPercent` in the same place,
+and each changed file is replaced whole by a rename.
+One line is printed per file changed,
+and one per file left with why:
+no `cpu` field,
+a file naming both `cpu` and `cpuPercent`,
+invalid JSON,
+or a file that is not a JSON array of objects.
+A file that is left is never changed.
+The command reads no batch list before the caller names one source,
+and it refuses a command line naming both sources or neither.
 
 ### `start-a-batch-in-its-own-unit`
 
@@ -4589,7 +4622,7 @@ so the session either keeps the unit's name or moves `--resume-unit` with it.
 `--report`,
 `--runs-folder`,
 `--batch-file`,
-`--cpu` (a percentage of one processor,
+`--cpu-percent` (a percentage of one processor,
 so `200` is two processors),
 `--memory`,
 `--tasks`,
@@ -4597,7 +4630,11 @@ so `200` is two processors),
 `--provider`,
 and `--model`.
 
-A `--cpu` below `25` is refused before the prompt or the batch list is written,
+A `--cpu` is refused before the prompt or the batch list is written,
+naming `--cpu-percent` and `cpuPercent`,
+the unit,
+and the value the caller gave.
+A `--cpu-percent` below `25` is refused before the prompt or the batch list is written,
 with the refusal naming the option,
 its unit,
 the value it got,
@@ -7200,8 +7237,8 @@ the driver reads its own unit's `cpu.max` and `cpu.stat`,
 and the line and `startThatEndedWithoutARun` add its CPU quota,
 how many periods of how many were throttled,
 the seconds throttled,
-and advice to raise `--cpu` (in a batch list,
-the entry's `cpu` field).
+and advice to raise `--cpu-percent` (in a batch list,
+the entry's `cpuPercent` field).
 A start whose unit was not throttled keeps the advice it had.
 
 The ways a start can end this way,
@@ -8251,7 +8288,7 @@ The command continues an ended agent in its own conversation under its own run n
   and this package's
   `start-pi-run-in-a-worktree` with `--session`,
   `--run`,
-  `--cpu=400`,
+  `--cpu-percent=400`,
   `--memory=6G`,
   `--tasks=2048`,
   `--wall=21600`,

@@ -540,8 +540,13 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
         await mkdir(join(target, 'debug/incremental',), { recursive: true, },);
         await mkdir(join(target, 'debug/deps',), { recursive: true, },);
         await mkdir(join(target, 'debug/.fingerprint/music_player-abc',), { recursive: true, },);
+        await mkdir(join(target, 'debug/.fingerprint/search_core-abc',), { recursive: true, },);
+        await mkdir(join(target, 'debug/build/search-core-abc',), { recursive: true, },);
         await writeFile(join(target, 'debug/deps/libmusic_player-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/libpaired_text-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/search_core-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/libsearch_core-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/search-core-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/other.rlib',), 'x',);
         const run = await runWindows({
           fixture,
@@ -559,7 +564,22 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
           await exists(join(target, 'debug/deps/libpaired_text-abc.rlib',),),
         ).toBe(false,);
         expect(
+          await exists(join(target, 'debug/deps/search_core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libsearch_core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/search-core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
           await exists(join(target, 'debug/.fingerprint/music_player-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/.fingerprint/search_core-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/build/search-core-abc',),),
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/other.rlib',),),

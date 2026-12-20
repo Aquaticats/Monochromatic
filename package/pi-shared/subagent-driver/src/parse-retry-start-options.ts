@@ -205,6 +205,7 @@ export function parseRetryStartOptions(commandLine: readonly string[],): RetrySt
       base: { type: 'string', },
       prompt: { type: 'string', },
       cpu: { type: 'string', },
+      'cpu-percent': { type: 'string', },
       memory: { type: 'string', },
       tasks: { type: 'string', },
       wall: { type: 'string', },

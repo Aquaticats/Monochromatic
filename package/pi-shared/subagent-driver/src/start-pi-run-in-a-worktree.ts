@@ -44,9 +44,9 @@ import {
 import {
   NO_WORKTREE_BRANCH,
   WORKTREE_LAUNCHER_USAGE,
-  parseWorktreeLauncherOptions,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
+import { worktreeLauncherOptionsIn, } from './reading-the-worktree-launchers-options.ts';
 import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -91,22 +91,34 @@ const git = gitRunnerOf({
 },);
 
 /**
- What this run of the command was asked for, with the checkout filled in after the options refuse an unknown one.
+ What reading the launcher's options came to: its options and words, or the sentence refusing them.
  */
-const parsedOptions = parseWorktreeLauncherOptions({
-  commandLine: argv.slice(2,),
+const read = await worktreeLauncherOptionsIn({
+  words: argv.slice(2,),
   checkoutFolder: '',
 },);
+if ('refusal' in read) {
+  console.error(read.refusal,);
+  process.exit(1,);
+}
 
 /**
  The top of the checkout this command runs in, which is where a run's worktree is made unless the caller names another checkout.
  */
-const checkoutFolder = (parsedOptions.checkoutFolder === '')
+const checkoutFolder = (read.options.checkoutFolder === '')
   ? await checkoutFolderOf({ from: process.cwd(), },)
-  : parsedOptions.checkoutFolder;
+  : read.options.checkoutFolder;
 
 /**
- What this run of the command was asked for.
+ The launcher's words and what this run of the command was asked for.
+ */
+const {
+  commandLine,
+  options: parsedOptions,
+} = read;
+
+/**
+ What this run of the command was asked for, with the resolved checkout folder.
  */
 const options = {
   ...parsedOptions,
@@ -487,7 +499,7 @@ const finished = await finishTheRun({
   checkoutFolder: options.checkoutFolder,
   base: options.base,
   processFolder,
-  commandLine: argv.slice(2,),
+  commandLine,
   launcherEntry: argv[1] ?? '',
   wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
   // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely

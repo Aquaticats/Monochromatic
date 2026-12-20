@@ -15,7 +15,9 @@ import {
 import {
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
+  oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
+import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
 import {
   type RequiredOption,
   requiredNonNegativeSeconds,
@@ -32,7 +34,7 @@ import {
  The launcher's command line, for the error message.
  */
 export const WORKTREE_LAUNCHER_USAGE: string =
-  'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
+  'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
     + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
 
@@ -221,7 +223,7 @@ export type WorktreeLauncherOptions = {
 /**
  Reads the CPU share and refuses a value too small for a start to finish inside the driver's start-up waits.
 
- @param option - the `--cpu` option as the command line wrote it
+ @param option - the `--cpu-percent` option as the command line wrote it
 
  @returns the accepted percentage of one processor
 
@@ -251,7 +253,7 @@ function startableCpuPercentOf(option: RequiredOption,): number {
 
  @example
  ```ts
- const options = parseWorktreeLauncherOptions({ commandLine: ['--name=a', '--branch=b', '--prompt=p', '--cpu=800', '--memory=12G', '--tasks=3000', '--wall=7200',], checkoutFolder: '/repo', },);
+ const options = parseWorktreeLauncherOptions({ commandLine: ['--name=a', '--branch=b', '--prompt=p', '--cpu-percent=800', '--memory=12G', '--tasks=3000', '--wall=7200',], checkoutFolder: '/repo', },);
  ```
  */
 export function parseWorktreeLauncherOptions({
@@ -280,8 +282,8 @@ export function parseWorktreeLauncherOptions({
       name: 'prompt',
     },),),
     cpuPercent: startableCpuPercentOf(optionOf({
-      value: parsed.cpu,
-      name: 'cpu',
+      value: parsed['cpu-percent'],
+      name: 'cpu-percent',
     },),),
     memory: requiredText(optionOf({
       value: parsed.memory,
@@ -361,7 +363,7 @@ type WrittenValues = {
   readonly branch?: string;
   readonly base?: string;
   readonly prompt?: string;
-  readonly cpu?: string;
+  readonly 'cpu-percent'?: string;
   readonly memory?: string;
   readonly tasks?: string;
   readonly wall?: string;
@@ -391,6 +393,13 @@ type WrittenValues = {
  ```
  */
 function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
+  /**
+   The value the old `--cpu` option was given, when the command line names it at all.
+   */
+  const old = oldCpuOptionIn({ commandLine, },);
+  if (old.value !== undefined) {
+    throw new WorktreeLauncherOptionsError(`${oldCpuOptionRefusalOf({ value: old.value, },)}\nUsage: ${WORKTREE_LAUNCHER_USAGE}`,);
+  }
   try {
     /**
      What Node's own parser read.
@@ -402,7 +411,7 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
         branch: { type: 'string', },
         base: { type: 'string', },
         prompt: { type: 'string', },
-        cpu: { type: 'string', },
+        'cpu-percent': { type: 'string', },
         memory: { type: 'string', },
         tasks: { type: 'string', },
         wall: { type: 'string', },

@@ -156,6 +156,51 @@ pub(crate) fn folder_of(display_path: &str) -> (Option<&str>, usize) {
 }
 
 /// What:
+///      `fn note_path_folder(path, folders, has_root_track, root_prefixed)`.
+///  Records what one display path says about top-level folders and root-level tracks.
+/// Why:
+///       Batch preparation and a path replacement must count folders and root-level tracks by the same rule,
+///  so both call this function instead of duplicating the match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notePathFolder(path, folders, state) {
+///   const { folder, segments } = folderOf(path);
+///   if (folder && segments >= 2) folders.set(folder, (folders.get(folder) ?? false) || segments >= 3 || path.startsWith(UNFILED_PREFIX));
+///   else { state.hasRootTrack = true; state.rootPrefixed ||= path.startsWith(UNFILED_PREFIX); }
+/// }
+/// ```
+fn note_path_folder(
+    path: &str,
+    folders: &mut HashMap<String, bool>,
+    has_root_track: &mut bool,
+    root_prefixed: &mut bool,
+) {
+    // Find the top-level folder name and how many meaningful segments the path holds.
+    let (folder, segments) = folder_of(path);
+    // A path with at least two meaningful segments belongs to a real top-level folder.
+    match folder {
+        Some(name) if segments >= 2 => {
+            // A deeper path or an `Unfiled/` path makes even a folder named `Unfiled` a real folder.
+            let marker: bool = segments >= 3 || path.starts_with(UNFILED_PREFIX);
+            // Keep a previous marker for this folder or insert the first sighting.
+            match folders.get_mut(name) {
+                Some(flag) => *flag |= marker,
+                None => {
+                    // `.to_string()` copies the borrowed segment into the map's owned key.
+                    folders.insert(name.to_string(), marker);
+                }
+            }
+        }
+        // A root-level path marks the inventory root and whether it starts with `Unfiled/`.
+        _ => {
+            *has_root_track = true;
+            *root_prefixed |= path.starts_with(UNFILED_PREFIX);
+        }
+    }
+}
+
+/// What:
 /// `key_of` is the key of a `(key, track)` entry.
 /// Why:
 /// the entries of a batch are sorted by key,
@@ -222,22 +267,8 @@ pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
         for key in &pairs {
             by_pair.push((*key, local_id));
         }
-        let (folder, segments) = folder_of(path);
-        match folder {
-            Some(name) if segments >= 2 => {
-                let marker: bool = segments >= 3 || path.starts_with(UNFILED_PREFIX);
-                match folders.get_mut(name) {
-                    Some(flag) => *flag |= marker,
-                    None => {
-                        folders.insert(name.to_string(), marker);
-                    }
-                }
-            }
-            _ => {
-                has_root_track = true;
-                root_prefixed |= path.starts_with(UNFILED_PREFIX);
-            }
-        }
+        // Record this path's folder sighting and root-level flags in the shared folder map.
+        note_path_folder(path, &mut folders, &mut has_root_track, &mut root_prefixed);
     }
     by_first.sort_by_key(key_of);
     by_pair.sort_by_key(key_of);
@@ -255,6 +286,54 @@ pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
         nlen,
         by_first,
         by_pair,
+        folders: sightings,
+        has_root_track,
+        root_prefixed,
+    };
+}
+
+/// What:
+///      `pub(crate) fn prepare_folders_only<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch`.
+///  Builds the new path table and folder sightings of a path replacement without titles or buckets.
+/// Why:
+///       A path swap keeps every title and bucket,
+///  so only the display paths and the folders they imply need to be computed before the swap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareFoldersOnly(paths: string[]): PreparedBatch { /* copy paths and collect folders */ }
+/// ```
+pub(crate) fn prepare_folders_only<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
+    // Start with empty new-path storage and an empty folder map.
+    let mut paths: TextArena = TextArena::new();
+    let mut folders: HashMap<String, bool> = HashMap::new();
+    // Track whether any new path is root-level and whether one starts with `Unfiled/`.
+    let mut has_root_track: bool = false;
+    let mut root_prefixed: bool = false;
+    for display_path in display_paths {
+        // Borrow each path as text; the generic parameter accepts owned or borrowed names.
+        let path: &str = display_path.as_ref();
+        // Copy the path into the new arena that the replacement will own.
+        paths.push(path);
+        // Note the path's top-level folder by the same rule as a fresh append.
+        note_path_folder(path, &mut folders, &mut has_root_track, &mut root_prefixed);
+    }
+    // Turn the folder map into sorted sightings, matching a fresh append's folder order.
+    let mut sightings: Vec<FolderSighting> = Vec::with_capacity(folders.len());
+    for (name, nested_or_prefixed) in folders {
+        sightings.push(FolderSighting {
+            name,
+            nested_or_prefixed,
+        });
+    }
+    sightings.sort_by(by_sighted_name);
+    // Return only the path and folder parts; titles and buckets stay in the index that swaps this in.
+    return PreparedBatch {
+        paths,
+        norm: TextArena::new(),
+        nlen: Vec::new(),
+        by_first: Vec::new(),
+        by_pair: Vec::new(),
         folders: sightings,
         has_root_track,
         root_prefixed,
