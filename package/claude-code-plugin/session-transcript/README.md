@@ -5,11 +5,11 @@ Record and conversation layer for Claude Code session files.
 Status:
 unapproved and non-final.
 Written and checked by one Pi run, with no independent review.
-The record shapes come from the probe records named under "Known record kinds".
+The record shapes come from the probe records and shape records named under "Known record kinds".
 The unit tests use hand-written fixtures built from those shapes and hold no text from a real session.
 The package's build, type check, lint and unit tests passed on 2026-12-20.
 No real Claude Code session was invoked for this work;
-behavior claims below rest on the probe records and on unit tests over hand-written fixtures,
+behavior claims below rest on the probe records, the shape records, and unit tests over hand-written fixtures,
 which are stand-ins for real session files.
 What is open is listed under "What the conversation layer leaves open".
 
@@ -30,8 +30,9 @@ Each complete non-blank line becomes one of three entries:
 - an unreadable line, with a reason and the line text.
 
 The reader counts unknown kinds by raw `type` string and counts unreadable lines,
-reports both counts to its caller, and logs warnings through
-`@monochromatic-dev/logger-core`.
+reports both counts to its caller, and logs one warning per unknown kind for the read,
+with that kind's count, through `@monochromatic-dev/logger-core`.
+An unreadable line still warns as it is met.
 
 The conversation layer, `readConversationContext`,
 answers what the worker's context holds at one record of a session or subagent file:
@@ -40,36 +41,64 @@ answers what the worker's context holds at one record of a session or subagent f
   or at the newest record carrying a uuid when none is named.
 - It walks `parentUuid` links back to the start of the file
   or to the latest compaction boundary, whichever comes first.
-- At a compaction boundary it stops, never follows `logicalParentUuid`,
-  and leaves records written before the boundary out of the result.
-- It returns the messages in conversation order.
+- At a compaction boundary it does not follow `logicalParentUuid`.
+  It reads `compactMetadata.preservedMessages.uuids` for the records written
+  before the boundary that the model still receives.
+  The result order is: the attachments the parent chain holds between the
+  boundary and the summary, the summary, the preserved records in file order
+  (the preserved list's own order is ignored), then what the chain holds after
+  the summary.
+  A preserved identifier the file does not hold is reported with reason
+  `missing-preserved-record`.
+- It returns the messages in that order.
 
 Each returned message is one of:
 
-- `owner-message`:
-  text the owner typed in a `user` record (string content or `text` blocks),
-  or text enqueued by a `queue-operation` record with `operation` `enqueue`
-  and string `content`, marked `delivery` `mid-turn`.
-  A `user` record carrying `isMeta: true` is kept with `isMeta: true`.
+- `user-message`:
+  text from a `user` record (string content or `text` blocks).
+  `from` is the record's `origin.kind` when it states one;
+  otherwise `meta` when the record carries `isMeta: true`;
+  otherwise `unknown`.
+  A record with no `origin` is never called the owner's or human on its role alone.
+  The headless `claude -p` user record in
+  `probes-of-the-calling-session.md` Question 4 carries no `origin` field,
+  so that rule gives it `unknown`.
+  `isMeta` is kept from the record.
+  No message comes from a `queue-operation` record.
 - `compaction-summary`:
-  the `user` record marked `isCompactSummary: true`; it leads the result when the walk stopped at a boundary.
+  the `user` record marked `isCompactSummary: true`, with `from` `compaction-summary`.
 - `model-thinking`:
   thinking prose of an assistant `thinking` block, kept apart from visible text.
 - `model-text`:
   visible text of an assistant message, whether string content or `text` blocks.
 - `tool-call`:
-  name, input and `toolUseId` of an assistant `tool_use` block,
-  with `madeBy` when the record carries one and `result` when a `tool_result` joins it.
+  name, input and `toolUseId` of an assistant `tool_use` or `server_tool_use` block,
+  with `madeBy` when the record carries one and `result` when a result joins it.
+  An `advisor_tool_result` block joins its call as an `encrypted` result whose
+  text says it cannot be read, with its content type when it named one.
   Two tool calls written side by side each keep their own result,
   even when the first result record branches off its call record.
-  A call made inside a script appears once,
-  and its `call-started` marker is not turned into a second call.
+  An assistant record marked `madeBy: other` (a call a script made), and the
+  results of its calls, are left out and reported together in a
+  `script-made-tool-call` skip with `count` and `resultCount`.
 - `project-instructions`:
   text of an `attachment` record whose attachment type is `instructions`,
-  read from `attachment.files[].content` or, when that is empty, `rendered[].content`.
+  read from its `rendered` form.
 - `attachment`:
-  any other attachment record, with its attachment type when it names one
-  and the text of `rendered` entries.
+  any other attachment record that carries `rendered`, with its attachment
+  type, text from `rendered`, `renderedRole` when the record states it,
+  and its provenance.
+  `from` is the attachment payload's `origin.kind` when it states one,
+  otherwise `attachment`; `isMeta` is kept from the payload.
+  So a `queued_command` attachment is returned with the origin kind that says
+  who sent it (`human`, `peer` or `task-notification`).
+  An attachment record without `rendered` is left out.
+
+A `poll_events` attachment without `pollCall`, whose `parentUuid` names a tool
+result record, is not returned as its own message unless it also has `rendered`.
+Its `envelopes` join the result of that record's `Poll` call (or its only call)
+as `pollEventsFromAttachment`, holding `source: 'attachment'`, the attachment's
+uuid when it carried one, and the envelopes.
 
 A tool result whose record text contains
 `Output has been saved to <path>.`
@@ -81,7 +110,8 @@ A reference outside the session's `tool-results` folder is refused.
 `findSessionTranscriptFileWithToolCall` says which file of a session holds a tool-call id.
 It searches the root session file first,
 then each `.jsonl` file under the session's `subagents` folder in name order.
-It matches only a complete assistant record whose `tool_use` block holds the id,
+It matches only a complete assistant record whose `tool_use` or
+`server_tool_use` block holds the id,
 so a partial trailing line or a `call-started` record cannot confirm a match.
 
 The conversation layer reports what it skipped with its reason:
@@ -89,6 +119,8 @@ The conversation layer reports what it skipped with its reason:
 - unknown record kinds, counted by raw type string;
 - unreadable complete lines, counted;
 - a tool result file that is missing, unreadable, or referenced outside `tool-results`;
+- a preserved message identifier the compaction boundary names but the file does not hold;
+- assistant records a script made and the results of their calls, counted;
 - a parent link naming a record the file does not hold;
 - a parent link that revisits a record, which stops the walk;
 - a tool result whose call is not in the selected context or carries no id;
@@ -105,6 +137,12 @@ The session folder, which owns `tool-results`, is derived from that file's path.
 These shapes are not shown whole by the probe records,
 so the layer does not claim them:
 
+- What `isVisibleInTranscriptOnly: true` on a compaction summary means for a request.
+  The session's first request after a compaction held the summary, so the layer sends it.
+- Whether `compactMetadata.preservedMessages.allUuids` ever differs from `uuids`.
+  The observed session held the same list twice; the layer reads `uuids` only.
+- Where the kept messages sit among attachments written after the compaction summary.
+  The session's request log placed kept records before those attachments; this layer follows that placement.
 - The full key list of a `tool_use` or `tool_result` block.
   The layer reads `id`, `name`, `input`, `tool_use_id` and `content`,
   the fields the probe records show the call's name, input and id through.
@@ -117,19 +155,27 @@ so the layer does not claim them:
 - How a subagent call is traced when a subagent is nested or several subagents run at once.
   The finder searches only the root file and direct `.jsonl` files under `subagents`,
   sorted by name, and returns the first match.
-- Where a `queue-operation` record sits in the parent chain.
-  The layer reads it as a mid-turn message when its file position lies between the selected
-  chain's oldest and newest records.
+- Which `origin` kinds exist beyond `human`, `peer` and `task-notification`.
+  The layer keeps the raw `origin.kind` string, and uses `unknown` for a record
+  that states no origin and no `isMeta`.
+- Whether `promptSource`, `rowSource` or other user-record fields can identify a sender
+  when `origin` is absent. The layer does not infer a sender from them.
+- How an encrypted `advisor_tool_result` could be read.
+  The layer returns only its content type string and a statement that it cannot be read.
+- How several `poll_events` attachments or several non-`Poll` calls share one result record.
+  The layer picks a call named `Poll`, or the only call from that result record.
+- Whether a `poll_events` attachment with `pollCall` also reaches the model directly.
+  The layer does not join it to a result and leaves it out when it has no `rendered`.
 - Whether every attachment type reaches the model as rendered text.
-  The layer returns each attachment record's rendered text under its own message kind.
+  The layer returns only attachment records that carry `rendered`.
 - Whether an `isMeta: true` user record is owner text.
-  The layer keeps it as an owner message with `isMeta: true` so a caller can decide.
+  The layer returns its record-derived `from` and keeps `isMeta: true` so a caller can decide.
 - Whether the worker's last request can be rebuilt from `api-request` and `api-request-blob` records.
   The layer does not use them.
 - How several scripts running at once or duplicate tool-call ids are ordered.
   When the same `toolUseId` appears twice in selected assistant records, the first record is kept.
 - Branch order inside a conversation.
-  Records on the parent chain and tool results for calls on that chain are ordered by file position;
+  Records on the parent chain, preserved records, and tool results for calls on that chain are ordered as stated above;
   any other branch off the chain is left out.
 - Which record ends a conversation when none is named and the file ends with a record that carries no uuid.
   The layer uses the newest record that carries a uuid.
@@ -137,9 +183,9 @@ so the layer does not claim them:
 ## Known record kinds
 
 The known kinds and their keys come from
-`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`
-and
-`probes-of-the-server-environment-and-the-session-fork.md`:
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+`probes-of-the-server-environment-and-the-session-fork.md`,
+and `shapes-of-the-records-in-an-interactive-code-mode-session.txt`:
 
 - `assistant`
 - `user`
@@ -158,6 +204,16 @@ and
 - `cost-state`
 - `system`
 - `derived-from`
+- `mode`
+- `permission-mode`
+- `repl-mode`
+- `ai-title`
+- `file-history-snapshot`
+- `file-history-delta`
+
+The bookkeeping kinds (`mode`, `permission-mode`, `repl-mode`, `ai-title`,
+`file-history-snapshot` and `file-history-delta`) never reach the model and
+produce no conversation message.
 
 ## Usage
 
