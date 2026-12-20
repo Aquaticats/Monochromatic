@@ -334,6 +334,10 @@ async function makeFixture(): Promise<Fixture> {
       '      ;;',
       '  esac',
       'fi',
+      'if [ -n "$STAND_IN_LEAVE_CHILD_IN_WORKTREE" ]; then',
+      '  ( sleep 2 ) </dev/null >/dev/null 2>&1 &',
+      String.raw`  printf '%s\n' "$!" > "$STAND_IN_CHILD_PID_FILE"`,
+      'fi',
       'exit 0',
     ].join('\n',),
   },);
@@ -1788,6 +1792,76 @@ await describe({
         );
         expect(log,).toContain('checks worktree could not be removed:');
         expect(ran.stdout,).toContain('landed on main with checks worktree left: ');
+      },
+    },),
+    it({
+      name: 'waits for a process still working in the checks worktree before removing it',
+      timeout: 60_000,
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/worktree-child',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The file the stand-in check writes its child's process number into.
+         */
+        const childPidFile = join(fixture.path, 'child-in-worktree.pid',);
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_CHILD_PID_FILE" ] && [ -s "$STAND_IN_CHILD_PID_FILE" ]; then',
+            '  pid=$(cat "$STAND_IN_CHILD_PID_FILE")',
+            '  if kill -0 "$pid" 2>/dev/null; then',
+            String.raw`    printf 'a holder process %s still works in the checks worktree\n' "$pid" >&2`,
+            '    exit 1',
+            '  fi',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         What the landing answered while its check left a child working in the checks worktree.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'worktree-child',
+            subject: 'feat(example): merge a branch whose check leaves a child in the worktree',
+            body: 'The landing waits for the child before removing the checks worktree.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_LEAVE_CHILD_IN_WORKTREE: '1',
+            STAND_IN_CHILD_PID_FILE: childPidFile,
+          },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/worktree-child',);
+        /**
+         The child's process number, which its check left behind in the checks worktree.
+         */
+        const childPid = (await readFile(
+          childPidFile,
+          { encoding: 'utf8', },
+        )).trim();
+        expect(await pathExists(`/proc/${childPid}`,),).toBe(false,);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
       },
     },),
     it({
