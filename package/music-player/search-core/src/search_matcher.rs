@@ -1,4 +1,4 @@
-//! Search matching for the Search page:
+//! Shared Search matching for the Search page:
 //!  normalization,
 //!  query terms,
 //!  word starts,

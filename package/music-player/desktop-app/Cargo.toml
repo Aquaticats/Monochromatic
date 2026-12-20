@@ -102,11 +102,11 @@ serde_json = { workspace = true }
 # exact pin, the same as i-slint-backend-winit and slint-build in this file.
 slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", ] }
 symphonia = { workspace = true, features = ["all"] }
-# Unicode normalization for search and folder collation (src/folder_rail.rs, src/search_matcher.rs,
-# src/non_spacing_mark.rs). NFD decomposition plus the combining-mark test let accented and
-# decomposed names sort and match the same way the Kotlin app does, so the search page and the
-# folder rail agree on which tracks match a query.
-unicode-normalization = { workspace = true }
+# Shared Search core: the in-memory index, matcher, ranking, results and the shared
+# folder, collation and title helpers (package/music-player/search-core). A path dependency
+# like truepeak-core because it is an unpublished in-repo crate with its own empty
+# [workspace] table.
+search-core = { path = "../search-core", version = "=0.1.0" }
 # The logging facade and its subscriber (src/logging.rs). tracing mirrors the shared
 # truepeak-core logging; tracing-subscriber installs the stderr sink with an env-filter
 # (RUST_LOG, default `info`). The subscriber is installed with `try_init`, so the
@@ -238,6 +238,9 @@ alsa-fallback = ["dep:cpal"]
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
 i-slint-backend-testing = { workspace = true }
+# The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
+# `testing` feature exposes it without compiling it into the production library.
+search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
 
 [build-dependencies]
 # Must match the `slint` release family used for this crate's slint and
@@ -307,7 +310,6 @@ symphonia = ">=0.6.1"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 trash = ">=5.4.1"
-unicode-normalization = ">=0.1.26"
 windows = ">=0.101.0"
 winresource = ">=0.1.34"
 zbus = ">=6.7.0"

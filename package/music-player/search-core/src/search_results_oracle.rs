@@ -1,5 +1,5 @@
 //! The replaced Search matcher,
-//! kept verbatim as the test oracle.
+//! kept verbatim as the shared crate's test oracle.
 //!
 //! What:
 //! `oracle_search_library` is the `search_library` that rebuilt the folder index and normalized every name on

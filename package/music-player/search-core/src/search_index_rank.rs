@@ -1,4 +1,4 @@
-//! Tier test and best-five-hundred selection for the Search index.
+//! Tier test and best-five-hundred selection for the shared Search index.
 //!
 //! What:
 //! `fast_tier` gives the relevance tier of a normalized name without allocating,

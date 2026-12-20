@@ -20,7 +20,7 @@ use music_player::command::Command;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
 /// Imports the title that a menu shows for its track.
-use music_player::track_entries::track_title_for;
+use search_core::track_entries::track_title_for;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
@@ -361,5 +361,5 @@ fn shuffle_from_here(
 /// Copy filename copies the file name,
 /// not the folder path.
 fn file_name_of(display_path: &str) -> String {
-    return music_player::display_path::last_segment(display_path).to_string();
+    return search_core::display_path::last_segment(display_path).to_string();
 }
