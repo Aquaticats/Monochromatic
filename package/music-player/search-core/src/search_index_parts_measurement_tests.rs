@@ -177,6 +177,16 @@ fn equality_queries(names: &[String]) -> Vec<String> {
     return queries;
 }
 
+// What: Lists one query for every first character the whole index has a bucket for.
+// Why:  Equality checks after load, append and replacement must cover every generated first character.
+fn first_character_queries(whole: &SearchIndex) -> Vec<String> {
+    let mut queries: Vec<String> = Vec::new();
+    for (character, _size) in whole.first_characters() {
+        queries.push(character.to_string());
+    }
+    return queries;
+}
+
 // What: Computes the whole index's answer for every query.
 // Why:  Every timed and equality check compares against these expected states.
 fn expected_states(
@@ -585,11 +595,29 @@ fn measure_layout(
         "the without-answers append after the baseline publishes"
     );
     let expected_extra_k: SearchState = whole_with_extra.search(TIMED_CHARACTER);
-    assert_eq!(post_with.search(TIMED_CHARACTER), expected_extra_k, "the appended with-answers arm matches");
-    assert_eq!(
-        post_without.search_without_answers(TIMED_CHARACTER),
-        expected_extra_k,
-        "the appended without-answers arm matches"
+    let after_append_queries: Vec<String> = first_character_queries(whole_with_extra);
+    for query in &after_append_queries {
+        let expected_state: SearchState = whole_with_extra.search(query);
+        assert_eq!(
+            post_with.search(query),
+            expected_state,
+            "the appended with-answers arm matches for {query:?}"
+        );
+        assert_eq!(
+            post_without.search_without_answers(query),
+            expected_state,
+            "the appended without-answers arm matches for {query:?}"
+        );
+    }
+    emit(
+        "EQUALITY",
+        &[
+            ("scale", scale_label.to_string()),
+            ("parts", parts_text.clone()),
+            ("arm", "after_append".to_string()),
+            ("queries", after_append_queries.join(",")),
+            ("ok", "true".to_string()),
+        ],
     );
     let post_with_heap: usize = post_with.heap_bytes();
     let post_without_heap: usize = post_without.heap_bytes();
@@ -771,35 +799,43 @@ fn measure_layout(
     }
 
     // One check that each writer's published snapshot searches as a fresh whole index and a cleared one is empty.
-    let swapped_expected_k: SearchState = swapped_whole.search(TIMED_CHARACTER);
+    let swapped_queries: Vec<String> = first_character_queries(swapped_whole);
     let swap_check: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
     assert!(swap_check.replace_paths(1, swapped_names), "the equality path swap publishes");
-    assert_eq!(swap_check.search(TIMED_CHARACTER), swapped_expected_k, "the path-swapped search matches");
+    for query in &swapped_queries {
+        assert_eq!(
+            swap_check.search(query),
+            swapped_whole.search(query),
+            "the path-swapped search matches for {query:?}"
+        );
+    }
     emit(
         "EQUALITY",
         &[
             ("scale", scale_label.to_string()),
             ("parts", parts_text.clone()),
             ("arm", "after_replace_paths".to_string()),
-            ("queries", TIMED_CHARACTER.to_string()),
+            ("queries", swapped_queries.join(",")),
             ("ok", "true".to_string()),
         ],
     );
     let replace_check: SearchIndexParts =
         SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
     assert!(replace_check.replace_library(2, swapped_names), "the equality library replacement publishes");
-    assert_eq!(
-        replace_check.search(TIMED_CHARACTER),
-        swapped_expected_k,
-        "the replaced library search matches"
-    );
+    for query in &swapped_queries {
+        assert_eq!(
+            replace_check.search(query),
+            swapped_whole.search(query),
+            "the replaced library search matches for {query:?}"
+        );
+    }
     emit(
         "EQUALITY",
         &[
             ("scale", scale_label.to_string()),
             ("parts", parts_text.clone()),
             ("arm", "after_replace_library".to_string()),
-            ("queries", TIMED_CHARACTER.to_string()),
+            ("queries", swapped_queries.join(",")),
             ("ok", "true".to_string()),
         ],
     );
@@ -847,8 +883,18 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
     let mut whole_owner: SearchIndex = whole_index_with_extra(&owner_names, &[]);
     let whole_owner_with_extra: SearchIndex = whole_index_with_extra(&owner_names, &extra_names);
     let whole_owner_swapped: SearchIndex = whole_index_with_extra(&swapped_owner, &[]);
-    let million_queries: Vec<String> = equality_queries(&million_names);
-    let owner_queries: Vec<String> = equality_queries(&owner_names);
+    let mut million_queries: Vec<String> = equality_queries(&million_names);
+    for query in first_character_queries(&whole_million) {
+        if !million_queries.contains(&query) {
+            million_queries.push(query);
+        }
+    }
+    let mut owner_queries: Vec<String> = equality_queries(&owner_names);
+    for query in first_character_queries(&whole_owner) {
+        if !owner_queries.contains(&query) {
+            owner_queries.push(query);
+        }
+    }
     let million_expected: HashMap<String, SearchState> = expected_states(&whole_million, &million_queries);
     let owner_expected: HashMap<String, SearchState> = expected_states(&whole_owner, &owner_queries);
     // Warm the extra-batch whole indexes so their after-append searches are warm controls.
@@ -892,9 +938,9 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
 // What: The three generated library sizes the app batch-size measurement uses.
 // Why:  The note names 4,100, 100,000 and 1,000,000 names.
 const APP_BATCH_SCALES: [(&str, usize); 3] = [("4100", 4_100), ("100000", 100_000), ("1000000", 1_000_000)];
-// What: The two app append batch sizes the measurement uses.
-// Why:  Android appends 128 tracks at a time and the desktop scan stream appends 5,000 at a time.
-const APP_BATCH_SIZES: [usize; 2] = [128, 5_000];
+// What: The three app append batch sizes the measurement uses.
+// Why:  Android appends 128 tracks, the desktop scan stream appends 5,000, and the earlier load used 10,000.
+const APP_BATCH_SIZES: [usize; 3] = [128, 5_000, 10_000];
 
 // What: Generates the library of `scale` names.
 // Why:  Every measured name comes from the scale library generator, never a real library.
@@ -1183,6 +1229,30 @@ fn measure_app_batch_layout(
         post_without.append_without_answers(1, names.len(), prepare_batch(extra)),
         "the batched without-answers extra append publishes"
     );
+    let after_append_queries: Vec<String> = first_character_queries(&whole_with_extra);
+    for query in &after_append_queries {
+        let expected_state: SearchState = whole_with_extra.search(query);
+        assert_eq!(
+            post_with.search(query),
+            expected_state,
+            "the batched appended with-answers arm matches for {query:?}"
+        );
+        assert_eq!(
+            post_without.search_without_answers(query),
+            expected_state,
+            "the batched appended without-answers arm matches for {query:?}"
+        );
+    }
+    emit(
+        "EQUALITY",
+        &[
+            ("scale", scale_label.to_string()),
+            ("batch", batch_text.clone()),
+            ("arm", "after_append".to_string()),
+            ("queries", after_append_queries.join(",")),
+            ("ok", "true".to_string()),
+        ],
+    );
     let post_with_heap: usize = post_with.heap_bytes();
     let post_without_heap: usize = post_without.heap_bytes();
     emit(
@@ -1235,9 +1305,124 @@ fn measure_app_batch_layout(
     }
 }
 
+// What: Times replacing a library with one built on the side, with and without carried answers.
+// Why:
+// the desktop's rescan path calls this writer, and it must carry the built answers over rather than recompute them.
+fn timed_install_from_live_snapshot(
+    live_snapshot: &Arc<IndexSnapshot>,
+    generation: u64,
+    built: &SearchIndexParts,
+    with_answers: bool,
+) -> f64 {
+    // Wrap the same live baseline snapshot in a fresh index for this timing sample.
+    let live: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(live_snapshot));
+    let started: Instant = Instant::now();
+    let accepted: bool = if with_answers {
+        live.replace_library_from_parts(generation, built)
+    } else {
+        live.replace_library_from_parts_without_answers(generation, built)
+    };
+    let elapsed: f64 = elapsed_ms(started);
+    assert!(accepted, "the measured install is accepted");
+    drop(black_box(live));
+    return elapsed;
+}
+
+// What: Measures installing a side-built library with and without carried answers.
+// Why:
+// the desktop's every-rescan path installs a side-built library, and the review asks its cost at a million names in
+// 10,000-name parts and at 4,100 names.
+#[test]
+#[ignore = "builds a million generated names for the library installation measurement; run alone in release"]
+fn library_install_measurement_with_and_without_answers() {
+    let live_baseline: SearchIndexParts = SearchIndexParts::new(0);
+    let live_snapshot: Arc<IndexSnapshot> = Arc::clone(&*live_baseline.snapshot.load());
+    let mut layout_index: usize = 0;
+    for (scale_label, scale, parts_count) in [("4100", 4_100_usize, 1_usize), ("1000000", 1_000_000, 100)] {
+        let names: Vec<String> = app_batch_names(scale);
+        assert_eq!(names.len(), scale, "the generated library has {scale} names");
+        let built_with: SearchIndexParts = build_parts(&names, parts_count, true);
+        let built_without: SearchIndexParts = build_parts(&names, parts_count, false);
+        let whole: SearchIndex = whole_index_with_extra(&names, &[]);
+        let install_queries: Vec<String> = first_character_queries(&whole);
+        // One installed snapshot must match the whole index for every generated first character.
+        let check_live: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&live_snapshot));
+        assert!(
+            check_live.replace_library_from_parts(2, &built_with),
+            "the equality install publishes"
+        );
+        for query in &install_queries {
+            assert_eq!(
+                check_live.search(query),
+                whole.search(query),
+                "the installed library matches the whole index for {query:?}"
+            );
+        }
+        emit(
+            "EQUALITY",
+            &[
+                ("scale", scale_label.to_string()),
+                ("parts", parts_count.to_string()),
+                ("arm", "after_install".to_string()),
+                ("queries", install_queries.join(",")),
+                ("ok", "true".to_string()),
+            ],
+        );
+        for repeat in 0..REPEATS_WRITE {
+            let control_first: bool = (repeat + layout_index) % 2 == 0;
+            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let (ctrl_ms, arm_ms) = if control_first {
+                let ctrl_ms: f64 = timed_install_from_live_snapshot(
+                    &live_snapshot,
+                    2,
+                    &built_without,
+                    false,
+                );
+                let arm_ms: f64 = timed_install_from_live_snapshot(
+                    &live_snapshot,
+                    2,
+                    &built_with,
+                    true,
+                );
+                (ctrl_ms, arm_ms)
+            } else {
+                let arm_ms: f64 = timed_install_from_live_snapshot(
+                    &live_snapshot,
+                    2,
+                    &built_with,
+                    true,
+                );
+                let ctrl_ms: f64 = timed_install_from_live_snapshot(
+                    &live_snapshot,
+                    2,
+                    &built_without,
+                    false,
+                );
+                (ctrl_ms, arm_ms)
+            };
+            emit(
+                "PAIR",
+                &[
+                    ("scale", scale_label.to_string()),
+                    ("parts", parts_count.to_string()),
+                    ("kind", "install".to_string()),
+                    ("arm", "with_answers".to_string()),
+                    ("ctrl_arm", "without_answers".to_string()),
+                    ("order", order.to_string()),
+                    ("sample", repeat.to_string()),
+                    ("ctrl_ms", fmt_ms(ctrl_ms)),
+                    ("arm_ms", fmt_ms(arm_ms)),
+                ],
+            );
+        }
+        layout_index += 1;
+    }
+}
+
 // What: Measures small app batches with and without held one-character answers.
-// Why:  The desktop scan stream appends 5,000 names and Android appends 128 names;
-//       this ignored measurement reports whole loads, one append, the searches after and the heap at both batch sizes.
+// Why:
+// the desktop scan stream appends 5,000 names, Android appends 128 names and the earlier load used 10,000;
+// this ignored measurement reports whole loads, one append, the searches after and the heap at all three batch sizes.
 #[test]
 #[ignore = "builds up to a million generated names in small app batches; run alone in release under a 400% CPU scope"]
 fn app_batch_sizes_measurement_with_and_without_answers() {
@@ -1246,7 +1431,12 @@ fn app_batch_sizes_measurement_with_and_without_answers() {
         let names: Vec<String> = app_batch_names(scale);
         assert_eq!(names.len(), scale, "the generated library has {scale} names");
         let mut whole: SearchIndex = whole_index_with_extra(&names, &[]);
-        let queries: Vec<String> = equality_queries(&names);
+        let mut queries: Vec<String> = equality_queries(&names);
+        for query in first_character_queries(&whole) {
+            if !queries.contains(&query) {
+                queries.push(query);
+            }
+        }
         let expected: HashMap<String, SearchState> = expected_states(&whole, &queries);
         for batch in APP_BATCH_SIZES {
             let extra: Vec<String> = app_batch_extra(batch);

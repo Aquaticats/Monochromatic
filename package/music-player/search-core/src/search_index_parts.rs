@@ -59,7 +59,7 @@ use crate::search_index_rank::Ranked;
 /// Imports the snapshot answer map and the append merge rule.
 use crate::search_index_parts_answers::{
     AnswerMap,
-    answers_after_part,
+    answers_after_appended_tracks,
 };
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
@@ -235,16 +235,14 @@ impl IndexSnapshot {
     }
 
     /// What:
-    /// `with_part_mode` builds the snapshot after `part`,
-    /// sharing every old part and appending `part`,
-    /// holding its one-character answers only when `hold_answers` is true.
+    /// `with_part_base` builds the snapshot after `part`,
+    /// sharing every old part and appending `part` with an empty answer map.
     /// Why:
-    /// production appends always hold answers while the measurement's no-answers arm builds the old shape
-    /// through the same part and folder merge.
-    fn with_part_mode(
+    /// production appends then attach the appended tracks' answers,
+    /// while the test-only no-answers control stops at the part and folder assembly.
+    pub(crate) fn with_part_base(
         &self,
         part: Arc<Part>,
-        hold_answers: bool,
     ) -> IndexSnapshot {
         // Copy the short list of part references and append the new part.
         let mut parts: Vec<Arc<Part>> = self.parts.clone();
@@ -267,8 +265,8 @@ impl IndexSnapshot {
         let track_count: usize = self.track_count + part.storage.track_count();
         let has_root_track: bool = self.has_root_track || part.storage.has_root_track;
         let root_prefixed: bool = self.root_prefixed || part.storage.root_prefixed;
-        // Build the immutable next snapshot with an empty answer map before filling it.
-        let mut next: IndexSnapshot = IndexSnapshot {
+        // Return the assembled snapshot before answers are attached.
+        return IndexSnapshot {
             generation: self.generation,
             track_count,
             parts,
@@ -278,12 +276,48 @@ impl IndexSnapshot {
             root_prefixed,
             answers: AnswerMap::new(),
         };
-        // Merge the new part's answers with the old snapshot's answers against the next snapshot's paths.
-        if hold_answers {
-            next.answers = answers_after_part(&next, &self.answers, &part);
-        }
+    }
+
+    /// What:
+    /// `with_part` builds the snapshot after `part` and its appended tracks' answers.
+    /// Why:
+    /// an append publishes one new part beside the old snapshot with answers made from the appended track range.
+    fn with_part(
+        &self,
+        part: Arc<Part>,
+    ) -> IndexSnapshot {
+        // Build the part and folder assembly before attaching answers against its paths.
+        let mut next: IndexSnapshot = self.with_part_base(Arc::clone(&part));
+        // Take the appended contribution only from library positions at the old track count and later.
+        next.answers = answers_after_appended_tracks(
+            &next,
+            &self.answers,
+            &part,
+            self.track_count,
+        );
         // Return the immutable next snapshot.
         return next;
+    }
+
+    /// What:
+    /// `with_generation_keeping_answers` returns a snapshot over these same parts and facts under `generation`.
+    /// Why:
+    /// installing a library built on the side shares its parts and carries its answers over without recomputing them.
+    pub(crate) fn with_generation_keeping_answers(
+        &self,
+        generation: u64,
+    ) -> IndexSnapshot {
+        // Share the parts, copies of the small tables and the answer Arc entries under the new generation.
+        return IndexSnapshot {
+            generation,
+            track_count: self.track_count,
+            parts: self.parts.clone(),
+            folders: self.folders.clone(),
+            folder_slots: self.folder_slots.clone(),
+            has_root_track: self.has_root_track,
+            root_prefixed: self.root_prefixed,
+            answers: self.answers.clone(),
+        };
     }
 
 
@@ -532,21 +566,6 @@ pub(crate) fn append_next(
     expected_tracks: usize,
     batch: PreparedBatch,
 ) -> Option<IndexSnapshot> {
-    return append_next_mode(read, expected_generation, expected_tracks, batch, true);
-}
-
-/// What:
-/// `append_next_mode` builds the snapshot after appending `batch` to `read`,
-/// holding one-character answers only when `hold_answers` is true.
-/// Why:
-/// the measurement's no-answers arm needs the same precondition and part construction without answer work.
-fn append_next_mode(
-    read: &IndexSnapshot,
-    expected_generation: u64,
-    expected_tracks: usize,
-    batch: PreparedBatch,
-    hold_answers: bool,
-) -> Option<IndexSnapshot> {
     // Refuse a stale library number or another track count before building the part.
     if read.generation != expected_generation || read.track_count != expected_tracks {
         // `None` is the absent variant of `Option`.
@@ -554,19 +573,8 @@ fn append_next_mode(
     }
     // Build the one immutable part whose first track sits at the expected library position.
     let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
-    // Return the next snapshot that shares every old part and folds in the new one.
-    return Some(read.with_part_mode(part, hold_answers));
-}
-
-/// Test-only builder of the next snapshot that holds no one-character answers.
-#[cfg(test)]
-pub(crate) fn append_next_without_answers(
-    read: &IndexSnapshot,
-    expected_generation: u64,
-    expected_tracks: usize,
-    batch: PreparedBatch,
-) -> Option<IndexSnapshot> {
-    return append_next_mode(read, expected_generation, expected_tracks, batch, false);
+    // Return the next snapshot that shares every old part and holds the appended answers.
+    return Some(read.with_part(part));
 }
 
 /// What:

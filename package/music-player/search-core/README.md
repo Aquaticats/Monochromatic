@@ -37,12 +37,14 @@ and checks and measurements live in the round's report.
   the generation and count are unchanged and every title is kept,
   `clear(generation)` publishes an empty library under the generation given,
   `replace_library_from_parts(generation, built)` publishes a parts library built on the side under the generation
-  given and shares its immutable parts,
+  given,
+  shares its immutable parts and carries its answers over,
   and every writer refuses its change when another writer published first.
   A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
   Each snapshot holds one map of one-character answers beside its parts:
-  an append merges the new part's answers with the map before it in the same compare-and-swap that publishes the part,
+  an append merges answers from the tracks it appends with the map before it in the same compare-and-swap that publishes the part,
   a library replacement or path swap recomputes the answers from its new parts and paths,
+  an installation carries the side-built library's answers over,
   and a clear publishes an empty map.
   A one-character search reads the loaded snapshot's answer and ranks no track;
   a losing write leaves its parts and answers unpublished.
