@@ -124,21 +124,25 @@ async function carryMerge({
 
  @param heldTools - the tools the group held apart
 
+ @param failedSteps - the steps that failed on a command
+
  @returns the unchanged report
 
  @example
  ```ts
- unchangedReport({ group, problems: [], heldTools: [], },);
+ unchangedReport({ group, problems: [], heldTools: [], failedSteps: [], },);
  ```
  */
 function unchangedReport({
   group,
   problems,
   heldTools,
+  failedSteps,
 }: {
   readonly group: UpdateGroup;
   readonly problems: readonly string[];
   readonly heldTools: GroupReport['heldTools'];
+  readonly failedSteps: GroupReport['failedSteps'];
 },): GroupReport {
   return {
     name: group.name,
@@ -147,6 +151,7 @@ function unchangedReport({
     commit: '',
     problems,
     heldTools,
+    failedSteps,
   };
 }
 
@@ -251,6 +256,7 @@ export async function landGroup({
       commit: '',
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     };
   }
 
@@ -287,6 +293,7 @@ export async function landGroup({
       commit: '',
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     };
   }
   /**
@@ -328,6 +335,7 @@ export async function landGroup({
       group,
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     },);
   }
 
@@ -352,6 +360,7 @@ export async function landGroup({
       commit: '',
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     };
   }
   /**
@@ -368,6 +377,7 @@ export async function landGroup({
       group,
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     },);
   }
 
@@ -399,6 +409,7 @@ export async function landGroup({
       commit: '',
       problems,
       heldTools: stepResult.heldTools,
+      failedSteps: stepResult.failedSteps,
     };
   }
   return {
@@ -408,5 +419,6 @@ export async function landGroup({
     commit: await effects.headCommit(),
     problems,
     heldTools: stepResult.heldTools,
+    failedSteps: stepResult.failedSteps,
   };
 }

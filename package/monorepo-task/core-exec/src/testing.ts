@@ -110,3 +110,4 @@ export {
 export { availableProcessors, } from './processor-allowance.ts';
 export * from './testing-daily-update.ts';
 export * from './testing-daily-update-merge-guard.ts';
+export * from './testing-daily-update-failed-steps-and-patch-holds.ts';

@@ -72,5 +72,6 @@ export async function groupThrew({
     commit: '',
     problems,
     heldTools: [],
+    failedSteps: [],
   };
 }

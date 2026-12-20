@@ -29,11 +29,12 @@ export {
   type GroupReport,
   relativeOf,
   restoreFiles,
-  runDailyUpdate,
   runGroup,
   runStep,
   runSteps,
 } from './daily-update-run.ts';
+export { runDailyUpdate, } from './daily-update-run-daily.ts';
+export { runWithHold, } from './daily-update-run-with-hold.ts';
 export {
   type CatalogEntry,
   catalogEntryOf,
@@ -103,6 +104,7 @@ export {
   takeRunLock,
 } from './daily-update-lock.ts';
 export {
+  OUTPUT_TAIL_CHARACTERS,
   pantsLoggedStandardOutputOf,
   runCommandBounded,
 } from './daily-update-command.ts';

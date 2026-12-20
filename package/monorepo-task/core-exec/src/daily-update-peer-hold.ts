@@ -19,33 +19,19 @@ import type {
   DailyUpdateEffects,
   CommandOutcome,
 } from './daily-update-run-types.ts';
-import type {
-  UpdateCommand,
-  UpdateGroup,
-} from './daily-update-plan.ts';
+import type { UpdateCommand, } from './daily-update-plan.ts';
 import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
 import { absoluteOf, } from './daily-update-restore-files.ts';
 import {
+  type HeldAtVersion,
   type HeldPackage,
   NOT_REWRITTEN,
-  planHold,
   withCatalogValue,
 } from './daily-update-catalog-hold.ts';
-import {
-  NO_PEER_CONFLICT,
-  PEER_ISSUES_CODE,
-  type PeerConflict,
-  peerConflictOf,
-} from './daily-update-peer-conflict.ts';
-import { holdSentence, } from './daily-update-hold-words.ts';
-import {
-  firstHeldAtOf,
-  type HoldRecord,
-  NO_FIRST_HELD_AT,
-} from './daily-update-hold-record.ts';
+import type { PeerConflict, } from './daily-update-peer-conflict.ts';
 
 //region Types
 
@@ -58,6 +44,13 @@ export type CommandRun = {
    */
   readonly problem: string;
   /**
+   The command and outcome that failed, absent when the command succeeded.
+   */
+  readonly failure?: {
+    readonly command: UpdateCommand;
+    readonly outcome: CommandOutcome;
+  };
+  /**
    Sentences the owner reads about a family this command held, which fail nothing.
    */
   readonly told?: readonly string[];
@@ -68,15 +61,16 @@ export type CommandRun = {
     /**
      The packages put back, with the version each was kept at.
      */
-    readonly held: readonly HeldPackage[];
+    readonly held: readonly HeldAtVersion[];
     /**
      The sentence the owner reads, which the journal, the notification and the commit all carry.
      */
     readonly sentence: string;
     /**
-     What pnpm printed, which the record keeps so a person can read the whole of it later.
+     What pnpm printed, which the record keeps so a person can read the whole of it later; absent for a hold a patch
+     entry's exact version made before pnpm ran.
      */
-    readonly conflict: PeerConflict;
+    readonly conflict?: PeerConflict;
   };
 };
 
@@ -127,8 +121,13 @@ export function commandFailureText({
  @param repositoryPath - the repository-relative path
 
  @returns the text, or `FILE_NOT_THERE` when nothing is at that path
+
+ @example
+ ```ts
+ await currentTextOf({ effects, repositoryPath: 'pnpm-workspace.yaml', },);
+ ```
  */
-async function currentTextOf({
+export async function currentTextOf({
   effects,
   repositoryPath,
 }: {
@@ -142,6 +141,52 @@ async function currentTextOf({
 }
 
 /**
+ Reads one of the group's files as the group found it.
+
+ @param effects - the outside world
+
+ @param snapshot - the text each of the group's files had before it began
+
+ @param repositoryPath - the repository-relative path
+
+ @returns the text, or `FILE_NOT_THERE` when nothing was at that path
+
+ @throws Error when the group's snapshot holds no entry for the path, which is a plan the run cannot honour
+
+ @example
+ ```ts
+ snapshotTextOf({ effects, snapshot, repositoryPath: 'pnpm-workspace.yaml', });
+ ```
+ */
+export function snapshotTextOf({
+  effects,
+  snapshot,
+  repositoryPath,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly snapshot: ReadonlyMap<string, FileText>;
+  readonly repositoryPath: string;
+},): FileText {
+  /**
+   The absolute path the group's snapshot keys.
+   */
+  const absolutePath = absoluteOf({
+    repository: effects.repository,
+    repositoryPath,
+  },);
+  /**
+   What the file held, or the absence it held.
+   */
+  const text = snapshot.get(absolutePath,);
+  if (text === undefined) {
+    throw new Error(
+      `the group's snapshot holds no text for ${repositoryPath}, which a hold reads before it writes one`,
+    );
+  }
+  return text;
+}
+
+/**
  Writes a text into one of the group's files.
 
  @param effects - the outside world
@@ -149,8 +194,13 @@ async function currentTextOf({
  @param repositoryPath - the repository-relative path
 
  @param text - the text to write
+
+ @example
+ ```ts
+ await writeGroupFile({ effects, repositoryPath: 'pnpm-workspace.yaml', text, },);
+ ```
  */
-async function writeGroupFile({
+export async function writeGroupFile({
   effects,
   repositoryPath,
   text,
@@ -177,8 +227,13 @@ async function writeGroupFile({
  @param repositoryPath - the workspace file
 
  @param held - the packages whose entries to put back
+
+ @example
+ ```ts
+ await liftHold({ effects, repositoryPath: 'pnpm-workspace.yaml', held, },);
+ ```
  */
-async function liftHold({
+export async function liftHold({
   effects,
   repositoryPath,
   held,
@@ -223,244 +278,3 @@ async function liftHold({
 }
 
 //endregion Writing and lifting the hold
-
-//region Running one command with a hold behind it
-
-/**
- Runs one command of a group's step, and answers with the family it held back when pnpm refused a resolution over peers.
-
- @param effects - the outside world
-
- @param group - the group that names its hold
-
- @param command - the command to run
-
- @param record - what the machine held back on earlier nights
-
- @returns the problem to report, empty when the command went through, the sentence about the family it held back, which
-   fails nothing, and that family
-
- @example
- ```ts
- const run = await runWithHold({ effects, group, command, record, },);
- ```
- */
-export async function runWithHold({
-  effects,
-  group,
-  command,
-  record,
-}: {
-  readonly effects: DailyUpdateEffects;
-  readonly group: UpdateGroup;
-  readonly command: UpdateCommand;
-  readonly record: HoldRecord;
-},): Promise<CommandRun> {
-  effects.log(`running: ${command.label}`,);
-  /**
-   The lock as it stands just before the command runs, which says which version the family last resolved to; the command
-   itself may rewrite the lock before it fails.
-   */
-  const { peerHold: peerHoldAtStart, } = group;
-  /**
-   The lock as it stood before the command ran, or absence when the group names no hold.
-   */
-  const lockBefore = (peerHoldAtStart === undefined)
-    ? FILE_NOT_THERE
-    : await currentTextOf({
-      effects,
-      repositoryPath: peerHoldAtStart.lock,
-    },);
-  /**
-   What the command answered the first time.
-   */
-  const first = await effects.runCommand(command,);
-  if (first.exitCode === 0)
-    return { problem: '', };
-  /**
-   The family a hold could name, when the command's output carries pnpm's block.
-   */
-  const conflict = peerConflictOf(first.outputScan,);
-  if (conflict === NO_PEER_CONFLICT)
-    return { problem: commandFailureText({
-      command,
-      outcome: first,
-    },), };
-  /**
-   The workspace file, the lock file and the command that re-records the declarations, all named by the group.
-   */
-  const {peerHold} = group;
-  if (peerHold === undefined)
-    return { problem: commandFailureText({
-      command,
-      outcome: first,
-    },), };
-  /**
-   What the conflict became, read from the lock before the command ran and the workspace just before the hold writes,
-   so an entry a merge added since the group began is carried into the hold's text.
-   */
-  /**
-   The lock as it stood before the command ran, which says which version the family last resolved to.
-   */
-  const lockText = lockBefore;
-  /**
-   The declarations as they stand now, which say what the family's floor is.
-   */
-  const workspaceText = await currentTextOf({
-    effects,
-    repositoryPath: peerHold.declarations,
-  },);
-  if ((lockText === FILE_NOT_THERE) || (workspaceText === FILE_NOT_THERE)) {
-    return {
-      problem: `${commandFailureText({
-        command,
-        outcome: first,
-      },)}\n${
-        PEER_ISSUES_CODE
-      }: the family this conflict names could not be held: ${
-        (lockText === FILE_NOT_THERE) ? peerHold.lock : peerHold.declarations
-      } was not there when the group began, so nothing says which version to put back or where to say it. Nothing was `
-        + 'held back, so the group fails as it did before any run held anything.',
-    };
-  }
-  /**
-   What the conflict became: the family to put back, or the reason none can be.
-   */
-  const plan = planHold({
-    conflict,
-    lockText,
-    workspaceText,
-  },);
-  if ('cannot' in plan) {
-    return {
-      problem: `${commandFailureText({
-        command,
-        outcome: first,
-      },)}\n${
-        PEER_ISSUES_CODE
-      }: the family this conflict names could not be held: ${plan.cannot}. Nothing was held back, so the group fails as it `
-        + 'did before any run held anything.',
-    };
-  }
-
-  await writeGroupFile({
-    effects,
-    repositoryPath: peerHold.declarations,
-    text: plan.pinnedText,
-  },);
-  effects.log(
-    `holding ${plan.held
-      .map(function names(entry,) {
-      return `${entry.name} at ${entry.kept}`;
-    },)
-      .join(', ',)} for one retry of ${command.label}`,
-  );
-  /**
-   What the command answered with the family put back.
-   */
-  const retry = await effects.runCommand(command,);
-  await liftHold({
-    effects,
-    repositoryPath: peerHold.declarations,
-    held: plan.held,
-  },);
-  if (retry.exitCode !== 0) {
-    return {
-      problem: `${commandFailureText({
-        command,
-        outcome: first,
-      },)}\nPutting ${
-        plan.held
-          .map(function names(entry,) {
-          return `\`${entry.name}\` back to ${entry.kept}`;
-        },)
-          .join(', ',)
-      } did not let it through either: ${commandFailureText({
-        command,
-        outcome: retry,
-      },)}`,
-    };
-  }
-  /**
-   Whether the retried command was a stricter form of the group's own re-recording command, such as the frozen install
-   whose proof the hold's catalog value would otherwise make hollow.
-   */
-  const stricterThanRefresh = (command.argv
-    .length
-    > peerHold.refresh
-      .argv
-      .length)
-    && peerHold.refresh
-      .argv
-      .every(function sameWord(
-        word,
-        position,
-      ) {
-        return command.argv[position] === word;
-      },);
-  if (stricterThanRefresh) {
-    effects.log(`re-recording the declarations with: ${peerHold.refresh
-      .label}`,);
-    /**
-     The re-recording as it answers with the hold lifted.
-     */
-    const refresh = await effects.runCommand(peerHold.refresh,);
-    if (refresh.exitCode !== 0) {
-      return {
-        problem: `The hold let \`${command.label}\` through, and re-recording the declarations did not: ${
-          commandFailureText({
-            command: peerHold.refresh,
-            outcome: refresh,
-          },)
-        }`,
-      };
-    }
-    /**
-     The command run once more, now that the lock records the declarations the commit carries.
-     */
-    const proof = await effects.runCommand(command,);
-    if (proof.exitCode !== 0) {
-      return {
-        problem: `The hold let \`${command.label}\` through once, and it refused the tree again after the declarations `
-          + `were re-recorded: ${commandFailureText({
-            command,
-            outcome: proof,
-          },)}`,
-      };
-    }
-  }
-  /**
-   The night an earlier record gave this family, when one did.
-   */
-  const recordedFirstHeldAt = firstHeldAtOf({
-    record,
-    names: plan.held
-      .map(function names(entry,) {
-        return entry.name;
-      },),
-  },);
-  /**
-   The sentence the owner reads, which keeps the night an earlier record gave this family.
-   */
-  const sentence = holdSentence({
-    groupName: group.name,
-    commandLabel: command.label,
-    held: plan.held,
-    conflict,
-    ...(recordedFirstHeldAt === NO_FIRST_HELD_AT ? {} : { firstHeldAt: recordedFirstHeldAt, }),
-  },);
-  effects.log(sentence,);
-  // The retry went through, so this command failed nothing: the family's sentence is news the owner reads, and a step
-  // that failed nothing has no file put back for it.
-  return {
-    problem: '',
-    told: [sentence,],
-    hold: {
-      held: plan.held,
-      sentence,
-      conflict,
-    },
-  };
-}
-
-//endregion Running one command with a hold behind it
