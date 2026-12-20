@@ -12,7 +12,10 @@
  */
 
 import { discardFailedGcloudCreate, } from './create-cleanup.ts';
-import { gcloudFailureText, } from './failure.ts';
+import {
+  GcloudCreateFailureError,
+  gcloudFailureText
+} from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { buildQuotaRefusalMessage, } from './quota-refusal.ts';
 import type {
@@ -276,32 +279,38 @@ export async function handleGcloudQuotaRefusal({
        What discarding the refusal left came to.
        */
       const outcome = await discard();
-      throw new Error(await buildQuotaRefusalMessage({
-        answer,
-        fullName,
-        name,
-        outcome,
-        project,
-        quotaWaitSeconds,
-        waited: 'zero',
-        zones,
-      },),);
+      throw new GcloudCreateFailureError({
+        kind: 'quota',
+        message: await buildQuotaRefusalMessage({
+          answer,
+          fullName,
+          name,
+          outcome,
+          project,
+          quotaWaitSeconds,
+          waited: 'zero',
+          zones,
+        },),
+      });
     }
     /**
      What discarding the refusal left came to.
      */
     const outcome = await discard();
     if (outcome.failure !== '') {
-      throw new Error(await buildQuotaRefusalMessage({
-        answer,
-        fullName,
-        name,
-        outcome,
-        project,
-        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-        waited: 'none',
-        zones,
-      },),);
+      throw new GcloudCreateFailureError({
+        kind: 'quota',
+        message: await buildQuotaRefusalMessage({
+          answer,
+          fullName,
+          name,
+          outcome,
+          project,
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          waited: 'none',
+          zones,
+        },),
+      },);
     }
     /**
      The moment this wait for room began.
@@ -327,32 +336,38 @@ export async function handleGcloudQuotaRefusal({
        What discarding the refusal left came to.
        */
       const outcome = await discard();
-      throw new Error(await buildQuotaRefusalMessage({
-        answer,
-        fullName,
-        name,
-        outcome,
-        project,
-        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-        waited: 'deadline',
-        zones,
-      },),);
+      throw new GcloudCreateFailureError({
+        kind: 'quota',
+        message: await buildQuotaRefusalMessage({
+          answer,
+          fullName,
+          name,
+          outcome,
+          project,
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          waited: 'deadline',
+          zones,
+        },),
+      });
     }
     /**
      What discarding the refusal left came to.
      */
     const outcome = await discard();
     if (outcome.failure !== '') {
-      throw new Error(await buildQuotaRefusalMessage({
-        answer,
-        fullName,
-        name,
-        outcome,
-        project,
-        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-        waited: 'none',
-        zones,
-      },),);
+      throw new GcloudCreateFailureError({
+        kind: 'quota',
+        message: await buildQuotaRefusalMessage({
+          answer,
+          fullName,
+          name,
+          outcome,
+          project,
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          waited: 'none',
+          zones,
+        },),
+      },);
     }
   }
   if (signal.aborted)
@@ -387,16 +402,19 @@ export async function handleGcloudQuotaRefusal({
      What discarding the refusal left came to.
      */
     const outcome = await discard();
-    throw new Error(await buildQuotaRefusalMessage({
-      answer,
-      fullName,
-      name,
-      outcome,
-      project,
-      ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-      waited: 'deadline',
-      zones,
-    },),);
+    throw new GcloudCreateFailureError({
+      kind: 'quota',
+      message: await buildQuotaRefusalMessage({
+        answer,
+        fullName,
+        name,
+        outcome,
+        project,
+        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+        waited: 'deadline',
+        zones,
+      },),
+    },);
   }
   return 'retry';
 }

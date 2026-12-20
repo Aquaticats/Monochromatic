@@ -25,6 +25,11 @@ export type VmInfo = {
   readonly name: string;
   readonly state: string;
   /**
+   Provider holding the machine, when the listing knows one: the virtual
+   provider prints it after the state so the first word stays the machine name.
+   */
+  readonly provider?: string;
+  /**
    The provider's own identifier for the machine, or absent when the backend keeps
    none or the listing does not print one.
 

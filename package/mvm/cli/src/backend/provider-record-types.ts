@@ -1,0 +1,376 @@
+/**
+ Shared types, constants and path helpers of the provider record.
+
+ @module
+ */
+
+import { join, } from 'node:path';
+
+import { DATA_DIR, } from '../config.ts';
+import { validateGcloudName, } from './gcloud/config.ts';
+
+//region Constants
+
+/**
+ Environment variable moving the provider-record folder, for tests and throwaway
+ homes.
+ */
+export const PROVIDER_RECORDS_DIR_ENV = 'MVM_PROVIDER_RECORDS_DIR';
+
+/**
+ Current record format version.
+ */
+export const PROVIDER_RECORD_VERSION = 1;
+
+/**
+ Name of the folder under `DATA_DIR` that holds provider records.
+ */
+export const PROVIDER_RECORDS_FOLDER_NAME = 'provider-records';
+
+//endregion Constants
+
+//region Sentinel values
+
+/**
+ Returned when no provider record stands for a name.
+ */
+export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provider record stands for the name');
+
+//endregion Sentinel values
+
+//region Types
+
+/**
+ Provider a machine was made on.
+ */
+export type ProviderName = 'beam' | 'gcloud' | 'libvirt';
+
+/**
+ What a record says about the machine it names.
+ */
+export type ProviderRecordState = 'creating' | 'ready' | 'refused';
+
+/**
+ One machine's provider record.
+ */
+export type ProviderRecord = {
+  /**
+   Record format version.
+   */
+  readonly version: number;
+  /**
+   Machine name without mvm's prefix.
+   */
+  readonly name: string;
+  /**
+   Provider holding the machine.
+   */
+  readonly provider: ProviderName;
+  /**
+   Whether a create is in progress, finished, or left a refusal note.
+   */
+  readonly state: ProviderRecordState;
+  /**
+   Random identifier of one create attempt.
+   */
+  readonly attempt: string;
+  /**
+   ISO 8601 timestamp with offset when this record was written.
+   */
+  readonly createdAt: string;
+  /**
+   Process that owns this record.
+   */
+  readonly pid: number;
+  /**
+   Start time of the owner process, so a reused process number is told apart.
+   */
+  readonly processStart: string;
+  /**
+   Compute Engine zone of a Google Cloud machine, when known.
+   */
+  readonly zone?: string;
+  /**
+   Compute Engine project of a Google Cloud machine, when known.
+   */
+  readonly project?: string;
+  /**
+   Provider's own name for the machine, such as `mvm-<name>`.
+   */
+  readonly providerName?: string;
+  /**
+   Sentence written for the owner, such as an all-providers-full refusal.
+   */
+  readonly note?: string;
+};
+
+/**
+ What reading one process's start time answered.
+ */
+export type ProcessStartAnswer =
+  | {
+    readonly found: true;
+    readonly start: string
+  }
+    | { readonly found: false; };
+
+/**
+ The file and process operations a record store uses.
+ */
+export type ProviderRecordIo = {
+  readonly mkdir: (path: string,) => Promise<void>;
+  readonly readFile: (path: string,) => Promise<string>;
+  readonly readdir: (path: string,) => Promise<string[]>;
+  readonly openExclusive: (
+    path: string,
+    data: string,
+  ) => Promise<void>;
+  readonly writeTemp: (
+    path: string,
+    data: string,
+  ) => Promise<void>;
+  readonly rename: (
+    from: string,
+    to: string,
+  ) => Promise<void>;
+  readonly unlink: (path: string,) => Promise<void>;
+  readonly flushDir: (path: string,) => Promise<void>;
+  readonly processStartOf: (pid: number,) => Promise<ProcessStartAnswer>;
+  readonly isAlive: (pid: number,) => boolean;
+};
+
+/**
+ Optional overrides of one or more file and process operations.
+ */
+export type ProviderRecordIoOverrides = {
+  readonly mkdir?: ProviderRecordIo['mkdir'];
+  readonly readFile?: ProviderRecordIo['readFile'];
+  readonly readdir?: ProviderRecordIo['readdir'];
+  readonly openExclusive?: ProviderRecordIo['openExclusive'];
+  readonly writeTemp?: ProviderRecordIo['writeTemp'];
+  readonly rename?: ProviderRecordIo['rename'];
+  readonly unlink?: ProviderRecordIo['unlink'];
+  readonly flushDir?: ProviderRecordIo['flushDir'];
+  readonly processStartOf?: ProviderRecordIo['processStartOf'];
+  readonly isAlive?: ProviderRecordIo['isAlive'];
+};
+
+/**
+ The provider-record store one folder backs.
+ */
+export type ProviderRecordStore = {
+  readonly dir: string;
+  read: (name: string,) => Promise<ProviderRecord | typeof NO_PROVIDER_RECORD>;
+  list: () => Promise<readonly ProviderRecord[]>;
+  writeCreating: (record: ProviderRecord,) => Promise<void>;
+  writeReplacing: (record: ProviderRecord,) => Promise<void>;
+  remove: (name: string,) => Promise<void>;
+  ownerIsAlive: (record: ProviderRecord,) => Promise<boolean>;
+  identity: () => Promise<{
+    readonly pid: number;
+    readonly processStart: string
+  }>;
+  pathOf: (name: string,) => string;
+};
+
+//endregion Types
+
+//region Error
+
+/**
+ Raised when another create already claimed a record of the same name.
+ */
+export class ProviderRecordExistsError extends Error {
+  /**
+   Machine name the existing record holds.
+   */
+  readonly recordName: string;
+
+  /**
+   @param cause - operating system error that reported the collision
+   
+   @param name - machine name whose record already exists
+   */
+  constructor({
+    cause,
+    name,
+  }: {
+    readonly cause?: unknown;
+    readonly name: string;
+  },) {
+    super(
+      `a provider record already stands for ${name}; another create may be making that machine now`,
+      cause === undefined ? undefined : { cause, },
+    );
+    this.name = 'ProviderRecordExistsError';
+    this.recordName = name;
+  }
+}
+
+//endregion Error
+
+//region Folder and path
+
+/**
+ Folder holding provider records now: the override when it names one, otherwise
+ `provider-records` under the account's data folder.
+
+ @returns absolute folder path
+
+ @example
+ ```ts
+ providerRecordsDir(); // '~/.local/share/mvm/provider-records'
+ ```
+ */
+export function providerRecordsDir(): string {
+  /**
+   Override the environment names, or empty text.
+   */
+  const override = (process.env[PROVIDER_RECORDS_DIR_ENV] ?? '').trim();
+  if (override !== '')
+    return override;
+  return join(
+    DATA_DIR,
+    PROVIDER_RECORDS_FOLDER_NAME,
+  );
+}
+
+/**
+ Path of one machine's record, after validating the name so no name can escape
+ the folder.
+
+ @param dir - folder records live in
+
+ @param name - machine name without mvm's prefix
+
+ @returns absolute path of the record file
+
+ @throws Error when the name is not a valid machine name
+
+ @example
+ ```ts
+ providerRecordPath({ dir: '/data/provider-records', name: 'dev-01' });
+ ```
+ */
+export function providerRecordPath({
+  dir,
+  name,
+}: {
+  readonly dir: string;
+  readonly name: string;
+},): string {
+  validateGcloudName(name,);
+  return join(
+    dir,
+    `${name}.json`,
+  );
+}
+
+//endregion Folder and path
+
+//region Reading shapes
+
+/**
+ Whether a parsed value has a provider record's shape.
+
+ @param value - parsed JSON value
+
+ @returns whether it is a readable provider record
+
+ @example
+ ```ts
+ isProviderRecord(value);
+ ```
+ */
+export function isProviderRecord(value: unknown,): value is ProviderRecord {
+  if ((typeof value) !== 'object') {
+    return false;
+  }
+  if (value === null) {
+    return false;
+  }
+  if (Array.isArray(value,)) {
+    return false;
+  }
+  if ((!('version' in value))
+    || (!('name' in value))
+    || (!('provider' in value))
+    || (!('state' in value))
+    || (!('attempt' in value))
+    || (!('createdAt' in value))
+    || (!('pid' in value))
+    || (!('processStart' in value))) {
+    return false;
+  }
+  if (value.version !== PROVIDER_RECORD_VERSION) {
+    return false;
+  }
+  if ((typeof value.name) !== 'string') {
+    return false;
+  }
+  if (
+    (value.provider !== 'beam') && (value.provider !== 'gcloud')
+      && (value.provider !== 'libvirt')
+  ) {
+    return false;
+  }
+  if (
+    (value.state !== 'creating') && (value.state !== 'ready')
+      && (value.state !== 'refused')
+  ) {
+    return false;
+  }
+  if ((typeof value.attempt) !== 'string') {
+    return false;
+  }
+  if ((typeof value.createdAt) !== 'string') {
+    return false;
+  }
+  if ((typeof value.pid) !== 'number') {
+    return false;
+  }
+  return (typeof value.processStart) === 'string';
+}
+
+/**
+ Serializes a record with a trailing newline, dropping absent optional fields.
+
+ @param record - record to serialize
+
+ @returns JSON text
+
+ @example
+ ```ts
+ const text = recordText(record);
+ ```
+ */
+export function recordText(record: ProviderRecord,): string {
+  /**
+   Record with optional fields left out when absent.
+   */
+  const plain: Record<string, unknown> = {
+    attempt: record.attempt,
+    createdAt: record.createdAt,
+    name: record.name,
+    pid: record.pid,
+    processStart: record.processStart,
+    provider: record.provider,
+    state: record.state,
+    version: record.version,
+  };
+  if (record.zone !== undefined)
+    plain.zone = record.zone;
+  if (record.project !== undefined)
+    plain.project = record.project;
+  if (record.providerName !== undefined)
+    plain.providerName = record.providerName;
+  if (record.note !== undefined)
+    plain.note = record.note;
+  return `${JSON.stringify(
+    plain,
+    null,
+    2,
+  )}\n`;
+}
+
+//endregion Reading shapes

@@ -107,6 +107,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./libvirt/index.ts')).libvirtBackend;
     },
   },
+  'local-beam-gcloud': {
+    meta: {
+      description: 'Virtual provider that tries this machine (libvirt) under the LXO threshold, then Beam, then Google Cloud, recording which provider each machine went to',
+      platforms: 'all',
+    },
+    load: async function loadLocalBeamGcloud(): Promise<Backend> {
+      return (await import('./local-beam-gcloud/index.ts')).localBeamGcloudBackend;
+    },
+  },
 };
 
 /**
@@ -306,7 +315,7 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
    */
   const backend = await BACKENDS[kind]
     .load();
-  return (kind === 'libvirt')
+  return ((kind === 'libvirt') || (kind === 'local-beam-gcloud'))
     ? backend
     : refusingWhatOnlyThisMachineMakes({
       backend,

@@ -10,6 +10,7 @@ import {
   accountQuotaRefusalText,
   discardFailedCreate,
 } from './create-failure.ts';
+import { BeamCreateFailureError, } from './failure.ts';
 import type { BeamLog, } from './machine-presence.ts';
 import type { BeamAnswer, } from './runner.ts';
 
@@ -267,7 +268,10 @@ export async function handleAccountQuotaRefusal({
         name,
         rl,
       },);
-      throw new Error(message,);
+      throw new BeamCreateFailureError({
+        kind: 'account-quota',
+        message,
+      },);
     }
     /**
      What became of any machine this refusal left.
@@ -288,7 +292,10 @@ export async function handleAccountQuotaRefusal({
         name,
         rl,
       },);
-      throw new Error(message,);
+      throw new BeamCreateFailureError({
+        kind: 'account-quota',
+        message,
+      },);
     }
     quotaWait.startedAt = startedAt;
     if (deadlineAt !== undefined)
@@ -313,9 +320,10 @@ export async function handleAccountQuotaRefusal({
         name,
         rl,
       },);
-      throw new Error(
-        `${message} It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`,
-      );
+      throw new BeamCreateFailureError({
+        kind: 'account-quota',
+        message: `${message} It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`,
+      },);
     }
     /**
      What became of any machine this refusal left.
@@ -336,7 +344,10 @@ export async function handleAccountQuotaRefusal({
         name,
         rl,
       },);
-      throw new Error(message,);
+      throw new BeamCreateFailureError({
+        kind: 'account-quota',
+        message,
+      },);
     }
   }
   if (signal.aborted)
@@ -377,9 +388,10 @@ export async function handleAccountQuotaRefusal({
       name,
       rl,
     },);
-    throw new Error(
-      `${message} It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`,
-    );
+    throw new BeamCreateFailureError({
+      kind: 'account-quota',
+      message: `${message} It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`,
+    },);
   }
   return 'retry';
 }

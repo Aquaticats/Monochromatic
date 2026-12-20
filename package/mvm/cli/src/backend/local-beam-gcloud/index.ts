@@ -1,0 +1,191 @@
+/**
+ The local, Beam, Google Cloud virtual provider.
+
+ The backend named `local-beam-gcloud` tries this machine's libvirt first when
+ the `LXO` probe admits the work and the request is one a local guest can run,
+ then Beam with a zero quota wait, then Google Cloud with the caller's quota
+ wait. It records which provider made each machine and routes every follow-up
+ call through that record, sweeping all three providers on destroy and cleanup.
+
+ @module
+ */
+
+import type { Backend, } from '../types.ts';
+import {
+  createContext,
+  type LocalBeamGcloudDeps,
+} from './chain.ts';
+import { createOverChain, } from './create.ts';
+import {
+  cloneOverChain,
+  destroyAllOverChain,
+  destroyOverChain,
+  execOverChain,
+  leftoversOverChain,
+  listOverChain,
+  pullOverChain,
+  pushOverChain,
+  runOverChain,
+  shellOverChain,
+  sizesOverChain,
+  updateOverChain,
+} from './operations.ts';
+
+/**
+ Builds the virtual backend over injected or default providers, records and
+ probes.
+
+ @param deps - provider stand-ins, record store, probes and notification seams
+
+ @returns the backend
+
+ @example
+ ```ts
+ const backend = createLocalBeamGcloudBackend({ providers: standIns });
+ await backend.create({ name: 'dev-01' });
+ ```
+ */
+export function createLocalBeamGcloudBackend(deps: LocalBeamGcloudDeps = {},): Backend {
+  /**
+   Resolved dependencies every operation reads.
+   */
+  const ctx = createContext(deps,);
+  /**
+   The assembled backend, whose run operation hands its own operations to the
+   shared ephemeral-run helper.
+   */
+  const backend: Backend = {
+    clone: async function clone(args,): Promise<void> {
+      await cloneOverChain({
+        args,
+        ctx,
+      },);
+    },
+    create: async function create(args,) {
+      return await createOverChain({
+        args,
+        ctx,
+      },);
+    },
+    destroy: async function destroy(args,): Promise<void> {
+      await destroyOverChain({
+        ctx,
+        target: args,
+      },);
+    },
+    destroyAll: async function destroyAll(): Promise<void> {
+      await destroyAllOverChain({ ctx, },);
+    },
+    exec: async function exec(args,) {
+      return await execOverChain({
+        args,
+        ctx,
+      },);
+    },
+    leftovers: async function leftovers() {
+      return await leftoversOverChain({ ctx, },);
+    },
+    list: async function list() {
+      return await listOverChain({ ctx, },);
+    },
+    pullFile: async function pullFile(args,) {
+      return await pullOverChain({
+        args,
+        ctx,
+      },);
+    },
+    pushFile: async function pushFile(args,) {
+      return await pushOverChain({
+        args,
+        ctx,
+      },);
+    },
+    run: function run(args,) {
+      return runOverChain({
+        args,
+        backend,
+        ctx,
+      },);
+    },
+    shell: async function shell(args,): Promise<void> {
+      await shellOverChain({
+        args,
+        ctx,
+      },);
+    },
+    sizes: async function sizes(args,) {
+      return await sizesOverChain({
+        args,
+        ctx,
+      },);
+    },
+    update: async function update(): Promise<void> {
+      await updateOverChain({ ctx, },);
+    },
+  };
+  return backend;
+}
+
+/**
+ The registered virtual backend, assembled from the real providers.
+
+ @example
+ ```ts
+ await localBeamGcloudBackend.list();
+ ```
+ */
+export const localBeamGcloudBackend: Backend = createLocalBeamGcloudBackend();
+
+export type {
+  ChainProviders,
+  LocalBeamGcloudDeps,
+  OwnerNotice,
+  ProviderListing,
+  VirtualContext,
+} from './chain.ts';
+export {
+  attemptMayStandSentence,
+  createContext,
+  discardFailedAttempt,
+  isLocalCapacityFailure,
+  isoWithOffset,
+  listAllProviders,
+  listProvider,
+  listingFailuresSentence,
+  localOnlyReason,
+  markReady,
+  matchesOfName,
+  newRecord,
+  providerLabel,
+  routeFollowUp,
+  thresholdRefusalReason,
+  validateNameAcrossChain,
+  withGcloudPlacement,
+} from './chain.ts';
+export {
+  createOverChain,
+  type VirtualCreateRequest,
+} from './create.ts';
+export {
+  allProvidersFullBody,
+  notifyOwnerAllFull,
+  OWNER_NOTIFICATION_COMMAND,
+  OWNER_NOTIFICATION_TIMEOUT_MS,
+  OWNER_NOTIFICATION_TITLE,
+  ownerNotificationArguments,
+  type OwnerNotificationOutcome,
+} from './notify-owner.ts';
+export {
+  cloneOverChain,
+  destroyAllOverChain,
+  destroyOverChain,
+  execOverChain,
+  leftoversOverChain,
+  listOverChain,
+  pullOverChain,
+  pushOverChain,
+  runOverChain,
+  shellOverChain,
+  sizesOverChain,
+  updateOverChain,
+} from './operations.ts';
