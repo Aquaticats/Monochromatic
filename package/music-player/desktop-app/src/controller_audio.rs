@@ -44,6 +44,17 @@ use std::path::Path;
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
+/// Import the shared keystore notice event type the first album listing reports.
+/// What:
+///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one notice fact.
+/// Why:
+///     the batch announcer tells the window when the first album folder was listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreNoticeEvent } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreNoticeEvent;
 
 /// What:
 ///      `use crate::controller::Controller;`.
@@ -167,6 +178,17 @@ struct ScanBatchAnnouncer<'controller> {
 
 /// The announcer receives the batches of the walk.
 impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
+    /// Report that the launch's first album folder has been listed.
+    /// What:
+    ///     `on_first_album_listed` emits the shared `FirstAlbumListed` event once.
+    /// Why:
+    ///     the last-track notice needs that moment to decide whether the sealed part ever opened.
+    fn on_first_album_listed(&mut self) {
+        self.controller.emit(Update::KeystoreEvent(
+            KeystoreNoticeEvent::FirstAlbumListed,
+        ));
+    }
+
     /// What:
     /// `on_batch` announces one batch and advances the queue position.
     /// Why:

@@ -448,6 +448,10 @@ fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
+    if id == "keystore-waiting" {
+        crate::keystore_notices::unlock_pressed(window);
+        return;
+    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);
@@ -473,6 +477,7 @@ fn start_expiry_timer(app: &AppWindow) {
         Duration::from_millis(250),
         move || {
             if let Some(window) = tick_weak.upgrade() {
+                crate::keystore_notices::tick(&window);
                 expire(&window);
             }
         },

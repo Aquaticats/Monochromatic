@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T11:48:21-05:00)
+## State (2026-12-20T12:13:37-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -46,7 +46,7 @@ Of the cache's missing parts,
 the desktop's resume where the keystore gives the secret,
 page-at-a-time reads on both apps,
 Android's time and Opus locks,
-and Android's keystore notices.
+and the keystore notices on both apps.
 
 These Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -59,41 +59,39 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`
-   (branch `feat/music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`):
-   the core of the shape the owner chose,
-   with tests that keep a search over parts equal to a search over the whole index.
-   Nothing uses it yet.
-   Not in it:
-   the rule for merging parts,
-   a cache for one-character answers,
-   the path swap across parts.
-- A reviewer from another model vendor is reading
-   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md)
-   before it goes to the owner.
-   Its ranking is ICU4X's collator,
-   then the desktop's key on both apps,
-   then `feruca`,
-   then separate orders;
-   `rust_icu` left at a hard gate.
-   Whether the catalog's trust check accepts the measured ICU4X release has not been run.
+- `music-player-search-core-scans-its-parts-in-parallel`
+   (branch `feat/music-player-search-core-scans-its-parts-in-parallel`):
+   the core of the shape is on `main` as `SearchIndexParts`,
+   with tests that keep a search over parts equal to the whole index and to the oracle,
+   and nothing uses it yet.
+   As built it walks the parts one after another:
+   at a million generated names in 16 parts under two processors,
+   `ka` took 12.8 ms against 7.1 ms on the whole index.
+   The owner was told longer searches would not differ,
+   so this run makes the parts scan in parallel and measures again.
+- `shared-search-parts-one-character-answers-and-merging-measured`
+   (branch `docs/planning-shared-search-parts-one-character-answers-and-merging`):
+   the choices for holding one-character answers and for merging parts,
+   measured,
+   for the owner to decide.
+   As built a repeated `k` took 12.1 ms against 1.5 ms,
+   because a part has no cache.
+- `icu4x-collator-measured-against-what-ships-with-root-data-and-the-longer-hard-cases`
+   (branch `docs/audit-icu4x-collator-measured-against-what-ships`):
+   the measurements a reviewer from another model vendor asked for after reading
+   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md),
+   whose last section holds the findings.
+   The largest:
+   the ordering key also orders the folder rail and the folder index on both apps,
+   so the choice is wider than tied Search results;
+   ICU4X's cost was measured against a desktop arm without its ASCII shortcut;
+   and agreement with ICU4J shows nothing about the ICU a device carries.
+   After this run and the matching-text record:
+   the proposal is revised,
+   and the owner is asked about the order and about Rust's Unicode tables together.
 
 The peak cache:
 
-- `music-player-desktop-app-shows-the-keystore-notices`
-   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`):
-   its third run.
-   The session has seen every notice in light and dark with the warning glyph centred,
-   and the "Unlock" button measures 64 by 48 px with hover,
-   pressed and focus states.
-   It was sent back because page reads landed in three files it changes;
-   it merges once its tests pass on that tree.
-   After its merge:
-   the wording it chose for each platform goes into the design record,
-   the notices are driven in the running app in a nested compositor with a session bus of its own and a locked keyring,
-   and the quiet retry of an unreachable keystore is built
-   (the design's section 8a,
-   which no round has built on either app).
 - `music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`
    (branch `feat/music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`):
    the owner's choice in [the answers on the cache][cache-answers],
@@ -154,8 +152,12 @@ The peak cache:
    holding one-character answers without the cache's mutex,
    swapping display paths across parts,
    and what makes the writer one writer.
-   They wait for the parts' core to merge;
-   then each is measured and put to the owner.
+   The first two are being measured and go to the owner with their figures.
+   The path swap,
+   and replacing and clearing a library,
+   are a build round after the parallel scan has merged,
+   because both change `src/search_index_parts.rs`;
+   an append already refuses another track count than it expects.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
 - The desktop's Search service moving onto the parts:
@@ -179,10 +181,30 @@ The peak cache:
    so a confirmed break means a commit of ours on the fork,
    and the owner is asked which account holds it.
 - Step 7:
-   the owner's decisions on the order of tied results and on Rust's Unicode tables on Android.
-   The first is asked when the review of the proposal is in.
-   The second is asked with it,
-   once the record of what differs between Kotlin's matching text and the crate's is in.
+   the owner's decisions on the order of names and on Rust's Unicode tables on Android,
+   asked together once the proposal is revised for its review
+   and the record of what differs between Kotlin's matching text and the crate's is in.
+   Reading the collator of a phone and of an emulator at the lowest supported release
+   would show how far a device's order is from ICU4X's;
+   nobody has done it.
+- The quiet retry of an unreachable keystore
+   (the design's section 8a,
+   built on neither app):
+   the round that tries each folder's locks merged,
+   because both change the unlock path in `src/peakcache_service/actor.rs`,
+   and the notices round met conflicts there twice on 2026-12-20 when a neighbour landed first.
+   The desktop first,
+   then Android.
+- Driving the desktop's notices in the running app,
+   with hover,
+   press and keyboard in light and dark,
+   in a nested compositor with a session bus of its own and a locked keyring:
+   memory.
+   The emulator run is capped at 12 GB and the host had 12 GB available at 12:00 (-05:00) on 2026-12-20,
+   so this starts when that run ends.
+   The session has seen the notices' previews in light and dark,
+   with the glyph centred and the "Unlock" button at 64 by 48 px;
+   nobody has driven them in the app.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.

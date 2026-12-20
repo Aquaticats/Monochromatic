@@ -35,6 +35,8 @@ use std::path::{
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
+/// Import the shared keystore notice event type the folder open reports.
+use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
@@ -199,6 +201,7 @@ impl Controller {
         self.emit(Update::Reading {
             name: crate::controller_measures::display_name_of(&root),
         });
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
