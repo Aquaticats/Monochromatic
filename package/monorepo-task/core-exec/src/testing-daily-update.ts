@@ -216,7 +216,30 @@ export {
   NOTIFIER_VARIABLE,
   notifierEnvironment,
   notifierProgram,
+  realEffects,
 } from './daily-update-effects.ts';
+export {
+  mergeThreeTexts,
+  readTextAtCommit,
+} from './daily-update-merge-git.ts';
+export {
+  MERGE_CONFLICT,
+  mergedTextOf,
+  type MergedText,
+  type MergeTexts,
+} from './daily-update-merge-text.ts';
+export {
+  MAXIMUM_MERGE_GUARD_ROUNDS,
+  MergeConflictError,
+  reconcilePathsWithHead,
+  repositoryPathsOfSnapshot,
+  snapshotAtOneHead,
+  uniquePaths,
+} from './daily-update-merge-guard.ts';
+export {
+  changedOwnedPathsAgainstHead,
+  restorePathsToHead,
+} from './daily-update-merge-restore.ts';
 export {
   calendarSpecsOf,
   firstLine,

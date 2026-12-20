@@ -4,7 +4,7 @@
  @module
  */
 
-import spawn from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   readFile,
   rm,
@@ -16,6 +16,11 @@ import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
+import {
+  mergeThreeTexts,
+  readTextAtCommit,
+} from './daily-update-merge-git.ts';
+import type { MERGE_CONFLICT, } from './daily-update-merge-text.ts';
 import type {
   CommandOutcome,
   DailyUpdateEffects,
@@ -353,6 +358,28 @@ export function logLine(line: string,): void {
 export function realEffects(repository: string,): DailyUpdateEffects {
   return {
     repository,
+    textAtCommit: function textAtCommit({
+      commit,
+      path,
+    },): Promise<FileText> {
+      return readTextAtCommit({
+        repository,
+        commit,
+        path,
+      },);
+    },
+    mergeTexts: function mergeTexts({
+      base,
+      head,
+      work,
+    },): Promise<string | typeof MERGE_CONFLICT> {
+      return mergeThreeTexts({
+        repository,
+        base,
+        head,
+        work,
+      },);
+    },
     runCommand: function runInRepository(command,): Promise<CommandOutcome> {
       return runCommandBounded({
         repository,

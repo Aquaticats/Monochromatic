@@ -7,7 +7,6 @@
  @module
  */
 
-import type { FileText, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import type {
   UpdateGroup,
@@ -39,8 +38,6 @@ import {
 
  @param group - the group it belongs to
 
- @param snapshot - the text each of the group's files had before it began
-
  @param record - what the record says the machine already held back
 
  @returns a problem text when a command failed, empty when every command succeeded, the family a hold put back, the
@@ -48,20 +45,18 @@ import {
 
  @example
  ```ts
- const run = await runStep({ effects, step, group, snapshot, record, },);
+ const run = await runStep({ effects, step, group, record, },);
  ```
  */
 export async function runStep({
   effects,
   step,
   group,
-  snapshot,
   record,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly step: UpdateStep;
   readonly group: UpdateGroup;
-  readonly snapshot: ReadonlyMap<string, FileText>;
   readonly record: ReturnType<typeof holdRecordOf>;
 },): Promise<CommandRun> {
   /**
@@ -117,7 +112,6 @@ export async function runStep({
           effects,
           group,
           command,
-          snapshot,
           record,
         },);
     },

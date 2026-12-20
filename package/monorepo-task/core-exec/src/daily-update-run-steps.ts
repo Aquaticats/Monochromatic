@@ -230,21 +230,25 @@ function problemText({
 
  @param snapshot - the text each file had before the group began, or `FILE_NOT_THERE` where nothing was
 
+ @param baseHead - the branch head the snapshot was taken at
+
  @returns the problems found, whether a hard step ended the group, and the tools the steps held apart
 
  @example
  ```ts
- const { problems, ended, heldTools, } = await runSteps({ effects, group, snapshot, },);
+ const { problems, ended, heldTools, } = await runSteps({ effects, group, snapshot, baseHead, },);
  ```
  */
 export async function runSteps({
   effects,
   group,
   snapshot,
+  baseHead,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly group: UpdateGroup;
   readonly snapshot: ReadonlyMap<string, FileText>;
+  readonly baseHead: string;
 },): Promise<{
   readonly problems: readonly string[];
   readonly ended: boolean;
@@ -296,7 +300,6 @@ export async function runSteps({
         effects,
         step,
         group,
-        snapshot,
         record,
       },);
       /**
@@ -359,6 +362,7 @@ export async function runSteps({
           effects,
           snapshot,
           selector: step.touches,
+          baseHead,
         },);
         /**
          What the night says about the install: the sentence about the install that ran, or about one that failed too.
@@ -380,6 +384,7 @@ export async function runSteps({
       await restoreFiles({
         effects,
         snapshot,
+        baseHead,
       },);
       /**
        What the night says about the install: the sentence about the install that ran, or about one that failed too.

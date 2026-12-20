@@ -119,44 +119,26 @@ export function commandFailureText({
 //region Writing and lifting the hold
 
 /**
- Reads one of the group's files as the group found it.
+ Reads one of the group's files as it stands just before a hold writes one, so an entry a merge added since the group
+ began is carried into the hold's text and not written over.
 
  @param effects - the outside world
 
- @param snapshot - the text each of the group's files had before it began
-
  @param repositoryPath - the repository-relative path
 
- @returns the text, or `FILE_NOT_THERE` when nothing was at that path
-
- @throws Error when the group's snapshot holds no entry for the path, which is a plan the run cannot honour
+ @returns the text, or `FILE_NOT_THERE` when nothing is at that path
  */
-function snapshotTextOf({
+async function currentTextOf({
   effects,
-  snapshot,
   repositoryPath,
 }: {
   readonly effects: DailyUpdateEffects;
-  readonly snapshot: ReadonlyMap<string, FileText>;
   readonly repositoryPath: string;
-},): FileText {
-  /**
-   The absolute path the group's snapshot keys.
-   */
-  const absolutePath = absoluteOf({
+},): Promise<FileText> {
+  return await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath,
-  },);
-  /**
-   What the file held, or the absence it held.
-   */
-  const text = snapshot.get(absolutePath,);
-  if (text === undefined) {
-    throw new Error(
-      `the group's snapshot holds no text for ${repositoryPath}, which a hold reads before it writes one`,
-    );
-  }
-  return text;
+  },),);
 }
 
 /**
@@ -253,8 +235,6 @@ async function liftHold({
 
  @param command - the command to run
 
- @param snapshot - the text each of the group's files had before it began
-
  @param record - what the machine held back on earlier nights
 
  @returns the problem to report, empty when the command went through, the sentence about the family it held back, which
@@ -262,23 +242,35 @@ async function liftHold({
 
  @example
  ```ts
- const run = await runWithHold({ effects, group, command, snapshot, record, },);
+ const run = await runWithHold({ effects, group, command, record, },);
  ```
  */
 export async function runWithHold({
   effects,
   group,
   command,
-  snapshot,
   record,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly group: UpdateGroup;
   readonly command: UpdateCommand;
-  readonly snapshot: ReadonlyMap<string, FileText>;
   readonly record: HoldRecord;
 },): Promise<CommandRun> {
   effects.log(`running: ${command.label}`,);
+  /**
+   The lock as it stands just before the command runs, which says which version the family last resolved to; the command
+   itself may rewrite the lock before it fails.
+   */
+  const { peerHold: peerHoldAtStart, } = group;
+  /**
+   The lock as it stood before the command ran, or absence when the group names no hold.
+   */
+  const lockBefore = (peerHoldAtStart === undefined)
+    ? FILE_NOT_THERE
+    : await currentTextOf({
+      effects,
+      repositoryPath: peerHoldAtStart.lock,
+    },);
   /**
    What the command answered the first time.
    */
@@ -304,22 +296,18 @@ export async function runWithHold({
       outcome: first,
     },), };
   /**
-   What the conflict became, read from the lock and the workspace as the group found them.
+   What the conflict became, read from the lock before the command ran and the workspace just before the hold writes,
+   so an entry a merge added since the group began is carried into the hold's text.
    */
   /**
-   The lock as the group found it, which says which version the family last resolved to.
+   The lock as it stood before the command ran, which says which version the family last resolved to.
    */
-  const lockText = snapshotTextOf({
-    effects,
-    snapshot,
-    repositoryPath: peerHold.lock,
-  },);
+  const lockText = lockBefore;
   /**
-   The declarations as the group found them, which say what the family's floor is.
+   The declarations as they stand now, which say what the family's floor is.
    */
-  const workspaceText = snapshotTextOf({
+  const workspaceText = await currentTextOf({
     effects,
-    snapshot,
     repositoryPath: peerHold.declarations,
   },);
   if ((lockText === FILE_NOT_THERE) || (workspaceText === FILE_NOT_THERE)) {
