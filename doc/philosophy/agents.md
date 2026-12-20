@@ -1555,3 +1555,22 @@ and doing without it loses a piece that already exists.
 Splitting it into a package of its own gives every consumer the piece
 without the dependencies that made it untouchable,
 and moves every consumer onto that one source.
+
+#### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
+
+On 2026-12-20 a session carried a precedent to a case its reason did not cover.
+The Pi and DSH advisors keep their settings in the Pi settings folder,
+and the session proposed that same folder for a Claude Code tool.
+The owner answered:
+
+> Settings obviously shouldn't live in pi?
+
+The session proposed a new rule.
+The owner answered:
+
+> Prefer tightening existing rules.
+
+A precedent's answer was right for the reason its maker had.
+It is carried to a new case only where that reason holds.
+Where it does not,
+the answer is open again and is asked.

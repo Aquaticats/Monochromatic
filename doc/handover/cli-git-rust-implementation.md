@@ -146,6 +146,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   32 min 19 s for the pass before the update under a CPU cap of two threads,
   2 min 25 s for its three update groups,
   and 8 min 23 s for the second pass once the cap was lifted.
+  That last figure is no measure of an unthrottled pass yet:
+  Pants answers a type check from its cache when the package's own files are unchanged,
+  and the inputs it counts hold no lock and nothing of `node_modules`
+  (`pants --no-pantsd dependencies --transitive` on one such target),
+  so the pass after an update may not see what an npm bump breaks.
+  The proposal round and the tsrs round both have a note on it.
   Three rounds run since 09:18 and 09:24:
   `proposal-for-a-daily-update-that-finishes-within-a-minute` writes
   `doc/planning/a-daily-update-that-finishes-within-a-minute.md` and builds nothing;
@@ -154,16 +160,15 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   have another vendor's reviewer read the design,
   land the page and put its questions to the owner,
   whose yes comes before anything of it is built.
-  `daily-update-cpu-cap-follows-the-machines-threads` makes the cap follow the machine in the source.
-  Installing the rendered unit needs a reload of the service manager,
-  which the coordinating session does not run:
-  ask the owner when that round has landed.
-  Until then a setting made by hand covers runs up to the next reboot:
-  `systemctl --user set-property --runtime toolchain-daily-update.service CPUQuota=2600%`,
-  made at 09:12:16 on 2026-12-20,
-  the machine's threads less four;
-  it is in no source file,
-  and `systemctl --user show --property=CPUQuotaPerSecUSec toolchain-daily-update.service` reads it.
+  The round `daily-update-cpu-cap-follows-the-machines-threads` landed at 09:35:42:
+  the cap is rendered from the machine's threads less four,
+  2800% on this workstation.
+  The owner chose "Install now",
+  and `pants --no-pantsd run //:chromapm.timer.install` installed it at 09:41:34:
+  the installed unit says `CPUQuota=2800%` and the timer is enabled.
+  A runtime setting of the same value,
+  made by hand with `systemctl --user set-property --runtime` at 09:41:43,
+  stands until the next reboot and changes nothing.
   What that run also showed:
   its pnpm lock update has failed since 2026-12-19 on an unused patch for weval 0.5.1,
   so no npm dependency moves (issue 7118,
@@ -171,7 +176,8 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   `package/logger/core.fuzz` `lint:types` failed with `TS2307` in both of its passes and passes when run alone,
   in the main checkout and in a worktree,
   and its cause is not shown
-  (setting the build output of `package/logger/core` aside did not reproduce it);
+  (setting the build output of `package/logger/core` aside did not reproduce it;
+  issue 7119);
   and `package/git-policy/cli` `lint:clippy` failed on a test that imported two names the repair library dropped on 2026-12-19,
   which is fixed on `main` since 09:31:04.
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
