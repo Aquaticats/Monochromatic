@@ -1069,7 +1069,7 @@ After editing TypeScript,
 run `pants --no-pantsd export-codegen //package/<path>:lint.types`.
 
 CM7:
-Install tools only with `pants --no-pantsd export-codegen //:chromapm.install` (CI uses locked archive and sha256).
+Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
 

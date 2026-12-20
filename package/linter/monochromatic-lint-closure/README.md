@@ -265,8 +265,7 @@ Added on 2026-12-15 for `nightly-2026-12-15`:
   and returns it without dereferencing.
 - The compiler's E0658 diagnostic for an expression attribute gained the note
   `attributes can be applied to statements`;
-  the golden output of
-  `suppression_let_initializer.rs` carries that note.
+  the golden output of `suppression_let_initializer.rs` carries that note.
 
 The driver the tests and the linter build can fail before either reaches this package's code;
 `doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md` (repository root) records that failure and its workaround.
@@ -294,7 +293,7 @@ examples and benchmarks leaves out.
 The aggregate tasks carry the names `build` and `lint`,
 as in the sibling packages,
 so the root `build` and `lint` tasks fan out to them in every session.
-A session whose tools are not installed yet runs `pants --no-pantsd export-codegen //:chromapm.install` first.
+A session whose tools are not installed yet runs `pants --no-pantsd run //:chromapm.install` first.
 
 ### Building the target with the library's toolchain
 

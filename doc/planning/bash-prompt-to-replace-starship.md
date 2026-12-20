@@ -38,6 +38,19 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - A template may express the mask:
   asked whether it must be a plain setting,
   the owner chose "A template is fine".
+- Wrapping a whole segment binds the finished prompt,
+  and the layout is to be declared:
+  "Finished prompt,
+  but surely we can do more declaratively?
+  flexbox does this perfectly on web."
+  Flexbox is the inspiration,
+  not the model to copy:
+  "I was saying flexbox only as an inspiration..."
+- `before-enter` keeps working in full under a replaced readline:
+  the owner chose "In full",
+  which covers rewriting,
+  warning,
+  asking and refusing.
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 

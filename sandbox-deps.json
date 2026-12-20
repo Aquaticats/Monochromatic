@@ -159,7 +159,7 @@
       },
       "tsrs": {
         "kind": "store",
-        "version": "7.1.0-rc.5"
+        "version": "7.1.0"
       },
       "typescript": {
         "kind": "store",
@@ -1213,7 +1213,7 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(typescript@7.1.0-beta)"
+        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.0-beta)"
       },
       "typescript": {
         "kind": "store",
@@ -4121,7 +4121,7 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(typescript@7.1.0-beta)"
+        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.0-beta)"
       },
       "typescript": {
         "kind": "store",

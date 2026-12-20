@@ -1035,6 +1035,41 @@ The plan pages are `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
 and `doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`.
 The two options not chosen were "Move now on rc.5" and "Hold".
 
+## What we ship is hardened against misuse deterministically, before and after
+
+Recorded at 2026-12-20T10:02:01-05:00.
+On 2026-12-20,
+told that eight Pi starts of another session had died of a launch option read in another unit than its caller meant
+(`--cpu=2`,
+two processors to the caller and two percent to the launcher),
+the owner wrote:
+"We need to make our stuff better against potential misuse.
+Both before and after."
+
+The coordinating session answered with two rules in `AGENTS.md` and a third on a Pants goal.
+The owner rejected that:
+"No do not add the misuse rules to agents .md .
+I said about our stuff better against misuse deterministically."
+The three rules were taken out the same hour,
+and their codes are retired in the local list of forbidden strings.
+
+What holds:
+the hardening is made in what we ship itself,
+by a program and not by an instruction to an agent.
+Before a misuse,
+that is a refusal in the code,
+a name that carries its unit,
+or a test or lint that fails;
+after one,
+it is what the program reports,
+how it exits and what it leaves behind.
+A rule for agents is no answer to a misuse.
+
+One correction stayed in `AGENTS.md`:
+its rule on installing tools named `pants --no-pantsd export-codegen //:chromapm.install`,
+under which Pants matches nothing for that target and exits 0;
+it names `pants --no-pantsd run //:chromapm.install` now.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
