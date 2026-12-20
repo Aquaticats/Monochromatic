@@ -1513,15 +1513,19 @@ A fixture they import,
 `src/backend/ovh/fixture.ovh-api-stand-in.ts`,
 imports it too.
 A test task builds nothing:
-`test:unit` and the live provisioners `test:hetzner`, `test:ovh` and `test:gcloud` declare no build step.
-Unit tests import the built `dist`, and `//:buildAndTest` builds and then tests
-(`.agents/skills/testing-practices/SKILL.md`, section "Test framework").
+`test:unit` and the live provisioners `test:hetzner`,
+`test:ovh` and `test:gcloud` declare no build step.
+Unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
 A caller that needs a fresh copy runs `pants --no-pantsd export-codegen //package/mvm/cli:build` before its test task.
 The lint readers keep the build that writes `dist/final/node`:
 `lint:oxlint` and `format:oxlint` depend on `build.js.node`,
 and `lint` runs its steps one after the other rather than through the shared fanout template,
 so one reader never writes `dist` while the other reads it.
-`lint:types` builds nothing, and `buildAndLint.types` depends on `build`.
+`lint:types` builds nothing,
+and `buildAndLint.types` depends on `build`.
 
 With a stale copy a worktree whose copy is older than its sources fails on files the branch never touched:
 on 2026-11-29 a worktree made from `main` ran `lint:types` against the main checkout's build and got 46 `tsc` errors in 12 files,

@@ -1289,7 +1289,9 @@ A package whose `lint:types` reads its own built copy declares the build rather
 than leaving the ordering to the caller:
 `depends = ["build:js:node"]` on `lint:types`,
 `lint:oxlint` and `format:oxlint`,
-and, until 2026-12-19, `depends = ["build"]` on `test:unit` and on every other test task that spawns a file
+and,
+until 2026-12-19,
+`depends = ["build"]` on `test:unit` and on every other test task that spawns a file
 which imports the copy.
 `depends` and not a `run` array entry,
 because mise hands a `depends` task none of the post-`--` words that name test files.
@@ -1452,11 +1454,15 @@ which asked mise and failed wherever mise was missing.
 On 2026-12-19 the owner called the premise that unit tests reading a package's build must run after it
 "invalid under our model" and chose "Remove guard and build steps (Recommended)"
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build, and a test task builds nothing").
+section "Unit tests read the build,
+and a test task builds nothing").
 The guard and the build steps it held on those packages' test tasks are removed;
 issues 1658 and 6637 were closed as not planned.
-Unit tests import the built `dist`, `//:buildAndTest` builds and then tests, and a test task builds nothing
-(`.agents/skills/testing-practices/SKILL.md`, section "Test framework").
+Unit tests import the built `dist`,
+`//:buildAndTest` builds and then tests,
+and a test task builds nothing
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
 
 ### What does not work
 
@@ -1533,11 +1539,13 @@ mise run //package/logger/core:test:unit
 Neither `test:unit` nor `lint:types` declared `build` as a dependency when that was observed,
 so the ordering stayed the caller's.
 The model now says a test task builds nothing and the caller or `//:buildAndTest` builds first
-(`.agents/skills/testing-practices/SKILL.md`, section "Test framework");
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework");
 the guard at `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
 and the build steps it held on 23 packages' test tasks were removed on 2026-12-19
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build, and a test task builds nothing").
+section "Unit tests read the build,
+and a test task builds nothing").
 
 ## `using` downlevel helpers: 2381 bytes inlined per emitted file, and a `null` `Symbol.asyncDispose` guard that diverges from the spec
 

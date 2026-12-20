@@ -277,15 +277,19 @@ All three of this package's unit test files read `dist/final/node`,
 through `exports-for-built-artifact-tests.mjs` or the built bin:
 `response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
 and `index.unit.test.ts` spawns the second.
-A test task builds nothing: `test.unit` declares no build step,
-unit tests import the built `dist`, and `//:buildAndTest` builds and then tests
-(`.agents/skills/testing-practices/SKILL.md`, section "Test framework").
+A test task builds nothing:
+`test.unit` declares no build step,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
 A caller that needs a fresh copy runs `pants --no-pantsd export-codegen //package/mcp/mvm:build` before `test.unit`.
 The lint readers keep the build that writes that copy:
 `lint:oxlint` and `format:oxlint` depend on `build.js.node`,
 and `lint` runs its steps one after the other rather than through the shared fanout template,
 so one reader never writes `dist` while the other reads it.
-`lint:types` builds nothing, and `buildAndLint.types` depends on `build`.
+`lint:types` builds nothing,
+and `buildAndLint.types` depends on `build`.
 Without a fresh copy a worktree whose `dist` is older than its sources fails on files the branch never touched:
 on 2026-11-29,
 a worktree made from `main` failed `lint:types` with

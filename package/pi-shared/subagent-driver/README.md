@@ -8434,10 +8434,14 @@ The owner's answer of 2026-12-19 called that premise "invalid under our model"
 and chose "Remove guard and build steps (Recommended)";
 the guard and those build steps are removed
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build, and a test task builds nothing").
-A test task builds nothing: `test.unit` declares no build step in its committed Pants target,
-unit tests import the built `dist`, and `//:buildAndTest` builds and then tests
-(`.agents/skills/testing-practices/SKILL.md`, section "Test framework").
+section "Unit tests read the build,
+and a test task builds nothing").
+A test task builds nothing:
+`test.unit` declares no build step in its committed Pants target,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
 Until 2026-12-19 the task depended on `:build`,
 which built the package before the first test file started;
 the cost was one build in every run of the task,

@@ -1036,7 +1036,8 @@ pass the repository environment names to the release tasks.
   and chose "Remove guard and build steps (Recommended)";
   issues 1658 and 6637 were closed as not planned
   (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-  section "Unit tests read the build, and a test task builds nothing").
+  section "Unit tests read the build,
+  and a test task builds nothing").
   The guard and the test-task build steps it held are removed.
 - Asked how the publish job should tell that a package has a build (issue 1267),
   the owner answered at 2026-11-10T08:13:03-05:00:
