@@ -29,7 +29,10 @@ const scratchTasks = [
  @internal
  */
 function isStringArray(value: unknown): value is readonly string[] {
-  return Array.isArray(value) && value.every(function isString(item) { return typeof item === 'string'; });
+  return Array.isArray(value)
+    && value.every(function isString(item) {
+      return (typeof item) === 'string';
+    });
 }
 
 /**
@@ -46,13 +49,13 @@ function isStringArray(value: unknown): value is readonly string[] {
 function targetBlock(source: string, target: string): string {
   const marker = `    name="${target}",`;
   const nameAt = source.indexOf(marker);
-  if (nameAt < 0) throw new Error(`BUILD has no target ${target}`);
+  if (nameAt === (-1)) throw new Error(`BUILD has no target ${target}`);
   const adhocAt = source.lastIndexOf('\nadhoc_tool(', nameAt);
   const shellAt = source.lastIndexOf('\nrun_shell_command(', nameAt);
   const openAt = Math.max(adhocAt, shellAt);
-  if (openAt < 0) throw new Error(`BUILD target ${target} has no task kind`);
+  if (openAt === (-1)) throw new Error(`BUILD target ${target} has no task kind`);
   const closeAt = source.indexOf('\n)', nameAt);
-  if (closeAt < 0) throw new Error(`BUILD target ${target} has no closing line`);
+  if (closeAt === (-1)) throw new Error(`BUILD target ${target} has no closing line`);
   return source.slice(openAt + 1, closeAt + 2);
 }
 
@@ -67,32 +70,32 @@ function targetBlock(source: string, target: string): string {
  */
 function targetArguments(block: string): readonly string[] {
   const lines = block.split('\n');
-  const argsLine = lines.find(function startsWithArgs(line) { return line.trimStart().startsWith('args='); });
+  const argsLine = lines.find(function startsWithArgs(line) {
+    return line.trimStart().startsWith('args=');
+  });
   if (argsLine !== undefined) {
     const open = argsLine.indexOf('[');
     const close = argsLine.lastIndexOf(']');
-    if (open < 0 || close < open) throw new Error('target args are not an array');
+    if ((open === (-1)) || (close < open)) throw new Error('target args are not an array');
     const parsed: unknown = JSON.parse(argsLine.slice(open, close + 1));
     if (!isStringArray(parsed)) throw new Error('target args are not a string array');
     return parsed;
   }
-  const commandLine = lines.find(function startsWithCommand(line) { return line.trimStart().startsWith('command='); });
+  const commandLine = lines.find(function startsWithCommand(line) {
+    return line.trimStart().startsWith('command=');
+  });
   if (commandLine === undefined) throw new Error('target has neither args nor command');
   const quote = commandLine.indexOf('"');
   const endQuote = commandLine.lastIndexOf('"');
-  if (quote < 0 || endQuote <= quote) throw new Error('target command is not a quoted string');
+  if ((quote === (-1)) || (endQuote <= quote)) throw new Error('target command is not a quoted string');
   const command: unknown = JSON.parse(commandLine.slice(quote, endQuote + 1));
-  if (typeof command !== 'string') throw new Error('target command is not a string');
+  if ((typeof command) !== 'string') throw new Error('target command is not a string');
   const helper = 'run-task-with-forwarded-arguments.ts ';
   const helperAt = command.indexOf(helper);
-  if (helperAt < 0) throw new Error('target command has no forwarded-arguments helper');
-  for (const token of command.slice(helperAt + helper.length).match(/[A-Za-z0-9+/]+={0,2}/g) ?? []) {
-    try {
-      const decoded: unknown = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
-      if (isStringArray(decoded)) return decoded;
-    } catch {
-      // A shell token that is not one of the two base64 JSON payloads is skipped.
-    }
+  if (helperAt === (-1)) throw new Error('target command has no forwarded-arguments helper');
+  for (const token of command.slice(helperAt + helper.length).split(' ').slice(0, 2)) {
+    const decoded: unknown = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+    if (isStringArray(decoded)) return decoded;
   }
   throw new Error('target command carries no decoded argument vector');
 }
