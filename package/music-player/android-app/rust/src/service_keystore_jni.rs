@@ -39,8 +39,9 @@ use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
-/// Import the service handle constructor and the source type it stores.
+/// Import the service handle constructor the create entry stores.
 use crate::service::TruePeakService;
+/// Import the quiet keystore source type built from Kotlin's loader.
 use crate::service_keystore::KeystoreSource;
 
 /// Kind code of an opened keystore answer in the Kotlin loader protocol.
@@ -62,8 +63,17 @@ struct JniKeystoreAsker {
 
 /// Ask the Kotlin loader for one quiet keystore answer on a worker thread.
 impl JniKeystoreAsker {
-    /// Call `loadQuietly()` and, when it opened the secret, `takeSecret()`.
+    /// Call `loadQuietly()` and,
+    /// when it opened the secret,
+    /// call `takeSecret()`.
     fn answer(&self) -> KeystoreAnswer {
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "JavaVM::attach_current_thread takes a callable without a 'static bound, and the callable carries the Kotlin loader; see doc/closure-lint-suppressions.md"
+            )
+        )]
         let outcome: JniResult<KeystoreAnswer> =
             self.vm.attach_current_thread(|env| -> JniResult<KeystoreAnswer> {
                 let kind_value = env.call_method(

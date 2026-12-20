@@ -1,8 +1,9 @@
 //! What:
 //!     Unit tests for the shared quiet keystore retry schedule and its moved test clock.
 //! Why:
-//!     Both apps use the schedule, so its spacing, five-second window and in-flight attempt
-//!     must hold independently of either actor.
+//!     Both apps use the schedule,
+//!     so its spacing,
+//!     five-second window and single in-flight attempt must hold independently of either actor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

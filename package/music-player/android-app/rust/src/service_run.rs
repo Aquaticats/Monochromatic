@@ -7,11 +7,8 @@
 //!  or shutdown.
 //! It opens the encrypted cache library and runs the actor until the handle is dropped.
 
-/// Import path types for the cache root directory.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Import the path buffer for the cache root directory.
+use std::path::PathBuf;
 /// Import the bounded reply channel type used by the flush barrier.
 use std::sync::mpsc::SyncSender;
 /// Import shared ownership for the queue handle.
@@ -24,9 +21,6 @@ use truepeak_core::{
     CacheIdentity,
     KeystoreAnswer,
     KeystoreRetryClock,
-    PRIVACY_CACHE_DEFAULT_READ_SIZE,
-    PrivacyCacheLibrary,
-    cache_budget,
     default_policy,
     stack_id,
 };
@@ -46,6 +40,9 @@ use crate::service_keystore::{
 };
 /// Import the actor's mutable state.
 use crate::service_actor::ActorState;
+/// Library opening and legacy-file cleanup for the service run.
+#[path = "service_run_open.rs"]
+mod open;
 
 /// A stable text description of the Android decode stack that produces the PCM the meter reads.
 const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+f32le";
@@ -171,49 +168,6 @@ fn next_work(
     }
 }
 
-/// Delete legacy unencrypted SQLite and plain duration files ("delete and re-measure").
-fn cleanup_legacy_plain_files(files_dir: &Path) {
-    let legacy = [
-        "decisions.db",
-        "decisions.db-wal",
-        "decisions.db-shm",
-        "track-durations.tsv",
-        "track-durations.tsv.tmp",
-        "track-durations-v2.tsv",
-        "track-durations-v2.tsv.tmp",
-    ];
-    for name in legacy {
-        let candidate = files_dir.join(name);
-        if candidate.exists() {
-            match std::fs::remove_file(&candidate) {
-                Ok(()) => tracing::info!(path = %candidate.display(), "deleted legacy plain cache file"),
-                Err(error) => tracing::warn!(path = %candidate.display(), %error, "failed to delete legacy plain cache file"),
-            }
-        }
-    }
-}
-
-/// Open the encrypted cache library at `cache_root`.
-fn open_library(
-    cache_root: &Path,
-    identity: CacheIdentity,
-) -> Option<PrivacyCacheLibrary> {
-    if let Some(files_dir) = cache_root.parent() {
-        cleanup_legacy_plain_files(files_dir);
-    }
-    let (cap, transient) = cache_budget::current();
-    match PrivacyCacheLibrary::open(cache_root, identity, cap, transient) {
-        Ok(mut lib) => {
-            lib.set_read_size(PRIVACY_CACHE_DEFAULT_READ_SIZE);
-            return Some(lib);
-        }
-        Err(error) => {
-            tracing::warn!(path = %cache_root.display(), %error, "android encrypted cache open failed; running degraded");
-            return None;
-        }
-    }
-}
-
 /// Actor loop serving reads ahead of mutations and debouncing saves.
 pub(crate) fn run(
     cache_root: PathBuf,
@@ -223,8 +177,15 @@ pub(crate) fn run(
     shared: Arc<SharedQueues>,
 ) {
     let identity = android_identity();
-    let library = open_library(&cache_root, identity);
+    let library = open::open_library(&cache_root, identity);
     let sink_shared = Arc::clone(&shared);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "the sink Arc keeps the closure and its shared queue owner for the actor's lifetime, while the callee's generic parameter has no 'static bound; see doc/closure-lint-suppressions.md"
+        )
+    )]
     let sink: KeystoreAnswerSink = Arc::new(move |worker_answer: KeystoreWorkerAnswer| {
         let read = match worker_answer {
             KeystoreWorkerAnswer::Initial {

@@ -9,11 +9,8 @@
 
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
-/// Import timing types for debounced automatic saves.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Import the instant type for debounced automatic save timestamps.
+use std::time::Instant;
 
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
@@ -60,11 +57,12 @@ mod read_ahead;
 /// retries and answer handling for the actor.
 #[path = "service_actor_keystore.rs"]
 mod keystore;
-
-/// Save debounce delay after the most recent unsaved write (2 seconds).
-const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
-/// Maximum wait before unsaved writes are forced to disk (10 seconds).
-const SAVE_MAX_WAIT: Duration = Duration::from_secs(10);
+/// Save scheduling and flushing for the actor.
+#[path = "service_actor_saving.rs"]
+mod saving;
+/// Construction of the actor state.
+#[path = "service_actor_construction.rs"]
+mod construction;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -75,11 +73,6 @@ fn dirty_key(listed: &PrivacyCacheListed) -> String {
 /// Return the cached decision held by one looked-up track record.
 fn track_measured(track: Track) -> Option<Decision> {
     return track.measured;
-}
-
-/// Report whether the cache's unsaved bytes have reached its flush threshold.
-fn cache_over_threshold(lib: &PrivacyCacheLibrary) -> bool {
-    return lib.cache().unsaved_bytes() >= lib.cache().unsaved_threshold();
 }
 
 /// Mutable state owned exclusively by the actor thread.
@@ -137,92 +130,6 @@ pub(crate) struct ActorState {
 
 /// Cache operations performed on the actor thread.
 impl ActorState {
-    /// What:
-    ///     `ActorState::new` builds actor state with the library,
-    ///     keystore answer,
-    ///     retry clock and worker answer sink one service run supplies.
-    /// Why:
-    ///     production and tests construct the same fields once,
-    ///     including an initially unknown answer whose first quiet ask runs on a worker.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static new(library, keystore, known, source, clock, sink): ActorState { /* fields */ }
-    /// ```
-    pub(crate) fn new(
-        library: Option<PrivacyCacheLibrary>,
-        keystore: KeystoreAnswer,
-        keystore_known: bool,
-        keystore_source: KeystoreSource,
-        retry_clock: KeystoreRetryClock,
-        keystore_answer_sink: KeystoreAnswerSink,
-    ) -> Self {
-        return Self {
-            library,
-            unlocked: false,
-            opened: None,
-            views: HashMap::new(),
-            keystore,
-            keystore_known,
-            keystore_source,
-            retry_clock,
-            keystore_retry: None,
-            keystore_unreachable_exhausted: false,
-            keystore_initial_pending: None,
-            next_keystore_ask: 1,
-            keystore_answer_sink,
-            pending_reseal: None,
-            dirty: HashMap::new(),
-            first_dirty: None,
-            last_dirty: None,
-            pending_read_ahead: None,
-            #[cfg(test)]
-            track_lookups: 0,
-        };
-    }
-
-    /// Compute the next automatic save deadline from the dirty timestamps.
-    pub(crate) fn save_deadline(&self) -> Option<Instant> {
-        let first = self.first_dirty?;
-        let last = self.last_dirty.unwrap_or(first);
-        return Some((last + SAVE_DEBOUNCE).min(first + SAVE_MAX_WAIT));
-    }
-
-    /// Save unsaved records when the cache has pending bytes and clear the dirty overlay.
-    pub(crate) fn flush(&mut self) {
-        if !self.unlocked {
-            return;
-        }
-        let Some(lib) = self.library.as_mut() else {
-            return;
-        };
-        if lib.cache().unsaved_bytes() == 0 {
-            self.dirty.clear();
-            self.first_dirty = None;
-            self.last_dirty = None;
-            return;
-        }
-        if let Err(error) = lib.save() {
-            tracing::warn!(%error, "android encrypted peak cache save failed");
-        }
-        self.dirty.clear();
-        self.first_dirty = None;
-        self.last_dirty = None;
-    }
-
-    /// Record a dirty write and flush when unsaved bytes reach the cache threshold.
-    fn mark_dirty(&mut self) {
-        let now = Instant::now();
-        if self.first_dirty.is_none() {
-            self.first_dirty = Some(now);
-        }
-        self.last_dirty = Some(now);
-        let over_threshold = self.library.as_ref().is_some_and(cache_over_threshold);
-        if over_threshold {
-            self.flush();
-        }
-    }
-
     /// Read one decision from the dirty overlay or the unlocked cache library.
     pub(crate) fn get(
         &mut self,

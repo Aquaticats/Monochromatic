@@ -162,7 +162,8 @@ impl ActorState {
     /// What:
     ///     `try_locks_only` tries time and Opus locks for one registered view without starting a new generation.
     /// Why:
-    ///     while the keystore ask is pending or retrying, a lock that opens the store ends the retries,
+    ///     while the keystore ask is pending or retrying,
+    ///     a lock that opens the store ends the retries,
     ///     while no lock leaves the store closed for the retry window to finish.
     ///
     /// In TS you'd write (pseudocode):

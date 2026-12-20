@@ -1,4 +1,5 @@
-//! Quiet keystore asks, retries and answer handling for the Android cache actor.
+//! Quiet keystore asks,
+//! retries and answer handling for the Android cache actor.
 //!
 //! What:
 //! These methods extend `ActorState` with the asynchronous initial ask,
