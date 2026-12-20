@@ -408,11 +408,13 @@ class RustEngine(context: Context) : AudioEngine {
                 val gain = NativeBridge.nativeResolveGain(
                     TruePeakGain.handle(appContext),
                     descriptor.fd,
+                    meta.unit,
                     meta.folder,
                     meta.name,
                     meta.size,
                     meta.mtimeNs,
                 )
+                TruePeakGain.noteCacheAccess(appContext)
                 TruePeakGain.maybeReseal(appContext)
                 gain
             },

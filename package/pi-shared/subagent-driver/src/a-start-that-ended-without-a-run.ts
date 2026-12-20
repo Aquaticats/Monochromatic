@@ -131,17 +131,17 @@ function throttledNextOf({
    */
   const { next, } = start;
   /**
-   The ending's own advice, with the host-quieter wording replaced by the larger `--cpu` the throttling asks for.
+   The ending's own advice, with the host-quieter wording replaced by the larger `--cpu-percent` the throttling asks for.
    */
   const rest = next.replaceAll(
     'Start the run again when the host is quieter',
-    'Start the run again with a larger --cpu',
+    'Start the run again with a larger --cpu-percent',
   );
   /**
    The throttled quota, without the colon the sentence form carries.
    */
   const quotaWords = quotaInWords({ throttling, },);
-  return `Raise --cpu for this run (in a batch list, the entry's cpu field): --cpu is a percentage of one processor, so 200 is two processors, and this start's unit was throttled at ${quotaWords}. ${rest}`;
+  return `Raise --cpu-percent for this run (in a batch list, the entry's cpuPercent field): --cpu-percent is a percentage of one processor, so 200 is two processors, and this start's unit was throttled at ${quotaWords}. ${rest}`;
 }
 
 /**

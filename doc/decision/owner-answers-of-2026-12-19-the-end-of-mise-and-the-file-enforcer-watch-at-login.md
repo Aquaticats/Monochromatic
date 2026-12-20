@@ -1220,6 +1220,167 @@ Its ground is the owner's word on misuse of the same day,
 under which how a program exits after a failure is part of what is hardened.
 Only agent sessions call the command.
 
+## No old issue is started for now
+
+Recorded at 2026-12-20T11:00:23-05:00.
+The owner asked "Can we parallelize better?".
+Measured that morning:
+every round on the work the owner had opened that day was running;
+the day's 48 finished agent runs had met no rate-limit refusal;
+two samples showed 6 and 17 of 30 processor threads busy;
+and 246 open issues carried the label `ready-for-agent`,
+none of them being worked,
+92 of them outside the music player,
+the deferred new packages,
+Windows and the Mac.
+Asked through the question tool which of them to start,
+the owner chose "D:
+None for now".
+The option's text:
+"How:
+I keep to the work you opened today and start no old issue.
+Pros:
+no spend on old issues,
+my attention stays on #7120 and the rest.
+Cons:
+the capacity that is free stays unused.
+Ranks last for the question you asked,
+first for cost."
+The options not chosen were "A:
+The 18 ready bugs (Recommended)",
+"B:
+Bugs and documentation (31)" and "C:
+All 92 ready issues".
+
+So the instruction of 2026-12-19 stands as it was:
+open work is finished or handed off,
+and an old issue starts only when the owner names it.
+
+## The wrapper may use the network once when a new worktree's offline relink lacks metadata
+
+Recorded at 2026-12-20T11:00:23-05:00.
+Issue 7122 records twelve failed relinks of new worktrees in 26 minutes of 2026-12-20,
+because pnpm's local cache lacked metadata for three packages the lock names.
+Asked whether the Git wrapper may use the network itself in that case,
+the owner chose "A:
+Yes,
+fetch once (Recommended)".
+The option's text:
+"How:
+only after the offline install failed for missing metadata,
+the wrapper runs the same install once with the network (`pnpm install --frozen-lockfile`,
+so the lock and pnpm's release-age and supply-chain checks still decide what is accepted),
+then goes on.
+It says in one line that it did.
+Pros:
+every new worktree gets its links.
+Cons:
+the wrapper makes a network call to the npm registry on its own,
+which it never did before;
+the firewall may ask once.
+Ranks first."
+The option not chosen was "B:
+No,
+stay offline and say so".
+
+The answer covers that one case:
+a relink whose offline install failed for missing metadata.
+It allows no other network use by the wrapper.
+
+## The daily update checks only what it moved, and the design is to be built
+
+Recorded at 2026-12-20T11:09:28-05:00.
+The proposal `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
+corrected by its gate read,
+found that choosing which checks run cannot bring a whole daily update to a minute:
+the update's own steps took 2 min 25 s on 2026-12-20 with no check at all,
+and the Rust compiler moved on each of the last seven update days.
+Three answers of the owner through the question tool,
+between about 11:05 and 11:10,
+settle the design.
+
+Asked what the minute should count,
+the owner wrote,
+in place of the options offered:
+"2min 25s is fine."
+The options offered and not chosen were "A:
+One run,
+decide on tonight's numbers (Recommended)",
+"B:
+Split,
+both parts count" and "C:
+Only the update step counts".
+
+Asked whether a move of the Rust compiler alone makes the update check every Rust package again,
+the owner chose "B:
+Nightly only moved crates,
+weekly all".
+The option's text:
+"How:
+on a normal night only crates whose own dependencies moved are checked (4 to 35 crates on past nights,
+by the proposal's replay of the Git history);
+once a week every Rust check runs.
+Pros:
+short nights,
+and a compiler-only break is found within a week.
+Cons:
+such a break can sit for up to seven days.
+Ranks second."
+The options not chosen were "A:
+Yes,
+every Rust check (Recommended)" and "C:
+Only moved crates,
+always".
+
+The session then put its reading and the resulting design to the owner in one question,
+whose text said:
+"I read the first as:
+the update's own steps need no speed-up.
+That settles the design,
+and I would now have it built as follows.
+One run,
+as you chose this morning:
+(1) no check pass before the update (that pass took 32 minutes this morning);
+"already failing" is taken from a list of failed packages kept on this machine from earlier runs;
+(2) the update's three steps as they are,
+about 2 min 25 s;
+(3) checks only for what the update moved,
+plus the packages that depend on those;
+a Rust compiler move alone selects nothing,
+and once a week every Rust check runs;
+(4) a check that fails because the tooling itself failed counts as unknown,
+never as a break.
+The whole run is then about 3 minutes plus the checks of what moved,
+which no run has measured yet."
+The owner chose "A:
+Yes,
+build it that way (Recommended)".
+The option's text:
+"How:
+an agent builds the four points above in the daily update,
+each with a test,
+and nothing else changes;
+the first night after it lands I bring you the run's real length.
+Pros:
+the 32-minute pass before the update is gone at once;
+one run,
+one result.
+Cons:
+the total is about 3 minutes plus checks,
+longer on a night many packages move and on the weekly night.
+Ranks first."
+The options not chosen were "B:
+No,
+the whole run in 2 min 25 s" and "C:
+Wait for tonight's run first".
+
+The yes covers those four points.
+Not decided by it:
+what a move of the TypeScript compiler or of a linter selects,
+which the proposal's own rule leaves as every check that runs the moved tool;
+and where the machine-wide tool update runs,
+which stays in the run with the owner's "2min 25s is fine.".
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

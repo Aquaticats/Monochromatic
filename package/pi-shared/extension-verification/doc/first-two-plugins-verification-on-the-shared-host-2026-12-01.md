@@ -1,5 +1,15 @@
 # One fake Pi host and one verification runner, and the first two plugins' verification calling them
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Unapproved and non-final.
 The work is on branch `feat/pi-shared-one-fake-pi-host-and-one-verification-runner-in-a-package-of-their-own-and-the-first-two-plugins-verification-calls-them`,
 and the repository's owner declares completion.

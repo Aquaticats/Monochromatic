@@ -157,6 +157,7 @@ class PeakSweepService : Service() {
         SweepProgress.reset()
         /** The production track enumeration, the exact list the background worker also walks. */
         val library = LibrarySource.load(applicationContext)
+        TruePeakGain.registerViews(applicationContext, library)
         /** Tracks the analysis ran for earlier, or failed on. */
         val ledger: SweepLedger = loadLedger(applicationContext)
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
@@ -172,6 +173,7 @@ class PeakSweepService : Service() {
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
+            TruePeakGain.viewLookupsDone(library)
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
             return false
         }
@@ -221,6 +223,7 @@ class PeakSweepService : Service() {
         SweepProgress.report(done = tally.total, total = tally.total)
         newPublisher.report(done = tally.total, total = tally.total)
         newPublisher.complete()
+        TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
         /** The ledger with this sweep's results and the files that failed for the first time. */

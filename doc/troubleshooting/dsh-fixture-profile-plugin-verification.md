@@ -104,7 +104,7 @@ because profile preparation writes the composed `cordis.yml`.
 ```bash
 # fixture creation and bundle link
 dsh --profile advisor-fixture-minimal --from-default-profile headless --dump-config
-dsh plugin --profile advisor-fixture-minimal add /abs/path/to/package/dsh-plugin/advisor
+dsh plugin --profile advisor-fixture-minimal add /abs/path/to/package/advisor/dsh-plugin
 
 # boot with the disposable overlay and an exported route key
 export LLMGATEWAY_DEVPASS_API_KEY=... # from the launching environment

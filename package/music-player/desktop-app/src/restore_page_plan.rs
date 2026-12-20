@@ -1,0 +1,122 @@
+//! The selected track's page plan for the restore walk.
+
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports the folder listing tools.
+use super::folder_walk::{
+    FolderListing,
+    RestWalk,
+    collect_tree,
+    walk_subtree_batched,
+};
+
+/// Returns the page letter of a root-level name.
+/// ASCII letters share one upper-case page and all other names share `#`.
+fn root_letter(name: &str) -> String {
+    return match name.chars().next() {
+        Some(first) if first.is_ascii_alphabetic() => first.to_ascii_uppercase().to_string(),
+        _ => "#".to_string(),
+    };
+}
+
+/// What page the selected track belongs to.
+pub(super) enum PagePlan {
+    /// No selected track or it lies outside the opened folder.
+    None,
+    /// A track under a top-level folder whose page is that whole subtree.
+    Folder {
+        /// The top-level folder path.
+        top: PathBuf,
+        /// Tracks under the top-level folder in walk order.
+        tracks: Vec<PathBuf>,
+    },
+    /// A direct root-level file whose page is its letter bucket.
+    Letter {
+        /// Root-level tracks on the same letter page in walk order.
+        tracks: Vec<PathBuf>,
+    },
+}
+
+/// Plans the page of `selected` below `root`.
+/// It reads the page folder when the page is a top-level subtree.
+pub(super) fn plan_page(
+    root: &Path,
+    selected: &Path,
+    root_listing: &FolderListing,
+) -> PagePlan {
+    let relative: &Path = match selected.strip_prefix(root) {
+        Ok(relative) => relative,
+        Err(_) => return PagePlan::None,
+    };
+    let mut components = relative.components();
+    let first: &std::ffi::OsStr = match components.next() {
+        Some(std::path::Component::Normal(name)) => name,
+        _ => return PagePlan::None,
+    };
+    if components.next().is_some() {
+        let top: PathBuf = root.join(first);
+        let mut tracks: Vec<PathBuf> = Vec::new();
+        collect_tree(&top, &mut tracks);
+        return PagePlan::Folder {
+            top,
+            tracks,
+        };
+    }
+    let selected_label: String = root_letter(&first.to_string_lossy());
+    let mut tracks: Vec<PathBuf> = Vec::new();
+    for path in &root_listing.files {
+        let name = match path.file_name() {
+            Some(name) => name.to_string_lossy(),
+            None => continue,
+        };
+        if root_letter(&name) == selected_label {
+            tracks.push(path.clone());
+        }
+    }
+    return PagePlan::Letter { tracks };
+}
+
+/// Walks the root in final order.
+/// The selected folder's page is spliced at its place in walk order.
+pub(super) fn walk_root_batched(
+    root_listing: &FolderListing,
+    plan: &PagePlan,
+    sink: &mut RestWalk,
+) -> bool {
+    if !sink.push_folder(&root_listing.files) {
+        return false;
+    }
+    let mut spliced: bool = false;
+    for dir in &root_listing.subdirs {
+        match plan {
+            PagePlan::Folder {
+                top,
+                tracks,
+            } if top == dir => {
+                if !sink.push_folder(tracks) {
+                    return false;
+                }
+                spliced = true;
+            }
+            _ => {
+                if !walk_subtree_batched(dir, sink) {
+                    return false;
+                }
+            }
+        }
+    }
+    if let PagePlan::Folder {
+        tracks,
+        ..
+    } = plan
+        && !spliced
+        && !sink.push_folder(tracks)
+    {
+        return false;
+    }
+    return true;
+}

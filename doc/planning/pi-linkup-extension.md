@@ -33,7 +33,7 @@ and not a Linkup account-management UI.
 - Pi package docs say packages declare resources under `package.json#pi`,
   and existing repo Pi packages use `pi.extensions` pointing at `dist/final/node/index.mjs`.
 - Existing Pi packages in this repo live under `package/pi-plugin/<slug>/`,
-  with package names such as `@monochromatic-dev/pi-plugin-advisor`
+  with package names such as `@monochromatic-dev/advisor-pi-plugin`
   and `@monochromatic-dev/pi-plugin-terminal-title`.
 - Pi extension docs describe `pi.registerTool()` and `prepareArguments()`;
   `prepareArguments()` runs before schema validation and can normalize legacy tool-call shapes.
