@@ -163,8 +163,12 @@ The pilot found that a sandboxed task's result is reused across checkouts,
 while a local-workspace task's default cache scope is `session`:
 its result lasts one Pants invocation and is not reused by the next invocation.
 Setting `cache_scope = "success"` skipped workspace side effects without restoring their output,
-so the pilot recommends sandboxed execution for reusable results
-and workspace mode only for side-effect tasks.
+so the repository now gives every checkout-writing target (builds,
+Cargo targets,
+generators and build chains) `cache_scope="session"`,
+and read-only workspace checks keep `cache_scope="success"` with their built inputs
+(`:build_outputs` and `//:workspace_sources_<package>`) in their execution dependencies.
+Sandboxed execution remains the way to reuse a result across checkouts for a task whose effect is not a checkout write.
 
 Between two GitHub-hosted runs there is no running local store:
 each job gets a fresh runner,
@@ -276,7 +280,8 @@ and runs no task.
 That can make the passed-run records needless only when the result store survives between runs
 and is trusted for the same range.
 Today it does not:
-the workspace cache scope is `session`,
+workspace-writing targets use `session` cache scope,
+read-only workspace checks use `success` only when their sources and built inputs match,
 a GitHub runner's `lmdb_store` is discarded after the job,
 and the only measured cache entry is 45 KB in workspace mode with no reused result.
 A persisted sandboxed store would need its measured size and a GitHub cache family first,
