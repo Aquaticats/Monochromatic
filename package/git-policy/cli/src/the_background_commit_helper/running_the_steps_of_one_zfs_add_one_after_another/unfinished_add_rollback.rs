@@ -195,12 +195,12 @@ fn clear_what_is_left(
         }
     };
     if entries.is_empty() {
-        remove_at(&slot_parent, slot_name, true).map_err(|error| {
-            format!(
+        if let Err(error) = remove_at(&slot_parent, slot_name, true) {
+            return Err(format!(
                 "the empty underlay folder {} cannot be removed ({error})",
                 slot_path.display()
-            )
-        })?;
+            ));
+        }
     }
     return Ok(());
 }
@@ -220,10 +220,10 @@ fn clear_what_is_left(
 pub(super) fn roll_back_the_unfinished_add(
     common_dir: &Path,
     home_path: &Path,
-    record: &BindingRecord,
+    binding_record: &BindingRecord,
     claim: &mut OwnerClaim,
 ) -> Result<(), String> {
-    let mut record: BindingRecord = record.clone();
+    let mut record: BindingRecord = binding_record.clone();
     let slot: String = match record.slot_name() {
         Some(slot) => slot,
         None => return Err(String::from("the record names no slot name")),
@@ -233,9 +233,9 @@ pub(super) fn roll_back_the_unfinished_add(
         None => return Err(String::from("the record names no slot path")),
     };
     let device: OpenedDevice = OpenedDevice::open()?;
-    let mounted: bool = match the_mount_at(slot_path.as_path(), record.clone_dataset.as_str()) {
-        Ok(found) => found.is_some(),
-        Err(reason) => return Err(reason),
+    let mounted: bool = {
+        let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
+        found.is_some()
     };
     let live_clone: Option<(DatasetGuid, u64)> =
         match device.identity_of(record.clone_dataset.as_str()) {
@@ -256,8 +256,10 @@ pub(super) fn roll_back_the_unfinished_add(
     )?;
     if mounted {
         let (answer, _lines) =
-            unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device)
-                .map_err(|refusal| refusal.message)?;
+            match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
+                Ok(answer) => answer,
+                Err(refusal) => return Err(refusal.message),
+            };
         if answer == AddedCloneUnmount::HeldByAnotherNamespace {
             return Err(format!(
                 "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",
@@ -323,10 +325,10 @@ pub(super) fn roll_back_the_unfinished_add(
                 ));
             }
             let admin: String = live.encode();
-            let registration_name: Vec<u8> = registration
-                .file_name()
-                .map(|name| name.as_bytes().to_vec())
-                .unwrap_or_default();
+            let registration_name: Vec<u8> = match registration.file_name() {
+                Some(name) => name.as_bytes().to_vec(),
+                None => Vec::new(),
+            };
             let request: SettleRequest<'_> = SettleRequest {
                 common_dir,
                 slot: slot.as_str(),

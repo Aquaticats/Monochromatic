@@ -6137,6 +6137,23 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
+`cloned`,
+`mounted` and `settling` before any Git query starts:
+when the trash's manifest records the copied administration and its pointer entry,
+or the slot's `.git` already is the saved pointer,
+it finishes the exchange,
+checks the result and marks the record `filled`;
+otherwise it rolls the add back,
+unmounting a clone at the slot through the handler,
+destroying the clone and its origin snapshot by the identities the record names,
+clearing the managed lock,
+the registration and the empty underlay,
+and removing the add's records and claim.
+It says which ending happened in one line on standard error.
+A command started inside the slot finds its real repository by the slot's path,
+and a command that meets a live claim neither waits nor hands the slot to Git.
+`doctor` reports a slot whose `.git` is a directory as a registration finding and names the repair.
 The next add at the same slot takes the next claim generation,
 proves it is the same request,
 and continues from that phase:

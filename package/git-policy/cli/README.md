@@ -965,6 +965,23 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
+  when the fill prepared the exchange,
+  or the exchange already ran,
+  it finishes the exchange,
+  verifies the worktree and marks the record filled;
+  before that it rolls the add back,
+  unmounting the clone when it stands at the slot,
+  destroying the clone and its origin snapshot by the identities the record carries,
+  clearing the lock,
+  the registration and the empty underlay,
+  and removing the add's records.
+  One line on standard error says which ending happened.
+  A command started inside such a slot is settled before Git runs there,
+  and a command that meets a live claim neither waits nor runs Git against the copy.
+  `doctor` reports a slot whose `.git` is a directory,
+  the clone's copied administration,
+  as a registration finding and names the repair.
   Any unmount the handler serves ends the slot's record after the unmount,
   whether a removal or the account asked for it,
   because root cannot tell the two apart;

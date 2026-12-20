@@ -347,8 +347,14 @@ pub(super) fn plan_with_real_git(
                 copy_bypassed,
                 &mut checks,
             );
-            let action: Action = with_leading_notice(action, recovery_notice.as_deref());
-            return stack_if_push(action, environment, checks.push_destination.clone(), start);
+            let action_with_notice: Action =
+                with_leading_notice(action, recovery_notice.as_deref());
+            return stack_if_push(
+                action_with_notice,
+                environment,
+                checks.push_destination.clone(),
+                start,
+            );
         }
         WrappedOutcome::Exit {
             code,

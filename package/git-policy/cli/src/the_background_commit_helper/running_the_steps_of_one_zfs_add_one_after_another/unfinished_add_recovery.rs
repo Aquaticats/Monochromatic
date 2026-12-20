@@ -139,8 +139,8 @@ fn slots_in(home: &Path) -> Result<Vec<String>, String> {
         }
     };
     let mut slots: Vec<String> = Vec::new();
-    for entry in listing {
-        let entry: std::fs::DirEntry = match entry {
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
             Ok(found) => found,
             Err(error) => {
                 return Err(format!(
