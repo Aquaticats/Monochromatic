@@ -208,21 +208,21 @@ impl Drop for RestoreTheSudoCaller {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function packageInstallUserIds(caller: SudoCaller): [number, number, number]
+/// function packageInstallUserIds(): [number, number, number]
 /// ```
 #[cfg(target_os = "linux")]
-fn package_install_user_ids(caller: SudoCaller) -> (u32, u32, u32) {
+fn package_install_user_ids() -> (u32, u32, u32) {
     // What:
-    // The real ID is the caller's,
-    // and the effective and saved IDs are root (0).
+    // The real,
+    // effective and saved user IDs are all root (0).
     // Why:
-    // The launch currently raises only the effective ID to root.
+    // A package manager such as pacman reads the real ID as well as the effective one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [caller.uid, 0, 0];
+    // return [0, 0, 0];
     // ```
-    return (caller.uid, 0, 0);
+    return (0, 0, 0);
 }
 
 /// What:
@@ -234,21 +234,21 @@ fn package_install_user_ids(caller: SudoCaller) -> (u32, u32, u32) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function packageInstallGroupIds(caller: SudoCaller): [number, number, number]
+/// function packageInstallGroupIds(): [number, number, number]
 /// ```
 #[cfg(target_os = "linux")]
-fn package_install_group_ids(caller: SudoCaller) -> (u32, u32, u32) {
+fn package_install_group_ids() -> (u32, u32, u32) {
     // What:
-    // The real group is the caller's,
-    // and the effective and saved groups are root (0).
+    // The real,
+    // effective and saved group IDs are all root (0).
     // Why:
-    // The launch currently raises only the effective group to root.
+    // The package manager receives the same root identity in every group slot as in every user slot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [caller.gid, 0, 0];
+    // return [0, 0, 0];
     // ```
-    return (caller.gid, 0, 0);
+    return (0, 0, 0);
 }
 
 /// What:
@@ -288,10 +288,9 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [realGid, effectiveGid, savedGid] = packageInstallGroupIds(caller);
+    // const [realGid, effectiveGid, savedGid] = packageInstallGroupIds();
     // ```
-    let (real_gid, effective_gid, saved_gid): (u32, u32, u32) =
-        package_install_group_ids(caller);
+    let (real_gid, effective_gid, saved_gid): (u32, u32, u32) = package_install_group_ids();
     // `Gid::from_raw` wraps a plain number as the type rustix requires;
     // `.map_err(...)` turns a refusal into the sentence the caller reads;
     // `?` returns that sentence early, and the closure builds it from the OS error.
@@ -313,10 +312,9 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [realUid, effectiveUid, savedUid] = packageInstallUserIds(caller);
+    // const [realUid, effectiveUid, savedUid] = packageInstallUserIds();
     // ```
-    let (real_uid, effective_uid, saved_uid): (u32, u32, u32) =
-        package_install_user_ids(caller);
+    let (real_uid, effective_uid, saved_uid): (u32, u32, u32) = package_install_user_ids();
     set_thread_res_uid(
         Uid::from_raw(real_uid),
         Uid::from_raw(effective_uid),
@@ -345,12 +343,8 @@ mod privileges_tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_package_install_launches_as_root_with_every_id() {
-        let caller: SudoCaller = SudoCaller {
-            uid: 1000,
-            gid: 1001,
-        };
-        assert_eq!(package_install_user_ids(caller), (0, 0, 0));
-        assert_eq!(package_install_group_ids(caller), (0, 0, 0));
+        assert_eq!(package_install_user_ids(), (0, 0, 0));
+        assert_eq!(package_install_group_ids(), (0, 0, 0));
     }
 
     #[test]
