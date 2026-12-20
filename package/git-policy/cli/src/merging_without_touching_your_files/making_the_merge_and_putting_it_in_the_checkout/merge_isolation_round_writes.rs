@@ -227,7 +227,6 @@ pub(crate) fn write_the_rounds_merge(
         root,
         old_oid: head,
         new_oid: new_oid.as_str(),
-        fast_forward: false,
         carried: carried.as_ref(),
         an_open_merge,
     };

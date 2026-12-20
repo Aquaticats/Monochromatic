@@ -27,10 +27,10 @@ and its closing list names what that run left to Windows.
 
 ## What was done and checked
 
-- Ran one local `libvirt` guest of Windows Server 2025 Standard Evaluation,
+- Ran two local `libvirt` guests of Windows Server 2025 Standard Evaluation,
   Windows NT 10.0.26100.0,
   made with the default size of 4 vCPUs and 8 GiB of memory.
-  The guest was destroyed after the runs and `mvm --backend libvirt list` no longer showed it.
+  Each guest was destroyed after its runs and `mvm --backend libvirt list` no longer showed it.
 - Installed Microsoft's `pwsh` 7.7.1 from the publisher's own release,
   `PowerShell-7.7.1-win-x64.zip`.
   Its SHA-256 was `8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48`,
@@ -85,6 +85,29 @@ and its closing list names what that run left to Windows.
 - Read the upstream PSReadLine source at tag `v2.4.5`,
   `PSReadLine/ReadLine.cs` and `PSReadLine/Render.cs`,
   and checked its event loop and `InvokePrompt` against the captures.
+  For the second run,
+  `PSReadLine/BasicEditing.cs` and `PSReadLine/PublicAPI.cs` were read too,
+  for the `AcceptLine` incomplete-input path and the parse-error `GetBufferState` overload.
+- Ran a second guest of the same release and sizes,
+  again verified against the same SHA-256 values,
+  for the external-worker cases.
+  In that run a Python worker process outside the shell started one child per segment,
+  and the worker either wrote each result as a line on its standard output
+  or replaced a result file in a watched folder.
+  The shell registered `Process.OutputDataReceived` or `FileSystemWatcher` events with `Register-ObjectEvent`;
+  each event action recorded the result and called `InvokePrompt()`.
+  A `Set-PSReadLineKeyHandler -Key Enter` handler stopped the worker's Win32 job object,
+  checked a process listing before and after,
+  noted the command's start time,
+  and called `AcceptLine`.
+  The second run's cases were three results with no key on both routes,
+  results while typing,
+  Enter while results were pending followed by a command that printed for a second,
+  a command of several lines,
+  and `Ctrl+C` at the prompt.
+  In the second run's event log excerpts in section `Case results`,
+  the leading epoch column and trailing `thread=12` are omitted,
+  and `...` shortens a path or the long typed line.
 - Touched no host shell file,
   installed nothing on the host,
   and used no `git` inside the guest.
@@ -115,19 +138,35 @@ and its closing list names what that run left to Windows.
   Every fixture is ASCII;
   wide characters,
   combining characters and `unicode-width` were not tested.
-- Each segment's result was a one-shot `System.Timers.Timer` event action in the shell process,
+- In the first run,
+  each segment's result was a one-shot `System.Timers.Timer` event action in the shell process,
   standing for a result that arrives at its own time.
-  Only the two worker cases started a real child process,
+  Only its two worker cases started a real child process,
   with `Start-Process` and `Stop-Process`.
-- The prototype starts its timers once at profile load and keeps result files across prompts.
+- The first prototype starts its timers once at profile load and keeps result files across prompts.
   It does not cancel work or clear results at Enter,
   and it does not start fresh timers for later prompts.
   A later prompt therefore shows previous values as placeholders,
   and a late result from a previous prompt can repaint a later prompt.
-  The worker cases show one Enter key handler that stops a child process;
-  that handler was not tested with multiline continuation or other PSReadLine keys.
+- In the second run,
+  the worker was a Python script standing for the Rust program,
+  and one worker process started at profile load for the whole shell session,
+  not one for each prompt.
+  Its children and grandchildren were real Python processes,
+  used by the two process-listing cases;
+  the worker's `hold` flag made a child start a sleeping grandchild.
+  The job object was created and the worker assigned immediately after `Start`;
+  a child created before that assignment would escape the job,
+  though the process listings showed every child and grandchild present before Enter
+  and none after it.
+  The Enter key handler checked PSReadLine's parse errors for `IncompleteInput` before deciding to stop the worker;
+  that check was tested on one multiline command.
+  `Ctrl+C` at the prompt did not invoke the Enter handler,
+  and the single worker went on painting the new prompt;
+  starting a fresh worker for each prompt was not implemented.
 - The `before-enter` hook was not run,
-  and overriding Enter beyond stopping the worker and calling `AcceptLine` was not run.
+  and overriding Enter beyond checking parse errors,
+  stopping the job object and calling `AcceptLine` was not run on other PSReadLine keys.
 - Timings are observations from one guest and one run of each case,
   not a throughput claim.
   Event actions started on PSReadLine's 300 ms idle poll,
@@ -261,6 +300,78 @@ Consequences seen in the cases:
 - Calling `InvokePrompt()` after a prompt block from Enter used that new block's coordinates,
   so a late result painted on the current prompt's reserved row,
   not on the old one.
+
+### A result from a process outside the shell
+
+The second run tested two routes for a result written by a process outside the shell,
+with three results arriving at 0.5,
+1.1 and 1.7 s and no key sent at all:
+
+- The worker's standard output:
+  the profile started the worker as a `System.Diagnostics.Process` with redirected standard output,
+  registered `Register-ObjectEvent -InputObject $proc -EventName OutputDataReceived`,
+  and called `BeginOutputReadLine()`.
+  Each event action read `$Event.SourceEventArgs.Data`,
+  which is one complete stdout line `id|text`,
+  wrote the text into the prompt's result folder,
+  and called `InvokePrompt()`.
+- A folder the worker wrote:
+  the worker wrote each result to `id.tmp` and replaced it with `id.txt`,
+  a `System.IO.FileSystemWatcher` watched the folder with `Filter = '*'`,
+  and `Register-ObjectEvent` registered `Created`,
+  `Changed` and `Renamed`.
+  The action ignored non-`.txt` paths,
+  read the file once,
+  skipped a segment id it had already seen,
+  wrote nothing itself,
+  and called `InvokePrompt()`.
+
+Both routes delivered all three results with no key pressed,
+so the case decided on the stdout route for the later cases:
+one event per result,
+no temporary files,
+and no duplicate events.
+The FileSystemWatcher route worked,
+but its log showed duplicate events for each `.tmp` write and `.txt` replacement,
+and its results painted later:
+`FIRST` appeared at 1.043 s after t0 (due at 0.5 s),
+`SECOND` at 1.376 s (due at 1.1 s),
+and `THIRD` at 2.353 s (due at 1.7 s),
+while the stdout route painted `FIRST` at 0.757 s,
+`SECOND` at 1.409 s and `THIRD` at 2.052 s.
+In both routes the visibility lag is the 300 ms PSReadLine poll;
+FileSystemWatcher's extra temporary-file events took extra polls.
+
+### Ending the worker tree from the Enter handler
+
+PSReadLine 2.4.5's `AcceptLineImpl` parses the buffer and,
+when any parse error has `IncompleteInput`,
+inserts a newline and returns without accepting the line
+(`PSReadLine/BasicEditing.cs` at tag `v2.4.5`,
+lines 315 to 326).
+The Enter key handler therefore called the `GetBufferState` overload that returns
+`parseErrors` (`PSReadLine/PublicAPI.cs`,
+lines 180 to 187),
+checked `IncompleteInput`,
+and only stopped the worker when the line was complete.
+It then called `AcceptLine()` for both the incomplete and complete cases.
+
+To end the worker and every process it started,
+the profile called Win32 job object functions through `Add-Type`:
+`CreateJobObject`,
+`SetInformationJobObject` with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+`AssignProcessToJobObject`,
+`TerminateJobObject` and `CloseHandle`.
+The worker process was assigned to the job immediately after `Start`,
+and its children and grandchildren inherited the job.
+Before stopping,
+the handler listed matching processes with
+`Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*proto\worker*' }`;
+stopped the job;
+listed again until the count was zero or two seconds passed;
+recorded `$global:ProtoCommandStart = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()`
+as `command-start` in the log for the duration segment;
+and called `AcceptLine()`.
 
 ## Prototype code
 
@@ -1170,6 +1281,799 @@ segment times and texts,
 and key and capture timeline.
 Every key action sends the corresponding raw byte or escape sequence from `KEYS`,
 and `CtrlSpace` sends NUL.
+
+### External worker run
+
+The second run used `C:\proto\worker\worker.py` as the external worker,
+`child.py` as one segment's command,
+and `grandchild.py` as a sleeping process under a child when `hold` is set.
+The worker goes by a child's exit status:
+only a zero exit status and a complete `id|text` line become a result.
+
+```python
+# C:\proto\worker\worker.py
+# C:\proto\worker\worker.py
+# Prototype external worker: starts one child process per segment, emits each
+# result on stdout or writes it to a file, and exits when all children finish.
+import os
+import subprocess
+import sys
+import threading
+
+mode = sys.argv[1]
+out_dir = sys.argv[2]
+args = sys.argv[3:]
+hold = False
+if args and args[0] == 'hold':
+    hold = True
+    args = args[1:]
+
+children = []
+for spec in args:
+    seg_id, delay, text = spec.split('|', 2)
+    child_args = [sys.executable, r'C:\proto\worker\child.py', seg_id, delay, text]
+    if hold:
+        child_args.append('hold')
+    child = subprocess.Popen(child_args, stdout=subprocess.PIPE, text=True)
+    children.append((seg_id, child))
+
+lock = threading.Lock()
+
+
+def finish_segment(seg_id, child):
+    line = child.stdout.readline().rstrip('\n')
+    code = child.wait()
+    if code != 0 or not line.startswith(seg_id + '|'):
+        return
+    text = line.split('|', 1)[1]
+    with lock:
+        if mode == 'stdout':
+            sys.stdout.write(seg_id + '|' + text + '\n')
+            sys.stdout.flush()
+        else:
+            temp_path = os.path.join(out_dir, seg_id + '.tmp')
+            final_path = os.path.join(out_dir, seg_id + '.txt')
+            with open(temp_path, 'w', encoding='utf-8') as handle:
+                handle.write(text)
+            os.replace(temp_path, final_path)
+
+
+threads = []
+for seg_id, child in children:
+    thread = threading.Thread(target=finish_segment, args=(seg_id, child))
+    thread.start()
+    threads.append(thread)
+for thread in threads:
+    thread.join()
+```
+
+```python
+# C:\proto\worker\child.py
+# C:\proto\worker\child.py
+# One segment's command: sleeps, then writes its result on stdout.
+import subprocess
+import sys
+import time
+
+seg_id = sys.argv[1]
+delay = float(sys.argv[2])
+text = sys.argv[3]
+if len(sys.argv) > 4 and sys.argv[4] == 'hold':
+    subprocess.Popen([sys.executable, r'C:\proto\worker\grandchild.py'])
+time.sleep(delay)
+sys.stdout.write(seg_id + '|' + text + '\n')
+sys.stdout.flush()
+```
+
+```python
+# C:\proto\worker\grandchild.py
+# C:\proto\worker\grandchild.py
+# A process the worker's child starts, to show the job object ends a whole tree.
+import time
+
+time.sleep(60)
+```
+
+The second run's profile starts that worker through a .NET `Process`,
+registers `OutputDataReceived` or a `FileSystemWatcher` event,
+and installs the Win32 job object Enter key handler:
+
+```powershell
+# C:\proto\harness\profile.ps1
+# C:\proto\harness\profile.ps1
+# Prototype profile: an external worker's results repaint the prompt, and a
+# PSReadLine Enter key handler ends the worker's job object.
+Import-Module PSReadLine
+
+$global:ProtoCaseDir = $env:PROTO_CASE
+if (-not $global:ProtoCaseDir) { throw 'PROTO_CASE is not set' }
+$global:ProtoTruncate = $false
+$global:ProtoOverflowExtra = $false
+$global:ProtoSep = ' | '
+$global:ProtoRoute = 'stdout'
+$global:ProtoHold = $false
+$global:ProtoEnterHandler = $true
+$global:ProtoPromptText = 'PS> '
+. (Join-Path $global:ProtoCaseDir 'config.ps1')
+
+$global:ProtoStateDir = Join-Path $global:ProtoCaseDir 'state'
+$null = New-Item -ItemType Directory -Force -Path $global:ProtoStateDir
+$global:ProtoEventLog = Join-Path $global:ProtoCaseDir 'events.log'
+
+function Write-PrototypeLog([string]$message) {
+  $thread = [System.Threading.Thread]::CurrentThread.ManagedThreadId
+  $line = "$([DateTimeOffset]::Now.ToUnixTimeMilliseconds()) $([DateTime]::Now.ToString('HH:mm:ss.fff')) $message thread=$thread`n"
+  [System.IO.File]::AppendAllText($global:ProtoEventLog, $line)
+}
+
+Set-PSReadLineOption -ExtraPromptLineCount $global:ProtoReservedRows
+
+function Get-PrototypeWidth {
+  try {
+    $width = [Console]::WindowWidth
+    if ($width -gt 0) { return $width }
+  } catch {
+  }
+  return 80
+}
+
+function Get-PrototypeSegmentRows {
+  $values = New-Object System.Collections.Generic.List[string]
+  foreach ($segment in $global:ProtoSegments) {
+    $path = Join-Path $global:ProtoStateDir ($segment.Id + '.txt')
+    if (Test-Path -LiteralPath $path) {
+      $values.Add([System.IO.File]::ReadAllText($path))
+    }
+  }
+  if ($values.Count -eq 0) {
+    return @('')
+  }
+  if ($global:ProtoLayout -eq 'single') {
+    return @($values -join $global:ProtoSep)
+  }
+  $width = Get-PrototypeWidth
+  $limit = [Math]::Max(1, $width - 1)
+  $rows = New-Object System.Collections.Generic.List[string]
+  $current = ''
+  foreach ($text in $values) {
+    $text = $text -replace "`n", ' '
+    if ($current.Length -eq 0) {
+      $current = $text
+    } elseif (($current.Length + $global:ProtoSep.Length + $text.Length) -le $limit) {
+      $current = $current + $global:ProtoSep + $text
+    } else {
+      $rows.Add($current)
+      $current = $text
+    }
+  }
+  if ($current.Length -gt 0 -or $rows.Count -eq 0) {
+    $rows.Add($current)
+  }
+  return $rows.ToArray()
+}
+
+function prompt {
+  Write-PrototypeLog 'prompt-called'
+  $rows = @(Get-PrototypeSegmentRows)
+  $lines = New-Object System.Collections.Generic.List[string]
+  for ($index = 0; $index -lt $global:ProtoReservedRows; $index++) {
+    if ($index -lt $rows.Count) {
+      $line = $rows[$index]
+    } else {
+      $line = ''
+    }
+    $lines.Add($line)
+  }
+  $lines.Add($global:ProtoPromptText)
+  return ($lines -join "`n")
+}
+
+# Win32 job object with kill-on-close, so ending the job ends the worker and
+# every child and grandchild it started.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class PrototypeJob
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct JOBOBJECT_BASIC_LIMIT_INFORMATION
+    {
+        public long PerProcessUserTimeLimit;
+        public long PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize;
+        public UIntPtr MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass;
+        public uint SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IO_COUNTERS
+    {
+        public ulong ReadOperationCount;
+        public ulong WriteOperationCount;
+        public ulong OtherOperationCount;
+        public ulong ReadTransferCount;
+        public ulong WriteTransferCount;
+        public ulong OtherTransferCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+    {
+        public JOBOBJECT_BASIC_LIMIT_INFORMATION BasicLimitInformation;
+        public IO_COUNTERS IoInfo;
+        public UIntPtr ProcessMemoryLimit;
+        public UIntPtr JobMemoryLimit;
+        public UIntPtr PeakProcessMemoryUsed;
+        public UIntPtr PeakJobMemoryUsed;
+    }
+
+    private const int JobObjectExtendedLimitInformation = 9;
+    private const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern IntPtr CreateJobObject(IntPtr lpJobAttributes, string lpName);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(IntPtr hJob, int infoClass,
+        ref JOBOBJECT_EXTENDED_LIMIT_INFORMATION lpJobObjectInfo, uint cbJobObjectInfoLength);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr hJob, IntPtr hProcess);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool TerminateJobObject(IntPtr hJob, uint uExitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    public static IntPtr CreateKillOnClose()
+    {
+        IntPtr job = CreateJobObject(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref info,
+            (uint)Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION))))
+        {
+            int err = Marshal.GetLastWin32Error();
+            CloseHandle(job);
+            throw new System.ComponentModel.Win32Exception(err);
+        }
+        return job;
+    }
+
+    public static bool Assign(IntPtr job, IntPtr processHandle)
+    {
+        return AssignProcessToJobObject(job, processHandle);
+    }
+
+    public static bool Terminate(IntPtr job)
+    {
+        return TerminateJobObject(job, 1);
+    }
+
+    public static bool Close(IntPtr job)
+    {
+        return CloseHandle(job);
+    }
+}
+'@
+
+$global:ProtoJob = [PrototypeJob]::CreateKillOnClose()
+$global:ProtoJobActive = $true
+
+$workerMode = 'stdout'
+if ($global:ProtoRoute -eq 'fsw') {
+  $workerMode = 'files'
+}
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = 'C:\proto\python\python.exe'
+$psi.UseShellExecute = $false
+$psi.RedirectStandardOutput = $true
+$psi.RedirectStandardError = $true
+$psi.CreateNoWindow = $true
+$psi.WorkingDirectory = $global:ProtoCaseDir
+$psi.ArgumentList.Add('C:\proto\worker\worker.py')
+$psi.ArgumentList.Add($workerMode)
+$psi.ArgumentList.Add($global:ProtoStateDir)
+if ($global:ProtoHold) {
+  $psi.ArgumentList.Add('hold')
+}
+foreach ($segment in $global:ProtoSegments) {
+  $psi.ArgumentList.Add("$($segment.Id)|$($segment.Delay)|$($segment.Text)")
+}
+
+$global:ProtoWorkerProc = New-Object System.Diagnostics.Process
+$global:ProtoWorkerProc.StartInfo = $psi
+$null = $global:ProtoWorkerProc.Start()
+Write-PrototypeLog "worker-started pid=$($global:ProtoWorkerProc.Id) mode=$workerMode route=$($global:ProtoRoute)"
+$assigned = [PrototypeJob]::Assign($global:ProtoJob, $global:ProtoWorkerProc.Handle)
+Write-PrototypeLog "job-assigned result=$assigned pid=$($global:ProtoWorkerProc.Id)"
+
+if ($global:ProtoRoute -eq 'stdout') {
+  Register-ObjectEvent -InputObject $global:ProtoWorkerProc -EventName OutputDataReceived -Action {
+    $line = $Event.SourceEventArgs.Data
+    if ([string]::IsNullOrEmpty($line)) { return }
+    Write-PrototypeLog "worker-stdout [$line]"
+    $parts = $line -split '\|', 2
+    if ($parts.Count -lt 2) { return }
+    $id = $parts[0]
+    $text = $parts[1]
+    [System.IO.File]::WriteAllText((Join-Path $global:ProtoStateDir ($id + '.txt')), $text)
+    Write-PrototypeLog "before-invoke $id"
+    try {
+      [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+      Write-PrototypeLog "after-invoke $id"
+    } catch {
+      Write-PrototypeLog "invoke-threw $id $($_.Exception.GetType().FullName): $($_.Exception.Message)"
+    }
+  } | Out-Null
+  Register-ObjectEvent -InputObject $global:ProtoWorkerProc -EventName ErrorDataReceived -Action {
+    $line = $Event.SourceEventArgs.Data
+    if (-not [string]::IsNullOrEmpty($line)) {
+      Write-PrototypeLog "worker-stderr [$line]"
+    }
+  } | Out-Null
+  $global:ProtoWorkerProc.BeginOutputReadLine()
+  $global:ProtoWorkerProc.BeginErrorReadLine()
+}
+
+if ($global:ProtoRoute -eq 'fsw') {
+  $global:ProtoSeen = @{}
+  $global:ProtoFswAction = {
+    $path = $Event.SourceEventArgs.FullPath
+    Write-PrototypeLog "fsw-event $($Event.SourceIdentifier) path=$path"
+    if ($path -notlike '*.txt') { return }
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $id = [System.IO.Path]::GetFileNameWithoutExtension($path)
+    if ($global:ProtoSeen.ContainsKey($id)) { return }
+    try {
+      $text = [System.IO.File]::ReadAllText($path)
+    } catch {
+      Write-PrototypeLog "fsw-read-error $id $($_.Exception.Message)"
+      return
+    }
+    if ([string]::IsNullOrEmpty($text)) { return }
+    $global:ProtoSeen[$id] = $true
+    Write-PrototypeLog "fsw-result $id [$text]"
+    Write-PrototypeLog "before-invoke $id"
+    try {
+      [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+      Write-PrototypeLog "after-invoke $id"
+    } catch {
+      Write-PrototypeLog "invoke-threw $id $($_.Exception.GetType().FullName): $($_.Exception.Message)"
+    }
+  }
+  $global:ProtoFsw = New-Object System.IO.FileSystemWatcher
+  $global:ProtoFsw.Path = $global:ProtoStateDir
+  $global:ProtoFsw.Filter = '*'
+  $global:ProtoFsw.NotifyFilter = [System.IO.NotifyFilters]'FileName, LastWrite'
+  $global:ProtoFsw.IncludeSubdirectories = $false
+  $global:ProtoFsw.EnableRaisingEvents = $true
+  Register-ObjectEvent -InputObject $global:ProtoFsw -EventName Created -Action $global:ProtoFswAction | Out-Null
+  Register-ObjectEvent -InputObject $global:ProtoFsw -EventName Changed -Action $global:ProtoFswAction | Out-Null
+  Register-ObjectEvent -InputObject $global:ProtoFsw -EventName Renamed -Action $global:ProtoFswAction | Out-Null
+}
+
+if ($global:ProtoEnterHandler) {
+  Set-PSReadLineKeyHandler -Key Enter -ScriptBlock {
+    $line = ''
+    $cursor = 0
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+    $ast = $null
+    $tokens = $null
+    $parseErrors = $null
+    $cursor2 = 0
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$ast, [ref]$tokens, [ref]$parseErrors, [ref]$cursor2)
+    $incomplete = @($parseErrors | Where-Object { $_.IncompleteInput }).Count -gt 0
+    $flat = $line -replace "`n", '<LF>'
+    Write-PrototypeLog "enter line=[$flat] incomplete=$incomplete errors=$($parseErrors.Count)"
+    if ($incomplete) {
+      Write-PrototypeLog 'enter-incomplete'
+      [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+      return
+    }
+    Write-PrototypeLog 'enter-complete'
+    if ($global:ProtoJobActive) {
+      $before = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*proto\worker*' })
+      Write-PrototypeLog "worker-processes-before count=$($before.Count)"
+      foreach ($p in $before) {
+        Write-PrototypeLog "worker-process pid=$($p.ProcessId) ppid=$($p.ParentProcessId) name=$($p.Name) cmd=$($p.CommandLine)"
+      }
+      $term = [PrototypeJob]::Terminate($global:ProtoJob)
+      $close = [PrototypeJob]::Close($global:ProtoJob)
+      $global:ProtoJobActive = $false
+      Write-PrototypeLog "job-terminate result=$term close=$close"
+      $after = @()
+      $deadline = [DateTime]::UtcNow.AddSeconds(2)
+      do {
+        $after = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*proto\worker*' })
+        if ($after.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 50
+      } while ([DateTime]::UtcNow -lt $deadline)
+      Write-PrototypeLog "worker-processes-after count=$($after.Count)"
+      foreach ($p in $after) {
+        Write-PrototypeLog "worker-process-after pid=$($p.ProcessId) ppid=$($p.ParentProcessId) name=$($p.Name) cmd=$($p.CommandLine)"
+      }
+    } else {
+      Write-PrototypeLog 'job-already-stopped'
+    }
+    $global:ProtoCommandStart = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+    Write-PrototypeLog "command-start epoch=$($global:ProtoCommandStart)"
+    [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+  }
+}
+
+Write-PrototypeLog "profile-loaded width=$(Get-PrototypeWidth) rows=$global:ProtoReservedRows layout=$global:ProtoLayout"
+Write-PrototypeLog 'ready'
+```
+
+The second run's harness,
+whose `CASES` entries are the cases in section `Case results`
+that follow:
+
+```python
+# C:\proto\harness\harness.py
+# C:\proto\harness\harness.py
+# Throwaway prototype harness: drives pwsh in a ConPTY and captures a pyte screen.
+import os
+import shutil
+import sys
+import threading
+import time
+
+import pyte
+import winpty
+
+PWSH = r'C:\proto\pwsh\pwsh.exe'
+BASE = r'C:\proto\run'
+PROFILE_SOURCE = r'C:\proto\harness\profile.ps1'
+
+KEYS = {
+    'Enter': '\r',
+    'Tab': '\t',
+    'Right': '\x1b[C',
+    'Left': '\x1b[D',
+    'Up': '\x1b[A',
+    'Down': '\x1b[B',
+    'CtrlU': '\x15',
+    'CtrlC': '\x03',
+    'CtrlL': '\x0c',
+    'CtrlR': '\x12',
+    'CtrlA': '\x01',
+    'CtrlE': '\x05',
+    'Escape': '\x1b',
+    'Backspace': '\x7f',
+    'CtrlSpace': '\x00',
+}
+
+OUTPUT_COMMAND = (
+    '1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; '
+    '"worker-listing:"; '
+    'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like \'*proto\\worker*\' } '
+    '| Select-Object ProcessId,ParentProcessId,Name | Format-Table -AutoSize; '
+    '"worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like \'*proto\\worker*\' }).Count'
+)
+
+CASES = {
+    'route-fsw-three-no-key': {
+        'cols': 80, 'rows': 24, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'fsw', 'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.5, 'text': 'FIRST'},
+            {'id': 's2', 'delay': 1.1, 'text': 'SECOND'},
+            {'id': 's3', 'delay': 1.7, 'text': 'THIRD'},
+        ],
+        'timeline': [
+            (100, 'capture', 'initial'),
+            (1000, 'capture', 'after-s1'),
+            (1600, 'capture', 'after-s2'),
+            (2300, 'capture', 'after-s3'),
+            (3200, 'capture', 'after-s3-later'),
+        ],
+    },
+    'route-stdout-three-no-key': {
+        'cols': 80, 'rows': 24, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'stdout', 'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.5, 'text': 'FIRST'},
+            {'id': 's2', 'delay': 1.1, 'text': 'SECOND'},
+            {'id': 's3', 'delay': 1.7, 'text': 'THIRD'},
+        ],
+        'timeline': [
+            (100, 'capture', 'initial'),
+            (1000, 'capture', 'after-s1'),
+            (1600, 'capture', 'after-s2'),
+            (2300, 'capture', 'after-s3'),
+            (3200, 'capture', 'after-s3-later'),
+        ],
+    },
+    'control-typing': {
+        'cols': 80, 'rows': 24, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'stdout', 'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.6, 'text': 'CLOCK 12:00'},
+            {'id': 's2', 'delay': 1.6, 'text': 'GIT main'},
+            {'id': 's3', 'delay': 2.6, 'text': 'USER me'},
+        ],
+        'timeline': [
+            (100, 'capture', 'initial'),
+            (300, 'type', 'echo '),
+            (800, 'type', 'hel'),
+            (1200, 'capture', 'after-s1'),
+            (1400, 'type', 'lo'),
+            (2200, 'capture', 'after-s2'),
+            (2400, 'type', ' world'),
+            (3200, 'capture', 'after-s3'),
+            (3300, 'type', '!'),
+            (3600, 'capture', 'after-later-key'),
+            (3800, 'key', 'Enter'),
+            (4300, 'capture', 'after-enter'),
+        ],
+    },
+    'enter-during-results-and-output': {
+        'cols': 80, 'rows': 30, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'stdout', 'hold': True,
+                   'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.4, 'text': 'EARLY1'},
+            {'id': 's2', 'delay': 0.9, 'text': 'EARLY2'},
+            {'id': 's3', 'delay': 1.5, 'text': 'PENDING'},
+            {'id': 's4', 'delay': 3.0, 'text': 'LATER'},
+        ],
+        'timeline': [
+            (100, 'type', OUTPUT_COMMAND),
+            (800, 'capture', 'before-enter'),
+            (1000, 'key', 'Enter'),
+            (1500, 'capture', 'during-output-1'),
+            (2000, 'capture', 'during-output-2'),
+            (2500, 'capture', 'during-output-3'),
+            (3600, 'capture', 'after-command'),
+            (3900, 'type', 'x'),
+            (4200, 'capture', 'after-typing-x'),
+        ],
+    },
+    'multiline-command': {
+        'cols': 80, 'rows': 24, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'stdout', 'hold': True,
+                   'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.4, 'text': 'EARLY'},
+            {'id': 's2', 'delay': 1.8, 'text': 'PENDING'},
+            {'id': 's3', 'delay': 5.0, 'text': 'LATER'},
+        ],
+        'timeline': [
+            (200, 'type', 'Write-Output "one'),
+            (450, 'key', 'Enter'),
+            (1000, 'capture', 'continuation-after-s1'),
+            (2400, 'capture', 'after-s2-during-continuation'),
+            (2600, 'type', 'two"'),
+            (2900, 'capture', 'after-typing-two'),
+            (3100, 'key', 'Enter'),
+            (3700, 'capture', 'after-command'),
+            (5600, 'capture', 'after-later-would-be-due'),
+        ],
+    },
+    'ctrlc-at-prompt': {
+        'cols': 80, 'rows': 24, 'reserved': 1,
+        'config': {'layout': 'single', 'route': 'stdout', 'enter_handler': True},
+        'segments': [
+            {'id': 's1', 'delay': 0.3, 'text': 'EARLY'},
+            {'id': 's2', 'delay': 1.8, 'text': 'LATE'},
+            {'id': 's3', 'delay': 3.0, 'text': 'LAST'},
+        ],
+        'timeline': [
+            (600, 'type', 'abc'),
+            (950, 'capture', 'before-ctrl-c'),
+            (1200, 'key', 'CtrlC'),
+            (1600, 'capture', 'after-ctrl-c'),
+            (2400, 'capture', 'after-s2-on-new-prompt'),
+            (2600, 'type', 'x'),
+            (2900, 'capture', 'after-typing-x'),
+            (3800, 'capture', 'after-s3-on-new-prompt'),
+        ],
+    },
+}
+
+
+def ps_quote(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def write_config(case_dir, case):
+    cfg = case['config']
+    segments = case.get('segments', [])
+    lines = []
+    lines.append('$global:ProtoPromptText = ' + ps_quote(cfg.get('prompt', 'PS> ')))
+    lines.append('$global:ProtoReservedRows = ' + str(case['reserved']))
+    lines.append('$global:ProtoLayout = ' + ps_quote(cfg.get('layout', 'single')))
+    lines.append('$global:ProtoSep = ' + ps_quote(cfg.get('sep', ' | ')))
+    lines.append('$global:ProtoRoute = ' + ps_quote(cfg.get('route', 'stdout')))
+    lines.append('$global:ProtoHold = $' + ('true' if cfg.get('hold') else 'false'))
+    lines.append('$global:ProtoEnterHandler = $' + ('false' if cfg.get('enter_handler') is False else 'true'))
+    lines.append('$global:ProtoSegments = @(')
+    for index, seg in enumerate(segments):
+        suffix = ',' if index < len(segments) - 1 else ''
+        lines.append(
+            '  @{ Id = %s; Delay = %s; Text = %s }%s'
+            % (ps_quote(seg['id']), repr(float(seg['delay'])), ps_quote(seg['text']), suffix)
+        )
+    lines.append(')')
+    with open(os.path.join(case_dir, 'config.ps1'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+def run_case(name):
+    case = CASES[name]
+    cols = case['cols']
+    rows = case['rows']
+    run_dir = os.path.join(BASE, name)
+    if os.path.exists(run_dir):
+        shutil.rmtree(run_dir)
+    home = os.path.join(run_dir, 'home')
+    case_dir = os.path.join(run_dir, 'case')
+    work = os.path.join(run_dir, 'work')
+    profile_dir = os.path.join(home, 'Documents', 'PowerShell')
+    for path in (home, case_dir, work, profile_dir,
+                 os.path.join(home, 'AppData', 'Roaming'),
+                 os.path.join(home, 'AppData', 'Local')):
+        os.makedirs(path, exist_ok=True)
+    write_config(case_dir, case)
+    shutil.copyfile(PROFILE_SOURCE, os.path.join(profile_dir, 'Microsoft.PowerShell_profile.ps1'))
+
+    env = os.environ.copy()
+    env['USERPROFILE'] = home
+    env['HOME'] = home
+    env['APPDATA'] = os.path.join(home, 'AppData', 'Roaming')
+    env['LOCALAPPDATA'] = os.path.join(home, 'AppData', 'Local')
+    env['HOMEDRIVE'] = 'C:'
+    env['HOMEPATH'] = home[2:]
+    env['PROTO_CASE'] = case_dir
+    env['TERM'] = 'xterm-256color'
+
+    proc = winpty.PtyProcess.spawn(
+        [PWSH, '-NoLogo'], cwd=work, env=env, dimensions=(rows, cols))
+
+    screen = pyte.Screen(cols, rows)
+    stream = pyte.Stream(screen)
+    lock = threading.Lock()
+    state = {'last': time.time(), 'stop': False}
+
+    def reader():
+        while not state['stop']:
+            try:
+                data = proc.read(4096)
+            except EOFError:
+                break
+            except Exception:
+                break
+            if not data:
+                continue
+            with lock:
+                stream.feed(data)
+                state['last'] = time.time()
+
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+
+    events_path = os.path.join(case_dir, 'events.log')
+
+    def read_events():
+        try:
+            with open(events_path, encoding='utf-8', errors='replace') as f:
+                return f.read()
+        except FileNotFoundError:
+            return ''
+
+    def settle(idle=0.04, maxwait=0.5):
+        deadline = time.time() + maxwait
+        while time.time() < deadline:
+            with lock:
+                since = time.time() - state['last']
+            if since >= idle:
+                return
+            time.sleep(0.01)
+
+    def elapsed_ms():
+        return int(round((time.time() - t0) * 1000))
+
+    def capture(label):
+        settle()
+        with lock:
+            lines = list(screen.display)
+            cx = screen.cursor.x
+            cy = screen.cursor.y
+        t = elapsed_ms()
+        print('=== capture %s t+%dms cursor=(%d,%d) ===' % (label, t, cx, cy))
+        printed = False
+        for i, line in enumerate(lines):
+            text = line.rstrip()
+            if text:
+                print('%2d|%s' % (i + 1, text))
+                printed = True
+        if not printed:
+            print('(no non-blank row)')
+        sys.stdout.flush()
+
+    deadline = time.time() + 25
+    t0 = None
+    while time.time() < deadline:
+        ev = read_events()
+        for line in ev.splitlines():
+            if ' ready ' in (' ' + line + ' '):
+                t0 = int(line.split()[0]) / 1000.0
+                break
+        if t0 is not None:
+            break
+        time.sleep(0.02)
+    if t0 is None:
+        print('ERROR: ready not found')
+        print(read_events())
+        proc.close(force=True)
+        return
+    prompt_text = case['config'].get('prompt', 'PS> ').strip()
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        with lock:
+            shown = prompt_text in '\n'.join(screen.display)
+        if shown:
+            break
+        time.sleep(0.02)
+    settle()
+    print('case=%s size=%sx%s t0_epoch_ms=%d prompt_ready_at_t=%dms'
+          % (name, cols, rows, int(t0 * 1000), elapsed_ms()))
+
+    for event in case.get('timeline', []):
+        target_ms, action, arg = event
+        target = t0 + target_ms / 1000.0
+        now = time.time()
+        if target > now:
+            time.sleep(target - now)
+        if action == 'capture':
+            capture(arg)
+        elif action == 'type':
+            proc.write(arg)
+        elif action == 'key':
+            proc.write(KEYS[arg])
+        elif action == 'resize':
+            new_cols, new_rows = arg
+            with lock:
+                screen.resize(new_rows, new_cols)
+            proc.setwinsize(new_rows, new_cols)
+            print('=== resized to %sx%s t+%dms ==='
+                  % (new_cols, new_rows, elapsed_ms()))
+            sys.stdout.flush()
+        else:
+            raise ValueError('unknown action ' + action)
+
+    settle()
+    print('=== state files ===')
+    for seg in case.get('segments', []):
+        path = os.path.join(case_dir, 'state', seg['id'] + '.txt')
+        if os.path.exists(path):
+            with open(path, encoding='utf-8', errors='replace') as f:
+                print('state %s=%s' % (seg['id'], f.read()))
+        else:
+            print('state %s=absent' % seg['id'])
+    print('=== events.log ===')
+    print(read_events().rstrip())
+    sys.stdout.flush()
+    state['stop'] = True
+    try:
+        proc.close(force=True)
+    except Exception:
+        pass
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    run_case(sys.argv[1])
+```
 
 ## Case results
 
@@ -2187,6 +3091,486 @@ the worker kept running past Enter,
 wrote its result at 3.740 s,
 and the timer's `InvokePrompt()` painted `EARLY | LATE-PROCESS` onto the active new prompt's row 4.
 
+### Three results arriving with no key, and which route decides
+
+Done:
+second guest,
+80 by 24 pane,
+one reserved row,
+single layout,
+three segments `FIRST`,
+`SECOND` and `THIRD` due at 0.5,
+1.1 and 1.7 s,
+and no key sent at all.
+Two runs were made:
+first with the worker writing each result as a line on its standard output
+and the shell registering `Process.OutputDataReceived` with `Register-ObjectEvent`;
+second with the worker replacing a `.txt` file in the state folder
+and the shell watching it with `FileSystemWatcher` and `Register-ObjectEvent`.
+
+With the worker's standard output:
+
+```text
+# screen capture: route-stdout-three-no-key, 80x24
+initial:
+ 2|PS>
+after s1, t+1001:
+ 1|FIRST
+ 2|PS>
+after s2, t+1601:
+ 1|FIRST | SECOND
+ 2|PS>
+after s3, t+2301:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+after a later capture, t+3201:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+```
+
+```text
+# events.log excerpt: route-stdout-three-no-key
+22:04:08.139 worker-stdout [s1|FIRST]
+22:04:08.146 before-invoke s1
+22:04:08.150 prompt-called
+22:04:08.170 after-invoke s1
+22:04:08.791 worker-stdout [s2|SECOND]
+22:04:08.793 before-invoke s2
+22:04:08.794 prompt-called
+22:04:08.798 after-invoke s2
+22:04:09.434 worker-stdout [s3|THIRD]
+22:04:09.437 before-invoke s3
+22:04:09.438 prompt-called
+22:04:09.443 after-invoke s3
+```
+
+With the watched folder:
+
+```text
+# screen capture: route-fsw-three-no-key, 80x24
+initial:
+ 2|PS>
+after s1, t+1002:
+ 2|PS>
+after s2, t+1602:
+ 1|FIRST | SECOND
+ 2|PS>
+after s3, t+2301:
+ 1|FIRST | SECOND
+ 2|PS>
+after a later capture, t+3201:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+```
+
+```text
+# events.log excerpt: route-fsw-three-no-key
+22:02:50.636 fsw-event path=...\s1.tmp
+22:02:50.637 fsw-event path=...\s1.tmp
+22:02:50.953 fsw-event path=...\s1.txt
+22:02:50.965 fsw-result s1 [FIRST]
+22:02:51.295 fsw-event path=...\s2.tmp
+22:02:51.296 fsw-event path=...\s2.tmp
+22:02:51.296 fsw-event path=...\s2.txt
+22:02:51.298 fsw-result s2 [SECOND]
+22:02:51.942 fsw-event path=...\s3.tmp
+22:02:51.942 fsw-event path=...\s3.tmp
+22:02:52.271 fsw-event path=...\s3.txt
+22:02:52.275 fsw-result s3 [THIRD]
+```
+
+Outcome:
+right on both routes for delivery with no key.
+The stdout route delivered one event per result:
+`FIRST` painted at 0.757 s after t0 (due at 0.5 s),
+`SECOND` at 1.409 s (due at 1.1 s),
+and `THIRD` at 2.052 s (due at 1.7 s).
+The FileSystemWatcher route also delivered all three,
+but showed duplicate events for each `.tmp` write and `.txt` replacement,
+and painted `FIRST` at 1.043 s,
+`SECOND` at 1.376 s and `THIRD` at 2.353 s,
+so the 2.301 s capture still lacked `THIRD`.
+Both routes left all three state files.
+The stdout route was chosen for the remaining cases:
+it had one event per result,
+no temporary files,
+no duplicate events,
+and painted sooner.
+The visibility lag on both routes is PSReadLine's 300 ms event poll.
+
+### Results arriving while typing (control)
+
+Done:
+second guest,
+80 by 24 pane,
+one reserved row,
+single layout with separator ` | `,
+stdout route,
+and segments at 0.6,
+1.6 and 2.6 s with texts `CLOCK 12:00`,
+`GIT main` and `USER me`.
+Typed `echo `,
+`hel`,
+`lo`,
+` world` and `!` at 300,
+800,
+1400,
+2400 and 3300 ms,
+then Enter at 3800 ms.
+
+```text
+# screen capture: control-typing, 80x24
+initial:
+ 2|PS>
+after s1, t+1211:
+ 1|CLOCK 12:00
+ 2|PS> echo hel
+after s2, t+2201:
+ 1|CLOCK 12:00 | GIT main
+ 2|PS> echo hello
+after s3, t+3201:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world
+after a later key, t+3601:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+after Enter, t+4301:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+ 3|hello
+ 4|world!
+ 5|CLOCK 12:00 | GIT main | USER me
+ 6|PS>
+```
+
+```text
+# events.log excerpt: control-typing
+22:03:05.799 worker-stdout [s1|CLOCK 12:00]
+22:03:05.809 before-invoke s1
+22:03:05.831 after-invoke s1
+22:03:06.391 worker-stdout [s2|GIT main]
+22:03:06.394 before-invoke s2
+22:03:06.413 after-invoke s2
+22:03:07.382 worker-stdout [s3|USER me]
+22:03:07.383 before-invoke s3
+22:03:07.394 after-invoke s3
+22:03:08.508 enter line=[echo hello world!] incomplete=False errors=0
+22:03:08.778 worker-processes-before count=0
+22:03:08.830 command-start epoch=1797804188829
+```
+
+Outcome:
+right.
+Each worker result painted in its reserved row while the user typed,
+the typed text and cursor stayed intact,
+and the Enter handler ran on the complete line,
+found no worker process left (the worker had finished after the last result),
+recorded `command-start`,
+and accepted the command.
+
+### Enter while results are still coming, then a command printing output for a second
+
+Done:
+second guest,
+80 by 30 pane,
+one reserved row,
+single layout,
+stdout route with `hold` set,
+and segments s1 at 0.4 s with `EARLY1`,
+s2 at 0.9 s with `EARLY2`,
+s3 at 1.5 s with `PENDING`,
+and s4 at 3.0 s with `LATER`.
+Typed this command at 100 ms:
+
+```powershell
+# typed command: enter-during-results-and-output
+1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table -AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*proto\worker*' }).Count
+```
+
+Captured before Enter at 800 ms,
+pressed Enter at 1000 ms,
+captured during output at 1500,
+2000 and 2500 ms,
+captured after the command at 3600 ms,
+typed `x` at 3900 ms,
+and captured at 4200 ms.
+
+```text
+# screen capture: enter-during-results-and-output, 80x30
+before Enter, t+802:
+ 1|EARLY1
+ 2|PS> 1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-
+ 3|listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '
+ 4|*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table
+ 5|-AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_
+ 6|.CommandLine -like '*proto\worker*' }).Count
+during output, t+1517:
+ 1|EARLY1 | EARLY2
+ 2|PS> 1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-
+ 3|listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '
+ 4|*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table
+ 5|-AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_
+ 6|.CommandLine -like '*proto\worker*' }).Count
+ 7|out-1
+ 8|out-2
+ 9|out-3
+during output, t+2001:
+ 1|EARLY1 | EARLY2
+ 2|PS> 1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-
+ 3|listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '
+ 4|*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table
+ 5|-AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_
+ 6|.CommandLine -like '*proto\worker*' }).Count
+ 7|out-1
+ 8|out-2
+ 9|out-3
+10|out-4
+11|out-5
+12|out-6
+13|out-7
+after the command, t+2501:
+ 1|EARLY1 | EARLY2
+ 2|PS> 1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-
+ 3|listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '
+ 4|*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table
+ 5|-AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_
+ 6|.CommandLine -like '*proto\worker*' }).Count
+ 7|out-1
+ 8|out-2
+ 9|out-3
+10|out-4
+11|out-5
+12|out-6
+13|out-7
+14|out-8
+15|out-9
+16|out-10
+17|worker-listing:
+18|worker-count=0
+19|EARLY1 | EARLY2
+20|PS>
+after typing x, t+4201:
+ 1|EARLY1 | EARLY2
+ 2|PS> 1..10 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 100 }; "worker-
+ 3|listing:"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '
+ 4|*proto\worker*' } | Select-Object ProcessId,ParentProcessId,Name | Format-Table
+ 5|-AutoSize; "worker-count=" + @(Get-CimInstance Win32_Process | Where-Object { $_
+ 6|.CommandLine -like '*proto\worker*' }).Count
+ 7|out-1
+ 8|out-2
+ 9|out-3
+10|out-4
+11|out-5
+12|out-6
+13|out-7
+14|out-8
+15|out-9
+16|out-10
+17|worker-listing:
+18|worker-count=0
+19|EARLY1 | EARLY2
+20|PS> x
+```
+
+```text
+# events.log excerpt: enter-during-results-and-output
+22:03:13.219 worker-stdout [s1|EARLY1]
+22:03:13.250 after-invoke s1
+22:03:13.729 worker-stdout [s2|EARLY2]
+22:03:13.746 after-invoke s2
+22:03:13.754 enter line=[1..10 | ... ] incomplete=False errors=0
+22:03:13.755 enter-complete
+22:03:13.807 worker-processes-before count=7
+22:03:13.810 worker-process pid=4696 ppid=3760 name=python.exe cmd=...\worker.py stdout ... hold s1|0.4|EARLY1 s2|0.9|EARLY2 s3|1.5|PENDING s4|3|LATER
+22:03:13.811 worker-process pid=3684 ppid=4696 name=python.exe cmd=...\child.py s3 1.5 PENDING hold
+22:03:13.811 worker-process pid=576 ppid=4696 name=python.exe cmd=...\child.py s4 3 LATER hold
+22:03:13.811 worker-process pid=1172 ppid=5848 name=python.exe cmd=...\grandchild.py
+22:03:13.812 worker-process pid=4924 ppid=4504 name=python.exe cmd=...\grandchild.py
+22:03:13.812 worker-process pid=2224 ppid=576 name=python.exe cmd=...\grandchild.py
+22:03:13.812 worker-process pid=4480 ppid=3684 name=python.exe cmd=...\grandchild.py
+22:03:13.818 job-terminate result=True close=True
+22:03:13.892 worker-processes-after count=0
+22:03:13.893 command-start epoch=1797804193892
+22:03:15.112 prompt-called
+```
+
+Outcome:
+right.
+Enter ran while `s3` and `s4` were still pending:
+s1 and s2 had painted,
+and s3 and s4 were the children still running.
+The handler listed 7 worker processes before stopping,
+including the worker,
+two children and four grandchildren,
+stopped the job object,
+and listed 0 after.
+The command then printed `out-1` through `out-10` over a second;
+no output row was overwritten,
+no `PENDING` or `LATER` result arrived,
+the command's own process listing printed `worker-listing:` and `worker-count=0`,
+and the state files for s3 and s4 stayed absent.
+The handler recorded `command-start` before `AcceptLine`.
+
+### A command of several lines with the Enter key handler
+
+Done:
+second guest,
+80 by 24 pane,
+one reserved row,
+single layout,
+stdout route with `hold` set,
+and segments s1 at 0.4 s with `EARLY`,
+s2 at 1.8 s with `PENDING`,
+and s3 at 5.0 s with `LATER`.
+Typed `Write-Output "one` at 200 ms and pressed Enter at 450 ms to reach the `>>` line,
+captured at 1000 ms,
+captured again at 2400 ms after s2,
+typed `two"` at 2600 ms,
+captured at 2900 ms,
+pressed Enter at 3100 ms,
+captured at 3700 ms,
+and captured at 5600 ms after s3's due time.
+
+```text
+# screen capture: multiline-command, 80x24
+continuation after s1, t+1001:
+ 1|EARLY
+ 2|PS> Write-Output "one
+ 3|>>
+after s2 during continuation, t+2401:
+ 1|EARLY | PENDING
+ 2|PS> Write-Output "one
+ 3|>>
+after typing two", t+2901:
+ 1|EARLY | PENDING
+ 2|PS> Write-Output "one
+ 3|>> two"
+after Enter, t+3701:
+ 1|EARLY | PENDING
+ 2|PS> Write-Output "one
+ 3|>> two"
+ 4|one
+ 5|two
+ 6|EARLY | PENDING
+ 7|PS>
+after s3 would be due, t+5601:
+ 1|EARLY | PENDING
+ 2|PS> Write-Output "one
+ 3|>> two"
+ 4|one
+ 5|two
+ 6|EARLY | PENDING
+ 7|PS>
+```
+
+```text
+# events.log excerpt: multiline-command
+22:03:21.481 enter line=[Write-Output "one] incomplete=True errors=1
+22:03:21.481 enter-incomplete
+22:03:23.061 worker-stdout [s2|PENDING]
+22:03:23.077 after-invoke s2
+22:03:24.062 enter line=[Write-Output "one<LF>two"] incomplete=False errors=0
+22:03:24.063 enter-complete
+22:03:24.166 worker-processes-before count=5
+22:03:24.170 worker-process pid=436 ppid=3764 name=python.exe cmd=...\worker.py stdout ... hold s1|0.4|EARLY s2|1.8|PENDING s3|5|LATER
+22:03:24.171 worker-process pid=4508 ppid=436 name=python.exe cmd=...\child.py s3 5 LATER hold
+22:03:24.171 worker-process pid=5940 ppid=5268 name=python.exe cmd=...\grandchild.py
+22:03:24.173 worker-process pid=2016 ppid=4620 name=python.exe cmd=...\grandchild.py
+22:03:24.174 worker-process pid=2972 ppid=4508 name=python.exe cmd=...\grandchild.py
+22:03:24.178 job-terminate result=True close=True
+22:03:24.283 worker-processes-after count=0
+22:03:24.307 command-start epoch=1797804204306
+22:03:24.357 prompt-called
+```
+
+Outcome:
+right.
+The first Enter reported `incomplete=True errors=1` and `enter-incomplete`,
+did not stop the worker,
+and PSReadLine showed `>>`;
+the worker's `PENDING` result still painted row 1 while the continuation was open.
+The second Enter reported the whole buffer as `incomplete=False errors=0`,
+stopped the job object after listing 5 processes,
+listed 0 after,
+recorded `command-start`,
+and accepted the command;
+`Write-Output` printed `one` and `two`,
+s3 never arrived,
+and the new prompt had the correct rows.
+
+### Ctrl+C at the prompt
+
+Done:
+second guest,
+80 by 24 pane,
+one reserved row,
+single layout,
+stdout route,
+and segments s1 at 0.3 s with `EARLY`,
+s2 at 1.8 s with `LATE`,
+and s3 at 3.0 s with `LAST`.
+Typed `abc` at 600 ms,
+captured before `Ctrl+C` at 950 ms,
+pressed `Ctrl+C` at 1200 ms,
+captured at 1600 and 2400 ms,
+typed `x` at 2600 ms,
+captured at 2900 ms,
+and captured at 3800 ms.
+
+```text
+# screen capture: ctrlc-at-prompt, 80x24
+before Ctrl+C, t+951:
+ 1|EARLY
+ 2|PS> abc
+after Ctrl+C, t+1601:
+ 1|EARLY
+ 2|PS> abc^C
+ 3|EARLY
+ 4|PS>
+after s2 on the new prompt, t+2401:
+ 1|EARLY
+ 2|PS> abc^C
+ 3|EARLY | LATE
+ 4|PS>
+after typing x, t+2901:
+ 1|EARLY
+ 2|PS> abc^C
+ 3|EARLY | LATE
+ 4|PS> x
+after s3 on the new prompt, t+3801:
+ 1|EARLY
+ 2|PS> abc^C
+ 3|EARLY | LATE | LAST
+ 4|PS> x
+```
+
+```text
+# events.log excerpt: ctrlc-at-prompt
+22:04:14.656 worker-stdout [s1|EARLY]
+22:04:14.668 prompt-called
+22:04:14.679 after-invoke s1
+22:04:15.442 prompt-called
+22:04:16.398 worker-stdout [s2|LATE]
+22:04:16.403 prompt-called
+22:04:16.412 after-invoke s2
+22:04:17.474 worker-stdout [s3|LAST]
+22:04:17.476 prompt-called
+22:04:17.481 after-invoke s3
+```
+
+Outcome:
+right for `Ctrl+C` not breaking the prompt or the worker.
+`Ctrl+C` cancelled the line,
+drew a new prompt block on rows 3 and 4 through the prompt function,
+and did not invoke the Enter key handler:
+the log had no `enter` line.
+The worker went on and painted `LATE` and then `LAST` on row 3,
+the reserved row over the new `PS>` at row 4,
+while `x` typed on row 4 stayed intact.
+In the full design one worker per prompt would make the new prompt's hook decide
+whether to keep or replace the old worker;
+this prototype started its single worker once at profile load.
+
 ## Answer
 
 Yes:
@@ -2206,15 +3590,42 @@ the completion menu stayed attached under the updated prompt,
 Ctrl+L redrew the prompt row with its segment,
 and whole-segment wrapping to a second reserved row moved the clock segment as a whole.
 
+A process outside the shell can also reach the prompt with no key pressed.
+The worker's standard output through a .NET `Process` object's `OutputDataReceived` event,
+registered with `Register-ObjectEvent` and read with `BeginOutputReadLine()`,
+carried three results with distinct ids and texts to `prompt` and `InvokePrompt()`;
+each painted in the reserved row,
+and the route was chosen over `FileSystemWatcher`
+because it had one event per result and painted sooner.
+`FileSystemWatcher` with `Register-ObjectEvent` also delivered all three with no key,
+but the worker's write-temp-then-replace pattern produced duplicate events and delayed its paints.
+An Enter key handler that checks PSReadLine's `IncompleteInput` parse errors,
+stops a Win32 kill-on-close job object,
+lists the worker's processes,
+notes the command start time,
+and calls `AcceptLine()`:
+kept a command of several lines working while still ending the worker's whole tree at the final Enter,
+and when Enter ran during pending results,
+the command's one second of output stayed intact,
+no pending result painted,
+and the process listing went from seven worker processes to zero.
+`Ctrl+C` at the prompt did not run the Enter handler,
+drew a new prompt,
+and the worker's later results painted on that new prompt's reserved row.
+
 What breaks it:
 
 - Event actions run while PSReadLine waits,
   through its 300 ms idle wait and a small pipeline that processes events.
   Timer displays therefore lagged their due time by up to about 0.3 s,
   and OnIdle fired only while the buffer was empty.
+  The worker's stdout results also painted on that 300 ms poll,
+  and `FileSystemWatcher` took extra polls behind its temporary-file events.
 - Calling `InvokePrompt()` while a command prints output uses the old prompt coordinates,
   writes over the command's output lines,
   and loses output.
+  Ending the worker and its child processes at Enter from a key handler prevented that
+  in the recorded command-output case.
 - `InvokePrompt()` clears and redraws only `ExtraPromptLineCount + 1` rows from `_initialY - ExtraPromptLineCount`.
   A wrapped row beyond the reserved count duplicates lines and shifts rows on a later repaint.
   Whole-segment wrapping works only when the configured reserved rows cover the layout rows;
@@ -2233,7 +3644,13 @@ What breaks it:
   a late result painted on a later prompt,
   and the same stale value stayed across following prompts.
 - Nothing ended the work a prompt started unless an Enter key handler stopped it;
-  in the control run a real child process kept running past Enter and painted its result on the next prompt.
+  in the first run's control one child process kept running past Enter and painted its result on the next prompt.
+  A kill-on-close job object stopped the worker,
+  its children and its grandchildren,
+  and a process listing before and after showed 7 and 0.
+  A handler that stopped the worker on every Enter without checking `IncompleteInput`
+  would end it at the first Enter of a multiline command;
+  checking parse errors kept the worker painting during the `>>` continuation.
 - `PSReadLine 2.4.5`'s default key handlers did not bind `Ctrl+U`,
   so a raw `0x15` byte appeared as `^U` and did not clear the line;
   recovery here used `Ctrl+C`,
@@ -2245,8 +3662,10 @@ truncation,
 bottom-row wrapping,
 one reserved row for a wrapped layout,
 resize wrapping) or mended at a fresh prompt while the damaged rows stayed in scrollback.
-The command-output case damaged output permanently.
-The worker-without-stop case showed the stale-value rule on a fresh prompt.
+The command-output case damaged output permanently when the worker was not ended;
+ending the worker and its tree at Enter prevented it.
+The worker-without-stop case showed the stale-value rule on a fresh prompt,
+and the `Ctrl+C` case showed the prototype's single worker continuing across a new prompt.
 
 ## What differs from bash
 

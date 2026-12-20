@@ -9565,8 +9565,7 @@ for each such worktree that still exists,
 one online install with the frozen lockfile,
 `pnpm --dir <worktree> install --frozen-lockfile`,
 gives it its links.
-The failed records of 2026-12-20 are under
-`<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
+The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
 and their `parent` field and repository name the worktrees.
 
 A relink whose tool fails is tried again rather than given up on after one try:
@@ -12603,16 +12602,6 @@ A content conflict goes through the wrapper's conflict resolution;
 in the main checkout one no resolver settles is parked on a side ref and the command exits `1`,
 and in a linked worktree it stops as Git stops with the conflict recorded and the conflicting paths named.
 The ways each of these can still exit nonzero are listed under "Merging" in `README.md`.
-
-A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock`
-is read as another program that owns the checkout's files:
-the merge,
-a fast-forward one included,
-is saved on a side ref and the command exits 0,
-and no command finishes that saved merge while the lock lives,
-so the update's later write of a catalog it read before the merge cannot replace the merge's entry.
-A lock naming no live process holds nothing,
-as the daily update's own lock reader decides.
 
 A lock another program takes at any instant between a merge's look at the index and its last step
 is no exception to that bar.

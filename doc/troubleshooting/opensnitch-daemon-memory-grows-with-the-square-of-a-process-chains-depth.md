@@ -1,0 +1,552 @@
+# OpenSnitch 1.8.0 (master `a1353848`), eBPF process monitor: a deep parent-to-child process chain grows the daemon's memory with the square of the chain's depth, to 40 GiB, and freezes the desktop
+
+## Symptom
+
+On 2026-12-20 the desktop froze from about 16:31 to about 16:43 (offset -05:00).
+The pointer and windows stopped answering,
+and the journal shows the compositor and the real-time scheduler daemon starving:
+
+```text
+# doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/incident-reads-2026-12-20.txt
+kwin_wayland[5531]: The main thread was hanging temporarily!
+rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+kernel: Out of memory: Killed process 1686194 (helium) total-vm:1521379164kB, anon-rss:13908kB, file-rss:2704kB, shmem-rss:4kB, UID:1000 pgtables:4436kB oom_score_adj:300
+systemd-journald[1012]: /dev/kmsg buffer overrun, some messages lost.
+```
+
+The kernel's out-of-memory killer ran at 16:34:22 and 16:35:35 and again at 16:43:08,
+and each time took browser processes (`oom_score_adj` 300),
+not the program that held the memory.
+
+The program that held the memory was the OpenSnitch daemon.
+atop's two samples around the freeze (fields `rsize` and `vswap`,
+in KiB) read:
+
+- 16:30:00,
+  `opensnitchd` (pid 145231):
+  201,864 KiB resident,
+  6,092 KiB swapped.
+- 16:40:00,
+  same process:
+  42,116,816 KiB (40.17 GiB) resident,
+  10,686,252 KiB (10.19 GiB) swapped,
+  with 13,818,646 minor and 12,079,552 major page faults in those ten minutes.
+
+`systemctl show opensnitchd.service` read at 16:48 gives `MemoryPeak=45370269696` (42.3 GiB)
+and `MemorySwapPeak=12916379648` (12.0 GiB),
+under `MemoryMax=infinity`.
+By 16:48 the daemon had come back to 1.8 GB on its own,
+without a restart (`NRestarts=0`).
+
+The whole machine,
+in atop's sample for 16:30 to 16:40:
+1.2 GiB free and 1.4 GiB available of 61.7 GiB,
+the ZFS cache squeezed from 13.7 GiB to 2.0 GiB,
+compressed swap use up from 8.3 GiB to 25.8 GiB,
+and memory pressure ("full") at 67% averaged over the ten minutes.
+
+During those ten minutes the one unusual process on the machine was a chain of `/bin/sh` processes,
+each started by the one before it and each still waiting for its child.
+atop's cgroup record at 16:40:00 lists 5,825 processes in the scope the chain ran in,
+and 5,824 of them have their parent in the same scope:
+one chain,
+about 5,800 deep at that moment.
+It grew to tens of thousands of processes before it was ended at 16:42:29,
+and the desktop came back within a minute.
+
+Every line quoted in this section is kept in
+[`incident-reads-2026-12-20.txt`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/incident-reads-2026-12-20.txt),
+with the commands that read it.
+
+## Root cause
+
+### How the chain arose (this repository's side)
+
+A Pi agent run (`landing-tool-and-send-back-mend-what-their-first-afternoon-showed-1`) wrote a reproduction probe at 16:30:38.
+The probe put a stand-in `git` shell script first on `PATH`.
+The script printed the Git wrapper's notices with `echo` inside double quotes,
+and the notice text holds backticks:
+
+```sh
+# ~/temp/agent/repro-sendback-add-xjb6CS/bin/git, as the run's transcript shows it with cat at 16:38:00
+echo "monochromatic-git-policy-cli: `git worktree add` is still running after 1 seconds; ..." >&2
+```
+
+Inside double quotes the shell runs a backtick span as a command,
+so every call of the stand-in ran `git worktree add`,
+which reached the stand-in again:
+an unbounded parent-to-child chain.
+The probe ran as `timeout 120 systemd-run --user --scope --slice=agent-work.slice ... -- node run.ts`.
+That scope carried no `TasksMax`,
+`MemoryMax` or `CPUQuota`
+(atop's cgroup record shows `memory.max` and `cpu.max` unset),
+and `timeout` ended only `node`:
+the chain was reparented to the user's service manager and kept growing inside the scope.
+The run's own attempts to stop it with `pkill` raced the chain
+(each killed child let its parent's script go on and start a new chain),
+until it wrote `1` to the scope's `cgroup.kill` at 16:42:29.
+The fixes on this side,
+a guard that refuses a scope without those properties and a deadline,
+and a driver that ends a run's scopes through `cgroup.kill`,
+are taken by the round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`
+in `package/pi-shared/subagent-driver`.
+
+A chain of that depth is also what any unprivileged account can start on purpose,
+so the rest of this section is about why OpenSnitch's daemon turns it into tens of gigabytes.
+
+### What the daemon does on each exec
+
+Source:
+`evilsocket/opensnitch` at commit `a1353848ba1b660320e90cefea782c3fba272c00`,
+the head of `master` on 2026-12-20 and the commit the installed daemon was built from.
+With `ProcMonitorMethod` `ebpf`,
+every `execve` on the machine reaches `processExecEvent`.
+
+1.  The new process takes its parent's whole ancestor list and prepends itself
+    ([`daemon/procmon/ebpf/events.go` lines 265 to 279](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L265-L279)):
+
+    ```go
+    // daemon/procmon/ebpf/events.go
+    	itemParent, pfound := procmon.EventsCache.IsInStoreByPID(proc.PPID)
+    	if pfound {
+    		proc.Parent = &itemParent.Proc
+    		proc.Tree = itemParent.Proc.Tree
+    		proc.TreeInsertItem(proc.Path, proc.ID)
+    		log.Debug("[eBPF exec event] reusing parent tree: %v, proc: %v", itemParent.Proc.Tree, proc.Tree)
+    	}
+
+    	item, needsUpdate, found := procmon.EventsCache.IsInStore(int(event.PID), proc)
+    	if !found {
+    		procmon.EventsCache.Add(proc)
+    		getProcDetails(event, proc)
+    		procmon.EventsCache.UpdateItem(proc)
+    ```
+
+    `TreeInsertItem` builds a new slice each time,
+    one entry longer than the parent's
+    ([`daemon/procmon/details.go` lines 82 to 91](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/details.go#L82-L91)):
+
+    ```go
+    // daemon/procmon/details.go
+    func (p *Process) TreeInsertItem(path string, pid int) {
+    	p.Lock()
+    	defer p.Unlock()
+
+    	p.Tree = append(
+    		[]*protocol.StringInt{{
+    			Key: path, Value: uint32(pid),
+    		}},
+    		p.Tree...)
+    }
+    ```
+
+    So the record of the process at depth d holds a slice of d + 1 entries of its own,
+    and a chain of depth N holds about N squared over two entries in all.
+
+2.  `getProcDetails` then walks the ancestors again
+    ([`daemon/procmon/ebpf/events.go` lines 334 to 339](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L334-L339)):
+
+    ```go
+    // daemon/procmon/ebpf/events.go
+    func getProcDetails(event *execEvent, proc *procmon.Process) {
+    	proc.GetParent()
+    	proc.BuildTree()
+    	proc.ReadCwd()
+    	proc.ReadEnv()
+    }
+    ```
+
+    `GetParent` reads the parent's pid from `/proc`,
+    takes the parent's cached record,
+    and calls itself on it,
+    up to the top of the chain
+    ([`daemon/procmon/details.go` lines 31 to 56](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/details.go#L31-L56)):
+
+    ```go
+    // daemon/procmon/details.go
+    	p.ReadPPID()
+    	if p.PPID == 0 {
+    		return
+    	}
+    	it, found := EventsCache.IsInStoreByPID(p.PPID)
+    	if found {
+    		p.Parent = &it.Proc
+    		p.Parent.GetParent()
+    		return
+    	}
+
+    	p.mu.Lock()
+    	p.Parent = NewProcessEmpty(p.PPID, "")
+    	p.mu.Unlock()
+    	p.Parent.ReadPath()
+
+    	// get process tree
+    	p.Parent.GetParent()
+    ```
+
+    `IsInStoreByPID` returns the cached item by value
+    ([`daemon/procmon/cache_events.go` lines 237 to 251](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/cache_events.go#L237-L251)),
+    and `GetParent` keeps the address of that copy in `p.Parent`.
+    Each exec at depth d therefore leaves a fresh chain of d copies of the `Process` struct behind its new record,
+    and does d reads of `/proc`:
+    time and memory per exec grow with the depth,
+    and a whole chain costs the square of its depth.
+    An ancestor missing from the cache costs more,
+    since `NewProcessEmpty` allocates two maps and four other objects per process
+    ([`daemon/procmon/process.go` lines 124 to 139](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/process.go#L124-L139)).
+
+3.  Ancestors go missing when the event workers fall behind.
+    The ring buffer is drained into a channel of `QueueEventsSize` (0 here) read by `EventsWorkers` (8 here) goroutines
+    ([`daemon/procmon/ebpf/events.go` lines 157 to 161](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L157-L161)),
+    and a record that finds no free worker is dropped together with everything queued
+    ([lines 194 to 199](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/ebpf/events.go#L194-L199)).
+    Work that grows with depth makes the workers fall behind as the chain deepens.
+
+4.  Nothing removes a live process from the cache.
+    `DeleteOldItems` deletes only items whose time to live has passed and whose process is gone
+    ([`daemon/procmon/cache_events.go` lines 283 to 294](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/procmon/cache_events.go#L283-L294)),
+    and `Delete` runs only on an exit event.
+    Every process of a waiting chain is alive,
+    so every record and everything it points to stays until the chain ends.
+
+The scale fits,
+as an estimate,
+not a measurement:
+a chain about 5,800 deep at 16:40 holds about 17 million ancestor entries across its records,
+and 40 GiB over 17 million is about 2.5 KB per entry,
+the order of one copied `Process` struct and its slice slot,
+with Go's collector set to let the heap reach twice its live size (`GCPercent` 100 in `/etc/opensnitchd/default-config.json`).
+The controlled reproduction in the section "Verification" measures the growth against depth directly.
+
+Rules do not need the copied `Tree`:
+`process.parent.path` walks the `Parent` pointers
+([`daemon/rule/operator.go` lines 518 to 525](https://github.com/evilsocket/opensnitch/blob/a1353848ba1b660320e90cefea782c3fba272c00/daemon/rule/operator.go#L518-L525)).
+
+### What it is not
+
+- Not the user interface's database growth of [#1030](https://github.com/evilsocket/opensnitch/issues/1030)
+  and the comments on [#1690](https://github.com/evilsocket/opensnitch/issues/1690):
+  the process that grew is `/usr/bin/opensnitchd`,
+  pid 145231,
+  in atop's per-process record.
+- Not this machine's mended eBPF program.
+  The objects in `/usr/lib/opensnitchd/ebpf/` were replaced on 2026-12-19 with the patch of
+  [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
+  which changes how the kernel program keys its exec table and when it reports an exit,
+  and leaves the Go code walked in "What the daemon does on each exec" as it is.
+  The reproduction runs the stock objects to settle it.
+- Not the compressed-swap thrash of
+  [`desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`](desktop-freezes-while-many-agent-runs-thrash-zram-swap.md),
+  although the freeze took that doc's shape once the daemon's pages went to swap.
+
+### Readings that turned out wrong
+
+The first reading of the kernel's out-of-memory task list
+(thousands of tasks named `git` with 1,378 pages of address space each)
+was this repository's Git wrapper calling itself through `PATH`.
+The run's transcript disproves it:
+`ps` at 16:35:48 lists each process as `/bin/sh /home/user/temp/agent/repro-sendback-add-xjb6CS/bin/git worktree add`,
+a shell running the stand-in,
+and the name `git` comes from the script's file name.
+
+The Git wrapper's processes stuck for over 245 seconds in `zfs_clone_range` waiting on `txg_wait_synced`,
+which kernel hung-task lines at 16:34:00 and 16:35:43 show,
+were a consequence:
+they started after memory pressure had begun,
+and ZFS's transaction sync slowed with the rest of the machine.
+
+## Verification
+
+### Versions under test
+
+- Daemon:
+  `/usr/bin/opensnitchd` from the AUR package `opensnitch-git` `1.8.0.r224.a1353848-1`,
+  built and installed on this machine on 2026-11-18,
+  that is `evilsocket/opensnitch` commit `a1353848ba1b660320e90cefea782c3fba272c00`.
+- eBPF objects:
+  the mended build of 2026-12-19 named in "What it is not".
+- Configuration:
+  `ProcMonitorMethod` `ebpf`,
+  `Ebpf.EventsWorkers` 8,
+  `Ebpf.QueueEventsSize` 0,
+  `Internal.GCPercent` 100,
+  `FwOptions.QueueBypass` true.
+- Kernel `7.3.9-2-cachyos`,
+  61.7 GiB of memory,
+  ZFS 2.4.5,
+  compressed swap with writeback to disk.
+
+### The incident's reads
+
+The lines in [`incident-reads-2026-12-20.txt`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/incident-reads-2026-12-20.txt) came from these commands,
+run on 2026-12-20 between 16:44 and 16:58:
+
+```sh
+# doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md
+atop -r /var/log/atop/atop_20261220 -b 16:25 -e 16:45 -Z -P PRM | awk '$8 == "opensnitchd" && $7 == $22'
+atop -r /var/log/atop/atop_20261220 -b 15:50 -e 16:45 -P MEM,SWP,PSI
+atop -r /var/log/atop/atop_20261220 -b 16:25 -e 16:45 -P CGR | rg 'run-p2193381'
+systemctl show opensnitchd.service --property=MemoryPeak,MemorySwapPeak,MemoryMax
+journalctl --since=2026-12-20T16:00:00 --output=short-iso-precise
+```
+
+### Controlled reproduction
+
+Not run yet;
+started 2026-12-20T16:56-05:00 as two agent runs,
+each in its own capped unit:
+
+- `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`:
+  the daemon at the same commit with the stock eBPF objects in a disposable virtual machine,
+  its resident memory and processor time against a chain of depth 250,
+  500,
+  1,000 and 2,000,
+  beside a control of the same number of sibling processes under one parent.
+  Report:
+  `~/temp/agent/opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-2026-12-20/keep/report.md`.
+- `pi-opensnitch-process-tree-copy-fix-prototype-1`:
+  a Go test in a disposable clone that feeds the exec path a real chain of depth 100,
+  200 and 400 inside a capped container,
+  before and after a minimal change.
+  Report:
+  `~/temp/agent/opensnitch-process-tree-copy-fix-prototype-2026-12-20/keep/report.md`.
+
+Never start a chain generator on this machine itself:
+the host's own daemon pays for it,
+which is the failure this doc records.
+
+### Catalog: shapes that stay cheap
+
+Expected from the source,
+to be measured by the reproduction:
+
+- Many processes side by side under one parent (a build tool's workers,
+  a shell loop):
+  each record holds its parent's short list,
+  so memory grows with the count.
+- A deep chain whose members exit soon:
+  exit events delete the records two seconds later.
+
+### Catalog: shapes that grow with the square of the depth
+
+- A parent-to-child chain whose members all wait:
+  measured once,
+  about 5,800 deep,
+  at 40.17 GiB resident plus 10.19 GiB swapped (the incident).
+  Depths 250 to 2,000 are being measured in the guest.
+
+## Verified workarounds
+
+None is verified yet.
+Candidates,
+with what each gives up:
+
+- **Keep chains from forming on this machine's agent work** (this repository's boundary):
+  the guard round named in "How the chain arose" refuses an uncapped scope,
+  so a runaway chain stops at its `TasksMax`.
+  Costs:
+  every agent command must size its caps;
+  a chain inside one scope's limit still costs the daemon the square of its depth,
+  and nothing here covers chains started outside agent work.
+- **Cap the daemon's memory** with a drop-in on `opensnitchd.service`
+  (needs root,
+  so it is the owner's to apply):
+  `MemoryMax=` lets the kernel end the daemon at the cap,
+  and `Restart=always` brings it back two seconds later.
+  With `QueueBypass` true,
+  connections pass unfiltered while it is down,
+  and the restarted daemon has lost its process cache and its in-memory rules.
+  `MemoryHigh=` instead throttles the daemon,
+  which delays the verdict on every new connection of the machine while it is over.
+  The cap's value has to come from a measurement of the daemon's normal peak,
+  not yet taken.
+
+## What does not work
+
+- `pkill` against a growing chain:
+  the run's loops took over 60 seconds per pass across 11,510 processes and missed children started meanwhile.
+  Writing `1` to the scope's `cgroup.kill` ended it at once.
+- `timeout` in front of `systemd-run --scope`:
+  it signals only the scope's first process.
+  `--property=RuntimeMaxSec=` on the scope ends its whole cgroup.
+- `systemd-oomd` as configured here:
+  it logged nothing.
+  It watches `/system.slice` at an 80% pressure limit for 30 seconds,
+  and the agent slices at 80%,
+  and kills only inside the cgroup it watches.
+- The kernel's out-of-memory killer:
+  it scores by size plus `oom_score_adj`,
+  and the browser's renderers carry 300 while the daemon carries 0,
+  so it took the browser three times.
+
+## Upstream filing decision
+
+Decision on 2026-12-20:
+do not file yet.
+The prototype and the controlled reproduction are running,
+and the readiness check has not run.
+
+### `.out-of-scope/`
+
+Read 2026-12-20:
+no file there names OpenSnitch or the daemon's process cache.
+
+### Duplicate search
+
+`gh search issues --repo evilsocket/opensnitch` ran on 2026-12-20 with each of these queries:
+"memory leak",
+"high memory usage",
+"process tree",
+"fork bomb",
+"many processes memory",
+"TreeInsertItem",
+"GetParent",
+"process tree memory",
+"opensnitchd memory",
+"OOM",
+"out of memory".
+The results that touch the daemon's memory or its process tracking:
+
+- [#1690](https://github.com/evilsocket/opensnitch/issues/1690) "[Bug] Big memory leak(s)",
+  open:
+  gigabytes after a week of uptime on 1.7.2,
+  with no process named in the report;
+  its comments point at the user interface and cap the interface's database.
+  It does not describe depth or chains.
+- [#1030](https://github.com/evilsocket/opensnitch/issues/1030),
+  closed:
+  the user interface.
+- [#1706](https://github.com/evilsocket/opensnitch/issues/1706) and its pull request
+  [#1707](https://github.com/evilsocket/opensnitch/pull/1707),
+  open since 2026-11-07 with no maintainer reply:
+  processor time on the `proc` monitor's exec path in `daemon/procmon/activepids.go`.
+  The pull request says "The `ebpf` exec path and the events cache (2 s exit delay,
+  20 s TTL) are untouched."
+  Not a duplicate;
+  a prototype here must stay independent of it.
+
+No other result names the daemon's memory against process depth.
+
+### Work in progress
+
+- Open pull requests touching `daemon/procmon` on 2026-12-20:
+  #1707 (the `proc` path),
+  #1658 (container awareness),
+  #1345 (typos).
+- Latest commits on the files:
+  `daemon/procmon/details.go` 2026-07-05,
+  `daemon/procmon/ebpf/events.go` 2025-12-30;
+  the head of `master` is from 2026-07-26.
+- This account's own open filings from 2026-12-19,
+  [#1727](https://github.com/evilsocket/opensnitch/issues/1727) and
+  [#1728](https://github.com/evilsocket/opensnitch/pull/1728),
+  are about the kernel program's exec table and have no reply yet.
+
+### The six constraints
+
+1.  **Upstream's fault:**
+    yes.
+    The growth is the daemon's own data structure,
+    walked in "What the daemon does on each exec";
+    the chain is only the input.
+2.  **Upstream can fix it:**
+    yes.
+    Bounding the copied list,
+    reusing the parent's list instead of copying it,
+    or not re-walking ancestors that already have a parent are local changes to three functions.
+3.  **They support the use case:**
+    yes.
+    The daemon runs as root on desktops and servers to judge every connection,
+    and `process.parent.path` rules depend on the parent chain;
+    a workload with deep process chains is ordinary input for such a daemon.
+4.  **They would welcome the contribution:**
+    no ban found.
+    Read 2026-12-20:
+    the repository root has no `CONTRIBUTING.md`,
+    `.github/ISSUE_TEMPLATE/bug_report.md` asks for version,
+    OS,
+    window manager,
+    kernel and steps,
+    the README names maintainers and links contributors,
+    and pull requests #1707 and #1728 disclose AI assistance and are open,
+    not closed.
+5.  **They will likely fix it:**
+    no signal either way.
+    No maintainer has commented on the open filings named in "Work in progress",
+    and `master` has had no commit since 2026-07-26.
+6.  **Prototype:**
+    not yet;
+    the run `pi-opensnitch-process-tree-copy-fix-prototype-1` is making it.
+    The audit is incomplete until its result is recorded here.
+
+### Trust and blocklist systems
+
+Searched 2026-12-20:
+`.github/workflows` holds `build_ebpf_modules.yml`,
+`generic_validations.yml` and `go.yml`,
+and a code search for "vouch" finds nothing.
+Search again on the day of any posting.
+
+### Risk to the poster
+
+Filing puts the account's name in front of the maintainers and anyone reading the tracker,
+and a report a maintainer judges low-effort can follow the account.
+No recommendation is made:
+the prototype,
+the reproduction,
+and the readiness check are missing.
+Filing stays the owner's decision.
+
+### Draft issue (do not file as-is)
+
+~~~markdown
+[Bug Report] eBPF process monitor: memory grows with the square of a process chain's depth (40 GiB from one waiting chain)
+
+### Describe the bug:
+
+With ProcMonitorMethod "ebpf", opensnitchd's memory grows with the square of the depth of a chain of processes
+in which each process starts the next and waits for it.
+On one machine a chain about 5,800 deep took the daemon from 0.19 GiB to 40 GiB resident plus 10 GiB swapped
+within ten minutes, until the kernel's OOM killer ran.
+
+- OpenSnitch version: master a1353848ba1b660320e90cefea782c3fba272c00
+- OS: CachyOS Linux
+- OS version: rolling
+- Window Manager: KDE Plasma (Wayland)
+- Kernel version: 7.3.9-2-cachyos
+
+On every exec event, processExecEvent copies the parent's whole Tree into a new slice for the child
+(daemon/procmon/ebpf/events.go L265-L279, daemon/procmon/details.go L82-L91),
+then getProcDetails calls GetParent, which takes a by-value copy of every cached ancestor up the chain
+and keeps their addresses (daemon/procmon/details.go L31-L56, daemon/procmon/cache_events.go L237-L251).
+Live processes are never evicted (daemon/procmon/cache_events.go L283-L294),
+so a chain of depth N holds on the order of N^2 tree entries and ancestor copies.
+
+### To Reproduce:
+
+(to be filled from the guest reproduction)
+
+### Post error logs:
+
+(to be filled)
+
+### Expected behavior (optional):
+
+Memory per exec bounded independently of the chain's depth.
+~~~
+
+The draft's links are to be written as commit-pinned line ranges,
+the ones this doc uses,
+before it leaves draft.
+
+### Readiness check
+
+Not run.
+Owed once the prototype and the reproduction report:
+the reproduction on the latest release line and on `master`,
+prior art in the touched functions,
+the intake form,
+the tracker's automation,
+the day-of searches,
+the draft's own reproduction,
+and a reproduction others can run.

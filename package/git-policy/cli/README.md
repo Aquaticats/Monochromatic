@@ -5178,8 +5178,7 @@ the one online command that fetches it and relinks the worktree.
 A relink record that failed for this cause before this online retry existed names its worktree in the failed record;
 for each such worktree that still exists,
 run `pnpm --dir <worktree> install --frozen-lockfile` once to give it its links.
-The failed records of 2026-12-20 are under
-`<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`
+The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`
 and their `parent` field and repository name the worktrees.
 
 The line waits in that worktree's own Git directory,
@@ -7054,13 +7053,6 @@ Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
-A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock` is read the same way:
-the daily update names its live holder by process number there,
-a fast-forward merge as well as an isolated one is saved on `refs/cli-git/kept/<n>` and exits 0,
-and no command finishes that saved merge while the lock lives,
-so the update's write of the catalog it read before the merge does not replace the merge's entry.
-A lock that names no live process holds nothing,
-which is the rule the daily update's own lock reader applies.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
