@@ -33,7 +33,8 @@ hold and wait for rounds" says what each does and how the session moves to them.
 One more command starts the waiting briefs of a queue as soon as each is queued,
 each start standing for itself:
 `start-each-waiting-brief-the-moment-a-place-frees` reads `queue.txt` and `started.txt` from its state folder.
-There is no agent count: where work runs follows `AGENTS.md` rule `LXO`.
+There is no agent count:
+where work runs follows `AGENTS.md` rule `LXO`.
 The section named after that command says what it does and how the session moves to it.
 
 Four commands steer the rounds a session holds and read what they answered,
@@ -3615,8 +3616,12 @@ the scratch script and the unit that runs it stay in place until the coordinatin
 and `--arcstats-file`.
 
 It starts each waiting brief of a folder's queue as soon as it is queued,
-with no agent count: where work runs follows `AGENTS.md` rule `LXO`,
-use local resources first and, once 60% or more of any one is in use or when work cannot run locally, prefer external ones, because work never waits for room.
+with no agent count:
+where work runs follows `AGENTS.md` rule `LXO`,
+use local resources first and,
+once 60% or more of any one is in use or when work cannot run locally,
+prefer external ones,
+because work never waits for room.
 Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
@@ -3633,7 +3638,8 @@ The files are the scratch script's own,
 in `--folder`:
 `queue.txt` holds one brief folder per line in start order,
 and `started.txt` gets each folder's line appended when its start begins.
-A `level.txt` left in the folder is ignored; no level is read.
+A `level.txt` left in the folder is ignored;
+no level is read.
 Each start's output is kept in `start-of-<name>.log` in that folder,
 where the name is the brief folder's last part.
 The command reads `queue.txt` on every look,
@@ -3741,7 +3747,8 @@ so a caller that keeps a batch's file until the batch has started is never told 
 `--most-rounds-at-once` is 64,
 which the session's own script carried and cited to `doc/handover/agents-at-once-on-this-machine.md`;
 that page's section "The cap now" sets no machine-wide count (each provider pool's measured limit is what bounds the runs,
-where work runs follows `AGENTS.md` rule `LXO`, and no run waits for a disk cap),
+where work runs follows `AGENTS.md` rule `LXO`,
+and no run waits for a disk cap),
 so 64 is the session's own setting with no measurement on record,
 kept because it is what the queue was started under.
 A caller names its own,

@@ -21,7 +21,9 @@ on the level of 24 in the state folder:
 A `level.txt` left in a state folder is ignored and the command does not delete it.
 Each provider pool's measured limit still bounds its own runs
 (`package/pi-shared/subagent-driver/src/pool-limits.ts`).
-The levels and the searches below are the record of past measurements, not caps; none gates a run now.
+The levels and the searches below are the record of past measurements,
+not caps;
+none gates a run now.
 
 **On the new drive 20 was not a cap.
 It was the first level of the search under "What counts as the ceiling",
@@ -293,8 +295,10 @@ or when work cannot run locally,
 prefer external ones,
 because work never waits for room.
 Each provider pool's own measured limit still bounds its runs
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`, and the skill `pi-as-subagent`).
-The `pi-*.service` listing is a way to see what runs, never a gate.
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+and the skill `pi-as-subagent`).
+The `pi-*.service` listing is a way to see what runs,
+never a gate.
 
 ```sh
 # prints one line for each agent unit that is going
@@ -306,7 +310,8 @@ The pattern ends in `.service` because a run's own build scope may carry a name 
 
 ## What counts as the ceiling
 
-This section records how the past drive searches judged a level; no level gates a run now.
+This section records how the past drive searches judged a level;
+no level gates a run now.
 The owner's answer of 2026-11-13:
 "Measured symptoms,
 but \"a commit through the wrapper takes longer than your rule\" is obviously a bad \"symptom\"
