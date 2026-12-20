@@ -109,13 +109,21 @@ task 1126 then starts the held issues.
   Installed units that named a removed link were changed by hand,
   as the after-reboot page's section "Unit files changed by hand at 20:13 on 2026-12-19" records,
   and the daily update's stand-in timers are stopped until the boot.
+  The released binary passed in a throwaway CachyOS container at 20:27:
+  a launch as by `sudo` installed `nodejs 26.15.0-1` and left the lock and work folder the caller's
+  (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-released-alpha-10.log`).
   Not done:
-  a container run of the released binary,
-  and `chromapm install -g`,
-  which the daily update runs after the boot.
+  `chromapm install -g`,
+  which the daily update runs after the boot;
+  agent `chromapm-keeps-a-link-a-systemd-unit-names` makes chromapm keep a link an installed unit still names.
 - **The Git wrapper:**
-  the clone-destruction fix and its follow-up landed;
-  release the next wrapper alpha once `test.unit` passes on `main`.
+  the clone-destruction fix and its follow-up landed,
+  and `test.unit` passes on `main` after `a8a3ec27adf`
+  (its ts-checks test put Node's own folder on `PATH` to leave `git` out,
+  and that folder is now `/usr/bin`).
+  Release the next wrapper alpha after the reboot:
+  the release script's `chromapm update --global` would remove the global `kopia` link
+  while the loaded backup unit still names it.
   That release also carries `ca707552658`;
   after it,
   remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`,
