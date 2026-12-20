@@ -252,5 +252,24 @@ impl ActorState {
         for waiter in waiters {
             let _ = waiter.send(());
         }
+        // What:     Take every test flush reply held while an unlock question was out.
+        // Why:      those flushes must persist the writes replayed by the answer before the test continues.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const flushReplies = this.pendingFlushReplies.splice(0);
+        // ```
+        let flush_replies: Vec<SyncSender<()>> = std::mem::take(&mut self.pending_flush_replies);
+        // What:     Flush the settled store and answer each held flush caller.
+        // Why:      a test's flush barrier is only done once the replayed writes are on disk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const reply of flushReplies) { this.flush(); reply(); }
+        // ```
+        for reply in flush_replies {
+            self.flush();
+            let _ = reply.send(());
+        }
     }
 }

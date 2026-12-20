@@ -5,6 +5,18 @@
 
 /// Import shared ownership for the resolver path slice.
 use std::sync::Arc;
+/// Import the bounded reply sender used to answer a held test flush.
+/// What:
+///     `SyncSender<()>` is the sending half of a bounded channel that hands the flush waiter its done signal.
+/// Why:
+///     a flush that waits for an unlock answer keeps its test caller's done channel aside until the answer settles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A one-shot resolve callback plays the same role.
+/// ```
+#[cfg(test)]
+use std::sync::mpsc::SyncSender;
 /// Import the owned path type for batch writes.
 use std::path::PathBuf;
 /// Import the monotonic clock used for dirty timestamps.
@@ -157,6 +169,59 @@ impl ActorState {
         // this.pendingWrites.length = 0;
         // ```
         self.pending_writes.clear();
+    }
+
+    /// What:
+    ///     `pub(super) fn flush_or_defer(&mut self, reply: SyncSender<()>)` persists the store now or answers the caller
+    ///     once an in-flight unlock question settles.
+    /// Why:
+    ///     a test flush barrier must not report success before a pending quiet answer opened the store and replayed its
+    ///     held writes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flushOrDefer(reply: () => void): void {
+    ///   const inFlight = this.pendingInitialAsk || this.retry || this.pendingListingFallback || this.listingActive;
+    ///   if (!this.unlocked && this.library && inFlight) { this.pendingFlushReplies.push(reply); return; }
+    ///   this.flush(); reply();
+    /// }
+    /// ```
+    #[cfg(test)]
+    pub(super) fn flush_or_defer(
+        &mut self,
+        reply: SyncSender<()>,
+    ) {
+        // What:     Tell whether an unlock attempt is still in flight rather than settled closed waiting.
+        // Why:      only an in-flight attempt will settle soon enough to replay held writes and flush them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const inFlight = Boolean(this.pendingInitialAsk || this.retry || this.pendingListingFallback || this.listingActive);
+        // ```
+        let in_flight: bool = self.pending_initial_ask.is_some()
+            || self.keystore_retry.is_some()
+            || self.pending_listing_fallback.is_some()
+            || self.listing_active;
+        // What:     Hold the reply when the store is closed and an unlock attempt is still running.
+        // Why:      the settlement path replays held writes and calls flush before sending this reply.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.unlocked && this.library && inFlight) { this.pendingFlushReplies.push(reply); return; }
+        // ```
+        if !self.unlocked && self.library.is_some() && in_flight {
+            self.pending_flush_replies.push(reply);
+            return;
+        }
+        // What:     Flush and answer at once when the store is open or no attempt can open it.
+        // Why:      matches the old flush behavior for an open store, a degraded actor or a waiting store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.flush(); reply();
+        // ```
+        self.flush();
+        let _ = reply.send(());
     }
 
     /// Compute the next automatic save deadline,

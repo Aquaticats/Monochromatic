@@ -153,6 +153,8 @@ pub(super) struct ActorState {
     /// Writes that arrived while the store was closed and a quiet keystore ask or retry was in flight,
     /// replayed once the store opens and dropped when it stays waiting.
     pub(super) pending_writes: Vec<Upsert>,
+    /// Test flush replies held until an in-flight unlock question settles and any held writes replay.
+    pub(super) pending_flush_replies: Vec<SyncSender<()>>,
     /// How many finished folders had their time locks tried in this listing,
     /// for the skip test.
     #[cfg(test)]
@@ -199,6 +201,7 @@ impl ActorState {
             opened_by_lock: false,
             unlock_waiters: Vec::new(),
             pending_writes: Vec::new(),
+            pending_flush_replies: Vec::new(),
             #[cfg(test)]
             folder_lock_attempts: 0,
         };
