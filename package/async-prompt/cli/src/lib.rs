@@ -21,3 +21,6 @@ pub mod naming_the_program;
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.
 pub mod reading_the_command_line;
+
+/// Reads the Google Cloud account and compute region that `gcloud` would resolve.
+pub mod reading_the_google_cloud_account_and_region;
