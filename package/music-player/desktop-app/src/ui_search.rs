@@ -34,9 +34,9 @@ use music_player::search_feed::{
     feed_library,
 };
 /// Imports the query splitter.
-use music_player::search_matcher::search_terms;
+use search_core::search_matcher::search_terms;
 /// Imports the result kind and the search state.
-use music_player::search_results::{
+use search_core::search_results::{
     SearchResultKind,
     SearchState,
 };

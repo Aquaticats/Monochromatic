@@ -4,8 +4,8 @@
  @module
  */
 
-import type { SourceFile, } from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+import type { SourceFile, } from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import type { EffectAnalysisBudget, } from './effect-analysis-budget.ts';
 import type { EffectSummaryOmissionReason, } from './effect-cache-envelope.ts';

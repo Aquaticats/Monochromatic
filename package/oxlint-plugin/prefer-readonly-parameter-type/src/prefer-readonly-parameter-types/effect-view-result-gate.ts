@@ -7,12 +7,12 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import type {
   Checker,
   Project,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   callResultComesFromObserver,

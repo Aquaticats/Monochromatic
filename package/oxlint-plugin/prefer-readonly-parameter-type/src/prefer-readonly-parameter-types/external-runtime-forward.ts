@@ -16,7 +16,7 @@ import {
 import type {
   Node,
   SourceFile,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isExportDeclaration,
   isIdentifier,
@@ -26,8 +26,8 @@ import {
   isNamedImports,
   isSourceFile,
   isStringLiteral,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 //region Forward vocabulary
 // The sentinel for a runtime source that forwards no requested export, the

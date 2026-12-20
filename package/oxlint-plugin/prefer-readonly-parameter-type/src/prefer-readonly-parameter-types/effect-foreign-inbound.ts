@@ -4,7 +4,7 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 
 import {
   callableKey,

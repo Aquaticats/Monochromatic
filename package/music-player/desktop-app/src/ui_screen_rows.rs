@@ -203,7 +203,7 @@ pub fn mark_unplayable(
 /// a header shows the subfolder path (`Album/Disc 1`),
 /// and only the directory's own name can repeat in a title.
 fn folder_name_of_header(header: &str) -> &str {
-    return music_player::display_path::last_segment(header);
+    return search_core::display_path::last_segment(header);
 }
 
 /// What:

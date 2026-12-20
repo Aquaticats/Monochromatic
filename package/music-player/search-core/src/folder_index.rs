@@ -1,4 +1,4 @@
-//! Folder index for the folder picker and the track list rows.
+//! Shared folder index for the folder picker and the track list rows.
 //!
 //! Ported from `core/FolderIndex.kt`.
 //!  It groups the library by top-level folder,

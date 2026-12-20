@@ -4,8 +4,8 @@
  @module
  */
 
-import type { SourceFile, } from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+import type { SourceFile, } from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import { isDeclarationFileName, } from './declaration-file-name.ts';
 import { createEffectAnalysisBudget, } from './effect-analysis-budget.ts';

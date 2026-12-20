@@ -10,7 +10,7 @@ import {
   type Node,
   SyntaxKind,
   type VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isAssignmentOperator,
   isBinaryExpression,
@@ -23,8 +23,8 @@ import {
   isPrefixUnaryExpression,
   isReturnStatement,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { activeCallableBodyNodes, } from './closure-activity.ts';
 import {
