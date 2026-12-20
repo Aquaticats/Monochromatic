@@ -149,16 +149,53 @@ The claims about the others come from their documentation on 2026-12-20.
   and whether one template line gives the mask at the same length.
 - Why one Starship scan passed 500 ms.
 
+## What is chosen
+
+- **The line editor is readline as bash ships it,
+  with a repaint of our own.**
+  The owner chose it on 2026-12-20 over a patched Flyline and over testing both in OdyTTY first
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `Which line editor the prompt is built on`).
+  The evidence behind it:
+  [the repaint prototype](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md),
+  [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
+  and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
+
+## What is still to choose
+
+A program of our own is to be designed,
+and its dependencies come first.
+None of these is chosen,
+and the candidates named are unvetted:
+
+- Which segments the first version shows.
+- The language of the program.
+  This repository's other program on the shell's hot path,
+  `before-enter`,
+  is the precedent to read.
+- How a segment gets its value:
+  reading Git in process or through `git`,
+  reading the Google Cloud configuration file,
+  asking a tool for its version.
+- How the layout is declared and computed:
+  rules of our own,
+  or a layout library.
+- How a value is transformed,
+  the mask among them:
+  a plain setting,
+  or a template.
+- The configuration's format and its parser.
+- Whether one process serves one prompt or one helper stays with a shell.
+- How the width of text is counted.
+- How it hooks into bash,
+  beside `before-enter`'s own hooks.
+- How it is tested against a terminal's screen,
+  and whether it is run in OdyTTY before it is trusted there.
+- Where the package lives and how it is installed.
+
 ## Next step
 
-The owner concluded that nothing ready-made fits,
-so the broad search the `choosing-technology` skill offers was not run.
-What remains is a design of our own,
-and its dependencies are chosen first:
-the line editor that lets bash repaint a prompt (Flyline,
-ble.sh,
-or readline with a repaint of our own),
-what computes each segment,
-and the language of our own parts.
-The line editors are vetted under the `choosing-technology` skill before one is recommended.
+Read `before-enter` as the precedent,
+then put the dependencies to the owner,
+one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
