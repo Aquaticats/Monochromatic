@@ -413,6 +413,7 @@ class RustEngine(context: Context) : AudioEngine {
                     meta.size,
                     meta.mtimeNs,
                 )
+                TruePeakGain.noteCacheAccess(appContext)
                 TruePeakGain.maybeReseal(appContext)
                 gain
             },

@@ -29,6 +29,10 @@ paired-text = { path = "../../paired-text", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
 tracing = { workspace = true }
+# Shared true-peak core, on the host too so the notice decider's JNI export is
+# available to the Robolectric unit tests; the Android-only engine modules still
+# carry their own Android-gated dependencies below.
+truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
 
 # The host JVM runs the same text-layout bridge. Only Android loads the engine.
 [target.'cfg(target_os = "android")'.dependencies]
@@ -67,7 +71,6 @@ ringbuf = { workspace = true }
 # `twox-hash`, run-time AVX2/SSE2/NEON selection, no `-C target-feature` flag) behind
 # src/fingerprint.rs, the same function the desktop crate calls. See
 # ../../../doc/decision/music-player-fingerprint-hash.md.
-truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
 
 # The logging facade, its subscriber, and the Android logcat layer (src/logging.rs). Android
 # stderr never reaches logcat, so tracing events (this crate's and truepeak-core's, now

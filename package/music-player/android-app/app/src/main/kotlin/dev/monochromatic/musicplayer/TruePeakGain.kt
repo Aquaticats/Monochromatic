@@ -7,6 +7,7 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Owns the one process-wide native encrypted true-peak cache service handle, shared by
@@ -29,6 +30,17 @@ object TruePeakGain {
     @Volatile
     private var handle: Long = 0L
 
+    /** Whether the first cache access after a lost or unreachable answer still checks for a new generation. */
+    private val generationCheckPending: AtomicBoolean = AtomicBoolean(false)
+
+    /** Generation directory names seen before the cache service opened. */
+    @Volatile
+    private var generationDirsBeforeOpen: Set<String> = emptySet()
+
+    /** Whether a generation holding a store existed before the cache service opened. */
+    @Volatile
+    private var olderStoreExistedBeforeOpen: Boolean = false
+
     /**
      * Returns the shared native true-peak service handle, opening it on first use.
      */
@@ -37,10 +49,19 @@ object TruePeakGain {
         if (handle == 0L) {
             /** Application context whose files directory holds the encrypted cache. */
             val appContext = context.applicationContext
+            /** Directory of the encrypted peak-cache generations. */
+            val cacheDirectory = File(appContext.filesDir, CACHE_DIR_NAME)
+            /** Generation directory names present before the service creates its own. */
+            val beforeOpen: Set<String> = generationDirectoryNames(cacheDirectory)
+            /** Whether an older generation already held a cache store. */
+            val olderStoreExisted: Boolean = beforeOpen.any { name ->
+                File(cacheDirectory, name).resolve("check").exists()
+            }
             /** Absolute path of the encrypted peak-cache directory. */
-            val cacheDir = File(appContext.filesDir, CACHE_DIR_NAME).absolutePath
+            val cacheDir = cacheDirectory.absolutePath
             /** Normalized answer from the keystore wrapper. */
             val answer = PeakCacheKeystore.load(appContext)
+            KeystoreNotices.reportKeystoreAnswer(answer)
             /** Native keystore kind number passed to the service. */
             val kind = when (answer) {
                 is PeakKeystoreAnswer.Opened -> KEYSTORE_OPENED
@@ -53,8 +74,50 @@ object TruePeakGain {
                 else -> null
             }
             handle = NativeBridge.nativeTruePeakServiceCreate(cacheDir, kind, secret)
+            if (answer !is PeakKeystoreAnswer.Opened) {
+                generationDirsBeforeOpen = beforeOpen
+                olderStoreExistedBeforeOpen = olderStoreExisted
+                generationCheckPending.set(true)
+            }
         }
         return handle
+    }
+
+    /** Reads the names of the peak-cache generation directories under [cacheDirectory]. */
+    private fun generationDirectoryNames(cacheDirectory: File): Set<String> {
+        if (!cacheDirectory.isDirectory) {
+            return emptySet()
+        }
+        /** Entries under the cache directory, or null when it cannot be listed. */
+        val entries: Array<File>? = cacheDirectory.listFiles()
+        if (entries == null) {
+            return emptySet()
+        }
+        /** Generation directory names found in the listing. */
+        val names: MutableSet<String> = mutableSetOf()
+        for (entry in entries) {
+            if (entry.isDirectory && entry.name.startsWith("gen-")) {
+                names += entry.name
+            }
+        }
+        return names
+    }
+
+    /** Reports a new cache generation once after the first cache access ending unlock. */
+    fun noteCacheAccess(context: Context) {
+        if (!generationCheckPending.compareAndSet(true, false)) {
+            return
+        }
+        if (!olderStoreExistedBeforeOpen) {
+            return
+        }
+        /** Generation directory names present after the first cache access. */
+        val afterOpen: Set<String> = generationDirectoryNames(
+            File(context.applicationContext.filesDir, CACHE_DIR_NAME),
+        )
+        if (afterOpen != generationDirsBeforeOpen) {
+            KeystoreNotices.newGenerationStarted(olderExists = true)
+        }
     }
 
     /** If unlock created or rotated a secret, wrap and persist it via AndroidKeyStore. */
@@ -90,6 +153,7 @@ object TruePeakGain {
         }
         /** Sealed bytes, or null when no working generation is available. */
         val sealed = NativeBridge.nativeSealSelected(h, plaintext)
+        noteCacheAccess(context)
         maybeReseal(context)
         return sealed
     }
@@ -101,6 +165,12 @@ object TruePeakGain {
         if (h == 0L) {
             return null
         }
-        return NativeBridge.nativeOpenSelected(h, sealed)
+        /** Plaintext reopened from the sealed bytes, or null when no retained secret opens them. */
+        val opened: ByteArray? = NativeBridge.nativeOpenSelected(h, sealed)
+        noteCacheAccess(context)
+        if (opened != null) {
+            KeystoreNotices.secretOpened()
+        }
+        return opened
     }
 }

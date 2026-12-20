@@ -109,6 +109,19 @@ mod engine_jni;
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;
 /// What:
+///      `mod keystore_notice_decider_jni;` declares the JNI entries that hold
+///           one shared `KeystoreNoticeDecider` for Kotlin and carry its events
+///           and decisions as small integers.
+/// Why:
+///       The broken-keystore notice rule lives in `truepeak-core` and the Android app asks it through these entries;
+///      the module is compiled on the host too so Robolectric unit tests can drive the same decider with a test clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keystoreNoticeDeciderJni from "./keystore_notice_decider_jni";
+/// ```
+mod keystore_notice_decider_jni;
+/// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
 ///  the background thread the engine drives.

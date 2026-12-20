@@ -269,6 +269,7 @@ internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprin
             meta.mtimeNs,
         )
     }
+    TruePeakGain.noteCacheAccess(context)
     TruePeakGain.maybeReseal(context)
     return gain
 }
