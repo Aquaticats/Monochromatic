@@ -1,7 +1,9 @@
 ---
 name: pi-as-subagent
 description: >-
-  Use before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
+  Side work goes to a Pi run the turn it appears: work beside the owner's question that another agent
+  can do alone (a record, a prototype, a build, a vetting step), while the main session stays on the question.
+  Use also before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
   independent: writing, investigation, routing and brief-writing go to Pi over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
   session's context can do.
 ---
