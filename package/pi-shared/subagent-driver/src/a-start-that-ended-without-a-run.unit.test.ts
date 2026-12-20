@@ -26,9 +26,14 @@ import {
 import {
   START_WITHOUT_A_RUN_FILE_NAME,
   type StartThatEndedWithoutARun,
+  cpuThrottlingInCgroup,
   lineOfAStartThatEndedWithoutARun,
   linesOfAStartThatEndedWithoutARun,
+  parseCpuMax,
+  parseCpuStat,
   sentenceOfAStartThatEndedWithoutARun,
+  startWithCpuThrottlingOf,
+  startWithThrottlingOfItsUnit,
   writeAStartThatEndedWithoutARun,
 } from '../dist/final/node/index.mjs';
 
@@ -216,6 +221,99 @@ await describe({
             // The file the earlier attempt left is not replaced, and the answer says so rather than claiming a write.
             expect(await readFile(file, 'utf8',),).toBe('a line an earlier attempt left\n',);
             expect(written,).toContain('not written',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'a start that ended without a run on a throttled unit',
+      children: [
+        it({
+          name: 'reads the quota and throttling counters from its own unit cgroup and names the quota, periods and seconds in the line and the summary facts',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const processFolder = join(folder.path, 'process',);
+            const cgroupRoot = join(folder.path, 'cgroup',);
+            const unitFolder = join(cgroupRoot, 'user.slice', 'pi-a.service',);
+            await mkdir(join(processFolder, 'self',), { recursive: true, },);
+            await mkdir(unitFolder, { recursive: true, },);
+            await writeFile(join(processFolder, 'self', 'cgroup',), '0::/user.slice/pi-a.service\n',);
+            await writeFile(join(unitFolder, 'cpu.max',), '2000 100000\n',);
+            await writeFile(
+              join(unitFolder, 'cpu.stat',),
+              'usage_usec 3217812\nnr_periods 1654\nnr_throttled 1652\nthrottled_usec 299451353\n',
+            );
+            const read = await cpuThrottlingInCgroup({ cgroupFolder: unitFolder, },);
+            const { throttling, } = read;
+            expect(throttling?.quotaPercent,).toBe(2,);
+            expect(throttling?.periods,).toBe(1_654,);
+            expect(throttling?.throttledPeriods,).toBe(1_652,);
+            expect(throttling?.throttledSeconds,).toBe(299.451353,);
+            expect(parseCpuMax({ text: 'max 100000\n', },).quota,).toBeUndefined();
+            expect(parseCpuStat({ text: 'nr_periods 1\n', },).stat,).toBeUndefined();
+            const start = {
+              ...BOUNDED_START,
+              next: 'Start the run again when the host is quieter',
+            };
+            const throttled = await startWithThrottlingOfItsUnit({
+              start,
+              processFolder,
+              cgroupRoot,
+            },);
+            expect(throttled.cpuThrottling,).toEqual(throttling,);
+            const line = lineOfAStartThatEndedWithoutARun({
+              runFolder: '/runs/a-1',
+              start: throttled,
+            },);
+            expect(line,).toContain('throttled',);
+            expect(line,).toContain('2% (cpu.max 2000 100000)',);
+            expect(line,).toContain('1652 of 1654 periods',);
+            expect(line,).toContain('299.451353 seconds',);
+            expect(throttled.next,).toContain('Raise --cpu',);
+            expect(throttled.next,).toContain('entry\'s cpu field',);
+            expect(throttled.next,).toContain('200 is two processors',);
+            expect(throttled.next,).not.toContain('when the host is quieter',);
+            const written = await writeAStartThatEndedWithoutARun({
+              runFolder: folder.path,
+              start: throttled,
+            },);
+            expect(written,).toBe(lineOfAStartThatEndedWithoutARun({
+              runFolder: folder.path,
+              start: throttled,
+            },),);
+          },
+        },),
+        it({
+          name: 'keeps the present advice and adds no throttling facts when the unit was not throttled',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const processFolder = join(folder.path, 'process',);
+            const cgroupRoot = join(folder.path, 'cgroup',);
+            const unitFolder = join(cgroupRoot, 'user.slice', 'pi-a.service',);
+            await mkdir(join(processFolder, 'self',), { recursive: true, },);
+            await mkdir(unitFolder, { recursive: true, },);
+            await writeFile(join(processFolder, 'self', 'cgroup',), '0::/user.slice/pi-a.service\n',);
+            await writeFile(join(unitFolder, 'cpu.max',), '200000 100000\n',);
+            await writeFile(
+              join(unitFolder, 'cpu.stat',),
+              'usage_usec 500000\nnr_periods 20\nnr_throttled 0\nthrottled_usec 0\n',
+            );
+            const kept = await startWithThrottlingOfItsUnit({
+              start: BOUNDED_START,
+              processFolder,
+              cgroupRoot,
+            },);
+            expect(kept.cpuThrottling,).toBeUndefined();
+            expect(kept.next,).toBe(BOUNDED_START.next,);
+            expect(lineOfAStartThatEndedWithoutARun({
+              runFolder: '/runs/a-1',
+              start: kept,
+            },),).toBe(lineOfAStartThatEndedWithoutARun({
+              runFolder: '/runs/a-1',
+              start: BOUNDED_START,
+            },),);
+            expect(startWithCpuThrottlingOf({ start: BOUNDED_START, },),).toEqual(BOUNDED_START,);
           },
         },),
       ],

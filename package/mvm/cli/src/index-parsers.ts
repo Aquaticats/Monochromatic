@@ -30,6 +30,7 @@ import {
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
   leftoversCmd,
+  removeTemplateCmd,
   updateCmd,
 } from './index-parsers-maintenance.ts';
 import {
@@ -68,6 +69,10 @@ export type MvmArgs =
       prefix?: string;
     }
     | { cmd: 'leftovers'; }
+    | {
+      cmd: 'removeTemplate';
+      name: string;
+    }
     | { cmd: 'update'; }
     | {
       cmd: 'destroy';
@@ -177,20 +182,25 @@ export type SubcommandParser = Parser<'sync', MvmArgs, any>;
  ```
  */
 export const parser: Parser<'sync', MvmArgs, any> = or(
-  createCmd,
-  shellCmd,
-  listCmd,
-  leftoversCmd,
-  lsCmd,
-  updateCmd,
-  destroyCmd,
-  rmCmd,
-  execCmd,
-  runCmd,
-  runCommitCmd,
-  sizesCmd,
-  pushCmd,
-  pullCmd,
-  screenshotCmd,
+  or(
+    createCmd,
+    shellCmd,
+    listCmd,
+    leftoversCmd,
+    lsCmd,
+    updateCmd,
+    destroyCmd,
+    rmCmd,
+  ),
+  or(
+    execCmd,
+    runCmd,
+    runCommitCmd,
+    sizesCmd,
+    pushCmd,
+    pullCmd,
+    screenshotCmd,
+    removeTemplateCmd,
+  ),
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */

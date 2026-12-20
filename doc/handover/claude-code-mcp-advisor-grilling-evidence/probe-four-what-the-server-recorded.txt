@@ -1,0 +1,72 @@
+Probe four, second run, 2026-12-20T09:43:23-05:00: what the server recorded.
+Waited for the call's record: found. 40415 ms passed from the call's start to the end of all three reviewer runs.
+Small run with the server's environment handed on: exit 0, 996 ms, answer "READY.", session id different from the caller's.
+Small run with every CLAUDE variable removed: exit 0, 2274 ms, answer "READY".
+Reviewer run: exit 0, 37036 ms, models claude-fable-5-2, usage {"in":2,"cw":1580,"cr":0,"out":3452}, total_cost_usd 0.163376.
+Names of the CLAUDE variables in the server's environment: CLAUDECODE, CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD, CLAUDE_CODE_AUTO_COMPACT_WINDOW, CLAUDE_CODE_AUTO_MODE_SERVER, CLAUDE_CODE_CHILD_NOTES_DIR, CLAUDE_CODE_DISABLE_ADVISOR_TOOL, CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP, CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS, CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY, CLAUDE_CODE_DISABLE_SUBAGENT_HANDBACK, CLAUDE_CODE_ENABLE_TODO_TOOLS, CLAUDE_CODE_ENTRYPOINT, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE, CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS, CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS, CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH, CLAUDE_CODE_MESSAGING_SOCKET, CLAUDE_CODE_MESSAGING_TOKEN, CLAUDE_CODE_PERSONS_COREDUMP_FILTER, CLAUDE_CODE_SESSION_ID, CLAUDE_CODE_SHELL, CLAUDE_CODE_SUBAGENT_MODEL, CLAUDE_CODE_TOOL_MEMORY_LIMIT, CLAUDE_PROJECT_DIR.
+
+The text the reviewer was given:
+
+## Serialized conversation
+
+user: You are planning a small change: a shell script must delete temporary files older than a day under the folder given as its first argument. You are about to choose between one find command with -delete and a loop that calls rm on each file. Before you choose, consult the advisor about your plan. Then tell me in a few sentences what you decided, what the advice said, and what it changed in your plan.
+assistant: [tool call mcp__advisor__advisor {"question":"Plan: shell script that deletes temporary files older than a day under the folder given as $1. I lean towards a single `find` with -delete rather than a loop calling rm: `find \"$dir\" -type f -mtime +0 -delete` with argument validation (non-empty, is a directory). Open points: -mtime +0 vs -mmin +1440 semantics; what \"temporary files\" means (name pattern like *.tmp, or every file in the folder). Any concerns before I commit?"}]
+
+
+The conversation ends at the primary agent's call to you, which has no result yet.
+
+## Focus question
+
+Plan: shell script that deletes temporary files older than a day under the folder given as $1. I lean towards a single `find` with -delete rather than a loop calling rm: `find "$dir" -type f -mtime +0 -delete` with argument validation (non-empty, is a directory). Open points: -mtime +0 vs -mmin +1440 semantics; what "temporary files" means (name pattern like *.tmp, or every file in the folder). Any concerns before I commit?
+
+
+The reviewer's answer, whole:
+
+**Verdict:** commit to the single `find … -delete`; your plan is sound, with three fixes to make first.
+
+**find vs. loop**
+- `-delete` is the right choice. It needs no per-file process and has no filename-parsing problems with spaces, newlines or leading dashes.
+- GNU findutils also documents it as safer than `-exec rm` against symlink races in shared temp directories.
+- If you ever need the loop form, use `-exec rm -f -- {} +`, never `for f in $(find …)`.
+
+**`-mtime +0` vs. `-mmin +1440`**
+- `-mtime +0` is correct for "older than a day". Age is truncated to whole 24-hour periods, so `+0` means age ≥ 24h.
+- The classic bug is `-mtime +1`, which means ≥ 48h.
+- `-mmin +1440` differs only at the boundary, by about a minute, and is not POSIX. Keep `-mtime +0`.
+
+**Fix before committing**
+1. **Symlinked argument:** `[ -d "$dir" ]` follows symlinks, but `find "$dir"` (default `-P`) does not. If `$1` is a symlink to a directory, validation passes and nothing is deleted, silently. Use `find -H "$dir"` or `find "$dir/"`.
+2. **Leading dash:** a `$1` such as `-foo` is parsed by find as an option or expression. Reject it, or rewrite it to `./$dir` when it starts with `-`.
+3. **Position of `-delete`:** it must come last. Placed before the tests, it deletes everything under `$dir`. Take care if you later add `-name`, and do not combine it with `-prune`, because `-delete` implies `-depth`.
+
+**Meaning of "temporary files"**
+- Don't ask the user; pick an interpretation and state it. The natural reading is that the folder is the temp location, so every regular file under it qualifies. Your `-type f` already spares directories and symlinks.
+- If you want a hedge, accept an optional name pattern as `$2`, defaulting to all files. Don't invent a `*.tmp` filter the user never mentioned, as it would silently under-delete.
+- Also state that you assume "under" means recursive. Top-level only would need `-maxdepth 1`, placed before the tests.
+
+**Smaller points**
+- Consider `-xdev` so the script doesn't cross mount points, and reject `/` explicitly.
+- mtime-based age means files with a preserved old mtime (extracted archives, `cp -p`) are deleted immediately. That is acceptable, but be aware of it.
+- Use `set -u`, quote everything, and let find's non-zero exit status propagate.
+
+**Verification**
+- If you write the script, test it on a scratch directory. Create fixtures with `touch -d '2 days ago'`, a fresh file, a name with spaces, a symlink, and a symlinked start directory.
+- Run with `-print` in place of `-delete` first and compare.
+
+**Scope**
+- The user asked only for a few sentences: what you decided, what the advice said and what it changed. Nothing in the conversation shows a request to create the script or that you inspected the workspace.
+- Don't over-build. The honest "what changed" is the symlink and leading-dash handling, the explicit assumptions about "temporary" and recursion, and confirmation of `-mtime +0`.
+
+The calling session's final answer, whole:
+
+**Decision:** I'll use a single `find` command rather than an `rm` loop, after checking that the argument is non-empty and is a directory:
+
+```bash
+find -H "$dir" -type f -mtime +0 -delete
+```
+
+**Advice:** The advisor agreed with `find -delete` and with `-mtime +0`, which means at least 24 hours old (`+1` would mean at least 48). It warned that `-delete` must come after the tests, or it deletes everything under the folder.
+
+**What changed:** I added `-H`, because without it a symlink to a folder would pass the check but nothing would be deleted. A folder name starting with `-` will also get `./` in front, so `find` doesn't read it as an option. I left out the suggested `-xdev` (stay on one filesystem) and the rejection of `/`, to keep the change small; add them if the script could be pointed at broad or mounted folders.
+
+I'm assuming "temporary files" means every regular file in the folder, including subfolders. Age is based on last modification, so a newly copied or extracted file with an old timestamp would be deleted right away. I haven't written or tested the script yet.

@@ -24,6 +24,7 @@ import {
 } from '../../file-transfer.ts';
 import { list, } from '../../list.ts';
 import { run, } from '../../run.ts';
+import { removeLibvirtRunCommitTemplate, } from './remove-template.ts';
 import { libvirtRunCommit, } from './run-commit.ts';
 import { screenshot, } from '../../screenshot.ts';
 import { shell, } from '../../shell.ts';
@@ -51,6 +52,7 @@ export const libvirtBackend: Backend = {
   list,
   pullFile,
   pushFile,
+  removeTemplate: removeLibvirtRunCommitTemplate,
   run,
   runCommit: libvirtRunCommit,
   screenshot,
