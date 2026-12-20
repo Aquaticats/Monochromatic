@@ -79,6 +79,14 @@ pub(crate) struct UnitView {
     pub(crate) contents: Vec<Option<u128>>,
     /// Opener for reading Opus content IDs through Kotlin.
     pub(crate) opener: Option<SharedFileOpener>,
+    /// First row identity of the page last read for this unit,
+    /// so a page change resets the scroll direction.
+    last_page_key: Option<String>,
+    /// First visible page position last reported for this unit,
+    /// absent before the first page read.
+    last_screen_start: Option<usize>,
+    /// Whether the last scroll step on this unit moved to a larger page position.
+    last_scroll_down: bool,
 }
 
 /// Build the metadata identity string used to find one listed file in a view.
@@ -107,7 +115,35 @@ impl UnitView {
             fresh: vec![false; count],
             contents: vec![None; count],
             opener: payload.opener,
+            last_page_key: None,
+            last_screen_start: None,
+            last_scroll_down: true,
         };
+    }
+
+    /// Record one screen window and report whether the scroll moved down the page.
+    pub(crate) fn note_screen_window(
+        &mut self,
+        page_key: &str,
+        screen_start: usize,
+    ) -> bool {
+        let page_changed = self.last_page_key.as_deref() != Some(page_key);
+        if page_changed {
+            self.last_page_key = Some(page_key.to_owned());
+            self.last_screen_start = None;
+        }
+        self.last_scroll_down = match self.last_screen_start {
+            Some(previous) if previous == screen_start => self.last_scroll_down,
+            Some(previous) => screen_start > previous,
+            None => true,
+        };
+        self.last_screen_start = Some(screen_start);
+        return self.last_scroll_down;
+    }
+
+    /// Report whether the last scroll step on this unit moved down the page.
+    pub(crate) fn scroll_down(&self) -> bool {
+        return self.last_scroll_down;
     }
 
     /// Find the position of `listed` by the metadata that names a track in this view.

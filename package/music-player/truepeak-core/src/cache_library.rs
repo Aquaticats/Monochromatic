@@ -183,21 +183,69 @@ impl Library {
     }
 
     /// Progressively try time locks for one completed folder subtree across retained generations.
+    /// What:
+    ///     `try_folder_locks` tries `folder`'s time locks in every generation that is still closed
+    ///     and reports whether a lock newly opened any of them.
+    /// Why:
+    ///     A listing reports each finished folder once,
+    ///     and a generation already open from the keystore or an earlier lock needs no lock attempt.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tryFolderLocks(folder: string[], files: Listed[]): boolean {
+    ///   let opened = false;
+    ///   for (const cache of this.gens) if (!cache.isOpen() && cache.tryFolderLocks(folder, files)) opened = true;
+    ///   if (opened) { this.followChain(); this.writeChain(); }
+    ///   return opened;
+    /// }
+    /// ```
     pub fn try_folder_locks(
         &mut self,
         folder: &[String],
         files: &[Listed],
     ) -> io::Result<bool> {
-        let mut opened_any = false;
-        for (_, cache) in &mut self.gens {
+        // What:     Remember whether any closed generation opened from this folder's lock.
+        // Why:      The actor reports a notice only when a lock actually opened the store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let openedAny = false;
+        // ```
+        let mut opened_any: bool = false;
+        // What:     Walk the retained generations and try the lock only on a closed one.
+        // Why:      `Cache::try_folder_locks` returns true for an already-open generation,
+        //           which would otherwise look like a fresh lock opening.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, cache] of this.gens) if (!cache.isOpen() && cache.tryFolderLocks(folder, files)) openedAny = true;
+        // ```
+        for (_number, cache) in &mut self.gens {
+            if cache.is_open() {
+                continue;
+            }
             if cache.try_folder_locks(folder, files)? {
                 opened_any = true;
             }
         }
+        // What:     Link both generations once a lock opened one of them.
+        // Why:      The chain blob lets the working generation read the other one later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (openedAny) { this.followChain(); this.writeChain(); }
+        // ```
         if opened_any {
             self.follow_chain()?;
             self.write_chain()?;
         }
+        // What:     Report whether a lock newly opened a generation. Tail expression.
+        // Why:      The caller decides whether to wake resume waiters and report the lock event.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return openedAny;
+        // ```
         return Ok(opened_any);
     }
 

@@ -52,6 +52,7 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/claude-code-plugin-hook-type": "workspace:*",
+    "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-current-time-context": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-terminal-title": "workspace:*",

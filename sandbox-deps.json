@@ -1215,6 +1215,10 @@
         "kind": "workspace",
         "path": "package/claude-code-plugin/hook-type"
       },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
+      },
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
