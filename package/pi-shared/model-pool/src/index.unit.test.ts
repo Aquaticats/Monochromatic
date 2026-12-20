@@ -18,6 +18,7 @@ import {
   plainFlexIdOf,
   type PooledModel,
   runsOnAFlexLane,
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
   WRITER_AND_REVIEWER_MODELS,
 } from '../dist/final/node/index.mjs';
 
@@ -58,6 +59,15 @@ await describe({
       name: 'holds no NeuralWatt standard lane, which the owner closed on 2026-12-15',
       fn: async function noStandardLane() {
         expect(WRITER_AND_REVIEWER_MODELS.map(labelOf,),).not.toContain(labelOf(NEURALWATT_DEEPSEEK_STANDARD_MODEL,),);
+      },
+    },),
+    it({
+      name: 'names Ember last after every plan member',
+      fn: async function emberLast() {
+        expect(WRITER_AND_REVIEWER_MODELS.at(-1,),).toEqual(VERCEL_AI_GATEWAY_EMBER_MODEL,);
+        expect(WRITER_AND_REVIEWER_MODELS.filter(function isEmber(model,) {
+          return model === VERCEL_AI_GATEWAY_EMBER_MODEL;
+        },),).toHaveLength(1,);
       },
     },),
   ],

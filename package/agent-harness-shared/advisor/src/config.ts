@@ -209,7 +209,8 @@ function mergeConfigFiles(
      */
     const systemPrompt = config.systemPrompt ?? merged.systemPrompt;
     /**
-     Configured initial reviewer overrides scalar-wise; an explicit empty string clears it.
+     Configured default reviewer overrides whole across scopes; an explicit
+     empty string clears it, and an array replaces a string or another array.
      */
     const defaultReviewerModel = config.defaultReviewerModel
       ?? merged

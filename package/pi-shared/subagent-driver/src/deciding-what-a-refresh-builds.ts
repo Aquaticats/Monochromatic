@@ -20,11 +20,13 @@ import {
   lineOfAnUnreadableRecord,
   stampIsCurrentFor,
 } from './built-files-of-the-pi-plugins.ts';
+import type { WorkspacePackage, } from './a-workspace-package-of-a-manifest.ts';
 import {
-  bundleSourcesChanged,
+  changedBundleSourcePaths,
   installDiffersFromTheLock,
   workingTreeChangesIn,
 } from './reading-the-main-checkout-before-a-refresh.ts';
+import { pluginsWhoseInputsChanged, } from './the-paths-a-pi-plugin-is-built-from.ts';
 import {
   fingerprintOf,
   keepTheStamp,
@@ -136,13 +138,23 @@ async function pluginsBehindTheRecord({
 
  @param head - the commit the checkout stands at
 
+ @param workspacePackages - every workspace package of the checkout, keyed by its manifest name, which a changed path is followed
+ through to the plugins built from it
+
  @returns the lines this start owes a reader, the plugins to build, and whether every file is the one this commit would produce
 
  @throws whatever a record or a command answers that this work did not expect, which the caller reports as one line
 
  @example
  ```ts
- const decision = await decideWhatTheRefreshBuilds({ mainCheckout: '/repo', run, plugins, unreadable: [], head: 'cafef00d', },);
+ const decision = await decideWhatTheRefreshBuilds({
+   mainCheckout: '/repo',
+   run,
+   plugins,
+   unreadable: [],
+   head: 'cafef00d',
+   workspacePackages,
+ },);
  ```
  */
 export async function decideWhatTheRefreshBuilds({
@@ -151,12 +163,14 @@ export async function decideWhatTheRefreshBuilds({
   plugins,
   unreadable,
   head,
+  workspacePackages,
 }: {
   readonly mainCheckout: string;
   readonly run: RunCommand;
   readonly plugins: readonly PiPluginBuiltFile[];
   readonly unreadable: readonly string[];
   readonly head: string;
+  readonly workspacePackages: ReadonlyMap<string, WorkspacePackage>;
 },): Promise<RefreshDecision> {
   /**
    What the checkout's record says, and the line naming one that cannot be read.
@@ -207,18 +221,49 @@ export async function decideWhatTheRefreshBuilds({
     };
   }
   /**
-   Whether anything a bundle is made from moved since that record, which a record naming this commit answers no to.
+   The paths a commit changed since that record, or nothing when every plugin must be treated as stale; a record naming this commit
+   has no changed path.
    */
-  const moved = recordNamesTheCommit
-    ? false
-    : await bundleSourcesChanged({
+  const changedSinceRecord = recordNamesTheCommit
+    ? {}
+    : await changedBundleSourcePaths({
       run,
       mainCheckout,
       recorded: record,
       to: head,
     },);
-  if ((!moved) && (behindTheRecord.length === 0)) {
-    // A commit that touched no bundle is recorded and nothing is built, so the next start asks nothing about it.
+  /**
+   The plugins a changed path touches, or every plugin when the comparison could not say which paths moved.
+   */
+  const staleForChanges = recordNamesTheCommit
+    ? []
+    : ((changedSinceRecord.paths === undefined)
+      ? plugins
+      : pluginsWhoseInputsChanged({
+        plugins,
+        changedPaths: changedSinceRecord.paths,
+        workspacePackages,
+      },));
+  /**
+   The names of the plugins whose inputs changed or whose built file differs from the record, so none is built twice.
+   */
+  const toBuildNames: ReadonlySet<string> = new Set<string>([
+    ...staleForChanges.map(function nameOf(plugin: PiPluginBuiltFile,): string {
+      return plugin.name;
+    },),
+    ...behindTheRecord.map(function nameOf(plugin: PiPluginBuiltFile,): string {
+      return plugin.name;
+    },),
+  ],);
+  /**
+   The plugins this start builds, in the order the checkout's folders were read.
+   */
+  const toBuild = plugins.filter(function isToBuild(plugin: PiPluginBuiltFile,): boolean {
+    return toBuildNames.has(plugin.name,);
+  },);
+  if (toBuild.length === 0) {
+    // A commit that touched no input a plugin is built from is recorded and nothing is built, so the next start asks nothing about
+    // it.
     await keepTheStamp({
       mainCheckout,
       stamp: {
@@ -293,7 +338,7 @@ export async function decideWhatTheRefreshBuilds({
   }
   return {
     lines: said,
-    build: moved ? plugins : behindTheRecord,
+    build: toBuild,
     current: false,
   };
 }

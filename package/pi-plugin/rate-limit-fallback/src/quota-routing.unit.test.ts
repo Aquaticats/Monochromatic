@@ -58,9 +58,11 @@ const OVERAGE_CAP = 6;
  Reviewer's NeuralWatt member, the flex lane on its `flex-10` tier,
  with the full catalog record the stand-in registry returns.
  */
-const NEURALWATT_FLEX = REVIEWER_TARGETS.at(-1,);
+const NEURALWATT_FLEX = REVIEWER_TARGETS.find(function isNeuralWattFlex(model,) {
+  return model.provider === NEURALWATT_DEEPSEEK_STANDARD_MODEL.provider;
+},);
 if (NEURALWATT_FLEX === undefined)
-  throw new Error('Expected the reviewer pool to end with its NeuralWatt member',);
+  throw new Error('Expected the reviewer pool to hold its NeuralWatt member',);
 
 /**
  Delay the recorded overage refusal names in `retry_strategy.suggested_initial_delay_s`, one second.
@@ -256,7 +258,7 @@ await describe({
       },
     },),
     it({
-      name: 'asks the quota endpoint only when its member refuses',
+      name: 'reads each provider quota at dispatch and again when its member refuses',
       fn: async function refusalOnlyRead(ctx,) {
         const clock = { now: Date.now(), };
         ctx.sinon.stub(Date, 'now',).callsFake(() => clock.now,);
@@ -285,7 +287,13 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'reviewer-pool', },);
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(endpoints,).toEqual(['https://api.synthetic.new/v2/quotas',],);
+        // The dispatch allowance reads for Synthetic and OpenCode Go, then the refusal's read of
+        // Synthetic, are the quota reads the 2026-12-19 decision adds before and at refusal.
+        expect(endpoints,).toEqual([
+          'https://api.synthetic.new/v2/quotas',
+          'https://opencode.ai/inference/go/v1/usage',
+          'https://api.synthetic.new/v2/quotas',
+        ],);
         clock.now = end;
         const renewed = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(renewed.result.provider,).toBe('synthetic',);
@@ -293,8 +301,8 @@ await describe({
       },
     },),
     it({
-      name: 'answers a member without reading its quota endpoint',
-      fn: async function noReadBeforeDispatch() {
+      name: 'reads the quota once before dispatch and never again when the member answers',
+      fn: async function noReadAtRefusal() {
         const reads = { count: 0, };
         const { provider, calls, options, } = await fixture({
           extension,
@@ -309,7 +317,8 @@ await describe({
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(result.provider,).toBe('synthetic',);
         expect(result.stopReason,).toBe('stop',);
-        expect(reads.count,).toBe(0,);
+        // One dispatch allowance read; an answered request reads no refusal endpoint.
+        expect(reads.count,).toBe(1,);
         expect(calls.length,).toBe(FIRST_ATTEMPT,);
       },
     },),
@@ -514,7 +523,8 @@ await describe({
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(calls.length,).toBe(FIRST_ATTEMPT,);
-        expect(redirects,).toEqual(['error', 'error',],);
+        // One dispatch allowance read plus the refusal's rate-limit and quota reads.
+        expect(redirects,).toEqual(['error', 'error', 'error',],);
         expect(result.errorMessage,).toContain(`${NEURALWATT_FLEX.provider}/${NEURALWATT_FLEX.id} has a published concurrency ceiling of zero`,);
         expect(isRetryableAssistantError(result,),).toBe(false,);
       },
@@ -721,8 +731,15 @@ await describe({
           const renewed = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
           expect(renewed.result.provider,).toBe('neuralwatt',);
           expect(renewed.result.stopReason,).toBe('stop',);
-          // One read, made at the refusal, supplies the cap and the renewal that ends it.
-          expect(endpoints,).toEqual(['/v1/rate_limits', '/v1/quota',],);
+          // The dispatch allowance read of quota, then the refusal read's rate-limit and quota
+          // reads supply the cap and the renewal; the renewal request, after the refresh interval,
+          // reads quota once more for its allowance order.
+          expect(endpoints,).toEqual([
+            '/v1/quota',
+            '/v1/rate_limits',
+            '/v1/quota',
+            '/v1/quota',
+          ],);
         }
       },
     },),

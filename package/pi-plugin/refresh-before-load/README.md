@@ -1,106 +1,69 @@
-# The Pi plugins of this repository, and the refresh that keeps what Pi loads current
+# The Pi plugins of this repository, and the rebuild before Pi loads them
+
+Unapproved and non-final:
+the change is on branch `fix/refresh-before-load-rebuilds-before-pi-loads`,
+and the owner declares completion.
 
 ## The window this package closes
 
 Pi loads every plugin of this repository from a **built** file under its `dist/`,
 and Git ignores those files.
-Only a run's start rebuilds them (`package/pi-shared/subagent-driver`,
-"The built files Pi loads").
-So a session started by typing `pi` loads whatever the last run's start left behind:
+A session started by typing `pi` loads whatever the last build left behind:
 merge a fix to a plugin at 10:00:00,
 type `pi` at 10:00:30,
-and that session runs the code from before the merge and prints nothing about it.
+and without this plugin that session runs the code from before the merge and prints nothing about it.
 
 `package/pi-plugin/refresh-before-load` is a Pi extension whose entry is TypeScript source,
 so it has no built file and cannot itself go stale.
-It starts the driver's own refresh from the session's `session_start`,
-in a child process,
-and returns at once,
-so no Pi start waits for a build.
-When the refresh rebuilt a file it says so in the session,
-with one sentence of its own about what this session keeps,
-and asks Pi to reload the session's extensions.
-When nothing was rebuilt it says nothing and reloads nothing,
-and a refresh that refused says so once,
-as a warning.
+Its factory awaits the driver's own refresh,
+and Pi awaits that factory before it imports the plugins that follow this one in settings order.
+So a changed plugin is rebuilt before its built file is imported,
+Pi is never reloaded,
+and the session runs the current code every start.
 
-What that buys,
-measured (see "What a reload does,
-measured"):
+What that buys:
 
-- the first Pi start after a merge rebuilds the files,
-  so the **next** Pi start runs them,
+- the first Pi start after a merge rebuilds the changed files before loading them,
+  so that same start runs them,
   including every Pi a driver starts;
-- the session that rebuilt them says what it rebuilt,
-  and that it still runs the code it imported;
-- nothing waits:
-  the person's start is answered before the refresh ends.
+- a start with nothing to rebuild pays no build,
+  and says nothing;
+- a start that rebuilt something shows the refresh's own line once in the session;
+- a start whose refresh refused or failed logs the line and goes on with the builds that exist.
 
-## What Pi does at start, measured
+## What Pi does at start, from its source
 
-Measured 2026-11-30 in a disposable home under `~/temp/agent/`,
-with the installed `@earendil-works/pi-coding-agent` 1.7.0
-(`package/agent-harness-shared/advisor/node_modules/.bin/pi`),
-a made-up `settings.json` naming stand-in plugins,
-and `--mode rpc --offline --no-session` or `--help`.
-No request reached a model provider.
+Read from the installed `@earendil-works/pi-coding-agent` 1.10.0:
 
-- **Pi awaits a factory that returns a promise,
-  before it continues starting.**
-  `docs/extensions.md:213`:
+- **Pi imports extensions one at a time and awaits each factory before the next import.**
+  `dist/core/extensions/loader.js:597-610`
+  loops over the paths in order and awaits `loadExtension`,
+  which awaits `loadExtensionModule` (`:571-582`),
+  and `initializeExtension` awaits `factory(load.api)` (`:551-565`).
+  `docs/extensions.md:213` says:
   "If the factory returns a `Promise`,
   Pi awaits it before continuing startup."
-  `dist/core/extensions/loader.js:576-599` loads one extension after another,
-  `:536-546` awaits `factory(load.api)`,
-  and `:607-609` accepts a `.ts` entry.
-  Measured:
-  a first plugin whose factory slept 500 ms,
-  rewrote the second plugin's built file,
-  and slept 500 ms more delayed the second plugin's import by the whole second.
-  That is why this plugin's factory returns at once.
-- **Pi awaits what a handler returns too.**
-  `dist/core/extensions/runner.js`,
-  the `await handler(event, ctx)` of `emit`:
-  a `session_start` handler that awaited a build would hold the session's start the same way.
-  So the handler starts the work and returns;
-  the answer arrives when it arrives.
+- **A settings `extensions` entry loads before a `packages` entry.**
+  `dist/core/package-manager.js:66-85`
+  ranks a user settings entry 2 and a package resource 4,
+  and `toResolvedPaths` sorts by that rank before `loadCurrentExtensionSet`
+  passes the ordered paths to `loadExtensionsCached`
+  (`dist/core/resource-loader.js:520-535`).
 - **A factory has no UI;
   a `session_start` handler has one.**
-  Measured:
+  Measured 2026-11-30 in a disposable home on Pi 1.7.0:
   `pi.ui` was `undefined` inside the factory,
   while the context of a `session_start` handler had a `notify` function,
   and the RPC run answered with
   `{"type":"extension_ui_request","id":"…","method":"notify","message":"…","notifyType":"info"}`.
-- **Only a command context can reload,
-  and Pi cannot reload while the agent is running.**
-  `docs/extensions.md`,
-  "ctx.reload()":
-  "Tools run with `ExtensionToolContext`,
-  not `ExtensionCommandContext`,
-  so they cannot call `ctx.reload()`,
-  and Pi cannot reload
-  while the agent is running … run the command from `agent_settled`".
-  Measured:
-  a prompt of `/reload` sent over RPC reached the model as an ordinary user message,
-  because Pi's own slash commands are the client's;
-  an extension's own command,
-  sent with `pi.sendUserMessage('/its-name', { expandPromptTemplates: true })`,
-  was handled as a command and no model request followed it.
-- **A settings entry imports before an auto-discovered folder and before a package.**
-  `package-manager.js:77-85` ranks a settings `extensions` entry 2,
-  a user auto-discovered folder 3,
-  and a package's own resources 4.
-  Measured in the account's shape,
-  with this plugin under `extensions` and a stand-in plugin under `packages`:
-  this plugin's factory ran first,
-  and the stand-in plugin's module was imported from its built file afterwards.
+  So the factory keeps the refresh's line and the first `session_start` shows it through the session's UI.
 - **A plugin in the repository's own `.pi/extensions/` loads first only when the session starts already trusted.**
-  It ranks 0 (`package-manager.js:77-85`),
+  It ranks 0 (`package-manager.js:66-85`),
   but with `defaultProjectTrust: "ask"` Pi loads the user-scope extensions first,
   in a bootstrap pass taken while the project is still untrusted
   (`dist/core/resource-loader.js:365-371,376-380,570-584`),
   and imports the project's extensions after them.
-  Measured,
+  Measured 2026-11-30,
   in alternating arms:
   trusted by `trust.json` alone,
   the settings plugin ran first;
@@ -110,44 +73,54 @@ No request reached a model provider.
   The disposable home had no `auth.json`;
   Pi printed a warning on its standard error and still imported every extension.
 
-## What a reload does, measured
+The rebuild reaching the later plugin's import was also measured on 2026-12-19
+in a throwaway fixture checkout and home on Pi 1.10.0,
+with a stand-in plugin under `packages` whose built file said `OLDER` and whose source said `REBUILT`:
 
-Measured 2026-11-30 in the same disposable home,
-with a probe extension that only registers a command calling `ctx.reload()`,
-and a stand-in plugin whose built `.mjs` was rewritten behind the running session.
-Each module recorded,
-in a log file,
-when it was evaluated and when its `session_start` factory ran.
+- without this plugin,
+  `pi --print` loaded the stand-in from its stale built file and the module reported `OLDER`;
+- with this plugin under `extensions`,
+  the factory rebuilt the stand-in before Pi imported it,
+  and the same run reported `REBUILT`,
+  with exit 0 and no `Reloaded keybindings` line.
 
-```text
-1796072012835 module-evaluated: probe-extension (.ts, under extensions)
-1796072012837 session-start: probe-extension (.ts, under extensions) (reload) factory-ran
-1796072012838 session-start: standin (.mjs, under packages) BEFORE (reload) factory-ran
-```
+## What the refresh is
 
-The probe's TypeScript module was evaluated again by the reload.
-The built `.mjs` was not:
-its factory ran again from the module Pi had already imported,
-so the session kept the code it had.
-The same held with that `.mjs` named directly as an `extensions` entry,
-so the settings key is not what decides it.
+The refresh is not reimplemented here.
+It is the same command by hand
+(`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins`),
+run in the checkout this plugin was loaded from:
+`package/pi-shared/subagent-driver/src/refresh-the-built-files-of-the-pi-plugins.ts --quiet-when-current`.
+It resolves the main checkout,
+reads the commit it stands at,
+and rebuilds what owes a build.
+`--quiet-when-current` keeps a start silent when every built file is already current.
 
-The line where Pi's source explains it:
-`dist/core/extensions/loader.js:492-495`,
-where `loadExtensionModule` serves a cached factory while `isCurrentCacheToken` holds,
-so the module is not imported again,
-and the cache keeps the factory it built from the bytes it read first.
-`docs/extensions.md` promises only that `ctx.reload()` runs "the same reload flow as `/reload`";
-nothing in it says a changed built file is read again.
+The plugin awaits that command inside its factory.
+When the refresh rebuilt a file,
+the factory keeps the refresh's line and the first `session_start` shows it once as information.
+When nothing was rebuilt,
+the start says nothing.
+A refresh that refuses,
+exits non-zero,
+or is stopped at its bound is logged to standard error,
+and Pi starts with the builds that exist.
 
-What follows for this repository:
-every plugin of it is a built `.mjs`,
-so a reload does not bring a rebuilt file into the session that rebuilt it.
-A Pi **started after** the rebuild loads it,
-which is what the plugin's second line tells the person.
-The plugin still sends the reload,
-because the owner's answer of 2026-11-30 asks for it and a later Pi may import the module again;
-the test in `src/index.unit.test.ts` covers the command and the loop guard either way.
+The plugin's bound is the refresh's own:
+the driver bounds one build at 120 seconds
+(`package/pi-shared/subagent-driver/src/building-every-pi-plugin-that-owes-a-build.ts`),
+the plugins build at once,
+and a start that meets another start's refresh waits up to 60 seconds for it
+(`package/pi-shared/subagent-driver/src/the-record-and-the-claim-of-a-pi-plugins-refresh.ts`),
+which leaves 180 seconds for one round plus that wait.
+The refresh's own bound is what stops a build;
+this one keeps a wedged child process from holding the start past the refresh's bounds.
+
+The refresh always runs in the checkout this plugin was loaded from,
+never in the folder Pi was started in,
+so a session started in another repository,
+or in a folder with no repository above it,
+refreshes this checkout just the same.
 
 ## The context a late answer uses
 
@@ -158,18 +131,14 @@ so a captured context or `pi` API throws
 when a background answer uses it afterwards
 (`dist/core/extensions/runner.js:489`,
 and `dist/core/agent-session.js:1087-1098` for disposal).
-The plugin therefore keeps the fresh context and API Pi hands over
-on every `session_start` and `agent_settled`,
-and forgets them on `session_shutdown`,
+The plugin keeps the fresh context Pi hands over on every `session_start`,
+and forgets it on `session_shutdown`,
 which Pi emits before it invalidates the runtime.
-A refresh or local file write that finishes while the session lives
-shows its line on that fresh context;
-one that finishes after the session was torn down
-drops its answer instead of touching the stale one.
-In `--print` mode Pi disposes the session after the answer,
-so a rebuild that finishes afterwards exits cleanly with no stale-context error;
-in RPC mode a reload hands a fresh context to the next `session_start`,
-which a pending answer uses.
+A local file write that starts in the background
+uses that live context for its one warning:
+one that finishes while the session lives shows its line on the fresh context,
+and one that finishes after the session was torn down drops its answer instead of touching the stale one.
+A show of the rebuilt line whose context turned stale is dropped the same way.
 
 ## The local generated files of the session's checkout
 
@@ -187,17 +156,14 @@ because the walk stops
 at the worktree's own `.git` file.
 `--outputs local` keeps committed outputs out of what this writes.
 
-The write starts in the background like the plugin refresh and the handler returns before it answers,
-so the start
-does not wait.
-Its warning uses the live session context too,
-so a write that finishes after a session replacement warns the fresh session,
-and one that finishes after shutdown shows nothing.
+The write starts in the background and the handler returns before it answers,
+so it does not hold the start.
 A configuration that cannot be read,
 a missing `file-enforcer` program and a write that fails each
 show one warning line in the session through `context.ui.notify`,
 naming the checkout and the first diagnostic.
 A healthy run shows nothing.
+A reload's own `session_start` starts no local write.
 
 Measured in a disposable fixture checkout with a stand-in model endpoint and the installed Pi 1.10.0:
 with the
@@ -212,108 +178,105 @@ the write was the real `file-enforcer` 0.1.4-alpha.3 on the fixture.
 
 ## Where this plugin has to sit
 
-It has to be **loaded** in the session,
-which any of these does:
+It has to be **loaded** in the session before the plugins it rebuilds.
+An entry of `extensions` in the account's settings
+(`~/.pi/agent/settings.json`,
+or the folder `PI_CODING_AGENT_DIR` names)
+ranks ahead of a package resource,
+which is what
+`pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
+That target runs in the workspace environment and passes `--install`,
+so the entry names the checkout path rather than a Pants sandbox path.
+The entry script's `--remove` takes the entry out,
+and its `--check` says where it stands and changes nothing;
+run it directly with
+`node package/pi-plugin/refresh-before-load/src/put-this-plugin-first-in-the-account-settings.ts --check`,
+because a Pants `adhoc_tool` takes fixed arguments.
 
-- **an entry of `extensions` in the account's settings** (`~/.pi/agent/settings.json`,
-  or the folder `PI_CODING_AGENT_DIR` names),
-  which is what
-  `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
-  That target runs in the workspace environment and passes `--install`,
-  so the entry names the checkout path rather than a Pants sandbox path.
-  The entry script's `--remove` takes the entry out,
-  and its `--check` says where it stands and changes nothing;
-  run it directly with
-  `node package/pi-plugin/refresh-before-load/src/put-this-plugin-first-in-the-account-settings.ts --check`,
-  because a Pants `adhoc_tool` takes fixed arguments.
-- **a folder in this repository's `.pi/extensions/`**,
-  which needs no account change and depends on the repository starting trusted.
+A project folder in this repository's `.pi/extensions/` also loads,
+but only when the repository starts trusted,
+and user-scope settings extensions load before it when Pi asks for trust.
 
-Position within the list no longer decides whether a session runs the rebuilt code:
-a rebuild cannot reach a session that has already imported a file,
-whichever plugin of the list this one is.
-The install task still puts the entry **first**,
-and that is the shape this package was measured in;
-it also costs nothing and keeps the order right on a Pi release that does re-read a built file.
+Position in the list decides whether a session loads the rebuilt code:
+an extension listed before this plugin is imported before this plugin's factory runs,
+so its built file is the older one.
+The install task puts this entry **first** for that reason.
 
-A session that was already running keeps the code it loaded,
-and so does a Pi session that is reloaded,
-until Pi is started again.
+A session that was already running keeps the code it loaded until Pi is started again.
 
 ## What a start pays
 
-The refresh runs as its own Node process,
-`src/refresh-the-built-files-of-the-pi-plugins.ts` of the driver,
-with `--quiet-when-current`,
-started after the session exists.
-Measured 2026-11-30 in the fixture checkout,
-four rounds of three arms interleaved in one host,
-each arm timed from the spawn of Pi to the answer of its first RPC command
-(the moment a driver's own start counts as ready):
+Measured 2026-12-19 in the throwaway fixture checkout and home described above,
+with one stand-in plugin whose source said `REBUILT` and whose built file was reset to `OLDER` before each rebuild arm.
+
+On the shared fake Pi extension host
+(`package/pi-shared/extension-verification`),
+each arm calls this plugin's factory and awaits it,
+the way Pi does while loading extensions.
+`control` is the same plugin with the refresh replaced by an immediate clean answer,
+`current` runs the real refresh with every built file current,
+and `rebuild` runs the real refresh with the stand-in's built file stale:
 
 ```text
-round arm     milliseconds_to_first_answer   milliseconds_to_the_refresh_line
-1     control 229.1                          none
-1     current 321.6                          none
-1     rebuild 257.5                          331.9
-2     control 226.2                          none
-2     current 235.0                          none
-2     rebuild 234.1                          309.4
-3     control 239.1                          none
-3     current 246.3                          none
-3     rebuild 238.3                          314.3
-4     control 223.5                          none
-4     current 235.1                          none
-4     rebuild 234.9                          308.7
+round arm     milliseconds registrations
+1     control 0.2          event:session_start,event:session_shutdown
+1     current 81.6         event:session_start,event:session_shutdown
+1     rebuild 188.6        event:session_start,event:session_shutdown
+2     control 0.0          event:session_start,event:session_shutdown
+2     current 77.3         event:session_start,event:session_shutdown
+2     rebuild 184.1        event:session_start,event:session_shutdown
+3     control 0.1          event:session_start,event:session_shutdown
+3     current 80.7         event:session_start,event:session_shutdown
+3     rebuild 314.8        event:session_start,event:session_shutdown
+4     control 0.0          event:session_start,event:session_shutdown
+4     current 81.4         event:session_start,event:session_shutdown
+4     rebuild 192.8        event:session_start,event:session_shutdown
 ```
 
-`control` is a Pi with the account's shape and no `extensions` entry,
-`current` is a Pi with this plugin whose built files were already current,
-and `rebuild` is a Pi with this plugin and one built file older than the checkout.
-The ratios to the control of the same round are 1.03 to 1.40 for `current` and 1.00 to 1.12 for `rebuild`,
-while the control arm's own round-to-round spread is 1.07:
-no added wait is resolved at this host's noise.
-The refresh's own line arrives 309 to 332 ms after the start,
-always after the first answer,
-so nothing of the rebuild sits on the start's path.
+A current start paid about 77 to 82 ms for starting the refresh and finding nothing to build;
+a start with one plugin rebuilt paid about 184 to 315 ms.
+The rebuilt arm's stand-in module reported `REBUILT` every round,
+so the rebuild landed before the later plugin's import.
+No reload command was registered.
 
-When the refresh does build,
-it is the driver's own work:
-its record measured the whole set of eighteen bundles at about 3 s,
-and a `rebuild` arm here built one stand-in bundle in under a second.
+With the real `pi --print --offline --no-session` on the same fixture and home,
+timed from starting the Pi process to its exit,
+interleaved in four rounds.
+`control` has no `extensions` entry,
+`current` has this plugin under `extensions` and every built file current,
+`rebuild` has this plugin and resets the stand-in's built file to `OLDER` before the run:
+
+```text
+round arm     milliseconds exitCode standinWord reloadLine refreshLine
+1     control 328.9        0        REBUILT     false      false
+1     current 590.7        0        REBUILT     false      false
+1     rebuild 539.5        0        REBUILT     false      false
+2     control 310.9        0        REBUILT     false      false
+2     current 389.5        0        REBUILT     false      false
+2     rebuild 528.6        0        REBUILT     false      false
+3     control 308.9        0        REBUILT     false      false
+3     current 500.6        0        REBUILT     false      false
+3     rebuild 579.6        0        REBUILT     false      false
+4     control 368.6        0        REBUILT     false      false
+4     current 479.4        0        REBUILT     false      false
+4     rebuild 734.0        0        REBUILT     false      false
+```
+
+Every run exited 0,
+showed no `Reloaded keybindings` line and no refresh line on standard output,
+and the rebuild runs' stand-in module reported `REBUILT`,
+not the `OLDER` built file that was on disk before the run.
+The same fixture with no plugin and the stale `OLDER` built file reported `OLDER`,
+which is the red control.
+The current and rebuild arms sit inside the control arm's spread and this host's load noise,
+so these four rounds do not resolve the extra 80 ms the fake host measures,
+while the stand-in's word shows the rebuild reached its import.
+
 A refresh that cannot run,
-and a refresh that exits non-zero without a word,
-are shown as a warning in the session,
+one that exits non-zero without a word,
+and one stopped at its bound
+are logged to standard error,
 and Pi loads the plugins it was going to load either way.
-
-## What a driven run pays
-
-A driver starts a Pi over RPC and sends its first prompt as soon as Pi is ready,
-and most Pi sessions on this machine are those.
-Measured 2026-11-30 with `package/pi-shared/subagent-driver` itself,
-in the disposable home,
-against a stand-in model endpoint:
-
-- nothing to rebuild:
-  two turns,
-  one tool call,
-  the answer delivered,
-  `endReason: idle`,
-  Pi exit 0,
-  and no line about a refresh;
-- one built file older than the checkout,
-  with the rebuild landing inside the first turn:
-  the same two turns and one tool call,
-  the answer delivered,
-  Pi exit 0,
-  and the refresh's line and this plugin's sentence shown in the session;
-- the same,
-  with the session left up ten seconds after it settled so the reload really ran inside it:
-  `session-start .mjs (reload)` in the plugin's own log,
-  no turn lost,
-  no error,
-  and the reload command absent from the session file,
-  so no model ever saw it.
 
 ## Tests
 
@@ -332,17 +295,15 @@ with unrelated settings kept and no read or write of the account's own file.
 What the suite covers:
 the refresh entry and the checkout it is resolved from,
 the words the entry is given,
-that the factory returns at once and starts nothing,
-that a `session_start` starts the refresh and returns before it answers,
-the one line a session is shown and what a rebuild adds to it,
-that nothing is shown and nothing reloads when every file was current,
-that a refusal is a warning and reloads nothing,
-that the reload waits for `agent_settled` when the agent is running,
-that a reload's own `session_start` starts no refresh (the loop guard),
-that a pending refresh answer in `--print` mode is dropped after `session_shutdown` and a stale context,
-that a pending answer in RPC mode is shown on the fresh context Pi hands a reload,
+that the factory registers only `session_start` and `session_shutdown`,
+that the factory awaits the refresh before it resolves,
+that a rebuilt file's line is shown once on `session_start` as information,
+that nothing is shown and nothing is logged when every file was current,
+that a refusal is logged and shows nothing in the session,
+that a refresh that could not be started or exceeded its bound is logged and Pi still starts,
+that a stale context drops the rebuilt line,
+that a reload's own `session_start` starts no local write,
 that the local file write warning is dropped or shown on the fresh context the same way,
-that the registered command calls `ctx.reload()`,
 the settings folder and file,
 reading a settings file that is absent,
 present or broken,
@@ -353,9 +314,8 @@ No `verify:extension` task runs here,
 and an unexpected registration is allowed by it,
 because Pi loads this package from TypeScript source and the package builds no file,
 so there is no built extension for the shared fake host to import;
-instead the case `registers the reload command and the three handlers, and starts no refresh of its own`
-in `src/index.unit.test.ts` compares the three event names and the command name exactly
-(`:791` and `:792`),
+instead the case `registers the two session handlers and awaits the refresh in its factory`
+in `src/index.unit.test.ts` compares the two event names exactly,
 so a registration nobody reviewed fails it.
 
 That the plugin actually does this in a real Pi was measured outside the suite,
@@ -363,9 +323,10 @@ in a disposable home with the account's settings shape:
 red,
 the session ran the older built file and nothing said so;
 green,
-the session showed the refresh's line and this plugin's sentence,
-the reload ran,
-and the **next** start ran the rebuilt file.
+the session loaded the rebuilt file after this plugin's factory rebuilt it,
+Pi was never reloaded,
+and the **next** start found nothing to rebuild and said nothing.
 
-The probe and the driven-run logs are kept beside
-`doc/planning/a-pi-session-started-by-hand-loads-the-merged-plugins.evidence/`.
+The earlier reload-based design and its evidence are kept in
+`doc/planning/a-pi-session-started-by-hand-loads-the-merged-plugins.md`
+and its evidence folder as history.

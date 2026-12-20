@@ -9,6 +9,13 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { resolveAdvisorRequestedModel, } from './advisor-requested-model.ts';
+import {
+  NO_CONFIGURED_REVIEWER_ARRAY,
+  configuredReviewerArrayFailureMessage,
+  configuredReviewerArrayReason,
+  resolveConfiguredReviewerArray,
+} from './configured-reviewer-array.ts';
+import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
 import { rankDefaultAdvisorCandidates, } from './default-ranking.ts';
 import type { AdvisorModelResolution, } from './ports.ts';
 import type {
@@ -46,8 +53,9 @@ export type ConfiguredReviewerResolution = {
 };
 
 /**
- Resolve the configured default reviewer inside the supplied scope.
+ Resolve a scalar configured default reviewer inside the supplied scope.
 
+ Arrays use ordered resolution in `configured-reviewer-array.ts` instead.
  Uses the accepted explicit-model forms (`provider/modelId`, unique bare
  `model.id`, unique `model.name`), but never marks the result as an exact
  request: `defaultReviewerModel` only picks the initial reviewer of a default
@@ -78,10 +86,15 @@ export function resolveConfiguredDefaultReviewer(
   }>>,
 ): ConfiguredReviewerResolution {
   /**
+   Configured scalar reviewer key; arrays use their own ordered resolution.
+   */
+  const configured = config.defaultReviewerModel;
+  if ((typeof configured) !== 'string')
+    return {};
+  /**
    Trimmed configured reviewer key; blank counts as explicitly cleared.
    */
-  const keyText = config.defaultReviewerModel
-    ?.trim();
+  const keyText = configured.trim();
   if ((keyText === undefined) || (keyText
     === ''))
     return {};
@@ -255,7 +268,8 @@ export function applyConfiguredInitialReviewer(
  Select explicit model, configured initial reviewer, or default highest expected-cost non-current model.
  
  Selection order: an explicit slug is exact; otherwise `defaultReviewerModel`
- picks the initial reviewer when it resolves in scope;
+ picks the initial reviewer when it resolves in scope, or fixes the whole
+ candidate order when it is an array;
  otherwise the ranking policy (or the built-in expected-cost ranking when no
  policy is supplied) picks one. Only explicit requests disable fallback and
  overlap.
@@ -314,6 +328,35 @@ export function selectAdvisorModel(
     },);
   }
 
+  /**
+   Ordered configured array resolution; when present it replaces ranking entries.
+   */
+  const configuredArray = resolveConfiguredReviewerArray({
+    config,
+    scope,
+    modelRegistry,
+  },);
+  if (configuredArray
+    !== NO_CONFIGURED_REVIEWER_ARRAY) {
+    /**
+     First usable array candidate selected as the initial reviewer.
+     */
+    const [selected,] = configuredArray.candidates;
+    if (selected
+      === undefined)
+      throw new AdvisorOutputCapacityError(configuredReviewerArrayFailureMessage(configuredArray.entries,),);
+    return {
+      selected,
+      defaultSelection: {
+        selected,
+        ranking: configuredArray.candidates
+          .map(function arrayRankingScore(entry,): { readonly slug: string } {
+            return { slug: entry.canonicalSlug, };
+          },),
+        reason: configuredReviewerArrayReason(configuredArray,),
+      },
+    };
+  }
   /**
    Configured initial reviewer lookup, resolved before the variant ranking runs.
    */

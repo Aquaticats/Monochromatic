@@ -17,6 +17,9 @@ import {
 import type { ExtensionVirtualModel, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
+  emptyAllowanceCache,
+} from './allowance-loss-order.ts';
+import {
   dispatchRequest,
 } from './dispatch-request.ts';
 import {
@@ -135,6 +138,45 @@ export { neuralWattEvidence, } from './quota-endpoints.ts';
  @internal
  */
 export { QUOTA_READ_INTERVAL_MS, } from './member-capacity.ts';
+
+/**
+ Bounded interval between allowance-loss quota reads, exported so the suites use the shipped value.
+
+ @internal
+ */
+export { ALLOWANCE_QUOTA_REFRESH_MS, } from './allowance-loss-order.ts';
+
+/**
+ Whether a NeuralWatt model id is covered by today's daily free energy, exported so the suites drive
+ the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { isModelCoveredByDailyFreeEnergy, } from './neuralwatt-daily-free-energy.ts';
+
+/**
+ Parse NeuralWatt's daily free energy block, exported so the suites drive the shipped reading rather
+ than a copy of it.
+
+ @internal
+ */
+export { dailyFreeEnergyReading, } from './neuralwatt-daily-free-energy.ts';
+
+/**
+ Parse Synthetic's weekly block into the time its next regeneration tick would be lost, exported so
+ the suites drive the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { syntheticAllowanceLoss, } from './allowance-loss-quotas.ts';
+
+/**
+ Parse OpenCode Go's monthly usage meter into the time its unused allowance is lost, exported so the
+ suites drive the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export { openCodeGoAllowanceLoss, } from './allowance-loss-quotas.ts';
 
 /**
  How large one request is before a member is asked to hold it, exported so the suites reach the
@@ -452,6 +494,7 @@ export default function rateLimitFallbackExtension(pi: FallbackHost,): void {
       binding.session = {
         registry: context.modelRegistry,
         members: new Map(),
+        allowanceCaches: emptyAllowanceCache(),
         waits: retryWaitsOf(
           function piSettings() { return pi.getSettings(); },
         ),
