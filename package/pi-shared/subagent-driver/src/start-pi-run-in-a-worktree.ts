@@ -44,9 +44,9 @@ import {
 import {
   NO_WORKTREE_BRANCH,
   WORKTREE_LAUNCHER_USAGE,
-  parseWorktreeLauncherOptions,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
+import { worktreeLauncherOptionsIn, } from './reading-the-worktree-launchers-options.ts';
 import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -96,12 +96,24 @@ const git = gitRunnerOf({
 const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
- What this run of the command was asked for.
+ What reading the launcher's options came to: its options and words, or the sentence refusing them.
  */
-const options = parseWorktreeLauncherOptions({
-  commandLine: argv.slice(2,),
+const read = await worktreeLauncherOptionsIn({
+  words: argv.slice(2,),
   checkoutFolder,
 },);
+if ('refusal' in read) {
+  console.error(read.refusal,);
+  process.exit(1,);
+}
+
+/**
+ The launcher's words and what this run of the command was asked for.
+ */
+const {
+  commandLine,
+  options,
+} = read;
 
 /**
  The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the
@@ -477,7 +489,7 @@ const finished = await finishTheRun({
   checkoutFolder: options.checkoutFolder,
   base: options.base,
   processFolder,
-  commandLine: argv.slice(2,),
+  commandLine,
   launcherEntry: argv[1] ?? '',
   wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
   // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely

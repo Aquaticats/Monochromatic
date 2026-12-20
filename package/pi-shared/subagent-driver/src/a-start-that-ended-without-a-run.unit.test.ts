@@ -270,8 +270,8 @@ await describe({
             expect(line,).toContain('2% (cpu.max 2000 100000)',);
             expect(line,).toContain('1652 of 1654 periods',);
             expect(line,).toContain('299.451353 seconds',);
-            expect(throttled.next,).toContain('Raise --cpu',);
-            expect(throttled.next,).toContain('entry\'s cpu field',);
+            expect(throttled.next,).toContain('Raise --cpu-percent',);
+            expect(throttled.next,).toContain('entry\'s cpuPercent field',);
             expect(throttled.next,).toContain('200 is two processors',);
             expect(throttled.next,).not.toContain('when the host is quieter',);
             const written = await writeAStartThatEndedWithoutARun({

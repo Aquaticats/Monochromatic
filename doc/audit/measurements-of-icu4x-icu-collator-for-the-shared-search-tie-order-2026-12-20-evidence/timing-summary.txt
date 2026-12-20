@@ -1,0 +1,20 @@
+== keygen names=1000000 ==
+ARM icu keygen_1000000: runs_ns=[957983922, 964515329, 843537149, 849035753, 818123259] min_ns=818123259 max_ns=964515329 median_ns=849035753 spread_max_over_min=1.1789 spread_percent=17.89
+ARM desktop keygen_1000000: runs_ns=[572275783, 600759565, 519270968, 471653937, 548012202] min_ns=471653937 max_ns=600759565 median_ns=548012202 spread_max_over_min=1.2737 spread_percent=27.37
+ARM icu4j keygen_1000000: runs_ns=[506238788, 546258499, 449710320, 708652337, 450641083] min_ns=449710320 max_ns=708652337 median_ns=506238788 spread_max_over_min=1.5758 spread_percent=57.58
+RATIO icu_vs_desktop keygen_1000000: ratios=[1.674, 1.6055, 1.6245, 1.8001, 1.4929] min=1.4929 max=1.8001 median=1.6245
+RATIO icu4j_vs_desktop keygen_1000000: ratios=[0.8846, 0.9093, 0.866, 1.5025, 0.8223] min=0.8223 max=1.5025 median=0.8846
+
+== sort names=500 ==
+ARM icu sort_500: runs_ns=[364556, 347454, 485391, 339424, 352175] min_ns=339424 max_ns=485391 median_ns=352175 spread_max_over_min=1.4300 spread_percent=43.00
+ARM desktop sort_500: runs_ns=[229237, 278009, 200009, 227062, 191772] min_ns=191772 max_ns=278009 median_ns=227062 spread_max_over_min=1.4497 spread_percent=44.97
+ARM icu4j sort_500: runs_ns=[297279, 441255, 214030, 373348, 218319] min_ns=214030 max_ns=441255 median_ns=297279 spread_max_over_min=2.0617 spread_percent=106.17
+RATIO icu_vs_desktop sort_500: ratios=[1.5903, 1.2498, 2.4268, 1.4949, 1.8364] min=1.2498 max=2.4268 median=1.5903
+RATIO icu4j_vs_desktop sort_500: ratios=[1.2968, 1.5872, 1.0701, 1.6443, 1.1384] min=1.0701 max=1.6443 median=1.2968
+
+== sort names=100000 ==
+ARM icu sort_100000: runs_ns=[86075286, 86524846, 93051773, 82335891, 106556332] min_ns=82335891 max_ns=106556332 median_ns=86524846 spread_max_over_min=1.2942 spread_percent=29.42
+ARM desktop sort_100000: runs_ns=[56450006, 58547099, 53261413, 57946527, 51206591] min_ns=51206591 max_ns=58547099 median_ns=56450006 spread_max_over_min=1.1434 spread_percent=14.34
+ARM icu4j sort_100000: runs_ns=[50489197, 46825905, 40014159, 44517884, 38225801] min_ns=38225801 max_ns=50489197 median_ns=44517884 spread_max_over_min=1.3208 spread_percent=32.08
+RATIO icu_vs_desktop sort_100000: ratios=[1.5248, 1.4779, 1.7471, 1.4209, 2.0809] min=1.4209 max=2.0809 median=1.5248
+RATIO icu4j_vs_desktop sort_100000: ratios=[0.8944, 0.7998, 0.7513, 0.7683, 0.7465] min=0.7465 max=0.8944 median=0.7683
