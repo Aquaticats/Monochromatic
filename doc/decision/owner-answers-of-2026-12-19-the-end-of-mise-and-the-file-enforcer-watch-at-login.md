@@ -674,6 +674,23 @@ and Pi is never reloaded.
 Agent `refresh-before-load-rebuilds-before-pi-loads` builds it,
 first checking from Pi's source that a rebuild in the plugin's factory reaches the later plugins' imports.
 
+## No link for a tool chromapm takes from the distribution
+
+chromapm `0.3.0-alpha.9` was released and installed at about 19:10,
+and with the plan's `node` row naming the system package `nodejs` the install linked `.cache/chromapm-bin/node` to `/usr/bin/node`,
+removed the `npm` and `npx` links,
+and kept its own Node copy while 44 running processes still used it (commit `1ca1f84fe89`).
+The owner asked ".cache/chromapm-bin/node we don't need this at all right?".
+A fresh shell that loads `.cache/path.bash` finds `/usr/bin/node` before that link,
+so only callers naming the link's path use it.
+Offered removing the link for node only or for every tool chromapm takes from the distribution,
+the owner answered "Every distribution tool (Recommended)":
+chromapm makes no link for such a tool,
+removes the ones that exist,
+and every caller naming such a link's path calls the tool by name;
+links stay only for tools chromapm installs itself.
+Agent `chromapm-links-no-tool-it-takes-from-the-distribution` makes the change.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
