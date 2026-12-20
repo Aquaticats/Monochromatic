@@ -8,16 +8,16 @@ import {
   type Node,
   NodeFlags,
   type VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isIdentifier,
   isVariableDeclaration,
   isVariableDeclarationList,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 //region Absent initializer
 // The sentinel for a name that stands for no local declaration carrying a

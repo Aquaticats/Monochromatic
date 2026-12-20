@@ -1,4 +1,4 @@
-// What:     Unit tests for `search_matcher.rs`, pulled in by
+// What:     Unit tests for the shared crate's `search_matcher.rs`, pulled in by
 //           `#[cfg(test)] #[path = "search_matcher_tests.rs"] mod tests;` at the bottom of
 //           `search_matcher.rs`. Mirrors every `@Test` of `SearchMatcherTest.kt`, with the same inputs and
 //           expected values. Highlight offsets are character offsets, so the one astral case expects (2, 5)

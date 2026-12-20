@@ -20,11 +20,11 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isIdentifier,
   isSpreadElement,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import type { EffectCallableDeclaration, } from './effect-summary-model.ts';
 

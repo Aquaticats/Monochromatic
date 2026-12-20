@@ -1,8 +1,8 @@
-import type { Expression, } from 'typescript/ast';
+import type { Expression, } from 'tsrs/ast';
 import {
   isIdentifier,
   isPropertyAccessExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 /**
  Builds stable authored name for unresolved callable expression.

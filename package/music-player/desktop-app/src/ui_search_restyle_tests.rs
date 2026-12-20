@@ -28,7 +28,7 @@ use i_slint_backend_testing::{
     AccessibleRole,
     ElementHandle,
 };
-use music_player::search_results::SearchState;
+use search_core::search_results::SearchState;
 use slint::platform::WindowEvent;
 use slint::{
     ComponentHandle,

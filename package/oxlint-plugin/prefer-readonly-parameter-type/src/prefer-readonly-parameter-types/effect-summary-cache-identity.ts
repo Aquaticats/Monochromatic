@@ -19,7 +19,7 @@ import {
 import { fileURLToPath, } from 'node:url';
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
-import { version as typescriptVersion, } from 'typescript';
+import { version as typescriptVersion, } from 'tsrs';
 
 import { ancestorDirectories, } from './ancestor-directories.ts';
 

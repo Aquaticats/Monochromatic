@@ -9,8 +9,8 @@
  @module
  */
 
-import type { SourceFile, } from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+import type { SourceFile, } from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import { configuredProjectConfigFileName, } from './semantic-file-name.ts';
 
