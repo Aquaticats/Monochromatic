@@ -29,6 +29,8 @@ use std::collections::HashMap;
 
 /// Imports the prepared batch that the index appends.
 use crate::search_index_batch::PreparedBatch;
+/// Imports the shared append target that fills the index's storage fields from one batch.
+use crate::search_index_storage::AppendTarget;
 /// Imports the text arena that stores every normalized name.
 use crate::search_index_text::TextArena;
 /// Imports the cache of the best answer per first character.
@@ -171,6 +173,24 @@ pub(crate) struct ListedFolders<'index> {
     /// The folder records still to visit,
     /// each with its slot.
     records: std::iter::Enumerate<std::slice::Iter<'index, FolderRecord>>,
+}
+
+/// What:
+/// `pub(crate) fn listed_folders_of(records: &[FolderRecord]) -> ListedFolders<'_>` makes the
+/// iterator over listed folder slots for any folder table slice.
+/// Why:
+/// the whole index and a snapshot of parts must skip a real folder named `Unfiled` by the same rule,
+/// so both build the iterator through this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listedFoldersOf = (records: FolderRecord[]) => records.map((_, i) => i).filter(listedRule);
+/// ```
+pub(crate) fn listed_folders_of(records: &[FolderRecord]) -> ListedFolders<'_> {
+    // Enumerate the records and let the iterator apply the unfiled rule on each step.
+    return ListedFolders {
+        records: records.iter().enumerate(),
+    };
 }
 
 /// Iteration of the listed folder slots.
@@ -360,9 +380,7 @@ impl SearchIndex {
     /// because otherwise it is indistinguishable from the root-level group,
     /// which is never offered.
     pub(crate) fn listed_folders(&self) -> ListedFolders<'_> {
-        return ListedFolders {
-            records: self.folders.iter().enumerate(),
-        };
+        return listed_folders_of(&self.folders);
     }
 
     /// What:
@@ -389,58 +407,27 @@ impl SearchIndex {
         &mut self,
         batch: PreparedBatch,
     ) {
-        let base: u32 =
-            u32::try_from(self.nlen.len()).expect("a library holds under four billion tracks");
-        self.paths.append(&batch.paths);
-        self.norm.append(&batch.norm);
-        self.nlen.extend_from_slice(&batch.nlen);
-        let mut run_start: usize = 0;
-        while run_start < batch.by_first.len() {
-            let key: char = batch.by_first[run_start].0;
-            let mut run_len: usize = 0;
-            while run_start + run_len < batch.by_first.len()
-                && batch.by_first[run_start + run_len].0 == key
-            {
-                run_len += 1;
-            }
-            let bucket: &mut Vec<u32> = self.by_first.entry(key).or_default();
-            bucket.reserve(run_len);
-            for entry in &batch.by_first[run_start..run_start + run_len] {
-                bucket.push(entry.1 + base);
-            }
-            run_start += run_len;
-        }
-        run_start = 0;
-        while run_start < batch.by_pair.len() {
-            let key: (char, char) = batch.by_pair[run_start].0;
-            let mut run_len: usize = 0;
-            while run_start + run_len < batch.by_pair.len()
-                && batch.by_pair[run_start + run_len].0 == key
-            {
-                run_len += 1;
-            }
-            let bucket: &mut Vec<u32> = self.by_pair.entry(key).or_default();
-            bucket.reserve(run_len);
-            for entry in &batch.by_pair[run_start..run_start + run_len] {
-                bucket.push(entry.1 + base);
-            }
-            run_start += run_len;
-        }
-        for sighting in batch.folders {
-            match self.folder_slots.get(&sighting.name) {
-                Some(slot) => self.folders[*slot].nested_or_prefixed |= sighting.nested_or_prefixed,
-                None => {
-                    // Record the new folder's slot under an owned copy of its name.
-                    self.folder_slots
-                        .insert(sighting.name.clone(), self.folders.len());
-                    // Move the sighting's folder into a record with its search form ready.
-                    self.folders
-                        .push(folder_record(sighting.name, sighting.nested_or_prefixed));
-                }
-            }
-        }
-        self.has_root_track |= batch.has_root_track;
-        self.root_prefixed |= batch.root_prefixed;
+        // What: `AppendTarget { ... }` bundles mutable borrows of every field an append changes.
+        // Why:  the index and an immutable part share one append implementation through these fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const target = { paths: this.paths, norm: this.norm, nlen: this.nlen, /* ... */ };
+        // target.append(batch);
+        // ```
+        let mut target: AppendTarget<'_> = AppendTarget {
+            paths: &mut self.paths,
+            norm: &mut self.norm,
+            nlen: &mut self.nlen,
+            by_first: &mut self.by_first,
+            by_pair: &mut self.by_pair,
+            folders: &mut self.folders,
+            folder_slots: &mut self.folder_slots,
+            has_root_track: &mut self.has_root_track,
+            root_prefixed: &mut self.root_prefixed,
+        };
+        // Append the prepared batch through the shared implementation.
+        target.append(batch);
     }
 
     /// What:

@@ -379,6 +379,11 @@ pub fn reason_of_stop(
             Some(step) => CommitStopReason::git_step(step.name.as_str(), step.status),
             None => CommitStopReason::unidentified(EVERY_ROUTE_A_MESSAGE_IS_NOT),
         },
+        TransactionStop::CoreFinding {
+            core_id,
+            code,
+            ..
+        } => CommitStopReason::core_finding(core_id, code),
         TransactionStop::Failed {
             code,
             ..

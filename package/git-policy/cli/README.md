@@ -167,6 +167,35 @@ run the real Git unchanged.
   a deletion,
   a tag or a dry run passes.
   The rule does not look at deletions.
+- Closing words in commit and merge messages.
+  A commit or merge message in which one of GitHub's closing keywords
+  (`close`,
+  `closes`,
+  `closed`,
+  `fix`,
+  `fixes`,
+  `fixed`,
+  `resolve`,
+  `resolves`,
+  `resolved`) stands before an issue reference is refused before the commit lands,
+  wherever in the message it stands,
+  a quotation included.
+  GitHub's documentation names the three reference forms:
+  `#N`,
+  `OWNER/REPOSITORY#N`,
+  and a GitHub issue or pull link;
+  it allows uppercase and an optional colon,
+  and it is silent on a keyword inside a code span,
+  which the stricter reading also refuses.
+  The refusal names the word,
+  the reference,
+  and `Refs #N` as the form to write instead.
+  It holds on the command line,
+  in a file,
+  in an editor,
+  through the commit service,
+  and for the merge commits the wrapper writes itself.
+  Existing commits are never rewritten or read for this rule.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -865,7 +894,13 @@ run the real Git unchanged.
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,
   and the result is checked before the record says the worktree is usable.
   A main checkout with uncommitted edits is served like a clean one,
-  and so is an add whose commit is not the checkout's `HEAD`:
+  and so is one whose `index.lock` another command holds:
+  Git writes a whole new index into the lock and renames it over `index`,
+  so the copied index is whole,
+  the copied lock goes with the copied Git administration into the trash,
+  and the restore's proof decides the finished tree;
+  the add waits for no holder.
+  An add whose commit is not the checkout's `HEAD` is served the same way:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
@@ -1094,8 +1129,13 @@ run the real Git unchanged.
      or a whole directory Git collapsed into one name whose every path below it is carried.
      One path the restore did not carry refuses the rung.
      A failed proof falls to Git's own checkout and says why.
+     A main checkout whose `index.lock` another command holds is snapshotted and restored the same way:
+     Git writes a whole new index into the lock and renames it over `index`,
+     so the copied index is whole,
+     the copied lock goes with the copied Git administration into the trash,
+     and the restore's proof decides;
+     the add waits for no holder.
      A merge or other operation in progress,
-     a held `index.lock`,
      a skip-worktree or assume-unchanged entry,
      a submodule
      and a changed `.gitattributes` file still send the add the slow way,

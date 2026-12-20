@@ -126,97 +126,127 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
 - **The daily update checks only what it moved (issue 7117,
-  at 2026-12-20T11:10:29-05:00)**:
-  the decision record of 2026-12-19 has the owner's three answers of 2026-12-20 in its section
-  "The daily update checks only what it moved,
-  and the design is to be built":
-  "2min 25s is fine."
-  for the update's own steps,
-  a weekly full Rust check with only moved crates on other nights,
-  and a yes to build four points.
-  The design is `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
-  with its gate read beside it.
-  The round `daily-update-checks-only-what-it-moved-and-keeps-a-list-of-failed-packages` builds it since 11:09.
-  When it ends:
-  read,
-  land,
-  read the first night's run under it and tell the owner its real length,
-  then close issue 7117.
+  at 2026-12-20T12:18:36-05:00)**:
+  on `main` since 2026-12-20 12:14:01,
+  as the decision record of 2026-12-19 has it in its section "The daily update checks only what it moved,
+  and the design is to be built".
+  The unit runs the source file,
+  so the run of 2026-12-21 at 00:14 uses it.
+  That first run is one full pass over every check,
+  because no list of failed packages exists yet and the pass writes it;
+  the run after it is the first that shows a normal night's length.
+  Read both from the journal,
+  tell the owner each length,
+  comment on the issue,
+  and close it after a normal night ran as designed.
+  A clean night sends no notification,
+  as before;
+  a report on every night is not built
+  (the decision record's section "Adopted without asking,
+  open to the owner's veto:
+  a clean night of the daily update stays silent" says where the code would change).
   Not decided:
   what a move of the TypeScript compiler or of a linter selects.
-  The daily update of 2026-12-21 at 00:14 is the first whole run under the mended CPU cap,
+  That run is also the first whole run under the mended CPU cap,
   and the first under a heavy load without the Pants store's lock holder:
   walk the store and count `MDB_` lines before trusting its issues.
 - **Rounds that harden the daily update and its neighbours (issues 7118 and 7119,
-  at 2026-12-20T11:10:29-05:00)**:
-  the round `daily-update-and-pants-goals-end-a-misuse-deterministically` built a guard test for Pants goal and target pairs
-  (it corrected 76 live lines),
+  at 2026-12-20T12:18:36-05:00)**:
+  the round `daily-update-and-pants-goals-end-a-misuse-deterministically` built a guard test for Pants goal and target pairs,
   failed-step issues with exit status 1 after the other steps (the owner's answer of 10:39),
   a hold for an exactly patched package,
   and the file name in the parse line.
-  It changed message strings in source of eight other packages without running their checks,
-  so it was sent back at 11:01 as run 2 to run them.
+  Its second run checks the other packages whose message strings it changed,
+  and has a note that the selected-checks rewrite is on `main` and shares its files:
+  it merges `main` and carries its change onto that shape.
   When it ends:
   read,
   land with `core-exec`'s build,
   lint and unit tests,
   and comment on both issues;
   they close after a later night shows a failed step as an issue with a failing status.
+  Issue 7119 may be the cached build of issue 7129;
+  the round on that issue says whether it is.
 - **The rest of the tsrs move (issue 6965,
-  at 2026-12-20T11:10:29-05:00)**:
+  at 2026-12-20T12:18:36-05:00)**:
   the decision record of 2026-12-19 has the order in its section "The rest of the tsrs move starts,
   stable release first".
-  Steps one and two are on `main`:
+  On `main`:
   `tsrs` 7.1.0,
   both Oxlint plugin packages on its API,
-  and the `typescript` pin at 7.1.2.
-  Step three,
-  type-aware lint to `tsrs-lint`,
-  runs as `tsrs-step-three-type-aware-lint-moves-to-tsrs-lint` since 10:50.
-  The last step's three pieces are built beside it and land after it,
-  each on its own:
-  `tsrs-last-step-the-watch-task-and-direct-compiler-tasks-move-to-tsrs`,
-  `tsrs-last-step-the-mutation-test-container-checks-types-with-tsrs`
-  and `tsrs-last-step-the-ide-starts-the-tsrs-language-server`,
-  all since 10:55.
-  After them:
-  one sweep of the manifests that still name `typescript`.
-  The first plugin package's unit tests write folders into its fixture tree,
-  and a Pants that watches the workspace starts them again:
-  run them with `--no-watch-filesystem` until that is mended.
+  the `typescript` pin at 7.1.2,
+  type-aware lint on `tsrs-lint` with `oxlint-tsgolint` gone,
+  and the first piece of the last step (the workspace's last callers of TypeScript's own compiler run `tsrs`).
+  The issue has a comment of 12:08 with what was checked on `main`.
+  Two pieces are left.
+  The IDE's language server (`tsrs-last-step-the-ide-starts-the-tsrs-language-server`) is written;
+  its agent is on a second run to mend two tests of `//package/ide/app:test.bin` that are red on `main`
+  (they read `BUILD` for text the generated file holds encoded),
+  and it lands with `ide/app:test.bin` and `ide/app:lint.types`.
+  The mutation-test container (`tsrs-last-step-the-mutation-test-container-checks-types-with-tsrs`) still runs.
+  After both:
+  one sweep of the manifests that still name `typescript`,
+  then the closing comment.
 - **A worktree add goes through while another command holds the index lock (issue 7120,
-  at 2026-12-20T11:10:29-05:00)**:
-  the decision record of 2026-12-19 has the owner's words in its section of that name.
-  The round `wrapper-worktree-add-goes-through-while-another-command-holds-the-index-lock-issue-7120` runs since 10:32.
-  When it ends:
-  read,
-  land with `Refs #7120`,
-  release an alpha and install it for the account and for root,
-  watch one add during a landing commit,
-  then close the issue.
-  No retry loop has to be removed afterwards:
-  the retry the issue names is the driver's own second attempt at an add
-  (`WORKTREE_ADD_ATTEMPTS` in `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts`),
-  which clears what a killed first attempt left and waits out no lock.
-  A second start failed on the same refusal at about 11:05 on 2026-12-20;
-  the issue was closed by mistake at 10:32 by a commit message of this session and is reopened.
+  at 2026-12-20T12:27:53-05:00)**:
+  on `main` since 2026-12-20 12:11:45,
+  released as the wrapper's `0.6.1-alpha.122`,
+  installed for the account at 12:24 and for root at 12:25:00
+  (the earlier root copy is kept beside it as `.provider-before-0.6.1-alpha.122`).
+  One add and one removal through the new copies went through.
+  The issue has a comment with what was shown.
+  Left before it closes:
+  one real add that overlaps a commit's hold of the index lock and goes through,
+  read from the commit service's journal (`journalctl --user`,
+  the lines that carry `lock_hold_ms=`) against the times of the adds since the install;
+  the lock is never held on purpose to stage it.
+  A removal that meets a held lock still refuses,
+  as the decision leaves it.
+  Met on the way:
+  a removal started the moment an add returned cancelled itself once and named mounts in other namespaces as holders;
+  a minute later the same removal went through,
+  and what blocked the first is not established.
+  The install task left the machine-global lock one release behind,
+  so every `git` command warned until `chromapm update --global cargo:monochromatic-git-policy-cli` was run;
+  the wrapper agent's second run has that as a note.
   This session's own launcher,
   `start-a-batch.py` in the state folder,
   holds a shared file lock so that no merge of this session lands between an add's record and its snapshot (issue 6974);
-  weigh it against the repository's rule on locks once the fix is released.
+  weigh it against the repository's rule on locks now that the release is installed.
+- **Two real-ZFS guest controls fail by their place in the order (issue 7130,
+  at 2026-12-20T12:18:36-05:00)**:
+  the round on issue 7120 found them in a whole guest run and named the cause
+  (the recipe makes the checkout's mount private,
+  the held-folder check wants it shared,
+  and the first test that prepares the real handler makes it shared).
+  The same agent mends it as its second run,
+  on its branch,
+  which lands a second time.
+  It also reads whether one source-rule test is red on today's `main`.
+  When it ends:
+  read,
+  land with the wrapper's document lint and placement tests,
+  and close issue 7130 after a whole guest run from `main` is green;
+  issue 7038 waits for the same run.
 - **Merges land while the daily update runs (issue 7116,
-  at 2026-12-20T11:10:29-05:00)**:
+  at 2026-12-20T12:18:36-05:00)**:
   the owner chose it at 10:39,
   and the decision record of 2026-12-19 has the option's text in its section of that name.
-  The round `merges-land-while-the-daily-update-runs-issue-7116` runs since 10:45.
-  It proves first that the update can guard its own writes,
-  builds that guard in `package/monorepo-task/core-exec`,
-  and only then takes the parking of merges under the update's run lock out of the wrapper.
+  The round's first run built it:
+  the update reconciles with a merge that landed,
+  by a three-way merge after every command,
+  before its commit and on restore,
+  with no lock,
+  shown on a real throwaway repository;
+  the wrapper no longer reads the update's run lock nor parks merges for it;
+  reports and issues name the commits that landed during the run.
+  Its second run carries that onto the selected-checks rewrite,
+  which reached `main` first.
   When it ends:
-  read its proof first.
-  A guard that cannot be made sound goes back to the owner;
-  otherwise land,
-  release a wrapper alpha with it,
+  read how it joined the two,
+  land with `core-exec`'s build,
+  type check and unit tests and the wrapper's placement tests,
+  release a wrapper alpha with it and install it for the account and root,
   and close issue 7116 after a merge has landed during a daily update.
   Until then,
   a merge the wrapper saved under the run lock is landed again with the landing tool once the update has ended,
@@ -243,14 +273,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   "What we ship is hardened against misuse deterministically,
   before and after",
   and the survey is `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
-  `mvm remove-template` is on `main` (issue 7115),
-  its checks passed on `main` by hand,
-  and the round `mvm-remove-template-removes-a-real-kept-template-issue-7115` shows it on a real kept template,
-  on this machine and on Google Cloud under the owner's bounded standing yes,
-  since 10:55;
-  read its evidence,
-  list Google Cloud once more,
-  and close the issue.
+  Issue 7115 is closed:
+  `mvm remove-template` removed real kept templates on this machine and on Google Cloud,
+  and nothing but the kept firewall rule,
+  router and NAT stood there afterwards.
   `mvm --memory` keeps its name by the owner's answer.
   The round `landing-tool-and-driver-commands-refuse-what-they-cannot-do-and-exit-non-zero` runs since 10:47:
   the landing tool exits non-zero when a specification did not land
@@ -281,13 +307,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and the round `wrapper-refuses-a-commit-message-whose-closing-word-would-close-an-issue-7124` makes the wrapper refuse such a message (issue 7124).
   Until it is released,
   quote no sentence in a commit message in which such a word stands before an issue's number.
-  A unit test of `package/oxlint-plugin/prefer-readonly-parameter-type` makes folders in its fixture tree,
-  so a watching Pants starts the run again;
-  the round `plugin-unit-test-makes-its-folders-outside-the-watched-workspace-issue-7125` mends it (issue 7125).
-  When each ends:
+  Issue 7125,
+  a plugin unit test that made folders in the watched workspace,
+  is fixed on `main` and closed.
+  When the round on issue 7124 ends:
   read and land;
-  issue 7124 closes after a released wrapper refused such a message,
-  issue 7125 after the suite ran once to its end under Pants' default watching on `main`.
+  the issue closes after a released wrapper refused such a message.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
   three reminders the task list held are kept here instead.
@@ -308,6 +333,57 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   got both as a note,
   with the report that an agent's own offline install inside its run still failed for missing metadata after the account's cache was whole.
   Read what that round found of both when it ends.
+- **mvm makes the router and Cloud NAT a region lacks,
+  and keeps them (issue 7128,
+  at 2026-12-20T11:40:26-05:00)**:
+  the decision record of 2026-12-19 has the owner's choice in its section of that name,
+  with what was measured:
+  one pair stands in one region,
+  the project lists 43 regions,
+  its quota is 10 routers,
+  and an idle NAT held no address.
+  A first Google Cloud run now tries the cheapest priced zone first (on `main` since 11:36:13),
+  so a default run picks a region without a NAT and fails until this is built:
+  set `MVM_GCLOUD_ZONES` to the region that has the pair until then.
+  The mvm round builds it as its second run,
+  `mvm-remove-template-removes-a-real-kept-template-issue-7115`,
+  sent back at 11:38.
+  When it ends:
+  read,
+  list Google Cloud,
+  land with both `mvm` packages' checks,
+  and close the issue after a default run from `main` exits 0 in a region that had no NAT.
+- **A landing leaves its checks worktree standing (at 2026-12-20T12:18:36-05:00)**:
+  three landings of 2026-12-20 printed that the checks worktree could not be removed,
+  `EBUSY` on `rmdir`,
+  and landed all the same;
+  a plain `git worktree remove` of that folder a minute later exited 0 each time.
+  The round on the landing tool has it as a note,
+  and a second note on the send-back command,
+  which cannot find a branch named for its change once the run's worktree is gone
+  (make the worktree again with `git worktree add .claude/worktrees/pi-<run name> <branch>` before sending back).
+  Until that round has landed,
+  list `landing-checks-` worktrees after a landing and remove what stands through the wrapper.
+- **A build answered from Pants' cache writes no built files (issue 7129,
+  at 2026-12-20T12:18:36-05:00)**:
+  `pants --no-pantsd export-codegen //package/<path>:build` exits 0,
+  prints another run's output and writes nothing when any checkout already built the same sources;
+  the issue holds the real run and the control.
+  The round `pants-build-a-build-always-leaves-its-built-files-in-the-checkout-issue-7129` mends the generator.
+  Until it lands:
+  pass `--no-local-cache` to a build whose files a test,
+  type check or program is about to read,
+  and build the main checkout that way after a landing whose built programs people run.
+  The landing tool's checks build in a clone that carries the main checkout's built files,
+  so a check that reads built files can be red or green on older ones.
+  The tool hands its environment to its checks,
+  so start every landing with `PANTS_LOCAL_CACHE=false` in its environment until the round has landed.
+  The first run of the daily update's selected checks writes its list of failed packages from one full pass:
+  read in the journal whether that pass's builds really ran before trusting the list.
+  When the round ends:
+  read its measured cost and choice,
+  land with the generator's checks,
+  and rebuild what the main checkout runs.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -338,16 +414,24 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  the toolchain lock names `0.6.1-alpha.121`,
-  installed for the account and for root.
-  Four rounds change the package on 2026-12-20 (issues 7120,
-  7116,
-  7122 and 7124);
-  one alpha can carry what has landed of them,
+  the toolchain lock names `0.6.1-alpha.122`,
+  installed for the account and for root;
+  it carries the change of issue 7120.
+  Three more rounds change the package on 2026-12-20 (issues 7116,
+  7122 and 7124),
+  and one mends two guest controls (issue 7130);
+  the next alpha carries what has landed of them,
   released and installed for both without a gate by the owner's word on alpha gates.
-  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`;
-  its worktree is gone,
-  and what `main` still lacks of it was not read again on 2026-12-20.
+  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`,
+  then move the machine-global lock's row too,
+  then replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot",
+  and remove one throwaway worktree through it before trusting removals.
+  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
+  merges that tried November's fix branches beside each other,
+  and fixes of November for old issues (the web demos' stylesheets,
+  raw console logging in two packages).
+  It stays as it is,
+  because the owner starts no old issue for now.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,

@@ -7,6 +7,38 @@
 import { join, } from 'node:path';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
+import {
+  parseCommandLine,
+  pathInsideFolder,
+} from './parse-command-line-options.ts';
+
+/**
+ The command's command line, for the error message.
+ */
+export const REMOVE_FINISHED_WORKTREES_USAGE: string =
+  'remove-finished-worktrees [--checkout-folder=<folder>] [--runs-folder=<folder>] [--review-folder=<folder>] '
+    + '[--paused-file=<file>] [--process-folder=<folder>] [--apply] [--clean-folder=<path>] [--clean-word=<word>]...';
+
+/**
+ A command line `remove-finished-worktrees` cannot use.
+ */
+class RemoveFinishedWorktreesOptionsError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'RemoveFinishedWorktreesOptionsError';
+}
+
+/**
+ Builds the error this command answers a refused option with.
+
+ @param message - what is wrong with the command line
+
+ @returns the error the command exits with
+ */
+function removeFinishedWorktreesOptionsErrorOf(message: string,): Error {
+  return new RemoveFinishedWorktreesOptionsError(message,);
+}
 
 /**
  The option that names the checkout whose worktrees the launcher makes.
@@ -141,6 +173,47 @@ export async function optionsOfRemoveFinishedWorktrees({
   readonly home: string;
   readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): Promise<RemoveFinishedWorktreesOptions> {
+  parseCommandLine({
+    commandLine: words,
+    options: {
+      'checkout-folder': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'review-folder': { type: 'string', },
+      'paused-file': { type: 'string', },
+      'process-folder': { type: 'string', },
+      apply: { type: 'boolean', },
+      'clean-folder': { type: 'string', },
+      'clean-word': {
+        type: 'string',
+        multiple: true,
+      },
+    },
+    usage: REMOVE_FINISHED_WORKTREES_USAGE,
+    errorOf: removeFinishedWorktreesOptionsErrorOf,
+    pairs: [{
+      first: 'clean-folder',
+      second: 'clean-word',
+      form: '--clean-folder=<path> --clean-word=<word>...',
+    },],
+  },);
+  /**
+   The folder inside the worktree to clean, as it was written.
+   */
+  const cleanFolderGiven = optionIn({
+    commandLine: words,
+    option: CLEAN_FOLDER_OPTION,
+  },);
+  if ((cleanFolderGiven !== '')
+    && (pathInsideFolder({
+      folder: '/worktree',
+      path: cleanFolderGiven,
+    },)
+      .path
+      === undefined)) {
+    throw removeFinishedWorktreesOptionsErrorOf(
+      `--clean-folder=${cleanFolderGiven} leaves the worktree, so nothing was removed; write --clean-folder=<path inside the worktree>.\nUsage: ${REMOVE_FINISHED_WORKTREES_USAGE}`,
+    );
+  }
   /**
    The option that names the checkout, as it was written.
    */

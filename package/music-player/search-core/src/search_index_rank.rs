@@ -23,14 +23,15 @@ use std::cmp::Ordering;
 
 /// Imports the collation key that breaks ties between equal candidates.
 use crate::folder_rail::collation_key;
-/// Imports the index type and the bit,
+/// Imports the bit,
 /// slot and marker constants that classify a candidate.
 use crate::search_index::{
     FOLDER_BIT,
     ROOT_FOLDER_SLOT,
-    SearchIndex,
     UNFILED,
 };
+/// Imports the display path and folder lookup that a whole index or a snapshot of parts provides.
+use crate::search_index_view::ResultView;
 /// Imports the characters that separate words in a name.
 use crate::search_matcher::WORD_SEPARATORS;
 /// Imports the title that a candidate shows.
@@ -107,24 +108,28 @@ pub(crate) fn fast_tier(
 }
 
 /// What:
-///      `fn name_and_sort_path(index: &SearchIndex, id: u32) -> (String, &str)`.
+///      `fn name_and_sort_path(view: &impl ResultView, id: u32) -> (String, &str)`.
 ///  The displayed name of a candidate and the path it sorts by.
 /// Why:
 ///       A track is named by the file name without its extension and sorts by its whole display path;
 /// a folder is named and sorted by its own name.
-fn name_and_sort_path(
-    index: &SearchIndex,
+fn name_and_sort_path<'view, V: ResultView + ?Sized>(
+    view: &'view V,
     id: u32,
-) -> (String, &str) {
+) -> (String, &'view str) {
+    // A candidate without the folder bit is a track and reads its path from the view.
     if id & FOLDER_BIT == 0 {
-        let path: &str = index.path(id as usize);
+        let path: &'view str = view.path(id as usize);
         return (track_title_for(path), path);
     }
+    // A folder candidate strips the bit to find its table slot.
     let slot: u32 = id & !FOLDER_BIT;
+    // The root-level slot always sorts by the root-level group's name.
     if slot == ROOT_FOLDER_SLOT {
         return (UNFILED.to_string(), UNFILED);
     }
-    return match index.folder(slot as usize) {
+    // A table folder sorts and displays by its record's name.
+    return match view.folder(slot as usize) {
         Some(record) => (record.name.clone(), record.name.as_str()),
         None => (String::new(), ""),
     };
@@ -159,16 +164,18 @@ struct Keyed<'a> {
 }
 
 /// What:
-///      `fn keyed<'a>(index: &'a SearchIndex, ranked: Ranked) -> Keyed<'a>`.
+///      `fn keyed<'a>(view: &'a impl ResultView, ranked: Ranked) -> Keyed<'a>`.
 ///  Adds the string keys to a candidate.
 /// Why:
 ///       Ordering needs them,
 /// and building them is deferred until it does.
-fn keyed(
-    index: &SearchIndex,
+fn keyed<'view, V: ResultView + ?Sized>(
+    view: &'view V,
     ranked: Ranked,
-) -> Keyed<'_> {
-    let (name, sort_path) = name_and_sort_path(index, ranked.id);
+) -> Keyed<'view> {
+    // Read the candidate's displayed name and sort path from the view.
+    let (name, sort_path) = name_and_sort_path(view, ranked.id);
+    // Keep the collation key and borrowed sort path beside the ranked candidate.
     return Keyed {
         ranked,
         key: ordering_key(&name),
@@ -236,7 +243,7 @@ fn full_order(
 }
 
 /// What:
-///      `pub(crate) fn select_best(index: &SearchIndex, matched: Vec<Ranked>, keep: usize) -> Vec<Ranked>`.
+///      `pub(crate) fn select_best<V: ResultView + ?Sized>(view: &V, matched: Vec<Ranked>, keep: usize) -> Vec<Ranked>`.
 ///  The best `keep` candidates in result order.
 /// Why:
 ///       Partitioning by the integer keys finds the cut without string keys.
@@ -245,19 +252,23 @@ fn full_order(
 /// Only those
 ///  and the kept ones get string keys,
 /// instead of every match.
+/// The same selection runs for a whole index and for a snapshot of parts,
+/// whose candidates carry library positions instead of part-local ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function selectBest(matched: Ranked[], keep: number): Ranked[] { /* nth element by (tier, len), then tie-break */ }
+/// function selectBest(view: ResultView, matched: Ranked[], keep: number): Ranked[] { /* nth element by (tier, len), then tie-break */ }
 /// ```
-pub(crate) fn select_best(
-    index: &SearchIndex,
+pub(crate) fn select_best<V: ResultView + ?Sized>(
+    view: &V,
     mut matched: Vec<Ranked>,
     keep: usize,
 ) -> Vec<Ranked> {
+    // Keeping zero candidates needs no work.
     if keep == 0 {
         return Vec::new();
     }
+    // Select the candidates that fit the cut, building string keys only near it.
     let mut survivors: Vec<Keyed<'_>> = if matched.len() > keep {
         matched.select_nth_unstable_by_key(keep - 1, tier_and_length);
         let cut: (u8, u32) = (matched[keep - 1].tier, matched[keep - 1].nlen);
@@ -266,9 +277,9 @@ pub(crate) fn select_best(
         for candidate in matched {
             let pair: (u8, u32) = (candidate.tier, candidate.nlen);
             if pair < cut {
-                better.push(keyed(index, candidate));
+                better.push(keyed(view, candidate));
             } else if pair == cut {
-                tied.push(keyed(index, candidate));
+                tied.push(keyed(view, candidate));
             }
         }
         let places: usize = keep - better.len();
@@ -279,11 +290,13 @@ pub(crate) fn select_best(
     } else {
         let mut converted: Vec<Keyed<'_>> = Vec::with_capacity(matched.len());
         for candidate in matched {
-            converted.push(keyed(index, candidate));
+            converted.push(keyed(view, candidate));
         }
         converted
     };
+    // Sort the survivors in the result order.
     survivors.sort_by(full_order);
+    // Strip the string keys and hand back the ranked candidates.
     let mut best: Vec<Ranked> = Vec::with_capacity(survivors.len());
     for entry in survivors {
         best.push(entry.ranked);

@@ -24,6 +24,7 @@ import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { entryOfARound, } from './entry-of-a-rounds-batch-list.ts';
 import { batchListNameOf, } from './name-of-a-batch-list.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
   requiredPositiveNumber,
@@ -168,6 +169,28 @@ const oldCpu = oldCpuOptionIn({ commandLine: words, },);
 if (oldCpu.value !== undefined) {
   throw promptFrameOptionsErrorOf(`${oldCpuOptionRefusalOf({ value: oldCpu.value, },)}\nUsage: ${USAGE}`,);
 }
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    frame: { type: 'string', },
+    title: { type: 'string', },
+    name: { type: 'string', },
+    branch: { type: 'string', },
+    body: { type: 'string', },
+    report: { type: 'string', },
+    'runs-folder': { type: 'string', },
+    'batch-file': { type: 'string', },
+    'cpu-percent': { type: 'string', },
+    memory: { type: 'string', },
+    tasks: { type: 'string', },
+    wall: { type: 'string', },
+    provider: { type: 'string', },
+    model: { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: promptFrameOptionsErrorOf,
+},);
 
 /**
  The frame the round belongs to.

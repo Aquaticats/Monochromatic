@@ -180,6 +180,8 @@ export component AppWindow inherits Window {
     // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
     // built when the page opens and released when it closes.
     in property <[string]> licenses-lines: [];
+    // The Settings-only broken-keystore line, or empty when no keystore notice shows there.
+    in property <string> keystore-notice: "";
     // Opacity of the right pane, 1 at rest. A new selection drops it to 0 at once and animates it back to 1 over 150 ms,
     // linear. The drop is made with a zero-length animation, because an `animate` block would otherwise also animate the
     // drop. Slint 1.19 takes every animation out when the system asks for reduced motion, and only its Windows backend
@@ -619,6 +621,7 @@ export component AppWindow inherits Window {
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
+        keystore-notice: root.keystore-notice;
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
         text-sizes-default: root.text-sizes-default;

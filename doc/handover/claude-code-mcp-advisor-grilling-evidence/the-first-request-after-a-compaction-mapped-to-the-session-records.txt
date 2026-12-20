@@ -1,0 +1,171 @@
+api-request records: 248; api-request-blob records: 467
+thread shapes: 3 x {"type":"create"}; 30 x {"type":"continue","previous_message_id":"<string>"}; 215 x {"type":"none"}
+querySource values: repl_main_thread
+params keys: model, betas, max_tokens, thinking, context_management, output_config
+requests whose replayed list has a hash with no blob: 239 of 248
+keep is larger than the previous list in 0 requests
+first eight requests (line, querySource, keep, tail, replayed total, missing): 34/repl_main_thread/0/2/2/0 ; 70/repl_main_thread/2/2/4/0 ; 90/repl_main_thread/4/2/6/0 ; 126/repl_main_thread/6/2/8/0 ; 163/repl_main_thread/8/2/10/1 ; 199/repl_main_thread/10/2/12/1 ; 229/repl_main_thread/12/3/15/1 ; 259/repl_main_thread/15/2/17/1
+requests after the boundary (line 7270): 10; the first five: 7442/repl_main_thread/0/158/158/0 ; 7471/repl_main_thread/158/3/161/0 ; 7498/repl_main_thread/161/2/163/0 ; 7529/repl_main_thread/163/2/165/0 ; 7566/repl_main_thread/165/3/168/0
+the last request before the boundary: 7221/repl_main_thread/561/3/564/59
+
+the first request after the boundary (line 7442, querySource repl_main_thread, thread create, keep 0): 158 messages
+1. user: text 324 chars starting <system-reminder> -> no record with this exact text || text 295 chars starting <system-reminder> -> no record with this exact text || text 300 chars starting <system-reminder> -> no record with this exact text || text 294 chars starting <system-reminder> -> no record with this exact text || text 290 chars starting <system-reminder> -> line 7276 attachment / compact_file_reference / rendered-as-user || text 51525 chars starting <system-reminder> -> line 7277 attachment / instructions / rendered-as-user || text 1493 chars starting <system-reminder> -> no record with this exact text || text 25948 chars -> line 7280 user / isCompactSummary
+2. system: string 27 chars -> no record with this exact text
+3. assistant: thinking -> line 5545 assistant / model [kept] || thinking -> line 5546 assistant / model [kept] || tool_use REPL -> line 5547 assistant / model [kept] || tool_use Poll -> line 5550 assistant / model [kept]
+4. user: tool_result -> line 5549 user [kept] (text equals the record) || tool_result -> line 5553 user [kept] (text differs from the record: request 2156 chars, record 19 chars)
+5. assistant: tool_use Poll -> line 5571 assistant / model [kept]
+6. user: tool_result -> line 5576 user [kept] (text equals the record)
+7. assistant: tool_use Poll -> line 5582 assistant / model [kept]
+8. user: tool_result -> line 5585 user [kept] (text differs from the record: request 1941 chars, record 19 chars)
+9. system: string 1138 chars -> no record with this exact text
+10. assistant: tool_use REPL -> line 5602 assistant / model [kept] || tool_use Poll -> line 5603 assistant / model [kept]
+11. user: tool_result -> line 5605 user [kept] (text equals the record) || tool_result -> line 5611 user [kept] (text equals the record)
+12. assistant: thinking -> line 5618 assistant / model [kept] || text 182 chars -> line 5619 assistant / model [kept] || tool_use REPL -> line 5620 assistant / model [kept] || tool_use Poll -> line 5621 assistant / model [kept]
+13. user: tool_result -> line 5623 user [kept] (text equals the record) || tool_result -> line 5637 user [kept] (text equals the record)
+14. assistant: tool_use Poll -> line 5643 assistant / model [kept]
+15. user: tool_result -> line 5646 user [kept] (text differs from the record: request 1703 chars, record 19 chars)
+16. system: string 825 chars -> no record with this exact text
+17. assistant: tool_use REPL -> line 5665 assistant / model [kept] || tool_use Poll -> line 5666 assistant / model [kept]
+18. user: tool_result -> line 5668 user [kept] (text equals the record) || tool_result -> line 5674 user [kept] (text equals the record)
+19. assistant: thinking -> line 5681 assistant / model [kept] || text 177 chars -> line 5682 assistant / model [kept] || tool_use REPL -> line 5683 assistant / model [kept] || tool_use Poll -> line 5684 assistant / model [kept]
+20. user: tool_result -> line 5686 user [kept] (text equals the record) || tool_result -> line 5700 user [kept] (text differs from the record: request 3125 chars, record 19 chars)
+21. system: string 1138 chars -> no record with this exact text
+22. assistant: thinking -> line 5732 assistant / model [kept] || tool_use REPL -> line 5733 assistant / model [kept] || tool_use Poll -> line 5734 assistant / model [kept]
+23. user: tool_result -> line 5736 user [kept] (text equals the record) || tool_result -> line 5742 user [kept] (text equals the record)
+24. assistant: thinking -> line 5749 assistant / model [kept] || tool_use REPL -> line 5750 assistant / model [kept] || tool_use Poll -> line 5751 assistant / model [kept]
+25. user: tool_result -> line 5753 user [kept] (text equals the record) || tool_result -> line 5767 user [kept] (text equals the record)
+26. assistant: text 155 chars -> line 5773 assistant / model [kept] || tool_use Poll -> line 5774 assistant / model [kept]
+27. user: tool_result -> line 5777 user [kept] (text differs from the record: request 1971 chars, record 19 chars)
+28. assistant: tool_use REPL -> line 5785 assistant / model [kept] || tool_use Poll -> line 5788 assistant / model [kept]
+29. user: tool_result -> line 5787 user [kept] (text equals the record) || tool_result -> line 5802 user [kept] (text equals the record)
+30. assistant: thinking -> line 5810 assistant / model [kept] || thinking -> line 5811 assistant / model [kept] || tool_use REPL -> line 5812 assistant / model [kept] || tool_use Poll -> line 5813 assistant / model [kept]
+31. user: tool_result -> line 5815 user [kept] (text equals the record) || tool_result -> line 5829 user [kept] (text equals the record)
+32. system: string 1138 chars -> no record with this exact text
+33. assistant: tool_use Poll -> line 5836 assistant / model [kept]
+34. user: tool_result -> line 5839 user [kept] (text differs from the record: request 1888 chars, record 19 chars)
+35. assistant: tool_use REPL -> line 5855 assistant / model [kept] || tool_use Poll -> line 5858 assistant / model [kept]
+36. user: tool_result -> line 5857 user [kept] (text equals the record) || tool_result -> line 5864 user [kept] (text equals the record)
+37. assistant: thinking -> line 5872 assistant / model [kept] || tool_use REPL -> line 5873 assistant / model [kept] || tool_use Poll -> line 5874 assistant / model [kept]
+38. user: tool_result -> line 5876 user [kept] (text equals the record) || tool_result -> line 5890 user [kept] (text equals the record)
+39. assistant: thinking -> line 5897 assistant / model [kept] || thinking -> line 5898 assistant / model [kept] || tool_use REPL -> line 5899 assistant / model [kept] || tool_use Poll -> line 5902 assistant / model [kept]
+40. user: tool_result -> line 5901 user [kept] (text equals the record) || tool_result -> line 5918 user [kept] (text equals the record)
+41. assistant: thinking -> line 5930 assistant / model [kept] || tool_use REPL -> line 5931 assistant / model [kept] || tool_use Poll -> line 5934 assistant / model [kept]
+42. user: tool_result -> line 5933 user [kept] (text equals the record) || tool_result -> line 5948 user [kept] (text equals the record)
+43. assistant: thinking -> line 5956 assistant / model [kept] || tool_use REPL -> line 5957 assistant / model [kept] || tool_use Poll -> line 5958 assistant / model [kept]
+44. user: tool_result -> line 5960 user [kept] (text equals the record) || tool_result -> line 5974 user [kept] (text equals the record)
+45. system: string 1138 chars -> no record with this exact text
+46. assistant: tool_use Poll -> line 5981 assistant / model [kept]
+47. user: tool_result -> line 5984 user [kept] (text differs from the record: request 1975 chars, record 19 chars)
+48. assistant: tool_use REPL -> line 6000 assistant / model [kept] || tool_use Poll -> line 6003 assistant / model [kept]
+49. user: tool_result -> line 6002 user [kept] (text equals the record) || tool_result -> line 6009 user [kept] (text equals the record)
+50. assistant: thinking -> line 6017 assistant / model [kept] || thinking -> line 6018 assistant / model [kept] || tool_use REPL -> line 6019 assistant / model [kept] || tool_use Poll -> line 6020 assistant / model [kept]
+51. user: tool_result -> line 6022 user [kept] (text equals the record) || tool_result -> line 6034 user [kept] (text differs from the record: request 2483 chars, record 19 chars)
+52. assistant: tool_use REPL -> line 6047 assistant / model [kept] || tool_use Poll -> line 6050 assistant / model [kept]
+53. user: tool_result -> line 6049 user [kept] (text equals the record) || tool_result -> line 6064 user [kept] (text equals the record)
+54. assistant: thinking -> line 6072 assistant / model [kept] || thinking -> line 6073 assistant / model [kept] || tool_use REPL -> line 6074 assistant / model [kept] || tool_use Poll -> line 6077 assistant / model [kept]
+55. user: tool_result -> line 6076 user [kept] (text equals the record) || tool_result -> line 6094 user [kept] (text equals the record)
+56. assistant: thinking -> line 6117 assistant / model [kept] || tool_use Poll -> line 6118 assistant / model [kept]
+57. user: tool_result -> line 6121 user [kept] (text differs from the record: request 1976 chars, record 19 chars)
+58. system: string 1138 chars -> no record with this exact text
+59. assistant: tool_use REPL -> line 6130 assistant / model [kept] || tool_use Poll -> line 6133 assistant / model [kept]
+60. user: tool_result -> line 6132 user [kept] (text equals the record) || tool_result -> line 6147 user [kept] (text equals the record)
+61. assistant: thinking -> line 6155 assistant / model [kept] || tool_use REPL -> line 6156 assistant / model [kept] || tool_use Poll -> line 6159 assistant / model [kept]
+62. user: tool_result -> line 6158 user [kept] (text equals the record) || tool_result -> line 6172 user [kept] (text differs from the record: request 2818 chars, record 19 chars)
+63. system: string 96 chars -> no record with this exact text
+64. assistant: thinking -> line 6205 assistant / model [kept] || thinking -> line 6206 assistant / model [kept] || tool_use REPL -> line 6207 assistant / model [kept] || tool_use Poll -> line 6208 assistant / model [kept]
+65. user: tool_result -> line 6210 user [kept] (text equals the record) || tool_result -> line 6217 user [kept] (text equals the record)
+66. assistant: thinking -> line 6234 assistant / model [kept] || tool_use REPL -> line 6235 assistant / model [kept] || tool_use Poll -> line 6236 assistant / model [kept]
+67. user: tool_result -> line 6239 user [kept] (text equals the record) || tool_result -> line 6245 user [kept] (text equals the record)
+68. assistant: thinking -> line 6269 assistant / model [kept] || text 193 chars -> line 6270 assistant / model [kept] || tool_use Poll -> line 6271 assistant / model [kept]
+69. user: tool_result -> line 6274 user [kept] (text differs from the record: request 1964 chars, record 19 chars)
+70. system: string 1260 chars -> no record with this exact text
+71. assistant: text 72 chars -> line 6293 assistant / model [kept] || tool_use REPL -> line 6294 assistant / model [kept] || tool_use Poll -> line 6295 assistant / model [kept]
+72. user: tool_result -> line 6297 user [kept] (text equals the record) || tool_result -> line 6303 user [kept] (text equals the record)
+73. assistant: thinking -> line 6318 assistant / model [kept] || thinking -> line 6319 assistant / model [kept] || tool_use REPL -> line 6320 assistant / model [kept] || tool_use Poll -> line 6321 assistant / model [kept]
+74. user: tool_result -> line 6323 user [kept] (text equals the record) || tool_result -> line 6327 user [kept] (text differs from the record: request 1900 chars, record 19 chars)
+75. assistant: tool_use Poll -> line 6345 assistant / model [kept]
+76. user: tool_result -> line 6351 user [kept] (text equals the record)
+77. assistant: thinking -> line 6360 assistant / model [kept] || tool_use REPL -> line 6361 assistant / model [kept] || tool_use Poll -> line 6362 assistant / model [kept]
+78. user: tool_result -> line 6364 user [kept] (text equals the record) || tool_result -> line 6370 user [kept] (text equals the record)
+79. assistant: thinking -> line 6385 assistant / model [kept] || thinking -> line 6386 assistant / model [kept] || tool_use REPL -> line 6387 assistant / model [kept] || tool_use Poll -> line 6388 assistant / model [kept]
+80. user: tool_result -> line 6390 user [kept] (text equals the record) || tool_result -> line 6406 user [kept] (text equals the record)
+81. system: string 1138 chars -> no record with this exact text
+82. assistant: tool_use Poll -> line 6427 assistant / model [kept]
+83. user: tool_result -> line 6430 user [kept] (text differs from the record: request 1952 chars, record 19 chars)
+84. assistant: tool_use REPL -> line 6438 assistant / model [kept] || tool_use Poll -> line 6441 assistant / model [kept]
+85. user: tool_result -> line 6440 user [kept] (text equals the record) || tool_result -> line 6447 user [kept] (text equals the record)
+86. assistant: thinking -> line 6463 assistant / model [kept] || tool_use REPL -> line 6464 assistant / model [kept] || tool_use Poll -> line 6465 assistant / model [kept]
+87. user: tool_result -> line 6467 user [kept] (text equals the record) || tool_result -> line 6473 user [kept] (text equals the record)
+88. assistant: thinking -> line 6480 assistant / model [kept] || text 196 chars -> line 6481 assistant / model [kept] || tool_use REPL -> line 6482 assistant / model [kept] || tool_use Poll -> line 6485 assistant / model [kept]
+89. user: tool_result -> line 6484 user [kept] (text equals the record) || tool_result -> line 6499 user [kept] (text equals the record)
+90. assistant: tool_use Poll -> line 6506 assistant / model [kept]
+91. user: tool_result -> line 6509 user [kept] (text differs from the record: request 1726 chars, record 19 chars)
+92. assistant: thinking -> line 6516 assistant / model [kept] || tool_use Poll -> line 6517 assistant / model [kept]
+93. user: tool_result -> line 6522 user [kept] (text equals the record) || text 2731 chars starting <system-reminder> -> line 6524 attachment / queued_command / rendered-as-system [kept]
+94. system: string 1358 chars -> no record with this exact text
+95. assistant: thinking -> line 6542 assistant / model [kept] || thinking -> line 6543 assistant / model [kept] || tool_use REPL -> line 6544 assistant / model [kept] || tool_use Poll -> line 6545 assistant / model [kept]
+96. user: tool_result -> line 6548 user [kept] (text equals the record) || tool_result -> line 6553 user [kept] (text equals the record)
+97. assistant: thinking -> line 6568 assistant / model [kept] || tool_use REPL -> line 6569 assistant / model [kept] || tool_use Poll -> line 6570 assistant / model [kept]
+98. user: tool_result -> line 6572 user [kept] (text equals the record) || tool_result -> line 6576 user [kept] (text differs from the record: request 6397 chars, record 19 chars)
+99. assistant: thinking -> line 6597 assistant / model [kept] || tool_use REPL -> line 6598 assistant / model [kept] || tool_use Poll -> line 6599 assistant / model [kept]
+100. user: tool_result -> line 6602 user [kept] (text equals the record) || tool_result -> line 6607 user [kept] (text equals the record)
+101. assistant: thinking -> line 6622 assistant / model [kept] || tool_use REPL -> line 6623 assistant / model [kept] || tool_use Poll -> line 6624 assistant / model [kept]
+102. user: tool_result -> line 6626 user [kept] (text equals the record) || tool_result -> line 6635 user [kept] (text equals the record)
+103. assistant: text 178 chars -> line 6653 assistant / model [kept] || tool_use Poll -> line 6654 assistant / model [kept]
+104. user: tool_result -> line 6657 user [kept] (text differs from the record: request 1880 chars, record 19 chars)
+105. system: string 1138 chars -> no record with this exact text
+106. assistant: tool_use REPL -> line 6666 assistant / model [kept] || tool_use Poll -> line 6667 assistant / model [kept]
+107. user: tool_result -> line 6669 user [kept] (text equals the record) || tool_result -> line 6675 user [kept] (text equals the record)
+108. system: string 96 chars -> no record with this exact text
+109. assistant: thinking -> line 6691 assistant / model [kept] || text 110 chars -> line 6692 assistant / model [kept] || tool_use REPL -> line 6693 assistant / model [kept] || tool_use Poll -> line 6696 assistant / model [kept]
+110. user: tool_result -> line 6695 user [kept] (text equals the record) || tool_result -> line 6702 user [kept] (text equals the record)
+111. assistant: thinking -> line 6710 assistant / model [kept] || tool_use REPL -> line 6711 assistant / model [kept] || tool_use Poll -> line 6714 assistant / model [kept]
+112. user: tool_result -> line 6713 user [kept] (text equals the record) || tool_result -> line 6729 user [kept] (text equals the record)
+113. assistant: text 135 chars -> line 6738 assistant / model [kept] || tool_use Poll -> line 6739 assistant / model [kept]
+114. user: tool_result -> line 6742 user [kept] (text differs from the record: request 1603 chars, record 19 chars)
+115. assistant: tool_use REPL -> line 6758 assistant / model [kept] || tool_use Poll -> line 6761 assistant / model [kept]
+116. user: tool_result -> line 6760 user [kept] (text equals the record) || tool_result -> line 6766 user [kept] (text differs from the record: request 2239 chars, record 19 chars)
+117. system: string 1236 chars -> no record with this exact text
+118. assistant: text 122 chars -> line 6787 assistant / model [kept] || tool_use Poll -> line 6788 assistant / model [kept]
+119. user: tool_result -> line 6794 user [kept] (text equals the record)
+120. assistant: thinking -> line 6807 assistant / model [kept] || tool_use REPL -> line 6808 assistant / model [kept] || tool_use Poll -> line 6809 assistant / model [kept]
+121. user: tool_result -> line 6811 user [kept] (text equals the record) || tool_result -> line 6824 user [kept] (text equals the record)
+122. assistant: tool_use REPL -> line 6832 assistant / model [kept] || tool_use Poll -> line 6835 assistant / model [kept]
+123. user: tool_result -> line 6834 user [kept] (text equals the record) || tool_result -> line 6842 user [kept] (text equals the record)
+124. assistant: thinking -> line 6859 assistant / model [kept] || thinking -> line 6860 assistant / model [kept] || tool_use Poll -> line 6861 assistant / model [kept]
+125. user: tool_result -> line 6864 user [kept] (text differs from the record: request 1964 chars, record 19 chars)
+126. system: string 120 chars -> no record with this exact text
+127. assistant: text 78 chars -> line 6874 assistant / model [kept] || tool_use REPL -> line 6875 assistant / model [kept] || tool_use Poll -> line 6876 assistant / model [kept]
+128. user: tool_result -> line 6878 user [kept] (text equals the record) || tool_result -> line 6892 user [kept] (text equals the record)
+129. system: string 1138 chars -> no record with this exact text
+130. assistant: thinking -> line 6908 assistant / model [kept] || thinking -> line 6909 assistant / model [kept] || tool_use REPL -> line 6910 assistant / model [kept] || tool_use Poll -> line 6913 assistant / model [kept]
+131. user: tool_result -> line 6912 user [kept] (text equals the record) || tool_result -> line 6919 user [kept] (text equals the record)
+132. assistant: tool_use Poll -> line 6934 assistant / model [kept]
+133. user: tool_result -> line 6937 user [kept] (text differs from the record: request 2123 chars, record 19 chars)
+134. assistant: thinking -> line 6945 assistant / model [kept] || tool_use REPL -> line 6946 assistant / model [kept] || tool_use Poll -> line 6947 assistant / model [kept]
+135. user: tool_result -> line 6949 user [kept] (text equals the record) || tool_result -> line 6955 user [kept] (text equals the record)
+136. system: string 152 chars -> no record with this exact text
+137. assistant: thinking -> line 6972 assistant / model [kept] || tool_use REPL -> line 6973 assistant / model [kept] || tool_use Poll -> line 6976 assistant / model [kept]
+138. user: tool_result -> line 6975 user [kept] (text equals the record) || tool_result -> line 6982 user [kept] (text equals the record)
+139. assistant: thinking -> line 6990 assistant / model [kept] || tool_use REPL -> line 6991 assistant / model [kept] || tool_use Poll -> line 6994 assistant / model [kept]
+140. user: tool_result -> line 6993 user [kept] (text equals the record) || tool_result -> line 7009 user [kept] (text equals the record)
+141. assistant: thinking -> line 7028 assistant / model [kept] || tool_use REPL -> line 7029 assistant / model [kept] || tool_use Poll -> line 7032 assistant / model [kept]
+142. user: tool_result -> line 7031 user [kept] (text equals the record) || tool_result -> line 7039 user [kept] (text equals the record)
+143. system: string 1236 chars -> no record with this exact text
+144. assistant: thinking -> line 7064 assistant / model [kept] || thinking -> line 7065 assistant / model [kept] || tool_use REPL -> line 7066 assistant / model [kept] || tool_use Poll -> line 7067 assistant / model [kept]
+145. user: tool_result -> line 7069 user [kept] (text equals the record) || tool_result -> line 7072 user [kept] (text differs from the record: request 6170 chars, record 19 chars)
+146. assistant: thinking -> line 7101 assistant / model [kept] || thinking -> line 7102 assistant / model [kept] || tool_use REPL -> line 7103 assistant / model [kept] || tool_use Poll -> line 7104 assistant / model [kept]
+147. user: tool_result -> line 7107 user [kept] (text equals the record) || tool_result -> line 7112 user [kept] (text equals the record)
+148. system: string 152 chars -> no record with this exact text
+149. assistant: thinking -> line 7129 assistant / model [kept] || thinking -> line 7130 assistant / model [kept] || tool_use REPL -> line 7131 assistant / model [kept] || tool_use Poll -> line 7134 assistant / model [kept]
+150. user: tool_result -> line 7133 user [kept] (text equals the record) || tool_result -> line 7141 user [kept] (text equals the record)
+151. assistant: thinking -> line 7160 assistant / model [kept] || tool_use REPL -> line 7161 assistant / model [kept] || tool_use Poll -> line 7164 assistant / model [kept]
+152. user: tool_result -> line 7163 user [kept] (text equals the record) || tool_result -> line 7166 user [kept] (text differs from the record: request 2385 chars, record 19 chars)
+153. assistant: thinking -> line 7188 assistant / model [kept] || thinking -> line 7189 assistant / model [kept] || tool_use REPL -> line 7190 assistant / model [kept] || tool_use Poll -> line 7193 assistant / model [kept]
+154. user: tool_result -> line 7192 user [kept] (text equals the record) || tool_result -> line 7209 user [kept] (text equals the record)
+155. system: string 1138 chars -> no record with this exact text
+156. assistant: thinking -> line 7232 assistant / model [kept] || tool_use REPL -> line 7233 assistant / model [kept] || tool_use Poll -> line 7234 assistant / model [kept]
+157. user: tool_result -> line 7236 user [kept] (text equals the record) || tool_result -> line 7252 user [kept] (text equals the record)
+158. system: text 129956 chars -> no record with this exact text || tool_addition (not matched)
+
+tool_use blocks of that request name transcript lines 5547 to 7234; in rising order: true; any from a record made by a script: false

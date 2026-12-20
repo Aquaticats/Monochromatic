@@ -1,25 +1,42 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T11:31:00-05:00.
+State on 2026-12-20T12:36:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-prototyping in a container how one shell lets a prompt be drawn again when a segment's result arrives,
-and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
-read `summary.json` in its run folder and what it committed,
-and check that it removed the images it built.
+read `summary.json` in its run folder and what it committed.
 
-- `pi-prototype-repaint-of-a-prompt-in-zsh-1`,
-  for zsh.
-- `pi-prototype-repaint-of-a-prompt-in-fish-1`,
-  for fish.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
-  for PowerShell on Linux.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1` prototypes the repaint in PowerShell on Windows,
+  in a guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
+  Check with `mvm --backend libvirt list` that the guest is destroyed.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-2` is the author of the PowerShell on Linux record,
+  resumed to run its wrong cases again on the current `pwsh`:
+  the record ran 7.4.7,
+  and the latest release is 7.7.1.
+  Check that the images it pulled or built are removed.
+- `pi-prototype-repaint-of-a-prompt-in-fish-2` is the author of the fish record,
+  resumed to run lines typed ahead against its signal-driven repaint,
+  with the recorded fish fault as its positive control.
+  Check that the images it pulled or built are removed.
+
+## The PowerShell on Linux prototype is in
+
+What it showed on `pwsh` 7.4.7 is in the planning record,
+section `What each shell's prototype showed`.
+Its failures are not counted until the current release shows them.
+
+## The zsh and fish prototypes are in
+
+Both shells draw their own prompt again,
+and what each showed is in the planning record,
+section `What each shell's prototype showed`.
+Their runs' scratch folders hold only `keep/`,
+and the fish run removed the image it built.
 
 ## The vets of reading Git status are in
 
@@ -99,13 +116,12 @@ not in OdyTTY.
 
 ## Next
 
-- With the three shell prototypes read,
+- The survey of Starship modules in the owner's projects is in the planning record,
+  section `Which Starship modules show in the owner's projects`;
+  how a built-in is made is still to choose.
+- With the PowerShell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
-- PowerShell on Windows,
-  which the owner chose,
-  needs a Windows machine:
-  a prototype there is its own task and is not started.
 
 ## Not started
 

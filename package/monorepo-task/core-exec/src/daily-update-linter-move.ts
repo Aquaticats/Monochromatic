@@ -52,7 +52,7 @@ const ROOT_IMPORTER = '.';
 /**
  Whether a locked package name is the linter or one of its parts.
 
- `oxlint`, its semantic engine `oxlint-tsgolint` and its bindings and plugin API `@oxlint/*` all change what a package's
+ `oxlint`, its semantic engine `tsrs` and its bindings and plugin API `@oxlint/*` all change what a package's
  `lint:oxlint` run reports.
 
  @param name - the locked package name
@@ -65,8 +65,9 @@ const ROOT_IMPORTER = '.';
  isLinterName('typescript'); // false
  ```
  */
-function isLinterName(name: string,): boolean {
+export function isLinterName(name: string,): boolean {
   return (name === 'oxlint')
+    || (name === 'tsrs')
     || name.startsWith('oxlint-',)
     || name.startsWith('@oxlint/',);
 }

@@ -1,4 +1,4 @@
-// Cases of `pageMeasurePasses` and `startPositionFor`: where a pass starts, what each batch re-reads, and that a sweep
+// Cases of `pageMeasurePasses` and `startPositionFor`: where a pass starts, what each pass reads, and that a sweep
 // step never cancels a pass that is reading.
 
 // What:     `package ...core` places the test beside `PageMeasureRefresh.kt`, which declares the functions.
@@ -13,7 +13,6 @@ package dev.monochromatic.musicplayer.core
 import dev.monochromatic.musicplayer.Track
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -29,8 +28,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 // What:     `class PageMeasureRefreshTest` groups the cases of the page measure refresh.
-// Why:      The host passes the sweep steps, the visible track, and the reads, and every decision between them is in
-//           `pageMeasurePasses`: the start position, the per-batch re-reads, the attempt memory, and the scheduling.
+// Why:      The host passes the sweep steps, the visible track, the visible count and the read, and every decision
+//           between them is in `pageMeasurePasses`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -41,7 +40,7 @@ class PageMeasureRefreshTest {
     /** Longest wait for a case, so a refresh that never ends fails the case instead of hanging it. */
     private val waitLimitMs: Long = 5_000
 
-    /** Most batches one pass over the five tracks may read, so a pass that never ends fails the case at once. */
+    /** Most reads one pass may issue, so a refresh that never ends fails the case at once. */
     private val readLimit: Int = 20
 
     /** Five tracks of one page, in page order. */
@@ -50,44 +49,57 @@ class PageMeasureRefreshTest {
     /** A measure with a known peak, which a track needs no further read after. */
     private val measured: TrackMeasure = TrackMeasure(durationSec = 1.0, peakDbtp = -3.0, peakExact = true)
 
-    /** A measure whose peak is unknown, which a track is read again for in the next pass. */
-    private val unmeasured: TrackMeasure = TrackMeasure(durationSec = 1.0)
+    /** One read of a page as the callback saw it. */
+    private data class PageRead(
+        /** URIs of the page tracks in page order. */
+        val uris: List<String>,
+        /** Position in the page of the first visible track. */
+        val start: Int,
+        /** Visible track row count passed to the read. */
+        val visibleCount: Int,
+    )
 
-    /** Reads and publishes one pass the way the host does, recording what each step of it saw. */
-    private class Recorder(val startUri: AtomicReference<String?>, val peak: Boolean) {
-        /** Measures published so far, which the next batch choice reads as the known measures. */
-        val known: AtomicReference<Map<String, TrackMeasure>> = AtomicReference(emptyMap())
+    /** Reads and publishes one pass the way the host does, recording what each pass of it saw. */
+    private class Recorder(val startUri: String? = null) {
+        /** Measures published so far, which the next read decision reads as the known measures. */
+        val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
+            java.util.concurrent.atomic.AtomicReference(emptyMap())
 
-        /** Batches handed to the read, as the URIs of their tracks, in read order. */
-        val reads: MutableList<List<String>> = CopyOnWriteArrayList()
+        /** Page reads made so far. */
+        val reads: MutableList<PageRead> = CopyOnWriteArrayList()
 
         /** Lines the refresh logged. */
         val lines: MutableList<String> = CopyOnWriteArrayList()
     }
 
-    /** Builds a recorder whose visible track starts as [startUri] and whose reads give a peak when [peak] is set. */
-    private fun recorder(startUri: String?, peak: Boolean = true): Recorder =
-        Recorder(startUri = AtomicReference(startUri), peak = peak)
-
-    /** Runs one pass over [page] with [batchSize] tracks per batch against [recorder] and returns when it ends. */
-    private fun runOnePass(recorder: Recorder, batchSize: Int, afterRead: (List<String>) -> Unit = {}) = runBlocking {
+    /** Runs one pass over [page] with [recorder] and returns when it ends. */
+    private fun runOnePass(
+        recorder: Recorder,
+        peak: Boolean = true,
+        visibleCount: Int = 3,
+        afterRead: (PageRead) -> Unit = {},
+    ) = runBlocking {
         withTimeout(waitLimitMs) {
             pageMeasurePasses(
                 steps = flowOf(0),
                 tracks = page,
                 known = { recorder.known.get() },
-                firstVisibleUri = { recorder.startUri.get() },
-                read = { batch ->
-                    /** URIs of the batch being read. */
-                    val uris: List<String> = batch.map { track -> track.uri }
-                    recorder.reads += uris
-                    check(recorder.reads.size <= readLimit) { "The pass read $readLimit batches without ending." }
-                    afterRead(uris)
-                    batch.associate { track -> track.uri to if (recorder.peak) measured else unmeasured }
+                firstVisibleUri = { recorder.startUri },
+                visibleCount = { visibleCount },
+                read = { tracks, start, count ->
+                    /** The page read this pass made. */
+                    val call: PageRead = PageRead(
+                        uris = tracks.map { track -> track.uri },
+                        start = start,
+                        visibleCount = count,
+                    )
+                    recorder.reads += call
+                    check(recorder.reads.size <= readLimit) { "The pass read $readLimit pages without ending." }
+                    afterRead(call)
+                    tracks.associate { track -> track.uri to if (peak) measured else TrackMeasure(durationSec = 1.0) }
                 },
                 publish = { updates -> recorder.known.updateAndGet { current -> current + updates } },
                 log = { line -> recorder.lines += line },
-                batchSize = batchSize,
             )
         }
     }
@@ -108,8 +120,8 @@ class PageMeasureRefreshTest {
     }
 
     // What:     `@Test fun anUnknownOrAbsentUriHasNoPosition()` checks `startPositionFor` on a URI the page lacks.
-    // Why:      The list may not have reported yet, or the page may have changed; the batch choice reads the negative
-    //           value as the start of the page.
+    // Why:      The list may not have reported yet, or the page may have changed; the read treats the negative value
+    //           as the start of the page.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -125,105 +137,47 @@ class PageMeasureRefreshTest {
         assertEquals(-1, startPositionFor(page, null))
     }
 
-    // What:     `@Test fun theFirstBatchStartsAtTheFirstVisibleTrack()` checks the rows on screen are read first.
-    // Why:      On a page of thousands of tracks, a row deep in the page used to wait for every row above it.
+    // What:     `@Test fun thePageIsReadOnceStartingAtTheFirstVisibleTrack()` checks one page call starts on screen.
+    // Why:      The screen's rows come from the page read, so the read starts at the first visible track and carries
+    //           every track of the page in one call.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("starts at the visible track", () => {
-    //   expect(firstBatch({ visible: "c", batchSize: 2 })).toEqual(["c", "d"]);
+    // test("one page read from the visible track", () => {
+    //   expect(reads({visible: "c"})).toEqual([{uris: ["a","b","c","d","e"], start: 2, visibleCount: 3}]);
     // });
     // ```
-    /** With "c" on screen and two tracks per batch, the first read holds "c" and "d", and the pass then wraps. */
+    /** With "c" on screen, one page read carries all five tracks with start two and the visible count. */
     @Test
-    fun theFirstBatchStartsAtTheFirstVisibleTrack() {
+    fun thePageIsReadOnceStartingAtTheFirstVisibleTrack() {
         /** Recorder of the pass. */
-        val recorder: Recorder = recorder(startUri = "c")
-        runOnePass(recorder, batchSize = 2)
-        assertEquals(listOf(listOf("c", "d"), listOf("e", "a"), listOf("b")), recorder.reads.toList())
+        val recorder: Recorder = Recorder(startUri = "c")
+        runOnePass(recorder, visibleCount = 3)
+        assertEquals(listOf(PageRead(page.map { track -> track.uri }, start = 2, visibleCount = 3)), recorder.reads.toList())
     }
 
     // What:     `@Test fun noVisibleTrackStartsAtTheTopOfThePage()` checks the start without a reported track.
-    // Why:      Before the list reports, and for a track the page lacks, the pass reads the page from its first track.
+    // Why:      Before the list reports, and for a track the page lacks, the read starts at the page's first track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("starts at the top", () => expect(firstBatch({ visible: null, batchSize: 2 })).toEqual(["a", "b"]));
+    // test("starts at the top", () => expect(reads({visible: null})[0].start).toBe(0));
     // ```
     /** A null visible URI and an unknown one both begin at "a". */
     @Test
     fun noVisibleTrackStartsAtTheTopOfThePage() {
         /** Recorder with no visible track. */
-        val nothing: Recorder = recorder(startUri = null)
-        runOnePass(nothing, batchSize = 2)
-        assertEquals(listOf("a", "b"), nothing.reads.first())
+        val nothing: Recorder = Recorder(startUri = null)
+        runOnePass(nothing)
+        assertEquals(0, nothing.reads.first().start)
         /** Recorder whose visible track is not on the page. */
-        val unknown: Recorder = recorder(startUri = "z")
-        runOnePass(unknown, batchSize = 2)
-        assertEquals(listOf("a", "b"), unknown.reads.first())
-    }
-
-    // What:     `@Test fun everyBatchRereadsTheVisibleTrackAndTheKnownMeasures()` checks the per-batch re-reads.
-    // Why:      The user scrolls while a pass reads, so the next batch must start where the page is shown by then, and
-    //           must skip what an earlier batch already published.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("re-reads per batch", () => { /* visible c then a: [c,d], [a,b], [e] */ });
-    // ```
-    /** Scrolling to "a" during the first read makes the second batch start at "a" and skip the published tracks. */
-    @Test
-    fun everyBatchRereadsTheVisibleTrackAndTheKnownMeasures() {
-        /** Recorder that starts at "c". */
-        val recorder: Recorder = recorder(startUri = "c")
-        runOnePass(recorder, batchSize = 2) { uris ->
-            if (uris == listOf("c", "d")) {
-                recorder.startUri.set("a")
-            }
-        }
-        assertEquals(listOf(listOf("c", "d"), listOf("a", "b"), listOf("e")), recorder.reads.toList())
-    }
-
-    // What:     `@Test fun aMeasureThatArrivesDuringAReadIsNotReadAgain()` checks the known measures are read anew
-    //           for each batch.
-    // Why:      The sweep publishes measures while a pass reads, and a track it already measured must not be read again
-    //           by the batches that follow.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("skips what arrived", () => { /* c measured by the sweep during [a,b]: next batch is [d,e] */ });
-    // ```
-    /** A measure for "c" that appears during the first read makes the second batch skip "c". */
-    @Test
-    fun aMeasureThatArrivesDuringAReadIsNotReadAgain() {
-        /** Recorder that starts at the top of the page. */
-        val recorder: Recorder = recorder(startUri = null)
-        runOnePass(recorder, batchSize = 2) { uris ->
-            if (uris == listOf("a", "b")) {
-                recorder.known.updateAndGet { current -> current + ("c" to measured) }
-            }
-        }
-        assertEquals(listOf(listOf("a", "b"), listOf("d", "e")), recorder.reads.toList())
-    }
-
-    // What:     `@Test fun aTrackWithoutAPeakIsReadOncePerPass()` checks the attempt memory.
-    // Why:      A track that never gets a peak stays unmeasured, and without the memory the pass would read it forever.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("one attempt per pass", () => expect(reads({ peak: false })).toEqual([["a","b"],["c","d"],["e"]]));
-    // ```
-    /** With reads that never give a peak, each of the five tracks is still read exactly once and the pass ends. */
-    @Test
-    fun aTrackWithoutAPeakIsReadOncePerPass() {
-        /** Recorder whose reads give no peak. */
-        val recorder: Recorder = recorder(startUri = null, peak = false)
-        runOnePass(recorder, batchSize = 2)
-        assertEquals(listOf(listOf("a", "b"), listOf("c", "d"), listOf("e")), recorder.reads.toList())
+        val unknown: Recorder = Recorder(startUri = "z")
+        runOnePass(unknown)
+        assertEquals(0, unknown.reads.first().start)
     }
 
     // What:     `@Test fun everyBatchIsPublishedAndTheEndOfThePassIsLogged()` checks the outputs of a pass.
-    // Why:      A batch must land on screen as soon as it is read, and the log line is the only trace of a finished
+    // Why:      A read must land on screen as soon as it returns, and the log line is the only trace of a finished
     //           pass in logcat.
     //
     // In TS you'd write (pseudocode):
@@ -234,21 +188,52 @@ class PageMeasureRefreshTest {
     @Test
     fun everyBatchIsPublishedAndTheEndOfThePassIsLogged() {
         /** Recorder of the pass. */
-        val recorder: Recorder = recorder(startUri = null)
-        runOnePass(recorder, batchSize = 2)
+        val recorder: Recorder = Recorder(startUri = null)
+        runOnePass(recorder)
         assertEquals(setOf("a", "b", "c", "d", "e"), recorder.known.get().keys)
         assertEquals(listOf("page measures are complete attempted=5"), recorder.lines.toList())
     }
 
+    // What:     `@Test fun aPageWithEveryPeakSkipsTheRead()` checks the read is not called when every row is measured.
+    // Why:      Opening a page already filled by the cache must not issue another page lookup or store read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("all measured skips read", () => expect(readsWhenAllMeasured()).toBe(0));
+    // ```
+    /** A page whose every row already has a peak makes no read and logs attempted=0. */
+    @Test
+    fun aPageWithEveryPeakSkipsTheRead() = runBlocking {
+        /** Lines the refresh logged. */
+        val lines: MutableList<String> = CopyOnWriteArrayList()
+        /** Count of reads made. */
+        val reads: AtomicInteger = AtomicInteger(0)
+        pageMeasurePasses(
+            steps = flowOf(0),
+            tracks = page,
+            known = { page.associate { track -> track.uri to measured } },
+            firstVisibleUri = { null },
+            visibleCount = { 3 },
+            read = { _, _, _ ->
+                reads.incrementAndGet()
+                emptyMap()
+            },
+            publish = {},
+            log = { line -> lines += line },
+        )
+        assertEquals(0, reads.get())
+        assertEquals(listOf("page measures are complete attempted=0"), lines.toList())
+    }
+
     // What:     `@Test fun aStepArrivingDuringAReadDoesNotCancelIt()` checks the property the sweep fix rests on.
-    // Why:      The sweep reports every few tracks. A refresh that restarted at each step cancelled the batch in flight
+    // Why:      The sweep reports every few tracks. A refresh that restarted at each step cancelled the read in flight
     //           and began again at the top, so a large page got its measures only after the sweep ended.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("a step does not cancel a read", async () => { /* start read, send step, expect 1 start and 0 cancels */ });
     // ```
-    /** A second step while the first read waits leaves that read running, and its batch is published once released. */
+    /** A second step while the first read waits leaves that read running, and its result is published once released. */
     @Test
     fun aStepArrivingDuringAReadDoesNotCancelIt() = runBlocking {
         /** Steps the refresh collects. */
@@ -259,7 +244,7 @@ class PageMeasureRefreshTest {
         val started = AtomicInteger(0)
         /** Count of reads that were cancelled. */
         val cancelled = AtomicInteger(0)
-        /** Count of batches published. */
+        /** Count of reads published. */
         val published = AtomicInteger(0)
         /** The refresh under test. */
         val refresh: Job = launch {
@@ -268,19 +253,19 @@ class PageMeasureRefreshTest {
                 tracks = page,
                 known = { emptyMap() },
                 firstVisibleUri = { null },
-                read = { batch ->
-                    check(started.incrementAndGet() <= readLimit) { "The refresh read $readLimit batches, endlessly." }
+                visibleCount = { 3 },
+                read = { tracks, _, _ ->
+                    check(started.incrementAndGet() <= readLimit) { "The refresh read $readLimit pages, endlessly." }
                     try {
                         release.await()
                     } catch (cancellation: CancellationException) {
                         cancelled.incrementAndGet()
                         throw cancellation
                     }
-                    batch.associate { track -> track.uri to measured }
+                    tracks.associate { track -> track.uri to measured }
                 },
                 publish = { published.incrementAndGet() },
                 log = {},
-                batchSize = 24,
             )
         }
         steps.send(1)
@@ -290,7 +275,7 @@ class PageMeasureRefreshTest {
         assertEquals("the step restarted the read", 1, started.get())
         assertEquals("the step cancelled the read", 0, cancelled.get())
         release.complete(Unit)
-        awaitCount("the first batch to be published") { published.get() >= 1 }
+        awaitCount("the first read to be published") { published.get() >= 1 }
         steps.close()
         refresh.join()
         assertEquals("the read in flight must have been published, not discarded", 0, cancelled.get())
@@ -317,10 +302,10 @@ class PageMeasureRefreshTest {
                 tracks = page,
                 known = { page.associate { track -> track.uri to measured } },
                 firstVisibleUri = { null },
-                read = { emptyMap() },
+                visibleCount = { 3 },
+                read = { _, _, _ -> emptyMap() },
                 publish = {},
                 log = { line -> lines += line },
-                batchSize = 24,
             )
         }
         steps.send(1)

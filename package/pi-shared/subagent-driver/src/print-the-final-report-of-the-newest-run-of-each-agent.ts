@@ -22,6 +22,7 @@ import {
   newestFinishedRunOf,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   REPORT_LINES,
   REPORT_WIDTH,
@@ -149,6 +150,21 @@ function figureOf({
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    agent: {
+      type: 'string',
+      multiple: true,
+    },
+    'runs-folder': { type: 'string', },
+    lines: { type: 'string', },
+    width: { type: 'string', },
+  },
+  usage: FINAL_REPORT_USAGE,
+  errorOf: finalReportOptionsErrorOf,
+},);
 
 /**
  The agents named, in the order they were written.
