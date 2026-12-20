@@ -178,7 +178,7 @@ pub(super) fn manager_precedence(
             "PATH reaches {} before the system package. The existing command is unchanged. Use {} directly or put {} earlier on PATH.",
             shown_in_a_sentence(&current),
             shown_in_a_sentence(&preferred),
-            shown_in_a_sentence(&context.scope.exposure_dir),
+            shown_in_a_sentence(&directory),
         ));
     }
     return None;
@@ -200,14 +200,18 @@ pub(super) fn system_link_drift(
         return None;
     }
     for name in &tool.declaration.bins {
-        let system = std::fs::read_link(context.scope.exposure_dir.join(name))
-            .is_ok_and(|link| return link == directory.join(primary(tool, name)));
-        if selected != system {
-            return Some(if selected {
-                "a command is missing or still points elsewhere"
-            } else {
-                "cannot verify the linked system package"
-            });
+        let link = std::fs::read_link(context.scope.exposure_dir.join(name)).ok();
+        if selected {
+            if link.is_some() {
+                return Some("a distribution command still has an exposure link");
+            }
+            continue;
+        }
+        let Some(link) = link else {
+            return Some("a command is missing from the exposure folder");
+        };
+        if link == directory.join(primary(tool, name)) {
+            return Some("cannot verify the linked system package");
         }
     }
     return None;

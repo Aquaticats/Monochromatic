@@ -60,6 +60,15 @@ export type AdvisorConfigSource = {
 };
 
 /**
+ Configured default reviewer key or ordered list of keys.
+
+ A string keeps the existing configured-reviewer selection behavior. An array
+ fixes the default call's initial reviewer and every fallback or overlap to its
+ resolved entries in array order.
+ */
+export type AdvisorDefaultReviewerModel = string | readonly string[];
+
+/**
  Runtime Advisor extension configuration.
  */
 export type AdvisorConfig = {
@@ -104,9 +113,10 @@ export type AdvisorConfig = {
 
    User config only (`~/.pi/agent/extensions/pi-advisor.json` plus project
    overrides); never a schema default and never a host plugin config-row
-   value. Empty or blank clears the key.
+   value. Empty or blank string clears the key; an array restricts the default
+   call and every fallback or overlap to its entries in array order.
    */
-  readonly defaultReviewerModel?: string;
+  readonly defaultReviewerModel?: AdvisorDefaultReviewerModel;
   /**
    Config source metadata surfaced by `/advisor status`.
    */

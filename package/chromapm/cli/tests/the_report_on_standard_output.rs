@@ -633,6 +633,12 @@ fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every
         .permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
     fs::set_permissions(golang.join("go"), permissions).expect("make the program executable");
+    let exposure: PathBuf = fixture.directory.path().join("work/.cache/chromapm-bin");
+    fs::create_dir_all(&exposure).expect("make the exposure directory");
+    for name in ["bin", "go"] {
+        std::os::unix::fs::symlink(golang.join("go"), exposure.join(name))
+            .expect("plant the exposure link where the link check looks");
+    }
     let whole = fixture
         .command(&["list"])
         .output()

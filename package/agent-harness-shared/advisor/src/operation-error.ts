@@ -22,12 +22,17 @@ export class AdvisorOperationError extends Error {
    
    @param operation - locally finalized operation
    
+   @param selectionReason - optional selection detail naming skipped configured entries
+   
    @example
    ```ts
    new AdvisorOperationError(operation);
    ```
    */
-  constructor(operation: AdvisorOperationSnapshot,) {
+  constructor(
+    operation: AdvisorOperationSnapshot,
+    selectionReason?: string,
+  ) {
     /**
      Attempt summaries survive hosts which discard thrown structured details.
      */
@@ -36,7 +41,11 @@ export class AdvisorOperationError extends Error {
         return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.diagnostic ?? attempt.state}`;
       },)
       .join('; ',);
-    super(`advisor: ${operation.end === 'caller' ? 'call cancelled' : operation.end === 'deadline' ? 'operation deadline expired' : 'no usable review'}${attempts === '' ? '' : `; ${attempts}`}`,);
+    /**
+     Selection detail naming configured array entries passed over before dispatch.
+     */
+    const selection = selectionReason === undefined ? '' : `; ${selectionReason}`;
+    super(`advisor: ${operation.end === 'caller' ? 'call cancelled' : operation.end === 'deadline' ? 'operation deadline expired' : 'no usable review'}${attempts === '' ? '' : `; ${attempts}`}${selection}`,);
     this.name = 'AdvisorOperationError';
     this.operation = operation;
   }

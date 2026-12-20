@@ -13,9 +13,9 @@ StartLimitIntervalSec=0
 # told which hooks wait by design".
 Environment=CPU_WATCH_HOOK_RUN_MODE=end
 # The daemon runs the installed copy under ~/.local/share/claude-cpu-cap/daemon/current, placed and switched in one
-# rename by `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` after its start check passes. The node is the
-# machine-global exposure link the toolchain lock pins, which keeps its name across toolchain updates.
-ExecStart=%h/.local/share/monochromatic-dev/toolchain-global/exposure/node %h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs
+# rename by `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` after its start check passes. The interpreter is
+# `node` by name, which systemd resolves in its fixed search path.
+ExecStart=node %h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs
 Restart=on-failure
 RestartSec=30
 MemoryMax=256M
