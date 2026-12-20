@@ -14,6 +14,84 @@ import type {
 } from './daily-update-package-check-types.ts';
 
 /**
+ What a check's own result says about its package.
+ */
+export type ResultOutcome =
+  | {
+    /**
+     The check passed.
+     */
+    readonly kind: 'passed';
+  }
+    | {
+      /**
+       The check ran its own command and produced its own diagnostic, so the package is red.
+       */
+      readonly kind: 'red';
+    }
+    | {
+      /**
+       The check did not produce a verdict, so nothing can be said about the package.
+       */
+      readonly kind: 'unknown';
+      /**
+       Plain words naming what went wrong instead of a verdict.
+       */
+      readonly cause: string;
+    };
+
+/**
+ Whether a check result is a verdict for the package, and what it says.
+
+ A check that never started, one stopped without printing an error, one whose tooling or store failed, and one that
+ exited without printing its own diagnostic are unknown, never red.
+
+ @param result - one check result
+
+ @returns passed, red, or unknown with its cause
+
+ @example
+ ```ts
+ resultOutcomeOf({ check, status: 'not-run', seconds: 0, },).kind; // 'unknown'
+ ```
+ */
+export function resultOutcomeOf(result: CheckResult,): ResultOutcome {
+  if (result.status === 'passed') return { kind: 'passed', };
+  if (result.status === 'not-run') {
+    return {
+      kind: 'unknown',
+      cause: 'the check never started',
+    };
+  }
+  if (result.toolFailure !== undefined) {
+    return {
+      kind: 'unknown',
+      cause: `the tooling failed before the check could judge the package: ${result.toolFailure}`,
+    };
+  }
+  if ((result.status === 'timed-out') && (result.firstError === undefined)) {
+    return {
+      kind: 'unknown',
+      cause: 'the check was stopped at its time bound without printing an error of its own, which may be a timeout of the tool\'s start or a stop without an error',
+    };
+  }
+  if (result.firstError !== undefined) return { kind: 'red', };
+  if (result.status === 'build-failed') {
+    return {
+      kind: 'unknown',
+      cause: 'the build before the check failed without printing a diagnostic of its own, so the check never started',
+    };
+  }
+  if (result.printedOutput === false) {
+    return {
+      kind: 'unknown',
+      cause: 'the check exited without printing a diagnostic of its own',
+    };
+  }
+  return { kind: 'red', };
+}
+
+/**
  How a check stood on one side of the update: how it ended, with a stop that printed an error read as a failure.
  */
 type CheckStanding = 'build-failed' | 'failed' | 'not-run' | 'passed' | 'stopped-with-error' | 'timed-out';
@@ -92,7 +170,11 @@ function isRed(standing: CheckStanding,): boolean {
  ```
  */
 export function resultIsRed(result: CheckResult,): boolean {
-  return isRed(standingOf(result,),);
+  /**
+   What the result says about the package.
+   */
+  const outcome = resultOutcomeOf(result,);
+  return outcome.kind === 'red';
 }
 
 /**

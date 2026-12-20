@@ -513,22 +513,15 @@ await describe({
       name: 'a check whose package reads a built file',
       children: [
         it({
-          name: 'runs the build before the check in both passes, inside the check\'s own bound',
+          name: 'runs the build before the check once, inside the check\'s own bound, and records the recovery',
           fn: async () => {
-            /**
-             How many type checks have started, so the first pass fails and the second passes.
-             */
-            let typeChecksStarted = 0;
-            const { ran, runCommand, } = standInCommands((command,) => {
-              if (command === taskCommandLine({ packageDirectory: 'package/a/b', task: 'build', },))
-                return { exitCode: 0, };
-              typeChecksStarted += 1;
-              return typeChecksStarted === 1
-                ? { exitCode: 1, output: "error TS2307: Cannot find module '../dist/final/node/index.mjs'.", }
-                : { exitCode: 0, };
-            },);
+            const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              checkState: {
+                failedPackages: ['package/a/b',],
+                lastFullRustPassAt: '2026-12-20T00:14:00.000Z',
+              },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
               edits: { 'pants --no-pantsd run //:chromapm.update': MOVES_THE_LOCK, },
@@ -542,15 +535,12 @@ await describe({
             expect(ran.map((entry,) => entry.command,),).toEqual([
               'pants --no-pantsd export-codegen //package/a/b:build',
               'pants --no-pantsd export-codegen //package/a/b:lint.types',
-              'pants --no-pantsd export-codegen //package/a/b:build',
-              'pants --no-pantsd export-codegen //package/a/b:lint.types',
             ],);
-            // The build is given the check's own bound in both passes; the check then gets what is left of it.
+            // The build is given the check's own bound, and the check then gets what is left of it.
             expect(ran[0]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
-            expect(ran[2]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
             expect(ran[1]?.timeoutMs,).toBeGreaterThan(0,);
             expect(ran[1]?.timeoutMs,).toBeLessThanOrEqual(TYPESCRIPT_CHECK_TIMEOUT_MS,);
-            // The verdict is the type check's: it failed before the update and passes after it.
+            // The verdict is the type check's: the package was on the failed list and passes now.
             expect(result.checks.recovered.map((entry,) => entry.check.package,),).toEqual(['package/a/b',],);
             expect(result.checks.recovered[0]?.after.status,).toBe('passed',);
             expect(result.checks.recovered[0]?.after.build?.outcome,).toBe('built',);
@@ -623,7 +613,7 @@ await describe({
       name: 'a check whose package reads no built file',
       children: [
         it({
-          name: 'runs no build, in either pass',
+          name: 'runs no build, and runs the check once',
           fn: async () => {
             const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
@@ -640,7 +630,6 @@ await describe({
             },);
             expect(ran.map((entry,) => entry.command,),).toEqual([
               'pants --no-pantsd export-codegen //package/c/d:lint.types',
-              'pants --no-pantsd export-codegen //package/c/d:lint.types',
             ],);
             expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
           },
@@ -654,24 +643,13 @@ await describe({
           name: "runs the package's own combined task, once, for a check the update decided needs a build",
           fn: async () => {
             /**
-             How many combined runs have started, so the first pass fails and the second passes.
-             */
-            let combinedRunsStarted = 0;
-            /**
              The command the package's combined task is typed as at the repository root.
              */
             const combined = taskCommandLine({
               packageDirectory: 'package/a/b',
               task: COMBINED_TASK_NAME,
             },);
-            const { ran, runCommand, } = standInCommands((command,) => {
-              if (command !== combined)
-                return { exitCode: 0, };
-              combinedRunsStarted += 1;
-              return combinedRunsStarted === 1
-                ? { exitCode: 1, output: "error TS2307: Cannot find module '../dist/final/node/index.mjs'.", }
-                : { exitCode: 0, };
-            },);
+            const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
@@ -684,15 +662,12 @@ await describe({
               checkEffects,
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
-            // One command per pass: the package's own combined task, and never the build and the check apart.
-            expect(ran.map((entry,) => entry.command,),).toEqual([combined, combined,],);
-            // The one command is given the check's own bound in both passes.
+            // One command: the package's own combined task, and never the build and the check apart.
+            expect(ran.map((entry,) => entry.command,),).toEqual([combined,],);
+            // The one command is given the check's own bound.
             expect(ran[0]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
-            expect(ran[1]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
-            // The verdict is the combined task's: it failed before the update and passes after it.
-            expect(result.checks.recovered.map((entry,) => entry.check.package,),).toEqual(['package/a/b',],);
-            expect(result.checks.recovered[0]?.after.status,).toBe('passed',);
-            expect(result.checks.recovered[0]?.after.build,).toBeUndefined();
+            expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
+            expect(result.checks.comparisons[0]?.after.build,).toBeUndefined();
           },
         },),
         it({
@@ -775,7 +750,7 @@ await describe({
       name: 'a package that has a build and declares no combined task',
       children: [
         it({
-          name: 'keeps the two commands, the build and then the check, in both passes',
+          name: 'keeps the two commands, the build and then the check, in one pass',
           fn: async () => {
             const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
             const { effects, checkEffects, } = fixture({
@@ -791,8 +766,6 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(ran.map((entry,) => entry.command,),).toEqual([
-              'pants --no-pantsd export-codegen //package/a/b:build',
-              'pants --no-pantsd export-codegen //package/a/b:lint.types',
               'pants --no-pantsd export-codegen //package/a/b:build',
               'pants --no-pantsd export-codegen //package/a/b:lint.types',
             ],);
