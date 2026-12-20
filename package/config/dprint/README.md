@@ -68,16 +68,17 @@ the workflow already covers the cases that motivate it.
 ## VSCode dprint extension setup
 
 The VSCode dprint extension resolves the `dprint` binary from `PATH` at extension activation.
-Because the binary lives in the checkout's `.cache/chromapm-bin/` exposure links
-(not in the workspace's `node_modules/.bin/`),
-the extension cannot find it on some setups (notably WSL,
+On a mutable Linux the distribution package supplies `dprint` there;
+where chromapm installs `dprint` itself its link lives in the checkout's `.cache/chromapm-bin/`
+(not in the workspace's `node_modules/.bin/`).
+The extension cannot find it on some setups (notably WSL,
 where the extension server starts before login-shell rc files run).
 
-Point the extension at the locked binary in `.vscode/settings.json`:
+Point the extension at `dprint` by name in `.vscode/settings.json`:
 
 ```json
 {
-  "dprint.path": "${workspaceFolder}/.cache/chromapm-bin/dprint"
+  "dprint.path": "dprint"
 }
 ```
 
