@@ -16,12 +16,9 @@ import {
   mkdirSync,
   readFileSync,
   readlinkSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { createHash, } from 'node:crypto';
-import { spawnSync, } from 'node:child_process';
 import { join, } from 'node:path';
 import {
   deepStrictEqual,
@@ -30,315 +27,31 @@ import {
 } from 'node:assert/strict';
 
 import {
-  EMPTY_BTF_BYTES,
-  ubuntuGuestBtfLines,
-  ubuntuGuestBuildLines,
-  type UbuntuGuestBuildOptions,
-} from './prepare-the-ubuntu-guest-build.ts';
-import {
   ubuntuGuestZfsDeviceLines,
 } from './expose-the-zfs-device-to-the-delegated-account.ts';
 import {
+  btfOptions,
+  buildOptions,
+  folders,
+  installOptions,
+  KERNEL_RELEASE,
+  makeTrees,
+  OPENZFS_TARBALL_BYTES,
+  OPENZFS_TARBALL_SHA256,
+  readText,
+  type Scenario,
+} from './fixture.prepare-the-ubuntu-guest-check-trees.ts';
+import {
+  EMPTY_BTF_BYTES,
+  ubuntuGuestBtfLines,
+  ubuntuGuestBuildLines,
+} from './prepare-the-ubuntu-guest-build.ts';
+import { runShell, } from './fixture.prepare-the-ubuntu-guest-check-stand-ins.ts';
+import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
-  type UbuntuGuestInstallOptions,
 } from './prepare-the-ubuntu-guest-install.ts';
-import {
-  useTheHomeACheckWritesUnder,
-} from './fixture.the-home-a-check-writes-under.ts';
 
-//region The fixture
-
-/**
- The kernel release the stand-in `uname` answers with, which is Beam's image release.
- */
-const KERNEL_RELEASE = '6.18.64';
-
-/**
- The bytes the stand-in `curl` writes for a kernel tarball and for an OpenZFS tarball.
- */
-const KERNEL_TARBALL_BYTES = 'kernel-tarball-bytes-for-the-check';
-const OPENZFS_TARBALL_BYTES = 'openzfs-tarball-bytes-for-the-check';
-
-/**
- The sha256 of each stand-in tarball's bytes.
- */
-const KERNEL_TARBALL_SHA256 = createHash('sha256',)
-  .update(KERNEL_TARBALL_BYTES,)
-  .digest('hex',);
-const OPENZFS_TARBALL_SHA256 = createHash('sha256',)
-  .update(OPENZFS_TARBALL_BYTES,)
-  .digest('hex',);
-
-const folders = await useTheHomeACheckWritesUnder({ name: 'prepare-the-ubuntu-guest', },);
-
-/**
- What one scenario hands its two preparation phases and its stand-in programs.
- */
-interface Scenario {
-  readonly name: string;
-  readonly headersAvailable: boolean;
-  readonly writesKernelTarball: boolean;
-  readonly kernelDigestLine: boolean;
-  readonly btfFile: boolean;
-  readonly btfModeAlreadySynthetic: boolean;
-  readonly readOnlyModules: boolean;
-  readonly openZfsDigest: string;
-  readonly kernelConfigExtra?: string;
-}
-
-/**
- The paths one scenario's trees and stand-ins live under.
- */
-interface ScenarioTrees {
-  readonly work: string;
-  readonly root: string;
-  readonly sys: string;
-  readonly proc: string;
-  readonly boot: string;
-  readonly modules: string;
-  readonly sourceDirectory: string;
-  readonly openZfsSource: string;
-  readonly openZfsPrefix: string;
-  readonly fixtureRoot: string;
-  readonly calls: string;
-  readonly kernelTemplate: string;
-  readonly openZfsTemplate: string;
-}
-
-/**
- Remove a previous run's folder, making its read-only directories writable first.
- @param path - the folder to remove
- */
-function clearFolder(path: string,): void {
-  spawnSync('chmod', ['--recursive', 'u+rwX', path,],);
-  rmSync(path, { recursive: true, force: true, },);
-}
-
-/**
- Write one scenario's trees and the two fake source trees its stand-in `tar` unpacks.
-
- @param scenario - what the trees hold
-
- @returns the paths the phase lines and the stand-in programs read
- */
-function makeTrees(scenario: Scenario,): ScenarioTrees {
-  const work = join(folders.folder, scenario.name,);
-  clearFolder(work,);
-  const root = join(work, 'root',);
-  const sys = join(work, 'sys',);
-  const proc = join(work, 'proc',);
-  const boot = join(work, 'boot',);
-  const modules = join(work, 'lib', 'modules',);
-  const sourceDirectory = join(work, 'usr', 'src', 'linux-zfs-headers',);
-  const openZfsSource = join(root, 'zfs-2.4.4',);
-  const openZfsPrefix = join(work, 'opt', 'openzfs-2.4.4',);
-  const fixtureRoot = join(work, 'fixture',);
-  const calls = join(work, 'calls.log',);
-  const kernelTemplate = join(work, 'kernel-tree-template',);
-  const openZfsTemplate = join(work, 'openzfs-tree-template',);
-  for (const directory of [root, sys, proc, boot, modules, join(work, 'usr', 'src',), openZfsPrefix, kernelTemplate, openZfsTemplate,])
-    mkdirSync(directory, { recursive: true, },);
-  mkdirSync(join(modules, KERNEL_RELEASE,), { recursive: true, },);
-  writeFileSync(calls, '',);
-  writeFileSync(
-    join(proc, 'config.gz',),
-    [
-      'CONFIG_MODULES=y',
-      'CONFIG_DEBUG_INFO_NONE=y',
-      '# CONFIG_MODVERSIONS is not set',
-      '# CONFIG_MODULE_SIG_FORCE is not set',
-      ...(scenario.kernelConfigExtra === undefined ? [] : [scenario.kernelConfigExtra,]),
-      '',
-    ].join('\n',),
-  );
-  writeFileSync(join(modules, KERNEL_RELEASE, 'modules.alias',), 'alias metadata\n',);
-  mkdirSync(join(sys, 'kernel', 'btf',), { recursive: true, },);
-  if (scenario.btfFile)
-    writeFileSync(join(sys, 'kernel', 'btf', 'vmlinux',), 'REAL-VMLINUX-BTF', { encoding: 'utf8', flag: 'w', },);
-  if (scenario.btfModeAlreadySynthetic)
-    writeFileSync(join(root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
-  if (scenario.headersAvailable)
-    mkdirSync(join(modules, KERNEL_RELEASE, 'build',), { recursive: true, },);
-  if (scenario.readOnlyModules)
-    chmodSync(join(modules, KERNEL_RELEASE,), 0o555,);
-
-  mkdirSync(join(kernelTemplate, 'scripts',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'fs',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'block',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'include', 'generated',), { recursive: true, },);
-  writeFileSync(join(kernelTemplate, 'block', 'bdev.c',), 'int lookup_bdev(void) { return 0; }\n',);
-  writeFileSync(join(kernelTemplate, 'include', 'generated', 'autoconf.h',), '',);
-  writeFileSync(
-    join(kernelTemplate, 'scripts', 'config',),
-    `#!/bin/sh\nprintf 'scripts/config %s\\n' "$*" >> '${calls}'\n`,
-    { mode: 0o755, },
-  );
-  writeFileSync(
-    join(openZfsTemplate, 'configure',),
-    `#!/bin/sh\nprintf 'configure %s\\n' "$*" >> '${calls}'\n`,
-    { mode: 0o755, },
-  );
-  return { work, root, sys, proc, boot, modules, sourceDirectory, openZfsSource, openZfsPrefix, fixtureRoot, calls, kernelTemplate, openZfsTemplate, };
-}
-
-/**
- The stand-in programs the two phases start, as shell functions in the script's own shell.
-
- Each writes its call to {@link ScenarioTrees.calls}; `mount` stands for mounting a tmpfs, so it empties the module
- directory it covers and makes it writable, and `make install` creates the two module files the BTF lines encode.
-
- @param trees - the paths the stand-ins read and write
-
- @param scenario - what the stand-ins answer and do
-
- @returns shell lines defining every stand-in
-
- @example
- ```ts
- const standIns = standInLines({ trees, scenario });
- ```
- */
-function standInLines(trees: ScenarioTrees, scenario: Scenario,): readonly string[] {
-  const sumsLine = scenario.kernelDigestLine
-    ? `${KERNEL_TARBALL_SHA256}  linux-${KERNEL_RELEASE}.tar.xz`
-    : `0000000000000000000000000000000000000000000000000000000000000000  linux-6.17.0.tar.xz`;
-  return [
-    `uname() { printf '%s\\n' '${KERNEL_RELEASE}'; }`,
-    `nproc() { printf '4\\n'; }`,
-    `systemctl() { printf 'systemctl %s\\n' "$*" >> '${trees.calls}'; return 0; }`,
-    `timeout() { printf 'timeout %s\\n' "$*" >> '${trees.calls}'; return 0; }`,
-    `apt-cache() { printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? "printf 'Package: linux-headers-6.18.64\\n'; return 0" : 'return 100'}; }`,
-    `apt-get() { printf 'apt-get %s\\n' "$*" >> '${trees.calls}'; case "$*" in *linux-headers-*) if test '${scenario.headersAvailable ? 'yes' : 'no'}' = yes; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/build'; return 0; fi; return 100 ;; esac; return 0; }`,
-    `curl() { printf 'curl %s\\n' "$*" >> '${trees.calls}'; out=; prev=; for a in "$@"; do if test "$prev" = --output; then out=$a; fi; prev=$a; done; case "$*" in *linux-zfs.tar.xz*) printf '%s' '${scenario.writesKernelTarball ? KERNEL_TARBALL_BYTES : 'other-kernel-bytes'}' > "$out" ;; *sha256sums.asc*) printf '%s\\n' '${sumsLine}' > "$out" ;; *zfs-2.4.4.tar.gz*) printf '%s' '${OPENZFS_TARBALL_BYTES}' > "$out" ;; esac; return 0; }`,
-    `tar() { file=; dir=; prev=; for a in "$@"; do if test "$prev" = --file; then file=$a; fi; if test "$prev" = --directory; then dir=$a; fi; prev=$a; done; printf 'tar %s\\n' "$*" >> '${trees.calls}'; case "$file" in *zfs-2.4.4*) mkdir --parents "$dir/zfs-2.4.4"; cp --archive '${trees.openZfsTemplate}/.' "$dir/zfs-2.4.4/" ;; *linux-zfs.tar.xz*) cp --archive '${trees.kernelTemplate}/.' "$dir/" ;; esac; }`,
-    `zcat() { cat "$1"; }`,
-    `make() { printf 'make cwd=%s %s\\n' "$PWD" "$*" >> '${trees.calls}'; case "$*" in *install*) if test "$PWD" = '${trees.openZfsSource}'; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/extra'; printf 'FAKE-SPL-KO\\n' > '${trees.modules}/${KERNEL_RELEASE}/extra/spl.ko'; printf 'FAKE-ZFS-KO\\n' > '${trees.modules}/${KERNEL_RELEASE}/extra/zfs.ko'; fi ;; esac; return 0; }`,
-    `depmod() { printf 'depmod %s\\n' "$*" >> '${trees.calls}'; return 0; }`,
-    `mountpoint() { printf 'mountpoint %s\\n' "$*" >> '${trees.calls}'; return 1; }`,
-    `mount() { printf 'mount %s\\n' "$*" >> '${trees.calls}'; for last in "$@"; do :; done; if test -d "$last"; then chmod --recursive u+w "$last" 2>/dev/null || true; fi; if test "$last" = '${trees.modules}/${KERNEL_RELEASE}'; then rm --recursive --force "$last"/* 2>/dev/null || true; fi; return 0; }`,
-    `pahole() { printf 'pahole %s\\n' "$*" >> '${trees.calls}'; for a in "$@"; do case "$a" in --btf_encode_detached=*) out=\${a#--btf_encode_detached=}; printf 'FAKE-ZFS-BTF\\n' > "$out" ;; esac; done; return 0; }`,
-  ];
-}
-
-/**
- Run one generated phase script with the scenario's stand-ins.
-
- @param trees - the scenario's trees
-
- @param scenario - the scenario's settings
-
- @param body - the shell lines the phase under test makes
-
- @returns the exit status and both output streams
- */
-function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonly string[],): {
-  readonly status: number;
-  readonly out: string;
-  readonly err: string;
-} {
-  const script = [
-    ...standInLines(trees, scenario,),
-    ...body,
-  ].join('\n',);
-  const result = spawnSync('sh', ['-ec', script,], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      HOME: folders.home,
-      TMPDIR: folders.temporary,
-      TMP: folders.temporary,
-      XDG_CACHE_HOME: join(folders.folder, 'cache',),
-      XDG_CONFIG_HOME: join(folders.folder, 'config',),
-      XDG_DATA_HOME: join(folders.folder, 'data',),
-      XDG_RUNTIME_DIR: folders.runtime,
-      XDG_STATE_HOME: join(folders.folder, 'state',),
-      PATH: process.env.PATH ?? '',
-    },
-    timeout: 60_000,
-  },);
-  return { status: result.status ?? -1, out: result.stdout, err: result.stderr, };
-}
-
-/**
- The install phase's options for one scenario.
- @param trees - the scenario's trees
- @returns the options the install phase takes
- */
-function installOptions(trees: ScenarioTrees, scenario: Scenario,): UbuntuGuestInstallOptions {
-  return {
-    packages: UBUNTU_GUEST_PACKAGES,
-    openZfsTarballUrl: 'https://example.invalid/zfs-2.4.4.tar.gz',
-    openZfsTarballSha256: scenario.openZfsDigest,
-    openZfsTarballPath: join(trees.root, 'zfs-2.4.4.tar.gz',),
-    expectedKernelRelease: KERNEL_RELEASE,
-    fixtureRoot: trees.fixtureRoot,
-    prepareLog: join(trees.root, 'zfs-prepare.log',),
-    rootDirectory: trees.root,
-    modulesDirectory: trees.modules,
-    sysDirectory: trees.sys,
-    downloadRetries: 2,
-    downloadTimeoutSeconds: 300,
-  };
-}
-
-/**
- The build phase's options for one scenario.
- @param trees - the scenario's trees
- * @returns the options the build phase takes
- */
-function buildOptions(trees: ScenarioTrees,): UbuntuGuestBuildOptions {
-  return {
-    openZfsPrefix: trees.openZfsPrefix,
-    openZfsSource: trees.openZfsSource,
-    rootDirectory: trees.root,
-    sysDirectory: trees.sys,
-    procDirectory: trees.proc,
-    bootDirectory: trees.boot,
-    modulesDirectory: trees.modules,
-    sourceDirectory: trees.sourceDirectory,
-    kernelSourceSite: 'https://example.invalid/kernel',
-    kernelDownloadRetries: 2,
-    kernelDownloadTimeoutSeconds: 300,
-    buildLog: join(trees.root, 'zfs-build.log',),
-  };
-}
-
-/**
- The BTF phase's options for one scenario.
- * @param trees - the scenario's trees
- * @returns the options the BTF phase takes
- */
-function btfOptions(trees: ScenarioTrees,): {
-  readonly rootDirectory: string;
-  readonly sysDirectory: string;
-  readonly modulesDirectory: string;
-  readonly buildLog: string;
-} {
-  return {
-    rootDirectory: trees.root,
-    sysDirectory: trees.sys,
-    modulesDirectory: trees.modules,
-    buildLog: join(trees.root, 'zfs-build.log',),
-  };
-}
-
-/**
- Read one file's text.
- * @param path - the file to read
- * @returns its text
- */
-function readText(path: string,): string {
-  return readFileSync(path, 'utf8',);
-}
-
-//endregion The fixture
-
-//region The claims
-
-/**
- One base scenario the cases change one field of.
- */
 const BASE_SCENARIO: Scenario = {
   name: 'base',
   headersAvailable: false,
