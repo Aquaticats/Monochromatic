@@ -66,7 +66,8 @@ with Starship 1.28.0 and runs interleaved.
 - One Starship run took 0.52 s and showed `[$]` while files were deleted and modified.
   Starship stops its scan of the working tree at `command_timeout`,
   500 ms by default,
-  and then shows no status and no warning.
+  and then shows no status and no warning:
+  [the troubleshooting record](../troubleshooting/starship-git-status-drops-status-without-warning-past-command-timeout.md).
   A repository of 40,000 files showed the same with the limit set to 5 ms.
   Why that one scan passed 500 ms is not known:
   it overlapped a search of the whole checkout,
