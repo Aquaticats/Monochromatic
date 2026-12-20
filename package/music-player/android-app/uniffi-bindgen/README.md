@@ -118,7 +118,8 @@ Each namespace's merged config table is passed to `Config::from_toml` (`src/pipe
   optional fully qualified Kotlin function the generated `Scaffolding` initializer calls instead
   of `System.loadLibrary`;
   absent keeps `System.loadLibrary`;
-  conflicting values between packages are refused, as in `src/config.rs`,
+  conflicting values between packages are refused.
+  The relevant code is in `src/config.rs`,
   `src/pipeline/root.rs` and `src/bindings/templates/ffi/Shared.kt`.
   The fork commit `5e58bb004` adds this key.
 - `generate_immutable_records`:
