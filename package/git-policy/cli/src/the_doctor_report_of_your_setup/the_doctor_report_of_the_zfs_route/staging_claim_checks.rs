@@ -266,7 +266,7 @@ pub(crate) fn check_staging_claims(
             }
             StagedRecordEvidence::Record(record) => {
                 if claim.nonce != record.nonce
-                    || claim.identity != record.identity
+                    || !claim.identity.differences(&record.identity).is_empty()
                     || claim.guid != record.guid
                 {
                     return finding(

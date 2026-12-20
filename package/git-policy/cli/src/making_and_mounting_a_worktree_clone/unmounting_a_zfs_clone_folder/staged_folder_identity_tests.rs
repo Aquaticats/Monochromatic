@@ -18,6 +18,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 fn identity() -> StagedFolderIdentity {
     return StagedFolderIdentity {
         device: 42,
+        filesystem_id: Some(99),
         inode: 7,
         birth: Some((1_700_000_000, 12)),
         owner: 1000,
@@ -31,16 +32,16 @@ fn the_same_identity_differs_in_nothing() {
     assert_eq!(identity().differences(&identity()), Vec::new());
 }
 
-/// Each field fails alone and is named.
+/// Each field that makes another folder fails alone and is named.
 #[test]
 fn each_field_is_named_when_it_moves() {
     let cases: [(StagedFolderIdentity, StagedFolderField); 5] = [
         (
             StagedFolderIdentity {
-                device: 43,
+                filesystem_id: Some(100),
                 ..identity()
             },
-            StagedFolderField::Device,
+            StagedFolderField::FileSystem,
         ),
         (
             StagedFolderIdentity {

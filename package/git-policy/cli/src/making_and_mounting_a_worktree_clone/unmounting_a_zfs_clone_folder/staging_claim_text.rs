@@ -59,6 +59,31 @@ fn number(
     };
 }
 
+/// What:
+///  One optional decimal field, absent from a claim an earlier release wrote.
+/// Why:
+///  `None` means the field was not recorded, which is different from a malformed value;
+///  a malformed value is still refused with the field's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function optionalNumber(map: object, key: string): bigint | undefined
+/// ```
+fn optional_number(
+    map: &Map<String, serde_json::Value>,
+    key: &'static str,
+) -> Result<Option<u64>, ClaimRefusal> {
+    return match string_field(map, key) {
+        None | Some("none") => Ok(None),
+        Some(text) => match text.parse::<u64>() {
+            Ok(number) => Ok(Some(number)),
+            Err(_error) => Err(ClaimRefusal::Malformed {
+                said: format!("`{key}` is not a decimal number"),
+            }),
+        },
+    };
+}
+
 /// Read one claim text as the claim of `wanted`.
 pub fn claim_from_text(
     text: &str,
@@ -173,6 +198,7 @@ pub fn claim_from_text(
         attempt_ended,
         identity: StagedFolderIdentity {
             device: number(&map, "device")?,
+            filesystem_id: optional_number(&map, "filesystem-id")?,
             inode: number(&map, "inode")?,
             birth,
             owner: match u32::try_from(number(&map, "owner-uid")?) {

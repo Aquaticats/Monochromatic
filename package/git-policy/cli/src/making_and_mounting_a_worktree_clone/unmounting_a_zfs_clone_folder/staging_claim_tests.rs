@@ -43,6 +43,7 @@ fn claim() -> StagingClaim {
         attempt_ended: false,
         identity: StagedFolderIdentity {
             device: 4,
+            filesystem_id: Some(77),
             inode: 5,
             birth: Some((1_700_000_000, 1)),
             owner: 1000,

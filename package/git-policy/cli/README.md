@@ -3326,8 +3326,12 @@ If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 
 The `staging-claims` row compares each claim with the handler's record and the live folder.
-After a reboot the cache can have a different device number.
-Git keeps a folder whose identity has changed and reports the differing values.
+The folder's identity records the filesystem's own identifier (`f_fsid`) beside its device, inode, birth time, owner and mode.
+A reboot can give the ZFS dataset another device number while its `f_fsid`, inode and birth time stay the same.
+A claim whose only changed field is the device accepts the live device and stores it in the rewritten claim.
+A claim from an earlier release that stores no filesystem identifier accepts a device-only change and a new claim stores the live identifier.
+The handler record and the claim may differ only in the device and still describe one folder.
+A folder whose inode, birth time, owner, mode or filesystem identifier differs is kept and reported with the differing values.
 A matching folder from a previous boot can be cleared by another removal in that repository.
 Leave unexpected files,
 unreadable records and folders from releases that wrote no claim for administrator inspection.

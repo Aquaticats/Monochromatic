@@ -1,6 +1,7 @@
 //! What:
-//!  The five fields the route records for a staging folder:
+//!  The fields the route records for a staging folder:
 //!  device,
+//!  filesystem identity,
 //!  inode,
 //!  birth time,
 //!  owner and mode,
@@ -15,10 +16,13 @@
 //!  "What a writer can settle without asking").
 //!  A folder the account replaced under the same name has another inode and often another birth time,
 //!  so the compare names the field that moved rather than refusing "the folder changed".
+//!  On ZFS the device is the mount's anonymous number, which a reboot can change,
+//!  while the filesystem's own `f_fsid` is the dataset's identity and survives the reboot
+//!  (`doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const identity = stagedFolderIdentityOf(fd); // { device, inode, birth, owner, mode }
+//! const identity = stagedFolderIdentityOf(fd); // { device, filesystemId, inode, birth, owner, mode }
 //! const fields = identity.differences(recorded); // ['inode', 'birth']
 //! ```
 
@@ -35,12 +39,27 @@ use std::os::unix::fs::MetadataExt;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StagedFolderIdentity = { device: bigint; inode: bigint; birth?: [number, number]; owner: number; mode: number };
+/// type StagedFolderIdentity = { device: bigint; filesystemId?: bigint; inode: bigint; birth?: [number, number]; owner: number; mode: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct StagedFolderIdentity {
     /// The device the folder is on.
     pub device: u64,
+    /// What:
+    ///  The filesystem's own identifier, Linux's `f_fsid`, when the kernel reports a nonzero one.
+    ///  Its sibling is the device number, which is the mount's anonymous minor on ZFS and changes at a reboot.
+    /// Why:
+    ///  It keeps a folder on another filesystem refused while letting a reboot renumber the device of the same dataset;
+    ///  an earlier release wrote no such field, so its claims and records have nothing here.
+    /// Gotcha:
+    ///  On ZFS this is the dataset's `ds_fsid_guid`, which survives a reboot;
+    ///  other filesystems may allocate a new `f_fsid` at each mount.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let filesystemId: bigint | undefined;
+    /// ```
+    pub filesystem_id: Option<u64>,
     /// The folder's inode.
     pub inode: u64,
     /// The folder's birth time in seconds and nanoseconds,
@@ -64,12 +83,15 @@ pub struct StagedFolderIdentity {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StagedFolderField = 'device' | 'inode' | 'birth' | 'owner' | 'mode';
+/// type StagedFolderField = 'device' | 'filesystem id' | 'inode' | 'birth' | 'owner' | 'mode';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StagedFolderField {
     /// The device.
+    /// A difference in it alone is the same folder after a reboot, so `differences` does not return it.
     Device,
+    /// The filesystem's own identifier.
+    FileSystem,
     /// The inode.
     Inode,
     /// The birth time.
@@ -85,6 +107,7 @@ impl StagedFolderField {
     pub fn word(self) -> &'static str {
         return match self {
             StagedFolderField::Device => "device",
+            StagedFolderField::FileSystem => "filesystem id",
             StagedFolderField::Inode => "inode",
             StagedFolderField::Birth => "birth time",
             StagedFolderField::Owner => "owner",
@@ -135,8 +158,32 @@ impl StagedFolderIdentity {
             }
         };
         let birth: Option<(i64, u32)> = facts.created().ok().and_then(birth_time_of);
+        // What: `rustix::fs::fstatvfs` returns the filesystem's `statvfs` record for the held descriptor,
+        //       and `f_fsid` is that filesystem's own identifier.
+        // Why:  On ZFS this is the dataset's identifier, which survives a reboot while `st_dev` can move;
+        //       a zero answer is not an identifier and becomes `None`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const filesystemId = statfs(fd).f_fsid || undefined;
+        // ```
+        let filesystem_id: Option<u64> = match rustix::fs::fstatvfs(folder) {
+            Ok(facts) => {
+                let number: u64 = facts.f_fsid;
+                if number == 0 { None } else { Some(number) }
+            }
+            Err(_) => None,
+        };
+        // What: `Some(...)` wraps the live filesystem identifier, and `None` leaves it unrecorded.
+        // Why:  The parsed identity now carries all six fields into the claim and the staged record.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { device: facts.dev(), filesystemId, inode: facts.ino(), birth, owner: facts.uid(), mode: facts.mode() & 0o7777 };
+        // ```
         return Ok(StagedFolderIdentity {
             device: facts.dev(),
+            filesystem_id,
             inode: facts.ino(),
             birth,
             owner: facts.uid(),
@@ -150,8 +197,20 @@ impl StagedFolderIdentity {
         recorded: &StagedFolderIdentity,
     ) -> Vec<StagedFolderField> {
         let mut fields: Vec<StagedFolderField> = Vec::new();
-        if self.device != recorded.device {
-            fields.push(StagedFolderField::Device);
+        // What: compare the filesystem's own identifier only when both identities recorded one.
+        // Why:  a device number that moved alone is the same ZFS dataset after a reboot,
+        //       while two different filesystem identifiers still name two folders;
+        //       an earlier release wrote no identifier, so its claim is compared by the other fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (self.filesystemId !== undefined && recorded.filesystemId !== undefined && self.filesystemId !== recorded.filesystemId) fields.push('filesystem id');
+        // ```
+        if let (Some(found), Some(recorded_filesystem)) =
+            (self.filesystem_id, recorded.filesystem_id)
+            && found != recorded_filesystem
+        {
+            fields.push(StagedFolderField::FileSystem);
         }
         if self.inode != recorded.inode {
             fields.push(StagedFolderField::Inode);
@@ -188,6 +247,14 @@ impl StagedFolderIdentity {
     ) -> Self {
         return StagedFolderIdentity {
             device: recorded.device,
+            // What: the slot's store records no filesystem identifier, so the field stays unrecorded.
+            // Why:  the comparison then uses the other fields and never compares an unrecorded one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // filesystemId: undefined,
+            // ```
+            filesystem_id: None,
             inode: recorded.inode,
             birth: None,
             owner: recorded.owner,
@@ -212,27 +279,44 @@ impl StagedFolderIdentity {
             Some((seconds, nanos)) => format!("{seconds}.{nanos:09}"),
             None => String::from("not reported"),
         };
+        let filesystem: String = match self.filesystem_id {
+            Some(number) => number.to_string(),
+            None => String::from("not reported"),
+        };
         return format!(
-            "device {}, inode {}, birth {}, owner {}, mode {:04o}",
-            self.device, self.inode, birth, self.owner, self.mode
+            "device {}, filesystem-id {}, inode {}, birth {}, owner {}, mode {:04o}",
+            self.device, filesystem, self.inode, birth, self.owner, self.mode
         );
     }
 }
 
-/// The identity includes birth time when available.
-/// A device change is a refusal here even if the inode number happens to agree.
+/// What:
+///  The folder's live identity when it is the one the claim describes, or a refusal naming the fields that differ.
+/// Why:
+///  The live identity lets a caller adopt a device number a reboot changed into the claim it rewrites,
+///  while an inode,
+///  birth time,
+///  owner,
+///  mode or filesystem identity that differs still refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkIdentity(folder: File, expected: Identity, name: string): Identity
+/// ```
 pub(super) fn check_identity(
     folder: &File,
     expected: &StagedFolderIdentity,
     name: &str,
-) -> Result<(), String> {
+) -> Result<StagedFolderIdentity, String> {
     let found = StagedFolderIdentity::of(folder).map_err(StagedFolderRefusal::into_message)?;
-    if &found != expected {
+    let fields: Vec<StagedFolderField> = found.differences(expected);
+    if !fields.is_empty() {
         return Err(format!(
-            "the folder {name} differs from its staging claim. Keep both and inspect the interrupted removal"
+            "the folder {name} differs from its staging claim in the {}. Keep both and inspect the interrupted removal",
+            StagedFolderIdentity::field_names(fields.as_slice())
         ));
     }
-    return Ok(());
+    return Ok(found);
 }
 
 /// Controls stay out of the release executable.
