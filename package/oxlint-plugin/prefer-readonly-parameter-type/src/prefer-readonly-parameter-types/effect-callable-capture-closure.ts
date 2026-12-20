@@ -50,13 +50,13 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isCallExpression,
   isObjectLiteralExpression,
   isPropertyAccessExpression,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { accessedCallables, } from './effect-accessor-reach.ts';
 import { callableDeclaration, } from './effect-call-resolution.ts';

@@ -9,7 +9,7 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 
 /**
  Repository-relative marker locating package sources.

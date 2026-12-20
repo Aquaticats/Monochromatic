@@ -11,7 +11,7 @@
   ],
   "dependencies": {
     "@oxlint/plugins": "catalog:",
-    "typescript": "catalog:"
+    "tsrs": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/oxlint-plugin-shared": "workspace:*",

@@ -7,12 +7,12 @@
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
-import { isIdentifier, } from 'typescript/ast/is';
+} from 'tsrs/ast';
+import { isIdentifier, } from 'tsrs/ast/is';
 
 import { recordArgumentRetentions, } from './effect-argument-retention.ts';
 import { applyExternalEffect, } from './effect-external-application.ts';

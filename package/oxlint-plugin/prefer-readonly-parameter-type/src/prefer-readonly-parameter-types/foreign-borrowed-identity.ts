@@ -7,7 +7,7 @@
 import type {
   Project,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { isOwnershipMarkerDeclaration, } from './ownership-marker-declaration.ts';
 

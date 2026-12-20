@@ -6,7 +6,7 @@
 
 import { existsSync, } from 'node:fs';
 
-import type { Project, } from 'typescript/sync';
+import type { Project, } from 'tsrs/sync';
 
 /**
  Declaration suffix and possible shipped runtime siblings.
