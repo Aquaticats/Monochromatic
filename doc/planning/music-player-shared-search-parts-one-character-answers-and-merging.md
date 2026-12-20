@@ -907,10 +907,10 @@ A search reads the map of the snapshot it loaded and ranks nothing.
 - Memory:
   about 225 KB whatever the number of parts.
 - Writers pay.
-  An append of 10,000 names takes about 12 ms where it took 0.3 ms.
-  A whole load in such appends takes 1,890 ms where it took 395 ms.
-  A replacement takes about 0.2 s longer (620 to 680 ms against 440 to 470 ms),
-  and so does a swap of display paths (270 to 300 ms against 84 to 105 ms).
+  An append of 10,000 names takes 11 to 17 ms where it took 0.3 ms.
+  A whole load in such appends takes 1.7 to 2.0 s where it took 0.4 to 0.5 s.
+  A replacement takes about 0.2 s longer (610 to 700 ms against 430 to 500 ms),
+  and so does a swap of display paths (260 to 340 ms against 83 to 114 ms).
   No search waits for any of it.
 - At 4,100 names in one part,
   the size of the library the player is used with today,
@@ -925,16 +925,17 @@ A search reads the map of the snapshot it loaded and ranks nothing.
 - The run found no better way to hold these answers without a lock.
 
 At the sizes the apps append with,
-from that candidate's second run:
+from that candidate's second measurement,
+as ranges over its two runs:
 
 - An append costs several milliseconds more with the answers,
   whatever its size:
-  4.5 to 6.1 ms for 128 names against 0.02 to 0.12 ms,
-  and 10 to 12 ms for 5,000 names against 0.3 ms.
-- So a load in appends of 128 names takes 118 ms against 2.5 ms for 4,100 names,
-  3.2 s against 0.06 s for 100,000,
-  and 44 s against 1.0 s for a million.
-  In appends of 5,000 names a million take 2.9 s against 0.4 s.
+  4 to 8 ms for 128 names against 0.01 to 0.15 ms,
+  and 10 to 16 ms for 5,000 names against 0.1 to 0.4 ms.
+- So a load in appends of 128 names takes 107 to 129 ms against 2.3 to 2.9 ms for 4,100 names,
+  3.1 to 3.4 s against 0.05 to 0.06 s for 100,000,
+  and 35 to 53 s against 0.9 to 1.1 s for a million.
+  In appends of 5,000 names a million take 2.5 to 3.1 s against 0.36 to 0.44 s.
   No search waits for any of it.
 - After a million names in appends of 128,
   the first one-character search takes 1.3 ms with the answers and 15.6 ms without,
@@ -976,6 +977,40 @@ Another run is measuring searches of two characters and more over such shapes,
 and builds a rule to compare,
 a last part that grows until it holds a bound of names.
 
+### What a second reader found in the candidate (gate review of 2026-12-20T14:19:15-05:00)
+
+A reviewer from another model vendor than the candidate's author read its branch and its raw outputs.
+The session that asked accepted these findings,
+and the candidate's run was resumed to answer them and to measure again.
+
+- What an append costs with the answers belongs to how this map is made,
+  not to holding a map.
+  The old best list is given its ordering keys again at every append,
+  for every character the batch touches,
+  whatever the size of the batch.
+  The reviewer names a change of a few dozen lines that should remove most of it;
+  nobody has measured it.
+  The loads given under the heading on the answers are therefore not what that choice has to cost.
+- The desktop's own way of replacing a library,
+  `replace_library_from_parts`,
+  recomputes every answer,
+  although the library it was handed already holds them.
+  That path was not measured.
+- An append makes its answers from the new part.
+  A rule under which the last part grows needs them made from the appended names alone,
+  or the names of the old last part count twice.
+- The test of searches during writes asserts only that searches ran.
+  That answers match the parts beside them follows from the snapshot itself,
+  which holds both and never changes once published.
+- Android does not run this crate yet,
+  so every figure for a phone is this host's.
+- A way that the three choices leave out,
+  and that nobody has built:
+  answers computed at the first search that needs them and remembered inside the snapshot,
+  which costs writers nothing.
+- The figures were given as one run's medians where the two runs differed by a third;
+  the section on the answers now gives ranges.
+
 ### What this leaves of the two rules
 
 - One-character answers.
@@ -990,6 +1025,7 @@ a last part that grows until it holds a bound of names.
   and whose prototype had the fault the review names.
   Answers carried by each part are the map's parts unfolded,
   and cost a search more as parts grow in number.
+  The map's cost to writers is being lowered and measured again before the choice goes to the owner.
 - Merging.
   Not ready for the owner:
   its case now rests on shapes nobody has measured.
