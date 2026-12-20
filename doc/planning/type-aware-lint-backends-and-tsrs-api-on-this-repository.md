@@ -369,28 +369,42 @@ recorded by the round that switched type-aware lint to `tsrs-lint`.
 The owner's decision of 2026-12-19 started the rest of the move stable first and each step on its own.
 This section records what differs from the measurements on `7.1.0-rc.5` above.
 The installed `tsrs` 7.1.0 reports
-`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`, while the release candidate reported
+`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`,
+while the release candidate reported
 `Version 7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`.
 The two plugin packages already run on the tsrs API and the workspace `typescript` pin is 7.1.2,
-so this step only removes `oxlint-tsgolint` from the root manifest, catalog and lock,
-points `task-oxlint` at `tsrs-lint`, and recognizes Rust panic reports from the two Rust analysis children.
+so this step only removes `oxlint-tsgolint` from the root manifest,
+catalog and lock,
+points `task-oxlint` at `tsrs-lint`,
+and recognizes Rust panic reports from the two Rust analysis children.
 
 The package comparison ran every one of the 207 packages whose `BUILD` declares `lint:oxlint`,
 with `OXLINT_TSGOLINT_PATH` naming `tsgolint` before and `tsrs-lint` after.
 Both arms exited the same way on every package and reported the same 6 diagnostics in 3 packages;
-no package turned red because of the backend and no diagnostic differed in code, file,
-location, severity, message or related information.
+no package turned red because of the backend and no diagnostic differed in code,
+file,
+location,
+severity,
+message or related information.
 The 3 diagnostics in `package/monorepo-task/core-exec` were two style warnings in the new detector
-and one in its fixture, present under both backends; fixing them left both backends at zero there.
+and one in its fixture,
+present under both backends;
+fixing them left both backends at zero there.
 The remaining 4 diagnostics were one pre-existing stylistic warning in `package/git-policy/cli`
-and two pre-existing stylistic warnings in `package/oxlint-plugin/test-import`, unchanged by the switch.
-A planted type-aware finding, `export const plantedTypeAwareFinding: string = 42;` in
-`package/async-time/core/src/wait.ts`, failed `//package/async-time/core:lint.oxlint` with
-`typescript(TS2322)` under `tsrs-lint`, and passed again once removed.
+and two pre-existing stylistic warnings in `package/oxlint-plugin/test-import`,
+unchanged by the switch.
+A planted type-aware finding,
+`export const plantedTypeAwareFinding: string = 42;` in
+`package/async-time/core/src/wait.ts`,
+failed `//package/async-time/core:lint.oxlint` with
+`typescript(TS2322)` under `tsrs-lint`,
+and passed again once removed.
 
-The timing round ran three packages of different size, four interleaved rounds each,
+The timing round ran three packages of different size,
+four interleaved rounds each,
 with the before arm as the control.
-The ratio is after divided by before, and absolute times are context:
+The ratio is after divided by before,
+and absolute times are context:
 
 - `package/async-time/core` (small):
   wall 0.757 to 1.507 s before and 0.857 to 1.114 s after,
