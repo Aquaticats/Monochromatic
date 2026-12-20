@@ -112,7 +112,9 @@ const NOT_FOUND = -1;
  @returns whether the line has a panic header's shape
  */
 function isRustPanicHeaderLine(line: string,): boolean {
-  if (!line.startsWith(RUST_THREAD_PREFIX,) || !line.endsWith(':',))
+  if (!line.startsWith(RUST_THREAD_PREFIX,))
+    return false;
+  if (!line.endsWith(':',))
     return false;
   /**
    Portion after the opening quote of the thread name.

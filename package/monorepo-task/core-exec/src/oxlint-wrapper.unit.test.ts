@@ -55,7 +55,7 @@ const CRASH_HEADER
  Captured report with every single quote shell-escaped for embedding in the stand-in's single-quoted
  `printf` argument.
  */
-const CRASH_REPORT_SHELL = CRASH_REPORT.replaceAll("'", "'\\''",);
+const CRASH_REPORT_SHELL = CRASH_REPORT.replaceAll("'", String.raw`'\''`,);
 /**
  Text the wrapper must print when the run's analysis crashed, which names the consequence.
  */
