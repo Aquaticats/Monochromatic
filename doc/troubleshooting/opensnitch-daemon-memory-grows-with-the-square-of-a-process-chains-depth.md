@@ -85,11 +85,20 @@ the chain was reparented to the user's service manager and kept growing inside t
 The run's own attempts to stop it with `pkill` raced the chain
 (each killed child let its parent's script go on and start a new chain),
 until it wrote `1` to the scope's `cgroup.kill` at 16:42:29.
-The fixes on this side,
-a guard that refuses a scope without those properties and a deadline,
-and a driver that ends a run's scopes through `cgroup.kill`,
-are taken by the round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`
-in `package/pi-shared/subagent-driver`.
+The fixes on this side landed on `main` at 2026-12-20T17:43:37-05:00
+(commit `a142a82f49d`,
+round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`,
+`package/pi-shared/subagent-driver`):
+a Pi run's guard refuses a `systemd-run --user` scope or service that lacks `TasksMax`,
+`MemoryMax`,
+`CPUQuota` or `RuntimeMaxSec`,
+and names each missing property;
+the guard records every unit a run starts,
+and the driver ends each of them through `cgroup.kill` when the run ends.
+The package's README names the guard's limit:
+an absolute path to `/usr/bin/systemd-run`,
+or a direct bus client,
+still goes around it.
 
 A chain of that depth is also what any unprivileged account can start on purpose,
 so the rest of this section is about why OpenSnitch's daemon turns it into tens of gigabytes.
