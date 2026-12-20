@@ -21,7 +21,7 @@ import {
  The command's command line, for the error message.
  */
 export const SEND_BACK_USAGE: string =
-  'send-back-an-ended-agent --name=<full run name> --run=<new run number> (--brief=<file> | --turn-cap-continue) [--runs-folder=<folder>] [--checkout-folder=<folder>] [--state-folder=<folder>] [--turn-cap=<n>]';
+  'send-back-an-ended-agent --name=<full run name> --run=<new run number> (--brief=<file> | --turn-cap-continue) [--branch=<branch>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--state-folder=<folder>] [--turn-cap=<n>]';
 
 /**
  A command line this command cannot use.
@@ -154,6 +154,11 @@ export type SendBackOptions = {
   readonly stateFolder: string;
 
   /**
+   The branch the caller named for a run whose branch no record holds.
+   */
+  readonly branch?: string;
+
+  /**
    The cap the new attempt gets, or nothing to size it from the runs.
    */
   readonly turnCap?: number;
@@ -184,6 +189,7 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
         name: { type: 'string', },
         run: { type: 'string', },
         brief: { type: 'string', },
+        branch: { type: 'string', },
         'turn-cap-continue': { type: 'boolean', },
         'runs-folder': { type: 'string', },
         'checkout-folder': { type: 'string', },
@@ -225,6 +231,10 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
         name: 'brief',
       },),), }),
       turnCapContinue,
+      ...((values.branch === undefined) ? {} : { branch: requiredText(optionOf({
+        value: values.branch,
+        name: 'branch',
+      },),), }),
       runsFolder: (values['runs-folder'] === undefined)
         ? join(
           homedir(),

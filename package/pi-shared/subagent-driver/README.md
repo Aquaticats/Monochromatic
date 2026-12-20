@@ -8199,7 +8199,8 @@ Their rules are now commands of this package:
 - `send-back-an-ended-agent` takes `--name` (the full run name),
   `--run` (the new attempt's number),
   `--brief` or `--turn-cap-continue`,
-  and optional `--runs-folder`,
+  and optional `--branch`,
+  `--runs-folder`,
   `--checkout-folder`,
   `--state-folder` (default `${HOME}/temp/agent/small-code-repairs-2026-12-15`) and `--turn-cap`.
 
@@ -8273,9 +8274,16 @@ The command continues an ended agent in its own conversation under its own run n
 - The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder of
   that name.
   The branch is the one `git worktree list` names for
-  `<checkout>/.claude/worktrees/pi-<name>`,
-  or the first branch holding the run's name from `git for-each-ref`
-  when no worktree names it.
+  `<checkout>/.claude/worktrees/pi-<name>`;
+  when no worktree names it, the one the run's brief folder records in `<name>.branch`
+  (the brief folders named in the state folder's `started.txt`, then `queue.txt`, newest line first,
+  and a brief file's own folder), provided that branch exists in `refs/heads`;
+  and when neither names it, the first branch holding the run's name from `git for-each-ref`.
+  `--branch=<branch>` names the branch when no record holds.
+  If the branch exists and `<checkout>/.claude/worktrees/pi-<name>` is gone, the command makes the worktree itself with
+  `git worktree add <path> <branch>` before asking for the launch unit.
+  When no branch can be found, it prints one plain line naming the worktree path, `<name>.branch` record and `git for-each-ref`
+  it looked for and the `--branch=<branch>` option that settles it, and exits 1 without a stack trace.
 - It asks the manager for `launch-<name>-<run>` through `systemd-run --user`,
   with the same caps the script gave:
   `MemoryMax=1G`,
