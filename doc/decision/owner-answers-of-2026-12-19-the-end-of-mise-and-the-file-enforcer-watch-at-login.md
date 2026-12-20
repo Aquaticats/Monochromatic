@@ -850,6 +850,28 @@ while agents run commands without a line editor,
 and the capture comes from the file a typed line runs,
 which the typed text does not show.
 
+## Unit tests read the build, and a test task builds nothing
+
+Before 22:29:20 the owner wrote,
+of issue 1658's premise that unit tests reading their package's build must run after it:
+"that issue is invalid under our model.
+Did you not realize that?"
+The model is the testing skill's:
+unit tests import the built `dist`,
+`//:buildAndTest` builds and then tests,
+and `//:test` runs when `dist` is already fresh.
+Issues 1658 and 6637 were closed as not planned.
+Asked about the guard in `package/monorepo-task/core-exec` that makes 23 packages' test tasks build first,
+the owner chose "Remove guard and build steps (Recommended)".
+Asked about a rule against acting on a premise the project's model contradicts,
+the owner answered "Reword it to be more generic.
+This doesn't just apply to 'briefing' and 'issue'.",
+which became rule `IPM` in `AGENTS.md`,
+and wrote:
+"Do better from now on,
+just generally.
+Don't waste my money or anyone's compute."
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

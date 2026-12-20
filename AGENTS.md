@@ -251,6 +251,17 @@ Find what its maker knew or heard that made it sensible;
 keep,
 question or fix that.
 
+IPM:
+Before acting on any work item (issue,
+finding,
+record,
+plan,
+request),
+check its premise against the current skills and decisions;
+one they contradict is not done:
+answer or close it,
+quoting them.
+
 HLD:
 A precaution that makes work wait (a hold,
 freeze,

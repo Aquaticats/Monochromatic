@@ -1275,6 +1275,30 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Pre-response checklist: why a work item's premise is checked before the work (IPM)
+
+On 2026-12-19 the coordinating session briefed an agent on issue 1658,
+which asks that a package's unit tests build first,
+after reading only its hold record ("Hold until Pants").
+The testing skill says unit tests read the built `dist` on purpose
+and `//:buildAndTest` builds and then tests,
+so the issue's premise contradicted the project's model.
+The owner asked:
+"that issue is invalid under our model.
+Did you not realize that?"
+The agent was stopped and the issue closed as not planned.
+The same day an agent on issue 7025 changed nothing because a record still called that issue held.
+Asked to word a rule against this,
+the owner wrote:
+"Reword it to be more generic.
+This doesn't just apply to 'briefing' and 'issue'."
+and then:
+"Do better from now on,
+just generally.
+Don't waste my money or anyone's compute."
+A premise checked first costs one read;
+a premise checked after the work costs the whole run.
+
 #### Pre-response checklist: why RSN treats a stupid-looking choice as reasonable
 
 Recorded 2026-11-19T18:05:08-05:00.
