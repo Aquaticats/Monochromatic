@@ -1,10 +1,10 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/advisor-claude-code-mcp",
-  "description": "Starts a Claude Code reviewer run and falls back across an ordered model list",
+  "description": "MCP server exposing the Claude Code advisor tool and its reviewer run",
   "type": "module",
   "private": true,
-  "version": "0.0.6",
+  "version": "0.0.7",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -30,6 +30,7 @@
     "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
     "@monochromatic-dev/jsonc-edit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/mcp-stdio": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "valibot": "catalog:"
@@ -41,5 +42,13 @@
     "@types/node": "catalog:",
     "typescript": "catalog:"
   },
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/claude-code-mcp"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/claude-code-mcp",
+  "bin": {
+    "advisor-mcp": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "advisor-mcp": "dist/final/node/index.published.mjs"
+    }
+  }
 }

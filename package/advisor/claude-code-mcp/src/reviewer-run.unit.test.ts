@@ -466,6 +466,13 @@ const OPUS_MODEL = 'opus';
 const FABLE_REPORTED_MODEL = 'claude-fable-5-2';
 
 /**
+ Context window the real Fable run reported for its model.
+
+ Copied from `long-conversation-review-by-fable-result.txt` line 18.
+ */
+const FABLE_CONTEXT_WINDOW = 1_000_000;
+
+/**
  Model name the real probe reported under `modelUsage` for Opus.
 
  Copied from `probes-of-the-reviewer-run.md` question six.
@@ -571,7 +578,7 @@ function successfulResult(
         outputTokens: 29_945,
         cacheCreationInputTokens: 347_991,
         cacheReadInputTokens: 0,
-        contextWindow: 1_000_000,
+        contextWindow: FABLE_CONTEXT_WINDOW,
         maxOutputTokens: 128_000,
       },
     },
@@ -875,6 +882,8 @@ await describe({
         expect(attempt?.model,).toBe(FABLE_MODEL,);
         expect(attempt?.outcome,).toBe('answered',);
         expect(attempt?.reportedModel,).toBe(FABLE_REPORTED_MODEL,);
+        expect(attempt?.contextWindow,).toBe(FABLE_CONTEXT_WINDOW,);
+        expect(result.contextWindow,).toBe(FABLE_CONTEXT_WINDOW,);
         expect(attempt?.durationMs,).toBeGreaterThanOrEqual(0,);
         expect(attempt?.reportedDurationMs,).toBe(322_201,);
         expect(attempt?.reportedApiDurationMs,).toBe(321_895,);

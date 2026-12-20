@@ -87,6 +87,11 @@ export type ReviewerAttempt = {
    */
   readonly reportedModel?: string;
   /**
+   Context window in tokens the run's `modelUsage` reported for that model,
+   present when the JSON named one.
+   */
+  readonly contextWindow?: number;
+  /**
    Wall-clock milliseconds from starting the process to its close.
    */
   readonly durationMs: number;
@@ -155,6 +160,11 @@ export type ReviewerAnswered = {
    such as `claude-fable-5-2`.
    */
   readonly model: string;
+  /**
+   Context window in tokens the run's JSON reported for the answering model,
+   present when it reported one.
+   */
+  readonly contextWindow?: number;
   /**
    Order entry whose attempt produced this answer.
    */
