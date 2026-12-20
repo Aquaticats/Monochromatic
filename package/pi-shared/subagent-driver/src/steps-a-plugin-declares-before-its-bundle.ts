@@ -89,7 +89,10 @@ async function pantsInCheckoutOf({ mainCheckout, }: { readonly mainCheckout: str
   /**
    The folder of the checkout's installed tools.
    */
-  const toolchainFolder = join(mainCheckout, ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,);
+  const toolchainFolder = join(
+    mainCheckout,
+    ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,
+  );
   /**
    The Pants the checkout holds, or no such program when it holds none.
    */
@@ -218,14 +221,18 @@ export async function runTheStepsDeclaredBeforeTheBundle({
   if ('problem' in declared) {
     return declared.problem;
   }
-  if (declared.steps.length === 0) {
+  /**
+   The Pants target addresses the package declares, in the order the bundling target names them.
+   */
+  const { steps, } = declared;
+  if (steps.length === 0) {
     return '';
   }
   /**
    The checkout's Pants program and toolchain folder, read once for every step of the package.
    */
   const pants = await pantsInCheckoutOf({ mainCheckout, },);
-  for (const step of declared.steps) {
+  for (const step of steps) {
     /* oxlint-disable eslint/no-await-in-loop -- one step, then the next, in the order the package declared them: a later step reads what an earlier one wrote, so a promise per step would run them at once; see doc/lint/sequential-awaits.md */
     /**
      Why that step did not end at 0, which is empty when it did.
