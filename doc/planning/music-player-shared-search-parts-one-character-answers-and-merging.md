@@ -1062,6 +1062,53 @@ and the candidate's run was resumed to answer them and to measure again.
 - The figures were given as one run's medians where the two runs differed by a third;
   the section on the answers now gives ranges.
 
+### The candidate after the review
+
+The candidate's run answered the review in code and measured again,
+two runs,
+named in the evidence folder as `answers-on-the-snapshot-after-review-*`.
+Where this heading and the one on the answers differ about what a write costs,
+this one holds;
+the figures for searches and for memory stand.
+
+- An append drops the new names that cannot enter a full list of best matches before it makes any key for them,
+  and shares a list that did not change.
+  At a million names an append of 128 takes 0.18 to 0.24 ms against 0.09 to 0.12 ms,
+  one of 5,000 takes 1.0 ms against 0.2 ms,
+  and one of 10,000 takes 1.9 to 2.7 ms against 0.4 ms.
+- A load of a million names takes 1.97 to 2.06 s against 1.01 to 1.04 s in appends of 128,
+  0.81 to 0.89 s against 0.40 s in appends of 5,000,
+  and 0.82 s against 0.39 to 0.42 s in appends of 10,000.
+- A load of 100,000 names takes 0.54 to 0.57 s against 0.06 s in appends of 128,
+  and 0.16 s against 0.04 s in appends of 5,000.
+- At 4,100 names the lists of best matches are not full,
+  so nothing can be dropped unkeyed:
+  an append of 128 takes 2.6 ms against 0.02 ms,
+  and the load takes 96 to 98 ms against 2.6 ms in appends of 128,
+  or 7 to 8 ms against 2 ms as one append.
+- Putting a library built on the side in place,
+  which is how the desktop rescans,
+  carries the answers over:
+  0.24 to 0.29 ms against 0.11 to 0.16 ms at a million names,
+  inside the spread.
+- After a million names in appends of 128,
+  the first one-character search takes 1.3 to 1.5 ms with the answers and 15.9 to 16.8 ms without,
+  where the whole index took 8.6 to 9.5 ms cold.
+  At 4,100 names it takes 1.4 ms with them and without.
+- A replacement from names and a swap of display paths still make every answer again.
+  They were not measured again:
+  the first run's 0.2 s more at a million names and 5 ms more at 4,100 stand.
+- An append now makes its answers from the names it appends,
+  so a rule that rebuilds the last part does not count names twice.
+- The switch that only tests used is gone from the production code,
+  and the test of searches during writes now shows that a reader saw more than one snapshot
+  and compares each answer with the whole index of the snapshot it came from.
+  The crate's tests pass,
+  183 of them.
+- The candidate's author would not build answers computed at the first search and remembered:
+  the first search after every write would be slow again,
+  and a search would have to publish what it computed.
+
 ### What this leaves of the two rules
 
 - One-character answers.
@@ -1076,7 +1123,9 @@ and the candidate's run was resumed to answer them and to measure again.
   and whose prototype had the fault the review names.
   Answers carried by each part are the map's parts unfolded,
   and cost a search more as parts grow in number.
-  The map's cost to writers is being lowered and measured again before the choice goes to the owner.
+  After the review's changes the map about doubles the time a load spends in the index,
+  a second more for a million names,
+  and adds about 0.1 s to a load of 4,100 names in Android's appends.
 - Merging.
   Never merging costs nothing a search can show at 4,100 names,
   nor up to 200 parts at a million.

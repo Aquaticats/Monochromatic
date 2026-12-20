@@ -425,25 +425,45 @@ Each record's section `Case results` holds the screens these lines are read from
   losing its start.
   A result that arrived after Enter was painted on the prompt then showing and again on later prompts,
   until a handler at `fish_preexec` ended the prompt's jobs and gave each prompt its own folder of results.
+  Lines typed ahead ran each as its own command while the signal handler and the job-exit handler asked for repaints,
+  with that cleanup and without it;
+  the same harness reproduced the recorded fault of a repaint asked for in a key binding at Enter.
 - PowerShell on Linux draws its prompt again with `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`,
   reached from an event action,
   with the prompt's extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`
   ([the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md)).
-  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6 under `tmux` 3.3a.
+  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6,
+  and then the current `pwsh` 7.7.1 with PSReadLine 2.4.5 for every case that had come out wrong.
   Typing,
   clear screen,
   a completion listing,
   history search,
   a wrapped typed line and a command of several lines came out right,
   and a whole segment moved to a second row when the prompt declared that row.
-  `InvokePrompt()` called from an event action did not return until the next key,
-  so while nothing was typed the first late result was painted and later ones waited for a key.
-  A result that arrived during a command's output drew the prompt over that output and lost rows of it.
-  With one extra row declared and a prompt that grew past it,
-  a repaint left a stale line and moved the prompt down.
-  After a change of window size the repaint was wrong and stayed so.
-- No shell tried ends the work a prompt started when Enter is pressed;
-  the fish run alone was repeated with that work ended at Enter.
+  While nothing is typed,
+  the first late result is painted and later ones wait for keys,
+  on both releases:
+  on the current one a short prompt's repaint returns at once,
+  and the wait moved to cursor reads in PSReadLine's idle loop.
+  On both releases a result that arrived during a command's output drew the prompt over that output and lost rows of it,
+  a prompt that grew past its declared rows left a stale line and moved the prompt down,
+  and a repaint after a change of window size was wrong and stayed so.
+- PowerShell on Windows draws its prompt again the same way
+  ([the PowerShell on Windows record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-windows-2026-12-20.md)).
+  It ran `pwsh` 7.7.1 with PSReadLine 2.4.5 in a Windows Server 2025 guest,
+  under a pseudo console read through a terminal emulator library,
+  not in Windows Terminal.
+  `InvokePrompt()` returned without a key,
+  so late results were painted while nothing was typed.
+  The cases that came out right on Linux came out right.
+  A result that arrived during a command's output wrote over that output,
+  and a prompt that grew past its declared rows broke as it did on Linux.
+  A key handler for Enter that stopped the prompt's child process with `Stop-Process` kept its late result off the next prompt;
+  without the handler the process ran on and painted there.
+- No shell tried ends the work a prompt started when Enter is pressed.
+  The fish run was repeated with that work ended in `fish_preexec`,
+  and the PowerShell on Windows run with it ended in a key handler for Enter;
+  each kept the late result off the next prompt.
 - No shell tried shows a single segment wider than the window whole:
   it is cut,
   or wrapped inside the segment.
@@ -542,17 +562,22 @@ and the candidates named are unvetted:
   `cmake` showed only in a clone of someone else's repository and is left to the declared kind.
   Starship does more for some of them than run one command:
   `terraform` printed a workspace name and `kotlin` a symbol alone.
-- In bash,
+- In bash and PowerShell,
   how many rows the prompt reserves before results arrive,
-  since flowing segments onto more rows changes the prompt's height and bash cannot move its own prompt row.
-- How PowerShell on Windows lets a prompt be repainted,
-  which a prototype in a Windows guest is showing,
-  and what Windows changes:
+  since flowing segments onto more rows changes the prompt's height,
+  bash cannot move its own prompt row,
+  and PowerShell redraws only the rows it was told of.
+- What Windows changes beside the repaint,
+  which is shown:
   the build,
-  starting and ending processes,
-  and the terminal.
-- Whether the newest `pwsh` still holds `InvokePrompt()` until a key on Linux;
-  the prototype ran 7.4.7.
+  where the configuration lives,
+  how the program reaches `PATH`,
+  and Windows Terminal itself,
+  which no run drew.
+- How PowerShell on Linux paints later results while nothing is typed;
+  the route tried holds them until keys on the current release too.
+- How painting is kept off a running command's output in bash and PowerShell,
+  where a late result wrote over output rows.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
@@ -585,12 +610,12 @@ and the candidates named are unvetted:
   One recorded fault bears on fish:
   a repaint asked for in a key binding at Enter merged lines typed ahead into one command
   (`doc/troubleshooting/fish-runs-lines-typed-ahead-as-one-command-after-a-repaint-in-a-key-binding.md`).
-  The fish prototype repaints from a signal and was not run with lines typed ahead;
-  its author is running that case.
+  Repaints asked for from a signal handler or a job-exit handler did not merge typed-ahead lines in the fish prototype,
+  so the fault belongs to the key-binding path.
 
 ## Next step
 
-Read the PowerShell prototype for Windows when it ends,
-and put what is still to choose to the owner,
+Put what is still to choose to the owner,
 one question each.
+The questions asked and not yet answered are in [the handover](../handover/bash-prompt-to-replace-starship.md).
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
