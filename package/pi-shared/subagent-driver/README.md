@@ -2090,7 +2090,8 @@ An add that goes on showing work is waited for however long it takes,
 and one that shows none stops being waited for after the window its step runs under:
 60 seconds for a quick query step and 300 for a bulk one,
 the wrapper's own two figures.
-The add is never ended, killed or abandoned:
+The add is never ended,
+killed or abandoned:
 when the window passes the command says so and leaves the add running to its end.
 The wrapper states them in its README,
 defines them in the one file of its source that declares both windows,
@@ -2171,7 +2172,8 @@ and `git branch --delete`,
 never the forced form,
 is what decides,
 so a branch holding anything unmerged stays and the line that says the start failed names it.
-Nothing is cleared, retried or deleted while an add is still running.
+Nothing is cleared,
+retried or deleted while an add is still running.
 The clearing,
 `git worktree remove --force`,
 keeps a bound of its own,
@@ -8266,7 +8268,9 @@ The watch reads the state folder's `keys.txt`,
   `STATE READ FAILED: <why>; looking again` in one line and is tried again on the next look within the watch's deadline.
   A watch that still cannot read them at its deadline ends with
   `DEADLINE passed and the watch's state files could not be read: <why>` as its last line and exits 1.
-  A watch that ends for a reason other than an agent's end, its deadline included, exits 1 and says why in its last line;
+  A watch that ends for a reason other than an agent's end,
+  its deadline included,
+  exits 1 and says why in its last line;
   one that ends on an agent's end exits 0.
 
 ### `send-back-an-ended-agent`
@@ -8287,7 +8291,9 @@ The command continues an ended agent in its own conversation under its own run n
   and wraps `--turn-cap-continue`'s own brief the same way.
 - The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder
   that has a session.
-  A newer attempt with no session, such as one whose only record is `refused-start.json`, is skipped with one line
+  A newer attempt with no session,
+  such as one whose only record is `refused-start.json`,
+  is skipped with one line
   naming it and why.
   A name with no attempt that has a session ends with one plain line naming the attempts it skipped and exits 1,
   never with a stack trace.
@@ -8306,10 +8312,12 @@ The command continues an ended agent in its own conversation under its own run n
   If the branch exists and `<checkout>/.claude/worktrees/pi-<name>` is gone,
   the command makes the worktree itself with
   `git worktree add <path> <branch>` before asking for the launch unit.
-  That add is waited for as long as the wrapper's notices say it is working, never killed;
+  That add is waited for as long as the wrapper's notices say it is working,
+  never killed;
   when it must stop waiting the command leaves it running and says so in one plain line.
   When the add has ended the command judges it by whether the worktree stands registered on the branch in
-  `git worktree list`, and goes on to start the agent in the same call.
+  `git worktree list`,
+  and goes on to start the agent in the same call.
   When no branch can be found,
   it prints one plain line naming the worktree path,
   `<name>.branch` record and `git for-each-ref`
@@ -8466,7 +8474,9 @@ A landing:
    bounded at 30 seconds,
    until no `file-enforcer serve --root <that worktree>` process remains,
    finding their PIDs in `/proc` and waiting on each PID,
-   and then waits, bounded at five minutes, until no process has its working folder inside the checks worktree,
+   and then waits,
+   bounded at five minutes,
+   until no process has its working folder inside the checks worktree,
    so a child its checks left behind and the wrapper's queued Cargo repair no longer hold the clone;
    the five-minute bound comes from the 2026-12-20 landing whose queued Cargo repair process was gone a few minutes after it
    refused the removal,
@@ -8501,8 +8511,10 @@ A landing:
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
    A red Pants call names each check of it that failed and each that passed,
-   and quotes the failing check's own failing lines bounded, never the first line of the wave.
-   Pants prints one `ProcessExecutionFailure` and its `Completed:` line for every target, failing ones included,
+   and quotes the failing check's own failing lines bounded,
+   never the first line of the wave.
+   Pants prints one `ProcessExecutionFailure` and its `Completed:` line for every target,
+   failing ones included,
    so a red call holding more than one check cannot tell the checks apart:
    the landing says so and runs each check of that call again on its own to find out which failed and which passed,
    keeping each check's own output in its `land-<task>.log`.
