@@ -284,6 +284,55 @@ await describe({
             ), },),).toStrictEqual(['shared',]);
           },
         },),
+
+        it({
+          name: 'leftovers and destroy --all name kept local run-commit templates and remove neither',
+          fn: async () => {
+            await using sandbox = await createSandbox({ domains: [], },);
+            /**
+             Folder mvm keeps the per-worktree qcow2 templates in.
+             */
+            const templates = join(
+              sandbox.home,
+              '.local',
+              'share',
+              'mvm',
+              'run-commit',
+            );
+            await mkdir(
+              templates,
+              { recursive: true, },
+            );
+            /**
+             Kept template file the two commands must name and leave whole.
+             */
+            const templateFile = join(
+              templates,
+              'wt-0123456789ab.qcow2',
+            );
+            await writeFile(
+              templateFile,
+              'warm template',
+            );
+            const listed = await runCli({
+              args: ['leftovers',],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(listed.exitCode,).toBe(0,);
+            expect(listed.stdout,).toContain('run-commit template wt-0123456789ab',);
+            expect(listed.stdout,).toContain(templateFile,);
+            expect(listed.stdout,).not.toContain(`vms/run-commit template`,);
+            const swept = await runCli({
+              args: [ 'destroy', '--all', ],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(swept.exitCode,).toBe(0,);
+            expect(swept.stdout,).toContain('keeping run-commit template wt-0123456789ab',);
+            expect(await entriesUnder({ path: templates, },),).toStrictEqual([ 'wt-0123456789ab.qcow2', ],);
+          },
+        },),
       ],
     },),
 

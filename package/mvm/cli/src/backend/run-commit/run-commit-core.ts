@@ -464,7 +464,13 @@ async function runOnChosenPort({
    */
   if (!interrupted.flag) {
     try {
-      if ((port.templateIsTheMachineDisk !== true) && chosen.templatePresent)
+      /**
+       Whether this provider removes the old template before saving the new one.
+       */
+      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
+        && (port.templateIsReplacedAtomically !== true)
+        && chosen.templatePresent;
+      if (removesOldFirst)
         await port.removeTemplate({ templateName, },);
       await port.createTemplate({
         machineName,

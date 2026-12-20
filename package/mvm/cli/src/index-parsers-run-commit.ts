@@ -144,7 +144,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent template (Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
           },
         ),
       ),

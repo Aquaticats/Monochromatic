@@ -2,9 +2,10 @@
  Local QEMU/KVM backend.
  
  Wraps the existing standalone libvirt functions into a {@link Backend} object
- without changing their behaviour. This is the only host-local backend today, and no command takes
- it for want of a word: `mvm` refuses a command that names no backend
- (`../registry.ts`, `resolveBackendKind`).
+ without changing their behaviour, and adds the local `run-commit` port over the
+ provider-neutral core. This is the only host-local virtual-machine backend
+ today, and no command takes it for want of a word: `mvm` refuses a command that
+ names no backend (`../registry.ts`, `resolveBackendKind`).
  
  @module
  */
@@ -23,6 +24,7 @@ import {
 } from '../../file-transfer.ts';
 import { list, } from '../../list.ts';
 import { run, } from '../../run.ts';
+import { libvirtRunCommit, } from './run-commit.ts';
 import { screenshot, } from '../../screenshot.ts';
 import { shell, } from '../../shell.ts';
 import { sizes, } from '../../sizes.ts';
@@ -50,6 +52,7 @@ export const libvirtBackend: Backend = {
   pullFile,
   pushFile,
   run,
+  runCommit: libvirtRunCommit,
   screenshot,
   shell,
   sizes,

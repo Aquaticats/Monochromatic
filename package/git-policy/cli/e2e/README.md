@@ -916,7 +916,7 @@ because the backends differ in four ways a guest step meets on every command:
 
 The virtual provider `local-beam-gcloud` tries this machine first,
 then Beam,
-then Google Cloud,
+then Google Cloud for the virtual-machine guest a driver's `--needs-vm kernel-modules` declares,
 and records the concrete provider it chose;
 its guest steps reach the machine through that record on every follow-up call,
 and its listing names each machine's provider after the state.

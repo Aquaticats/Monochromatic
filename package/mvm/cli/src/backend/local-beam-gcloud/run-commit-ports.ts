@@ -1,6 +1,7 @@
 /**
- The default `run-commit` ports of the virtual provider: Beam's template port,
- Google Cloud's kept-disk port, and this workstation's Podman container route.
+ The default `run-commit` ports of the virtual provider: this workstation's
+ libvirt qcow2-template port, Beam's template port, Google Cloud's kept-disk
+ port, and this workstation's Podman container route.
 
  The Podman route has no kept template, so each run starts a fresh Ubuntu
  container, the same Debian-family image the Beam and Google Cloud templates
@@ -11,6 +12,7 @@
 
 import { beamRunCommitPort, } from '../beam/run-commit-port.ts';
 import { createGcloudRunCommitPort, } from '../gcloud/run-commit-port.ts';
+import { createLibvirtRunCommitPort, } from '../libvirt/run-commit-port.ts';
 import {
   containerRunCommitPort,
 } from '../run-commit/backend-run-commit-port.ts';
@@ -54,6 +56,10 @@ export function defaultRunCommitPorts(
     [
       'gcloud',
       createGcloudRunCommitPort(),
+    ],
+    [
+      'libvirt',
+      createLibvirtRunCommitPort({ operations: providers.libvirt, },),
     ],
     [
       'podman',

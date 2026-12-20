@@ -179,7 +179,7 @@ and the local guest they would need is one no round makes since 2026-11-28
 
 `mvm` itself now refuses a command that names no backend,
 by the same rule and nearly the same words as this recipe:
-`no backend named: mvm drives beam, gcloud, hetzner, libvirt, local-beam-gcloud, ovh, and MVM_BACKEND or --backend must name one of those`.
+`no backend named: mvm drives beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those`.
 This recipe's own check reads `mvm`'s resolver out of `package/mvm/cli/src/backend/registry.ts`
 and holds that it declares no default kind of its own
 and refuses the run this recipe refuses.

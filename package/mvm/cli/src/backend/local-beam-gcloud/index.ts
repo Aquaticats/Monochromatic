@@ -217,5 +217,6 @@ export {
   type VirtualRunCommitArgs,
 } from './run-commit-chain.ts';
 export {
+  defaultRunCommitPorts,
   RUN_COMMIT_PODMAN_IMAGE,
 } from './run-commit-ports.ts';
