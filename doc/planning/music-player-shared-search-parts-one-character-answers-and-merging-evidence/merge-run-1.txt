@@ -1,0 +1,433 @@
+INFO	mode=merge	run=1	tracks=1000000	tier_fanout=4	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr
+PARTS	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	part_sizes=[1000000]	whole_heap_bytes=161843413	snapshot_heap_bytes=132936986
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=0	ctrl_ms=1.377	arm_ms=1.071
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=1	ctrl_ms=0.997	arm_ms=0.972
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=2	ctrl_ms=0.936	arm_ms=0.941
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=3	ctrl_ms=0.919	arm_ms=0.960
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=4	ctrl_ms=0.946	arm_ms=0.985
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=0	ctrl_ms=6.289	arm_ms=5.294
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=1	ctrl_ms=6.006	arm_ms=7.264
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=2	ctrl_ms=7.295	arm_ms=7.032
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=3	ctrl_ms=4.870	arm_ms=5.427
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=4	ctrl_ms=5.086	arm_ms=5.019
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=0	ctrl_ms=5.623	arm_ms=4.661
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=1	ctrl_ms=5.083	arm_ms=5.473
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=2	ctrl_ms=5.046	arm_ms=4.186
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=3	ctrl_ms=4.675	arm_ms=3.803
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=4	ctrl_ms=4.901	arm_ms=4.467
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=0	ctrl_ms=5.137	arm_ms=5.255
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=1	ctrl_ms=5.540	arm_ms=5.962
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=2	ctrl_ms=5.292	arm_ms=5.786
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=3	ctrl_ms=5.869	arm_ms=5.614
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=4	ctrl_ms=5.414	arm_ms=5.600
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=0	ctrl_ms=0.138	arm_ms=0.123
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=1	ctrl_ms=0.057	arm_ms=0.031
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=2	ctrl_ms=0.020	arm_ms=0.036
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=3	ctrl_ms=0.028	arm_ms=0.020
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=4	ctrl_ms=0.030	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=0	ctrl_ms=4.509	arm_ms=5.674
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=1	ctrl_ms=4.810	arm_ms=4.413
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=2	ctrl_ms=4.779	arm_ms=5.424
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=3	ctrl_ms=4.450	arm_ms=4.882
+PAIR	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=4	ctrl_ms=4.972	arm_ms=5.059
+EQUALITY_ARM	mode=merge	run=1	arm=never	nominal_parts=1	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+MERGE	mode=merge	run=1	arm=merge_all	nominal_parts=1	parts_merged=1	tracks_after=1000000	total_ms=0.000	storage_ms=0.000	answers_ms=0.000	live_before=388536760	peak=388536760	live_after=388536760	peak_added=0
+FOLDERS	mode=merge	run=1	arm=merge_all	nominal_parts=1	folders=1000	equal_pre_merge=true
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.303	arm_ms=1.107
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=1.046	arm_ms=1.137
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=0.986	arm_ms=1.014
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=0.904	arm_ms=0.944
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=0.917	arm_ms=0.900
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=4.876	arm_ms=6.735
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=4.750	arm_ms=5.559
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=4.355	arm_ms=4.752
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=5.116	arm_ms=5.165
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=6.573	arm_ms=4.620
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.107	arm_ms=3.934
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=4.125	arm_ms=4.758
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=3.883	arm_ms=4.571
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=4.255	arm_ms=5.533
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=4.440	arm_ms=4.374
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=4.587	arm_ms=4.955
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=5.145	arm_ms=4.568
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=4.554	arm_ms=5.457
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=4.856	arm_ms=4.702
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=5.238	arm_ms=5.543
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.146	arm_ms=0.092
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.023	arm_ms=0.032
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.021	arm_ms=0.030
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.018	arm_ms=0.020
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.018	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=5.047	arm_ms=5.479
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.424	arm_ms=10.005
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=5.743	arm_ms=6.253
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=5.124	arm_ms=6.657
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=4.576	arm_ms=4.937
+EQUALITY_ARM	mode=merge	run=1	arm=merge_all	nominal_parts=1	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+FOLDERS	mode=merge	run=1	arm=size_tier	nominal_parts=1	folders=1000	equal_pre_merge=true
+MERGE_STATS	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	append_min_ms=264.808	append_median_ms=264.808	append_max_ms=264.808	load_total_ms=748.106	load_peak=751651976	merge_count=0	merge_total_ms=0.000	merge_max_ms=0.000	max_tracks_after=0	max_peak_added=0	snapshot_heap_bytes=132936986
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=0	ctrl_ms=1.119	arm_ms=1.053
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=1	ctrl_ms=1.048	arm_ms=1.078
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=2	ctrl_ms=0.950	arm_ms=0.961
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=k	kind=search	order=arm-first	repeat=3	ctrl_ms=0.986	arm_ms=0.921
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=k	kind=search	order=control-first	repeat=4	ctrl_ms=0.933	arm_ms=0.919
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=0	ctrl_ms=4.692	arm_ms=5.348
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=1	ctrl_ms=4.862	arm_ms=4.860
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=2	ctrl_ms=4.599	arm_ms=4.793
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=control-first	repeat=3	ctrl_ms=5.047	arm_ms=5.217
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=4	ctrl_ms=5.466	arm_ms=5.306
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=0	ctrl_ms=4.039	arm_ms=4.199
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=1	ctrl_ms=4.590	arm_ms=4.291
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=2	ctrl_ms=5.246	arm_ms=4.888
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=3	ctrl_ms=5.184	arm_ms=5.484
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=kal	kind=search	order=control-first	repeat=4	ctrl_ms=5.505	arm_ms=4.813
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=0	ctrl_ms=5.231	arm_ms=5.663
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=1	ctrl_ms=6.164	arm_ms=5.312
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=2	ctrl_ms=4.568	arm_ms=4.910
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=3	ctrl_ms=5.453	arm_ms=5.736
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=4	ctrl_ms=5.983	arm_ms=5.826
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=0	ctrl_ms=0.151	arm_ms=0.044
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=1	ctrl_ms=0.036	arm_ms=0.035
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=2	ctrl_ms=0.033	arm_ms=0.032
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=3	ctrl_ms=0.031	arm_ms=0.032
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=4	ctrl_ms=0.034	arm_ms=0.034
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=0	ctrl_ms=4.997	arm_ms=4.792
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=1	ctrl_ms=5.977	arm_ms=5.242
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=2	ctrl_ms=4.893	arm_ms=7.616
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=3	ctrl_ms=5.342	arm_ms=5.017
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=4	ctrl_ms=5.168	arm_ms=6.284
+EQUALITY_ARM	mode=merge	run=1	arm=size_tier	nominal_parts=1	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+PARTS	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	part_sizes=[250000, 250000, 250000, 250000]	whole_heap_bytes=161843413	snapshot_heap_bytes=133728567
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.213	arm_ms=2.513
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=1.154	arm_ms=1.649
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=1.085	arm_ms=1.696
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=1.854	arm_ms=1.835
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=1.075	arm_ms=1.739
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=5.056	arm_ms=5.750
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=4.984	arm_ms=5.639
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=5.276	arm_ms=6.829
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=5.556	arm_ms=6.954
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=4.791	arm_ms=5.560
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.413	arm_ms=4.826
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=5.307	arm_ms=5.473
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=4.468	arm_ms=4.985
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=4.536	arm_ms=5.335
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=4.501	arm_ms=4.585
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=4.787	arm_ms=5.469
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=4.493	arm_ms=6.127
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=4.945	arm_ms=5.123
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=4.619	arm_ms=5.768
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=4.665	arm_ms=5.183
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.129	arm_ms=0.110
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.039	arm_ms=0.080
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.051	arm_ms=0.031
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.029	arm_ms=0.039
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.028	arm_ms=0.038
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=5.445	arm_ms=4.895
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.568	arm_ms=6.069
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=5.571	arm_ms=5.304
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=4.758	arm_ms=5.066
+PAIR	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=5.032	arm_ms=6.882
+EQUALITY_ARM	mode=merge	run=1	arm=never	nominal_parts=4	actual_parts=4	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+SEES	mode=merge	run=1	arm=size_tier_merge	nominal_parts=4	searches_during=22	epochs_during=[5]	epoch_before=5	epoch_after=6	search_min_ms=0.100	search_median_ms=4.958	search_max_ms=7.399	after_merge_search_ms=1.799	whole_control_ms=1.490	ok=true
+MERGE	mode=merge	run=1	arm=merge_all	nominal_parts=4	parts_merged=4	tracks_after=1000000	total_ms=58.924	storage_ms=37.382	answers_ms=18.076	live_before=389338445	peak=522650831	live_after=521733871	peak_added=133312386
+FOLDERS	mode=merge	run=1	arm=merge_all	nominal_parts=4	folders=1000	equal_pre_merge=true
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=k	kind=search	order=control-first	repeat=0	ctrl_ms=1.193	arm_ms=1.005
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=k	kind=search	order=arm-first	repeat=1	ctrl_ms=1.020	arm_ms=0.977
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=k	kind=search	order=control-first	repeat=2	ctrl_ms=0.960	arm_ms=0.993
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=k	kind=search	order=arm-first	repeat=3	ctrl_ms=0.973	arm_ms=1.027
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=k	kind=search	order=control-first	repeat=4	ctrl_ms=0.893	arm_ms=1.025
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=0	ctrl_ms=5.291	arm_ms=6.706
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=control-first	repeat=1	ctrl_ms=4.904	arm_ms=5.027
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=2	ctrl_ms=5.023	arm_ms=5.347
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=control-first	repeat=3	ctrl_ms=4.834	arm_ms=6.012
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=4	ctrl_ms=4.920	arm_ms=5.581
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=control-first	repeat=0	ctrl_ms=4.384	arm_ms=5.015
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=1	ctrl_ms=4.851	arm_ms=3.974
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=control-first	repeat=2	ctrl_ms=4.063	arm_ms=4.322
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=3	ctrl_ms=5.640	arm_ms=6.194
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=control-first	repeat=4	ctrl_ms=5.846	arm_ms=6.777
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=0	ctrl_ms=5.978	arm_ms=6.608
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=1	ctrl_ms=7.324	arm_ms=5.200
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=2	ctrl_ms=5.153	arm_ms=4.377
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=3	ctrl_ms=7.814	arm_ms=5.824
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=4	ctrl_ms=5.278	arm_ms=5.331
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=0	ctrl_ms=0.159	arm_ms=0.042
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=1	ctrl_ms=0.086	arm_ms=0.034
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=2	ctrl_ms=0.033	arm_ms=0.028
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=3	ctrl_ms=0.020	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=4	ctrl_ms=0.018	arm_ms=0.018
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=0	ctrl_ms=6.077	arm_ms=4.826
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=1	ctrl_ms=5.107	arm_ms=4.754
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=2	ctrl_ms=5.188	arm_ms=4.849
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=3	ctrl_ms=4.878	arm_ms=4.860
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=4	ctrl_ms=5.317	arm_ms=4.472
+EQUALITY_ARM	mode=merge	run=1	arm=merge_all	nominal_parts=4	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+FOLDERS	mode=merge	run=1	arm=size_tier	nominal_parts=4	folders=1000	equal_pre_merge=true
+MERGE_RECORD	mode=merge	run=1	nominal_parts=4	parts_merged=4	tracks_after=1000000	total_ms=53.114	storage_ms=34.071	answers_ms=15.695	live_before=523198336	peak=656508722	live_after=655593762	peak_added=133310386
+MERGE_STATS	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	append_min_ms=55.000	append_median_ms=77.563	append_max_ms=117.701	load_total_ms=754.874	load_peak=656508722	merge_count=1	merge_total_ms=53.114	merge_max_ms=53.114	max_tracks_after=1000000	max_peak_added=133310386	snapshot_heap_bytes=132548378
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.140	arm_ms=1.372
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=1.266	arm_ms=1.056
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=1.493	arm_ms=1.021
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=1.146	arm_ms=1.462
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=1.245	arm_ms=1.257
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=7.727	arm_ms=6.569
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=5.995	arm_ms=5.087
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=6.151	arm_ms=6.797
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=7.014	arm_ms=8.643
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=7.028	arm_ms=7.908
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=5.952	arm_ms=5.991
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=4.472	arm_ms=5.024
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=5.330	arm_ms=6.627
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=6.181	arm_ms=6.433
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=5.078	arm_ms=5.934
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=6.127	arm_ms=5.205
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=5.624	arm_ms=6.187
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=6.812	arm_ms=4.981
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=4.410	arm_ms=4.540
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=6.112	arm_ms=7.292
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.141	arm_ms=0.039
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.022	arm_ms=0.030
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.059	arm_ms=0.021
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.022	arm_ms=0.023
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.026	arm_ms=0.023
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=5.056	arm_ms=6.650
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.683	arm_ms=6.891
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=6.827	arm_ms=5.613
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=6.731	arm_ms=6.705
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=8.036	arm_ms=6.593
+EQUALITY_ARM	mode=merge	run=1	arm=size_tier	nominal_parts=4	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+PARTS	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	part_sizes=[62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500]	whole_heap_bytes=161843413	snapshot_heap_bytes=136649791
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.038	arm_ms=1.767
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=0.900	arm_ms=1.442
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=0.995	arm_ms=1.312
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=0.930	arm_ms=1.250
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=0.887	arm_ms=1.261
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=4.681	arm_ms=10.299
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=6.639	arm_ms=10.186
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=6.655	arm_ms=16.242
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=7.901	arm_ms=14.078
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=6.690	arm_ms=12.618
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.621	arm_ms=13.954
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=5.403	arm_ms=15.269
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=7.486	arm_ms=11.977
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=4.717	arm_ms=13.212
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=4.963	arm_ms=14.170
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=9.154	arm_ms=12.444
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=7.344	arm_ms=13.993
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=6.110	arm_ms=12.471
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=5.917	arm_ms=14.014
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=5.484	arm_ms=11.404
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.120	arm_ms=0.089
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.033	arm_ms=0.039
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.022	arm_ms=0.021
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.018	arm_ms=0.020
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.018	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=5.914	arm_ms=12.068
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=7.344	arm_ms=13.203
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=7.834	arm_ms=15.089
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=5.264	arm_ms=12.820
+PAIR	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=4.923	arm_ms=12.087
+EQUALITY_ARM	mode=merge	run=1	arm=never	nominal_parts=16	actual_parts=16	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+SEES	mode=merge	run=1	arm=merge_all	nominal_parts=16	searches_during=10	epochs_during=[17]	epoch_before=17	epoch_after=18	search_min_ms=0.148	search_median_ms=14.447	search_max_ms=15.859	after_merge_search_ms=1.455	whole_control_ms=1.493	ok=true
+MERGE	mode=merge	run=1	arm=merge_all	nominal_parts=16	parts_merged=16	tracks_after=1000000	total_ms=50.046	storage_ms=21.158	answers_ms=24.447	live_before=392298477	peak=528352863	live_after=524693903	peak_added=136054386
+FOLDERS	mode=merge	run=1	arm=merge_all	nominal_parts=16	folders=1000	equal_pre_merge=true
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=k	kind=search	order=control-first	repeat=0	ctrl_ms=1.513	arm_ms=1.310
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=k	kind=search	order=arm-first	repeat=1	ctrl_ms=1.515	arm_ms=1.451
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=k	kind=search	order=control-first	repeat=2	ctrl_ms=1.136	arm_ms=1.185
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=k	kind=search	order=arm-first	repeat=3	ctrl_ms=1.458	arm_ms=1.188
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=k	kind=search	order=control-first	repeat=4	ctrl_ms=1.447	arm_ms=1.643
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=0	ctrl_ms=6.580	arm_ms=6.076
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=control-first	repeat=1	ctrl_ms=5.775	arm_ms=5.407
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=2	ctrl_ms=5.576	arm_ms=5.969
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=control-first	repeat=3	ctrl_ms=5.961	arm_ms=4.704
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=4	ctrl_ms=5.220	arm_ms=5.569
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=control-first	repeat=0	ctrl_ms=5.174	arm_ms=4.561
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=1	ctrl_ms=4.917	arm_ms=4.390
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=control-first	repeat=2	ctrl_ms=4.591	arm_ms=4.676
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=3	ctrl_ms=4.163	arm_ms=4.118
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=control-first	repeat=4	ctrl_ms=4.758	arm_ms=5.494
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=0	ctrl_ms=5.728	arm_ms=6.129
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=1	ctrl_ms=4.828	arm_ms=5.185
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=2	ctrl_ms=5.134	arm_ms=5.951
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=3	ctrl_ms=5.798	arm_ms=5.420
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=4	ctrl_ms=4.994	arm_ms=5.313
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=0	ctrl_ms=0.129	arm_ms=0.042
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=1	ctrl_ms=0.045	arm_ms=0.021
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=2	ctrl_ms=0.025	arm_ms=0.028
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=3	ctrl_ms=0.020	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=4	ctrl_ms=0.016	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=0	ctrl_ms=5.584	arm_ms=5.333
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=1	ctrl_ms=5.310	arm_ms=5.426
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=2	ctrl_ms=4.610	arm_ms=5.108
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=3	ctrl_ms=4.402	arm_ms=4.832
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=4	ctrl_ms=6.192	arm_ms=5.933
+EQUALITY_ARM	mode=merge	run=1	arm=merge_all	nominal_parts=16	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+FOLDERS	mode=merge	run=1	arm=size_tier	nominal_parts=16	folders=1000	equal_pre_merge=true
+MERGE_RECORD	mode=merge	run=1	nominal_parts=16	parts_merged=4	tracks_after=250000	total_ms=14.669	storage_ms=4.970	answers_ms=8.683	live_before=426762856	peak=461092050	live_after=460314578	peak_added=34329194
+MERGE_RECORD	mode=merge	run=1	nominal_parts=16	parts_merged=4	tracks_after=250000	total_ms=14.376	storage_ms=4.245	answers_ms=9.327	live_before=459893975	peak=493706546	live_after=492955306	peak_added=33812571
+MERGE_RECORD	mode=merge	run=1	nominal_parts=16	parts_merged=4	tracks_after=250000	total_ms=15.225	storage_ms=4.794	answers_ms=9.286	live_before=493246726	peak=527281916	live_after=526500820	peak_added=34035190
+MERGE_RECORD	mode=merge	run=1	nominal_parts=16	parts_merged=4	tracks_after=250000	total_ms=13.769	storage_ms=4.173	answers_ms=8.479	live_before=526642716	peak=560691000	live_after=559946384	peak_added=34048284
+MERGE_RECORD	mode=merge	run=1	nominal_parts=16	parts_merged=4	tracks_after=1000000	total_ms=63.763	storage_ms=40.464	answers_ms=19.059	live_before=551401451	peak=684711837	live_after=683796877	peak_added=133310386
+MERGE_STATS	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	append_min_ms=14.263	append_median_ms=19.584	append_max_ms=100.111	load_total_ms=870.365	load_peak=684711837	merge_count=5	merge_total_ms=121.802	merge_max_ms=63.763	max_tracks_after=1000000	max_peak_added=133310386	snapshot_heap_bytes=132548378
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.405	arm_ms=1.480
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=1.210	arm_ms=1.117
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=1.251	arm_ms=0.976
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=1.056	arm_ms=1.010
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=1.100	arm_ms=1.037
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=5.410	arm_ms=6.120
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=5.921	arm_ms=9.400
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=6.376	arm_ms=6.587
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=6.999	arm_ms=6.562
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=6.960	arm_ms=6.759
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.841	arm_ms=5.763
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=4.155	arm_ms=4.136
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=6.067	arm_ms=5.745
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=6.043	arm_ms=5.194
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=5.510	arm_ms=4.919
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=7.049	arm_ms=6.375
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=6.370	arm_ms=6.619
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=5.246	arm_ms=6.554
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=6.941	arm_ms=7.141
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=5.785	arm_ms=6.745
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.162	arm_ms=0.041
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.025	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.019	arm_ms=0.020
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.018	arm_ms=0.027
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.018	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=6.096	arm_ms=5.915
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.955	arm_ms=6.078
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=6.648	arm_ms=5.931
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=7.402	arm_ms=5.636
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=6.162	arm_ms=5.797
+EQUALITY_ARM	mode=merge	run=1	arm=size_tier	nominal_parts=16	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+PARTS	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	part_sizes=[10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000]	whole_heap_bytes=161843413	snapshot_heap_bytes=160303564
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.056	arm_ms=2.074
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=1.005	arm_ms=1.803
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=0.883	arm_ms=1.542
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=0.886	arm_ms=1.547
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=0.885	arm_ms=1.498
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=5.373	arm_ms=12.937
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=5.433	arm_ms=11.107
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=5.312	arm_ms=12.163
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=5.765	arm_ms=11.660
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=6.183	arm_ms=14.176
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.900	arm_ms=11.734
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=5.996	arm_ms=15.650
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=4.567	arm_ms=11.866
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=4.387	arm_ms=11.831
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=5.078	arm_ms=13.460
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=5.317	arm_ms=13.367
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=6.613	arm_ms=12.470
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=5.430	arm_ms=10.641
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=5.957	arm_ms=12.237
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=6.936	arm_ms=12.202
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.126	arm_ms=0.177
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.022	arm_ms=0.068
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.021	arm_ms=0.025
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.019	arm_ms=0.025
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.019	arm_ms=0.024
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=5.661	arm_ms=12.306
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.710	arm_ms=11.334
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=6.204	arm_ms=17.681
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=4.406	arm_ms=14.617
+PAIR	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=4.187	arm_ms=10.971
+EQUALITY_ARM	mode=merge	run=1	arm=never	nominal_parts=100	actual_parts=100	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+MERGE	mode=merge	run=1	arm=merge_all	nominal_parts=100	parts_merged=100	tracks_after=1000000	total_ms=71.348	storage_ms=30.512	answers_ms=37.110	live_before=416222260	peak=575579552	live_after=548617686	peak_added=159357292
+FOLDERS	mode=merge	run=1	arm=merge_all	nominal_parts=100	folders=1000	equal_pre_merge=true
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=k	kind=search	order=control-first	repeat=0	ctrl_ms=1.047	arm_ms=0.927
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=k	kind=search	order=arm-first	repeat=1	ctrl_ms=0.981	arm_ms=0.876
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=k	kind=search	order=control-first	repeat=2	ctrl_ms=1.201	arm_ms=1.175
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=k	kind=search	order=arm-first	repeat=3	ctrl_ms=0.996	arm_ms=0.977
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=k	kind=search	order=control-first	repeat=4	ctrl_ms=0.928	arm_ms=1.075
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=0	ctrl_ms=4.839	arm_ms=5.137
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=ka	kind=search	order=control-first	repeat=1	ctrl_ms=4.784	arm_ms=4.596
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=2	ctrl_ms=5.445	arm_ms=5.292
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=ka	kind=search	order=control-first	repeat=3	ctrl_ms=5.088	arm_ms=4.808
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=ka	kind=search	order=arm-first	repeat=4	ctrl_ms=5.280	arm_ms=5.113
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=kal	kind=search	order=control-first	repeat=0	ctrl_ms=4.405	arm_ms=4.181
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=1	ctrl_ms=4.847	arm_ms=4.999
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=kal	kind=search	order=control-first	repeat=2	ctrl_ms=5.073	arm_ms=4.624
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=kal	kind=search	order=arm-first	repeat=3	ctrl_ms=4.243	arm_ms=4.540
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=kal	kind=search	order=control-first	repeat=4	ctrl_ms=4.314	arm_ms=4.734
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=0	ctrl_ms=5.571	arm_ms=4.893
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=1	ctrl_ms=5.151	arm_ms=4.767
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=2	ctrl_ms=4.552	arm_ms=5.275
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Beltekli	kind=search	order=control-first	repeat=3	ctrl_ms=4.579	arm_ms=4.670
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Beltekli	kind=search	order=arm-first	repeat=4	ctrl_ms=4.738	arm_ms=4.863
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=0	ctrl_ms=0.124	arm_ms=0.035
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=1	ctrl_ms=0.021	arm_ms=0.020
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=2	ctrl_ms=0.019	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=qzxjvk	kind=search	order=arm-first	repeat=3	ctrl_ms=0.018	arm_ms=0.018
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=qzxjvk	kind=search	order=control-first	repeat=4	ctrl_ms=0.017	arm_ms=0.017
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=0	ctrl_ms=4.562	arm_ms=4.553
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=1	ctrl_ms=4.400	arm_ms=4.767
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=2	ctrl_ms=5.244	arm_ms=4.518
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Salindyr	kind=search	order=control-first	repeat=3	ctrl_ms=5.341	arm_ms=5.286
+PAIR	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	query=Salindyr	kind=search	order=arm-first	repeat=4	ctrl_ms=5.551	arm_ms=4.077
+EQUALITY_ARM	mode=merge	run=1	arm=merge_all	nominal_parts=100	actual_parts=1	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+FOLDERS	mode=merge	run=1	arm=size_tier	nominal_parts=100	folders=1000	equal_pre_merge=true
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.064	storage_ms=0.737	answers_ms=6.210	live_before=422700220	peak=429111802	live_after=428414290	peak_added=6411582
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=11.419	storage_ms=0.972	answers_ms=10.264	live_before=428463404	peak=434821485	live_after=434080661	peak_added=6358081
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.804	storage_ms=0.569	answers_ms=6.133	live_before=434037068	peak=440297086	live_after=439597588	peak_added=6260018
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=5.714	storage_ms=0.545	answers_ms=5.073	live_before=439678498	peak=446081852	live_after=445305107	peak_added=6403354
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=8.561	storage_ms=2.168	answers_ms=5.893	live_before=443661580	peak=466169681	live_after=465452017	peak_added=22508101
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.594	storage_ms=0.625	answers_ms=5.831	live_before=444469461	peak=450772682	live_after=449969013	peak_added=6303221
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=31.173	storage_ms=2.821	answers_ms=27.992	live_before=449936727	peak=456166658	live_after=455399234	peak_added=6229931
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.080	storage_ms=0.852	answers_ms=6.012	live_before=455467953	peak=461707861	live_after=460965733	peak_added=6239908
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=8.919	storage_ms=0.833	answers_ms=7.934	live_before=460938940	peak=467107325	live_after=466398156	peak_added=6168385
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=10.086	storage_ms=2.732	answers_ms=6.688	live_before=464838502	peak=486773794	live_after=486025218	peak_added=21935292
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.694	storage_ms=0.629	answers_ms=5.940	live_before=465789802	peak=472135872	live_after=471359460	peak_added=6346070
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.428	storage_ms=0.718	answers_ms=5.566	live_before=471336521	peak=477615424	live_after=476881879	peak_added=6278903
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=8.534	storage_ms=0.957	answers_ms=7.435	live_before=476787766	peak=483020855	live_after=482236674	peak_added=6233089
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=8.247	storage_ms=0.883	answers_ms=7.216	live_before=482194567	peak=488297672	live_after=487563816	peak_added=6103105
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=11.009	storage_ms=2.610	answers_ms=7.782	live_before=486004579	peak=507920054	live_after=507205374	peak_added=21915475
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.679	storage_ms=0.734	answers_ms=6.826	live_before=487027365	peak=493340855	live_after=492586007	peak_added=6313490
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=8.405	storage_ms=1.285	answers_ms=6.979	live_before=492671498	peak=499009717	live_after=498255567	peak_added=6338219
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.064	storage_ms=0.753	answers_ms=6.146	live_before=498180461	peak=504428659	live_after=503686623	peak_added=6248198
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.207	storage_ms=0.639	answers_ms=5.443	live_before=503743156	peak=510028836	live_after=509301572	peak_added=6285680
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=8.985	storage_ms=2.230	answers_ms=6.198	live_before=507674441	peak=529865383	live_after=529149415	peak_added=22190942
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=640000	total_ms=30.838	storage_ms=18.880	answers_ms=9.873	live_before=523590935	peak=609367639	live_after=608511527	peak_added=85776704
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.568	storage_ms=0.745	answers_ms=5.637	live_before=507759410	peak=513992959	live_after=513233935	peak_added=6233549
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.998	storage_ms=0.742	answers_ms=6.093	live_before=513216513	peak=519398755	live_after=518672463	peak_added=6182242
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.195	storage_ms=0.712	answers_ms=6.338	live_before=518766928	peak=525102750	live_after=524314166	peak_added=6335822
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.164	storage_ms=0.667	answers_ms=5.355	live_before=524297421	peak=530549486	live_after=529821029	peak_added=6252065
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=9.528	storage_ms=2.148	answers_ms=6.854	live_before=528224184	peak=550225270	live_after=549493193	peak_added=22001086
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.553	storage_ms=0.749	answers_ms=6.627	live_before=529154295	peak=535472494	live_after=534739599	peak_added=6318199
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.932	storage_ms=0.733	answers_ms=6.053	live_before=534743696	peak=541100195	live_after=540328274	peak_added=6356499
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.800	storage_ms=0.702	answers_ms=6.982	live_before=540279673	peak=546504980	live_after=545742948	peak_added=6225307
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=7.779	storage_ms=0.908	answers_ms=6.635	live_before=545759610	peak=551984402	live_after=551238475	peak_added=6224792
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=160000	total_ms=10.711	storage_ms=2.808	answers_ms=7.234	live_before=549670801	peak=571785817	live_after=571050505	peak_added=22115016
+MERGE_RECORD	mode=merge	run=1	nominal_parts=100	parts_merged=4	tracks_after=40000	total_ms=6.183	storage_ms=0.636	answers_ms=5.411	live_before=550610577	peak=556981358	live_after=556186539	peak_added=6370781
+MERGE_STATS	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	append_min_ms=8.004	append_median_ms=10.059	append_max_ms=58.227	load_total_ms=1727.961	load_peak=556981358	merge_count=32	merge_total_ms=296.913	merge_max_ms=31.173	max_tracks_after=640000	max_peak_added=85776704	snapshot_heap_bytes=133290371
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=k	kind=search	order=arm-first	repeat=0	ctrl_ms=1.065	arm_ms=1.346
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=k	kind=search	order=control-first	repeat=1	ctrl_ms=0.894	arm_ms=1.171
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=k	kind=search	order=arm-first	repeat=2	ctrl_ms=0.947	arm_ms=1.092
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=k	kind=search	order=control-first	repeat=3	ctrl_ms=0.910	arm_ms=1.270
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=k	kind=search	order=arm-first	repeat=4	ctrl_ms=1.042	arm_ms=1.146
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=ka	kind=search	order=control-first	repeat=0	ctrl_ms=5.704	arm_ms=7.400
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=ka	kind=search	order=arm-first	repeat=1	ctrl_ms=6.971	arm_ms=8.910
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=ka	kind=search	order=control-first	repeat=2	ctrl_ms=6.961	arm_ms=10.990
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=ka	kind=search	order=arm-first	repeat=3	ctrl_ms=5.128	arm_ms=8.471
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=ka	kind=search	order=control-first	repeat=4	ctrl_ms=5.401	arm_ms=7.430
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=0	ctrl_ms=4.386	arm_ms=6.743
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=kal	kind=search	order=control-first	repeat=1	ctrl_ms=4.291	arm_ms=7.467
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=2	ctrl_ms=3.917	arm_ms=6.602
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=kal	kind=search	order=control-first	repeat=3	ctrl_ms=4.227	arm_ms=7.086
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=kal	kind=search	order=arm-first	repeat=4	ctrl_ms=4.632	arm_ms=10.091
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=0	ctrl_ms=5.100	arm_ms=6.952
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Beltekli	kind=search	order=arm-first	repeat=1	ctrl_ms=5.512	arm_ms=9.190
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=2	ctrl_ms=5.467	arm_ms=7.110
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Beltekli	kind=search	order=arm-first	repeat=3	ctrl_ms=5.227	arm_ms=7.049
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Beltekli	kind=search	order=control-first	repeat=4	ctrl_ms=4.616	arm_ms=7.755
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=0	ctrl_ms=0.123	arm_ms=0.041
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=qzxjvk	kind=search	order=control-first	repeat=1	ctrl_ms=0.022	arm_ms=0.022
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=2	ctrl_ms=0.020	arm_ms=0.017
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=qzxjvk	kind=search	order=control-first	repeat=3	ctrl_ms=0.016	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=qzxjvk	kind=search	order=arm-first	repeat=4	ctrl_ms=0.017	arm_ms=0.019
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=0	ctrl_ms=4.360	arm_ms=6.612
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Salindyr	kind=search	order=arm-first	repeat=1	ctrl_ms=5.196	arm_ms=7.023
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=2	ctrl_ms=4.834	arm_ms=6.778
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Salindyr	kind=search	order=arm-first	repeat=3	ctrl_ms=5.651	arm_ms=7.458
+PAIR	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	query=Salindyr	kind=search	order=control-first	repeat=4	ctrl_ms=5.541	arm_ms=8.438
+EQUALITY_ARM	mode=merge	run=1	arm=size_tier	nominal_parts=100	actual_parts=4	queries=k,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true

@@ -1,0 +1,239 @@
+INFO	mode=onechar	run=1	tracks=1000000	extra=10000	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr
+PARTS	mode=onechar	run=1	parts=1	part_sizes=[1000000]	uncached_append_median_ms=68.201	carried_append_median_ms=259.944	snapshot_heap_bytes=132712914	carried_snapshot_heap_bytes=132936986
+HEAP	mode=onechar	run=1	parts=1	whole_heap_bytes=161849508	snapshot_heap_bytes=132712914
+WARMUP_PAIR	mode=onechar	run=1	parts=1	arm=warm_up	order=arm-first	ctrl_ms=195.670	arm_ms=203.579
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=cold	order=control-first	repeat=0	ctrl_ms=8.873	arm_ms=8.821
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=cold	order=control-first	repeat=0	ctrl_ms=8.873	arm_ms=0.969
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=cold	order=control-first	repeat=0	ctrl_ms=8.873	arm_ms=9.546
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=cold	order=control-first	repeat=0	ctrl_ms=8.873	arm_ms=14.749
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=cold	order=control-first	repeat=0	ctrl_ms=8.873	arm_ms=8.834
+WARMUP	mode=onechar	run=1	parts=1	arm=warm_up	steps=37	total_ms=203.579	step_min_ms=1.580	step_median_ms=4.703	step_max_ms=13.145	cache_heap_bytes=224504
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=warm_filled	order=arm-first	repeat=0	ctrl_ms=0.978	arm_ms=0.991
+MEM	mode=onechar	run=1	parts=1	arm=uncached	label=snapshot	bytes=132712914
+MEM	mode=onechar	run=1	parts=1	arm=part_carried	label=snapshot	bytes=132936986
+MEM	mode=onechar	run=1	parts=1	arm=search_cache	label=one_char	bytes=6087
+MEM	mode=onechar	run=1	parts=1	arm=search_cache	label=warmed_all	bytes=224504
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=1.060	arm_ms=10.484
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=1.376	arm_ms=10.106
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=1.142	arm_ms=10.975
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=1.083	arm_ms=10.731
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=1.225	arm_ms=9.890
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.278	arm_ms=1.364
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.913	arm_ms=0.948
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=0.888	arm_ms=0.887
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.851	arm_ms=0.871
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=0.874	arm_ms=0.851
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=0.871	arm_ms=0.965
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=0.972	arm_ms=0.944
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=0.944	arm_ms=1.012
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=1.139	arm_ms=1.037
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.914	arm_ms=0.986
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=0.940	arm_ms=0.928
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.921	arm_ms=0.909
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=0.909	arm_ms=0.974
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.867	arm_ms=0.933
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=0.957	arm_ms=0.999
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=1.088	arm_ms=1.316
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=1.079	arm_ms=1.301
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=0.869	arm_ms=0.861
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=0.998	arm_ms=0.875
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.993	arm_ms=1.117
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.072	arm_ms=0.955
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=1.170	arm_ms=1.109
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=1.039	arm_ms=1.092
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=1.070	arm_ms=1.087
+PAIR	mode=onechar	run=1	parts=1	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=1.104	arm_ms=1.103
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=uncached	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=part_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=cache_cleared	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=cache_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=warm_up	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=1	arm=warm_filled	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.485	arm_ms=8.555
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.577	arm_ms=9.869
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.651	arm_ms=8.602
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.473	arm_ms=0.355
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.476	arm_ms=0.330
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=0.473	arm_ms=0.524
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.443	arm_ms=0.315
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.504	arm_ms=0.443
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.482	arm_ms=0.323
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.486	arm_ms=0.422
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.456	arm_ms=0.355
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=0.481	arm_ms=0.356
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=1.081	arm_ms=9.322
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.079	arm_ms=9.284
+PAIR	mode=onechar	run=1	parts=1	arm=uncached	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=0.985	arm_ms=9.079
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.049	arm_ms=1.020
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=0.965	arm_ms=1.015
+PAIR	mode=onechar	run=1	parts=1	arm=part_carried	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=0.998	arm_ms=0.935
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=0.962	arm_ms=10.426
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.067	arm_ms=9.843
+PAIR	mode=onechar	run=1	parts=1	arm=cache_cleared	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=1.004	arm_ms=9.083
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.328	arm_ms=1.149
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.283	arm_ms=1.176
+PAIR	mode=onechar	run=1	parts=1	arm=cache_carried	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.179	arm_ms=1.240
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=1.144	arm_ms=1.017
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.337	arm_ms=1.419
+PAIR	mode=onechar	run=1	parts=1	arm=warm_up	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=1.207	arm_ms=1.106
+WARM_DELTA	mode=onechar	run=1	parts=1	arm=warm_up	steps=37	min_ms=7.678	median_ms=7.716	max_ms=8.123
+PARTS	mode=onechar	run=1	parts=16	part_sizes=[62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500, 62500]	uncached_append_median_ms=1.292	carried_append_median_ms=17.268	snapshot_heap_bytes=133064639	carried_snapshot_heap_bytes=136649791
+HEAP	mode=onechar	run=1	parts=16	whole_heap_bytes=161849508	snapshot_heap_bytes=133064639
+WARMUP_PAIR	mode=onechar	run=1	parts=16	arm=warm_up	order=control-first	ctrl_ms=212.110	arm_ms=212.836
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=9.107	arm_ms=9.398
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=9.107	arm_ms=1.765
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=9.107	arm_ms=10.613
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=9.107	arm_ms=10.696
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=9.107	arm_ms=10.199
+WARMUP	mode=onechar	run=1	parts=16	arm=warm_up	steps=37	total_ms=212.836	step_min_ms=1.777	step_median_ms=5.248	step_max_ms=10.755	cache_heap_bytes=224504
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=warm_filled	order=control-first	repeat=0	ctrl_ms=1.545	arm_ms=1.590
+MEM	mode=onechar	run=1	parts=16	arm=uncached	label=snapshot	bytes=133064639
+MEM	mode=onechar	run=1	parts=16	arm=part_carried	label=snapshot	bytes=136649791
+MEM	mode=onechar	run=1	parts=16	arm=search_cache	label=one_char	bytes=6087
+MEM	mode=onechar	run=1	parts=16	arm=search_cache	label=warmed_all	bytes=224504
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.001	arm_ms=10.296
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.879	arm_ms=9.743
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=1.005	arm_ms=9.351
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.863	arm_ms=12.060
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=1.092	arm_ms=10.146
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=0.987	arm_ms=1.933
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=1.021	arm_ms=1.700
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=0.908	arm_ms=2.438
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=0.977	arm_ms=1.734
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.889	arm_ms=1.580
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=0.981	arm_ms=1.028
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.864	arm_ms=0.961
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=0.919	arm_ms=0.899
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.927	arm_ms=1.000
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=0.939	arm_ms=0.926
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=0.907	arm_ms=0.912
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=1.058	arm_ms=0.929
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=1.036	arm_ms=0.956
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=1.132	arm_ms=0.932
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=1.240	arm_ms=1.401
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.251	arm_ms=1.160
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=1.019	arm_ms=1.003
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=1.085	arm_ms=0.996
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.929	arm_ms=1.073
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=1.254	arm_ms=1.036
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=0.975	arm_ms=0.998
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=1.147	arm_ms=1.134
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=1.010	arm_ms=1.413
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=0.873	arm_ms=1.075
+PAIR	mode=onechar	run=1	parts=16	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.851	arm_ms=0.879
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=uncached	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=part_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=cache_cleared	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=cache_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=warm_up	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=16	arm=warm_filled	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+RACE_PUBLISH	mode=onechar	run=1	parts=16	computes=2	wins=1	losses=1	ok=true
+RACE_THREADS	mode=onechar	run=1	parts=16	trial=0	computes=2	wins=1	losses=1	ok=true
+RACE_THREADS	mode=onechar	run=1	parts=16	trial=1	computes=2	wins=1	losses=1	ok=true
+RACE_THREADS	mode=onechar	run=1	parts=16	trial=2	computes=2	wins=1	losses=1	ok=true
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.632	arm_ms=10.827
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.906	arm_ms=11.871
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=0.611	arm_ms=9.944
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.972	arm_ms=0.472
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.964	arm_ms=0.422
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.649	arm_ms=0.500
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.725	arm_ms=0.426
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.570	arm_ms=0.581
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=0.660	arm_ms=0.572
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.684	arm_ms=0.407
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.852	arm_ms=0.408
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.644	arm_ms=0.715
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.256	arm_ms=11.944
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.242	arm_ms=10.377
+PAIR	mode=onechar	run=1	parts=16	arm=uncached	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.123	arm_ms=11.107
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=0.966	arm_ms=1.737
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=0.971	arm_ms=1.463
+PAIR	mode=onechar	run=1	parts=16	arm=part_carried	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=0.911	arm_ms=1.679
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.513	arm_ms=11.683
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.217	arm_ms=12.695
+PAIR	mode=onechar	run=1	parts=16	arm=cache_cleared	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.469	arm_ms=13.172
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=1.249	arm_ms=1.498
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.318	arm_ms=1.378
+PAIR	mode=onechar	run=1	parts=16	arm=cache_carried	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=1.254	arm_ms=1.337
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.348	arm_ms=1.216
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.507	arm_ms=1.020
+PAIR	mode=onechar	run=1	parts=16	arm=warm_up	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.572	arm_ms=1.196
+WARM_DELTA	mode=onechar	run=1	parts=16	arm=warm_up	steps=37	min_ms=7.362	median_ms=8.907	max_ms=9.625
+PARTS	mode=onechar	run=1	parts=100	part_sizes=[10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000]	uncached_append_median_ms=0.435	carried_append_median_ms=9.887	snapshot_heap_bytes=139150856	carried_snapshot_heap_bytes=160303564
+HEAP	mode=onechar	run=1	parts=100	whole_heap_bytes=161849508	snapshot_heap_bytes=139150856
+WARMUP_PAIR	mode=onechar	run=1	parts=100	arm=warm_up	order=control-first	ctrl_ms=210.850	arm_ms=242.979
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=10.119	arm_ms=9.132
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=10.119	arm_ms=1.979
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=10.119	arm_ms=9.010
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=10.119	arm_ms=9.070
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=cold	order=arm-first	repeat=0	ctrl_ms=10.119	arm_ms=9.296
+WARMUP	mode=onechar	run=1	parts=100	arm=warm_up	steps=37	total_ms=242.979	step_min_ms=1.959	step_median_ms=6.638	step_max_ms=12.063	cache_heap_bytes=224504
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=warm_filled	order=control-first	repeat=0	ctrl_ms=1.049	arm_ms=1.456
+MEM	mode=onechar	run=1	parts=100	arm=uncached	label=snapshot	bytes=139150856
+MEM	mode=onechar	run=1	parts=100	arm=part_carried	label=snapshot	bytes=160303564
+MEM	mode=onechar	run=1	parts=100	arm=search_cache	label=one_char	bytes=6087
+MEM	mode=onechar	run=1	parts=100	arm=search_cache	label=warmed_all	bytes=224504
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.825	arm_ms=15.682
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=1.073	arm_ms=11.025
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=1.013	arm_ms=9.886
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.871	arm_ms=13.363
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=1.845	arm_ms=14.745
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=4.223	arm_ms=4.270
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=6.178	arm_ms=7.099
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=3.711	arm_ms=8.214
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=1.501	arm_ms=4.295
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=1.334	arm_ms=2.257
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=1.010	arm_ms=1.107
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.886	arm_ms=0.923
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=0.884	arm_ms=0.914
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.847	arm_ms=1.030
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=0.983	arm_ms=1.149
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=1.071	arm_ms=0.986
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=0.907	arm_ms=0.925
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=0.901	arm_ms=0.892
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=0.895	arm_ms=0.908
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.856	arm_ms=0.893
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=0	ctrl_ms=0.866	arm_ms=0.898
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=1	ctrl_ms=0.859	arm_ms=0.914
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=2	ctrl_ms=0.865	arm_ms=0.951
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=repeated	order=control-first	repeat=3	ctrl_ms=0.878	arm_ms=0.909
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=repeated	order=arm-first	repeat=4	ctrl_ms=0.891	arm_ms=0.933
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=0	ctrl_ms=0.864	arm_ms=0.889
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=1	ctrl_ms=0.997	arm_ms=1.035
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=2	ctrl_ms=0.857	arm_ms=0.931
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=repeated	order=arm-first	repeat=3	ctrl_ms=0.865	arm_ms=0.899
+PAIR	mode=onechar	run=1	parts=100	arm=warm_filled	query=k	kind=repeated	order=control-first	repeat=4	ctrl_ms=0.917	arm_ms=0.950
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=uncached	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=part_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=cache_cleared	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=cache_carried	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=warm_up	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+EQUALITY_ARM	mode=onechar	run=1	parts=100	arm=warm_filled	queries=k,a,c,m,z,ka,kal,Beltekli,qzxjvk,Salindyr	ok=true
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.539	arm_ms=8.566
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.520	arm_ms=8.399
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=0.520	arm_ms=8.285
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.546	arm_ms=0.362
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.875	arm_ms=0.396
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.909	arm_ms=0.497
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=append	kind=append	order=arm-first	repeat=0	ctrl_ms=0.862	arm_ms=0.419
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=append	kind=append	order=control-first	repeat=1	ctrl_ms=0.688	arm_ms=0.373
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=append	kind=append	order=arm-first	repeat=2	ctrl_ms=1.313	arm_ms=0.678
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=append	kind=append	order=control-first	repeat=0	ctrl_ms=0.560	arm_ms=0.341
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=append	kind=append	order=arm-first	repeat=1	ctrl_ms=0.683	arm_ms=0.700
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=append	kind=append	order=control-first	repeat=2	ctrl_ms=0.851	arm_ms=0.364
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=2.614	arm_ms=13.355
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.112	arm_ms=11.153
+PAIR	mode=onechar	run=1	parts=100	arm=uncached	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=2.295	arm_ms=10.726
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=1.598	arm_ms=3.057
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.328	arm_ms=2.839
+PAIR	mode=onechar	run=1	parts=100	arm=part_carried	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=0.988	arm_ms=2.027
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.816	arm_ms=10.917
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.174	arm_ms=10.951
+PAIR	mode=onechar	run=1	parts=100	arm=cache_cleared	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.217	arm_ms=10.364
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=after_append_search	order=control-first	repeat=0	ctrl_ms=1.454	arm_ms=1.271
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=after_append_search	order=arm-first	repeat=1	ctrl_ms=1.683	arm_ms=2.046
+PAIR	mode=onechar	run=1	parts=100	arm=cache_carried	query=k	kind=after_append_search	order=control-first	repeat=2	ctrl_ms=1.081	arm_ms=1.355
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=after_append_search	order=arm-first	repeat=0	ctrl_ms=1.103	arm_ms=1.101
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=after_append_search	order=control-first	repeat=1	ctrl_ms=1.635	arm_ms=1.671
+PAIR	mode=onechar	run=1	parts=100	arm=warm_up	query=k	kind=after_append_search	order=arm-first	repeat=2	ctrl_ms=1.319	arm_ms=1.264
+WARM_DELTA	mode=onechar	run=1	parts=100	arm=warm_up	steps=37	min_ms=9.904	median_ms=10.836	max_ms=10.878
