@@ -10,7 +10,7 @@ Each choice it rests on is the owner's and is quoted in
 what this page adds to those choices is marked as a proposal.
 Nothing is built.
 Left to do:
-the sections `bash` and `PowerShell on Linux`,
+the section `bash`,
 a review at the design's gate,
 and the owner's acceptance.
 
@@ -325,10 +325,37 @@ Evidence:
 
 ### PowerShell on Linux
 
-Not written.
-On the current release the same route paints the first late result and holds later ones until keys,
+The `prompt` function returns the current text,
+with its extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`,
+so a redraw PSReadLine makes by itself,
+as at clear screen,
+shows the latest values.
+A late result is painted by the worker itself,
+as in bash:
+it saves the cursor,
+moves up to the reserved row,
+paints,
+and restores,
+and it never calls `InvokePrompt()`.
+On `pwsh` 7.7.1 with PSReadLine 2.4.5 that painted every late result with no key pressed.
+`InvokePrompt()` from an event action,
+the route that works on Windows,
+painted the first late result and held later ones until keys,
+on that release too,
 which does not meet "displayed async vs each other" for a person who is not typing.
-The author of [the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md) is looking for a route that paints with no key.
+That requirement,
+with the owner's "It's fine if the display is very broken",
+leaves the writer.
+What it costs,
+from the same record:
+with a wrapped typed line or a command of several lines the writer paints over the prompt row on the screen until the next prompt;
+a result during a command's output overwrote a row of it,
+which the worker ending at Enter is meant to prevent,
+as a key handler for Enter did on Windows;
+after a change of window size and at the bottom row the picture is wrong and stays so.
+Evidence:
+[the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md),
+its cases with a direct writer.
 
 ### bash
 
@@ -360,6 +387,9 @@ with a worker that ends at Enter:
   after clear screen and after a completion listing the first line is missing or off the prompt until a result arrives or the next prompt comes,
   and with a wrapped typed line or a command of several lines the writer paints over typed text on the screen,
   while what the shell runs is unchanged.
+- In PowerShell on Linux,
+  with a wrapped typed line or a command of several lines the writer paints over the prompt row until the next prompt,
+  and after a change of window size and at the bottom row the picture is wrong and stays so.
 - In bash and PowerShell,
   the first prompt in a folder not seen before can have a row too few,
   and what does not fit is cut until the next prompt.
@@ -378,7 +408,7 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- The sections `bash` and `PowerShell on Linux`.
+- The section `bash`.
 - Colours,
   symbols,
   the text between a segment's values,
