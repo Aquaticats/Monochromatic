@@ -3,6 +3,7 @@
  @module
  */
 
+import type { AllowanceCache, } from './allowance-loss-order.ts';
 import type { MemberCapacity, } from './member-capacity.ts';
 import {
   earliestRetryWindow,
@@ -28,6 +29,10 @@ export type RoutingSession = {
    Capacity and reset evidence keyed by exact physical model.
    */
   readonly members: Map<string, MemberCapacity>;
+  /**
+   Cached allowance-loss readings for this session, keyed by exact member label.
+   */
+  readonly allowanceCaches: AllowanceCache;
   /**
    Pi's own retry timing, which bounds every wait one request may take.
    */
