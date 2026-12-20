@@ -691,6 +691,30 @@ and every caller naming such a link's path calls the tool by name;
 links stay only for tools chromapm installs itself.
 Agent `chromapm-links-no-tool-it-takes-from-the-distribution` makes the change.
 
+The change landed and chromapm `0.3.0-alpha.10` was installed at 20:07:35;
+the install removed the checkout's `node`,
+`npm` and `npx` links.
+Installed user units still named a link for a distribution tool,
+which no reader of the repository callers had found:
+`toolchain-daily-update.service` and `pi-plugins-refresh.service` named `.cache/chromapm-bin/node`,
+and `claude-cpu-watch.service` and `kopia-snapshot-all.service` named the global exposure links of `node` and `kopia`.
+The refresh unit failed with status 203 at 20:08:55.
+At about 20:13 the coordinating session changed each installed unit's `ExecStart` to the distribution's program,
+as handover section "Unit files changed by hand at 20:13 on 2026-12-19" in
+[what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md) records.
+
+## The reboot comes before the held issues
+
+At 20:09 the owner wrote:
+"Reboot before starting all the held issues.
+You may just reboot on your own because I have nothing else of value running."
+So once the open work outside the held issues is handled,
+the coordinating session commits and pushes,
+reboots this workstation itself with `sudo --non-interactive systemctl reboot`,
+and starts the held issues after the boot,
+from [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md).
+The reboot is also the next login that the unit files changed without a manager reload wait for.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
