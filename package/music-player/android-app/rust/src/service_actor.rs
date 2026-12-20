@@ -43,6 +43,9 @@ mod views;
 /// Page lookups for the actor.
 #[path = "service_actor_pages.rs"]
 mod pages;
+/// Read-ahead window work for the actor.
+#[path = "service_actor_read_ahead.rs"]
+mod read_ahead;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -91,6 +94,8 @@ pub(crate) struct ActorState {
     /// Timestamp of the most recent unsaved write,
     /// or `None` when the overlay is clean.
     pub(crate) last_dirty: Option<Instant>,
+    /// Read-ahead work waiting for the actor thread to be idle.
+    pub(crate) pending_read_ahead: Option<read_ahead::PendingReadAhead>,
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,

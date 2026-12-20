@@ -3,44 +3,75 @@
 //! A page lookup computes the page's clusters once,
 //! remembers them on the unit view for later writes and single-track pickups,
 //! and reads the page's records together when they fit the configured read size.
-//! A page too wide for one read falls back to the visible screen rows when the caller supplies them.
+//! A page too wide for one read falls back to the visible screen rows when the caller supplies them,
+//! then queues a read-ahead window around that screen for the actor's idle time.
 
 /// Import the actor state this module extends.
 use super::{
     ActorState,
     dirty_key,
+    read_ahead::PendingReadAhead,
     track_measured,
 };
-/// Import shared cache types used by a page request.
+/// Import the shared cache's listed row type.
 use truepeak_core::PrivacyCacheListed;
+/// Import the page answer sent over the service handle.
+use crate::service::PageReply;
 
 /// Page lookups performed on the actor thread.
 impl ActorState {
-    /// Look up one page's cached decisions,
-    /// reading the whole page when it fits the read size and the screen rows when it is wider.
-    pub(crate) fn get_page(
+    /// Look up one page's cached decisions and report whether the page fit one read.
+    pub(crate) fn get_page_reply(
         &mut self,
         unit: &str,
         listed: &[PrivacyCacheListed],
         screen: Option<(usize, usize)>,
-    ) -> Vec<Option<truepeak_core::Decision>> {
+    ) -> PageReply {
         let count = listed.len();
         let mut out: Vec<Option<truepeak_core::Decision>> = vec![None; count];
         if count == 0 {
-            return out;
+            self.pending_read_ahead = None;
+            return PageReply {
+                decisions: out,
+                whole_page: false,
+            };
         }
+        // What:     Take a pending read-ahead only when this request repeats the same screen window.
+        // Why:      The actor loop runs it when idle; a direct host call repeats the window to take that
+        //           idle step, while a newer screen position replaces the unstarted read-ahead instead.
+        let same_anchor_pending: Option<PendingReadAhead> = match self.pending_read_ahead.take() {
+            Some(pending)
+                if pending.unit == unit
+                    && pending.anchor == screen
+                    && pending.reply.is_none()
+                    && screen.is_some() =>
+            {
+                Some(pending)
+            }
+            Some(_) => None,
+            None => None,
+        };
         if !self.ensure_unlocked(Some(unit), listed) {
-            return out;
+            return PageReply {
+                decisions: out,
+                whole_page: false,
+            };
         }
         let clusters = {
             let Some(lib) = self.library.as_ref() else {
-                return out;
+                return PageReply {
+                    decisions: out,
+                    whole_page: false,
+                };
             };
             lib.clusters(listed)
         };
         let fits = {
             let Some(lib) = self.library.as_mut() else {
-                return out;
+                return PageReply {
+                    decisions: out,
+                    whole_page: false,
+                };
             };
             match lib.prefetch_page(&clusters) {
                 Ok(value) => value,
@@ -63,7 +94,10 @@ impl ActorState {
         };
         let found = if start < end {
             let Some(lib) = self.library.as_mut() else {
-                return out;
+                return PageReply {
+                    decisions: out,
+                    whole_page: fits,
+                };
             };
             match lib.lookup(&listed[start..end], &clusters[start..end]) {
                 Ok(found) => found,
@@ -94,6 +128,37 @@ impl ActorState {
             self.observe_lookup(unit, item, found_track);
             out[index] = found_track.and_then(track_measured);
         }
-        return out;
+        if let Some(pending) = same_anchor_pending {
+            self.pending_read_ahead = Some(pending);
+            self.run_pending_read_ahead_all();
+        }
+        if fits {
+            // A page that came in whole reads nothing further.
+            self.pending_read_ahead = None;
+        } else if let Some((screen_start, screen_count)) = screen.filter(|(_, rows)| return *rows > 0) {
+            let page_key = dirty_key(&listed[0]);
+            let down = match self.views.get_mut(unit) {
+                Some(view) => view.note_screen_window(&page_key, screen_start),
+                None => true,
+            };
+            self.schedule_read_ahead(unit, listed, &clusters, Some((screen_start, screen_count)), down);
+        } else {
+            self.pending_read_ahead = None;
+        }
+        return PageReply {
+            decisions: out,
+            whole_page: fits,
+        };
+    }
+
+    /// Look up one page's cached decisions and return only those decisions.
+    #[cfg(test)]
+    pub(crate) fn get_page(
+        &mut self,
+        unit: &str,
+        listed: &[PrivacyCacheListed],
+        screen: Option<(usize, usize)>,
+    ) -> Vec<Option<truepeak_core::Decision>> {
+        return self.get_page_reply(unit, listed, screen).decisions;
     }
 }

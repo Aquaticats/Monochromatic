@@ -43,6 +43,15 @@ use crate::service_views::ViewPayload;
 #[path = "service_handle.rs"]
 mod handle;
 
+/// One page answer: the per-row cached decisions and whether the page fit one read.
+pub(crate) struct PageReply {
+    /// Cached decisions in page order,
+    /// empty when the caller gets no rows.
+    pub(crate) decisions: Vec<Option<Decision>>,
+    /// True when every page record came in one read.
+    pub(crate) whole_page: bool,
+}
+
 /// Read requests served ahead of queued mutations.
 pub(crate) enum Read {
     /// Look up one track's cached decision.
@@ -63,8 +72,19 @@ pub(crate) enum Read {
         /// Visible screen position and row count,
         /// or `None` for a sweep asking for the whole page.
         screen: Option<(usize, usize)>,
-        /// One-slot reply channel for each page row's cached decision.
-        reply: SyncSender<Vec<Option<Decision>>>,
+        /// One-slot reply channel for the page answer.
+        reply: SyncSender<PageReply>,
+    },
+    /// Look up the rows around one screen for read ahead.
+    PageAhead {
+        /// Unit view the page belongs to.
+        unit: String,
+        /// Page rows in page order.
+        listed: Vec<PrivacyCacheListed>,
+        /// Visible screen position and row count.
+        screen: Option<(usize, usize)>,
+        /// One-slot reply channel for the page answer.
+        reply: SyncSender<PageReply>,
     },
     /// Register one view's metadata and attempt to unlock with its locks and opener.
     RegisterView {

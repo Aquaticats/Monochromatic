@@ -72,6 +72,8 @@ enum NextWork {
         /// Reply channel signalled after the flush completes.
         reply: SyncSender<()>,
     },
+    /// Run one slice of the pending read-ahead work.
+    PageReadAhead,
     /// Run the debounced automatic save.
     SaveTick,
     /// Flush and stop because the handle closed the queue.
@@ -86,6 +88,7 @@ enum NextWork {
 fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
+    has_pending_read_ahead: bool,
 ) -> NextWork {
     let mut guard = shared
         .state
@@ -114,13 +117,17 @@ fn next_work(
         if !guard.open {
             return NextWork::Stop;
         }
+        if let Some(deadline) = save_deadline
+            && Instant::now() >= deadline
+        {
+            return NextWork::SaveTick;
+        }
+        if has_pending_read_ahead {
+            return NextWork::PageReadAhead;
+        }
         match save_deadline {
             Some(deadline) => {
-                let now = Instant::now();
-                if now >= deadline {
-                    return NextWork::SaveTick;
-                }
-                let wait_for = deadline.saturating_duration_since(now);
+                let wait_for = deadline.saturating_duration_since(Instant::now());
                 let (next_guard, _) = shared
                     .wake
                     .wait_timeout(guard, wait_for)
@@ -198,12 +205,13 @@ pub(crate) fn run(
         dirty: std::collections::HashMap::new(),
         first_dirty: None,
         last_dirty: None,
+        pending_read_ahead: None,
         #[cfg(test)]
         track_lookups: 0,
     };
     tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
     loop {
-        match next_work(&shared, actor.save_deadline()) {
+        match next_work(&shared, actor.save_deadline(), actor.has_pending_read_ahead()) {
             NextWork::Read(request) => match request {
                 Read::Get {
                     unit,
@@ -218,7 +226,15 @@ pub(crate) fn run(
                     screen,
                     reply,
                 } => {
-                    let _ = reply.send(actor.get_page(&unit, &listed, screen));
+                    let _ = reply.send(actor.get_page_reply(&unit, &listed, screen));
+                }
+                Read::PageAhead {
+                    unit,
+                    listed,
+                    screen,
+                    reply,
+                } => {
+                    actor.queue_read_ahead(&unit, &listed, screen, reply);
                 }
                 Read::RegisterView {
                     payload,
@@ -261,6 +277,7 @@ pub(crate) fn run(
                 actor.flush();
                 let _ = reply.send(());
             }
+            NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::SaveTick => actor.flush(),
             NextWork::Stop => {
                 actor.flush();
