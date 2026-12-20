@@ -3,8 +3,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { resolve, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -22,12 +26,19 @@ import {
  Fixture source inputs used by cache-sharing test.
  */
 const FIXTURE = {
-  sourceRoot: resolve(
-    import.meta.dirname,
-    '../../../test-fixture/oxlint-no-restricted-syntax/src',
-  ),
   sourceText: `export function readValue(input: { value: string }): string {\n  return input.value;\n}\n`,
 } as const;
+
+/**
+ TypeScript project options carried over from the fixture project whose source
+ root used to hold the disposable directory.
+ */
+const EVIDENCE_PROJECT_CONFIG = `${JSON.stringify({
+  compilerOptions: {
+    strict: true,
+  },
+  include: ['input.ts',],
+},)}\n`;
 
 /**
  Disposable configured directory used by one evidence test.
@@ -58,9 +69,9 @@ type SharedEvidenceMeasurement = {
 };
 
 /**
- Creates disposable directory inside configured fixture source root.
+ Creates disposable configured project directory under the test scratch root.
  
- @returns directory removed when test scope ends.
+ @returns directory with project config, removed when test scope ends.
  
  @example
  ```ts
@@ -69,9 +80,25 @@ type SharedEvidenceMeasurement = {
  */
 function disposableDirectory(): DisposableDirectory {
   /**
-   Unique configured source directory.
+   Unique configured source directory under the scratch root.
    */
-  const path = mkdtempSync(resolve(FIXTURE.sourceRoot, 'readonly-evidence-',),);
+  const path = mkdtempSync(join(
+    scratchRoot(),
+    'readonly-evidence-',
+  ),);
+  try {
+    writeFileSync(join(
+      path,
+      'tsconfig.json',
+    ), EVIDENCE_PROJECT_CONFIG,);
+  }
+  catch (error) {
+    rmSync(path, {
+      recursive: true,
+      force: true,
+    },);
+    throw error;
+  }
   return {
     path,
     [Symbol.dispose](): void {

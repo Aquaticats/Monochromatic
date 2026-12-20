@@ -142,9 +142,33 @@ export {
 export {
   compareChecks,
   resultIsRed,
+  resultOutcomeOf,
 } from './daily-update-check-comparison.ts';
+export { compareAfterUpdate, } from './daily-update-check-failed-packages.ts';
+export {
+  type CheckState,
+  decodeCheckState,
+  encodeCheckState,
+  readCheckState,
+  RUST_FULL_PASS_INTERVAL_DAYS,
+  RUST_FULL_PASS_INTERVAL_MS,
+  type WrittenCheckState,
+  writeCheckState,
+} from './daily-update-check-state.ts';
+export {
+  isTypeScriptCompilerName,
+  type CheckSelection,
+  type SelectionFacts,
+  selectChecksFromFacts,
+  selectChecksForUpdate,
+} from './daily-update-check-selection.ts';
+export {
+  changedPathsBetweenCommits,
+  readManifestsAtCommit,
+} from './daily-update-workspace-manifests.ts';
 export { runChecks, } from './daily-update-check-run.ts';
 export {
+  FAILED_PACKAGES_PATH,
   readPending,
   realCheckEffects,
 } from './daily-update-check-effects.ts';
@@ -178,6 +202,8 @@ export {
   firstErrorScan,
   type FirstErrorScan,
   NO_ERROR_IN_OUTPUT,
+  storeFailureLineOf,
+  storeFailureTextOf,
 } from './daily-update-first-error.ts';
 export {
   cargoLockMoves,
@@ -227,6 +253,11 @@ export type {
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
+export {
+  LISTED_SELECTED_CHECKS,
+  LISTED_SKIPPED_CHECKS,
+  selectionNotice,
+} from './daily-update-check-selection-notice.ts';
 export {
   forkTestComparison,
   forkTestComparisons,

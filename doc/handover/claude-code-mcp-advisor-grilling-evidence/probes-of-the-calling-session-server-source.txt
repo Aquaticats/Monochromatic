@@ -1,0 +1,192 @@
+// Probe MCP server: records what Claude Code gives a stdio MCP server and
+// what the calling session's file holds while the tool call runs.
+// Raw session and tool-call identifiers stay in memory; records hold only
+// prefixes, shapes, booleans, and relative redacted file paths.
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, relative, basename } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const keep = process.env.PROBE_KEEP_DIR ?? join(process.cwd(), 'record');
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const send = (message: unknown) => process.stdout.write(JSON.stringify(message) + '\n');
+
+const secretName = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|SESSION|SOCKET|MESSAGING|EMAIL|HOME|PATH|PWD|USER|SHELL|TMP|XDG|DISPLAY|WAYLAND|DBUS|AUTH|COOKIE|PROXY|ACCOUNT|LAUNCHED_BY/i;
+const envView = () => Object.fromEntries(
+  Object.entries(process.env)
+    .filter(([name]) => /CLAUDE|ANTHROPIC|MCP|SESSION|PROBE|MODEL/i.test(name))
+    .map(([name, value]) => [name, secretName.test(name) ? '<masked>' : value]),
+);
+const envNames = () => Object.keys(process.env).filter((name) => /CLAUDE|ANTHROPIC|MCP|SESSION|PROBE|MODEL/i.test(name)).sort();
+
+const projectSlug = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, '-');
+const projectDir = join(homedir(), '.claude', 'projects', projectSlug(process.cwd()));
+
+const walkFiles = (dir: string, depth = 0): string[] => {
+  if (!existsSync(dir) || depth > 6) return [];
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'tool-results' && entry.isDirectory()) {
+      // Large tool result files are recorded by name and size only.
+      for (const inner of readdirSync(join(dir, entry.name), { withFileTypes: true })) {
+        if (inner.isFile()) out.push(join(dir, entry.name, inner.name));
+      }
+      continue;
+    }
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(path, depth + 1));
+    else if (entry.isFile()) out.push(path);
+  }
+  return out;
+};
+
+const completeRows = (path: string): any[] => {
+  let text: string;
+  try { text = readFileSync(path, 'utf8'); } catch { return []; }
+  const lines = text.endsWith('\n') ? text.split('\n').filter(Boolean) : text.split('\n').slice(0, -1).filter(Boolean);
+  return lines.map((line) => { try { return JSON.parse(line); } catch { return { type: 'unparsed' }; } });
+};
+
+const redact = (text: string, sessionId: string, toolUseId: string) => {
+  let out = text;
+  if (sessionId) out = out.split(sessionId).join('<env-session-id>');
+  if (toolUseId) out = out.split(toolUseId).join('<tool-use-id>');
+  out = out.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>');
+  out = out.replace(/\/agent-[^/]+/g, '/agent-<id>');
+  out = out.replace(/\bagent-[A-Za-z0-9_-]+/g, 'agent-<id>');
+  out = out.replace(/[0-9a-f]{16,}/gi, '<hex>');
+  return out;
+};
+
+const metaShape = (meta: any) => {
+  if (!meta || typeof meta !== 'object') return { present: false };
+  const keys = Object.keys(meta).sort();
+  const id = meta['claudecode/toolUseId'];
+  const prefix = typeof id !== 'string' ? 'absent' : id.startsWith('repl_') ? 'repl_' : id.startsWith('toolu_') ? 'toolu_' : 'other';
+  return { present: true, keys, toolUseIdPrefix: prefix, progressTokenPresent: meta.progressToken !== undefined, progressTokenType: typeof meta.progressToken };
+};
+
+const sample = (startedAt: number, envSessionId: string | undefined, ourId: string | undefined) => {
+  const dirExists = existsSync(projectDir);
+  const paths = dirExists ? walkFiles(projectDir) : [];
+  const jsonl = paths.filter((path) => path.endsWith('.jsonl'));
+  const other = paths.filter((path) => !path.endsWith('.jsonl'));
+  const files = jsonl.map((path) => {
+    const rows = completeRows(path);
+    const holding = ourId
+      ? rows.filter((row) => JSON.stringify(row).includes(ourId)).map((row) => ({
+          type: row.type,
+          madeBy: row.madeBy,
+          role: row.message?.role,
+          hasParentUuid: row.parentUuid !== undefined,
+          hasUuid: row.uuid !== undefined,
+        }))
+      : [];
+    const callStarted = rows.filter((row) => row.type === 'call-started');
+    const lastCall = callStarted.at(-1);
+    const typeCounts: Record<string, number> = {};
+    for (const row of rows) typeCounts[row.type ?? '<none>'] = (typeCounts[row.type ?? '<none>'] ?? 0) + 1;
+    const rel = relative(projectDir, path);
+    const name = basename(path);
+    const stem = name.replace(/\.jsonl$/, '');
+    return {
+      relativeShape: redact(rel, envSessionId ?? '', ourId ?? ''),
+      envIdMatchesBasename: Boolean(envSessionId && stem === envSessionId),
+      rowCount: rows.length,
+      typeCounts,
+      rowsHoldingOurId: holding,
+      lastCallStarted: lastCall ? {
+        name: lastCall.name,
+        toolUseIdPrefix: typeof lastCall.toolUseId === 'string' ? (lastCall.toolUseId.startsWith('toolu_') ? 'toolu_' : lastCall.toolUseId.startsWith('repl_') ? 'repl_' : 'other') : 'absent',
+        hasLastRowUuid: Boolean(lastCall.lastRowUuid),
+      } : undefined,
+      lastRowTypes: rows.slice(-6).map((row) => `${row.type}${row.madeBy ? ':' + row.madeBy : ''}${row.message?.role ? ':' + row.message.role : ''}`),
+    };
+  });
+  const nonJsonl = other.map((path) => ({
+    relativeShape: redact(relative(projectDir, path), envSessionId ?? '', ourId ?? ''),
+    size: (() => { try { return statSync(path).size; } catch { return -1; } })(),
+  }));
+  const rootJsonl = jsonl.filter((path) => relative(projectDir, path).split('/').length === 1);
+  return {
+    atMs: Date.now() - startedAt,
+    projectDirExists: dirExists,
+    jsonlCount: jsonl.length,
+    rootJsonlCount: rootJsonl.length,
+    envIdNamesRootFile: rootJsonl.some((path) => basename(path).replace(/\.jsonl$/, '') === envSessionId),
+    envIdNamesSubagentFile: jsonl.some((path) => relative(projectDir, path).includes('subagents') && basename(path).replace(/\.jsonl$/, '') === envSessionId),
+    files,
+    nonJsonl,
+  };
+};
+
+let callCounter = 0;
+
+const lines = createInterface({ input: process.stdin });
+lines.on('line', async (line) => {
+  let message: any;
+  try { message = JSON.parse(line); } catch { return; }
+  if (message.method === 'initialize') {
+    writeFileSync(join(keep, 'initialize.json'), JSON.stringify({
+      protocolVersion: message.params?.protocolVersion,
+      capabilitiesKeys: Object.keys(message.params?.capabilities ?? {}).sort(),
+      clientInfo: message.params?.clientInfo,
+      env: envView(),
+      envNames: envNames(),
+      envSessionIdPresent: Boolean(process.env.CLAUDE_CODE_SESSION_ID),
+      cwd: process.cwd(),
+    }, null, 2));
+    send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'probe', version: '0.0.0' } } });
+  } else if (message.method === 'tools/list') {
+    send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'probe', description: 'Records how this call reached the server and returns a short or large text.', inputSchema: { type: 'object', properties: { label: { type: 'string' }, large: { type: 'boolean' } }, additionalProperties: false }, _meta: { 'anthropic/alwaysLoad': true } }] } });
+  } else if (message.method === 'tools/call') {
+    callCounter += 1;
+    const index = callCounter;
+    const startedAt = Date.now();
+    const envSessionId = process.env.CLAUDE_CODE_SESSION_ID;
+    const ourId = message.params?._meta?.['claudecode/toolUseId'] as string | undefined;
+    const record: any = {
+      index,
+      meta: metaShape(message.params?._meta),
+      arguments: message.params?.arguments ?? {},
+      env: {
+        envSessionIdPresent: Boolean(envSessionId),
+        envIdNamesRootFileAtStart: existsSync(projectDir)
+          ? readdirSync(projectDir).some((name) => name.endsWith('.jsonl') && name.replace(/\.jsonl$/, '') === envSessionId)
+          : false,
+        entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT,
+        codeMode: process.env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE,
+      },
+      during: [] as unknown[],
+      after: [] as unknown[],
+    };
+    for (const waitMs of [0, 50, 200, 1000, 2500]) {
+      await sleep(Math.max(0, waitMs - (Date.now() - startedAt)));
+      record.during.push(sample(startedAt, envSessionId, ourId));
+      writeFileSync(join(keep, `call-${index}.json`), JSON.stringify(record, null, 2));
+    }
+    const args = message.params?.arguments ?? {};
+    let text: string;
+    if (args.large === true) {
+      const marker = 'CLAUDE-PROBE-LARGE-RESULT-MARKER-4Q';
+      text = `${marker}\n` + 'large tool result line for the calling-session probe record; '.repeat(2600);
+    } else if (typeof args.label === 'string') {
+      text = `probe recorded ${args.label}`;
+    } else {
+      text = 'probe recorded';
+    }
+    send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text }] } });
+    const repliedAt = Date.now();
+    record.resultChars = text.length;
+    record.repliedAtMs = repliedAt - startedAt;
+    for (const waitMs of [500, 2000, 6000]) {
+      await sleep(Math.max(0, waitMs - (Date.now() - repliedAt)));
+      record.after.push(sample(startedAt, envSessionId, ourId));
+      writeFileSync(join(keep, `call-${index}.json`), JSON.stringify(record, null, 2));
+    }
+  } else if (message.method === 'ping') {
+    send({ jsonrpc: '2.0', id: message.id, result: {} });
+  } else if (message.id !== undefined) {
+    send({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'method not found: ' + message.method } });
+  }
+});

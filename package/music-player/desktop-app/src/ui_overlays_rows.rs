@@ -64,8 +64,10 @@ pub(crate) fn feedback_items(queue: &FeedbackQueue) -> Vec<FeedbackItem> {
             text: row.text.as_str().into(),
             kind: row.kind,
             action_label: row.action_label.as_str().into(),
+            dismissible: row.dismissible,
         });
     }
+    items.extend(crate::keystore_notices::overlay_items());
     return items;
 }
 

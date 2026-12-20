@@ -12,6 +12,9 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
+/// Import the keystore answer type used by the restore test constructor.
+#[cfg(test)]
+use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
 use super::service::{
@@ -34,9 +37,17 @@ pub(crate) struct CacheHandle {
 
 /// Synchronous cache operations forwarding to the actor thread.
 impl CacheHandle {
-    /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
-    pub(crate) fn open() -> CacheHandle {
-        let (read_tx, write_tx) = service::spawn(super::cache_root(), true, None);
+    /// Start the production actor and report its keystore notice events through `events`.
+    /// What:
+    ///     `open_with_events` is production `open` with the callback the actor calls on keystore facts.
+    /// Why:
+    ///     the window needs those facts to decide its keystore notices,
+    ///     and tests keep using `open` with a sink that drops them.
+    ///
+    pub(crate) fn open_with_events(
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -47,6 +58,26 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
+        return CacheHandle {
+            read_tx,
+            write_tx,
+        };
+    }
+
+    /// Start a test actor with a chosen keystore answer and notice-event callback.
+    /// What:
+    ///     `open_at_with_answer` opens a throwaway cache folder with `answer` used instead of the OS keystore,
+    ///     and sends every keystore notice event to `events`.
+    /// Why:
+    ///     restore tests need deterministic NeedsYou and Opened answers and must read the same notice events the window reads.
+    ///
+    #[cfg(test)]
+    pub(crate) fn open_at_with_answer(
+        path: PathBuf,
+        answer: KeystoreAnswer,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -88,6 +119,124 @@ impl CacheHandle {
             path: path.to_path_buf(),
             decision,
         }));
+    }
+
+    /// What:
+    ///     `pub(crate) fn reset_page_catalog(&self)` clears the actor's page listing at the start of a new scan.
+    /// Why:
+    ///     Each folder open starts a fresh listing;
+    ///     old page rows would otherwise mix two roots.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// resetPageCatalog(): void { this.readTx.send({ kind: "resetPageCatalog" }); }
+    /// ```
+    pub(crate) fn reset_page_catalog(&self) {
+        let _ = self.read_tx.send(Read::ResetPageCatalog);
+    }
+
+    /// What:
+    ///     `pub(crate) fn add_page_listing(&self, pages)` queues one completed folder's per-page listing rows.
+    /// Why:
+    ///     The scan listener reports each folder's own files before its subfolders;
+    ///     the actor appends them to their pages.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addPageListing(pages: PageListingChunk[]): void { this.readTx.send({ kind: "addPageListing", pages }); }
+    /// ```
+    pub(crate) fn add_page_listing(
+        &self,
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    ) {
+        let _ = self.read_tx.send(Read::AddPageListing {
+            pages,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
+    ///     replace their catalog listings when changed.
+    /// Why:
+    ///     A refresh sweep must not treat a replaced file as exact from the old scan listing or old dirty decision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshListings(paths: string[]): void { this.readTx.send({ kind: "refreshListings", paths }); }
+    /// ```
+    pub(crate) fn refresh_listings(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        let _ = self.read_tx.send(Read::RefreshListings {
+            paths: paths.to_vec(),
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn lookup_page_with_fit(&self, paths: &[PathBuf]) -> service::PageLookup` asks the actor for
+    ///     the cached decisions of `paths` and whether their page came in whole.
+    /// Why:
+    ///     The measure peek and sweep need both the decisions and the page-fit flag in one round trip.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupPageWithFit(paths: string[]): PageLookup {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "lookupPage", paths, reply: replyTx })) return { decisions: [], wholePage: false };
+    ///   return replyRx.receive() ?? { decisions: [], wholePage: false };
+    /// }
+    /// ```
+    pub(crate) fn lookup_page_with_fit(
+        &self,
+        paths: &[PathBuf],
+    ) -> service::PageLookup {
+        // What:     Create the one-shot reply channel for the page lookup.
+        // Why:      The actor owns the library and returns the decisions on another thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the lookup request and return a default empty answer when the actor is gone.
+        // Why:      A closed actor cannot serve the lookup, and an empty result matches a degraded cache.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.readTx.send({ kind: "lookupPage", paths: paths.slice(), reply: replyTx })) return { decisions: [], wholePage: false };
+        // ```
+        if !self.read_tx.send(Read::LookupPage {
+            paths: paths.to_vec(),
+            reply: reply_tx,
+        }) {
+            return service::PageLookup::default();
+        }
+        // What:     Wait for the actor's reply, or return the default when the reply channel closed.
+        // Why:      The reply carries the decisions in the requested order and the page-fit flag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return replyRx.receive() ?? { decisions: [], wholePage: false };
+        // ```
+        return reply_rx.recv().unwrap_or_default();
+    }
+
+    /// What:
+    ///     `pub(crate) fn lookup_page(&self, paths: &[PathBuf]) -> Vec<Option<Decision>>` looks up a page's rows as
+    ///     one view and returns their decisions.
+    /// Why:
+    ///     The peek reports cached peaks and lengths for a page without the page-fit flag.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupPage(paths: string[]): (Decision | null)[] { return this.lookupPageWithFit(paths).decisions; }
+    /// ```
+    pub(crate) fn lookup_page(
+        &self,
+        paths: &[PathBuf],
+    ) -> Vec<Option<Decision>> {
+        return self.lookup_page_with_fit(paths).decisions;
     }
 
     /// Return the subset of `paths` that already carry an exact cached decision.
@@ -177,6 +326,56 @@ impl CacheHandle {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// Try the keystore again after the system unlock prompt finished.
+    pub(crate) fn retry_unlock(&self) {
+        let _ = self.read_tx.send(Read::RetryUnlock);
+    }
+
+    /// What:
+    ///     `pub(crate) fn read_stats(&self) -> service::CacheReadStats` reads the actor's record-store read counters
+    ///     and single-path lookup count.
+    /// Why:
+    ///     The page-read test prices one page lookup and proves it never takes the per-track path;
+    ///     the reply also synchronizes with every read request queued before it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStats(): CacheReadStats { return this.actor.readStats(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn read_stats(&self) -> service::CacheReadStats {
+        // What:     Create the one-shot channel that carries the stats back.
+        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     `if !self.read_tx.send(Read::Stats { reply: reply_tx }) { return Default::default(); }` queues the
+        //           request and returns zero counters when the actor has stopped.
+        // Why:      A closed actor yields a stable zero snapshot instead of blocking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.readTx.send({ kind: "stats", reply: replyTx })) return defaultStats;
+        // ```
+        if !self.read_tx.send(Read::Stats {
+            reply: reply_tx,
+        }) {
+            return service::CacheReadStats::default();
+        }
+        // What:     `return reply_rx.recv().unwrap_or_default();` waits for the actor's snapshot, or zeros when the
+        //           reply channel closed.
+        // Why:      The caller reads the counters after the actor handled all earlier reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return replyRx.receive() ?? defaultStats;
+        // ```
+        return reply_rx.recv().unwrap_or_default();
     }
 
     /// Flush all queued and unsaved writes to disk before returning.

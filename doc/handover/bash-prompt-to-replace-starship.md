@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T11:01:00-05:00.
+State on 2026-12-20T12:21:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -8,14 +8,42 @@ the owner's requirements and the evidence:
 ## Runs still going
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-vetting one way for a Rust program to read the status of a Git working tree,
-through targeted source evidence and no further.
+prototyping how PowerShell lets a prompt be drawn again when a segment's result arrives,
+and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-vet-gix-for-reading-git-status-in-a-prompt-1` writes the vet report under `doc/audit/` and vets `gix`.
-- `pi-vet-git2-for-reading-git-status-in-a-prompt-1` vets `git2` into `doc/audit/evidence-on-git2-for-reading-git-status-in-a-prompt-2026-12-20.md`.
-- `pi-vet-running-git-for-reading-git-status-in-a-prompt-1` vets running the `git` program into `doc/audit/evidence-on-running-git-for-reading-git-status-in-a-prompt-2026-12-20.md`.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
+  in a container.
+  Check that the image `localhost/pwsh-repaint-prototype:2026-12-20` is removed.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1`,
+  in a Windows guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
+  Check with `mvm --backend libvirt list` that the guest is destroyed.
+
+## The zsh and fish prototypes are in
+
+Both shells draw their own prompt again,
+and what each showed is in the planning record,
+section `What each shell's prototype showed`.
+Their runs' scratch folders hold only `keep/`,
+and the fish run removed the image it built.
+
+## The vets of reading Git status are in
+
+[The vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) holds `gix`,
+and links the evidence files for `git2` and for running the `git` program.
+Each stopped at source evidence;
+none was run for it.
+
+- `gix` stops a read through a flag the caller sets,
+  and an interrupted read ends like a finished one unless the caller keeps that flag.
+- `git2` cannot stop a read at all,
+  and binds a C library under `GPL-2.0-only` with a linking exception.
+- Running `git` gives every state the first version needs from one call,
+  can be ended at any moment,
+  and is judged finished by its exit status.
+
+The owner chose running `git` on 2026-12-20.
 
 ## The Flyline vet is in
 
@@ -78,16 +106,11 @@ not in OdyTTY.
 
 ## Next
 
-- The owner chose every segment offered,
-  asked for fish,
-  zsh and PowerShell beside bash,
-  and chose regular expressions for transforming a value;
-  the planning record holds each.
-- With the three vets read,
-  put the way of reading Git to the owner,
-  then the rest of the planning record's section `What is still to choose`,
+- With the PowerShell prototypes read,
+  go on through the planning record's section `What is still to choose`,
   one question each.
-- Ask the owner whether PowerShell means Linux alone or Windows too.
+- The owner kept the list adopted from `before-enter`;
+  what Windows and PowerShell leave open in it is in the planning record.
 
 ## Not started
 

@@ -1,0 +1,275 @@
+//! In-memory page listing catalog owned by the peak-cache actor.
+//!
+//! What:
+//! `PageCatalog` appends each completed folder's listing rows to their page,
+//! keeps one path-to-page lookup,
+//! and caches each page's cluster keys once the library is unlocked.
+//! Why:
+//! a page's size+time records are clustered together from its full listing,
+//! so lookups and writes must use the same page clusters;
+//! keeping the catalog behind the single actor thread needs no lock.
+
+/// Import the map types that find a page by identity and a row by path.
+use std::collections::HashMap;
+/// Import the path types of cache rows and lookups.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Import the page listing chunk types built from the scan.
+use crate::peakcache::pages::PageListingChunk;
+/// Import the listed-file record shared with the cache crate.
+use truepeak_core::PrivacyCacheListed;
+
+/// What:
+///     `pub(super) struct PageRow` holds the `PrivacyCacheListed` the cache derives keys from.
+/// Why:
+///     Lookups and measurement writes need the exact listing for cluster and record IDs;
+///     the path stays the map key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PageRow = { listed: PrivacyCacheListed };
+/// ```
+pub(super) struct PageRow {
+    /// Listing metadata and relative folder components the cache uses.
+    pub(super) listed: PrivacyCacheListed,
+}
+
+/// What:
+///     `pub(super) struct PageData` holds one page's rows in walk order and its cached clusters.
+/// Why:
+///     A page's clusters depend on the full page listing,
+///     so they are computed once after the library opens
+///     and reused by every row lookup and measurement write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PageData = { rows: PageRow[]; clusters: number[]; clustersComputed: boolean };
+/// ```
+pub(super) struct PageData {
+    /// Rows of this page in the walk order the scan reported them.
+    pub(super) rows: Vec<PageRow>,
+    /// Cluster key matching each row once `clusters_computed` is true.
+    pub(super) clusters: Vec<u64>,
+    /// Whether `clusters` was derived for the current rows.
+    pub(super) clusters_computed: bool,
+}
+
+/// What:
+///     `pub(super) struct PageCatalog` owns every page's listing rows and the path-to-row index the actor looks up.
+/// Why:
+///     The actor is the sole owner of this state,
+///     so appending scan folder events and reading rows need no lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PageCatalog {
+///   pages: PageData[] = [];
+///   pageSlots = new Map<string, number>();
+///   rowOfPath = new Map<string, [number, number]>();
+/// }
+/// ```
+pub(super) struct PageCatalog {
+    /// Pages in first-appearance order,
+    /// one per page identity.
+    pages: Vec<PageData>,
+    /// Page slot by page identity.
+    page_slots: HashMap<String, usize>,
+    /// `(page slot, row index)` of each known track path.
+    row_of_path: HashMap<PathBuf, (usize, usize)>,
+}
+
+/// Listing and lookup operations over the pages of the current scan.
+impl PageCatalog {
+    /// What:
+    ///     `pub(super) fn new() -> PageCatalog` starts an empty catalog.
+    /// Why:
+    ///     Each actor starts with no page listing until a folder scan reports its folders.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pageCatalog = () => ({ pages: [], pageSlots: new Map(), rowOfPath: new Map() });
+    /// ```
+    pub(super) fn new() -> PageCatalog {
+        // What:     Construct the catalog with empty vectors and maps.
+        // Why:      A fresh actor has no pages yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { pages: [], pageSlots: new Map(), rowOfPath: new Map() };
+        // ```
+        return PageCatalog {
+            pages: Vec::new(),
+            page_slots: HashMap::new(),
+            row_of_path: HashMap::new(),
+        };
+    }
+
+    /// What:
+    ///     `pub(super) fn clear(&mut self)` forgets every page row of the previous scan.
+    /// Why:
+    ///     A new folder open starts a new listing;
+    ///     keeping old rows would mix two roots' pages and clusters.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clear(): void { this.pages = []; this.pageSlots.clear(); this.rowOfPath.clear(); }
+    /// ```
+    pub(super) fn clear(&mut self) {
+        self.pages.clear();
+        self.page_slots.clear();
+        self.row_of_path.clear();
+    }
+
+    /// What:
+    ///     `pub(super) fn add_chunks(&mut self, chunks: Vec<PageListingChunk>)` appends completed-folder rows to
+    ///     their pages in arrival order.
+    /// Why:
+    ///     `scan_stream` calls the listener after each folder's own files are sorted,
+    ///     before its subfolders,
+    ///     so each page's rows arrive in walk order and its first folder is complete first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addChunks(chunks: PageListingChunk[]): void {
+    ///   for (const chunk of chunks) {
+    ///     let pageSlot = this.pageSlots.get(chunk.identity);
+    ///     if (pageSlot === undefined) { pageSlot = this.pages.length; this.pageSlots.set(chunk.identity, pageSlot); this.pages.push({ identity: chunk.identity, rows: [], clusters: [], clustersComputed: false }); }
+    ///     for (const row of chunk.rows) {
+    ///       const existing = this.rowOfPath.get(row.path);
+    ///       if (existing) { this.pages[existing[0]].rows[existing[1]].listed = row.listed; continue; }
+    ///       const rowIndex = this.pages[pageSlot].rows.length;
+    ///       this.pages[pageSlot].rows.push({ path: row.path, listed: row.listed });
+    ///       this.pages[pageSlot].clustersComputed = false;
+    ///       this.rowOfPath.set(row.path, [pageSlot, rowIndex]);
+    ///     }
+    ///   }
+    /// }
+    /// ```
+    pub(super) fn add_chunks(
+        &mut self,
+        chunks: Vec<PageListingChunk>,
+    ) {
+        // What:     Visit each page chunk produced from one completed folder.
+        // Why:      A root folder may produce several page chunks (letter pages), while a subfolder produces one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const chunk of chunks) { ... }
+        // ```
+        for chunk in chunks {
+            // What:     Find the existing page slot or create one for this page identity.
+            // Why:      Subfolders of one top-level folder append to the same page; the first row's folder sets its key.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let pageSlot = this.pageSlots.get(chunk.identity);
+            // if (pageSlot === undefined) { pageSlot = this.pages.length; this.pageSlots.set(chunk.identity, pageSlot); this.pages.push({ identity: chunk.identity, rows: [], clusters: [], clustersComputed: false }); }
+            // ```
+            let page_slot: usize = match self.page_slots.get(&chunk.identity).copied() {
+                Some(slot) => slot,
+                None => {
+                    let slot: usize = self.pages.len();
+                    self.page_slots.insert(chunk.identity.clone(), slot);
+                    self.pages.push(PageData {
+                        rows: Vec::new(),
+                        clusters: Vec::new(),
+                        clusters_computed: false,
+                    });
+                    slot
+                }
+            };
+            // What:     Append or refresh every row of this chunk on its page.
+            // Why:          A repeated path without a fresh reset replaces its listing in place and keeps its row index.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const row of chunk.rows) { ... }
+            // ```
+            for row in chunk.rows {
+                // What:     Check whether this path already has a row, which a refresh without a reset can produce.
+                // Why:      Updating the existing row keeps the page's row order stable and avoids duplicate entries.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const existing = this.rowOfPath.get(row.path);
+                // if (existing) { this.pages[existing[0]].rows[existing[1]].listed = row.listed; continue; }
+                // ```
+                if let Some((existing_page, existing_row)) = self.row_of_path.get(&row.path).copied() {
+                    self.pages[existing_page].rows[existing_row].listed = row.listed;
+                    continue;
+                }
+                // What:     Append the new row at the end of its page and record its index by path.
+                // Why:      Lookups find the row, its listing, and its page in constant time.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const rowIndex = this.pages[pageSlot].rows.length;
+                // this.pages[pageSlot].rows.push({ path: row.path, listed: row.listed });
+                // this.pages[pageSlot].clustersComputed = false;
+                // this.rowOfPath.set(row.path, [pageSlot, rowIndex]);
+                // ```
+                let row_index: usize = self.pages[page_slot].rows.len();
+                self.pages[page_slot].rows.push(PageRow {
+                    listed: row.listed,
+                });
+                self.pages[page_slot].clusters_computed = false;
+                self.row_of_path.insert(row.path, (page_slot, row_index));
+            }
+        }
+    }
+
+    /// What:
+    ///     `pub(super) fn row_of_path(&self, path: &Path) -> Option<(usize, usize)>` returns the page slot and row
+    ///     index of a listed path.
+    /// Why:
+    ///     A lookup or write for a scanned track uses the catalog's listing and page clusters;
+    ///     an unknown path
+    ///     returns `None` so the actor can fall back to its own stat for tests and refresh-added files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rowOfPath(path: string): [number, number] | null { return this.rowOfPath.get(path) ?? null; }
+    /// ```
+    pub(super) fn row_of_path(
+        &self,
+        path: &Path,
+    ) -> Option<(usize, usize)> {
+        return self.row_of_path.get(path).copied();
+    }
+
+    /// What:
+    ///     `pub(super) fn page(&self, slot: usize) -> &PageData` borrows one page by slot.
+    /// Why:
+    ///     The actor reads a page's rows and clusters after finding its slot by path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// page(slot: number): PageData { return this.pages[slot]!; }
+    /// ```
+    pub(super) fn page(
+        &self,
+        slot: usize,
+    ) -> &PageData {
+        return &self.pages[slot];
+    }
+
+    /// What:
+    ///     `pub(super) fn page_mut(&mut self, slot: usize) -> &mut PageData` mutably borrows one page by slot.
+    /// Why:
+    ///     Cluster computation writes the page's cluster vector and marks it computed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageMut(slot: number): PageData { return this.pages[slot]!; }
+    /// ```
+    pub(super) fn page_mut(
+        &mut self,
+        slot: usize,
+    ) -> &mut PageData {
+        return &mut self.pages[slot];
+    }
+
+}

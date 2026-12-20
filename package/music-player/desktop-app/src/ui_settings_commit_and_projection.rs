@@ -262,6 +262,7 @@ pub(crate) fn project_pages(window: &AppWindow) {
         None => 0,
     };
     window.set_settings_selected(i32::try_from(selected).unwrap_or(0));
+    window.set_keystore_notice(crate::keystore_notices::settings_notice_text().into());
     let Some(page) = view else {
         return;
     };

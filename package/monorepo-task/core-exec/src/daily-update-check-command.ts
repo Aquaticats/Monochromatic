@@ -323,12 +323,18 @@ export async function runOneCommandBounded({
    The command's output without terminal color escapes.
    */
   const withoutAnsi = stripAnsi(tail.text,);
+  /**
+   The first tooling or store failure line the command printed, empty when none was read.
+   */
+  const toolFailure = scan.toolFailure();
   return {
     exitCode: end.exitCode,
     timedOut: stopper.fired(),
     seconds: Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND,
+    printedOutput: scan.printedOutput(),
     ...(found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, }),
     outputTail: withoutAnsi.trimEnd(),
+    ...(toolFailure === '' ? {} : { toolFailure, }),
   };
 }
 
@@ -422,6 +428,7 @@ async function runBuildBounded({
     outcome: outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'built' : 'failed',
     seconds: outcome.seconds,
     ...(outcome.firstError === undefined ? {} : { firstError: outcome.firstError, }),
+    ...(outcome.toolFailure === undefined ? {} : { toolFailure: outcome.toolFailure, }),
   };
 }
 
@@ -488,6 +495,7 @@ export async function runCheckBounded({
       seconds: roundedSeconds(startedAt,),
     };
   }
+  // The build and the check share one outcome, so a tooling failure of either reaches the verdict.
   /**
    How the build went, absent when the check runs none.
    */
@@ -504,6 +512,7 @@ export async function runCheckBounded({
       seconds: roundedSeconds(startedAt,),
       build: built,
       ...(built.firstError === undefined ? {} : { firstError: built.firstError, }),
+      ...(built.toolFailure === undefined ? {} : { toolFailure: built.toolFailure, }),
     };
   }
   /**

@@ -75,10 +75,12 @@ function pnpmLock({
   oxlintVersion,
   pluginVersion,
   typescriptVersion,
+  tsrsVersion = '7.0.0',
 }: {
   readonly oxlintVersion: string;
   readonly pluginVersion: string;
   readonly typescriptVersion: string;
+  readonly tsrsVersion?: string;
 },): string {
   return [
     "lockfileVersion: '9.0'",
@@ -93,6 +95,9 @@ function pnpmLock({
     "      '@oxlint/plugins':",
     "        specifier: 'catalog:'",
     `        version: ${pluginVersion}`,
+    '      tsrs:',
+    "        specifier: 'catalog:'",
+    `        version: ${tsrsVersion}`,
     '      typescript:',
     "        specifier: 'catalog:'",
     `        version: ${typescriptVersion}`,
@@ -133,6 +138,16 @@ const LOCK_AFTER_TYPESCRIPT: string = pnpmLock({
   oxlintVersion: '1.96.0',
   pluginVersion: '1.96.0',
   typescriptVersion: '6.1.0',
+},);
+
+/**
+ The lock after an update that moves only the type-aware lint engine `tsrs`.
+ */
+const LOCK_AFTER_TSRS: string = pnpmLock({
+  oxlintVersion: '1.96.0',
+  pluginVersion: '1.96.0',
+  typescriptVersion: '6.0.0',
+  tsrsVersion: '7.1.0',
 },);
 
 /**
@@ -209,6 +224,11 @@ await describe({
           fn: async () => {
             expect(linterMovesOf({ before: LOCK_BEFORE, after: LOCK_BEFORE, },),).toStrictEqual([],);
             expect(linterMovesOf({ before: LOCK_BEFORE, after: LOCK_AFTER_TYPESCRIPT, },),).toStrictEqual([],);
+            expect(linterMovesOf({ before: LOCK_BEFORE, after: LOCK_AFTER_TSRS, },),).toStrictEqual([{
+              name: 'tsrs',
+              from: '7.0.0',
+              to: '7.1.0',
+            },],);
             expect(linterMovesOf({ before: LOCK_BEFORE, after: LOCK_AFTER_OXLINT, },),).toStrictEqual([{
               name: 'oxlint',
               from: '1.96.0',
@@ -407,7 +427,11 @@ await describe({
                   pluginVersion: '1.96.0',
                   typescriptVersion: '6.0.0',
                 },),
-                results: [],
+                checkState: {
+                  kind: 'present',
+                  failedPackages: [],
+                  lastFullRustPassAt: '2026-12-20T00:14:00.000Z',
+                },
               },
               reports: [{
                 name: 'dependencies',

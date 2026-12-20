@@ -10,10 +10,7 @@
 import { createHash, } from 'node:crypto';
 
 import { stripAnsi, } from './oxlint-augment.ts';
-import type {
-  CheckResult,
-  FirstError,
-} from './daily-update-package-check-types.ts';
+import type { FirstError, } from './daily-update-package-check-types.ts';
 
 /**
  Answer of {@link firstErrorOf} for output with no line that starts an error.
@@ -66,6 +63,19 @@ const PANTS_COMPLETED_START = 'Completed: ';
  What Pants prints when it writes generated files, which is no line of a target's error.
  */
 const PANTS_WRITING_START = 'Writing generated files ';
+
+/**
+ Lines Pants prints when its own local store failed before or while the target ran.
+ Copied from the three errors recorded in
+ `doc/troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md`,
+ section "Symptom".
+ */
+const STORE_FAILURE_MARKERS: readonly string[] = [
+  'MDB_INVALID',
+  'MDB_CORRUPTED',
+  'MDB_PAGE_NOTFOUND',
+  'Snapshot failed: Failed to digest inputs',
+];
 
 /**
  A Rust error with a code starts with this, followed by the code and a closing bracket.
@@ -298,6 +308,47 @@ export function errorStartOf(line: string,): ErrorStart | typeof NOT_AN_ERROR_ST
  The check runner feeds it line by line as the output arrives, so a start that holds megabytes of compiled-in noise
  costs the same as one that holds nothing: no more than the error's own excerpt is ever kept.
  */
+/**
+ Finds a tooling or store failure line in one line of output.
+
+ @param line - one output line, after its prefixes are removed
+
+ @returns the line when it names a Pants store failure, otherwise the empty string
+
+ @example
+ ```ts
+ storeFailureLineOf('IntrinsicError: Snapshot failed: Failed to digest inputs: MDB_INVALID');
+ ```
+ */
+export function storeFailureLineOf(line: string,): string {
+  return STORE_FAILURE_MARKERS.some(function isMarker(marker: string,): boolean {
+    return line.includes(marker,);
+  },) ? line : '';
+}
+
+/**
+ Finds a tooling or store failure in an output text.
+
+ @param output - the whole output
+
+ @returns the first matching line, or the empty string when no line names one
+
+ @example
+ ```ts
+ storeFailureTextOf('IntrinsicError: Snapshot failed: Failed to digest inputs: MDB_INVALID\n');
+ ```
+ */
+export function storeFailureTextOf(output: string,): string {
+  for (const line of output.split('\n',)) {
+    if (storeFailureLineOf(line,) !== '') return line.trim();
+  }
+  return '';
+}
+
+/**
+ A read of a check's output that keeps the first error, the first store failure line and whether the command printed
+ anything of its own.
+ */
 export type FirstErrorScan = {
   /**
    Reads the next line of the output.
@@ -307,6 +358,14 @@ export type FirstErrorScan = {
    The first error read so far, or {@link NO_ERROR_IN_OUTPUT} when no line has started one.
    */
   readonly error: () => FirstError | typeof NO_ERROR_IN_OUTPUT;
+  /**
+   The first tooling or store failure line read so far, empty when none was read.
+   */
+  readonly toolFailure: () => string;
+  /**
+   Whether the output held a line of its own, beyond the task runner's lifecycle lines.
+   */
+  readonly printedOutput: () => boolean;
 };
 
 /**
@@ -337,14 +396,41 @@ export function firstErrorScan(): FirstErrorScan {
     start: NOT_AN_ERROR_START,
     complete: false,
   };
+  /**
+   The first tooling or store failure line read so far, empty when none was read.
+   */
+  const toolFailure = { line: '', };
+  /**
+   Whether any line of the command's own output was read.
+   */
+  const printed = { output: false, };
   return {
     pushLine: function pushLine(line: string,): void {
-      if (state.complete)
-        return;
       /**
        The line without colors or the task prefix, which is what the issue shows.
        */
       const text = withoutTaskPrefix(stripAnsi(line,),);
+      if (toolFailure.line === '') {
+        /**
+         A store failure line, which is read even after the first error's excerpt ended.
+         */
+        const storeLine = storeFailureLineOf(text,);
+        if (storeLine !== '') toolFailure.line = storeLine.trim();
+      }
+      /**
+       The line without surrounding spaces.
+       */
+      const trimmed = text.trim();
+      if (
+        (trimmed !== '')
+          && (!text.startsWith(TASK_FAILURE_START,))
+          && (!text.startsWith(PANTS_COMPLETED_START,))
+          && (!text.startsWith(PANTS_WRITING_START,))
+      ) {
+        printed.output = true;
+      }
+      if (state.complete)
+        return;
       if (state.start === NOT_AN_ERROR_START) {
         /**
          What this line starts, when it starts an error.
@@ -381,6 +467,12 @@ export function firstErrorScan(): FirstErrorScan {
         message: start.message,
         excerpt: excerpt.join('\n',),
       };
+    },
+    toolFailure: function toolFailureLine(): string {
+      return toolFailure.line;
+    },
+    printedOutput: function printedOutputFlag(): boolean {
+      return printed.output;
     },
   };
 }
@@ -438,37 +530,4 @@ export function causeOf(error: FirstError,): string {
         CAUSE_DIGEST_LENGTH,
       )
   }`;
-}
-
-/**
- First error to show for a check that did not pass, with a stand-in when it printed no error line.
-
- @param result - the failed or stopped result
-
- @returns the error
-
- @example
- ```ts
- const error = errorOf(result,);
- ```
- */
-export function errorOf(result: CheckResult,): FirstError {
-  if (result.firstError !== undefined)
-    return result.firstError;
-  /**
-   The bounded tail of the check's own output, empty when none was kept.
-   */
-  const outputTail = result.outputTail ?? '';
-  if (outputTail !== '') {
-    return {
-      code: '',
-      message: 'the check failed without printing a line that starts with error',
-      excerpt: outputTail,
-    };
-  }
-  return {
-    code: '',
-    message: 'the check failed without printing a line that starts with error',
-    excerpt: 'the check failed without printing a line that starts with error; run the command below for its output',
-  };
 }

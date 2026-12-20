@@ -18,6 +18,22 @@
 //! const all = scanStreaming(root, 5000, (batch) => index.append(batch));
 //! ```
 
+/// Imports the hash map that pairs each found audio path with the metadata read while listing it.
+/// What:
+///     `HashMap<PathBuf, (u64, i128, Option<i128>)>` maps a file path to its size,
+/// modified time and optional birth time.
+/// Its siblings are `BTreeMap`,
+/// which sorts keys,
+/// and a plain `Vec` paired with the path list.
+/// Why:
+///     The directory loop collects metadata beside each audio path and hands it back in sorted order;
+/// a map keyed by path keeps the existing sort over paths untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const metadataByPath: Map<string, [number, bigint, bigint | null]> = new Map();
+/// ```
+use std::collections::HashMap;
 /// Imports the path types that the walk reports.
 use std::path::{
     Path,
@@ -156,6 +172,32 @@ fn sort_naturally(paths: &mut Vec<PathBuf>) {
 pub(crate) fn ignore_batch(_batch: &[PathBuf]) {}
 
 /// What:
+///     `pub(crate) struct FolderEntry` is one audio file found while listing one folder:
+///     its path,
+///     size,
+///     modified time and optional birth time.
+/// Why:
+///     The cache needs the listing's size,
+///     mtime and btime to derive page clusters without opening or re-statting each file;
+///     handing the entries to the listener at folder completion keeps that listing with the walk that made it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderEntry = { path: string; size: number; mtimeNs: bigint; btimeNs: bigint | null };
+/// ```
+pub(crate) struct FolderEntry {
+    /// Path of the audio file as the walk found it.
+    pub(crate) path: PathBuf,
+    /// File length in bytes from the directory entry's metadata.
+    pub(crate) size: u64,
+    /// Modified timestamp in nanoseconds since the Unix epoch.
+    pub(crate) mtime_ns: i128,
+    /// Creation timestamp in nanoseconds since the Unix epoch,
+    /// when the OS reports it.
+    pub(crate) btime_ns: Option<i128>,
+}
+
+/// What:
 /// `BatchListener` receives each batch of tracks that the folder walk reports while it is still walking.
 /// Why:
 /// the controller that announces batches to the window keeps a counter and a pause between them,
@@ -174,6 +216,27 @@ pub(crate) trait BatchListener {
         &mut self,
         batch: &[PathBuf],
     );
+
+    /// What:
+    /// `on_first_album_listed` is called once when the walk has listed the first folder holding audio.
+    /// Why:
+    /// the keystore notice of the launch needs the time the first album was listed,
+    /// and the folder walk is where that listing happens;
+    /// listeners without an interest keep the do-nothing default.
+    fn on_first_album_listed(&mut self) {}
+
+    ///     `on_folder_complete` receives one folder's own audio files and their listing metadata after the files are
+    ///     sorted,
+    ///     before its subfolders are walked.
+    /// Why:
+    ///     Page clusters and locks need each folder's own files together;
+    ///     a default empty body keeps stateless batch callbacks and closures unchanged.
+    fn on_folder_complete(
+        &mut self,
+        _folder: &Path,
+        _entries: &[FolderEntry],
+    ) {
+    }
 }
 
 /// A callable of the same shape is a listener too,
@@ -212,6 +275,7 @@ pub(crate) fn scan_streaming(
     tracing::info!(root = %root.display(), "folder walk started");
     let mut out: Vec<PathBuf> = Vec::new();
     let mut reported: usize = 0;
+    let mut first_album_listed: bool = false;
     let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let entries = match std::fs::read_dir(&dir) {
@@ -223,6 +287,14 @@ pub(crate) fn scan_streaming(
         };
         let mut files: Vec<PathBuf> = Vec::new();
         let mut subdirs: Vec<PathBuf> = Vec::new();
+        // What:     Map each audio path to the size, modified time and optional birth time read during listing.
+        // Why:      The callback after sorting reports the folder's own files with their metadata without another stat.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const metadataByPath = new Map<string, [number, bigint, bigint | null]>();
+        // ```
+        let mut metadata_by_path: HashMap<PathBuf, (u64, i128, Option<i128>)> = HashMap::new();
         for entry in entries.flatten() {
             let file_type = match entry.file_type() {
                 Ok(file_type) => file_type,
@@ -236,11 +308,71 @@ pub(crate) fn scan_streaming(
             } else if is_audio_file(&path)
                 && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
             {
+                // What:     Read the file's metadata once; a symlink follows its target while a regular file uses the
+                //           directory entry's own metadata.
+                // Why:      The cache listing needs size and times and the walk already accepted this audio file.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const meta = fileType.isSymlink ? statSync(path) : entry.metadata();
+                // ```
+                let metadata = if file_type.is_symlink() {
+                    std::fs::metadata(&path)
+                } else {
+                    entry.metadata()
+                };
+                // What:     Keep the metadata when both the stat and its modified time succeeded.
+                // Why:      A path with no modified time still stays in the queue; the cache later falls back to its own stat.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (meta.ok && modifiedOk) metadataByPath.set(path, [meta.len, mtimeNs, btimeNs]);
+                // ```
+                if let Ok(meta) = metadata
+                    && let Ok(modified) = meta.modified()
+                {
+                    let mtime_ns: i128 = crate::peakcache::system_time_ns(modified);
+                    let btime_ns: Option<i128> = meta
+                        .created()
+                        .ok()
+                        .map(crate::peakcache::system_time_ns);
+                    metadata_by_path.insert(path.clone(), (meta.len(), mtime_ns, btime_ns));
+                }
                 files.push(path);
             }
         }
         sort_naturally(&mut files);
         sort_naturally(&mut subdirs);
+        if !first_album_listed && !files.is_empty() {
+            first_album_listed = true;
+            on_batch.on_first_album_listed();
+        }
+        // What:     Build the folder's sorted entry list from the metadata collected above.
+        // Why:      The callback reports this folder's own files in walk order before any of its subfolders are listed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entries: FolderEntry[] = files.flatMap((p) => meta.has(p) ? [{ path: p, ...meta.get(p) }] : []);
+        // ```
+        let mut folder_entries: Vec<FolderEntry> = Vec::with_capacity(files.len());
+        for path in &files {
+            if let Some((size, mtime_ns, btime_ns)) = metadata_by_path.remove(path) {
+                folder_entries.push(FolderEntry {
+                    path: path.clone(),
+                    size,
+                    mtime_ns,
+                    btime_ns,
+                });
+            }
+        }
+        // What:     Tell the listener this folder's own files are complete, before the walk descends into its subfolders.
+        // Why:      Page clusters can use each folder's own files as soon as they are listed and before its subfolders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // listener.onFolderComplete(dir, folderEntries);
+        // ```
+        on_batch.on_folder_complete(&dir, &folder_entries);
         out.extend(files);
         stack.extend(subdirs.into_iter().rev());
         let waiting: usize = out.len() - reported;

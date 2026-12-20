@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { FeedbackMessage, FeedbackKind } from "core/FeedbackQueue";
 // ```
+import dev.monochromatic.musicplayer.core.FeedbackGlyph
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
@@ -225,7 +226,7 @@ internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
 internal fun feedbackDismissDescription(kind: FeedbackKind): String = when (kind) {
     FeedbackKind.ERROR -> "Dismiss message"
     FeedbackKind.UNDO -> "Dismiss Undo message"
-    FeedbackKind.NOTICE -> "Dismiss notice"
+    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> "Dismiss notice"
 }
 
 // What:     `internal fun feedbackExceedsTextLimit(lineCount, hasVisualOverflow): Boolean` applies the D83 limit.
@@ -298,7 +299,7 @@ internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackCo
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
     )
-    FeedbackKind.NOTICE -> FeedbackColors(
+    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackColors(
         container = scheme.inverseSurface,
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
@@ -346,7 +347,7 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
-    FeedbackKind.NOTICE -> FeedbackRing(
+    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackRing(
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
@@ -560,7 +561,7 @@ private fun feedbackMessageSurface(
             modifier = Modifier.padding(start = FEEDBACK_START_INSET, end = FEEDBACK_END_INSET),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (message.kind == FeedbackKind.ERROR) {
+            if (message.kind == FeedbackKind.ERROR || message.glyph == FeedbackGlyph.WARNING) {
                 Icon(
                     imageVector = FEEDBACK_WARNING_ICON,
                     contentDescription = null,

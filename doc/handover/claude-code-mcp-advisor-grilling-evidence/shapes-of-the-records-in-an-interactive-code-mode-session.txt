@@ -1,0 +1,2237 @@
+### ai-title
+
+count in the session: 279
+
+{
+ "type": "ai-title",
+ "aiTitle": "<string of 32 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### api-request
+
+count in the session: 251
+
+{
+ "type": "api-request",
+ "sessionId": "<string of 36 characters>",
+ "id": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "version": "<string of 7 characters>",
+ "querySource": "<string of 16 characters>",
+ "shapeHash": "<string of 64 characters>",
+ "params": "<object>",
+ "thread": {
+  "type": "create"
+ },
+ "echoWireToolInputs": true,
+ "keep": "<number>",
+ "tail": [
+  "<string of 64 characters>",
+  "<string of 64 characters>"
+ ],
+ "account": "<string of 64 characters>",
+ "cacheControl": [
+  {
+   "path": [
+    "<string of 6 characters>",
+    "<number>"
+   ],
+   "value": {
+    "type": "ephemeral",
+    "ttl": "<string of 2 characters>",
+    "scope": "<string of 6 characters>"
+   }
+  },
+  {
+   "path": [
+    "<string of 6 characters>",
+    "<number>"
+   ],
+   "value": {
+    "type": "ephemeral",
+    "ttl": "<string of 2 characters>"
+   }
+  },
+  {
+   "path": [
+    "<string of 8 characters>",
+    "<number>",
+    "<string of 7 characters>",
+    "<1 more>"
+   ],
+   "value": {
+    "type": "ephemeral",
+    "ttl": "<string of 2 characters>"
+   }
+  }
+ ],
+ "requestDigest": "<string of 64 characters>"
+}
+
+### api-request-blob
+
+count in the session: 588
+
+{
+ "type": "api-request-blob",
+ "sessionId": "<string of 36 characters>",
+ "hash": "<string of 64 characters>",
+ "message": {
+  "role": "user",
+  "content": [
+   {
+    "type": "text",
+    "text": "<string of 51099 characters>"
+   },
+   {
+    "type": "text",
+    "text": "<string of 1485 characters>"
+   },
+   {
+    "type": "text",
+    "text": "<string of 218 characters>"
+   },
+   "<3 more>"
+  ]
+ }
+}
+
+### api-request-route
+
+count in the session: 280
+
+{
+ "type": "api-request-route",
+ "provider": "<string of 9 characters>",
+ "credential": "<string of 5 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### api-request-shape
+
+count in the session: 2
+
+{
+ "type": "api-request-shape",
+ "sessionId": "<string of 36 characters>",
+ "shapeHash": "<string of 64 characters>",
+ "timestamp": "<string of 24 characters>",
+ "version": "<string of 7 characters>",
+ "shape": {
+  "system": [
+   {
+    "type": "text",
+    "text": "<string of 57 characters>"
+   },
+   {
+    "type": "text",
+    "text": "<string of 2025 characters>"
+   },
+   {
+    "type": "text",
+    "text": "<string of 8597 characters>"
+   }
+  ],
+  "tools": [
+   {
+    "name": "Poll",
+    "description": "<string of 1103 characters>",
+    "input_schema": {
+     "$schema": "<string of 44 characters>",
+     "type": "object",
+     "properties": {},
+     "additionalProperties": false
+    },
+    "eager_input_streaming": true
+   },
+   {
+    "name": "REPL",
+    "description": "<string of 25475 characters>",
+    "input_schema": {
+     "$schema": "<string of 44 characters>",
+     "type": "object",
+     "properties": {
+      "code": "<object>",
+      "description": "<object>",
+      "timeout": "<object>"
+     },
+     "required": [
+      "<string of 4 characters>"
+     ],
+     "additionalProperties": false
+    },
+    "eager_input_streaming": true
+   },
+   {
+    "type": "advisor_20260301",
+    "name": "advisor",
+    "model": "<string of 16 characters>",
+    "defer_loading": true
+   }
+  ]
+ }
+}
+
+### assistant / model / advisor_tool_result
+
+count in the session: 4
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "message": {
+  "model": "<string of 16 characters>",
+  "id": "<string of 28 characters>",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "advisor_tool_result",
+    "tool_use_id": "<string of 33 characters>",
+    "content": {
+     "type": "advisor_redacted_result",
+     "encrypted_content": "<string of 3784 characters>"
+    }
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "output_tokens_details": {
+    "thinking_tokens": "<number>"
+   },
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": "<string of 8 characters>",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": "<string of 6 characters>",
+   "iterations": [
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    },
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "advisor_message",
+     "model": "<string of 16 characters>"
+    },
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "<string of 8 characters>",
+   "fallback_credit": null
+  },
+  "input_transformations": [],
+  "diagnostics": null,
+  "context_management": null
+ },
+ "apiBlockIndex": "<number>",
+ "requestId": "<string of 28 characters>",
+ "requestRef": "<string of 36 characters>",
+ "requestedModel": "<string of 16 characters>",
+ "promptCacheRequested": "<string of 2 characters>",
+ "attributionSkill": "<string of 8 characters>",
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "advisorModel": "<string of 16 characters>",
+ "effort": "<string of 5 characters>",
+ "perTurnEffort": "<string of 5 characters>",
+ "madeBy": "model",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### assistant / model / server_tool_use
+
+count in the session: 5
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "message": {
+  "model": "<string of 16 characters>",
+  "id": "<string of 28 characters>",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "server_tool_use",
+    "id": "<string of 33 characters>",
+    "name": "advisor",
+    "input": "<object>",
+    "caller": {
+     "type": "direct"
+    }
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "output_tokens_details": {
+    "thinking_tokens": "<number>"
+   },
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": "<string of 8 characters>",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": "<string of 6 characters>",
+   "iterations": [
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    },
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "advisor_message",
+     "model": "<string of 16 characters>"
+    },
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "<string of 8 characters>",
+   "fallback_credit": null
+  },
+  "input_transformations": [],
+  "diagnostics": null,
+  "context_management": null
+ },
+ "apiBlockIndex": "<number>",
+ "requestId": "<string of 28 characters>",
+ "requestRef": "<string of 36 characters>",
+ "requestedModel": "<string of 16 characters>",
+ "promptCacheRequested": "<string of 2 characters>",
+ "attributionSkill": "<string of 8 characters>",
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "advisorModel": "<string of 16 characters>",
+ "effort": "<string of 5 characters>",
+ "perTurnEffort": "<string of 5 characters>",
+ "madeBy": "model",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### assistant / model / text
+
+count in the session: 38
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "message": {
+  "model": "<string of 16 characters>",
+  "id": "<string of 28 characters>",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "<string of 189 characters>"
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "output_tokens_details": {
+    "thinking_tokens": "<number>"
+   },
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": "<string of 8 characters>",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": "<string of 6 characters>",
+   "iterations": [
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "<string of 8 characters>",
+   "fallback_credit": null
+  },
+  "input_transformations": [],
+  "diagnostics": null,
+  "context_management": null
+ },
+ "apiBlockIndex": "<number>",
+ "requestId": "<string of 28 characters>",
+ "requestRef": "<string of 36 characters>",
+ "requestedModel": "<string of 16 characters>",
+ "promptCacheRequested": "<string of 2 characters>",
+ "attributionSkill": "<string of 8 characters>",
+ "attributionMcpServer": "<string of 12 characters>",
+ "attributionMcpTool": "<string of 9 characters>",
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "advisorModel": "<string of 16 characters>",
+ "effort": "<string of 5 characters>",
+ "perTurnEffort": "<string of 5 characters>",
+ "madeBy": "model",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### assistant / model / thinking
+
+count in the session: 244
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "message": {
+  "model": "<string of 16 characters>",
+  "id": "<string of 28 characters>",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "<string of 375 characters>",
+    "signature": "<string of 1564 characters>"
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "output_tokens_details": {
+    "thinking_tokens": "<number>"
+   },
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": "<string of 8 characters>",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": "<string of 6 characters>",
+   "iterations": [
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "<string of 8 characters>",
+   "fallback_credit": null
+  },
+  "input_transformations": [],
+  "diagnostics": null,
+  "context_management": null
+ },
+ "thinkingDurationMs": "<number>",
+ "thinkingDisplay": "<string of 10 characters>",
+ "apiBlockIndex": "<number>",
+ "requestId": "<string of 28 characters>",
+ "requestRef": "<string of 36 characters>",
+ "requestedModel": "<string of 16 characters>",
+ "promptCacheRequested": "<string of 2 characters>",
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "advisorModel": "<string of 16 characters>",
+ "effort": "<string of 5 characters>",
+ "perTurnEffort": "<string of 5 characters>",
+ "madeBy": "model",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### assistant / model / tool_use
+
+count in the session: 457
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "message": {
+  "model": "<string of 16 characters>",
+  "id": "<string of 28 characters>",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "<string of 30 characters>",
+    "name": "REPL",
+    "input": "<object>",
+    "caller": {
+     "type": "direct"
+    }
+   }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "output_tokens_details": {
+    "thinking_tokens": "<number>"
+   },
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": "<string of 8 characters>",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": "<string of 6 characters>",
+   "iterations": [
+    {
+     "input_tokens": "<number>",
+     "output_tokens": "<number>",
+     "cache_read_input_tokens": "<number>",
+     "cache_creation_input_tokens": "<number>",
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": "<number>",
+      "ephemeral_1h_input_tokens": "<number>"
+     },
+     "type": "message"
+    }
+   ],
+   "speed": "<string of 8 characters>",
+   "fallback_credit": null
+  },
+  "input_transformations": [],
+  "diagnostics": null,
+  "context_management": null
+ },
+ "toolInputStreamMs": "<number>",
+ "wireToolInputs": {
+  "toolu_01Nqg4xGE1UpaqvJXNEtaWz3": {
+   "code": "<string of 192 characters>",
+   "description": "<string of 40 characters>"
+  }
+ },
+ "apiBlockIndex": "<number>",
+ "requestId": "<string of 28 characters>",
+ "requestRef": "<string of 36 characters>",
+ "requestedModel": "<string of 16 characters>",
+ "promptCacheRequested": "<string of 2 characters>",
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "advisorModel": "<string of 16 characters>",
+ "effort": "<string of 5 characters>",
+ "perTurnEffort": "<string of 5 characters>",
+ "madeBy": "model",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### assistant / other / tool_use
+
+count in the session: 627
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "type": "assistant",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "message": {
+  "diagnostics": null,
+  "id": "<string of 36 characters>",
+  "container": null,
+  "model": "<string of 11 characters>",
+  "role": "assistant",
+  "stop_details": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "type": "message",
+  "usage": {
+   "output_tokens_details": null,
+   "input_tokens": "<number>",
+   "output_tokens": "<number>",
+   "cache_creation_input_tokens": "<number>",
+   "cache_read_input_tokens": "<number>",
+   "server_tool_use": {
+    "web_search_requests": "<number>",
+    "web_fetch_requests": "<number>"
+   },
+   "service_tier": null,
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": "<number>",
+    "ephemeral_5m_input_tokens": "<number>"
+   },
+   "inference_geo": null,
+   "iterations": null,
+   "speed": null,
+   "fallback_credit": null
+  },
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "<string of 41 characters>",
+    "name": "Skill",
+    "input": "<object>"
+   }
+  ],
+  "context_management": null
+ },
+ "isApiErrorMessage": false,
+ "isVirtual": true,
+ "visibleToRemoteClients": true,
+ "session_id": "<string of 36 characters>",
+ "madeBy": "other",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### atis-latch
+
+count in the session: 280
+
+{
+ "type": "atis-latch",
+ "atis": "<string of 0 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### attachment / advisor_tool / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "advisor_tool",
+  "available": true,
+  "model": "<string of 16 characters>",
+  "toolChange": "<string of 3 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 2054 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / agent_listing_delta / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "agent_listing_delta",
+  "addedTypes": [
+   "<string of 6 characters>",
+   "<string of 17 characters>",
+   "<string of 15 characters>",
+   "<1 more>"
+  ],
+  "addedLines": [
+   "<string of 132 characters>",
+   "<string of 1172 characters>",
+   "<string of 309 characters>",
+   "<1 more>"
+  ],
+  "builtInTypes": [
+   "<string of 6 characters>",
+   "<string of 17 characters>",
+   "<string of 15 characters>",
+   "<1 more>"
+  ],
+  "builtInPluginTypes": [],
+  "removedTypes": [],
+  "isInitial": true,
+  "showConcurrencyNote": true
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1941 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / async_hook_response / rendered-as-system
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "async_hook_response",
+  "processId": "<string of 18 characters>",
+  "hookName": "<string of 20 characters>",
+  "hookEvent": "<string of 12 characters>",
+  "command": "<string of 48 characters>",
+  "hookKinds": [
+   "<string of 15 characters>"
+  ],
+  "response": {
+   "hookSpecificOutput": {
+    "hookEventName": "<string of 12 characters>",
+    "additionalContext": "<string of 287 characters>"
+   }
+  },
+  "showsHookName": true,
+  "stdout": "<string of 366 characters>",
+  "stderr": "<string of 0 characters>",
+  "exitCode": "<number>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 370 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / command_permissions
+
+count in the session: 5
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "command_permissions",
+  "allowedTools": []
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / compact_file_reference / rendered-as-user
+
+count in the session: 5
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "compact_file_reference",
+  "filename": "<string of 136 characters>",
+  "displayPath": "<string of 111 characters>",
+  "pathOnly": true
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 323 characters>"
+  }
+ ],
+ "renderedRole": "user",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / credential_org
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "credential_org",
+  "organizationUuid": "<string of 36 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / critical_system_reminder / rendered-as-system
+
+count in the session: 8
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "critical_system_reminder",
+  "onlyAsSystemMessage": true,
+  "content": "<string of 123 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 160 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / date / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "date",
+  "date": "<string of 10 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 64 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / edited_text_file / rendered-as-system
+
+count in the session: 3
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "edited_text_file",
+  "filename": "<string of 34 characters>",
+  "snippet": "<string of 1441 characters>",
+  "rereadEntry": {
+   "timestamp": "<number>",
+   "contentHash": "<string of 13 characters>",
+   "contentLength": "<number>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1803 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / environment / rendered-as-system
+
+count in the session: 12
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "environment",
+  "snapshot": {
+   "workingDirectory": "<string of 24 characters>",
+   "isWorktree": false,
+   "isGitRepo": true,
+   "additionalWorkingDirectories": [
+    "<string of 44 characters>"
+   ],
+   "platform": "<string of 5 characters>",
+   "shell": "<string of 24 characters>",
+   "osVersion": "<string of 21 characters>",
+   "scratchpadDirectory": "<string of 42 characters>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1680 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / hook_success
+
+count in the session: 458
+
+{
+ "parentUuid": null,
+ "isSidechain": false,
+ "attachment": {
+  "type": "hook_success",
+  "hookName": "<string of 20 characters>",
+  "toolUseID": "<string of 36 characters>",
+  "hookEvent": "<string of 12 characters>",
+  "content": "<string of 0 characters>",
+  "stdout": "<string of 2 characters>",
+  "stderr": "<string of 0 characters>",
+  "exitCode": "<number>",
+  "command": "<string of 97 characters>",
+  "durationMs": "<number>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / instructions / rendered-as-user
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "instructions",
+  "files": [
+   {
+    "path": "<string of 34 characters>",
+    "type": "Project",
+    "content": "<string of 50768 characters>"
+   }
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 51099 characters>"
+  }
+ ],
+ "renderedRole": "user",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / invoked_skills / rendered-as-system
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "invoked_skills",
+  "skills": [
+   {
+    "name": "update-config",
+    "path": "<string of 21 characters>",
+    "content": "<string of 35462 characters>"
+   },
+   {
+    "name": "pi-as-subagent",
+    "path": "<string of 30 characters>",
+    "content": "<string of 27117 characters>"
+   },
+   {
+    "name": "choosing-technology",
+    "path": "<string of 35 characters>",
+    "content": "<string of 37481 characters>"
+   },
+   "<2 more>"
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 103091 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / mcp_instructions_delta / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "mcp_instructions_delta",
+  "addedNames": [
+   "<string of 16 characters>",
+   "<string of 5 characters>",
+   "<string of 3 characters>",
+   "<2 more>"
+  ],
+  "addedBlocks": [
+   "<string of 3392 characters>",
+   "<string of 80 characters>",
+   "<string of 1114 characters>",
+   "<2 more>"
+  ],
+  "removedNames": []
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 5966 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / model / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "model",
+  "identity": {
+   "modelId": "<string of 16 characters>",
+   "marketingName": "<string of 9 characters>",
+   "knowledgeCutoff": "<string of 9 characters>"
+  },
+  "text": "<string of 126 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 163 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / poll_events / delivered-outside-a-poll-call
+
+count in the session: 41
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "poll_events",
+  "envelopes": [
+   "<string of 225 characters>"
+  ],
+  "kinds": [
+   "<string of 9 characters>"
+  ],
+  "toolsUsed": [
+   "<string of 4 characters>",
+   "<string of 5 characters>"
+  ],
+  "remainingWakeCount": "<number>",
+  "timestamp": "<string of 24 characters>",
+  "sentAtMs": "<number>",
+  "provenance": [
+   null
+  ],
+  "endsRequest": true
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / poll_events / delivered-through-a-poll-call
+
+count in the session: 180
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "poll_events",
+  "deliveredVia": "<string of 9 characters>",
+  "pollCall": "<string of 30 characters>",
+  "envelopes": [],
+  "kinds": [],
+  "remainingWakeCount": "<number>",
+  "provenance": [
+   null
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / prompt_snapshot
+
+count in the session: 4
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "prompt_snapshot",
+  "systemPrompt": [
+   "<string of 2025 characters>",
+   "<string of 34 characters>",
+   "<string of 357 characters>",
+   "<12 more>"
+  ],
+  "reminderFold": false,
+  "leadingTools": [
+   "<string of 35 characters>",
+   "<string of 35 characters>",
+   "<string of 28 characters>",
+   "<4 more>"
+  ],
+  "cutAtBoundary": true,
+  "echoWireToolInputs": true,
+  "contextRendering": "<string of 9 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / queued_command / origin-human / rendered-as-system
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "queued_command",
+  "prompt": "<string of 126 characters>",
+  "source_uuid": "<string of 36 characters>",
+  "delivery_id": "<string of 36 characters>",
+  "commandMode": "<string of 6 characters>",
+  "origin": {
+   "kind": "human"
+  },
+  "timestamp": "<string of 24 characters>",
+  "humanTurn": true
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 445 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / queued_command / origin-peer / rendered-as-system
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "queued_command",
+  "prompt": "<string of 1931 characters>",
+  "source_uuid": "<string of 36 characters>",
+  "delivery_id": "<string of 36 characters>",
+  "commandMode": "<string of 6 characters>",
+  "origin": {
+   "kind": "peer",
+   "from": "<string of 37 characters>",
+   "verifiedPeerPid": "<number>",
+   "verifiedPeerProcStart": "<string of 4 characters>",
+   "msg_id": "<string of 36 characters>",
+   "name": "CLI git rust implementation handover",
+   "fromMode": "<string of 6 characters>",
+   "body": "<string of 1769 characters>",
+   "verifiedLocal": true
+  },
+  "timestamp": "<string of 24 characters>",
+  "isMeta": true,
+  "reminderId": "<string of 16 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 2731 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / queued_command / origin-task-notification / rendered-as-system
+
+count in the session: 77
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "queued_command",
+  "prompt": "<string of 903 characters>",
+  "source_uuid": "<string of 36 characters>",
+  "delivery_id": "<string of 36 characters>",
+  "commandMode": "<string of 17 characters>",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "<string of 12 characters>"
+  },
+  "rowSource": "<string of 8 characters>",
+  "runId": "<string of 18 characters>",
+  "timestamp": "<string of 24 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1434 characters>"
+  }
+ ],
+ "renderedInHumanTurn": [
+  {
+   "content": "<string of 1589 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / repl_mcp_servers / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "repl_mcp_servers",
+  "content": "<string of 1104 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1141 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / session_context / rendered-as-user
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "session_context",
+  "context": {
+   "userEmail": "<string of 355 characters>",
+   "gitStatus": "<string of 821 characters>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1484 characters>"
+  }
+ ],
+ "renderedRole": "user",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / silent_turn_reminder / rendered-as-system
+
+count in the session: 47
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "silent_turn_reminder",
+  "text": "<string of 96 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 133 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / skill_listing / rendered-as-system
+
+count in the session: 3
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "skill_listing",
+  "content": "<string of 11758 characters>",
+  "skillCount": "<number>",
+  "isInitial": true,
+  "names": [
+   "<string of 11 characters>",
+   "<string of 15 characters>",
+   "<string of 15 characters>",
+   "<34 more>"
+  ],
+  "digests": [
+   "<string of 16 characters>",
+   "<string of 16 characters>",
+   "<string of 16 characters>",
+   "<34 more>"
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 11968 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / skill_mention / rendered-as-system
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "skill_mention",
+  "skillName": "<string of 8 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 264 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / task_reminder / rendered-as-system
+
+count in the session: 47
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "task_reminder",
+  "content": [],
+  "itemCount": "<number>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 458 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / task_status / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "task_status",
+  "taskId": "<string of 9 characters>",
+  "taskType": "<string of 10 characters>",
+  "description": "<string of 215 characters>",
+  "status": "<string of 7 characters>",
+  "deltaSummary": null,
+  "outputFilePath": "<string of 101 characters>",
+  "shell": {
+   "command": "<string of 515 characters>",
+   "kind": "bash",
+   "toolUseId": "<string of 41 characters>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1046 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / thinking_drop
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "thinking_drop",
+  "requestId": "<string of 28 characters>",
+  "model": "<string of 16 characters>",
+  "querySource": "<string of 16 characters>",
+  "thinkingBlocksSent": "<number>",
+  "thinkingTurnsSent": "<number>",
+  "newlyDropped": {
+   "blockCount": "<number>",
+   "turnCount": "<number>",
+   "reason": "<string of 15 characters>",
+   "first": {
+    "messageIndex": "<number>",
+    "blockIndex": "<number>"
+   },
+   "last": {
+    "messageIndex": "<number>",
+    "blockIndex": "<number>"
+   },
+   "reasonCounts": {
+    "prefix_mismatch": "<number>"
+   }
+  },
+  "blockHashes": [
+   "<string of 13 characters>",
+   "<string of 13 characters>",
+   "<string of 13 characters>",
+   "<54 more>"
+  ],
+  "firstReportForThreadInProcess": false,
+  "clientChange": {
+   "kinds": "<string of 22 characters>",
+   "firstChangedMessageIndex": "<number>",
+   "baseline": "<string of 6 characters>",
+   "callNumber": "<number>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### call-started
+
+count in the session: 207
+
+{
+ "type": "call-started",
+ "sessionId": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "toolUseId": "<string of 30 characters>",
+ "name": "REPL",
+ "input": "<object>",
+ "promptUuid": "<string of 36 characters>",
+ "lastRowUuid": "<string of 36 characters>"
+}
+
+### data-flow-records
+
+count in the session: 555
+
+{
+ "type": "data-flow-records",
+ "v": "<number>",
+ "sessionId": "<string of 36 characters>",
+ "records": "<array>"
+}
+
+### derived-from
+
+count in the session: 1
+
+{
+ "type": "derived-from",
+ "v": "<number>",
+ "sessionId": "<string of 36 characters>",
+ "sessions": [
+  {
+   "type": "claude_code_session",
+   "id": "<string of 36 characters>",
+   "via": "<string of 7 characters>"
+  }
+ ]
+}
+
+### file-history-delta
+
+count in the session: 52
+
+{
+ "type": "file-history-delta",
+ "messageId": "<string of 36 characters>",
+ "snapshotMessageId": "<string of 36 characters>",
+ "trackingPath": "<string of 106 characters>",
+ "backup": {
+  "backupFileName": null,
+  "version": "<number>",
+  "backupTime": "<string of 24 characters>",
+  "realParentDir": "<string of 90 characters>"
+ },
+ "timestamp": "<string of 24 characters>"
+}
+
+### file-history-snapshot
+
+count in the session: 3
+
+{
+ "type": "file-history-snapshot",
+ "messageId": "<string of 36 characters>",
+ "snapshot": {
+  "messageId": "<string of 36 characters>",
+  "trackedFileBackups": {},
+  "timestamp": "<string of 24 characters>"
+ },
+ "isSnapshotUpdate": false
+}
+
+### last-prompt
+
+count in the session: 280
+
+{
+ "type": "last-prompt",
+ "leafUuid": "<string of 36 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### mode
+
+count in the session: 280
+
+{
+ "type": "mode",
+ "mode": "<string of 6 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### permission-mode
+
+count in the session: 280
+
+{
+ "type": "permission-mode",
+ "permissionMode": "<string of 17 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### queue-operation / dequeue
+
+count in the session: 180
+
+{
+ "type": "queue-operation",
+ "operation": "dequeue",
+ "timestamp": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### queue-operation / enqueue
+
+count in the session: 301
+
+{
+ "type": "queue-operation",
+ "operation": "enqueue",
+ "timestamp": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "content": "<string of 96 characters>"
+}
+
+### queue-operation / remove
+
+count in the session: 120
+
+{
+ "type": "queue-operation",
+ "operation": "remove",
+ "timestamp": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "content": "<string of 96 characters>",
+ "reason": "<string of 17 characters>",
+ "commandUuid": "<string of 36 characters>"
+}
+
+### repl-mode
+
+count in the session: 280
+
+{
+ "type": "repl-mode",
+ "replMode": true,
+ "sessionId": "<string of 36 characters>"
+}
+
+### session-owner
+
+count in the session: 280
+
+{
+ "type": "session-owner",
+ "accountUuid": "<string of 36 characters>",
+ "organizationUuid": "<string of 36 characters>",
+ "via": "<string of 5 characters>",
+ "sessionId": "<string of 36 characters>"
+}
+
+### system / compact_boundary
+
+count in the session: 1
+
+{
+ "parentUuid": null,
+ "logicalParentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "type": "system",
+ "subtype": "compact_boundary",
+ "content": "<string of 22 characters>",
+ "level": "<string of 4 characters>",
+ "compactMetadata": {
+  "trigger": "<string of 4 characters>",
+  "preTokens": "<number>",
+  "postTokens": "<number>",
+  "cumulativeDroppedTokens": "<number>",
+  "durationMs": "<number>",
+  "precomputed": true,
+  "preservedSegment": {
+   "headUuid": "<string of 36 characters>",
+   "anchorUuid": "<string of 36 characters>",
+   "tailUuid": "<string of 36 characters>"
+  },
+  "preservedMessages": {
+   "anchorUuid": "<string of 36 characters>",
+   "uuids": [
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<524 more>"
+   ],
+   "allUuids": [
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<524 more>"
+   ]
+  },
+  "preCompactOrganizations": [
+   "<string of 36 characters>"
+  ],
+  "preCompactOrganizationsCoverStart": true
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### tools-used
+
+count in the session: 14
+
+{
+ "type": "tools-used",
+ "tools": [
+  "<string of 4 characters>"
+ ],
+ "sessionId": "<string of 36 characters>"
+}
+
+### user / string
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": "<string of 130 characters>"
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rowSource": "<string of 5 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### user / string / compact-summary
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": "<string of 25948 characters>"
+ },
+ "isVisibleInTranscriptOnly": true,
+ "isCompactSummary": true,
+ "modelOnlyText": "<string of 450 characters>",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "turnPosition": {
+  "promptIndex": "<number>",
+  "turnIndex": "<number>"
+ },
+ "turnPromptId": "<string of 36 characters>",
+ "turnOrigin": "<string of 5 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### user / string / meta
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": "<string of 217 characters>"
+ },
+ "isMeta": true,
+ "rowSource": "<string of 7 characters>",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### user / string / origin-human
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": "<string of 72 characters>"
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "permissionMode": "<string of 17 characters>",
+ "origin": {
+  "kind": "human"
+ },
+ "promptSource": "<string of 5 characters>",
+ "turnOrigin": "<string of 5 characters>",
+ "turnPromptId": "<string of 36 characters>",
+ "turnPosition": {
+  "promptIndex": "<number>",
+  "turnIndex": "<number>"
+ },
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### user / text / meta
+
+count in the session: 5
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": [
+   {
+    "type": "text",
+    "text": "<string of 179 characters>"
+   }
+  ]
+ },
+ "isMeta": true,
+ "turnCompanion": true,
+ "invokedSkill": {
+  "name": "grill-me",
+  "path": "<string of 21 characters>"
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "sourceToolUseID": "<string of 41 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### user / tool_result
+
+count in the session: 1084
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": [
+   {
+    "tool_use_id": "<string of 30 characters>",
+    "type": "tool_result",
+    "content": "<string of 15 characters>",
+    "is_error": false
+   }
+  ]
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "toolUseResult": "<object>",
+ "sourceToolAssistantUUID": "<string of 36 characters>",
+ "toolResultScreened": false,
+ "detachedToolUseIds": [
+  "<string of 30 characters>"
+ ],
+ "permissionDecision": {
+  "decision": "<string of 6 characters>",
+  "source": "<string of 6 characters>",
+  "reasonType": "<string of 4 characters>"
+ },
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}

@@ -87,6 +87,51 @@ pub mod search_index;
 pub mod search_index_batch;
 
 /// What:
+/// `pub mod search_index_parts;` holds the library as immutable parts read as snapshots.
+/// Why:
+/// searches never wait for a writer when a new part is published atomically.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexParts from "./search_index_parts";
+/// ```
+pub mod search_index_parts;
+
+/// What:
+/// `pub(crate) mod search_index_query_scan;` chooses a query's bucket and tiers its members.
+/// Why:
+/// the whole index and a snapshot of parts share one matching scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexQueryScan from "./search_index_query_scan";
+/// ```
+pub(crate) mod search_index_query_scan;
+
+/// What:
+/// `pub(crate) mod search_index_storage;` holds the mutable fields an append fills and one part's storage.
+/// Why:
+/// the whole index and an immutable part share one append implementation and the same track fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexStorage from "./search_index_storage";
+/// ```
+pub(crate) mod search_index_storage;
+
+/// What:
+/// `pub(crate) mod search_index_view;` names the track and result fields that search reads.
+/// Why:
+/// matching and ranking work on a whole index,
+/// one part or a snapshot through these views.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexView from "./search_index_view";
+/// ```
+pub(crate) mod search_index_view;
+
+/// What:
 /// `pub mod search_index_query;` answers a Search query from the index.
 /// Why:
 /// the query path stays apart from the index storage.
@@ -107,6 +152,17 @@ pub mod search_index_query;
 /// export * as searchIndexRank from "./search_index_rank";
 /// ```
 pub mod search_index_rank;
+
+/// What:
+/// `pub mod search_index_records;` holds folder records and the prepared path replacement.
+/// Why:
+/// the index and its path swap share one record layout and one folder-name normalization rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexRecords from "./search_index_records";
+/// ```
+pub mod search_index_records;
 
 /// What:
 /// `pub mod search_index_text;` stores normalized titles and paths in arenas.

@@ -172,6 +172,8 @@ export async function runOneCheck({
       ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
       ...outcome.outputTail === undefined ? {} : { outputTail: outcome.outputTail, },
       ...built === undefined ? {} : { build: built, },
+      ...outcome.toolFailure === undefined ? {} : { toolFailure: outcome.toolFailure, },
+      ...outcome.printedOutput === undefined ? {} : { printedOutput: outcome.printedOutput, },
     };
   }
   catch (error) {

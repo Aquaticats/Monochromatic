@@ -249,6 +249,12 @@ class PeakSweepWorker(
          * source and use.
          */
         val limit: Int = inputData.getInt(KEY_MAX_TRACKS, DEFAULT_MAX_TRACKS)
+        /** URIs the cache already holds an exact peak for, asked once per page before any decode. */
+        val exactUris: Set<String> = exactPeaksByPage(
+            context = applicationContext,
+            library = tracks,
+            wanted = tracks.take(limit).map { track -> track.uri }.toSet(),
+        )
         // What:     `val tally = sweepTracksInParallel(...)` delegates the whole sweep
         //           to the shared coordinator. `workers = 1` makes it SERIAL (the upkeep
         //           runs one decode at a time on the single low-priority thread
@@ -282,7 +288,13 @@ class PeakSweepWorker(
             flushBatch = FLUSH_BATCH,
             notifyEvery = Int.MAX_VALUE,
             maxTracks = limit,
-            process = { track -> measureAndCache(applicationContext, track.uri.toUri()) },
+            process = { track ->
+                if (track.uri in exactUris) {
+                    SweepOutcome.CACHED
+                } else {
+                    measureAndCache(applicationContext, track.uri.toUri())
+                }
+            },
             // The native decision cache commits each write itself (Turso autocommit), so there is
             // nothing for Kotlin to flush; the hook stays a no-op.
             onFlush = { },

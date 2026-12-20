@@ -10,7 +10,10 @@ a `pnpm` wrapper that filters known-benign workspace cycle warnings,
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `chromapm`,
 and the daily update of every lock,
-which checks every package before and after it and opens a fix-forward issue for each package it breaks.
+which checks only what the update moved and the packages depending on it,
+rechecks the failed packages recorded on this machine,
+runs every Rust check weekly,
+and opens a fix-forward issue for each package it newly breaks.
 
 ## Processor allowance
 
@@ -576,11 +579,12 @@ unapproved and non-final,
 written by the round of 2026-12-07,
 no review by another vendor has read it.
 
-A run that ends before its second pass leaves its comparison undone,
-and the next run's baseline already holds the toolchain it moved,
-so what that move broke is reported by no run;
-the smallest design that closes this is a proposal in
-`doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline").
+A run that ends before its check pass leaves the recorded failed package list unchanged,
+and the next run selects from what its own commits moved and from that list,
+so a move whose check never ran is reported by no later run unless its package is on that list or moves again.
+The unfinished-baseline proposal in
+`doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline") was written for the earlier two-pass design
+and is not built.
 
 The dependency group answers one conflict that must not cost the night:
 when a pnpm command fails with `ERR_PNPM_PEER_DEP_ISSUES`,
@@ -672,10 +676,11 @@ whose status control reads `package/chromapm/cli/src/constants.rs` and its READM
 the number the TypeScript side carries.
 
 After the groups commit,
-the update tells the owner what the update broke:
+the update selects the checks to run and tells the owner what it found:
 
 - Before anything is updated,
-  every package is checked through its own Pants target:
+  the update discovers every package check through its own Pants target,
+  without running any check:
   `lint:clippy`,
   `lint:types`,
   or both where a package carries both.
@@ -686,8 +691,10 @@ the update tells the owner what the update broke:
   is a Rust check with the thirty-minute bound,
   and a command that names only `tsc` or `tsrs` is a TypeScript check with the ten-minute one.
   A package with neither target is not checked.
-  The journal names the split:
-  `checking 266 package checks before the update: 47 rust and 219 typescript`.
+  The journal names the split and says no check runs before the update:
+  `discovered 266 package checks: 47 rust and 219 typescript; no check runs before the update`.
+  The failed packages of earlier runs are read from
+  `.cache/chromapm-daily-update-failed-packages.json` before the groups run.
 - A TypeScript check whose package reads a file only a build writes,
   runs its package's own `buildAndLint:types` task,
   once per pass,
@@ -736,12 +743,30 @@ the update tells the owner what the update broke:
   is in `doc/planning/toolchain-always-latest.md`,
   section "Checking every package after the update".
 - After the groups commit,
-  every package is checked again,
-  when the update moved anything.
+  only the selected checks run,
+  never before the update's commits.
+  What the update moved is read from its own before and after commits through the lock readers in
+  `src/daily-update-lock-moves.ts` and the workspace dependency graph of the after commit:
+  a moved package's checks and every check of a package that depends on it,
+  directly or through other packages,
+  plus every package on the recorded failed list.
+  A move of the Rust compiler row alone selects no Rust check;
+  every Rust check runs when the last full Rust pass is seven days old or older,
+  and that time is kept with the failed list.
+  A move of the TypeScript compiler in the root importer selects every TypeScript check,
+  and a move of the linter selects every package that declares `lint:oxlint` through the linter-move step.
+  A moved `Cargo.toml` selects its package too.
+  A missing or unreadable failed list rebuilds the state with one full pass over every check.
+  The state is written by renaming a fresh file into place,
+  so it needs no lock (`src/daily-update-check-state.ts`).
+  A package on the failed list is checked again on every run;
+  a package that was red before and is red after opens no new issue,
+  and one whose checks all pass leaves the list.
   The commits are never waited on and never undone by this.
+  The selection and its reasons are logged and kept in the run's report.
   When a Rust check's `Cargo.lock` was committed by this update,
   `src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
-  once for the affected packages before their offline checks.
+  once for the affected selected packages before their offline checks.
   An empty set skips the task.
   TypeScript checks start alongside the download.
   If the fetch fails or times out,
@@ -750,14 +775,18 @@ the update tells the owner what the update broke:
   To retry for one package,
   run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
   with its own directory.
-- A check that passed before and fails after is newly red;
-  one that failed before is already red and is never reported;
-  a check stopped at its time bound after printing an error counts as a failure,
-  and its journal line carries that error's code;
-  one that timed out without printing an error,
-  or never ran,
-  is unknown,
-  and is named in the notification and never gets an issue.
+- A verdict is a check that ran its own package command and printed its own diagnostic.
+  A store failure such as Pants's damaged LMDB shard,
+  a check that never started,
+  a stop at its time bound without printing an error,
+  and a silent exit are unknown,
+  named in the report and notification with their cause,
+  never entering the failed list and never opening an issue.
+  A check stopped at its time bound after printing its own error still counts as a failure,
+  and its journal line carries that error's code.
+  A package not on the failed list whose check fails is newly red;
+  a package on the list whose check still fails is already red and opens no new issue;
+  a listed package whose checks all pass is recovered.
 - Each newly red package gets one GitHub issue through `gh` in this repository,
   labeled `needs-triage`
   (`doc/agent/triage-labels.md`).
@@ -776,7 +805,7 @@ the update tells the owner what the update broke:
   a package whose `package.json` declares both `@monochromatic-dev/upstream-fork-<name>` as a workspace dependency and
   `<name>` as a dependency or devDependency compares the fork with the locked original
   (`src/daily-update-fork-test-packages.ts`).
-  The suite runs after the second check pass and only for a package whose original moved in that package's importer
+  The suite runs after the main check pass and only for a package whose original moved in that package's importer
   block of `pnpm-lock.yaml`;
   a lock move that touches none of them runs no suite.
   A red suite becomes the same fix-forward issue a red type check becomes,
@@ -806,7 +835,7 @@ the update tells the owner what the update broke:
   section "Fuzz package unit tests whose original moved".
 - After the groups commit,
   when `pnpm-lock.yaml` was committed and the update moved `oxlint`,
-  `oxlint-tsgolint` or an `@oxlint/*` package in the root importer,
+  `tsrs` or an `@oxlint/*` package in the root importer,
   every package whose task listing declares `lint:oxlint` runs that task
   (`src/daily-update-linter-move.ts`).
   A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
@@ -828,9 +857,18 @@ the update tells the owner what the update broke:
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/chromapm-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
-- The owner gets at most one desktop notification per run,
-  with the issue addresses;
-  the journal has the details.
+- The journal and the run's report carry what the run selected and why,
+  what it skipped,
+  what is unknown,
+  and when the last full Rust pass ran on every run.
+  The owner gets at most one desktop notification per run,
+  and only for the reasons it fires on `main` (a problem of the update or its checks,
+  a newly opened issue,
+  an unknown check,
+  a failed publish or a held tool);
+  a clean night notifies nothing.
+  When a notification fires it also names those four things,
+  with the issue addresses.
 - The notification step runs `notify-send` on `PATH`,
   or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
   The variable belongs to the machine,
@@ -839,6 +877,9 @@ the update tells the owner what the update broke:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
+`src/daily-update-check-selection.unit.test.ts` covers the failed list,
+the selection and the unknown verdicts,
+`src/daily-update-check-selection-replay.unit.test.ts` replays the selection on real past update commits,
 `src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
 `src/daily-update-fork-test-packages.unit.test.ts` covers a fuzz suite whose original moved,
 no original moved,
@@ -973,14 +1014,20 @@ the wrapper injects `--threads <value>`.
 oxlint ignores `RAYON_NUM_THREADS`,
 so this env var is the only way to pin threads without editing every call site.
 
+**The type-aware backend is `tsrs-lint`.
+** The wrapper sets `OXLINT_TSGOLINT_PATH` to the repository's `node_modules/.bin/tsrs-lint`
+unless the caller already set that variable
+(`src/oxlint-type-aware-backend-path.ts`).
+The variable keeps Oxlint's historical name even though its value now names `tsrs-lint`.
+
 **A crashed analysis child or a file without semantic evidence fails the run.
 ** Oxlint's type-aware pass runs helper programs beside itself:
-`tsgolint`
+`tsrs-lint`
 for the `typescript/*` rules,
-and the TypeScript API server a JavaScript plugin reaches through `typescript/sync`.
-Both are Go programs,
-so a panic inside one kills an analyzer while Oxlint itself carries on and exits on the
-diagnostics the survivors produced.
+and the TypeScript 7 API server a JavaScript plugin reaches through `tsrs/sync`.
+Both are Rust programs,
+so a panic inside one prints a Rust panic report and kills an analyzer while Oxlint itself carries on
+and exits on the diagnostics the survivors produced.
 The `prefer-readonly-parameter-type` rule also warns
 `semantic evidence unavailable for <file>: <reason>: SemanticBridgeError: ...`
 and skips a file when the bridge cannot answer for it.
@@ -990,8 +1037,11 @@ and reads those unavailable-evidence warnings from standard error
 (`src/oxlint-semantic-evidence-loss.ts`),
 then throws one `UnjudgedAnalysisError` after forwarding Oxlint's own output,
 so the task fails and names every file whose evidence was lost.
-Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
+Recognition needs the Rust panic header (`thread '<name>' ... panicked at <location>:`) together with
+the panic hook's backtrace note or stack backtrace marker,
 so output that merely mentions a panic is not treated as a crash.
+Go panic recognition was removed when `oxlint-tsgolint` left the repository,
+because no Go analysis child remains in an Oxlint run.
 A warning whose reason is `project-not-found` is a known state of a good run,
 for example a standalone script outside every configured project,
 and is left out so that a package whose only semantic warning is that one stays green.

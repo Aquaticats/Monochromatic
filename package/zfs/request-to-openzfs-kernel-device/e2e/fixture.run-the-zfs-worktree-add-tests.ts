@@ -27,6 +27,7 @@ const asAccount = 'grants::the_add_as_the_delegated_account_makes_a_clone_that_i
  */
 const asRoot = [
   'the_add_makes_a_verified_clone_and_a_second_add_refuses',
+  'an_add_goes_through_while_another_command_holds_the_index_lock',
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',

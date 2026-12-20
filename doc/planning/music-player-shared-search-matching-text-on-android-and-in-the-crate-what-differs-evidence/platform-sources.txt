@@ -1,0 +1,178 @@
+Platform and table sources read on 2026-12-20 (clock: 2026-12-20T11:58:44-05:00)
+================================================================================
+
+1. Android's own statement of ICU, CLDR and Unicode versions by platform
+--------------------------------------------------------------------------------
+Source: https://developer.android.com/guide/topics/resources/internationalization
+Captured 2026-12-20. The page labels the table "ICU and CLDR versions used in Android
+versions from Android 7.0 (API level 24) through Android 15 (API level 35)." Rows:
+
+Android 7.0 - 7.1 (API levels 24 - 25) | ICU 56 | CLDR 28 | Unicode 8.0
+Android 8.0 - 8.1 (API levels 26 - 27) | ICU 58.2 | CLDR 30.0.3 | Unicode 9.0
+Android 9 (API level 28) | ICU 60.2 | CLDR 32.0.1 | Unicode 10.0
+Android 10 (API level 29) | ICU 63.2 | CLDR 34 | Unicode 11.0
+Android 11 (API level 30) | ICU 66.1 | CLDR 36 | Unicode 13.0
+Android 12 (API level 31 - 32) | ICU 68.2 | CLDR 38.1 | Unicode 13.0
+Android 13 (API level 33) | ICU 70.1 | CLDR 40 | Unicode 14.0
+Android 14 (API level 34) | ICU 72.1 | CLDR 42 | Unicode 15.0
+Android 15 (API level 35) | ICU 75.1 | CLDR 45 | Unicode 15.1
+
+The page has no row for Android 16 (API level 36) or Android 17 (API level 37).
+
+2. Android platform libcore source, AOSP refs/heads/main, captured 2026-12-20
+--------------------------------------------------------------------------------
+Source for java.text.Normalizer:
+https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/text/Normalizer.java
+- line 41: import android.icu.text.Normalizer2;
+- lines 125-145 map the four Form values to Normalizer2::getNFDInstance,
+  Normalizer2::getNFCInstance, Normalizer2::getNFKDInstance and
+  Normalizer2::getNFKCInstance.
+- lines 169-172:
+    public static String normalize(CharSequence src, Form form) {
+        // Android-changed: Switched to ICU.
+        return form.icuNormalizer.get().normalize(src);
+    }
+
+Source for java.lang.Character:
+https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/lang/Character.java
+- line 47: import android.icu.lang.UProperty;
+- "Android-changed: Remove reference to a specific unicode standard version"
+- lines 11964-11983:
+    // BEGIN Android-changed: Reimplement methods natively on top of ICU4C.
+    public static int getType(int codePoint) {
+        int type = getTypeImpl(codePoint);
+        // The type values returned by ICU are not RI-compatible. The RI skips the value 17.
+        if (type <= Character.FORMAT) {
+            return type;
+        }
+        return (type + 1);
+    }
+
+    @FastNative
+    static native int getTypeImpl(int codePoint);
+    // END Android-changed: Reimplement methods natively on top of ICU4C.
+
+Source for java.lang.String:
+https://android.googlesource.com/platform/libcore/+/refs/heads/main/ojluni/src/main/java/java/lang/String.java
+- lines 3212-3219:
+    public String toLowerCase(Locale locale) {
+        // BEGIN Android-changed: Replace custom code with call to new CaseMapper class.
+        /*
+        return isLatin1() ? StringLatin1.toLowerCase(this, value, locale)
+                          : StringUTF16.toLowerCase(this, value, locale);
+        */
+        return CaseMapper.toLowerCase(locale, this);
+        // END Android-changed: Replace custom code with call to new CaseMapper class.
+    }
+
+Source for java.lang.CaseMapper in the Android API 36 runtime jar
+(android-all-instrumented-16-robolectric-13921718-2-i7.jar, present in the worktree's
+android-app/app/build/robolectric-runtime/):
+- java.lang.CaseMapper.toLowerCase calls
+  com/android/icu/util/CaseMapperNative.toLowerCase for Turkish, Azerbaijani and
+  Lithuanian locales, for any string containing U+0130 or a high surrogate, and
+  otherwise walks characters with Character.toLowerCase (which is native ICU4C per
+  the Character.java excerpt).
+- android.icu.text.CaseMap$Lower, android.icu.impl.CaseMapImpl and
+  com.android.icu.util.CaseMapperNative are present in the same jar.
+
+3. JDK 21.0.13.1+2 source in the worktree's toolchain (Temurin)
+--------------------------------------------------------------------------------
+Source: the installed Temurin 21.0.13.1+2 toolchain's lib/src.zip
+java.base/java/lang/Character.java, line 66:
+  "Character information is based on the Unicode Standard, version 15.0."
+java.base/java/lang/Character.java documents the Java release table, ending:
+  Java SE 20 -> Unicode 15.0.
+java.base/java/lang/String.java, lines 94-96:
+  "Case mapping is based on the Unicode Standard version specified by the Character class."
+java.base/java/text/Normalizer.java, lines 164-166:
+    public static String normalize(CharSequence src, Form form) {
+        return NormalizerBase.normalize(src.toString(), form);
+    }
+  NormalizerBase is in the package jdk.internal.icu.text (OpenJDK's bundled ICU
+  implementation); javap of the installed java.text.Normalizer shows the call to
+  jdk/internal/icu/text/NormalizerBase.normalize.
+
+4. Rust crate and standard library sources in this worktree
+--------------------------------------------------------------------------------
+package/music-player/search-core/Cargo.toml:
+  unicode-normalization = { workspace = true }
+package/music-player/search-core/Cargo.toml workspace table:
+  unicode-normalization = ">=0.1.26"
+package/music-player/search-core/Cargo.lock:
+  name = "unicode-normalization"
+  version = "0.1.26"
+  checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+  dependencies = ["tinyvec"]
+  name = "tinyvec"
+  version = "1.13.3"
+Crate source (registry copy) unicode-normalization-0.1.26/src/tables.rs line 18:
+  pub const UNICODE_VERSION: (u8, u8, u8) = (18, 0, 0);
+The measurement program printed: UNICODE_NORMALIZATION_CRATE_VERSION 18.0.0.
+package/music-player/search-core/src/non_spacing_mark.rs lines 10-18:
+  "The table holds the Mn code points as inclusive (start, end) pairs,
+   flattened, in ascending order.
+   It was generated from Python 3.14 unicodedata (Unicode 16.0.0) by collecting every
+   code point whose unicodedata.category is Mn into runs.
+   Kotlin on Android uses its own Unicode version,
+   so code points assigned after 16.0 may differ."
+Pinned toolchain nightly-2026-12-20 (rustc 1.103.0-nightly 1e69bab43 2026-12-19)
+core source library/core/src/unicode/unicode_data.rs line 150:
+  pub const UNICODE_VERSION: (u8, u8, u8) = (18, 0, 0);
+core source library/core/src/unicode/mod.rs line 42:
+  pub const UNICODE_VERSION: (u8, u8, u8) = unicode_data::UNICODE_VERSION;
+
+5. ICU4X crates considered as an option (not measured in this round)
+--------------------------------------------------------------------------------
+Source archives from https://static.crates.io/crates/:
+  icu_normalizer 2.4.0, icu_casemap 2.4.0, icu_properties 2.4.0,
+  icu_normalizer_data 2.4.0, icu_casemap_data 2.4.0, icu_properties_data 2.4.0.
+Each data crate's src/lib.rs lines 7-8:
+  "This data was generated with CLDR version 49.0.0, Unicode version 18.0.0, and
+   LSTM segmenter version v0.1.0."
+icu_normalizer exposes DecomposingNormalizerBorrowed with new_nfkd and normalize;
+icu_casemap exposes CaseMapper with lowercase_to_string and simple_lowercase;
+icu_properties exposes GeneralCategory::NonspacingMark (Mn) through
+CodePointMapData<GeneralCategory>.
+No size or speed of these crates was measured in this round.
+
+6. Android app supported range and build versions in this worktree
+--------------------------------------------------------------------------------
+package/music-player/android-app/app/build.gradle.kts:
+  minSdk = 26
+  targetSdk = 37
+  compileSdk = 37, compileSdkMinor = 2
+  kotlin jvmTarget JVM_17
+  core-ktx 1.19.1
+package/music-player/android-app/build.gradle.kts:
+  org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0
+  org.jetbrains.kotlin.plugin.compose version "2.5.0"
+The JDK the worktree's Android unit tests run on is Temurin 21.0.13.1+2 (see
+package/music-player/android-app/app/build.gradle.kts comments around testOptions);
+the measurement container installed the same Temurin 21.0.13.1+2 and Kotlin 2.5.0.
+
+7. Python 3.14 unicodedata 16.0.0 names and categories of the example code points
+--------------------------------------------------------------------------------
+Python 3.14.10 unicodedata.unidata_version: 16.0.0
+U+0558 ? cat= Cn decomp=  lower= '\u0558'
+U+0897 ARABIC PEPET cat= Mn decomp=  lower= 'ࢗ'
+U+1C89 CYRILLIC CAPITAL LETTER TJE cat= Lu decomp=  lower= 'ᲊ'
+U+209D ? cat= Cn decomp=  lower= '\u209d'
+U+A7CB LATIN CAPITAL LETTER RAMS HORN cat= Lu decomp=  lower= 'ɤ'
+U+A7F1 ? cat= Cn decomp=  lower= '\ua7f1'
+U+10D69 GARAY VOWEL SIGN E cat= Mn decomp=  lower= '𐵩'
+U+113BB TULU-TIGALARI VOWEL SIGN U cat= Mn decomp=  lower= '𑎻'
+U+1171E AHOM CONSONANT SIGN MEDIAL RA cat= Mc decomp=  lower= '𑜞'
+U+1E5EE OL ONAL SIGN MU cat= Mn decomp=  lower= '𞗮'
+The Python output itself says nothing about which Unicode version assigned each
+character; the categories and names above are Unicode 16.0.0, while Rust's
+normalization and lowercase tables are Unicode 18.0.0, so a codepoint shown as
+Cn here is unassigned in Unicode 16.0.0 and may be assigned in 17.0 or 18.0.
+
+8. Context only: what the earlier ICU4X collator measurement recorded about size
+--------------------------------------------------------------------------------
+doc/audit/measurements-of-icu4x-icu-collator-for-the-shared-search-tie-order-2026-12-20.md:
+  "adding the candidate adds 1,217,392 bytes on the host cdylib and
+   1,206,080 bytes on the Android arm64 cdylib in the app release profile."
+That was icu_collator 2.4.1 in one-function cdylib differences, not icu_normalizer,
+icu_casemap or icu_properties, and not an APK.

@@ -54,6 +54,18 @@ pub(crate) enum Read {
         /// One-slot reply channel for the cached decision.
         reply: SyncSender<Option<Decision>>,
     },
+    /// Look up a page's cached decisions in one view read.
+    GetPage {
+        /// Unit view the page belongs to.
+        unit: String,
+        /// Page rows in page order.
+        listed: Vec<PrivacyCacheListed>,
+        /// Visible screen position and row count,
+        /// or `None` for a sweep asking for the whole page.
+        screen: Option<(usize, usize)>,
+        /// One-slot reply channel for each page row's cached decision.
+        reply: SyncSender<Vec<Option<Decision>>>,
+    },
     /// Register one view's metadata and attempt to unlock with its locks and opener.
     RegisterView {
         /// View metadata,

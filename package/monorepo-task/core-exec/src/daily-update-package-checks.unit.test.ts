@@ -242,6 +242,11 @@ function toolchainLock({
 const MANY_BROKEN_PACKAGES = 30;
 
 /**
+ A recent full Rust pass time the fixture state starts with, one day before its fixed wall clock.
+ */
+const RECENT_RUST_PASS = '2026-12-20T00:14:00.000Z';
+
+/**
  Toolchain lock text before the update in the scenarios.
  */
 const LOCK_BEFORE: string = toolchainLock({ rust: 'nightly-2026-11-01', zig: '0.15.2', },);
@@ -1102,6 +1107,10 @@ await describe({
                 'package/a/b/Cargo.lock': cargoLock('5.19.0',),
                 'package/c/d/Cargo.lock': cargoLock('5.19.0',),
               },
+              checkState: {
+                failedPackages: ['package/c/d',],
+                lastFullRustPassAt: RECENT_RUST_PASS,
+              },
               checks: {
                 '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
                 '//package/c/d:lint:clippy': {
@@ -1160,8 +1169,8 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(
-              world.checksRun.filter(function isBaseline(run,) {
-                return run.pass === 'before';
+              world.checksRun.filter(function isAfter(run,) {
+                return run.pass === 'after';
               },)
                 .map((run,) => [run.key, run.kind, run.timeoutMs,],)
                 .toSorted(function byFirst(left, right): number {
@@ -1181,7 +1190,7 @@ await describe({
           },
         },),
         it({
-          name: 'checks every package before the update and again after it commits, and keeps the commits whatever the checks say',
+          name: 'checks every package once after it commits when no failed list is recorded, and keeps the commits whatever the checks say',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
@@ -1199,8 +1208,6 @@ await describe({
             expect(world.checksRun.map((run,) => `${run.pass}:${run.key}`,).toSorted(),).toEqual([
               'after://package/a/b:lint:clippy',
               'after://package/e/f:lint:types',
-              'before://package/a/b:lint:clippy',
-              'before://package/e/f:lint:types',
             ],);
             expect(world.commits.length,).toBe(1,);
             expect(world.files.get('/repo/chromapm.lock.json',),).toBe(LOCK_AFTER,);
@@ -1209,7 +1216,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs the baseline before the first update command and the second pass only after the commit',
+          name: 'runs no check before the first update command and runs the selected check only after the commit',
           fn: async () => {
             const order: string[] = [];
             const { effects, checkEffects, } = fixture({
@@ -1241,9 +1248,10 @@ await describe({
               },
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
-            expect(order[0],).toBe('check package/a/b',);
+            expect(order[0],).toBe('update pants --no-pantsd run //:chromapm.update',);
+            expect(order.filter((entry,) => entry === 'check package/a/b',).length,).toBe(1,);
             expect(order.lastIndexOf('check package/a/b',),).toBeGreaterThan(order.indexOf('commit',),);
-            expect(order.indexOf('update pants --no-pantsd run //:chromapm.update',),).toBeGreaterThan(0,);
+            expect(order.indexOf('commit',),).toBeGreaterThan(order.indexOf('update pants --no-pantsd run //:chromapm.update',),);
           },
         },),
         it({
@@ -1251,14 +1259,20 @@ await describe({
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
+              checkState: {
+                failedPackages: [],
+                lastFullRustPassAt: RECENT_RUST_PASS,
+              },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
             },);
-            await runUpdateWithChecks({
+            const result = await runUpdateWithChecks({
               effects,
               checkEffects,
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
-            expect(world.checksRun.map((run,) => run.pass,),).toEqual(['before',],);
+            expect(world.checksRun,).toEqual([],);
+            expect(result.checks.ran,).toBe(false,);
+            expect(result.checks.skipped.length,).toBe(1,);
             expect(world.ghCalls,).toEqual([],);
           },
         },),
@@ -1411,7 +1425,7 @@ await describe({
             const [notification,] = world.notifications;
             expect(notification?.body,).toContain('https://github.com/example/repository/issues/501',);
             expect(notification?.body,).toContain(`${MANY_BROKEN_PACKAGES} packages`,);
-            expect(notification?.body.split('\n',).filter((line,) => line.includes('crate',),).length,).toBeLessThanOrEqual(
+            expect(notification?.body.split('\n',).filter((line,) => line.includes('issue opened'),).length,).toBeLessThanOrEqual(
               LISTED_ISSUE_LINES,
             );
           },

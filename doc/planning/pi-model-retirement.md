@@ -685,7 +685,7 @@ Rationale for the peer shape:
 plus two of its own:
 `verify:extension` depending on `build`,
 and `verify:host` gated by an environment variable in a `[tasks."verify:host".env]` block,
-following `package/pi-plugin/advisor/mise.toml`.
+following `package/advisor/pi-plugin/mise.toml`.
 
 Installation goes in the README,
 matching the sibling convention:

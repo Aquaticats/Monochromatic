@@ -1,0 +1,45 @@
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
+FROM ${CACHYOS_IMAGE}
+SHELL ["/bin/bash", "-c"]
+
+RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed \
+      gcc tar diffutils findutils ca-certificates curl python unzip \
+    && rm --recursive --force /var/cache/pacman/pkg/*
+
+ENV RUSTUP_HOME=/rustup
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
+          --default-toolchain nightly-2026-12-20
+ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+
+# Temurin JDK 21.0.13.1+2, the JVM the Android unit tests run on.
+RUN mkdir --parents /opt/jdk \
+    && curl --fail --location --show-error --silent \
+         'https://api.adoptium.net/v3/binary/version/jdk-21.0.13.1%2B2/linux/x64/jdk/hotspot/normal/eclipse' \
+      | tar --extract --gzip --file=- --strip-components=1 --directory=/opt/jdk
+ENV JAVA_HOME=/opt/jdk PATH=/opt/jdk/bin:/usr/local/bin:${PATH}
+
+# Kotlin compiler 2.5.0, the version the Android app builds with.
+RUN curl --fail --location --show-error --silent \
+      --output /tmp/kotlin-compiler.zip \
+      https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip \
+    && unzip -q /tmp/kotlin-compiler.zip -d /opt \
+    && rm /tmp/kotlin-compiler.zip
+ENV PATH=/opt/kotlinc/bin:${PATH}
+
+COPY rust /opt/rust-harness
+RUN cd /opt/rust-harness \
+    && cargo fetch --locked \
+    && cargo build --release --offline --locked
+
+COPY kotlin /opt/kotlin-harness
+RUN kotlinc \
+      /opt/kotlin-harness/KotlinHarness.kt \
+      /opt/kotlin-harness/search_core_sources/SearchMatcher.kt \
+      /opt/kotlin-harness/search_core_sources/SearchIndexText.kt \
+      -d /opt/kotlin-classes
+
+COPY data /data
+COPY compare.py /opt/compare.py
+COPY run-measurements.sh /opt/run-measurements.sh
+RUN chmod 755 /opt/run-measurements.sh
