@@ -76,6 +76,7 @@ type StandInMachine = {
   readonly name: string;
   readonly status: string;
   readonly error?: string;
+  readonly template?: string;
   readonly id: string;
   readonly container_id: string;
   readonly public_ipv6: string;
@@ -407,6 +408,7 @@ function recordOf({
   memory,
   name,
   status = 'running',
+  template,
   tier,
   ttl,
 }: {
@@ -419,6 +421,7 @@ function recordOf({
   readonly autoResume: boolean;
   readonly status?: string;
   readonly error?: string;
+  readonly template?: string;
 },): StandInMachine {
   return {
     container_id: 'vm-standin-container-0123456789abcdef',
@@ -438,6 +441,7 @@ function recordOf({
     },
     status,
     ...((error === undefined) ? {} : { error, }),
+    ...(((template === undefined) || (template === '')) ? {} : { template, }),
   };
 }
 
@@ -477,6 +481,7 @@ type NewWords = {
   readonly idleAction: string;
   readonly autoResume: boolean;
   readonly name: string;
+  readonly template: string;
 };
 
 /**
@@ -512,6 +517,10 @@ function newWordsOf(args: readonly string[],): NewWords {
      Whether the create asked for automatic resume.
      */
     let autoResume = false;
+    /**
+     Saved template the machine boots from, empty when none was asked.
+     */
+    let template = '';
     /**
      Full machine name.
      */
@@ -564,7 +573,12 @@ function newWordsOf(args: readonly string[],): NewWords {
         index += 2;
         continue;
       }
-      if ((word === '--image') || (word === '--template')) {
+      if (word === '--image') {
+        index += 2;
+        continue;
+      }
+      if (word === '--template') {
+        template = args[index + 1] ?? '';
         index += 2;
         continue;
       }
@@ -577,6 +591,7 @@ function newWordsOf(args: readonly string[],): NewWords {
       idleAction,
       memory,
       name,
+      template,
       tier,
       ttl,
     };
@@ -655,6 +670,7 @@ async function vmNew(args: readonly string[],): Promise<void> {
     memory: words.memory,
     name: words.name,
     status: (endsInError === undefined) ? 'running' : 'error',
+    template: words.template,
     tier: words.tier,
     ttl: words.ttl,
   },);

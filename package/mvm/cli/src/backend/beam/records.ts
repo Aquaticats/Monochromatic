@@ -48,6 +48,10 @@ export type BeamMachine = {
    one of the three known names.
    */
   readonly tier?: BeamTier;
+  /**
+   Saved template the machine booted from, or absent when the record names none.
+   */
+  readonly templateName?: string;
 };
 
 /**
@@ -220,11 +224,18 @@ export function machineOfRecord({
    Tier the record names, when it names one of the three.
    */
   const tier = tierOf(tierWord,);
+  /**
+   Saved template the machine record names, empty when none is named.
+   */
+  const templateName = ((typeof value.template) === 'string')
+    ? value.template
+    : (((typeof spec.template) === 'string') ? spec.template : '');
   return {
     fullName: name,
     memoryGiB: ((typeof memory) === 'number') ? (memory / MEBIBYTES_PER_GIBIBYTE) : 0,
     status: ((typeof status) === 'string') ? status.toLowerCase() : '',
     ...((tier === NO_TIER) ? {} : { tier, }),
+    ...((templateName === '') ? {} : { templateName, }),
     vcpus: ((typeof cpu) === 'number') ? (cpu / MILLICORES_PER_VCPU) : 0,
   };
 }

@@ -211,7 +211,14 @@ function createStandIn(kind: StandInKind,): StandIn {
         };
       },
       leftovers: async function leftovers() {
-        return scenario.leftovers ?? [];
+        return (scenario.leftovers ?? []).map(function leftoverEntry(name,) {
+          return {
+            backend: kind,
+            display: name,
+            kind: 'machine-folder' as const,
+            name,
+          };
+        },);
       },
       list: async function list(): Promise<readonly VmInfo[]> {
         calls.list += 1;
@@ -1554,10 +1561,30 @@ await describe({
         world.beam.scenario.leftovers = ['beam-left',];
         world.gcloud.scenario.leftovers = ['shared-01', 'cloud-left',];
         expect(await world.backend.leftovers(),).toEqual([
-          'left-01',
-          'shared-01',
-          'beam-left',
-          'cloud-left',
+          {
+            backend: 'libvirt',
+            display: 'left-01',
+            kind: 'machine-folder',
+            name: 'left-01',
+          },
+          {
+            backend: 'libvirt',
+            display: 'shared-01',
+            kind: 'machine-folder',
+            name: 'shared-01',
+          },
+          {
+            backend: 'beam',
+            display: 'beam-left',
+            kind: 'machine-folder',
+            name: 'beam-left',
+          },
+          {
+            backend: 'gcloud',
+            display: 'cloud-left',
+            kind: 'machine-folder',
+            name: 'cloud-left',
+          },
         ],);
       },
     },),

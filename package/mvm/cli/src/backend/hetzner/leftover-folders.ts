@@ -11,7 +11,9 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { machineFolderLeftover, } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
+import type { Leftover, } from '../types.ts';
 import { listMvmServers, } from './api-resources.ts';
 
 /**
@@ -25,8 +27,8 @@ import { listMvmServers, } from './api-resources.ts';
  const leftovers = await hetznerLeftovers();
  ```
  */
-export async function hetznerLeftovers(): Promise<readonly string[]> {
-  return cloudLeftoverNames({
+export async function hetznerLeftovers(): Promise<readonly Leftover[]> {
+  return (await cloudLeftoverNames({
     machines: (await listMvmServers()).map(function unprefixed(server,): string {
       return server.name
         .startsWith(VM_PREFIX,)
@@ -34,5 +36,10 @@ export async function hetznerLeftovers(): Promise<readonly string[]> {
           .slice(VM_PREFIX.length,)
         : server.name;
     },),
+  },)).map(function folderEntry(name,) {
+    return machineFolderLeftover({
+      backend: 'hetzner',
+      name,
+    },);
   },);
 }
