@@ -9565,8 +9565,7 @@ for each such worktree that still exists,
 one online install with the frozen lockfile,
 `pnpm --dir <worktree> install --frozen-lockfile`,
 gives it its links.
-The failed records of 2026-12-20 are under
-`<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
+The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
 and their `parent` field and repository name the worktrees.
 
 A relink whose tool fails is tried again rather than given up on after one try:
