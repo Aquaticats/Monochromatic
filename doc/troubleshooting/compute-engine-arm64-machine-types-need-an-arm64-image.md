@@ -17,16 +17,19 @@ ERROR: (gcloud.compute.instances.create) Could not fetch resource:
 ```
 
 The create also removed the candidate boot disk `mvm-wt-...` it had made in
-`us-east1-b` before removing the instance, and the listings showed neither.
+`us-east1-b` before removing the instance,
+and the listings showed neither.
 
 ## Root cause
 
 `gcloud compute machine-types list --format=json` reports `architecture: ARM64`
 for N4A types and omits the field for X86_64 types.
 The default Ubuntu image family `ubuntu-2404-lts-amd64` is X86_64
-(`ubuntu-2404-noble-amd64-v20261217`), while the ARM64 family is
+(`ubuntu-2404-noble-amd64-v20261217`),
+while the ARM64 family is
 `ubuntu-2404-lts-arm64`.
-The price list holds ARM64 types cheaper than many X86_64 types, so a choice by
+The price list holds ARM64 types cheaper than many X86_64 types,
+so a choice by
 floors took `n4a-highcpu-1` and handed it an amd64 image.
 
 ## Fix
@@ -34,7 +37,8 @@ floors took `n4a-highcpu-1` and handed it an amd64 image.
 `gcloudImageArchitectureOf` reads `arm64` from the image name or family and
 defaults to `X86_64`.
 `floorAttempts` and the Google Cloud size listing keep only machine types whose
-reported architecture matches it, so the default create takes the cheapest
+reported architecture matches it,
+so the default create takes the cheapest
 X86_64 fitting type and an `arm64` image name takes ARM64 types.
 A machine type named outright is still taken exactly as typed.
 
@@ -42,5 +46,5 @@ A machine type named outright is still taken exactly as typed.
 
 - Live refusal quoted in section `Symptom` from the round 6 live `run-commit`.
 - Stand-in unit control in `package/mvm/cli/src/backend/gcloud/gcloud-backend.unit.test.ts`
-  holds ARM64 exclusion and inclusion for sizes, and
-  `create-offers.unit.test.ts` holds it for create plans.
+  holds ARM64 exclusion and inclusion for sizes,
+  and `create-offers.unit.test.ts` holds it for create plans.

@@ -26,9 +26,13 @@ and creates a 20 GiB boot disk of type `hyperdisk-balanced`.
 On 2026-12-20 a live `mvm --backend gcloud run-commit` attempt chose
 `n4a-highcpu-1` from the price list and got the same rule:
 `pd-balanced disk type cannot be used by n4a-highcpu-1 machine type.`
-The N4A family is Hyperdisk-only too, so the backend now maps the C4D, C4N,
+The N4A family is Hyperdisk-only too,
+so the backend now maps the C4D,
+C4N,
 N4A and N4D fourth-generation families to `hyperdisk-balanced` along with
-C3, C4, C4A and N4.
+C3,
+C4,
+C4A and N4.
 The installed client lists `pd-balanced` among the zone's disk types,
 so the client passes the flag and the Compute Engine API refuses it.
 

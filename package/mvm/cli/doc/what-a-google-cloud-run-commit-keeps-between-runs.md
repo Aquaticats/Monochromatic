@@ -96,13 +96,15 @@ ran on a pushed commit and wrote to standard output:
 Linux mvm-wt-ecf985160 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 ```
 
-It took `n4-highcpu-2` (2 vCPUs, 4 GiB) in `northamerica-northeast1-a`
+It took `n4-highcpu-2` (2 vCPUs,
+4 GiB) in `northamerica-northeast1-a`
 at 0.01482 USD per hour spot,
 waited for the machine to register for IAP SSH,
 ran the command and destroyed the machine in 138176 ms.
 The listings after it showed no instance and one kept template disk
 `mvm-wt-56abd784b4fd` in `northamerica-northeast1-a`
-(20 GiB `hyperdisk-balanced`, labels `mvm=true` and `mvm-template=wt-56abd784b4fd`),
+(20 GiB `hyperdisk-balanced`,
+labels `mvm=true` and `mvm-template=wt-56abd784b4fd`),
 which `mvm --backend gcloud leftovers` named.
 The live run also showed the refusals recorded in
 `doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`,

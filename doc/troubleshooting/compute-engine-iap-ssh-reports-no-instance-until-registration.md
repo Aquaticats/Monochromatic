@@ -60,6 +60,7 @@ then reports that the machine did not answer SSH.
 - Stand-in controls in `package/mvm/cli/src/run-commit.unit.test.ts`
   hold a transient retry that masks the project id in streamed output and a
   non-transient refusal that removes the machine and disk.
-- Showing the guard red: removing the readiness wait failed
+- Showing the guard red:
+  removing the readiness wait failed
   the first-run test (`expected 255 to equal +0`)
   and the non-transient test (`to include 'refused the SSH readiness probe'`).
