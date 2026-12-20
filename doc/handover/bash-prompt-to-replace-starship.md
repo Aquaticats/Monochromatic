@@ -1,9 +1,25 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T11:21:00-05:00.
+State on 2026-12-20T11:31:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
+
+## Runs still going
+
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+prototyping in a container how one shell lets a prompt be drawn again when a segment's result arrives,
+and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
+When one ends,
+read `summary.json` in its run folder and what it committed,
+and check that it removed the images it built.
+
+- `pi-prototype-repaint-of-a-prompt-in-zsh-1`,
+  for zsh.
+- `pi-prototype-repaint-of-a-prompt-in-fish-1`,
+  for fish.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
+  for PowerShell on Linux.
 
 ## The vets of reading Git status are in
 
@@ -20,7 +36,7 @@ none was run for it.
   can be ended at any moment,
   and is judged finished by its exit status.
 
-The way of reading Git was put to the owner on 2026-12-20.
+The owner chose running `git` on 2026-12-20.
 
 ## The Flyline vet is in
 
@@ -83,9 +99,13 @@ not in OdyTTY.
 
 ## Next
 
-- With the owner's answer on reading Git,
+- With the three shell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
+- PowerShell on Windows,
+  which the owner chose,
+  needs a Windows machine:
+  a prototype there is its own task and is not started.
 
 ## Not started
 
