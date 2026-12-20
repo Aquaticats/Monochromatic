@@ -21,9 +21,6 @@ use std::sync::{
     Condvar,
     Mutex,
 };
-/// Import the bounded one-shot reply channel sender used by the test flush barrier.
-#[cfg(test)]
-use std::sync::mpsc::SyncSender;
 /// Import thread spawning.
 use std::thread;
 /// Import duration and instant for debounced automatic saves.
