@@ -1,0 +1,2 @@
+{'RepoTags': ['localhost/icu-collator-measure-20261220:latest'], 'Id': '29e84ee70a504a5ecf6f05e6413e3f6bb6494dcbcf40069560d4183b33b31794', 'Digest': 'sha256:3baf5b29f0e530beb3989337c8053e2453fda9731642805012735e642535716d', 'Size': 5076942194, 'Created': '2026-12-20T15:46:19.771141432Z'}
+{'RepoTags': ['docker.io/cachyos/cachyos-v4:latest'], 'Id': '0ea3e31874ba3bbdb924f792f5bbd4499b315e454b1d05984966fe8b49021c8d', 'Digest': 'sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd', 'Size': 1261674872, 'Created': '2026-12-19T17:53:16.435394397Z'}

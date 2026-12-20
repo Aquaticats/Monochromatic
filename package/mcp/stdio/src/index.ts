@@ -61,6 +61,7 @@ export {
   type ToolDefinition,
   type ToolHandler,
   type ToolInputSchema,
+  type ToolMeta,
   type ToolOutputSchema,
 } from './protocol-tool.ts';
 export { defineTool, } from './server-define-tool.ts';
@@ -90,6 +91,7 @@ export {
 } from './server-result.ts';
 export { registerTools, } from './server-tool-registry.ts';
 export {
+  type DispatchOptions,
   type DispatchResult,
   type McpServerConfig,
   type McpServerHandle,

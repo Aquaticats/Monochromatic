@@ -12,6 +12,7 @@ import type {
   ToolAnnotations,
   ToolDefinition,
   ToolHandler,
+  ToolMeta,
   ToolOutputSchema,
 } from './protocol-tool.ts';
 
@@ -65,6 +66,10 @@ export type ToolEntry = {
   readonly schema: ToolArgumentsSchema;
   readonly outputSchema?: ToolOutputSchema;
   readonly annotations?: ToolAnnotations;
+  readonly _meta?: ToolMeta;
+  readonly receivesRequestMeta?: boolean;
+  readonly receivesAbortSignal?: boolean;
+  readonly runsConcurrently?: boolean;
   readonly handler: ToolHandler;
 };
 
@@ -96,6 +101,21 @@ export type RegisteredTool = {
    was advertised.
    */
   readonly schema: ToolArgumentsSchema;
+
+  /**
+   Whether the handler asks to receive the calling request's `_meta`.
+   */
+  readonly receivesRequestMeta?: boolean;
+
+  /**
+   Whether the handler asks to receive its call's cancellation signal.
+   */
+  readonly receivesAbortSignal?: boolean;
+
+  /**
+   Whether this tool asks for its calls to start on arrival and run side by side.
+   */
+  readonly runsConcurrently?: boolean;
 };
 
 //endregion
@@ -165,6 +185,16 @@ export type McpServerConfig = {
 //region Server handle: returned by createMcpServer
 
 /**
+ Options for dispatching one inbound message.
+ */
+export type DispatchOptions = {
+  /**
+   Cancellation signal for a running tool that asked to receive one.
+   */
+  readonly signal?: AbortSignal;
+};
+
+/**
  Immutable MCP server handle exposing only the message dispatch function.
  Created by {@link createMcpServer} and consumed by {@link serve}.
  
@@ -177,7 +207,15 @@ export type McpServerConfig = {
 export type McpServerHandle = {
   readonly handleMessage: (
     message: JsonRpcInbound,
+    options?: DispatchOptions,
   ) => DispatchResult | Promise<DispatchResult>;
+
+  /**
+   Reports whether this message calls a tool that asked for side-by-side calls.
+   @param message - Inbound message to classify
+   @returns `true` only for a `tools/call` naming a tool with `runsConcurrently`
+   */
+  readonly requestRunsConcurrently?: (message: JsonRpcInbound,) => boolean;
 };
 
 //endregion

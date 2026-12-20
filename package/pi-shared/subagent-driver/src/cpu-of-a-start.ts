@@ -4,7 +4,7 @@
  A unit started with `--property=CPUQuota=<percent>%` has the kernel write the quota into its cgroup's `cpu.max`, as two
  numbers: microseconds of CPU allowed in each period, and the period in microseconds. `cpu.stat` carries `usage_usec`, the CPU
  time the unit and every process under it has used, and `nr_periods`, `nr_throttled` and `throttled_usec`, which say whether the
- quota made the unit wait. `--cpu=2` reaches systemd as `CPUQuota=2%`, whose `cpu.max` is `2000 100000`.
+ quota made the unit wait. `--cpu-percent=2` reaches systemd as `CPUQuota=2%`, whose `cpu.max` is `2000 100000`.
 
  Every read here is best-effort: a missing or unreadable control-group file never hides the ending that was already decided, so the
  caller gets an empty answer and the failure is logged on the driver's own standard error.

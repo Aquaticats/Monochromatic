@@ -481,8 +481,21 @@ export async function serve(
       continue;
     }
 
+    /**
+     Cancellation controls handed to this request's dispatch and aborted when a
+     `notifications/cancelled` names this live request.
+     */
+    const abortController = new AbortController();
+    /**
+     Whether the target tool asked for its calls to run side by side on arrival.
+     */
+    const concurrent = server.requestRunsConcurrently?.(parsed,) === true;
     queue.enqueue({
       id: ('id' in parsed) ? parsed.id : UNCANCELLABLE,
+      concurrent,
+      onCancel(): void {
+        abortController.abort();
+      },
       async produce(): Promise<string | typeof NO_FRAME> {
         /**
          Id this message expects echoed back, or `null` for a notification.
@@ -495,7 +508,10 @@ export async function serve(
           /**
            Dispatch result; `NO_RESPONSE` indicates a notification (no reply expected).
            */
-          const response = await server.handleMessage(parsed,);
+          const response = await server.handleMessage(
+            parsed,
+            { signal: abortController.signal, },
+          );
           if (response === NO_RESPONSE)
             return NO_FRAME;
           return serializeResponse({

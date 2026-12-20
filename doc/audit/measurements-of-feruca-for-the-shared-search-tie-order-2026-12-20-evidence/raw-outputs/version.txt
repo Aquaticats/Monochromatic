@@ -1,0 +1,72 @@
+Running as unit: run-p173876-i12732574.scope; invocation ID: 111e2a17eb8b4ddb8d63032e9e041285
+rustc 1.103.0-nightly (1e69bab43 2026-12-19)
+binary: rustc
+commit-hash: 1e69bab43cb8b77ced5a2ef44759136a3b084c0d
+commit-date: 2026-12-19
+host: x86_64-unknown-linux-gnu
+release: 1.103.0-nightly
+LLVM version: 23.1.8
+cargo 1.103.0-nightly (27b02cce6 2026-12-18)
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)
+28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j.jar
+0c6d357c77f49e1880d8cbb734b4308c7c285acb297bb01a73b28ccc82f19781  /work/feruca/src/consts.rs
+name = "feruca"
+version = "0.13.0"
+6:name = "bstr"
+7-version = "1.13.1"
+--
+15:name = "cobs"
+16-version = "0.3.0"
+--
+24:name = "feruca"
+25-version = "0.13.0"
+--
+41:name = "memchr"
+42-version = "2.8.4"
+--
+47:name = "postcard"
+48-version = "1.1.3"
+--
+57:name = "proc-macro2"
+58-version = "1.0.107"
+--
+66:name = "quote"
+67-version = "1.0.47"
+--
+75:name = "serde"
+76-version = "1.0.230"
+--
+85:name = "serde_core"
+86-version = "1.0.230"
+--
+94:name = "serde_derive"
+95-version = "1.0.230"
+--
+105:name = "syn"
+106-version = "3.0.10"
+--
+116:name = "thiserror"
+117-version = "2.0.21"
+--
+125:name = "thiserror-impl"
+126-version = "2.0.21"
+--
+136:name = "tinyvec"
+137-version = "1.13.3"
+--
+142:name = "unicode-ident"
+143-version = "1.0.27"
+--
+148:name = "unicode-normalization"
+149-version = "0.1.26"
+icu_version=79.1.0.0
+icu_data_version=79.1.0.0
+collator_version=153.144.0.0
+collator_uca_version=18.0.0.0
+strength=0
+decomposition=17
+locale=
+root_resource_bundle_version=unavailable:java.util.MissingResourceException

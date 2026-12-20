@@ -3,8 +3,7 @@
 Status:
 proposal,
 unapproved and non-final.
-Steps 1 and 3 are on `main`,
-step 1 without the path swap Android needs;
+Steps 1 and 3 are on `main`;
 no other step is implemented.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),
@@ -545,6 +544,10 @@ Changes:
   and with it `readIndex` and `pushUnderWriteLock`;
   what orders the calls instead is the surface design of step 2;
   the slow-push log times the call.
+  `replacePaths` keeps the service's own rule,
+  which the index's two swap steps do not carry:
+  a stale generation answers false,
+  and a changed title rebuilds the library through `replaceLibrary`.
 - The service keeps its own list of track URIs,
   because the shared index holds display paths only,
   and converts each generated `SearchAnswer` into today's `core.SearchState`,

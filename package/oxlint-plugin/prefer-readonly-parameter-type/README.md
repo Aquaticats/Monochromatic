@@ -562,6 +562,11 @@ so the manifest declares those packages as workspace dependencies for Pants to c
 - `@monochromatic-dev/test-fixture-effect-subject-toml-edit` carries its effect-subject sources;
 - `@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax` carries the fixture sources the semantic tests read.
 
+Tests that generate TypeScript sources create a configured project under `scratchRoot()` rather than inside the fixture package,
+so Pants' workspace watcher observes no new files.
+Each generated `tsconfig.json` carries the compiler options its source needs;
+the fixer project links the fixture package's installed `type-fest` to keep the same module resolution.
+
 ## Verification
 
 Package acceptance includes:

@@ -1,3 +1,4 @@
+// Moved 2026-12-20 by the advisor package move into `package/advisor` (`doc/planning/claude-code-mcp-advisor.md`); the path below is historical: `package/agent-harness-shared/advisor` is now `package/advisor/core`.
 // Run from the repository root: node doc/planning/<this folder>/evidence-room-before-and-after-2026-11-30.mjs .
 // Reads pi's own model records and the built packages; no network, no provider call, no model record printed beyond window and cap.
 import { pathToFileURL } from 'node:url';

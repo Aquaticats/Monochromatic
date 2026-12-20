@@ -1,0 +1,3 @@
+Running as unit: run-p1137557-i13758940.scope; invocation ID: 2fd3032cea9a48a9b18a6d9d47d6c8d2
+ICU4J_VERSION 79.1.0.0
+ICU4J_CLDR 49.0.0.0

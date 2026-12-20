@@ -61,7 +61,7 @@ No user preference questions remain open.
 ### Pi extension seams
 
 Installed Pi is `@earendil-works/pi-coding-agent` `0.84.3`.
-The inspected workspace link under `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/`
+The inspected workspace link under `package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent/`
 resolves to the same pnpm store directory as the package read during investigation.
 The compared extension document and Bash implementation hashes are identical.
 Its extension documentation states:

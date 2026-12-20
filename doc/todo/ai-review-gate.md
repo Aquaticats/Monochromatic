@@ -83,7 +83,7 @@ Keep that in mind when picking who does the reviewing.
    It has no built-in code review of git changes.
    You would script one as a fresh,
    headless pi run (print or JSON mode) handed just the push diff plus a review prompt.
-   Note that your `package/pi-plugin/advisor` extension is not the tool
+   Note that your `package/advisor/pi-plugin` extension is not the tool
   for this:
    it reviews the current session's conversation with a secondary model (modelled after Claude Code's Advisor),
    which is exactly the same-session self-review your rules call non-independent.
