@@ -18,7 +18,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { estimateAdvisorInputTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 import {
-  buildAdvisorUserMessageText,
   CONTEXT_TRUNCATION_MARKER,
   EVIDENCE_CANNOT_BE_SHORTER,
   shrinkAdvisorEvidence,
@@ -55,6 +54,14 @@ const EXCESS_DIVISOR = 8;
  prompt costs, and the estimator charges for it the way it charges for any text.
  */
 const FRAMING_TEXT = 'review carefully and cite the conversation';
+
+/**
+ Prefix this suite's user message puts before the evidence.
+
+ Stand-in text, not a producer's: the estimator charges for any text before the
+ evidence the same way, and this suite only compares sizes the estimator returns.
+ */
+const USER_MESSAGE_PREFIX = 'Conversation evidence:\n\n';
 
 /**
  One evidence part long enough to be worth removing.
@@ -121,7 +128,7 @@ function evidenceWithOneLargeMiddlePart(): string {
 function estimateRequestTokens(evidenceText: string,): number {
   return estimateAdvisorInputTokens({
     systemPrompt: FRAMING_TEXT,
-    contextText: buildAdvisorUserMessageText({ contextText: evidenceText, },),
+    contextText: `${USER_MESSAGE_PREFIX}${evidenceText}`,
   },);
 }
 

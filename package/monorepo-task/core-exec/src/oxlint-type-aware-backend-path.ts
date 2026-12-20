@@ -1,9 +1,9 @@
 /**
- Pin Oxlint's type-aware backend to `tsgolint` for this step of the tsrs move.
+ Pin Oxlint's type-aware backend to `tsrs-lint`.
 
  Oxlint 1.92.0 and later chooses `tsrs-lint` over `tsgolint` when a `tsrs` package sits beside it.
- `tsrs` is installed for type checking now, while type-aware lint stays on its current backend until its
- own comparison and plugin suites land, so the wrapper names the `tsgolint` executable explicitly.
+ The wrapper still names the repository's `tsrs-lint` executable explicitly so the chosen backend does
+ not depend on lookup order.
  A caller that already set `OXLINT_TSGOLINT_PATH` keeps their choice.
 
  @module
@@ -20,8 +20,15 @@ import { pathExists, } from './chromapm-lock-fetch.ts';
 
 /**
  Environment variable that tells Oxlint which type-aware linter executable to spawn.
+
+ Oxlint names the variable `OXLINT_TSGOLINT_PATH`; the value now points at `tsrs-lint`.
  */
-export const TSGOLINT_PATH_ENVIRONMENT_VARIABLE = 'OXLINT_TSGOLINT_PATH';
+export const TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE = 'OXLINT_TSGOLINT_PATH';
+
+/**
+ Name of the executable the repository installs for Oxlint's type-aware lint backend.
+ */
+const TSRS_LINT_EXECUTABLE = 'tsrs-lint';
 
 /**
  Marker file that identifies the repository root above a source or built module.
@@ -100,7 +107,7 @@ async function repositoryRootFrom(start: string,): Promise<string | typeof NO_RE
 //region Environment pinning
 
 /**
- Copies the caller environment and pins Oxlint's type-aware backend to the repository's `tsgolint`.
+ Copies the caller environment and pins Oxlint's type-aware backend to the repository's `tsrs-lint`.
 
  A value the caller supplied stays untouched, so a deliberate backend switch remains possible.
  Where no repository root stands above this module, the environment passes through unchanged.
@@ -113,11 +120,11 @@ async function repositoryRootFrom(start: string,): Promise<string | typeof NO_RE
  
  @example
  ```ts
- spawn('oxlint', args, { env: await pinTsgolintBackend(process.env) });
+ spawn('oxlint', args, { env: await pinTypeAwareBackend(process.env) });
  ```
  */
-export async function pinTsgolintBackend(environment: Readonly<NodeJS.ProcessEnv>,): Promise<NodeJS.ProcessEnv> {
-  if (environment[TSGOLINT_PATH_ENVIRONMENT_VARIABLE] !== undefined)
+export async function pinTypeAwareBackend(environment: Readonly<NodeJS.ProcessEnv>,): Promise<NodeJS.ProcessEnv> {
+  if (environment[TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE] !== undefined)
     return { ...environment, };
   /**
    Repository root found above the running module, when one exists.
@@ -127,11 +134,11 @@ export async function pinTsgolintBackend(environment: Readonly<NodeJS.ProcessEnv
     return { ...environment, };
   return {
     ...environment,
-    [TSGOLINT_PATH_ENVIRONMENT_VARIABLE]: resolve(
+    [TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE]: resolve(
       repositoryRoot,
       'node_modules',
       '.bin',
-      'tsgolint',
+      TSRS_LINT_EXECUTABLE,
     ),
   };
 }

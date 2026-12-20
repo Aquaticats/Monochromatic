@@ -6,6 +6,8 @@ use std::ffi::c_void;
 use std::ptr;
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
+/// Import the prompt result type the platform adapter answers.
+use super::KeystorePromptResult;
 
 /// Opaque CoreFoundation object reference.
 type CfTypeRef = *const c_void;
@@ -34,6 +36,8 @@ const ERR_SEC_DUPLICATE_ITEM: OsStatus = -25299;
 const ERR_SEC_ITEM_NOT_FOUND: OsStatus = -25300;
 /// Security.framework interaction-not-allowed status.
 const ERR_SEC_INTERACTION_NOT_ALLOWED: OsStatus = -25308;
+/// Security.framework user-cancelled status.
+const ERR_SEC_USER_CANCELED: OsStatus = -128;
 
 /// Service name stored in the Keychain item.
 const SERVICE_NAME: &str = "dev.monochromatic.music-player";
@@ -180,23 +184,43 @@ fn cf_dict(pairs: &[(CfTypeRef, CfTypeRef)]) -> Option<CfOwned> {
     return Some(CfOwned(ptr));
 }
 
-/// Load the secret from the macOS Keychain without prompting for unlock.
-pub(super) fn load_quiet() -> KeystoreAnswer {
+/// Read the macOS Keychain item,
+/// either refusing authentication UI or allowing it.
+/// What:
+///     `read_keychain` runs `SecItemCopyMatching` with the quiet refusal key when `allow_ui` is false,
+///     and omits that key when `allow_ui` is true so the system may ask the person.
+/// Why:
+///     launch must never prompt,
+///     while step 3 of the design needs one prompt only after waiting rows exist.
+///
+fn read_keychain(allow_ui: bool) -> KeystoreAnswer {
     let Some(service) = cf_string(SERVICE_NAME) else {
         return KeystoreAnswer::Unreachable;
     };
     let Some(account) = cf_string(ACCOUNT_NAME) else {
         return KeystoreAnswer::Unreachable;
     };
-    let query_opt = unsafe {
-        cf_dict(&[
-            (kSecClass, kSecClassGenericPassword),
-            (kSecAttrService, service.0),
-            (kSecAttrAccount, account.0),
-            (kSecReturnData, kCFBooleanTrue),
-            (kSecMatchLimit, kSecMatchLimitOne),
-            (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail),
-        ])
+    let query_opt = if allow_ui {
+        unsafe {
+            cf_dict(&[
+                (kSecClass, kSecClassGenericPassword),
+                (kSecAttrService, service.0),
+                (kSecAttrAccount, account.0),
+                (kSecReturnData, kCFBooleanTrue),
+                (kSecMatchLimit, kSecMatchLimitOne),
+            ])
+        }
+    } else {
+        unsafe {
+            cf_dict(&[
+                (kSecClass, kSecClassGenericPassword),
+                (kSecAttrService, service.0),
+                (kSecAttrAccount, account.0),
+                (kSecReturnData, kCFBooleanTrue),
+                (kSecMatchLimit, kSecMatchLimitOne),
+                (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail),
+            ])
+        }
     };
     let Some(query) = query_opt else {
         return KeystoreAnswer::Unreachable;
@@ -223,12 +247,28 @@ pub(super) fn load_quiet() -> KeystoreAnswer {
             return KeystoreAnswer::Opened(key);
         }
         ERR_SEC_ITEM_NOT_FOUND => return KeystoreAnswer::Lost,
-        ERR_SEC_INTERACTION_NOT_ALLOWED | ERR_SEC_AUTH_FAILED => return KeystoreAnswer::NeedsYou,
+        ERR_SEC_USER_CANCELED | ERR_SEC_INTERACTION_NOT_ALLOWED | ERR_SEC_AUTH_FAILED => {
+            return KeystoreAnswer::NeedsYou;
+        }
         other => {
             tracing::debug!(status = other, "macOS Keychain SecItemCopyMatching failed");
             return KeystoreAnswer::Unreachable;
         }
     }
+}
+
+/// Load the secret from the macOS Keychain without prompting for unlock.
+pub(super) fn load_quiet() -> KeystoreAnswer {
+    return read_keychain(false);
+}
+
+/// Let macOS show the Keychain alert for the item and report what the read answered.
+pub(super) fn prompt_unlock() -> KeystorePromptResult {
+    let answer = read_keychain(true);
+    if answer == KeystoreAnswer::NeedsYou {
+        return KeystorePromptResult::Dismissed;
+    }
+    return KeystorePromptResult::Answered(answer);
 }
 
 /// Store the secret in the macOS Keychain,

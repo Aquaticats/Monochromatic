@@ -224,6 +224,13 @@ mod ui_menu;
 /// icons and dividers for one track.
 mod ui_menu_model;
 
+/// Window binding for the broken-keystore notices and the system unlock prompt.
+mod keystore_notices;
+
+/// Pure wrapper around the shared keystore notice decision,
+/// its wording and its screen-row classification.
+mod keystore_notices_model;
+
 /// Window binding for the feedback messages and the first-run pane.
 mod ui_overlays;
 
@@ -1144,6 +1151,7 @@ fn main() -> Result<()> {
             // else if (musicDir()) restore(musicDir(), null, settingsOnly);
             // ```
             if let Some(saved_root) = root {
+                crate::keystore_notices::launch_folder_reopened(&app);
                 engine.send(Command::Restore {
                     root: saved_root,
                     selected: session.selected,
@@ -1152,6 +1160,7 @@ fn main() -> Result<()> {
                     playback_mode: session.playback_mode,
                 });
             } else if let Some(music_dir) = music_dir() {
+                crate::keystore_notices::launch_folder_reopened(&app);
                 engine.send(Command::Restore {
                     root: music_dir,
                     selected: None,

@@ -12,6 +12,12 @@ Pi Advisor is a local Pi extension,
 works across providers,
 and calls the secondary model through Pi's model registry.
 
+The calling-model guidance text `MAIN_MODEL_GUIDANCE_PREFIX` lives in
+`src/main-model-guidance-prefix.ts` in this package,
+moved from the shared core on 2026-12-20,
+and `src/index.ts` imports `truncateContext` from
+`@monochromatic-dev/advisor-evidence-size/ts`.
+
 ## Pi dependency trust
 
 PJO:
