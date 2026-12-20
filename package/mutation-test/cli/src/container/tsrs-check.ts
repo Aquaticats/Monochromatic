@@ -97,27 +97,6 @@ export function diagnosticsFromError(error: unknown,): string {
     );
 }
 
-/**
- Reads the exit status nano-spawn put on a spawn failure.
- 
- @param error - Caught spawn error.
- 
- @returns Numeric exit status, or undefined when the program never started
- or a signal ended it.
- 
- @example
- ```ts
- exitCodeOf(caught);
- ```
- */
-function exitCodeOf(error: unknown,): number | undefined {
-  if (!isRecord(error,))
-    return undefined;
-
-  const { exitCode, } = error;
-  return (typeof exitCode) === 'number' ? exitCode : undefined;
-}
-
 //endregion Captured output
 
 //region Check execution
@@ -141,7 +120,7 @@ function exitCodeOf(error: unknown,): number | undefined {
 export async function tsrsCheck(options: {
   readonly cwd: string;
   readonly binaryPath?: string;
-  readonly env?: Readonly<Partial<Record<string, string>>>;
+  readonly env?: Readonly<Record<string, string>>;
 },): Promise<TsrsOutcome> {
   /**
    Logger scoped to this check invocation.
@@ -180,13 +159,15 @@ export async function tsrsCheck(options: {
   }
   catch (error) {
     /**
-     Exit status of the failed check, undefined when it never started.
+     Exit status nano-spawn attached to the failed check.
      */
-    const exitCode = exitCodeOf(error,);
+    const exitCode: unknown = isRecord(error,) ? error.exitCode : '';
     /**
      Kind of failure: only diagnostic exit status 2 belongs to the mutant.
      */
-    const kind = exitCode === TSRS_TYPE_ERROR_EXIT_CODE ? 'typeError' : 'toolError';
+    const kind = ((typeof exitCode) === 'number') && (exitCode === TSRS_TYPE_ERROR_EXIT_CODE)
+      ? 'typeError'
+      : 'toolError';
     /**
      Captured output from the failed check.
      */

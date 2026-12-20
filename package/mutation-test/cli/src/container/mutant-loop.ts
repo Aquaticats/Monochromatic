@@ -26,7 +26,10 @@ import {
   runTests,
   type TestRunOutcome,
 } from './test-run.ts';
-import { tsrsCheck, type TsrsOutcome, } from './tsrs-check.ts';
+import {
+  tsrsCheck,
+  type TsrsOutcome,
+} from './tsrs-check.ts';
 import type { MutantStatus, } from '../engine/types.ts';
 import type {
   ShardManifest,
