@@ -204,7 +204,7 @@ or a record of every module the bundle was made from.
 ## Verification
 
 The tool under test is `@earendil-works/pi-coding-agent` 1.7.0,
-installed at `package/agent-harness-shared/advisor/node_modules/@earendil-works/pi-coding-agent`
+installed at `package/advisor/core/node_modules/@earendil-works/pi-coding-agent`
 (the version in its `package.json`).
 
 The harness is a stand-in plugin in a disposable checkout and a disposable `HOME`,

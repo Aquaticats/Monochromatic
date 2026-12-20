@@ -134,7 +134,7 @@ async function noteStartingState({
   const sessionFile = textOf(state.sessionFile,);
   /**
    CPU time the start's unit had used when Pi first answered, recorded so every later start adds to the measurement the smallest
-   accepted `--cpu` rests on; read only when Pi answered, and absent when this process's cgroup could not be read.
+   accepted `--cpu-percent` rests on; read only when Pi answered, and absent when this process's cgroup could not be read.
    */
   const { usedMicroseconds: cpuUsedMicroseconds, } =
     await cpuUsageMicrosecondsWhenPiAnswered({ answered: stateAnswer.ending === 'answered', },);

@@ -1,12 +1,13 @@
 //! Mutable state owned by the true-peak service actor thread.
 //!
 //! The actor keeps the encrypted cache library,
-//!  the dirty read-your-writes overlay,
-//!  and the debounce timestamps for automatic saves.
+//! the registered Android view metadata,
+//! the dirty read-your-writes overlay,
+//! and the debounce timestamps for automatic saves.
 //! All methods run only on the actor thread,
-//!  so no lock protects this state.
+//! so no lock protects this state.
 
-/// Import the hash map that holds the dirty read-your-writes overlay.
+/// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
 /// Import timing types for debounced automatic saves.
 use std::time::{
@@ -21,7 +22,10 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
-    cache_flow::Track,
+    cache_flow::{
+        Opened,
+        Track,
+    },
 };
 
 /// Import the queued mutation types produced by the service handle.
@@ -30,6 +34,12 @@ use crate::service::{
     Mutation,
     Write,
 };
+/// Import the registered view's actor-side state.
+use crate::service_views::UnitView;
+
+/// View registration and lock operations for the actor.
+#[path = "service_actor_views.rs"]
+mod views;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -40,11 +50,6 @@ const SAVE_MAX_WAIT: Duration = Duration::from_secs(10);
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
     let folder = listed.folder.last().map_or("", String::as_str);
     return format!("{folder}\0{}", listed.name);
-}
-
-/// Return no Opus content ID because Android computes content IDs without Opus locks.
-fn no_opus_content(_index: usize) -> Option<u128> {
-    return None;
 }
 
 /// Return the cached decision held by one looked-up track record.
@@ -60,23 +65,28 @@ fn cache_over_threshold(lib: &PrivacyCacheLibrary) -> bool {
 /// Mutable state owned exclusively by the actor thread.
 pub(crate) struct ActorState {
     /// The opened encrypted cache library,
-    ///  or `None` when the cache runs degraded.
+    /// or `None` when the cache runs degraded.
     pub(crate) library: Option<PrivacyCacheLibrary>,
     /// Whether the working generation has been unlocked with the keystore answer.
     pub(crate) unlocked: bool,
+    /// How the working generation last opened,
+    /// for tests and diagnostics.
+    pub(crate) opened: Option<Opened>,
+    /// Registered Android views keyed by their unit identity.
+    pub(crate) views: HashMap<String, UnitView>,
     /// The normalized keystore answer Kotlin supplied when it created the service.
     pub(crate) keystore: KeystoreAnswer,
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
     /// Read-your-writes overlay keyed by track path,
-    ///  holding the size,
-    ///  mtime and decision.
+    /// holding the size,
+    /// mtime and decision.
     pub(crate) dirty: HashMap<String, (u64, i128, Option<Decision>)>,
     /// Timestamp of the oldest unsaved write,
-    ///  or `None` when the overlay is clean.
+    /// or `None` when the overlay is clean.
     pub(crate) first_dirty: Option<Instant>,
     /// Timestamp of the most recent unsaved write,
-    ///  or `None` when the overlay is clean.
+    /// or `None` when the overlay is clean.
     pub(crate) last_dirty: Option<Instant>,
 }
 
@@ -87,39 +97,6 @@ impl ActorState {
         let first = self.first_dirty?;
         let last = self.last_dirty.unwrap_or(first);
         return Some((last + SAVE_DEBOUNCE).min(first + SAVE_MAX_WAIT));
-    }
-
-    /// Unlock the cache library with the stored keystore answer when it is still locked.
-    fn ensure_unlocked(
-        &mut self,
-        view: &[PrivacyCacheListed],
-    ) -> bool {
-        let Some(lib) = self.library.as_mut() else {
-            return false;
-        };
-        if self.unlocked {
-            return true;
-        }
-        let mut opus_content = no_opus_content;
-        let outcome = lib.unlock(view, self.keystore, &mut opus_content);
-        match outcome {
-            Ok(unlocked) => {
-                if let Some(secret) = unlocked.reseal {
-                    self.pending_reseal = Some(secret);
-                }
-                tracing::info!(
-                    opened = ?unlocked.opened,
-                    previous_open = unlocked.previous_open,
-                    "android encrypted peak cache unlocked"
-                );
-                self.unlocked = true;
-                return true;
-            }
-            Err(error) => {
-                tracing::warn!(%error, "android encrypted peak cache unlock failed; running degraded");
-                return false;
-            }
-        }
     }
 
     /// Save unsaved records when the cache has pending bytes and clear the dirty overlay.
@@ -160,6 +137,7 @@ impl ActorState {
     /// Read one decision from the dirty overlay or the unlocked cache library.
     pub(crate) fn get(
         &mut self,
+        unit: &str,
         listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
         let key = dirty_key(listed);
@@ -170,22 +148,26 @@ impl ActorState {
             return *maybe_decision;
         }
         let view = std::slice::from_ref(listed);
-        if !self.ensure_unlocked(view) {
+        if !self.ensure_unlocked(Some(unit), view) {
             return None;
         }
-        let lib = self.library.as_mut()?;
-        let (found, _) = lib.lookup_page(view).ok()?;
-        return found[0].and_then(track_measured);
+        let found = {
+            let lib = self.library.as_mut()?;
+            let (found, _) = lib.lookup_page(view).ok()?;
+            found[0]
+        };
+        self.observe_lookup(unit, listed, found);
+        return found.and_then(track_measured);
     }
 
     /// Read the dirty overlay's decision for this write when its size and mtime match.
     fn dirty_decision(
         &self,
         key: &str,
-        request: &Write,
+        listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
         let (size, mtime_ns, decision) = self.dirty.get(key)?;
-        if *size == request.listed.size && *mtime_ns == request.listed.mtime_ns {
+        if *size == listed.size && *mtime_ns == listed.mtime_ns {
             return *decision;
         }
         return None;
@@ -196,46 +178,53 @@ impl ActorState {
         &mut self,
         request: Write,
     ) {
-        let view = std::slice::from_ref(&request.listed);
-        let key = dirty_key(&request.listed);
-        let dirty_existing = self.dirty_decision(&key, &request);
-        if self.ensure_unlocked(view)
-            && let Some(lib) = self.library.as_mut()
-            && let Ok((found, clusters)) = lib.lookup_page(view)
-        {
-            let existing = match found[0].and_then(track_measured) {
-                Some(decision) => Some(decision),
-                None => dirty_existing,
-            };
-            let skip = match existing {
-                Some(prev) => {
-                    prev.kind != DecisionKind::ProbeEstimate
-                        && request.decision.kind == DecisionKind::ProbeEstimate
-                }
-                None => false,
-            };
-            if !skip {
-                if found[0].is_none() {
-                    let _ = lib.resolve(view, &clusters, 0, request.content_id);
-                }
-                if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(request.content_id) {
-                    lib.put_measurement(
-                        view,
-                        &clusters,
-                        0,
-                        request.content_id,
-                        request.decision,
-                        next_ver,
-                    );
-                    self.dirty.insert(
-                        key,
-                        (request.listed.size, request.listed.mtime_ns, Some(request.decision)),
-                    );
-                    self.mark_dirty();
+        let Write {
+            unit,
+            listed,
+            content_id,
+            decision,
+            applied: applied_reply,
+        } = request;
+        let view = std::slice::from_ref(&listed);
+        let key = dirty_key(&listed);
+        let dirty_existing = self.dirty_decision(&key, &listed);
+        let mut found_track: Option<Track> = None;
+        let mut wrote = false;
+        if self.ensure_unlocked(Some(&unit), view) {
+            if let Some(lib) = self.library.as_mut()
+                && let Ok((found, clusters)) = lib.lookup_page(view)
+            {
+                found_track = found[0];
+                let existing = match found_track.and_then(track_measured) {
+                    Some(stored) => Some(stored),
+                    None => dirty_existing,
+                };
+                let skip = match existing {
+                    Some(prev) => {
+                        prev.kind != DecisionKind::ProbeEstimate
+                            && decision.kind == DecisionKind::ProbeEstimate
+                    }
+                    None => false,
+                };
+                if !skip {
+                    if found[0].is_none() {
+                        let _ = lib.resolve(view, &clusters, 0, content_id);
+                    }
+                    if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(content_id) {
+                        lib.put_measurement(view, &clusters, 0, content_id, decision, next_ver);
+                        wrote = true;
+                    }
                 }
             }
+            self.observe_lookup(&unit, &listed, found_track);
+            self.observe_content(&unit, &listed, content_id);
+            if wrote {
+                self.dirty
+                    .insert(key, (listed.size, listed.mtime_ns, Some(decision)));
+                self.mark_dirty();
+            }
         }
-        if let Some(applied) = request.applied {
+        if let Some(applied) = applied_reply {
             let _ = applied.send(());
         }
     }
@@ -246,7 +235,7 @@ impl ActorState {
         request: &Forget,
     ) -> bool {
         let view = std::slice::from_ref(&request.listed);
-        if !self.ensure_unlocked(view) {
+        if !self.ensure_unlocked(Some(&request.unit), view) {
             return false;
         }
         let Some(lib) = self.library.as_mut() else {
@@ -260,6 +249,7 @@ impl ActorState {
         };
         lib.cache_mut()
             .forget_measurement(view, &clusters, 0, request.content_id, next_ver);
+        self.observe_content(&request.unit, &request.listed, request.content_id);
         self.dirty.insert(
             dirty_key(&request.listed),
             (request.listed.size, request.listed.mtime_ns, None),
@@ -279,6 +269,13 @@ impl ActorState {
                 let removed = self.forget(&request);
                 let _ = request.reply.send(removed);
             }
+            Mutation::FinishView {
+                unit,
+                reply,
+            } => {
+                let written = self.finish_view(&unit);
+                let _ = reply.send(written);
+            }
         }
     }
 
@@ -287,7 +284,7 @@ impl ActorState {
         &mut self,
         plaintext: &[u8],
     ) -> Option<Vec<u8>> {
-        if !self.unlocked && !self.ensure_unlocked(&[]) {
+        if !self.unlocked && !self.ensure_unlocked(None, &[]) {
             return None;
         }
         return self.library.as_ref()?.seal_session_selected(plaintext);
@@ -298,9 +295,14 @@ impl ActorState {
         &mut self,
         sealed: &[u8],
     ) -> Option<Vec<u8>> {
-        if !self.unlocked && !self.ensure_unlocked(&[]) {
+        if !self.unlocked && !self.ensure_unlocked(None, &[]) {
             return None;
         }
         return self.library.as_ref()?.open_session_selected(sealed);
     }
 }
+
+/// Host tests of the Android service's lock recovery.
+#[cfg(test)]
+#[path = "service_locks_tests.rs"]
+mod tests;

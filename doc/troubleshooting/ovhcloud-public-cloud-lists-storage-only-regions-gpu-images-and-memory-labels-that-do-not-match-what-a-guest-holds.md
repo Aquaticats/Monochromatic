@@ -1,5 +1,13 @@
 # OVHcloud's Public Cloud API answers 404 for a storage-only region, names a GPU driver image the newest Ubuntu, and counts a size's memory in thousands
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Status:
 unapproved and non-final,
 written by a Pi round on 2026-11-30,
@@ -825,7 +833,7 @@ nothing on OVHcloud.
 - `gh search issues --repo Aquaticats/Monochromatic "ovh region flavor 404" --limit 10`:
   one result,
 issue 404,
-`fix(pi-plugin-advisor): handle terminal provider responses under one deadline`,
+`fix(advisor-pi-plugin): handle terminal provider responses under one deadline`,
   an unrelated issue found by its number.
 - `gh search issues --repo Aquaticats/Monochromatic "ovh memory label"`:
   no result.

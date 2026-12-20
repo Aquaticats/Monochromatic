@@ -39,7 +39,17 @@ fn open_library(
     }
     let (cap, transient) = cache_budget::current();
     match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
-        Ok(lib) => return Some(lib),
+        Ok(mut lib) => {
+            // What:     Set the single-read page prefetch cap to the documented 512 KiB once for the opened library.
+            // Why:      A page's records sit side by side so this one cap brings a whole page in with one read on any disk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // lib.setReadSize(512 * 1024);
+            // ```
+            lib.set_read_size(truepeak_core::PRIVACY_CACHE_DEFAULT_READ_SIZE);
+            return Some(lib);
+        }
         Err(error) => {
             tracing::warn!(path = %cache_dir.display(), %error, "encrypted peak cache open failed; running degraded");
             return None;
@@ -74,6 +84,25 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.known_paths(&paths));
                 }
+                Read::ResetPageCatalog => actor.reset_page_catalog(),
+                Read::AddPageListing {
+                    pages,
+                } => actor.add_page_listing(pages),
+                Read::RefreshListings {
+                    paths,
+                } => actor.refresh_listings(&paths),
+                Read::LookupPage {
+                    paths,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.lookup_page(&paths));
+                }
+                #[cfg(test)]
+                Read::Stats {
+                    reply,
+                } => {
+                    let _ = reply.send(actor.read_stats());
+                }
                 #[cfg(test)]
                 Read::Flush {
                     reply,
@@ -92,6 +121,9 @@ pub(super) fn run(
                     reply,
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
+                }
+                Read::UnlockKeystore { reply } => {
+                    let _ = reply.send(actor.unlock_keystore());
                 }
                 Read::OpaqueRef {
                     path,

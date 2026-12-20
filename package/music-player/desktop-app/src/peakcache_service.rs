@@ -44,6 +44,26 @@ const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
 /// Maximum time unsaved writes may wait before forcing a save (10 seconds).
 const SAVE_MAX_WAIT: Duration = Duration::from_secs(10);
 
+/// What:
+///     `pub(crate) struct PageLookup` carries one page lookup's per-path decisions and whether the page's records
+///     were prefetched whole in one read.
+/// Why:
+///     The desktop sweep reports page rows and decides whether to look up the rest of a page depending on that flag;
+///     wide pages stop after the screen rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PageLookup = { decisions: (Decision | null)[]; wholePage: boolean };
+/// ```
+#[derive(Clone, Debug, Default)]
+pub(crate) struct PageLookup {
+    /// One cached decision per requested path,
+    /// in the requested order.
+    pub(crate) decisions: Vec<Option<Decision>>,
+    /// True when every requested catalog page was brought into the chunk cache whole by one page read.
+    pub(crate) whole_page: bool,
+}
+
 /// Read requests served strictly ahead of writes.
 pub(super) enum Read {
     /// Look up one track's cached decision by path.
@@ -59,6 +79,32 @@ pub(super) enum Read {
         paths: Vec<PathBuf>,
         /// One-shot channel carrying the exact cached paths.
         reply: SyncSender<HashSet<PathBuf>>,
+    },
+    /// Clear the page listing catalog at the start of a new folder scan.
+    ResetPageCatalog,
+    /// Append completed-folder listing chunks to their pages.
+    AddPageListing {
+        /// Per-page row chunks from one completed folder.
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    },
+    /// Refresh the catalog's listing for paths that a watcher reported changed.
+    RefreshListings {
+        /// Paths whose current metadata should replace their catalog listing.
+        paths: Vec<PathBuf>,
+    },
+    /// Look up a page's rows as one view using its full-listing clusters.
+    LookupPage {
+        /// Paths whose cached decisions are requested,
+        /// in the caller's order.
+        paths: Vec<PathBuf>,
+        /// One-shot channel carrying the decisions and page-fit flag.
+        reply: SyncSender<PageLookup>,
+    },
+    /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
+    #[cfg(test)]
+    Stats {
+        /// One-shot channel carrying the cumulative counters.
+        reply: SyncSender<CacheReadStats>,
     },
     /// Force an immediate flush of all unsaved writes and reply once persisted.
     #[cfg(test)]
@@ -80,6 +126,12 @@ pub(super) enum Read {
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
     },
+    /// Try to unlock the library from the OS keystore alone.
+    /// This does not create a generation.
+    UnlockKeystore {
+        /// One-shot channel carrying whether a retained generation opened from the keystore.
+        reply: SyncSender<bool>,
+    },
     /// Compute a keyed opaque 16-byte reference for a file's content.
     OpaqueRef {
         /// Path whose content reference is requested.
@@ -87,6 +139,25 @@ pub(super) enum Read {
         /// One-shot channel carrying the keyed reference.
         reply: SyncSender<Option<[u8; 16]>>,
     },
+}
+
+/// What:
+///     `pub(super) struct CacheReadStats { store_reads, path_lookups }` is a snapshot of the actor's read counters.
+/// Why:
+///     A page read test subtracts two snapshots to prove a page costs one store read and no per-track lookup;
+///     keeping both counters together makes the proof one round trip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CacheReadStats = { storeReads: [number, number, number]; pathLookups: number };
+/// ```
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CacheReadStats {
+    /// Cumulative `(read calls, bytes read, seeks)` of the record stores.
+    pub(crate) store_reads: (u64, u64, u64),
+    /// Count of single-path `get_path` lookups served.
+    pub(crate) path_lookups: u64,
 }
 
 /// Fire-and-forget write request storing one track's decision.
@@ -365,9 +436,17 @@ fn next_work(
     }
 }
 
+/// In-memory page listing catalog owned by the actor.
+#[path = "peakcache_service/page_catalog.rs"]
+mod page_catalog;
 /// Mutable actor state and the read-side operations.
 #[path = "peakcache_service/actor.rs"]
 mod actor;
+/// Page listing,
+/// cluster,
+/// and lookup operations of the actor state.
+#[path = "peakcache_service/actor_pages.rs"]
+mod actor_pages;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;

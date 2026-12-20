@@ -60,6 +60,104 @@ const server = createMcpServer({
 await serve({ server, },);
 ```
 
+### Tool `_meta` and request `_meta`
+
+A tool definition may carry a `_meta` object,
+which `tools/list` returns with that tool.
+The advisor server uses this to ask Claude Code to load its tool upfront:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'advisor',
+  entry: {
+    description: 'Reviews the current conversation.',
+    schema: strictArguments({},),
+    _meta: { 'anthropic/alwaysLoad': true, },
+    handler: async () => ({ content: [{ type: 'text', text: 'ok', },], }),
+  },
+},);
+```
+
+A tool asks to receive the `_meta` of the `tools/call` request that invoked it
+by setting `receivesRequestMeta: true`.
+Its handler then receives the request's `_meta` object as its second argument,
+after the validated arguments.
+That object carries the protocol keys plus any client keys,
+such as `claudecode/toolUseId` and `progressToken`:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'advisor',
+  entry: {
+    description: 'Reviews the current conversation.',
+    schema: strictArguments({ question: v.optional(v.string(),), },),
+    receivesRequestMeta: true,
+    handler: async (args, requestMeta) => {
+      const toolUseId = requestMeta?.['claudecode/toolUseId'];
+      return { content: [{ type: 'text', text: String(toolUseId), },], };
+    },
+  },
+},);
+```
+
+A tool that declares none of these behaves as before:
+its `tools/list` entry has no `_meta`,
+and its handler receives only the validated arguments.
+A tool `_meta` that is not a JSON object is refused when the server is constructed.
+
+### Cancellation signal and side-by-side calls
+
+A tool asks to be told when its running call is cancelled by setting
+`receivesAbortSignal: true`.
+Its handler then receives an `AbortSignal` as its third argument,
+after the validated arguments and the request `_meta`:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'review',
+  entry: {
+    description: 'Runs a long review.',
+    schema: strictArguments({ question: v.optional(v.string(),), },),
+    receivesAbortSignal: true,
+    handler: async (args, requestMeta, signal) => {
+      signal?.addEventListener('abort', () => {
+        // Stop work that belongs to this call.
+      },);
+      return { content: [{ type: 'text', text: String(args.question), },], };
+    },
+  },
+},);
+```
+
+A `notifications/cancelled` naming that running call aborts the signal.
+Its reply is still withheld as for any cancelled call.
+A tool that does not set `receivesAbortSignal` receives no signal,
+and a running call still finishes with its reply withheld.
+
+A tool asks for its calls to run side by side by setting `runsConcurrently: true`:
+
+```ts
+// package/mcp/my-server/src/index.ts
+defineTool({
+  name: 'review',
+  entry: {
+    description: 'Reviews the current conversation.',
+    schema: strictArguments({},),
+    runsConcurrently: true,
+    handler: async () => ({ content: [{ type: 'text', text: 'ok', },], }),
+  },
+},);
+```
+
+Each call of that tool starts when its request arrives instead of waiting behind an
+earlier call,
+and each reply carries its own request id whatever order the calls finish in.
+A tool may set both `receivesRequestMeta` and `receivesAbortSignal`,
+and may also set `runsConcurrently`.
+
 ## Protocol coverage
 
 Implements MCP spec revision **2026-07-28** (stdio transport only),
@@ -166,23 +264,32 @@ and pagination cursors.
 Tool registries here are fixed at construction,
 so `tools/list` always returns one complete page.
 
-Tool handlers run one at a time,
+By default tool handlers run one at a time,
 in the order their requests arrived,
 so two handlers can never interleave against a shared backend.
-Reading is not blocked by that:
+A tool that sets `runsConcurrently: true` opts its calls out of that serial queue:
+each call starts when its request arrives and runs beside other calls,
+while tools that did not ask still run one at a time in arrival order,
+also while a side-by-side tool's calls are running.
+Reading is not blocked by either lane:
 the stdin loop only enqueues,
 so a `notifications/cancelled` sent during a long-running tool is read and applied
 immediately rather than waiting for the tool it cancels.
 
 A cancelled request that has not started yet is dropped without ever being dispatched.
-One already running is allowed to finish and its reply is withheld,
+By default one already running is allowed to finish and its reply is withheld,
 since abandoning a half-finished side effect is usually worse than completing it.
+A tool that sets `receivesAbortSignal: true` receives an `AbortSignal` that aborts
+when its running call is cancelled,
+so it can stop work of its own;
+its reply is withheld too.
 A cancellation naming an unknown or already-answered request is ignored,
 which revision 2026-07-28 requires:
 it states one "MAY arrive after the request has already finished".
 
-Independent calls gain no parallelism from this.
-A `tools/list` issued during a long tool call waits behind it.
+Default tools gain no parallelism from that queue:
+a `tools/list` issued during a long default tool call waits behind it.
+A side-by-side tool's calls do not hold that serial queue.
 
 ## Error handling
 
@@ -219,7 +326,7 @@ src/
   server-types.ts            Server configuration, tool entry, and handle types
   tool-schema.ts             Valibot schema conversion to JSON Schema, and call validation
   transport.ts               Connects server handle to stdin/stdout
-  transport-queue.ts         Serial execution queue, cancellation, and single write path
+  transport-queue.ts         Serial and side-by-side dispatch, cancellation, and single write path
   line-reader.ts             Async iterator yielding newline-delimited lines from a byte stream
   index.ts                   Public API re-exports
 ```

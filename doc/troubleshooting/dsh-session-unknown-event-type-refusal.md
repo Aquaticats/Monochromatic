@@ -19,7 +19,7 @@ Trigger patterns and their variants:
     released vocabulary `KNOWN_SESSION_EVENT_TYPES` and whose envelope lacks `ignorable: true`.
     The refusal names the first offending event by type and seq and quotes the raw-log path.
     Concretely,
-    this repo's `@monochromatic-dev/dsh-plugin-advisor` wrote one `advisor/operation` event
+    this repo's `@monochromatic-dev/advisor-dsh-plugin` wrote one `advisor/operation` event
     for every FAILED Advisor operation,
     so one failed review sealed its whole session.
 2.  A different variant,
@@ -35,7 +35,7 @@ Trigger patterns and their variants:
 The Advisor failure-accounting sink appended a custom event type through `Session.append`:
 
 ```ts
-// package/dsh-plugin/advisor/src/session-event.ts before commit b45b149b5b
+// package/advisor/dsh-plugin/src/session-event.ts before commit b45b149b5b
 session
   .append(
   'advisor/operation',
@@ -138,7 +138,7 @@ Versions under test:
 `@deepseek-ai/dsh@0.2.1-rc.4` web profile (the running gateway),
 `@deepseek-ai/dsh-session@0.2.1-rc.4`,
 `@deepseek-ai/dsh-session-persistence@0.2.1-rc.4`,
-and this repo's `@monochromatic-dev/dsh-plugin-advisor` at commit `b45b149b5b`.
+and this repo's `@monochromatic-dev/advisor-dsh-plugin` at commit `b45b149b5b`.
 Harness packages install under `~/.local/share/pnpm/global/v11/<hash>/node_modules/.pnpm/`.
 
 Runnable harness (the durable one,
@@ -146,10 +146,10 @@ in this repo):
 
 ```sh
 # drives Session.create + appendAdvisorOperationRecord + validateStoredEvents
-mise run //package/dsh-plugin/advisor:buildAndTest
+mise run //package/advisor/dsh-plugin:buildAndTest
 ```
 
-The regression test `package/dsh-plugin/advisor/src/session-event.unit.test.ts`
+The regression test `package/advisor/dsh-plugin/src/session-event.unit.test.ts`
 commits one operation record to a real `Session`,
 then runs `validateStoredEvents` over the committed log.
 At commit `8134d32186` (before the fix) it goes red with the exact user-visible message
@@ -181,7 +181,7 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
 ## Verified workarounds
 
 1.  **Write plugin-owned records through `appendPluginRecord`.**
-    The landed fix (`package/dsh-plugin/advisor/src/session-event.ts:61`) calls
+    The landed fix (`package/advisor/dsh-plugin/src/session-event.ts:61`) calls
 
     ```ts
     appendPluginRecord(session, 'plugin:advisor/operation', operation);

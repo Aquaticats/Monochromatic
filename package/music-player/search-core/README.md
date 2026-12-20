@@ -23,6 +23,10 @@ and checks and measurements live in the round's report.
   normalized titles,
   first-character and two-character buckets,
   folder records and the single-character answer cache.
+  `prepare_replacement` builds `search_index::PathReplacement` off the lock,
+  and `apply_replacement` swaps in the new paths,
+  folder table and single-character answer cache,
+  keeping titles and buckets.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

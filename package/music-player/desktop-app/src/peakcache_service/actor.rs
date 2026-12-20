@@ -5,11 +5,8 @@
 //! and the debounced save schedule.
 //! Reads look in the overlay before the encrypted store.
 
-/// Import the known-path answer set and the unsaved read-your-writes overlay map.
-use std::collections::{
-    HashMap,
-    HashSet,
-};
+/// Import the unsaved read-your-writes overlay map.
+use std::collections::HashMap;
 /// Import borrowed and owned path types for track lookups.
 use std::path::{
     Path,
@@ -30,9 +27,12 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    PrivacyCacheOpened,
     content_id,
 };
 
+/// Import the page catalog owned by this actor state.
+use super::page_catalog::PageCatalog;
 /// Import the save debounce and maximum wait constants from the service module.
 use super::{
     SAVE_DEBOUNCE,
@@ -56,6 +56,12 @@ pub(super) struct ActorState {
     pub(super) last_dirty: Option<Instant>,
     /// Deterministic secret used by tests instead of the OS keystore.
     test_secret: Option<[u8; 32]>,
+    /// Page listing rows and cached page clusters built from the current folder scan.
+    pub(super) pages: PageCatalog,
+    /// Number of single-path `get_path` lookups served,
+    /// for read-path tests.
+    #[cfg(test)]
+    path_lookups: u64,
 }
 
 /// Unlock the library with a resolver the callee keeps for the whole call.
@@ -69,6 +75,11 @@ where
     F: FnMut(usize) -> Option<u128> + 'static,
 {
     return lib.unlock(listed, answer, &mut opus_content);
+}
+
+/// Return no Opus content ID when the keystore alone unlocks the library.
+fn no_opus_content(_index: usize) -> Option<u128> {
+    return None;
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -85,6 +96,49 @@ impl ActorState {
             first_dirty: None,
             last_dirty: None,
             test_secret,
+            pages: PageCatalog::new(),
+            #[cfg(test)]
+            path_lookups: 0,
+        };
+    }
+
+    /// What:
+    ///     `pub(super) fn read_stats(&self) -> CacheReadStats` snapshots the record-store reads and single-path
+    ///     lookup count.
+    /// Why:
+    ///     Tests count what a page lookup costs without touching the library's private stores;
+    ///     a degraded actor reports zero reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStats(): CacheReadStats {
+    ///   return { storeReads: this.library ? this.library.storeReads() : [0, 0, 0], pathLookups: this.pathLookups };
+    /// }
+    /// ```
+    #[cfg(test)]
+    pub(super) fn read_stats(&self) -> super::CacheReadStats {
+        // What:     `self.library.as_ref().map_or((0, 0, 0), |lib| lib.store_reads())` asks the open library for its
+        //           counters, or uses three zeros when the actor runs degraded.
+        // Why:      The degraded actor has no stores, so a test's delta stays zero rather than panicking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reads = this.library ? this.library.storeReads() : [0, 0, 0];
+        // ```
+        let reads: (u64, u64, u64) = match self.library.as_ref() {
+            Some(lib) => lib.store_reads(),
+            None => (0, 0, 0),
+        };
+        // What:     Build the snapshot from the library's store tuple and this actor's lookup counter.
+        // Why:      One value carries both readings back across the reply channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { storeReads: reads, pathLookups: this.pathLookups };
+        // ```
+        return super::CacheReadStats {
+            store_reads: reads,
+            path_lookups: self.path_lookups,
         };
     }
 
@@ -161,76 +215,44 @@ impl ActorState {
         self.last_dirty = None;
     }
 
-    /// Look up one track's cached decision by path,
-    /// checking the unsaved dirty overlay first.
+
+    /// What:
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one track's cached decision.
+    /// Why:
+    ///     The playing and staged tracks keep one lookup each;
+    ///     the lookup uses the track's page clusters so it finds
+    ///     the record written for that page and prefetches that page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
+    /// ```
     pub(super) fn get_path(
         &mut self,
         path: &Path,
     ) -> Option<Decision> {
-        let listed = crate::peakcache::listed_from_path(path)?;
-        if let Some((size, mtime_ns, decision)) = self.dirty.get(path)
-            && *size == listed.size
-            && *mtime_ns == listed.mtime_ns
+        // What:     Count one single-path lookup for the page-read test.
+        // Why:      The page peek path must never call this entry point.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pathLookups += 1;
+        // ```
+        #[cfg(test)]
         {
-            return Some(*decision);
+            self.path_lookups += 1;
         }
-        let path_slice: Arc<[PathBuf]> = Arc::from(vec![path.to_path_buf()]);
-        let listed_slice = [listed];
-        if !self.ensure_unlocked(&path_slice, &listed_slice) {
-            return None;
-        }
-        let lib = self.library.as_mut()?;
-        let (found, _) = lib.lookup_page(&listed_slice).ok()?;
-        return match &found[0] {
-            Some(track) => track.measured,
-            None => None,
-        };
+        // What:     Look up the one path and return its decision. Tail expression.
+        // Why:      One call keeps the single-track lookup shape while reusing the page-cluster path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupPage([path]).decisions[0];
+        // ```
+        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()));
+        return result.decisions.first_mut().and_then(Option::take);
     }
 
-    /// Return the subset of `paths` that already carry a final (non-estimate) decision.
-    pub(super) fn known_paths(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        let mut exact: HashSet<PathBuf> = HashSet::new();
-        let mut valid_paths_vec: Vec<PathBuf> = Vec::new();
-        let mut listed: Vec<PrivacyCacheListed> = Vec::new();
-        for path in paths {
-            if let Some(item) = crate::peakcache::listed_from_path(path) {
-                if let Some((size, mtime_ns, decision)) = self.dirty.get(path)
-                    && *size == item.size
-                    && *mtime_ns == item.mtime_ns
-                    && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
-                {
-                    exact.insert(path.clone());
-                    continue;
-                }
-                valid_paths_vec.push(path.clone());
-                listed.push(item);
-            }
-        }
-        if valid_paths_vec.is_empty() {
-            return exact;
-        }
-        let valid_paths: Arc<[PathBuf]> = Arc::from(valid_paths_vec);
-        if !self.ensure_unlocked(&valid_paths, &listed) {
-            return exact;
-        }
-        let Some(lib) = self.library.as_mut() else {
-            return exact;
-        };
-        if let Ok((found, _)) = lib.lookup_page(&listed) {
-            for (idx, item) in found.into_iter().enumerate() {
-                if let Some(track) = item
-                    && let Some(decision) = track.measured
-                    && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
-                {
-                    exact.insert(valid_paths[idx].clone());
-                }
-            }
-        }
-        return exact;
-    }
 
     /// Seal a selected track path using the working generation's secret.
     pub(super) fn seal_selected(
@@ -241,6 +263,53 @@ impl ActorState {
             return None;
         }
         return self.library.as_ref()?.seal_session_selected(plaintext);
+    }
+
+    /// Try to unlock from the OS keystore alone without time locks or Opus locks.
+    pub(super) fn unlock_keystore(&mut self) -> bool {
+        if self.unlocked {
+            return true;
+        }
+        let answer: KeystoreAnswer = match self.test_secret {
+            Some(secret) => KeystoreAnswer::Opened(secret),
+            None => crate::peakcache::keystore::load_quiet(),
+        };
+        let KeystoreAnswer::Opened(keystore_secret) = answer else {
+            return false;
+        };
+        let accepted: bool = match self.library.as_ref() {
+            Some(lib) => lib.accepts_secret(&keystore_secret),
+            None => return false,
+        };
+        if !accepted {
+            return false;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let outcome = match lib.unlock(&[], answer, &mut no_opus_content) {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                tracing::warn!(%error, "peak cache keystore unlock failed");
+                return false;
+            }
+        };
+        if outcome.opened != PrivacyCacheOpened::Keystore {
+            return false;
+        }
+        if self.test_secret.is_none()
+            && let Some(reseal_secret) = outcome.reseal
+        {
+            let sealed_ok: bool = crate::peakcache::keystore::seal(reseal_secret);
+            tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+        }
+        tracing::info!(
+            opened = ?outcome.opened,
+            previous_open = outcome.previous_open,
+            "peak cache unlocked from the keystore"
+        );
+        self.unlocked = true;
+        return true;
     }
 
     /// Open a sealed selected track path using any open generation's secret.

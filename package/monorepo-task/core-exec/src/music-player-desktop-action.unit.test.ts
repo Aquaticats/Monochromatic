@@ -617,11 +617,16 @@ process.exit(0);
         await mkdir(join(targetRelease, 'incremental',), { recursive: true, },);
         await mkdir(join(targetRelease, 'deps',), { recursive: true, },);
         await mkdir(join(targetRelease, '.fingerprint/music_player-abc',), { recursive: true, },);
+        await mkdir(join(targetRelease, '.fingerprint/search_core-abc',), { recursive: true, },);
+        await mkdir(join(targetRelease, 'build/search-core-abc',), { recursive: true, },);
         await writeFile(join(targetRelease, 'music-player',), 'x',);
         await writeFile(join(targetRelease, 'music-player.d',), 'x',);
         await writeFile(join(targetRelease, 'other.d',), 'x',);
         await writeFile(join(targetRelease, 'deps/libmusic_player-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/libpaired_text-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/search_core-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/search-core-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/libsearch_core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/other.rlib',), 'x',);
         const run = await runDesktop({
           fixture,
@@ -645,7 +650,22 @@ process.exit(0);
           await exists(join(targetRelease, 'deps/libpaired_text-abc.rlib',),),
         ).toBe(false,);
         expect(
+          await exists(join(targetRelease, 'deps/search_core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/search-core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/libsearch_core-abc.rlib',),),
+        ).toBe(false,);
+        expect(
           await exists(join(targetRelease, '.fingerprint/music_player-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, '.fingerprint/search_core-abc',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'build/search-core-abc',),),
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'other.d',),),

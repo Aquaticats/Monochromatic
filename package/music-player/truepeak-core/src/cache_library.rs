@@ -163,6 +163,22 @@ impl Library {
         return self.gens.len();
     }
 
+    /// Whether any retained generation accepts `key` as its library secret.
+    ///
+    /// An uninitialized generation accepts any secret.
+    /// This matches `Cache::accepts`.
+    pub fn accepts_secret(
+        &self,
+        key: &Key,
+    ) -> bool {
+        for (_number, cache) in &self.gens {
+            if cache.accepts(key) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Progressively try time locks for one completed folder subtree across retained generations.
     pub fn try_folder_locks(
         &mut self,

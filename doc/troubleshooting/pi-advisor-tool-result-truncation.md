@@ -1,7 +1,15 @@
 # Pi Advisor with SDK 1.0.0: source reads lose their tails in review context
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Note 2026-11-09T16:51:44-05:00:
-`package/pi-plugin/advisor/src/context.ts` is now `package/agent-harness-shared/advisor/src/context.ts`,
+`package/advisor/core/src/context.ts`
 moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
@@ -18,15 +26,14 @@ not a discovered defect in the diagnostic being reviewed.
 ## Root cause
 
 The current repository's Advisor uses a summarization serializer for review context.
-`package/pi-plugin/advisor/src/context.ts:143` calls:
+`package/advisor/core/src/context.ts:143` calls:
 
 ```typescript
-// package/pi-plugin/advisor/src/context.ts
+// package/advisor/core/src/context.ts
 const serialized = serializeConversation(convertToLlm(messages,),);
 ```
 
-`package/pi-plugin/advisor/src/context.ts` moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/context.ts` in `093f32832a`
+`package/advisor/core/src/context.ts` moved there on 2026-10-20 in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 

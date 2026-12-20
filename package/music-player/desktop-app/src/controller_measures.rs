@@ -28,6 +28,17 @@ use crate::command::Update;
 use crate::controller::Controller;
 /// Imports the sweep report whose measures the controller forwards.
 use crate::sweep_report::SweepReport;
+/// Imports the conversion from page-lookup decisions to paired track measures.
+/// What:
+///     `measures_from_decisions` turns one page lookup's decision list into path-and-measure pairs.
+/// Why:
+///     The visible-rows lookup publishes cached peaks without opening any decoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { measuresFromDecisions } from "./measure_peek";
+/// ```
+use crate::measure_peek::measures_from_decisions;
 /// Imports the conversion from a cached decision to a track measure.
 use crate::track_measure::measure_from_decision;
 
@@ -53,6 +64,66 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 /// Methods of `Controller` for the per-track measures:
 /// forwarding sweep reports and refreshing measures when files change.
 impl Controller {
+    /// What:
+    ///     `pub(crate) fn lookup_visible_tracks(&self, indices: &[usize])` looks the visible page rows up as one
+    ///     page view and emits their cached measures.
+    /// Why:
+    ///     A page wider than one read proceeds only through the rows on screen;
+    ///     as the list scrolls or the page changes,
+    ///     the newly built visible rows come from this page lookup instead of reading folders ahead.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupVisibleTracks(indices: number[]): void {
+    ///   const paths = indices.map((i) => this.queue.tracks()[i]).filter(Boolean);
+    ///   const lookup = this.peaks.lookupPageWithFit(paths);
+    ///   const measures = measuresFromDecisions(paths, lookup.decisions);
+    ///   if (measures.length > 0) this.emit({ kind: "cachedMeasures", measures });
+    /// }
+    /// ```
+    pub(crate) fn lookup_visible_tracks(
+        &self,
+        indices: &[usize],
+    ) {
+        // What:     Map the visible queue indices to their paths, skipping any index that left the queue.
+        // Why:      The cache handle takes paths and the UI's indices may race a queue edit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const paths: string[] = [];
+        // ```
+        let mut paths: Vec<PathBuf> = Vec::with_capacity(indices.len());
+        let tracks = self.queue.tracks();
+        for index in indices {
+            if let Some(path) = tracks.get(*index) {
+                paths.push(path.clone());
+            }
+        }
+        if paths.is_empty() {
+            return;
+        }
+        // What:     Look the visible rows up with the page's full-listing clusters.
+        // Why:      Narrow pages fill from one page read; wide pages read only the folders those visible rows touch.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lookup = this.peaks.lookupPageWithFit(paths);
+        // ```
+        let lookup = self.peaks.lookup_page_with_fit(&paths);
+        // What:     Convert the decisions to measures and publish them as cached metadata.
+        // Why:      The rows receive their true peaks without implying a decoder opened the files.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const measures = measuresFromDecisions(paths, lookup.decisions);
+        // if (measures.length > 0) this.emit({ kind: "cachedMeasures", measures });
+        // ```
+        let measures = measures_from_decisions(&paths, &lookup.decisions);
+        if !measures.is_empty() {
+            self.emit(Update::CachedMeasures(measures));
+        }
+    }
+
     /// A skip detaches the gain,
     /// but the background worker is already measuring and caching the file.
     pub(crate) fn retire_pending_peak(&mut self) {

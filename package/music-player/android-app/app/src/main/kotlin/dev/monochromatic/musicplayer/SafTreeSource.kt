@@ -235,6 +235,9 @@ object SafTreeSource {
      */
     private const val SOURCE_TAG: String = "SafTreeSource"
 
+    /** Nanoseconds in one millisecond, because SAF reports COLUMN_LAST_MODIFIED in milliseconds. */
+    private const val NANOS_PER_MILLI: Long = 1_000_000L
+
     // What:     `private val PROJECTION: Array<String> = arrayOf( ... )` declares a
     //           private, read-only (`val`) field of type `Array<String>` (a FIXED-SIZE
     //           array of strings; sibling `List<String>` is the indexed read-only LIST
@@ -317,7 +320,14 @@ object SafTreeSource {
     // What:     `private data class ChildRow(...)` stores one non-null SAF row.
     // Why:      Null ids or names are unusable, so cursor decoding happens once before row handling.
     /** Non-null child document row read from a SAF cursor. */
-    private data class ChildRow(val id: String, val name: String, val mimeType: String?, val signature: Long)
+    private data class ChildRow(
+        val id: String,
+        val name: String,
+        val mimeType: String?,
+        val size: Long,
+        val modifiedMs: Long,
+        val signature: Long,
+    )
 
     // What:     `suspend fun query(resolver, treeUri, onBatch): List<Track> = withContext(Dispatchers.IO) { ... }`
     //           declares the one public entry point. `suspend` marks it a coroutine
@@ -606,23 +616,6 @@ object SafTreeSource {
         tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
     }
 
-    // What:     `private fun signatureOfRow(cursor)` reads the size and modification time of the current row.
-    // Why:      The analysis compares them with its ledger to find a replaced or edited file; a provider that reports
-    //           neither gives zero, which leaves the file identified by its URI alone.
-    /** Signature of the current cursor row's file, or 0 when the provider reports neither size nor time. */
-    private fun signatureOfRow(cursor: android.database.Cursor): Long {
-        /** Column of the size, or -1 when the provider has none. */
-        val sizeColumn: Int = cursor.getColumnIndex(Document.COLUMN_SIZE)
-        /** Column of the modification time, or -1 when the provider has none. */
-        val modifiedColumn: Int = cursor.getColumnIndex(Document.COLUMN_LAST_MODIFIED)
-        /** File size in bytes, or 0 when unknown. */
-        val size: Long = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else 0L
-        /** Modification time in milliseconds, or 0 when unknown. */
-        val modified: Long =
-            if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) else 0L
-        return TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modified)
-    }
-
     // What:     `private fun childRowOf(...)` converts the current cursor row to a child record.
     // Why:      The scan loop can use one `continue` for unusable rows instead of one per column.
     /** Current cursor row as a non-null child record, or null when id/name is missing. */
@@ -636,16 +629,42 @@ object SafTreeSource {
         val childId: String? = cursor.getString(idColumn)
         /** Raw display name from the cursor, or null when the provider returned an unusable row. */
         val name: String? = cursor.getString(nameColumn)
-        return if (childId == null || name == null) {
-            null
-        } else {
-            ChildRow(
-                id = childId,
-                name = name,
-                mimeType = cursor.getString(mimeColumn),
-                signature = signatureOfRow(cursor),
-            )
+        if (childId == null || name == null) {
+            return null
         }
+        /** Column of the size, or -1 when the provider has none. */
+        val sizeColumn: Int = cursor.getColumnIndex(Document.COLUMN_SIZE)
+        /** Column of the modification time, or -1 when the provider has none. */
+        val modifiedColumn: Int = cursor.getColumnIndex(Document.COLUMN_LAST_MODIFIED)
+        /** File size in bytes, or 0 when unknown. */
+        val size: Long = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) cursor.getLong(sizeColumn) else 0L
+        /** Modification time in milliseconds, or 0 when unknown. */
+        val modifiedMs: Long =
+            if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) cursor.getLong(modifiedColumn) else 0L
+        return ChildRow(
+            id = childId,
+            name = name,
+            mimeType = cursor.getString(mimeColumn),
+            size = size,
+            modifiedMs = modifiedMs,
+            signature = TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedMs),
+        )
+    }
+
+    /**
+     * Display name of the picked folder root, read from its tree document id.
+     *
+     * @param treeUri granted folder tree URI
+     */
+    private fun treeFolderNameOf(treeUri: Uri): String {
+        /** Document id naming the picked folder, for example `primary:Music/Albums`. */
+        val documentId: String = DocumentsContract.getTreeDocumentId(treeUri)
+        /** Path part below the volume prefix, trimmed of trailing separators. */
+        val path: String = documentId.substringAfter(':', documentId).trimEnd('/')
+        if (path.isEmpty()) {
+            return documentId.substringBefore(':')
+        }
+        return path.substringAfterLast('/')
     }
 
     // What:     `private suspend fun scanDirectory( resolver, treeUri, frame, pending, tracks, onBatch, gate ) { ... }`
@@ -743,6 +762,8 @@ object SafTreeSource {
         // ```
         gate: LibraryDeltaGate<Track>,
     ) {
+        /** Parent folder name for files directly under the picked folder root. */
+        val rootFolderName: String = treeFolderNameOf(treeUri)
         // What:     `val childrenUri: Uri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri,
         //           frame.documentId)`
         //           declares a read-only `Uri` local `childrenUri`. The helper builds the
@@ -988,6 +1009,22 @@ object SafTreeSource {
                         // ```
                         tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))
                         TrackSignatures.record(documentUri.toString(), child.signature)
+                        /** Parent folder name shared with the media library's view of the same file. */
+                        val parentFolder: String = if (frame.prefix.isEmpty()) {
+                            rootFolderName
+                        } else {
+                            frame.prefix.substringAfterLast('/')
+                        }
+                        TrackCacheMetadata.record(
+                            documentUri.toString(),
+                            TrackFingerprint.CacheMeta(
+                                folder = parentFolder,
+                                name = child.name,
+                                size = child.size,
+                                mtimeNs = child.modifiedMs * NANOS_PER_MILLI,
+                                unit = treeUri.toString(),
+                            ),
+                        )
                         // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
                         //           streams a batch when one is ready. Inside, `gate.nextDelta(tracks)`
                         //           returns a `List<Track>?` of the tracks found since the last batch, in

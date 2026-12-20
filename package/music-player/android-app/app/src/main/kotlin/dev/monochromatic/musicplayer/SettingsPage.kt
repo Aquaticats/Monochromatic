@@ -15,6 +15,8 @@ package dev.monochromatic.musicplayer
 // import { TemplateKind } from "core/TemplateEditorState";
 // import { settingsRowRadii, settingsPaneSplit } from "core/SettingsLayout";
 // ```
+import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
+import dev.monochromatic.musicplayer.core.SETTINGS_GROUP_RADIUS_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_CIRCLE_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_PANE_FADE_MILLIS
 import dev.monochromatic.musicplayer.core.autoPlayOnSelectSupportingText
@@ -151,6 +153,12 @@ import androidx.compose.ui.unit.dp
 // ```
 /** Log tag of the Settings page. */
 private const val SETTINGS_LOG_TAG: String = "SettingsPage"
+
+/** Test tag of the settings-only no-keystore line. */
+internal const val SETTINGS_KEYSTORE_NOTICE_TAG: String = "settings-keystore-notice"
+
+/** Test tag of the warning glyph inside the settings-only no-keystore line. */
+internal const val SETTINGS_KEYSTORE_NOTICE_ICON_TAG: String = "settings-keystore-notice-icon"
 
 // What:     `internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp` is the height of the static top bar.
 // Why:      The measured stock top bar is 64 dp, with no divider below it; the editor pane's title row matches it.
@@ -323,6 +331,7 @@ fun settingsPageContent(
     onOpenTemplate: (TemplateKind) -> Unit,
     onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier,
+    showNoKeystoreNotice: Boolean = false,
 ) {
     settingsListPane(
         templateLines = templateLines,
@@ -333,6 +342,7 @@ fun settingsPageContent(
         onOpenLicenses = onOpenLicenses,
         onBack = onBack,
         textEndExtra = 0.dp,
+        showNoKeystoreNotice = showNoKeystoreNotice,
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     )
 }
@@ -365,6 +375,7 @@ fun settingsWidePage(
     creaseWidthPx: Float?,
     editor: @Composable (kind: TemplateKind?, startInset: Dp) -> Unit,
     modifier: Modifier = Modifier,
+    showNoKeystoreNotice: Boolean = false,
 ) {
     /** Canvas color shared by both panes and the list. */
     val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
@@ -407,6 +418,7 @@ fun settingsWidePage(
                     onOpenLicenses = onOpenLicenses,
                     onBack = onBack,
                     textEndExtra = split.listTextEndExtraDp.dp,
+                    showNoKeystoreNotice = showNoKeystoreNotice,
                     modifier = Modifier.fillMaxSize(),
                 )
             },
@@ -489,6 +501,7 @@ private fun settingsListPane(
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
     textEndExtra: Dp,
+    showNoKeystoreNotice: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -542,8 +555,10 @@ private fun settingsListPane(
             // const playbackHeading = 1 + templateCount; const playbackRow = playbackHeading + 1;
             // const aboutHeading = playbackRow + 1; const aboutRow = aboutHeading + 1;
             // ```
-            /** Child index of the Templates heading. */
-            val templatesHeadingChild: Int = 0
+            /** Child index of the optional settings-only no-keystore line, or null when it is absent. */
+            val keystoreNoticeChild: Int? = if (showNoKeystoreNotice) 0 else null
+            /** Child index where the Templates heading sits, after any optional notice line. */
+            val templatesHeadingChild: Int = if (keystoreNoticeChild != null) 1 else 0
             /** Child index of the row of one template, which follows the Templates heading. */
             val templateChildAt: (Int) -> Int = { index -> templatesHeadingChild + 1 + index }
             /** Child index of the Playback heading, which follows the last template row. */
@@ -558,7 +573,21 @@ private fun settingsListPane(
             val aboutHeadingChild: Int = appearanceRowChild + 1
             /** Child index of the Licenses row, which follows the About heading. */
             val aboutRowChild: Int = aboutHeadingChild + 1
-            SideEffect { textHop.retain(children = (templatesHeadingChild..aboutRowChild).toSet()) }
+            SideEffect {
+                textHop.retain(children = ((keystoreNoticeChild ?: templatesHeadingChild)..aboutRowChild).toSet())
+            }
+            if (keystoreNoticeChild != null) {
+                Box(modifier = Modifier.tabletopRowOffset(child = keystoreNoticeChild, hop = hop)) {
+                    settingsNoticeRow(
+                        text = KEYSTORE_NOTICE_NO_KEYSTORE_TEXT,
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = keystoreNoticeChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
+            }
             // The 16 dp between two groups is the top padding of the next group's heading (D109), so the column
             // adds no gap of its own.
             // What:     `Column` with `spacedBy` stacks the heading and the template rows of the one group.
@@ -708,6 +737,54 @@ private fun settingsListPane(
                 }
             }
         }
+    }
+}
+
+// What:     `@Composable private fun settingsNoticeRow(...)` draws the settings-only
+//           no-keystore line with a warning glyph and its text.
+// Why:      The line is text plus a shape and surface in theme roles, so it follows the
+//           light and dark scheme and never relies on color alone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function SettingsNoticeRow(props: { text: string; textBounds: Modifier }): UIElement;
+// ```
+/** Draws the settings-only no-keystore warning line as a rounded tonal row. */
+@Composable
+private fun settingsNoticeRow(text: String, textBounds: Modifier = Modifier) {
+    /** Corner shape of the warning row, matching an outer Settings group row. */
+    val shape: RoundedCornerShape = RoundedCornerShape(SETTINGS_GROUP_RADIUS_DP.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)
+            .padding(top = 16.dp)
+            .defaultMinSize(minHeight = SETTINGS_ROW_HEIGHT_DP.dp)
+            .testTag(SETTINGS_KEYSTORE_NOTICE_TAG)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(
+                start = SETTINGS_ROW_INNER_PADDING_DP.dp,
+                end = SETTINGS_ROW_INNER_PADDING_DP.dp,
+                top = SETTINGS_ROW_VERTICAL_INSET,
+                bottom = SETTINGS_ROW_VERTICAL_INSET,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = FEEDBACK_WARNING_ICON,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier
+                .testTag(SETTINGS_KEYSTORE_NOTICE_ICON_TAG)
+                .size(SETTINGS_ICON_GLYPH_DP.dp),
+        )
+        Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f).then(textBounds),
+        )
     }
 }
 

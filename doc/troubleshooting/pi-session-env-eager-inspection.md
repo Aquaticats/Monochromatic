@@ -104,7 +104,7 @@ but a guard cannot tell `env | rg '^PI_'` from a credential exfiltration attempt
 
 Version under test:
 `@earendil-works/pi-coding-agent` 0.82.0,
-installed at `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent`
+installed at `package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent`
 (and a second pnpm copy under the repo's root `node_modules/.pnpm`).
 Pi 0.82.1 does not change the guideline;
 its changelog has no entry touching the bash tool prompt,
@@ -114,7 +114,7 @@ Harness:
 
 ```bash
 grep -n "Inspect PI" \
-  package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/core/tools/bash.js
+  package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent/dist/core/tools/bash.js
 ```
 
 prints line 232 with the guideline.
