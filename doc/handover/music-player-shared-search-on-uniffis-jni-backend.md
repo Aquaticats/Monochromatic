@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T14:00:18-05:00)
+## State (2026-12-20T14:20:44-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -75,19 +75,26 @@ Shared Search:
    and what three runs on the crate measured afterwards.
    Neither rule has gone to the owner.
    Holding one-character answers on the snapshot is built and measured on an unmerged branch:
-   the first such search takes about 0.9 ms at any number of parts where it takes about 8 ms without,
-   and writers pay,
-   about 12 ms for an append of 10,000 names and about 1.5 s over a load of a million.
+   the first such search takes about 1 ms at any number of parts where it takes 8 to 16 ms without,
+   and writers pay;
+   how much is being lowered and measured again.
    The rule for merging is not ready:
    the apps append 5,000 names at a time on the desktop and 128 tracks at a time on Android,
    so never merging would hold thousands of parts,
    which nobody had measured.
 - `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
    (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`),
-   resumed:
-   it merges `main`,
-   keeps the answers right on the writer the desktop's move added,
-   and measures loads in appends of 128 and of 5,000 names.
+   resumed a second time,
+   to answer a review of the candidate itself.
+   Its second run measured the sizes the apps append with:
+   an append cost 4 to 8 ms more with the answers whatever its size,
+   so a million names in Android's appends of 128 took 35 to 53 s where they took about 1 s.
+   The reviewer read that cost as belonging to how the map is made,
+   not to holding one,
+   and named a small change that should remove most of it;
+   the run makes it and measures again.
+   It also carries the answers over where the desktop replaces a library,
+   which recomputed them.
    A candidate:
    its branch is merged only if the owner chooses it.
 - `music-player-search-core-parts-fed-by-small-appends`

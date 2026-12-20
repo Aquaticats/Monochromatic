@@ -54,6 +54,7 @@ pub const SEARCH_RESULT_LIMIT: usize = 500;
 /// type SearchResultKind = "folder" | "track";
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SearchResultKind {
     /// A top-level folder whose own name matched the query.
     Folder,
