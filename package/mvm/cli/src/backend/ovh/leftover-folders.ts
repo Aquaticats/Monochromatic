@@ -11,7 +11,9 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { machineFolderLeftover, } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
+import type { Leftover, } from '../types.ts';
 import { listMvmInstances, } from './instances.ts';
 
 /**
@@ -25,11 +27,16 @@ import { listMvmInstances, } from './instances.ts';
  const leftovers = await ovhLeftovers();
  ```
  */
-export async function ovhLeftovers(): Promise<readonly string[]> {
-  return cloudLeftoverNames({
+export async function ovhLeftovers(): Promise<readonly Leftover[]> {
+  return (await cloudLeftoverNames({
     machines: (await listMvmInstances()).map(function unprefixed(instance,): string {
       return instance.name
         .slice(VM_PREFIX.length,);
     },),
+  },)).map(function folderEntry(name,) {
+    return machineFolderLeftover({
+      backend: 'ovh',
+      name,
+    },);
   },);
 }

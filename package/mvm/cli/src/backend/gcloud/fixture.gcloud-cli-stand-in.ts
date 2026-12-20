@@ -66,6 +66,7 @@ type StandInInstance = {
   readonly status?: string;
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly disks?: readonly string[];
 };
 
 /**
@@ -373,6 +374,14 @@ function listInstances({
     },)
     .map(function oneInstance(instance,) {
       return {
+        disks: (instance.disks ?? [])
+          .map(function oneAttachedDisk(diskName: string,) {
+            return {
+              autoDelete: false,
+              deviceName: diskName,
+              source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
+            };
+          },),
         id: '1234567890123456789',
         labels: instance.labels ?? { mvm: 'true', },
         machineType: `${API_BASE}/${project}/zones/${instance.zone}/machineTypes/${instance.machineType ?? 'n4-highcpu-4'}`,
@@ -693,7 +702,15 @@ async function createInstance({
   /**
    Instance record the world adds on success or when a failure leaves one.
    */
-  const newInstance = {
+  const newInstance: {
+    disks: string[];
+    machineType: string;
+    name: string;
+    status: string;
+    zone: string;
+    labels?: Record<string, string>;
+  } = {
+    disks: [],
     machineType,
     name,
     status: (world.createErrorState === true) ? 'ERROR' : 'RUNNING',
@@ -756,6 +773,7 @@ async function createInstance({
     fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
     return;
   }
+  newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The disk resource ${attachedDiskName} is already attached to another instance`,);

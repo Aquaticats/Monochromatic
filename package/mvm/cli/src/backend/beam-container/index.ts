@@ -9,7 +9,10 @@
  */
 
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
-import type { Backend, } from '../types.ts';
+import type {
+  Backend,
+  Leftover,
+} from '../types.ts';
 import { beamContainerCreate, } from './create.ts';
 import {
   beamContainerExec,
@@ -44,7 +47,7 @@ export const beamContainerBackend: Backend = {
   destroy: beamContainerDestroy,
   destroyAll: beamContainerDestroyAll,
   exec: beamContainerExec,
-  leftovers: function noFolders(): Promise<readonly string[]> {
+  leftovers: function noFolders(): Promise<readonly Leftover[]> {
     return Promise.resolve([],);
   },
   list: beamContainerList,
