@@ -783,6 +783,31 @@ issue 7038 records a workaround verified by hand on one Beam machine and not yet
 Issue 7038 was started at once,
 as the first of the held issues.
 
+## The cheapest available machine is always chosen
+
+The owner wrote,
+after being told that Google Cloud's Montreal spot `n4-highcpu-4` costs 0.02964 USD an hour against Beam spot's 0.0360:
+"Always choose the cheapest available machine.
+This means we'd have to write more region code,
+but it's fine."
+So the virtual provider of
+[mvm's Google Cloud backend plan](../planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md)
+orders the machines it may make by price across every provider and region,
+in place of the fixed order local,
+then Beam,
+then Google Cloud:
+a fitting machine of the lowest hourly price that answers is made,
+and a capacity refusal moves to the next price up.
+This workstation stays first while its resources are under the line of `AGENTS.md` rule `LXO`,
+as it costs nothing by the hour;
+when every machine refuses,
+the owner is told and AWS joins the lineup,
+as section "AWS joins the lineup when local,
+Beam and Google Cloud are all full" says.
+Prices are read from each provider's own price list,
+at the choice or from a dated copy that is refreshed,
+never typed into the code.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

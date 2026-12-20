@@ -1649,6 +1649,47 @@ build,
 `test.unit` for `package/mcp/mvm`;
 `pants --no-pantsd export-codegen //:check.files` before the push.
 
+### Round 4a: The cheapest available machine, across providers and regions
+
+The owner,
+2026-12-19:
+"Always choose the cheapest available machine.
+This means we'd have to write more region code,
+but it's fine."
+(the decision record of 2026-12-19,
+"The cheapest available machine is always chosen").
+
+Scope:
+the virtual provider orders every machine it may make,
+each provider's fitting sizes in each region it can reach,
+by hourly price,
+spot before standard where spot is cheaper,
+and makes the cheapest that answers;
+a capacity or quota refusal moves to the next price up,
+and the all-full notification of round 4 fires only when every one has refused.
+This workstation stays first while every `LXO` resource is under 60%.
+Prices come from each provider's own list:
+Google Cloud's Cloud Billing Catalog for Compute Engine SKUs,
+and Beam's published tier prices,
+read at the choice or from a dated copy refreshed on a schedule,
+never typed into the code,
+and every answer names the price,
+the region and the date the price was read.
+Google Cloud's zone search orders regions by that price instead of by a fixed list.
+
+Done when:
+unit tests on stand-ins show the cheapest machine chosen across providers,
+the next price up taken after a capacity refusal,
+a stale or unreadable price list handled with a named fallback,
+and the all-full notification only after every machine refused;
+each guard shown red when taken away.
+Checks:
+build,
+`lint.types`,
+`lint`,
+`test.unit` for `package/mvm/cli` and `package/mcp/mvm`;
+`pants --no-pantsd export-codegen //:check.files` before the push.
+
 ### Round 5: The wrapper gate and guest drivers under the virtual provider
 
 Scope:
