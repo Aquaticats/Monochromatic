@@ -1,0 +1,34 @@
+Running as unit: run-p2449025-i27597066.scope; invocation ID: 4f832f9f0b9d409383e784f074b6e50f
+13:27:57.04 [INFO] Using sandboxer socket path /run/user/1000/pants/a5bd6b94030100f5/sandboxer-2449025.sock
+cargo-shadow: snapshotted 1 lockfiles
+cargo-shadow: package/music-player/desktop-app: lockfile already satisfies its manifests
+cargo-shadow: comparing lockfiles with origin/main (4ad14b331852e4ae61e834e8d8fbd926a0a98b97)
+   Compiling music-player v0.1.20 (/home/user/Monochromatic/.claude/worktrees/pi-music-player-desktop-app-search-service-on-the-parts-shape/package/music-player/desktop-app)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 9.85s
+────────────
+ Nextest run ID aa2a18e1-dab2-416c-b748-f0214125f033 with nextest profile: default
+    Starting 1 test across 2 binaries (1671 tests skipped)
+       START [         ] (1/1) music-player search_service_scale_tests::search_service_measurements_during_a_large_feed
+
+running 1 test
+during_feed_query query=1char attempt=0 ms=8.695 known_tracks=100000 rows=500
+during_feed_query query=1char attempt=1 ms=6.159 known_tracks=100000 rows=500
+during_feed_query query=1char attempt=2 ms=4.869 known_tracks=100000 rows=500
+during_feed_search query_index=0 chars=2 ms=14.889 known_tracks=100000 rows=500
+during_feed_search query_index=1 chars=3 ms=18.121 known_tracks=110000 rows=500
+during_feed_search query_index=2 chars=8 ms=4.018 known_tracks=110000 rows=33
+after_feed_search query_index=0 chars=2 median_ms=24.249 min_ms=22.792 max_ms=24.627 rows=500
+after_feed_search query_index=1 chars=3 median_ms=14.255 min_ms=13.563 max_ms=15.679 rows=500
+after_feed_search query_index=2 chars=8 median_ms=14.415 min_ms=14.170 max_ms=17.383 rows=290
+folder_change_old_search ms=10.157 rows=500 old_tracks=100000
+folder_change_until_new_library ms=527.102 tracks=200000
+test search_service_scale_tests::search_service_measurements_during_a_large_feed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1124 filtered out; finished in 4.33s
+
+        PASS [   4.343s] (1/1) music-player search_service_scale_tests::search_service_measurements_during_a_large_feed
+────────────
+     Summary [   4.344s] 1 test run: 1 passed, 1671 skipped
+13:28:12.63 [INFO] Waiting for shutdown of: ["pants_run_2026_12_20_13_27_56_998_46304e266a18408d9f1fdb4d14eff383", "streaming_workunit_handler_session"]
+13:28:12.63 [INFO] Shutdown completed: "pants_run_2026_12_20_13_27_56_998_46304e266a18408d9f1fdb4d14eff383"
+13:28:12.63 [INFO] Shutdown completed: "streaming_workunit_handler_session"

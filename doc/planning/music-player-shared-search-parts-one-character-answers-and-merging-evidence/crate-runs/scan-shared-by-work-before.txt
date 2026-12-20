@@ -1,0 +1,195 @@
+   Compiling search-core v0.1.0 (/home/user/Monochromatic/.claude/worktrees/pi-music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts/package/music-player/search-core)
+    Finished `release` profile [optimized] target(s) in 3.02s
+────────────
+ Nextest run ID f3bc1384-6b3d-435b-bd0c-e1af4bb4c1cb with nextest profile: default
+    Starting 1 test across 1 binary (159 tests skipped)
+       START [         ] (1/1) search-core search_index_parts::tests::parts_search_against_whole_index_at_one_million_tracks
+
+running 1 test
+pair shape=one-part parts=1 round=0 query="k" order=whole-first whole_ms=9.743 control_ms=1.110 parts_ms=9.886 rows=500
+pair shape=one-part parts=1 round=0 query="ka" order=parts-first whole_ms=4.560 control_ms=4.551 parts_ms=5.206 rows=500
+pair shape=one-part parts=1 round=0 query="kal" order=whole-first whole_ms=3.662 control_ms=3.902 parts_ms=3.768 rows=500
+pair shape=one-part parts=1 round=0 query="Beltekli" order=parts-first whole_ms=4.584 control_ms=5.251 parts_ms=4.326 rows=382
+pair shape=one-part parts=1 round=0 query="qzxjvk" order=whole-first whole_ms=0.087 control_ms=0.020 parts_ms=0.104 rows=0
+pair shape=one-part parts=1 round=1 query="k" order=parts-first whole_ms=1.198 control_ms=1.011 parts_ms=9.677 rows=500
+pair shape=one-part parts=1 round=1 query="ka" order=whole-first whole_ms=4.937 control_ms=5.633 parts_ms=4.779 rows=500
+pair shape=one-part parts=1 round=1 query="kal" order=parts-first whole_ms=4.336 control_ms=4.193 parts_ms=4.067 rows=500
+pair shape=one-part parts=1 round=1 query="Beltekli" order=whole-first whole_ms=4.488 control_ms=4.822 parts_ms=4.975 rows=382
+pair shape=one-part parts=1 round=1 query="qzxjvk" order=parts-first whole_ms=0.092 control_ms=0.020 parts_ms=0.090 rows=0
+pair shape=one-part parts=1 round=2 query="k" order=whole-first whole_ms=1.142 control_ms=1.020 parts_ms=10.147 rows=500
+pair shape=one-part parts=1 round=2 query="ka" order=parts-first whole_ms=5.462 control_ms=4.914 parts_ms=6.448 rows=500
+pair shape=one-part parts=1 round=2 query="kal" order=whole-first whole_ms=3.874 control_ms=3.987 parts_ms=3.970 rows=500
+pair shape=one-part parts=1 round=2 query="Beltekli" order=parts-first whole_ms=5.055 control_ms=5.091 parts_ms=4.548 rows=382
+pair shape=one-part parts=1 round=2 query="qzxjvk" order=whole-first whole_ms=0.036 control_ms=0.018 parts_ms=0.094 rows=0
+pair shape=one-part parts=1 round=3 query="k" order=parts-first whole_ms=1.090 control_ms=0.786 parts_ms=9.125 rows=500
+pair shape=one-part parts=1 round=3 query="ka" order=whole-first whole_ms=4.116 control_ms=4.253 parts_ms=5.129 rows=500
+pair shape=one-part parts=1 round=3 query="kal" order=parts-first whole_ms=4.359 control_ms=4.377 parts_ms=6.473 rows=500
+pair shape=one-part parts=1 round=3 query="Beltekli" order=whole-first whole_ms=4.850 control_ms=4.616 parts_ms=4.665 rows=382
+pair shape=one-part parts=1 round=3 query="qzxjvk" order=parts-first whole_ms=0.103 control_ms=0.021 parts_ms=0.103 rows=0
+pair shape=one-part parts=1 round=4 query="k" order=whole-first whole_ms=1.245 control_ms=1.099 parts_ms=9.208 rows=500
+pair shape=one-part parts=1 round=4 query="ka" order=parts-first whole_ms=4.476 control_ms=4.614 parts_ms=4.728 rows=500
+pair shape=one-part parts=1 round=4 query="kal" order=whole-first whole_ms=4.477 control_ms=4.358 parts_ms=4.271 rows=500
+pair shape=one-part parts=1 round=4 query="Beltekli" order=parts-first whole_ms=4.434 control_ms=4.386 parts_ms=4.670 rows=382
+pair shape=one-part parts=1 round=4 query="qzxjvk" order=whole-first whole_ms=0.080 control_ms=0.019 parts_ms=0.093 rows=0
+summary shape=one-part parts=1 query="k" pairs=5 median_ratio=8.080 ratio_min=1.015 ratio_max=8.883 median_diff_ms=8.035 control_spread_ms=8.510 clears_control_spread=false
+summary shape=one-part parts=1 query="ka" pairs=5 median_ratio=1.142 ratio_min=0.968 ratio_max=1.246 median_diff_ms=0.646 control_spread_ms=1.244 clears_control_spread=false
+summary shape=one-part parts=1 query="kal" pairs=5 median_ratio=1.025 ratio_min=0.938 ratio_max=1.485 median_diff_ms=0.096 control_spread_ms=0.383 clears_control_spread=false
+summary shape=one-part parts=1 query="Beltekli" pairs=5 median_ratio=0.962 ratio_min=0.900 ratio_max=1.109 median_diff_ms=-0.185 control_spread_ms=0.902 clears_control_spread=false
+summary shape=one-part parts=1 query="qzxjvk" pairs=5 median_ratio=1.168 ratio_min=0.985 ratio_max=2.620 median_diff_ms=0.013 control_spread_ms=0.065 clears_control_spread=false
+pair shape=one-large-one-small parts=2 round=0 query="k" order=parts-first whole_ms=1.245 control_ms=0.878 parts_ms=10.329 rows=500
+pair shape=one-large-one-small parts=2 round=0 query="ka" order=whole-first whole_ms=4.765 control_ms=5.347 parts_ms=12.657 rows=500
+pair shape=one-large-one-small parts=2 round=0 query="kal" order=parts-first whole_ms=4.150 control_ms=4.089 parts_ms=11.547 rows=500
+pair shape=one-large-one-small parts=2 round=0 query="Beltekli" order=whole-first whole_ms=5.051 control_ms=4.586 parts_ms=10.372 rows=382
+pair shape=one-large-one-small parts=2 round=0 query="qzxjvk" order=parts-first whole_ms=0.100 control_ms=0.020 parts_ms=0.075 rows=0
+pair shape=one-large-one-small parts=2 round=1 query="k" order=whole-first whole_ms=1.303 control_ms=1.102 parts_ms=9.661 rows=500
+pair shape=one-large-one-small parts=2 round=1 query="ka" order=parts-first whole_ms=5.904 control_ms=4.674 parts_ms=13.632 rows=500
+pair shape=one-large-one-small parts=2 round=1 query="kal" order=whole-first whole_ms=4.046 control_ms=3.979 parts_ms=11.366 rows=500
+pair shape=one-large-one-small parts=2 round=1 query="Beltekli" order=parts-first whole_ms=4.445 control_ms=4.715 parts_ms=9.863 rows=382
+pair shape=one-large-one-small parts=2 round=1 query="qzxjvk" order=whole-first whole_ms=0.076 control_ms=0.019 parts_ms=0.094 rows=0
+pair shape=one-large-one-small parts=2 round=2 query="k" order=parts-first whole_ms=1.209 control_ms=1.073 parts_ms=9.609 rows=500
+pair shape=one-large-one-small parts=2 round=2 query="ka" order=whole-first whole_ms=4.780 control_ms=4.314 parts_ms=11.564 rows=500
+pair shape=one-large-one-small parts=2 round=2 query="kal" order=parts-first whole_ms=4.534 control_ms=3.957 parts_ms=10.464 rows=500
+pair shape=one-large-one-small parts=2 round=2 query="Beltekli" order=whole-first whole_ms=5.266 control_ms=4.559 parts_ms=10.349 rows=382
+pair shape=one-large-one-small parts=2 round=2 query="qzxjvk" order=parts-first whole_ms=0.103 control_ms=0.020 parts_ms=0.061 rows=0
+pair shape=one-large-one-small parts=2 round=3 query="k" order=whole-first whole_ms=1.347 control_ms=1.111 parts_ms=10.532 rows=500
+pair shape=one-large-one-small parts=2 round=3 query="ka" order=parts-first whole_ms=4.889 control_ms=5.654 parts_ms=10.855 rows=500
+pair shape=one-large-one-small parts=2 round=3 query="kal" order=whole-first whole_ms=5.281 control_ms=4.713 parts_ms=11.444 rows=500
+pair shape=one-large-one-small parts=2 round=3 query="Beltekli" order=parts-first whole_ms=5.434 control_ms=4.890 parts_ms=11.653 rows=382
+pair shape=one-large-one-small parts=2 round=3 query="qzxjvk" order=whole-first whole_ms=0.113 control_ms=0.020 parts_ms=0.103 rows=0
+pair shape=one-large-one-small parts=2 round=4 query="k" order=parts-first whole_ms=1.686 control_ms=1.506 parts_ms=10.327 rows=500
+pair shape=one-large-one-small parts=2 round=4 query="ka" order=whole-first whole_ms=4.897 control_ms=4.944 parts_ms=10.166 rows=500
+pair shape=one-large-one-small parts=2 round=4 query="kal" order=parts-first whole_ms=4.402 control_ms=4.333 parts_ms=11.115 rows=500
+pair shape=one-large-one-small parts=2 round=4 query="Beltekli" order=whole-first whole_ms=5.706 control_ms=5.327 parts_ms=12.156 rows=382
+pair shape=one-large-one-small parts=2 round=4 query="qzxjvk" order=parts-first whole_ms=0.112 control_ms=0.020 parts_ms=0.106 rows=0
+summary shape=one-large-one-small parts=2 query="k" pairs=5 median_ratio=7.821 ratio_min=6.125 ratio_max=8.297 median_diff_ms=8.640 control_spread_ms=0.231 clears_control_spread=true
+summary shape=one-large-one-small parts=2 query="ka" pairs=5 median_ratio=2.309 ratio_min=2.076 ratio_max=2.656 median_diff_ms=6.784 control_spread_ms=1.994 clears_control_spread=true
+summary shape=one-large-one-small parts=2 query="kal" pairs=5 median_ratio=2.525 ratio_min=2.167 ratio_max=2.809 median_diff_ms=6.713 control_spread_ms=0.517 clears_control_spread=true
+summary shape=one-large-one-small parts=2 query="Beltekli" pairs=5 median_ratio=2.130 ratio_min=1.965 ratio_max=2.219 median_diff_ms=5.418 control_spread_ms=0.977 clears_control_spread=true
+summary shape=one-large-one-small parts=2 query="qzxjvk" pairs=5 median_ratio=0.913 ratio_min=0.596 ratio_max=1.242 median_diff_ms=-0.010 control_spread_ms=0.036 clears_control_spread=false
+pair shape=four-size-tiers parts=4 round=0 query="k" order=whole-first whole_ms=1.335 control_ms=1.124 parts_ms=9.529 rows=500
+pair shape=four-size-tiers parts=4 round=0 query="ka" order=parts-first whole_ms=5.101 control_ms=5.637 parts_ms=9.448 rows=500
+pair shape=four-size-tiers parts=4 round=0 query="kal" order=whole-first whole_ms=5.837 control_ms=4.698 parts_ms=9.165 rows=500
+pair shape=four-size-tiers parts=4 round=0 query="Beltekli" order=parts-first whole_ms=4.672 control_ms=5.355 parts_ms=8.887 rows=382
+pair shape=four-size-tiers parts=4 round=0 query="qzxjvk" order=whole-first whole_ms=0.131 control_ms=0.043 parts_ms=0.138 rows=0
+pair shape=four-size-tiers parts=4 round=1 query="k" order=parts-first whole_ms=1.347 control_ms=1.374 parts_ms=10.033 rows=500
+pair shape=four-size-tiers parts=4 round=1 query="ka" order=whole-first whole_ms=5.723 control_ms=6.023 parts_ms=9.204 rows=500
+pair shape=four-size-tiers parts=4 round=1 query="kal" order=parts-first whole_ms=4.428 control_ms=4.734 parts_ms=7.446 rows=500
+pair shape=four-size-tiers parts=4 round=1 query="Beltekli" order=whole-first whole_ms=4.732 control_ms=5.351 parts_ms=8.186 rows=382
+pair shape=four-size-tiers parts=4 round=1 query="qzxjvk" order=parts-first whole_ms=0.106 control_ms=0.020 parts_ms=0.108 rows=0
+pair shape=four-size-tiers parts=4 round=2 query="k" order=whole-first whole_ms=1.330 control_ms=1.228 parts_ms=10.840 rows=500
+pair shape=four-size-tiers parts=4 round=2 query="ka" order=parts-first whole_ms=5.731 control_ms=4.894 parts_ms=10.158 rows=500
+pair shape=four-size-tiers parts=4 round=2 query="kal" order=whole-first whole_ms=4.685 control_ms=4.430 parts_ms=7.817 rows=500
+pair shape=four-size-tiers parts=4 round=2 query="Beltekli" order=parts-first whole_ms=4.407 control_ms=5.236 parts_ms=10.263 rows=382
+pair shape=four-size-tiers parts=4 round=2 query="qzxjvk" order=whole-first whole_ms=0.113 control_ms=0.020 parts_ms=0.110 rows=0
+pair shape=four-size-tiers parts=4 round=3 query="k" order=parts-first whole_ms=1.362 control_ms=1.148 parts_ms=9.990 rows=500
+pair shape=four-size-tiers parts=4 round=3 query="ka" order=whole-first whole_ms=5.321 control_ms=5.291 parts_ms=7.773 rows=500
+pair shape=four-size-tiers parts=4 round=3 query="kal" order=parts-first whole_ms=4.466 control_ms=4.692 parts_ms=7.350 rows=500
+pair shape=four-size-tiers parts=4 round=3 query="Beltekli" order=whole-first whole_ms=4.679 control_ms=5.532 parts_ms=7.301 rows=382
+pair shape=four-size-tiers parts=4 round=3 query="qzxjvk" order=parts-first whole_ms=0.094 control_ms=0.020 parts_ms=0.090 rows=0
+pair shape=four-size-tiers parts=4 round=4 query="k" order=whole-first whole_ms=1.206 control_ms=1.091 parts_ms=9.435 rows=500
+pair shape=four-size-tiers parts=4 round=4 query="ka" order=parts-first whole_ms=5.732 control_ms=4.399 parts_ms=7.908 rows=500
+pair shape=four-size-tiers parts=4 round=4 query="kal" order=whole-first whole_ms=4.017 control_ms=4.437 parts_ms=7.834 rows=500
+pair shape=four-size-tiers parts=4 round=4 query="Beltekli" order=parts-first whole_ms=4.660 control_ms=5.644 parts_ms=9.016 rows=382
+pair shape=four-size-tiers parts=4 round=4 query="qzxjvk" order=whole-first whole_ms=0.128 control_ms=0.032 parts_ms=0.133 rows=0
+summary shape=four-size-tiers parts=4 query="k" pairs=5 median_ratio=7.447 ratio_min=7.136 ratio_max=8.151 median_diff_ms=8.627 control_spread_ms=0.241 clears_control_spread=true
+summary shape=four-size-tiers parts=4 query="ka" pairs=5 median_ratio=1.608 ratio_min=1.379 ratio_max=1.852 median_diff_ms=3.481 control_spread_ms=1.870 clears_control_spread=true
+summary shape=four-size-tiers parts=4 query="kal" pairs=5 median_ratio=1.669 ratio_min=1.570 ratio_max=1.950 median_diff_ms=3.132 control_spread_ms=1.559 clears_control_spread=true
+summary shape=four-size-tiers parts=4 query="Beltekli" pairs=5 median_ratio=1.902 ratio_min=1.560 ratio_max=2.329 median_diff_ms=4.215 control_spread_ms=0.365 clears_control_spread=true
+summary shape=four-size-tiers parts=4 query="qzxjvk" pairs=5 median_ratio=1.020 ratio_min=0.958 ratio_max=1.061 median_diff_ms=0.002 control_spread_ms=0.022 clears_control_spread=false
+pair shape=16-equal-parts parts=16 round=0 query="k" order=parts-first whole_ms=1.070 control_ms=0.781 parts_ms=9.068 rows=500
+pair shape=16-equal-parts parts=16 round=0 query="ka" order=whole-first whole_ms=4.061 control_ms=4.018 parts_ms=4.722 rows=500
+pair shape=16-equal-parts parts=16 round=0 query="kal" order=parts-first whole_ms=4.460 control_ms=3.681 parts_ms=3.420 rows=500
+pair shape=16-equal-parts parts=16 round=0 query="Beltekli" order=whole-first whole_ms=3.999 control_ms=4.087 parts_ms=4.283 rows=382
+pair shape=16-equal-parts parts=16 round=0 query="qzxjvk" order=parts-first whole_ms=0.076 control_ms=0.018 parts_ms=0.083 rows=0
+pair shape=16-equal-parts parts=16 round=1 query="k" order=whole-first whole_ms=1.034 control_ms=0.933 parts_ms=8.714 rows=500
+pair shape=16-equal-parts parts=16 round=1 query="ka" order=parts-first whole_ms=4.386 control_ms=4.274 parts_ms=4.491 rows=500
+pair shape=16-equal-parts parts=16 round=1 query="kal" order=whole-first whole_ms=3.984 control_ms=4.275 parts_ms=4.112 rows=500
+pair shape=16-equal-parts parts=16 round=1 query="Beltekli" order=parts-first whole_ms=4.349 control_ms=4.631 parts_ms=4.142 rows=382
+pair shape=16-equal-parts parts=16 round=1 query="qzxjvk" order=whole-first whole_ms=0.061 control_ms=0.020 parts_ms=0.112 rows=0
+pair shape=16-equal-parts parts=16 round=2 query="k" order=parts-first whole_ms=1.239 control_ms=1.133 parts_ms=10.072 rows=500
+pair shape=16-equal-parts parts=16 round=2 query="ka" order=whole-first whole_ms=5.052 control_ms=4.614 parts_ms=5.493 rows=500
+pair shape=16-equal-parts parts=16 round=2 query="kal" order=parts-first whole_ms=4.351 control_ms=4.259 parts_ms=4.156 rows=500
+pair shape=16-equal-parts parts=16 round=2 query="Beltekli" order=whole-first whole_ms=4.603 control_ms=4.906 parts_ms=4.196 rows=382
+pair shape=16-equal-parts parts=16 round=2 query="qzxjvk" order=parts-first whole_ms=0.086 control_ms=0.020 parts_ms=0.097 rows=0
+pair shape=16-equal-parts parts=16 round=3 query="k" order=whole-first whole_ms=1.155 control_ms=1.051 parts_ms=11.006 rows=500
+pair shape=16-equal-parts parts=16 round=3 query="ka" order=parts-first whole_ms=5.265 control_ms=6.173 parts_ms=5.348 rows=500
+pair shape=16-equal-parts parts=16 round=3 query="kal" order=whole-first whole_ms=4.458 control_ms=4.342 parts_ms=4.152 rows=500
+pair shape=16-equal-parts parts=16 round=3 query="Beltekli" order=parts-first whole_ms=4.622 control_ms=4.745 parts_ms=4.687 rows=382
+pair shape=16-equal-parts parts=16 round=3 query="qzxjvk" order=whole-first whole_ms=0.086 control_ms=0.019 parts_ms=0.098 rows=0
+pair shape=16-equal-parts parts=16 round=4 query="k" order=parts-first whole_ms=1.183 control_ms=1.027 parts_ms=10.122 rows=500
+pair shape=16-equal-parts parts=16 round=4 query="ka" order=whole-first whole_ms=5.243 control_ms=4.944 parts_ms=4.872 rows=500
+pair shape=16-equal-parts parts=16 round=4 query="kal" order=parts-first whole_ms=4.473 control_ms=3.926 parts_ms=3.932 rows=500
+pair shape=16-equal-parts parts=16 round=4 query="Beltekli" order=whole-first whole_ms=4.690 control_ms=4.190 parts_ms=4.720 rows=382
+pair shape=16-equal-parts parts=16 round=4 query="qzxjvk" order=parts-first whole_ms=0.096 control_ms=0.024 parts_ms=0.101 rows=0
+summary shape=16-equal-parts parts=16 query="k" pairs=5 median_ratio=8.472 ratio_min=8.129 ratio_max=9.532 median_diff_ms=8.833 control_spread_ms=0.189 clears_control_spread=true
+summary shape=16-equal-parts parts=16 query="ka" pairs=5 median_ratio=1.024 ratio_min=0.929 ratio_max=1.163 median_diff_ms=0.105 control_spread_ms=1.347 clears_control_spread=false
+summary shape=16-equal-parts parts=16 query="kal" pairs=5 median_ratio=0.931 ratio_min=0.767 ratio_max=1.032 median_diff_ms=-0.306 control_spread_ms=1.069 clears_control_spread=false
+summary shape=16-equal-parts parts=16 query="Beltekli" pairs=5 median_ratio=1.006 ratio_min=0.912 ratio_max=1.071 median_diff_ms=0.030 control_spread_ms=0.803 clears_control_spread=false
+summary shape=16-equal-parts parts=16 query="qzxjvk" pairs=5 median_ratio=1.134 ratio_min=1.060 ratio_max=1.825 median_diff_ms=0.011 control_spread_ms=0.031 clears_control_spread=false
+pair shape=100-equal-parts parts=100 round=0 query="k" order=whole-first whole_ms=1.219 control_ms=0.918 parts_ms=10.268 rows=500
+pair shape=100-equal-parts parts=100 round=0 query="ka" order=parts-first whole_ms=6.160 control_ms=6.254 parts_ms=6.032 rows=500
+pair shape=100-equal-parts parts=100 round=0 query="kal" order=whole-first whole_ms=4.652 control_ms=4.638 parts_ms=5.010 rows=500
+pair shape=100-equal-parts parts=100 round=0 query="Beltekli" order=parts-first whole_ms=4.804 control_ms=4.455 parts_ms=5.304 rows=382
+pair shape=100-equal-parts parts=100 round=0 query="qzxjvk" order=whole-first whole_ms=0.093 control_ms=0.019 parts_ms=0.136 rows=0
+pair shape=100-equal-parts parts=100 round=1 query="k" order=parts-first whole_ms=1.201 control_ms=1.046 parts_ms=10.418 rows=500
+pair shape=100-equal-parts parts=100 round=1 query="ka" order=whole-first whole_ms=5.263 control_ms=6.018 parts_ms=6.006 rows=500
+pair shape=100-equal-parts parts=100 round=1 query="kal" order=parts-first whole_ms=4.541 control_ms=4.319 parts_ms=5.325 rows=500
+pair shape=100-equal-parts parts=100 round=1 query="Beltekli" order=whole-first whole_ms=5.399 control_ms=5.035 parts_ms=5.298 rows=382
+pair shape=100-equal-parts parts=100 round=1 query="qzxjvk" order=parts-first whole_ms=0.115 control_ms=0.022 parts_ms=0.131 rows=0
+pair shape=100-equal-parts parts=100 round=2 query="k" order=whole-first whole_ms=1.549 control_ms=1.289 parts_ms=10.662 rows=500
+pair shape=100-equal-parts parts=100 round=2 query="ka" order=parts-first whole_ms=6.773 control_ms=5.165 parts_ms=6.219 rows=500
+pair shape=100-equal-parts parts=100 round=2 query="kal" order=whole-first whole_ms=4.237 control_ms=4.464 parts_ms=4.529 rows=500
+pair shape=100-equal-parts parts=100 round=2 query="Beltekli" order=parts-first whole_ms=4.237 control_ms=4.303 parts_ms=4.923 rows=382
+pair shape=100-equal-parts parts=100 round=2 query="qzxjvk" order=whole-first whole_ms=0.083 control_ms=0.026 parts_ms=0.118 rows=0
+pair shape=100-equal-parts parts=100 round=3 query="k" order=parts-first whole_ms=1.275 control_ms=1.130 parts_ms=11.622 rows=500
+pair shape=100-equal-parts parts=100 round=3 query="ka" order=whole-first whole_ms=5.332 control_ms=7.695 parts_ms=6.024 rows=500
+pair shape=100-equal-parts parts=100 round=3 query="kal" order=parts-first whole_ms=4.401 control_ms=4.115 parts_ms=5.140 rows=500
+pair shape=100-equal-parts parts=100 round=3 query="Beltekli" order=whole-first whole_ms=4.679 control_ms=4.687 parts_ms=4.335 rows=382
+pair shape=100-equal-parts parts=100 round=3 query="qzxjvk" order=parts-first whole_ms=0.097 control_ms=0.020 parts_ms=0.124 rows=0
+pair shape=100-equal-parts parts=100 round=4 query="k" order=whole-first whole_ms=1.224 control_ms=1.069 parts_ms=10.892 rows=500
+pair shape=100-equal-parts parts=100 round=4 query="ka" order=parts-first whole_ms=5.221 control_ms=5.390 parts_ms=5.829 rows=500
+pair shape=100-equal-parts parts=100 round=4 query="kal" order=whole-first whole_ms=4.706 control_ms=4.007 parts_ms=5.456 rows=500
+pair shape=100-equal-parts parts=100 round=4 query="Beltekli" order=parts-first whole_ms=4.408 control_ms=4.587 parts_ms=5.010 rows=382
+pair shape=100-equal-parts parts=100 round=4 query="qzxjvk" order=whole-first whole_ms=0.090 control_ms=0.020 parts_ms=0.142 rows=0
+summary shape=100-equal-parts parts=100 query="k" pairs=5 median_ratio=8.676 ratio_min=6.881 ratio_max=9.114 median_diff_ms=9.218 control_spread_ms=0.156 clears_control_spread=true
+summary shape=100-equal-parts parts=100 query="ka" pairs=5 median_ratio=1.117 ratio_min=0.918 ratio_max=1.141 median_diff_ms=0.608 control_spread_ms=3.971 clears_control_spread=false
+summary shape=100-equal-parts parts=100 query="kal" pairs=5 median_ratio=1.159 ratio_min=1.069 ratio_max=1.173 median_diff_ms=0.739 control_spread_ms=0.926 clears_control_spread=false
+summary shape=100-equal-parts parts=100 query="Beltekli" pairs=5 median_ratio=1.104 ratio_min=0.926 ratio_max=1.162 median_diff_ms=0.499 control_spread_ms=0.542 clears_control_spread=false
+summary shape=100-equal-parts parts=100 query="qzxjvk" pairs=5 median_ratio=1.427 ratio_min=1.137 ratio_max=1.579 median_diff_ms=0.035 control_spread_ms=0.036 clears_control_spread=false
+pair shape=400-equal-parts parts=400 round=0 query="k" order=parts-first whole_ms=1.072 control_ms=0.850 parts_ms=10.137 rows=500
+pair shape=400-equal-parts parts=400 round=0 query="ka" order=whole-first whole_ms=4.653 control_ms=4.261 parts_ms=4.905 rows=500
+pair shape=400-equal-parts parts=400 round=0 query="kal" order=parts-first whole_ms=3.943 control_ms=3.835 parts_ms=6.014 rows=500
+pair shape=400-equal-parts parts=400 round=0 query="Beltekli" order=whole-first whole_ms=4.509 control_ms=4.714 parts_ms=5.734 rows=382
+pair shape=400-equal-parts parts=400 round=0 query="qzxjvk" order=parts-first whole_ms=0.450 control_ms=0.313 parts_ms=0.122 rows=0
+pair shape=400-equal-parts parts=400 round=1 query="k" order=whole-first whole_ms=1.009 control_ms=0.806 parts_ms=9.813 rows=500
+pair shape=400-equal-parts parts=400 round=1 query="ka" order=parts-first whole_ms=4.266 control_ms=6.933 parts_ms=5.342 rows=500
+pair shape=400-equal-parts parts=400 round=1 query="kal" order=whole-first whole_ms=7.403 control_ms=7.500 parts_ms=8.203 rows=500
+pair shape=400-equal-parts parts=400 round=1 query="Beltekli" order=parts-first whole_ms=6.190 control_ms=8.060 parts_ms=7.549 rows=382
+pair shape=400-equal-parts parts=400 round=1 query="qzxjvk" order=whole-first whole_ms=0.181 control_ms=0.027 parts_ms=0.219 rows=0
+pair shape=400-equal-parts parts=400 round=2 query="k" order=parts-first whole_ms=1.986 control_ms=1.938 parts_ms=15.507 rows=500
+pair shape=400-equal-parts parts=400 round=2 query="ka" order=whole-first whole_ms=7.361 control_ms=6.593 parts_ms=7.128 rows=500
+pair shape=400-equal-parts parts=400 round=2 query="kal" order=parts-first whole_ms=6.329 control_ms=5.061 parts_ms=5.562 rows=500
+pair shape=400-equal-parts parts=400 round=2 query="Beltekli" order=whole-first whole_ms=5.255 control_ms=6.494 parts_ms=6.905 rows=382
+pair shape=400-equal-parts parts=400 round=2 query="qzxjvk" order=parts-first whole_ms=0.135 control_ms=0.020 parts_ms=0.110 rows=0
+pair shape=400-equal-parts parts=400 round=3 query="k" order=whole-first whole_ms=1.423 control_ms=1.500 parts_ms=15.881 rows=500
+pair shape=400-equal-parts parts=400 round=3 query="ka" order=parts-first whole_ms=6.151 control_ms=6.467 parts_ms=7.587 rows=500
+pair shape=400-equal-parts parts=400 round=3 query="kal" order=whole-first whole_ms=5.871 control_ms=6.041 parts_ms=6.591 rows=500
+pair shape=400-equal-parts parts=400 round=3 query="Beltekli" order=parts-first whole_ms=6.382 control_ms=7.557 parts_ms=7.803 rows=382
+pair shape=400-equal-parts parts=400 round=3 query="qzxjvk" order=whole-first whole_ms=0.157 control_ms=0.039 parts_ms=0.153 rows=0
+pair shape=400-equal-parts parts=400 round=4 query="k" order=parts-first whole_ms=1.254 control_ms=0.913 parts_ms=11.289 rows=500
+pair shape=400-equal-parts parts=400 round=4 query="ka" order=whole-first whole_ms=4.922 control_ms=6.069 parts_ms=6.114 rows=500
+pair shape=400-equal-parts parts=400 round=4 query="kal" order=parts-first whole_ms=3.890 control_ms=3.721 parts_ms=4.360 rows=500
+pair shape=400-equal-parts parts=400 round=4 query="Beltekli" order=whole-first whole_ms=4.327 control_ms=4.246 parts_ms=4.612 rows=382
+pair shape=400-equal-parts parts=400 round=4 query="qzxjvk" order=parts-first whole_ms=0.128 control_ms=0.020 parts_ms=0.105 rows=0
+summary shape=400-equal-parts parts=400 query="k" pairs=5 median_ratio=9.459 ratio_min=7.807 ratio_max=11.160 median_diff_ms=10.035 control_spread_ms=0.418 clears_control_spread=true
+summary shape=400-equal-parts parts=400 query="ka" pairs=5 median_ratio=1.234 ratio_min=0.968 ratio_max=1.252 median_diff_ms=1.076 control_spread_ms=3.435 clears_control_spread=false
+summary shape=400-equal-parts parts=400 query="kal" pairs=5 median_ratio=1.121 ratio_min=0.879 ratio_max=1.525 median_diff_ms=0.720 control_spread_ms=1.439 clears_control_spread=false
+summary shape=400-equal-parts parts=400 query="Beltekli" pairs=5 median_ratio=1.223 ratio_min=1.066 ratio_max=1.314 median_diff_ms=1.360 control_spread_ms=1.951 clears_control_spread=false
+summary shape=400-equal-parts parts=400 query="qzxjvk" pairs=5 median_ratio=0.824 ratio_min=0.272 ratio_max=1.212 median_diff_ms=-0.023 control_spread_ms=0.047 clears_control_spread=false
+test search_index_parts::tests::parts_search_against_whole_index_at_one_million_tracks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 159 filtered out; finished in 6.00s
+
+        PASS [   6.013s] (1/1) search-core search_index_parts::tests::parts_search_against_whole_index_at_one_million_tracks
+────────────
+     Summary [   6.013s] 1 test run: 1 passed, 159 skipped
