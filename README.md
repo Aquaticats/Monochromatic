@@ -90,7 +90,8 @@ screenshotting the framebuffer and injecting synthetic input over a Unix-socket 
 are in the package README.
 Both apps use [`truepeak-core`](package/music-player/truepeak-core/) to lower peaks above `-1 dBTP`
 and [`paired-text`](package/music-player/paired-text/) to fit long folder and track names on the playback deck.
-The desktop app also uses [`search-core`](package/music-player/search-core/) for its library search; Android does not depend on it yet.
+The desktop app also uses [`search-core`](package/music-player/search-core/) for its library search;
+Android does not depend on it yet.
 
 **Security-audited dependency selection**:
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts

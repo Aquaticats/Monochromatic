@@ -1139,7 +1139,8 @@ playback policy at their appropriate boundaries.
 [`search-core`](search-core) holds the desktop app's in-memory Search index,
 matcher,
 ranking and results.
-The desktop app depends on it by path; Android does not depend on it yet.
+The desktop app depends on it by path;
+Android does not depend on it yet.
 
 ## Design record
 
