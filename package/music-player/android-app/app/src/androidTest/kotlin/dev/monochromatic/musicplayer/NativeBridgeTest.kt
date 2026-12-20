@@ -765,8 +765,10 @@ class NativeBridgeTest {
         /** A throwaway decision database in the app cache dir (never the real decisions.db). */
         val cacheRoot = File(context.cacheDir, "test-peak-cache-${System.nanoTime()}")
         cacheRoot.deleteRecursively()
+        /** Throwaway 32-byte library secret that opens the fresh test store. */
+        val secret = ByteArray(32) { index -> (index + 1).toByte() }
         /** The opened native service handle; 0 means the encrypted cache failed to open on device. */
-        val service = NativeBridge.nativeTruePeakServiceCreate(cacheRoot.absolutePath, 3, null)
+        val service = NativeBridge.nativeTruePeakServiceCreate(cacheRoot.absolutePath, 0, secret)
         assertTrue("true-peak service failed to open Turso on device", service != 0L)
         try {
             /** The audio table on the external volume. */
@@ -811,6 +813,7 @@ class NativeBridgeTest {
                     service,
                     pfd.fd,
                     selectedUri.authority ?: "",
+                    selectedUri.authority ?: "",
                     metadata.first,
                     metadata.second,
                     metadata.third,
@@ -823,6 +826,7 @@ class NativeBridgeTest {
                 NativeBridge.nativeResolveGain(
                     service,
                     pfd.fd,
+                    selectedUri.authority ?: "",
                     selectedUri.authority ?: "",
                     metadata.first,
                     metadata.second,
