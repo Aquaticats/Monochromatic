@@ -11,10 +11,6 @@
 
 /// Import the bounded reply sender used by held unlock and settle waiters.
 use std::sync::mpsc::SyncSender;
-/// Import shared ownership for the lookup path slice.
-use std::sync::Arc;
-/// Import the owned path type for captured lookup rows.
-use std::path::PathBuf;
 /// Import thread spawning for the workers that make quiet keystore calls.
 use std::thread;
 /// Import the monotone instant type a production retry deadline is returned as.
@@ -24,16 +20,11 @@ use std::time::Instant;
 use truepeak_core::KeystoreAnswer;
 /// Import the opened outcome variants the unlock helper compares against.
 use truepeak_core::PrivacyCacheOpened;
-/// Import the listed row type captured for the lookup fallback view.
-use truepeak_core::PrivacyCacheListed;
 
 /// Import the worker answer variants it sends back.
 use super::Read;
 /// Import the actor state these operations extend.
-use super::actor::{
-    ActorState,
-    PendingListingFallback,
-};
+use super::actor::ActorState;
 /// Import the no-Opus-content resolver for keystore-only unlocks.
 use super::actor_listing::no_opus_content;
 /// Import the event-reporting helpers shared by every keystore answer path.
@@ -96,6 +87,14 @@ impl ActorState {
             if self.opened_by_lock {
                 self.reseal_after_lock();
             }
+            // What:     Flush any write held while the store was still closed.
+            // Why:      an answer that arrives after a lock opened the store must still let that write land.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.replayPendingWrites();
+            // ```
+            self.replay_pending_writes();
             let opened_by_lock: bool = self.opened_by_lock;
             let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
             for waiter in waiters {
@@ -143,6 +142,14 @@ impl ActorState {
                     if self.pending_listing_fallback.is_some() {
                         self.run_pending_listing_fallback(KeystoreAnswer::Lost);
                     } else {
+                        // What:     Drop writes held for a fallback that no longer exists.
+                        // Why:      the listing that owned the fallback was replaced, so these writes have no unlock to wait for.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // this.clearPendingWrites();
+                        // ```
+                        self.clear_pending_writes();
                         self.notify_unlock_settled();
                     }
                     return false;
@@ -242,6 +249,14 @@ impl ActorState {
         report_opened(&self.events, outcome.opened, older_exists);
         self.unlocked = true;
         self.opened_by_secret = true;
+        // What:     Replay every write held while this keystore answer was out.
+        // Why:      the first write to a fresh store started this ask and must still reach the opened store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.replayPendingWrites();
+        // ```
+        self.replay_pending_writes();
         let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
         for waiter in waiters {
             let _ = waiter.send(false);
@@ -274,6 +289,14 @@ impl ActorState {
         if self.pending_listing_fallback.is_some() {
             self.run_pending_listing_fallback(answer);
         } else {
+            // What:     Drop held writes when a rejected answer has no fallback to open the store.
+            // Why:      the store stays closed, so replaying or growing the queue would lose nothing later.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.clearPendingWrites();
+            // ```
+            self.clear_pending_writes();
             self.notify_unlock_settled();
         }
     }
@@ -393,45 +416,6 @@ impl ActorState {
     }
 
     /// What:
-    ///     `retry_unreachable_from_lookup` starts the quiet retry window for an unreachable answer
-    ///     found by a lookup or write,
-    ///     keeping its rows for the fallback that follows.
-    /// Why:
-    ///     a lookup must not start a new generation immediately on an unreachable keystore either.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// retryUnreachableFromLookup(paths, listed): boolean {
-    ///   if (this.unlocked || !this.library || this.exhausted) return false;
-    ///   this.pendingListingFallback = { paths: paths.slice(), view: listed.slice() };
-    ///   this.startKeystoreRetry(); return true;
-    /// }
-    /// ```
-    pub(super) fn retry_unreachable_from_lookup(
-        &mut self,
-        paths: &Arc<[PathBuf]>,
-        listed: &[PrivacyCacheListed],
-    ) -> bool {
-        if self.unlocked || self.library.is_none() || self.keystore_unreachable_exhausted {
-            return false;
-        }
-        let mut pending_paths: Vec<PathBuf> = Vec::with_capacity(paths.len());
-        for path in paths.iter() {
-            pending_paths.push(path.clone());
-        }
-        let mut view: Vec<PrivacyCacheListed> = Vec::with_capacity(listed.len());
-        for row in listed {
-            view.push(row.clone());
-        }
-        self.pending_listing_fallback = Some(PendingListingFallback {
-            paths: pending_paths,
-            view,
-        });
-        self.start_keystore_retry();
-        return true;
-    }
-
-    /// What:
     ///     `finish_keystore_retry_unreachable` ends the retry window and runs the fallback as Lost.
     /// Why:
     ///     design section 8a starts a new generation only after the retry window ends unreachable.
@@ -450,6 +434,14 @@ impl ActorState {
         if self.pending_listing_fallback.is_some() {
             self.run_pending_listing_fallback(KeystoreAnswer::Lost);
         } else {
+            // What:     Drop held writes when the exhausted retry window has no fallback to open the store.
+            // Why:      no unlock will replay them, and the store stays closed with no growing queue.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.clearPendingWrites();
+            // ```
+            self.clear_pending_writes();
             self.notify_unlock_settled();
         }
     }

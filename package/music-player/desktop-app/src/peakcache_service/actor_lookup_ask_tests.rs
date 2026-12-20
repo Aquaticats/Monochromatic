@@ -10,8 +10,10 @@
 
 /// Import the bounded one-shot channel used to signal and carry the held call and lookup result.
 /// What:
-///     `std::sync::mpsc` is Rust's multi-producer, single-consumer channel module.
-///     `Sender` and `Receiver` move values between threads; `sync_channel` bounds buffering.
+///     `std::sync::mpsc` is Rust's multi-producer,
+///     single-consumer channel module.
+///     `Sender` and `Receiver` move values between threads;
+///     `sync_channel` bounds buffering.
 /// Why:
 ///     `mpsc::channel` lets the scripted keystore signal the test that the held call started and lets the test release it.
 ///

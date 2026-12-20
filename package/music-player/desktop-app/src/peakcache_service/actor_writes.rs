@@ -38,6 +38,127 @@ fn content_id_from_pair(pair: (u128, u32)) -> u128 {
 
 /// Write-side actor operations over the shared cache state.
 impl ActorState {
+    /// What:
+    ///     `fn hold_pending_writes(&mut self, paths, decisions)` keeps writes that arrived while the store was closed
+    ///     and an unlock question was in flight.
+    /// Why:
+    ///     the first write to a fresh store now starts an off-thread keystore ask instead of opening synchronously,
+    ///     and the write must still land once that answer opens the store.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holdPendingWrites(paths: string[], decisions: Decision[]): void {
+    ///   if (!this.library) return;
+    ///   for (let i = 0; i < paths.length; i++) this.pendingWrites.push({ path: paths[i], decision: decisions[i] });
+    /// }
+    /// ```
+    fn hold_pending_writes(
+        &mut self,
+        paths: Vec<PathBuf>,
+        decisions: Vec<Decision>,
+    ) {
+        // What:     A degraded actor has no store to write to later, so its writes are dropped as before.
+        // Why:      Holding them would grow memory forever with no unlock answer to replay them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.library) return;
+        // ```
+        if self.library.is_none() {
+            return;
+        }
+        // What:     Build the queued write records from the paired paths and decisions.
+        // Why:      the replay replays the same `Upsert` shape the write queue carries.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held: Upsert[] = [];
+        // ```
+        let mut held: Vec<Upsert> = Vec::with_capacity(paths.len());
+        // What:     Pair each path with its decision in order.
+        // Why:      one pending write record carries both fields the replay needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let i = 0; i < paths.length; i++) held.push({ path: paths[i], decision: decisions[i] });
+        // ```
+        for (path, decision) in paths.into_iter().zip(decisions) {
+            held.push(Upsert {
+                path,
+                decision,
+            });
+        }
+        // What:     Append the held writes after any earlier held ones.
+        // Why:      replay keeps the order in which the writes arrived.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingWrites.push(...held);
+        // ```
+        self.pending_writes.extend(held);
+    }
+
+    /// What:
+    ///     `pub(super) fn replay_pending_writes(&mut self)` writes every held write into the now-open store.
+    /// Why:
+    ///     every unlock path ends with the same replay so a write that started the ask still lands.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replayPendingWrites(): void {
+    ///   if (!this.unlocked || this.pendingWrites.length === 0) return;
+    ///   this.putBatch(this.pendingWrites.splice(0));
+    /// }
+    /// ```
+    pub(super) fn replay_pending_writes(&mut self) {
+        // What:     Skip replay unless the store is open and writes are actually held.
+        // Why:      put_batch would otherwise hold them again or do nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.unlocked || this.pendingWrites.length === 0) return;
+        // ```
+        if !self.unlocked || self.pending_writes.is_empty() {
+            return;
+        }
+        // What:     Take the held writes out of the actor state before replaying them.
+        // Why:      put_batch may hold new writes if anything fails, and taking avoids borrowing the same vector twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.pendingWrites.splice(0);
+        // ```
+        let held: Vec<Upsert> = std::mem::take(&mut self.pending_writes);
+        // What:     Store the held writes through the normal batch path.
+        // Why:      replay uses the same clusters, save schedule and lock handling as a live write.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.putBatch(held);
+        // ```
+        self.put_batch(held);
+    }
+
+    /// What:
+    ///     `pub(super) fn clear_pending_writes(&mut self)` drops held writes when the store stays waiting for the person.
+    /// Why:
+    ///     a store that needs the person must not accumulate writes in memory until the person unlocks it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clearPendingWrites(): void { this.pendingWrites.length = 0; }
+    /// ```
+    pub(super) fn clear_pending_writes(&mut self) {
+        // What:     Empty the held write list.
+        // Why:      a waiting answer settles no writes and must leave no growing queue behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingWrites.length = 0;
+        // ```
+        self.pending_writes.clear();
+    }
+
     /// Compute the next automatic save deadline,
     /// if unsaved records exist.
     pub(super) fn save_deadline(&self) -> Option<Instant> {
@@ -72,6 +193,14 @@ impl ActorState {
         }
         let unlock_paths: Arc<[PathBuf]> = Arc::from(paths_vec.clone());
         if !self.ensure_unlocked(&unlock_paths, &listed) {
+            // What:     Keep these writes until the asynchronously asked keystore answer opens the store.
+            // Why:      ensure_unlocked now returns false at once while the worker asks, and dropping the write would lose it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.holdPendingWrites(pathsVec, decisions); return;
+            // ```
+            self.hold_pending_writes(paths_vec, decisions);
             return;
         }
         // What:     Resolve each kept row's cluster from its page listing before borrowing the library for lookups.

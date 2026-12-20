@@ -70,6 +70,27 @@ impl ActorState {
     }
 
     /// What:
+    ///     `start_lookup_keystore_ask` starts the same quiet keystore worker for a lookup or write that found the store
+    ///     closed with no ask or retry under way.
+    /// Why:
+    ///     the platform call runs off the cache actor thread and its answer returns through the same shared answer path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startLookupKeystoreAsk() { this.startQuietKeystoreAsk(null, null); }
+    /// ```
+    pub(super) fn start_lookup_keystore_ask(&mut self) {
+        // What:     Start or join one quiet keystore call with no listing reply attached.
+        // Why:      the lookup already answered false, and the worker answer will open or retry the store later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.startQuietKeystoreAsk(null, null);
+        // ```
+        self.start_quiet_keystore_ask(None, None);
+    }
+
+    /// What:
     ///     `start_quiet_keystore_ask` joins an in-flight first quiet ask or spawns one worker for it.
     /// Why:
     ///     a listing and a restore ask may arrive in either order and must share one platform call.

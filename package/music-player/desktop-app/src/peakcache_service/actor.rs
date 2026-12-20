@@ -28,18 +28,11 @@ use truepeak_core::{
     FileReadAt,
     KeystoreAnswer,
     PrivacyCacheLibrary,
-    PrivacyCacheOpened as Opened,
     PrivacyCacheListed,
-    PrivacyCacheOpened,
     content_id,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
-/// Import the event-reporting helpers shared with the keystore-only unlock.
-use super::keystore_events::{
-    report_answer,
-    report_opened,
-};
 
 /// Import the shared quiet keystore source,
 /// retry schedule and clock types.
@@ -50,6 +43,8 @@ use super::keystore_retry::{
 };
 /// Import the wake sender worker answers return through.
 use super::WakeSender;
+/// Import the queued write record held while a quiet keystore ask is out.
+use super::Upsert;
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
 /// Import the wide-page read-ahead state owned by this actor state.
@@ -155,23 +150,13 @@ pub(super) struct ActorState {
     pub(super) opened_by_lock: bool,
     /// Resume workers waiting for a listed folder's lock to open the store.
     pub(super) unlock_waiters: Vec<SyncSender<bool>>,
+    /// Writes that arrived while the store was closed and a quiet keystore ask or retry was in flight,
+    /// replayed once the store opens and dropped when it stays waiting.
+    pub(super) pending_writes: Vec<Upsert>,
     /// How many finished folders had their time locks tried in this listing,
     /// for the skip test.
     #[cfg(test)]
     pub(super) folder_lock_attempts: u64,
-}
-
-/// Unlock the library with a resolver the callee keeps for the whole call.
-fn unlock_with_resolver<F>(
-    lib: &mut PrivacyCacheLibrary,
-    listed: &[PrivacyCacheListed],
-    answer: KeystoreAnswer,
-    mut opus_content: F,
-) -> std::io::Result<truepeak_core::PrivacyCacheUnlocked>
-where
-    F: FnMut(usize) -> Option<u128> + 'static,
-{
-    return lib.unlock(listed, answer, &mut opus_content);
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -213,6 +198,7 @@ impl ActorState {
             opened_by_secret: false,
             opened_by_lock: false,
             unlock_waiters: Vec::new(),
+            pending_writes: Vec::new(),
             #[cfg(test)]
             folder_lock_attempts: 0,
         };
@@ -260,18 +246,58 @@ impl ActorState {
         };
     }
 
-    /// Ensure the library is unlocked for the given listed tracks.
+    /// What:
+    ///     `pub(super) fn ensure_unlocked(&mut self, paths, listed) -> bool` reports whether the store is open for a
+    ///     lookup or write,
+    ///     starting one quiet keystore ask on a worker when the store is closed and no ask or retry is out.
+    /// Why:
+    ///     a keystore call must never run on the cache actor thread,
+    ///     so the caller gets false at once and the worker's answer later opens,
+    ///     retries or rolls the store through the shared answer path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ensureUnlocked(paths: string[], listed: Listed[]): boolean {
+    ///   if (!this.library) return false;
+    ///   if (this.unlocked) return true;
+    ///   if (this.listingActive || this.retry || this.pendingInitialAsk || this.pendingListingFallback) return false;
+    ///   this.capturePendingListingFallback(paths, listed);
+    ///   this.startLookupKeystoreAsk();
+    ///   return false;
+    /// }
+    /// ```
     pub(super) fn ensure_unlocked(
         &mut self,
         paths: &Arc<[PathBuf]>,
         listed: &[PrivacyCacheListed],
     ) -> bool {
+        // What:     A degraded actor with no opened library can never unlock.
+        // Why:      There is no store to open or hold decisions.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.library) return false;
+        // ```
         if self.library.is_none() {
             return false;
         }
+        // What:     An already unlocked store serves lookups and writes directly.
+        // Why:      No keystore question is needed once the working generation is open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.unlocked) return true;
+        // ```
         if self.unlocked {
             return true;
         }
+        // What:     An active listing or any pending ask, retry or fallback already owns the unlock decision.
+        // Why:      A second ask would duplicate the platform call, and the caller must answer without measures meanwhile.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.listingActive || this.retry || this.pendingInitialAsk || this.pendingListingFallback) return false;
+        // ```
         if self.listing_active {
             return false;
         }
@@ -281,62 +307,96 @@ impl ActorState {
         {
             return false;
         }
-        let answer: KeystoreAnswer = self.keystore_source.answer();
-        report_answer(&self.events, answer);
-        self.keystore_answer = Some(answer);
-        if answer == KeystoreAnswer::Unreachable
-            && self.retry_unreachable_from_lookup(paths, listed)
-        {
-            return false;
+        // What:     Keep this lookup's or write's rows for the fallback the arriving answer may run.
+        // Why:      the answer reaches the shared handler asynchronously, and it needs the rows to try Opus locks or roll a generation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.capturePendingListingFallback(paths, listed);
+        // ```
+        self.capture_pending_listing_fallback(paths, listed);
+        // What:     Start the quiet keystore question on the worker the listing uses.
+        // Why:      the actor thread stays free to answer lookups while the platform call is out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.startLookupKeystoreAsk();
+        // ```
+        self.start_lookup_keystore_ask();
+        // What:     Answer the caller false until the worker's answer opens the store.
+        // Why:      a lookup meanwhile returns without measures and without waiting, as during retries.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return false;
+        // ```
+        return false;
+    }
+
+    /// What:
+    ///     `pub(super) fn capture_pending_listing_fallback(&mut self, paths, listed)` stores copied rows for the
+    ///     fallback an asynchronously arriving keystore answer may run.
+    /// Why:
+    ///     the lookup and retry paths share one fallback slot so the actor stays its single owner.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// capturePendingListingFallback(paths: string[], listed: Listed[]): void {
+    ///   this.pendingListingFallback = { paths: [...paths], view: [...listed] };
+    /// }
+    /// ```
+    pub(super) fn capture_pending_listing_fallback(
+        &mut self,
+        paths: &Arc<[PathBuf]>,
+        listed: &[PrivacyCacheListed],
+    ) {
+        // What:     Copy each path into the fallback's owned path list.
+        // Why:      the caller's slice may be dropped before a retry answer arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pendingPaths: string[] = [];
+        // ```
+        let mut pending_paths: Vec<PathBuf> = Vec::with_capacity(paths.len());
+        // What:     Clone every path into the owned list.
+        // Why:      the Opus content resolver reads these paths later on the actor thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of paths) pendingPaths.push(path);
+        // ```
+        for path in paths.iter() {
+            pending_paths.push(path.clone());
         }
-        let resolver_paths = Arc::clone(paths);
-        let Some(lib) = self.library.as_mut() else {
-            return false;
-        };
-        let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
-            let reader = FileReadAt::open(&resolver_paths[idx]).ok()?;
-            let (cid, _) = content_id(&reader, ContentFormat::Opus).ok()?;
-            return Some(cid);
+        // What:     Copy each listing row into the fallback's owned view.
+        // Why:      cluster keys and lock attempts later need the rows' sizes and times.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const view: Listed[] = [];
+        // ```
+        let mut view: Vec<PrivacyCacheListed> = Vec::with_capacity(listed.len());
+        // What:     Clone every listing row into the owned view.
+        // Why:      the fallback must see the exact rows the lookup or write used.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const row of listed) view.push(row);
+        // ```
+        for row in listed {
+            view.push(row.clone());
+        }
+        // What:     Store both owned lists as the pending fallback.
+        // Why:      the shared answer handler runs this fallback after retries or a non-opening answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingListingFallback = { paths: pendingPaths, view };
+        // ```
+        self.pending_listing_fallback = Some(PendingListingFallback {
+            paths: pending_paths,
+            view,
         });
-        match outcome {
-            Ok(unlocked) => {
-                if unlocked.opened == Opened::Waiting {
-                    tracing::info!("peak cache waits for the person to unlock the keystore");
-                    return false;
-                }
-                if !self.keystore_is_test
-                    && let Some(secret) = unlocked.reseal
-                {
-                    let sealed_ok = crate::peakcache::keystore::seal(secret);
-                    tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
-                }
-                tracing::info!(opened = ?unlocked.opened, previous_open = unlocked.previous_open, "peak cache unlocked");
-                report_opened(&self.events, unlocked.opened, lib.generations() > 1);
-                self.unlocked = true;
-                let opened_by_lock: bool = matches!(
-                    unlocked.opened,
-                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
-                );
-                if unlocked.previous_open
-                    || opened_by_lock
-                    || matches!(unlocked.opened, PrivacyCacheOpened::Keystore)
-                {
-                    self.opened_by_secret = true;
-                }
-                if opened_by_lock {
-                    self.opened_by_lock = true;
-                }
-                let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
-                for waiter in waiters {
-                    let _ = waiter.send(opened_by_lock);
-                }
-                return true;
-            }
-            Err(error) => {
-                tracing::warn!(%error, "peak cache unlock failed; running degraded");
-                return false;
-            }
-        }
     }
 
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
