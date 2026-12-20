@@ -569,6 +569,7 @@ pub fn sync_tools(
         .removed_exposure_links
         .extend(phase.removed_exposure_links);
     report.exposure_links_left = phase.exposure_links_left;
+    report.exposure_links_kept_by_units = phase.exposure_links_kept_by_units;
     report.retired_launchers = phase.retired_launchers;
     report.warnings.extend(phase.warnings);
     report.failed.extend(phase.failed);

@@ -108,6 +108,9 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     for line in &report.exposure_links_left {
         text.push_str(&format!("chromapm install: {line}\n"));
     }
+    for line in &report.exposure_links_kept_by_units {
+        text.push_str(&format!("chromapm install: {line}\n"));
+    }
     if !report.exported_env.is_empty() {
         text.push_str(&format!(
             "chromapm install: declared tool environment: {}\n",

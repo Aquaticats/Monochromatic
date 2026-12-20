@@ -190,7 +190,7 @@ pub(super) fn manager_precedence(
 pub(super) fn system_link_drift(
     context: &Context,
     tool: &LockedTool,
-) -> Option<&'static str> {
+) -> Option<String> {
     let directory = context.runner.system_root()?.join("usr/bin");
     let selected = context
         .scope
@@ -200,18 +200,49 @@ pub(super) fn system_link_drift(
         return None;
     }
     for name in &tool.declaration.bins {
-        let link = std::fs::read_link(context.scope.exposure_dir.join(name)).ok();
+        // What: the link's own path and its target when one stands there.
+        // Why: The unit question takes the path, and the missing-link arm judges the target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const linkPath = join(context.scope.exposureDir, name);
+        // const link = readlink(linkPath);
+        // ```
+        let link_path: PathBuf = context.scope.exposure_dir.join(name);
+        let link = std::fs::read_link(&link_path).ok();
         if selected {
             if link.is_some() {
-                return Some("a distribution command still has an exposure link");
+                // What: a unit that names this link's path, when one does.
+                // Why: The kept link is drift with the unit and line that fix it,
+                // and a link no unit names keeps the older sentence.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const mention = theUnitThatNames(context, linkPath);
+                // ```
+                if let Ok(Some(mention)) =
+                    super::the_systemd_units_that_name_a_link::the_unit_that_names(
+                        context, &link_path,
+                    )
+                {
+                    let program: &str = primary(tool, name);
+                    let distribution: PathBuf = directory.join(program);
+                    return Some(super::the_systemd_units_that_name_a_link::the_drift_reason(
+                        &link_path,
+                        &mention,
+                        program,
+                        Some(&distribution),
+                    ));
+                }
+                return Some("a distribution command still has an exposure link".to_string());
             }
             continue;
         }
         let Some(link) = link else {
-            return Some("a command is missing from the exposure folder");
+            return Some("a command is missing from the exposure folder".to_string());
         };
         if link == directory.join(primary(tool, name)) {
-            return Some("cannot verify the linked system package");
+            return Some("cannot verify the linked system package".to_string());
         }
     }
     return None;

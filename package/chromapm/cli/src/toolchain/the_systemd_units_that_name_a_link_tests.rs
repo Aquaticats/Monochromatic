@@ -79,8 +79,7 @@ const ANOTHER_LINK_NAME: &str = "otherbin";
 fn a_rig_with_no_tools() -> Rig {
     let mut rig: Rig = Rig::new();
     rig.lock.tools.clear();
-    fs::write(&rig.scope.lock_file, render_lock(&rig.lock))
-        .expect("publish the empty lock");
+    fs::write(&rig.scope.lock_file, render_lock(&rig.lock)).expect("publish the empty lock");
     return rig;
 }
 
@@ -102,8 +101,7 @@ fn a_rig_whose_worktree_is_under_home() -> Rig {
     let worktree: PathBuf = rig.scope.home.join("work");
     fs::create_dir_all(&worktree).expect("make the worktree below home");
     rig.scope = repo_scope(&worktree, &rig.env).expect("a scope below home");
-    fs::write(&rig.scope.lock_file, render_lock(&rig.lock))
-        .expect("publish the empty lock");
+    fs::write(&rig.scope.lock_file, render_lock(&rig.lock)).expect("publish the empty lock");
     return rig;
 }
 
@@ -139,12 +137,7 @@ fn a_user_unit(
     file_name: &str,
     lines: &[&str],
 ) -> PathBuf {
-    let folder: PathBuf = rig
-        .scope
-        .home
-        .join(".config")
-        .join("systemd")
-        .join("user");
+    let folder: PathBuf = rig.scope.home.join(".config").join("systemd").join("user");
     fs::create_dir_all(&folder).expect("make the account's user unit folder");
     let unit: PathBuf = folder.join(file_name);
     fs::write(&unit, lines.join("\n") + "\n").expect("write the unit file");
@@ -351,11 +344,7 @@ fn a_rebuild_keeps_an_exposure_link_a_transient_unit_names() {
         .with("XDG_RUNTIME_DIR", path_text(&runtime).as_str());
     let link: PathBuf = a_farm_with_one_link(&rig);
     let line: String = format!("ExecStart={} --flag", path_text(&link));
-    let unit: PathBuf = a_transient_unit(
-        &rig,
-        "run-1234.scope",
-        &["[Scope]", line.as_str()],
-    );
+    let unit: PathBuf = a_transient_unit(&rig, "run-1234.scope", &["[Scope]", line.as_str()]);
     let text: String = the_report(&rig);
     expect_kept_and_named(&text, &link, &unit, 2, line.as_str());
 }
@@ -386,11 +375,7 @@ fn a_unit_naming_another_path_does_not_keep_the_link() {
             _ => format!("{}-extra", path_text(&link)),
         };
         let line: String = format!("ExecStart={named} --flag");
-        let _unit: PathBuf = a_user_unit(
-            &rig,
-            "another.service",
-            &["[Service]", line.as_str()],
-        );
+        let _unit: PathBuf = a_user_unit(&rig, "another.service", &["[Service]", line.as_str()]);
         let text: String = the_report(&rig);
         assert!(
             fs::symlink_metadata(&link).is_err(),
@@ -457,7 +442,10 @@ fn list_reports_a_kept_link_as_drift_with_the_unit_and_line() {
         .lines()
         .find(|report_line| return report_line.starts_with("drift   exposure-link "));
     let drift_line: &str = drift_line.unwrap_or_else(|| {
-        panic!("the report has one drift line for the kept link: {}", report.text);
+        panic!(
+            "the report has one drift line for the kept link: {}",
+            report.text
+        );
     });
     assert!(
         drift_line.contains(&path_text(&link)),

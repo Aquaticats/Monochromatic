@@ -127,6 +127,9 @@ pub struct SyncReport {
     /// One sentence per temporary link this run left in the exposure directory
     /// because it could not judge the install its name records.
     pub exposure_links_left: Vec<String>,
+    /// One sentence per exposure link this run kept because a systemd user unit names it,
+    /// naming the link, the unit file, its line and what fixes the unit.
+    pub exposure_links_kept_by_units: Vec<String>,
     /// The environment variable names the generated tool environment declaration holds after this run
     /// (empty when the lock declares none,
     /// or for a partial sync that leaves the declaration alone).

@@ -80,6 +80,15 @@ use super::a_control_plants_the_order_the_folder_is_read_in::in_the_order_it_is_
 /// Imports the question whether a link is the farm's own link to an installed program.
 use super::the_link_the_farm_keeps;
 
+/// Imports the systemd user unit question that keeps a link a unit still names,
+/// and the two sentences it gives the report.
+use super::super::the_systemd_units_that_name_a_link::{
+    the_line_for_units_this_run_cannot_read,
+    the_line_that_keeps_the_link,
+    the_program_and_distribution_path,
+    the_unit_that_names,
+};
+
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -106,6 +115,9 @@ pub(super) struct Removals {
     /// One sentence per temporary link this pass could not judge,
     /// in name order.
     pub(super) left: Vec<String>,
+    /// One sentence per link this pass kept because a systemd unit names it,
+    /// in name order.
+    pub(super) kept_by_units: Vec<String>,
     /// The error that ended the pass.
     pub(super) error: Option<ToolchainError>,
 }
@@ -176,6 +188,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             return Removals {
                 sentences: Vec::new(),
                 left: Vec::new(),
+                kept_by_units: Vec::new(),
                 error: Some(ToolchainError::failure(format!(
                     "cannot read {}: {error}",
                     shown_in_a_sentence(&ctx.scope.exposure_dir)
@@ -216,6 +229,17 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
     // const left: string[] = [];
     // ```
     let mut left: Vec<String> = Vec::new();
+    // What:
+    // the links this pass kept because a systemd unit names the link's path, each with its name.
+    // Why:
+    // A unit that names a link would fail with status 203 once the link is gone,
+    // so the link stays and the report names the unit file, its line and the fix.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keptByUnits: { name: string; sentence: string }[] = [];
+    // ```
+    let mut kept_by_units: Vec<(String, String)> = Vec::new();
     // What:
     // the error that ended the pass,
     // which is answered after the removals already made are named.
@@ -381,6 +405,42 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
             }
         }
         // What:
+        // the systemd user unit that names this link's path,
+        // or nothing when no unit names it,
+        // or the reason the unit folders could not be read.
+        // Why:
+        // An installed unit that names this path fails once the link is gone,
+        // so the link stays while a unit names it,
+        // and a folder this run cannot read is kept rather than removed on a guess.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const mention = theUnitThatNames(ctx, entry.path);
+        // ```
+        match the_unit_that_names(ctx, &entry.path()) {
+            Ok(Some(mention)) => {
+                let (program, distribution_path) = the_program_and_distribution_path(ctx, &name);
+                kept_by_units.push((
+                    name.clone(),
+                    the_line_that_keeps_the_link(
+                        &entry.path(),
+                        &mention,
+                        &program,
+                        distribution_path.as_deref(),
+                    ),
+                ));
+                continue;
+            }
+            Ok(None) => {}
+            Err(why) => {
+                kept_by_units.push((
+                    name.clone(),
+                    the_line_for_units_this_run_cannot_read(&entry.path(), &why),
+                ));
+                continue;
+            }
+        }
+        // What:
         // the step a control plants where the kernel's own `unlink` answers,
         // or the `unlink` itself in a shipped build.
         // Why:
@@ -469,9 +529,25 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
     for name in &left {
         left_sentences.push(the_kept_sentence_of(name));
     }
+    // What:
+    // the kept unit-named links in name order, one sentence each.
+    // Why:
+    // The folder's entries come in no order,
+    // and the report reads the same on every run only if the sentences are sorted by the link's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // keptByUnits.sort((a, b) => a.name.localeCompare(b.name));
+    // ```
+    kept_by_units.sort_by(|left_one, right_one| return left_one.0.cmp(&right_one.0));
+    let mut kept_by_unit_sentences: Vec<String> = Vec::with_capacity(kept_by_units.len());
+    for (_, sentence) in kept_by_units {
+        kept_by_unit_sentences.push(sentence);
+    }
     return Removals {
         sentences,
         left: left_sentences,
+        kept_by_units: kept_by_unit_sentences,
         error,
     };
 }

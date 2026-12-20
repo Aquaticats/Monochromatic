@@ -81,7 +81,10 @@ fn the_repository_declaration_sits_in_the_worktrees_cache_folder_and_the_global_
         Some(rig.scope.root.join(".cache/chromapm.env.json"))
     );
     let env = EnvMap::from_pairs(&[
-        ("HOME", rig.scope.home.to_str().expect("the fixture home is UTF-8")),
+        (
+            "HOME",
+            rig.scope.home.to_str().expect("the fixture home is UTF-8"),
+        ),
         ("XDG_CONFIG_HOME", "/config/home"),
     ]);
     let scope = global_scope(&env).expect("a global scope");

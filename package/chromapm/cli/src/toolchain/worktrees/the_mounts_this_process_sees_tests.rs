@@ -50,10 +50,7 @@ fn the_mount_point_is_the_fifth_field_of_every_line() {
     );
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
     assert!(points.contains(&PathBuf::from("/")), "{points:?}");
-    assert!(
-        points.contains(&mount_point),
-        "{points:?}"
-    );
+    assert!(points.contains(&mount_point), "{points:?}");
     assert!(
         !points.contains(&PathBuf::from("36")),
         "the id is not a mount point: {points:?}"

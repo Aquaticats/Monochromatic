@@ -416,6 +416,10 @@ mod lock_cmd_tests;
 #[cfg(test)]
 mod parse_output_tests;
 
+/// The systemd user unit files that name an exposure link,
+/// which keep the link from being removed and give `list` its drift reason.
+mod the_systemd_units_that_name_a_link;
+
 /// The unit tests of the observers and the status report.
 #[cfg(test)]
 mod observe_tests;

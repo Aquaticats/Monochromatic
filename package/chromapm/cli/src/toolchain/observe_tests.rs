@@ -245,11 +245,8 @@ fn a_toolchain_of_the_recorded_release_is_not_the_channel_the_row_names() {
         "{}/.rustup/toolchains/1.90.0-x86_64-unknown-linux-gnu/bin/rustc\n",
         rig.scope.home.display()
     );
-    rig.runner.answer(
-        "rustup which --toolchain 1.90.0 rustc",
-        &rustc,
-        0,
-    );
+    rig.runner
+        .answer("rustup which --toolchain 1.90.0 rustc", &rustc, 0);
     rig.runner.fail(
         "rustup which --toolchain stable rustc",
         "error: toolchain 'stable-x86_64-unknown-linux-gnu' is not installed",

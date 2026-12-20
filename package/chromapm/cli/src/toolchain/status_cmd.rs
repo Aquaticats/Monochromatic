@@ -62,7 +62,7 @@ use super::manager_installs::{
 use super::model::Route;
 /// Imports what this module uses from `super::observe`.
 use super::observe::{
-    format_status,
+    format_status_with_extra_drift,
     observe_all,
 };
 /// Imports `plan_old_copies` from `super::old_copies`.
@@ -192,13 +192,25 @@ pub fn run_status(
             }
         }
     }
-    let mut drifted: bool = false;
+    // What:
+    // the drift lines for exposure links no row declares that stay because a unit names them,
+    // which the tool observations above cannot name.
+    // Why:
+    // `install` keeps such a link and reports it,
+    // so `list` that said every tool is in sync would hide the reason the next install will not remove it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linkDrift: string[] = theExposureLinksKeptByUnits(context, lock.tools);
+    // ```
+    let link_drift: Vec<String> = the_exposure_links_kept_by_units(&context, &lock.tools);
+    let mut drifted: bool = !link_drift.is_empty();
     for observation in &observations {
         if !observation.in_sync {
             drifted = true;
         }
     }
-    let mut text: String = format_status(&observations);
+    let mut text: String = format_status_with_extra_drift(&observations, &link_drift);
     if !selected.system_tools.is_empty() {
         let ids: Vec<&str> = selected.system_tools.keys().map(String::as_str).collect();
         text.push_str(&format!(
@@ -251,6 +263,95 @@ pub fn run_status(
         text,
         drifted,
     });
+}
+
+/// What:
+/// The drift lines for exposure links no self-installed row declares and a systemd user unit names,
+/// in name order.
+/// Why:
+/// `list` has one line per tool already,
+/// and a link kept because a unit names it is drift of its own that has no tool line to stand on;
+/// a link a selected system tool declares is already drift on that tool's own line with the same reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theExposureLinksKeptByUnits(context: Context, tools: LockedTool[]): string[]
+/// ```
+fn the_exposure_links_kept_by_units(
+    context: &Context,
+    tools: &[super::model::LockedTool],
+) -> Vec<String> {
+    // What: the read of the exposure folder, which holds no links when it is not there yet.
+    // Why: A scope before its first install has no farm, and that is not a failure for `list`.
+    let Ok(entries) = std::fs::read_dir(&context.scope.exposure_dir) else {
+        return Vec::new();
+    };
+    // What: the lines collected, one per kept link.
+    // Why: They are sorted before they are returned so the report reads the same on every run.
+    let mut lines: Vec<String> = Vec::new();
+    for listed in entries.flatten() {
+        // What: one entry's path and its links' own metadata.
+        // Why: Only a symbolic link is an exposure link; a regular file there is a person's.
+        let path = listed.path();
+        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if !metadata.file_type().is_symlink() {
+            continue;
+        }
+        // What: the entry's own name as text.
+        // Why: The name decides whether a self-installed row declares it, which is not drift.
+        let name: String =
+            String::from_utf8_lossy(listed.file_name().as_encoded_bytes()).into_owned();
+        if name == super::exposure::THE_PROGRAMS_OWN_NAME {
+            continue;
+        }
+        let declared_by_a_self_installed_tool: bool = tools.iter().any(|tool| {
+            return !context
+                .scope
+                .system_tools
+                .contains_key(&tool.declaration.id)
+                && tool.declaration.bins.iter().any(|bin| return bin == &name);
+        });
+        if declared_by_a_self_installed_tool {
+            continue;
+        }
+        let declared_by_a_system_tool: bool = tools.iter().any(|tool| {
+            return context
+                .scope
+                .system_tools
+                .contains_key(&tool.declaration.id)
+                && tool.declaration.bins.iter().any(|bin| return bin == &name);
+        });
+        if declared_by_a_system_tool {
+            continue;
+        }
+        // What: the unit that names this link, when one does.
+        // Why: Only a link a unit names is kept by this rule, and only that link is the drift line's subject.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const mention = theUnitThatNames(context, path);
+        // ```
+        let Ok(Some(mention)) =
+            super::the_systemd_units_that_name_a_link::the_unit_that_names(context, &path)
+        else {
+            continue;
+        };
+        let (program, distribution_path) =
+            super::the_systemd_units_that_name_a_link::the_program_and_distribution_path(
+                context, &name,
+            );
+        let reason: String = super::the_systemd_units_that_name_a_link::the_drift_reason(
+            &path,
+            &mention,
+            &program,
+            distribution_path.as_deref(),
+        );
+        lines.push(format!("drift   exposure-link {name}  ({reason})"));
+    }
+    lines.sort();
+    return lines;
 }
 
 /// What:

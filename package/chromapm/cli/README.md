@@ -60,7 +60,15 @@ without putting an exposure link for it in the scope's exposure folder.
 Commands call it by name,
 which reaches the distribution program on `PATH`,
 and links stay only for tools `chromapm` installs itself.
-An install also removes an exposure link an earlier release made for a distribution-supplied tool.
+An install also removes an exposure link an earlier release made for a distribution-supplied tool,
+unless a systemd user unit still names that link's path.
+Then the link stays and one line names the link, the unit file, its line and what fixes the unit
+(name the program by name or by the distribution's path in that unit),
+and `chromapm list` reports the kept link as drift with that reason.
+The tool reads the account's user unit folder,
+`/etc/systemd/user` and the transient units under `$XDG_RUNTIME_DIR/systemd/transient`,
+resolves `%h` to the home folder,
+and never reloads the service manager.
 It reads the local package records on Arch and CachyOS,
 Debian and Ubuntu,
 and Alpine.
@@ -1167,7 +1175,9 @@ llama-cpu-cli \
   compares the installed tools with the lock.
   Exits 1 on drift.
   Also names the old copies of this repository's tools that `install` would retire,
-  which are not drift.
+  which are not drift,
+  and reports an exposure link a systemd user unit keeps as drift with the unit file,
+  its line and the repair.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
   (see "The plan" for those two questions).
   A `rustup-components` row starts it once,
@@ -3138,7 +3148,13 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
   A regular file,
   a directory,
   or anything else at such a name belongs to a person and stays.
-  Two kinds of link stay that a name alone would mark:
+  Three kinds of link stay that a name alone would mark:
+  - a link whose path a systemd user unit still names,
+    which stays with one line naming the link,
+    the unit file,
+    the line of it and the repair that changes that unit,
+    and which `chromapm list` reports as drift with that reason
+    (`left the exposure link <link> alone because the unit file <unit> names it on line <n> (<line>); name the program <name> by name or by the distribution's path <path> in that unit`);
   - the program's own link,
     which the rebuild made when the running binary belongs to an install,
     and which a rebuild keeps while it resolves into an installed `chromapm` of either toolchain root,

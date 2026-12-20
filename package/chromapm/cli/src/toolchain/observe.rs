@@ -369,16 +369,22 @@ pub fn observe_all(
 
 /// What:
 /// The text `list` prints:
-/// one line per tool (`ok` or `drift`) and a summary line.
+/// one line per tool (`ok` or `drift`),
+/// one extra drift line per exposure link a systemd unit keeps,
+/// and a summary line.
 /// Why:
 /// Same wording as the TypeScript command,
-/// so scripts reading it keep working.
+/// so scripts reading it keep working,
+/// and a kept exposure link has no tool line to carry its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function formatStatus(observations: Observation[]): string
+/// export function formatStatusWithExtraDrift(observations: Observation[], extraDrift: string[]): string
 /// ```
-pub fn format_status(observations: &[Observation]) -> String {
+pub fn format_status_with_extra_drift(
+    observations: &[Observation],
+    extra_drift: &[String],
+) -> String {
     let mut text: String = String::new();
     for observation in observations {
         if observation.in_sync {
@@ -412,7 +418,18 @@ pub fn format_status(observations: &[Observation]) -> String {
             ));
         }
     }
-    let mut drifted: usize = 0;
+    // What: the extra drift lines, one per kept exposure link.
+    // Why: They stand before the summary so the count beside them includes what they say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of extraDrift) text += line + '\n';
+    // ```
+    for line in extra_drift {
+        text.push_str(line);
+        text.push('\n');
+    }
+    let mut drifted: usize = extra_drift.len();
     for observation in observations {
         if !observation.in_sync {
             drifted += 1;
@@ -430,4 +447,18 @@ pub fn format_status(observations: &[Observation]) -> String {
         ));
     }
     return text;
+}
+
+/// What:
+/// The text `list` prints with no extra drift line.
+/// Why:
+/// Every caller but `list` itself has no exposure link drift to add,
+/// so the older two-argument name stays the one they call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function formatStatus(observations: Observation[]): string { return formatStatusWithExtraDrift(observations, []); }
+/// ```
+pub fn format_status(observations: &[Observation]) -> String {
+    return format_status_with_extra_drift(observations, &[]);
 }

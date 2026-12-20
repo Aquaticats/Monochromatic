@@ -202,7 +202,10 @@ fn sync_installs_what_is_missing_in_order_with_the_locked_versions_and_skips_wha
 }
 
 /// The path `rustup which` prints for a toolchain under the fixture's home.
-fn rustc_path(rig: &Rig, toolchain: &str) -> String {
+fn rustc_path(
+    rig: &Rig,
+    toolchain: &str,
+) -> String {
     return format!(
         "{}/.rustup/toolchains/{toolchain}/bin/rustc\n",
         rig.scope.home.display()
@@ -322,11 +325,8 @@ fn a_toolchain_row_naming_a_channel_is_recognised_and_reconciled_under_that_chan
         tool.version = "1.90.0".to_string();
     }
     let rustc = rustc_path(&rig, "stable-x86_64-unknown-linux-gnu");
-    rig.runner.answer(
-        "rustup which --toolchain stable rustc",
-        &rustc,
-        0,
-    );
+    rig.runner
+        .answer("rustup which --toolchain stable rustc", &rustc, 0);
     // The channel still holds the release the lock records, so the row is current.
     rig.runner
         .answer("rustc --version", "rustc 1.90.0 (abc 2026-09-01)\n", 0);

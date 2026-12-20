@@ -117,6 +117,8 @@ pub struct WhatThePhaseDid {
     pub removed_exposure_links: Vec<String>,
     /// One sentence per temporary link the farm's rebuild could not judge.
     pub exposure_links_left: Vec<String>,
+    /// One sentence per farm link kept because a systemd user unit names it.
+    pub exposure_links_kept_by_units: Vec<String>,
     /// One sentence per launcher and record this phase retired.
     pub retired_launchers: Vec<String>,
     /// What the phase could not read and what that answer keeps,
@@ -169,6 +171,7 @@ pub fn across_the_links_and_the_launchers(
         .removed_exposure_links
         .extend(exposure.report.links_removed);
     phase.exposure_links_left = exposure.report.links_left;
+    phase.exposure_links_kept_by_units = exposure.report.links_kept_by_units;
     // What: whether the exposure folder was rebuilt without an error, read before its error is moved below.
     // Why: a failed rebuild leaves the older folders whole so the older names keep finding every existing program.
     //

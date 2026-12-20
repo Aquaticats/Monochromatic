@@ -24,6 +24,8 @@ use super::super::layout::{
 use super::super::old_copy_apply::OldCopyOutcome;
 /// Imports the link places and their one-pass search.
 use super::super::old_copy_places::{
+    FoundLink,
+    PlaceKind,
     Places,
     links_to_copy,
     places_of,
@@ -133,7 +135,15 @@ pub(super) fn retire_managed_copies(
             ctx.scope.other_toolchain_root.clone(),
         ];
         let mut present_roots: Vec<(std::path::PathBuf, std::path::PathBuf)> = Vec::new();
-        let mut links: Vec<(std::path::PathBuf, std::path::PathBuf)> = Vec::new();
+        // What: each link found that resolves to a managed copy, with its place kind, its target and the bin it serves.
+        // Why: The removal judges a unit only for a link in an exposure folder,
+        // and the repair sentence names the program the bin declares.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const links: { found: FoundLink; target: string; bin: string }[] = [];
+        // ```
+        let mut links: Vec<(FoundLink, std::path::PathBuf, String)> = Vec::new();
         let mut unreadable: Vec<std::path::PathBuf> = Vec::new();
         for root in roots {
             let Ok(tool_dir) = tool_directory(&root, id) else {
@@ -143,12 +153,12 @@ pub(super) fn retire_managed_copies(
                 continue;
             }
             present_roots.push((root.clone(), tool_dir));
-            for (_, file) in version_files(&root, tool) {
+            for (bin, file) in version_files(&root, tool) {
                 let searched: &Places = places_of(&mut places, ctx.scope, ctx.env, ctx.runner);
                 let scan = links_to_copy(searched, &file);
                 unreadable.extend(scan.unreadable);
                 for found in scan.found {
-                    links.push((found.path, file.clone()));
+                    links.push((found, file.clone(), bin.clone()));
                 }
             }
         }
@@ -174,10 +184,64 @@ pub(super) fn retire_managed_copies(
             }
             continue;
         }
-        links.sort_by(|left, right| return left.0.cmp(&right.0));
-        links.dedup_by(|left, right| return left.0 == right.0);
+        links.sort_by(|left, right| return left.0.path.cmp(&right.0.path));
+        links.dedup_by(|left, right| return left.0.path == right.0.path);
         let mut blocked: bool = false;
-        for (link, target) in &links {
+        for (found, target, bin) in &links {
+            // What: the link's own path.
+            // Why: Both the removal and the printed sentence name it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const link = found.path;
+            // ```
+            let link: &std::path::PathBuf = &found.path;
+            // What: whether the link stands in an exposure folder.
+            // Why: A unit that names such a link is the state this removal must keep it for;
+            // a link in the local bin folder or the cargo bin folder is not an exposure link.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const isExposureLink = found.kind === PlaceKind.GlobalFarm || found.kind === PlaceKind.Checkout;
+            // ```
+            let is_exposure_link: bool =
+                matches!(found.kind, PlaceKind::GlobalFarm | PlaceKind::Checkout);
+            if is_exposure_link {
+                // What: the unit that names the link, the failure to read the units, or nothing.
+                // Why: A distribution tool's link stays while a unit names it,
+                // and an unreadable unit folder is kept rather than removed on a guess.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const mention = theUnitThatNames(ctx, link);
+                // ```
+                match super::super::the_systemd_units_that_name_a_link::the_unit_that_names(
+                    ctx, link,
+                ) {
+                    Ok(Some(mention)) => {
+                        let program: &str = primary(tool, bin);
+                        let distribution: std::path::PathBuf = system_directory.join(program);
+                        outcome.lines.push(
+                            super::super::the_systemd_units_that_name_a_link::the_line_that_keeps_the_link(
+                                link,
+                                &mention,
+                                program,
+                                Some(&distribution),
+                            ),
+                        );
+                        continue;
+                    }
+                    Ok(None) => {}
+                    Err(why) => {
+                        outcome.lines.push(
+                            super::super::the_systemd_units_that_name_a_link::the_line_for_units_this_run_cannot_read(
+                                link, &why,
+                            ),
+                        );
+                        continue;
+                    }
+                }
+            }
             match fs::remove_file(link) {
                 Ok(()) => outcome.lines.push(format!(
                     "removed the link {} (it pointed at {}), because the distribution supplies {id}",

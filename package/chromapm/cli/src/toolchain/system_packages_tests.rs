@@ -1275,8 +1275,11 @@ fn a_distribution_tool_gets_no_exposure_link_and_an_older_one_is_removed() {
     let system = machine.root.join("usr/bin");
     std::os::unix::fs::symlink(system.join("uv"), machine.rig.scope.exposure_dir.join("uv"))
         .expect("leave an old uv link");
-    std::os::unix::fs::symlink(system.join("uvx"), machine.rig.scope.exposure_dir.join("uvx"))
-        .expect("leave an old uvx link");
+    std::os::unix::fs::symlink(
+        system.join("uvx"),
+        machine.rig.scope.exposure_dir.join("uvx"),
+    )
+    .expect("leave an old uvx link");
     let report = machine.install();
     assert!(report.failed.is_empty(), "{report:?}");
     assert!(
@@ -1295,6 +1298,78 @@ fn a_distribution_tool_gets_no_exposure_link_and_an_older_one_is_removed() {
             .any(|line| return line.contains("uv") && line.contains("distribution supplies uv")),
         "the report names the removed link and why: {report:?}"
     );
+}
+
+#[test]
+fn a_distribution_tool_link_a_user_unit_names_stays_and_list_reports_the_unit() {
+    let machine = Machine::new();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    fs::create_dir_all(&machine.rig.scope.exposure_dir).expect("make the farm");
+    let system = machine.root.join("usr/bin");
+    let link = machine.rig.scope.exposure_dir.join("uv");
+    std::os::unix::fs::symlink(system.join("uv"), &link).expect("leave an old uv link");
+    let unit_folder = machine.rig.scope.home.join(".config/systemd/user");
+    fs::create_dir_all(&unit_folder).expect("make the user unit folder");
+    let unit = unit_folder.join("backup.service");
+    let line = format!("ExecStart={} snapshot --all", link.display());
+    fs::write(&unit, format!("[Service]\n{line}\n")).expect("write the unit file");
+    let report = machine.install();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        fs::symlink_metadata(&link).is_ok(),
+        "the unit names the distribution link, so the install keeps it: {report:?}"
+    );
+    let text = super::sync_report_text::format_sync_report(&report);
+    assert!(text.contains("left the exposure link"), "{text}");
+    assert!(text.contains(&unit.display().to_string()), "{text}");
+    assert!(text.contains("line 2"), "{text}");
+    assert!(
+        text.contains(&system.join("uv").display().to_string()),
+        "the repair names the distribution's own path: {text}"
+    );
+    let status = super::status_cmd::run_status(
+        &machine.rig.scope,
+        &machine.rig.env,
+        &machine,
+        &machine.rig.host,
+    )
+    .expect("inventory");
+    assert!(status.drifted, "{}", status.text);
+    assert!(status.text.contains("drift   uv  "), "{}", status.text);
+    assert!(
+        status.text.contains(&unit.display().to_string()),
+        "{}",
+        status.text
+    );
+    assert!(status.text.contains("line 2"), "{}", status.text);
+}
+
+#[test]
+fn a_managed_copy_and_its_exposure_link_a_unit_names_stay() {
+    let machine = Machine::new();
+    let managed = machine.managed();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    fs::create_dir_all(&machine.rig.scope.exposure_dir).expect("make the farm");
+    let link = machine.rig.scope.exposure_dir.join("uv");
+    std::os::unix::fs::symlink(&managed, &link).expect("leave a link to the managed copy");
+    let unit_folder = machine.rig.scope.home.join(".config/systemd/user");
+    fs::create_dir_all(&unit_folder).expect("make the user unit folder");
+    let unit = unit_folder.join("backup.service");
+    let line = format!("ExecStart={} snapshot --all", link.display());
+    fs::write(&unit, format!("[Service]\n{line}\n")).expect("write the unit file");
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        fs::symlink_metadata(&link).is_ok(),
+        "the unit names the exposure link, so the cleanup keeps it: {report:?}"
+    );
+    assert!(
+        managed.exists(),
+        "the kept link still resolves to the managed copy, so the copy stays: {report:?}"
+    );
+    let text = super::sync_report_text::format_sync_report(&report);
+    assert!(text.contains("left the exposure link"), "{text}");
+    assert!(text.contains(&unit.display().to_string()), "{text}");
 }
 
 #[test]

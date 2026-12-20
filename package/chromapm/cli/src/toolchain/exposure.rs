@@ -139,6 +139,9 @@ pub struct ExposureReport {
     /// one sentence per temporary link it could not judge,
     /// naming the link and what deleting it by hand would risk.
     pub links_left: Vec<String>,
+    /// One sentence per link the rebuild kept because a systemd user unit names it,
+    /// naming the link, the unit file, its line and what fixes the unit.
+    pub links_kept_by_units: Vec<String>,
 }
 
 /// What:
@@ -234,6 +237,7 @@ pub fn rebuild_exposure(
     let removals: Removals = remove_the_links_no_row_declares(ctx);
     report.links_removed = removals.sentences;
     report.links_left = removals.left;
+    report.links_kept_by_units = removals.kept_by_units;
     return ExposureOutcome {
         report,
         error: removals.error,
