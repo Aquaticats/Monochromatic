@@ -850,6 +850,58 @@ while agents run commands without a line editor,
 and the capture comes from the file a typed line runs,
 which the typed text does not show.
 
+## Unit tests read the build, and a test task builds nothing
+
+Before 22:29:20 the owner wrote,
+of issue 1658's premise that unit tests reading their package's build must run after it:
+"that issue is invalid under our model.
+Did you not realize that?"
+The model is the testing skill's:
+unit tests import the built `dist`,
+`//:buildAndTest` builds and then tests,
+and `//:test` runs when `dist` is already fresh.
+Issues 1658 and 6637 were closed as not planned.
+Asked about the guard in `package/monorepo-task/core-exec` that makes 23 packages' test tasks build first,
+the owner chose "Remove guard and build steps (Recommended)".
+Asked about a rule against acting on a premise the project's model contradicts,
+the owner answered "Reword it to be more generic.
+This doesn't just apply to 'briefing' and 'issue'.",
+which became rule `IPM` in `AGENTS.md`,
+and wrote:
+"Do better from now on,
+just generally.
+Don't waste my money or anyone's compute."
+
+## Work that can run in a container never runs in a virtual machine
+
+Asked whether mvm's cheapest-first lineup should also offer containers for work that fits,
+the owner answered,
+before 22:37:31:
+"Oh my god I said this many many times.
+Don't waste anyone's money or compute.
+Container support was obviously necessary.
+For all hosts who provide containers.
+And work that can run containers shouldn't run in VMs!"
+So every host that offers containers gets a container route in mvm,
+this workstation's Podman included,
+and a job runs in a container unless it needs what only a virtual machine gives;
+the cheapest-first order then chooses within the kind the job needs
+([the plan](../planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md),
+round 4b).
+
+## Cutting waste is automatic
+
+Before 22:38:29 the owner wrote:
+"Make the don't waste anyone's money or compute rule stronger.
+Reducing waste should be automatic."
+So rule `BG1` in `AGENTS.md` now says to cut waste unasked.
+A second rule,
+`BG4`,
+listed a cheapest-first order;
+the owner wrote "BG4 is redundant and obviously so.",
+since `BG1` and `BG3` already say it,
+and it was removed the same evening.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

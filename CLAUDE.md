@@ -374,6 +374,17 @@ Find what its maker knew or heard that made it sensible;
 keep,
 question or fix that.
 
+IPM:
+Before acting on any work item (issue,
+finding,
+record,
+plan,
+request),
+check its premise against the current skills and decisions;
+one they contradict is not done:
+answer or close it,
+quoting them.
+
 HLD:
 A precaution that makes work wait (a hold,
 freeze,
@@ -422,7 +433,7 @@ work never waits for room.
 
 BG1:
 Conserve every resource,
-even free ones:
+free ones too:
 time,
 attention,
 energy,
@@ -430,8 +441,9 @@ compute,
 storage,
 bandwidth,
 money.
-Take the cheapest step that covers the risk,
-and justify extra work by what it catches.
+Cut waste unasked:
+take the cheapest step covering the risk;
+justify extra work by what it catches.
 
 BG2:
 Rerun,

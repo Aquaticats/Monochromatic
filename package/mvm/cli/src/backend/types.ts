@@ -232,6 +232,16 @@ export type Backend = {
     readonly serverType?: string;
     readonly location?: string;
     /**
+     The Beam capacity tier pinned by the virtual provider when it chose a priced
+     offer, or omitted to try Beam's own spot, shared, performance order.
+     */
+    readonly cpuTier?: 'performance' | 'shared' | 'spot';
+    /**
+     The Google Cloud provisioning model pinned by the virtual provider when it
+     chose a priced offer, or omitted to try every priced option.
+     */
+    readonly provisioningModel?: 'SPOT' | 'STANDARD';
+    /**
      Least memory the machine may have, in gibibytes. Absent when the caller
      asked for none, in which case the backend does exactly what it did before
      this option existed.

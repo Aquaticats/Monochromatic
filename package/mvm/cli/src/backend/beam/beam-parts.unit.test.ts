@@ -16,12 +16,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { join, } from 'node:path';
 
 import {
   accountQuotaRefusalMessage,
   BEAM_COMMAND_ENV,
-  BEAM_RATES_READ_ON,
-  BEAM_TIER_RATES_USD,
   beamCommand,
   beamHourUsd,
   beamTtlSeconds,
@@ -57,6 +56,7 @@ import {
   type BeamMachine,
 } from '../../../dist/final/node/index.mjs';
 import { createSandbox, } from '../../fixture.cli-harness.ts';
+import { fixtureBeamPriceListRead, FIXTURE_BEAM_RATES, FIXTURE_PRICE_READ_ON, } from '../price-lists/fixture.price-lists.ts';
 import {
   beamCalls,
   beamEnv,
@@ -181,29 +181,32 @@ await describe({
     it({
       name: 'prices each tier from its published per-vCPU and per-GiB rates',
       fn: async () => {
-        expect(BEAM_TIER_RATES_USD.spot.cpuPerHour,).toBe(0.0063,);
-        expect(BEAM_TIER_RATES_USD.spot.memoryGiBHour,).toBe(0.00135,);
-        expect(BEAM_TIER_RATES_USD.shared.cpuPerHour,).toBe(0.011,);
-        expect(BEAM_TIER_RATES_USD.shared.memoryGiBHour,).toBe(0.0055,);
-        expect(BEAM_TIER_RATES_USD.performance.cpuPerHour,).toBe(0.05,);
-        expect(BEAM_TIER_RATES_USD.performance.memoryGiBHour,).toBe(0.01,);
+        expect(FIXTURE_BEAM_RATES.spot.cpuPerHour,).toBe(0.0063,);
+        expect(FIXTURE_BEAM_RATES.spot.memoryGiBHour,).toBe(0.00135,);
+        expect(FIXTURE_BEAM_RATES.shared.cpuPerHour,).toBe(0.011,);
+        expect(FIXTURE_BEAM_RATES.shared.memoryGiBHour,).toBe(0.0055,);
+        expect(FIXTURE_BEAM_RATES.performance.cpuPerHour,).toBe(0.05,);
+        expect(FIXTURE_BEAM_RATES.performance.memoryGiBHour,).toBe(0.01,);
         expect(beamHourUsd({
           memoryGiB: 4,
+          rates: FIXTURE_BEAM_RATES,
           tier: 'spot',
           vcpus: 2,
         },),).toBeCloseTo(0.018,);
         expect(beamHourUsd({
           memoryGiB: 8,
+          rates: FIXTURE_BEAM_RATES,
           tier: 'shared',
           vcpus: 4,
         },),).toBeCloseTo(0.088,);
         expect(beamHourUsd({
           memoryGiB: 32,
+          rates: FIXTURE_BEAM_RATES,
           tier: 'performance',
           vcpus: 16,
         },),).toBeCloseTo(1.12,);
         expect(formatBeamHour(0.018,),).toBe('0.0180',);
-        expect(BEAM_RATES_READ_ON,).toBe('2026-12-15',);
+        expect(FIXTURE_PRICE_READ_ON,).toBe('2026-12-19',);
       },
     },),
     it({
@@ -315,21 +318,25 @@ await describe({
           memoryGiB: 4,
           vcpus: 2,
         };
+        const prices = fixtureBeamPriceListRead();
         expect(describeBeamMachine({
           allocation,
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'spot',
         },),).toContain('on Beam\'s spot tier',);
         expect(describeBeamMachine({
           allocation,
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'spot',
         },),).toContain('0.0180 USD per hour',);
         expect(describeBeamMachine({
           allocation,
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'shared',
         },),).toContain('spot was unavailable, so shared, which cannot be interrupted, was taken',);
@@ -339,6 +346,7 @@ await describe({
             vcpus: 16,
           },
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'performance',
         },),).toContain('spot was unavailable, so performance, which cannot be interrupted, was taken',);
@@ -348,12 +356,14 @@ await describe({
             vcpus: 16,
           },
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'performance',
         },),).not.toContain('shared\'s 8 vCPUs and 16 GiB',);
         expect(describeBeamMachine({
           allocation: defaultFloors.request,
           floors: defaultFloors,
+          prices,
           requestedTier: 'spot',
           tier: 'spot',
         },),).toContain('the default\'s floors',);
@@ -379,16 +389,19 @@ await describe({
           memoryGiB: 4,
           vcpus: 2,
         };
+        const prices = fixtureBeamPriceListRead();
         expect(describeBeamMachine({
           allocation,
           floors,
+          prices,
           requestedTier: 'spot',
           tier: 'spot',
-        },),).toContain(`read on ${BEAM_RATES_READ_ON}`,);
+        },),).toContain(`read on ${FIXTURE_PRICE_READ_ON}`,);
         expect(beamSizesLines({
           allocation,
           floors,
-        },).join('\n',),).toContain(`read on ${BEAM_RATES_READ_ON}`,);
+          prices,
+        },).join('\n',),).toContain(`read on ${FIXTURE_PRICE_READ_ON}`,);
       },
     },),
     it({
@@ -409,6 +422,7 @@ await describe({
               vcpus: 4,
             },
           },
+          prices: fixtureBeamPriceListRead(),
         },);
         expect(small.join('\n',),).toContain('* on Beam\'s spot tier',);
         expect(small.join('\n',),).toContain('<- the one a create would take',);
@@ -430,6 +444,7 @@ await describe({
               vcpus: 16,
             },
           },
+          prices: fixtureBeamPriceListRead(),
         },);
         expect(large.join('\n',),).toContain('on Beam\'s shared tier',);
         expect(large.join('\n',),).toContain('on Beam\'s performance tier',);
@@ -447,6 +462,10 @@ await describe({
       name: 'removes the machine a create that reached its deadline left',
       fn: async () => {
         await using sandbox = await createSandbox({},);
+        using _prices = withEnv({
+          name: 'MVM_PRICE_LISTS_DIR',
+          value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+        },);
         /**
          State directory whose create never answers.
          */
@@ -493,6 +512,10 @@ await describe({
       name: 'removes the machine a create left when its answer cannot be read',
       fn: async () => {
         await using sandbox = await createSandbox({},);
+        using _prices = withEnv({
+          name: 'MVM_PRICE_LISTS_DIR',
+          value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+        },);
         /**
          State directory whose create answers output that is not JSON after
          recording the machine.
