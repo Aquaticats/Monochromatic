@@ -86,6 +86,42 @@ impl Cache {
         return Ok(());
     }
 
+    /// Prefetch one page and report whether its records fit within the configured read size.
+    /// When the page is too wide, nothing is read and the caller narrows to the screen's rows or folders.
+    pub fn prefetch_page(
+        &mut self,
+        cluster: &[u64],
+    ) -> io::Result<bool> {
+        if self.read_size == 0 || cluster.is_empty() {
+            return Ok(true);
+        }
+        let Some(measure) = self.measure.as_mut() else {
+            return Ok(true);
+        };
+        let cap = self.read_size.min(measure.cache_bytes() / 2);
+        if cap == 0 {
+            return Ok(true);
+        }
+        let mut pages: Vec<u64> = cluster.iter().map(|c| return c >> 16).collect();
+        pages.sort_unstable();
+        pages.dedup();
+        if pages.len() > 4 {
+            return Ok(false);
+        }
+        for page_key in pages {
+            let too_wide = measure.prefetch_range(
+                ARRAY_STAT,
+                page_key << 40,
+                (page_key + 1) << 40,
+                cap,
+            )?;
+            if too_wide {
+                return Ok(false);
+            }
+        }
+        return Ok(true);
+    }
+
     /// Look up all rows in `view`,
     /// using `cluster` from [`Cache::clusters`].
     pub fn lookup(

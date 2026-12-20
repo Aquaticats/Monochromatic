@@ -133,6 +133,36 @@ impl TruePeakService {
         return reply_rx.recv().ok().flatten();
     }
 
+    /// Look up a page's cached decisions in one view read.
+    pub(crate) fn get_page(
+        &self,
+        unit: String,
+        listed: Vec<PrivacyCacheListed>,
+        screen: Option<(usize, usize)>,
+    ) -> Vec<Option<Decision>> {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        {
+            let mut guard = self
+                .shared
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !guard.open {
+                return Vec::new();
+            }
+            let count = listed.len();
+            guard.reads.push_back(Read::GetPage {
+                unit,
+                listed,
+                screen,
+                reply: reply_tx,
+            });
+            self.shared.wake.notify_one();
+            drop(guard);
+            return reply_rx.recv().unwrap_or_else(|_| return vec![None; count]);
+        }
+    }
+
     /// Queue a decision write (fire-and-forget when `wait` is false).
     pub(crate) fn put(
         &self,

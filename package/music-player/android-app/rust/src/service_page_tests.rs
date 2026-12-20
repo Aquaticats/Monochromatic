@@ -1,0 +1,210 @@
+//! Host tests of the Android service's page reads for the track screen.
+//!
+//! The tests build a disposable encrypted cache under the crate's target folder,
+//! write a page's measurements under the page's clusters,
+//! and count the store reads when the screen asks for its rows.
+
+/// Import the actor state and its view payload types from the parent module.
+use super::*;
+/// Import the filesystem helpers that create and remove the test's scratch folder.
+use std::fs;
+/// Import path types for the scratch folder and cache root.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the actor construction identity and view payload type.
+use crate::service_run::android_identity;
+use crate::service_views::ViewPayload;
+/// Import shared cache types and the opened state used by the fixture.
+use truepeak_core::{
+    KeystoreAnswer,
+    PrivacyCacheListed,
+    PrivacyCacheLibrary,
+    cache_flow::Opened,
+};
+
+/// Number of tracks in the test page.
+const PAGE_TRACKS: usize = 20;
+/// Folder name shared by the test page's tracks.
+const PAGE_FOLDER: &str = "Album";
+/// Unit identity standing in for the media library's external volume.
+const UNIT: &str = "external_primary";
+/// Base modification time of the test page's tracks.
+const BASE_MTIME_NS: i128 = 1_650_000_000_000_000_000;
+/// Spacing between the test page's modification times.
+const MTIME_STEP_NS: i128 = 2_000_000_000;
+/// Library secret used by the test cache's keystore answer.
+const SECRET: [u8; 32] = [7_u8; 32];
+/// Exact decision stored for each test track.
+const TEST_DECISION: Decision = Decision {
+    gain: 0.75,
+    kind: DecisionKind::FullScanExact,
+    measured_peak: 0.9,
+    duration_secs: 210.5,
+};
+
+/// Disposable scratch folder under the crate's target directory.
+struct Scratch(PathBuf);
+
+/// Create a unique scratch folder and remove it when dropped.
+impl Scratch {
+    /// Create a fresh folder named after `label` and this process.
+    fn new(label: &str) -> Scratch {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("test-scratch")
+            .join(format!("service-page-{label}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("scratch folder created");
+        return Scratch(dir);
+    }
+
+    /// Borrow the scratch folder's path.
+    fn path(&self) -> &Path {
+        return &self.0;
+    }
+}
+
+/// Remove the scratch folder when the test ends.
+impl Drop for Scratch {
+    /// Delete the scratch folder and any synthetic cache files.
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Build one page of synthetic metadata in walk order.
+fn page_listing() -> Vec<PrivacyCacheListed> {
+    let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(PAGE_TRACKS);
+    for track in 0..PAGE_TRACKS {
+        listed.push(PrivacyCacheListed {
+            folder: vec![PAGE_FOLDER.to_owned()],
+            name: format!("track-{track:02}.mp3"),
+            size: 3_000_000 + track as u64,
+            mtime_ns: BASE_MTIME_NS + track as i128 * MTIME_STEP_NS,
+            btime_ns: None,
+        });
+    }
+    return listed;
+}
+
+/// Build a closed cache whose page measurements sit under the page's clusters.
+fn prepare_closed_store(scratch: &Scratch) -> (PathBuf, Vec<PrivacyCacheListed>) {
+    let cache_root = scratch.path().join("peak-cache");
+    let page = page_listing();
+    let mut library =
+        PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+            .expect("privacy cache library opens");
+    library
+        .unlock(&[], KeystoreAnswer::Opened(SECRET), &mut |_| return None)
+        .expect("test cache opens");
+    let clusters = library.clusters(&page);
+    for (index, _listed) in page.iter().enumerate() {
+        let content: u128 = ((index as u128) + 1) << 64 | 0x55;
+        library
+            .resolve(&page, &clusters, index, content)
+            .expect("test track resolves");
+        library.put_measurement(
+            &page,
+            &clusters,
+            index,
+            content,
+            TEST_DECISION,
+            0,
+        );
+    }
+    library.save().expect("test page saves");
+    drop(library);
+    return (cache_root, page);
+}
+
+/// Open one actor over a closed test store with the same keystore secret.
+fn open_actor(cache_root: &Path) -> ActorState {
+    let library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("privacy cache library reopens");
+    return ActorState {
+        library: Some(library),
+        unlocked: false,
+        opened: None,
+        views: std::collections::HashMap::new(),
+        keystore: KeystoreAnswer::Opened(SECRET),
+        pending_reseal: None,
+        dirty: std::collections::HashMap::new(),
+        first_dirty: None,
+        last_dirty: None,
+        track_lookups: 0,
+    };
+}
+
+/// Total lock and record store reads the actor's library has performed.
+fn total_reads(actor: &ActorState) -> (u64, u64, u64) {
+    let library = actor.library.as_ref().expect("test library");
+    let locks = library.lock_reads();
+    let stores = library.store_reads();
+    return (
+        locks.0 + stores.0,
+        locks.1 + stores.1,
+        locks.2 + stores.2,
+    );
+}
+
+/// Difference of two read counter triples.
+fn delta(before: (u64, u64, u64), after: (u64, u64, u64)) -> (u64, u64, u64) {
+    return (
+        after.0 - before.0,
+        after.1 - before.1,
+        after.2 - before.2,
+    );
+}
+
+/// Register the prepared page as the actor's view and return the unlocked actor.
+fn open_page_actor(cache_root: &Path, page: &[PrivacyCacheListed]) -> ActorState {
+    let mut actor = open_actor(cache_root);
+    let payload = ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: page.to_vec(),
+        uris: vec![String::new(); page.len()],
+        opener: None,
+    };
+    assert!(actor.register_view(payload));
+    assert_eq!(actor.opened, Some(Opened::Keystore));
+    return actor;
+}
+
+/// A page whose records fit one read fills its screen with one read and scrolling reads nothing more.
+#[test]
+fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
+    let scratch = Scratch::new("fit");
+    let (cache_root, page) = prepare_closed_store(&scratch);
+    let mut actor = open_page_actor(&cache_root, &page);
+    let before = total_reads(&actor);
+    let got = actor.get_page(UNIT, &page, Some((0, 10)));
+    let reads = delta(before, total_reads(&actor));
+    println!("page screen lookup reads: {reads:?}");
+    assert_eq!(got.len(), PAGE_TRACKS, "the page lookup returns every page row");
+    assert!(
+        got.iter().all(|decision| *decision == Some(TEST_DECISION)),
+        "every page row returns its cached exact decision"
+    );
+    assert_eq!(reads.0, 1, "the screen rows come from one store read; reads={reads:?}");
+    assert_eq!(actor.track_lookups, 0, "the page path makes no per-track lookup");
+
+    let scroll_before = total_reads(&actor);
+    let scrolled = actor.get_page(UNIT, &page, Some((10, 10)));
+    let scroll_reads = delta(scroll_before, total_reads(&actor));
+    println!("scroll within the page reads: {scroll_reads:?}");
+    assert!(
+        scrolled.iter().all(|decision| *decision == Some(TEST_DECISION)),
+        "scrolling within the page returns the same decisions"
+    );
+    assert_eq!(scroll_reads.0, 0, "scrolling within the page reads nothing; reads={scroll_reads:?}");
+    assert_eq!(actor.track_lookups, 0, "scrolling makes no per-track lookup either");
+
+    let single_before = total_reads(&actor);
+    let single = actor.get(UNIT, &page[12]);
+    let single_reads = delta(single_before, total_reads(&actor));
+    assert_eq!(single, Some(TEST_DECISION));
+    assert_eq!(single_reads.0, 0, "a playing-track lookup after the page reads nothing; reads={single_reads:?}");
+    assert_eq!(actor.track_lookups, 1, "the single-track path still makes one lookup");
+}

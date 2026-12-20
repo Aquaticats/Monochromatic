@@ -297,6 +297,9 @@ mod service_views;
 /// JNI entries that register an Android view and finish its lookups.
 #[cfg(target_os = "android")]
 mod service_view_jni;
+/// JNI entry that reads one page's cached true peaks for the screen.
+#[cfg(target_os = "android")]
+mod service_page_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

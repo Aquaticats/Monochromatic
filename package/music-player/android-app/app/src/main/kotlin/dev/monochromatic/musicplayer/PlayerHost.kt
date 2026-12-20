@@ -587,6 +587,8 @@ fun playerHost(
     }
     /** Library index of the first track on screen, which the measure refresh reads first, or the none value. */
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
+    /** Count of track rows on screen, which a page too wide for one read looks up first. */
+    val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
     /** Source of each visible row's supporting line, which reads that row's own measure when the row is drawn. */
     val rowLines: TrackRowLineSource = remember(state.pageItems, trackRowsTemplate, controller) {
         TrackRowLineSource.forPage(
@@ -659,7 +661,8 @@ fun playerHost(
             tracks = pageTracks,
             known = { controller.uiState.measures },
             firstVisibleUri = { controller.uriAt(firstVisibleTrack.intValue) },
-            read = { batch -> TrackMeasures.readMeasures(context, batch) },
+            visibleCount = { visibleTrackCount.intValue },
+            read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
             publish = { updates -> controller.mergeMeasures(updates) },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
@@ -1836,6 +1839,7 @@ fun playerHost(
                                 LocalTrackRowLines provides rowLines,
                                 LocalPlayingIndex provides state.currentIndex,
                                 LocalFirstVisibleTrack provides firstVisibleTrack,
+                                LocalVisibleTrackCount provides visibleTrackCount,
                             ) {
                                 playerContent(
                                     model = model,

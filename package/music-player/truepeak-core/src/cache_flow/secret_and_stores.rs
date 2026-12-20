@@ -92,6 +92,43 @@ impl Cache {
         self.read_size = bytes;
     }
 
+    /// Reads done by the lock stores opened so far (for measuring).
+    pub fn lock_reads(&self) -> (u64, u64, u64) {
+        let mut calls: u64 = 0;
+        let mut bytes: u64 = 0;
+        let mut seeks: u64 = 0;
+        for store in self.lock_stores.values() {
+            calls += store.stats.read_calls;
+            bytes += store.stats.read_bytes;
+            seeks += store.stats.seeks;
+        }
+        return (calls, bytes, seeks);
+    }
+
+    /// Reads done by the size+name store alone (for measuring).
+    pub fn ids_reads(&self) -> (u64, u64, u64) {
+        return match self.ids.as_ref() {
+            Some(store) => (store.stats.read_calls, store.stats.read_bytes, store.stats.seeks),
+            None => (0, 0, 0),
+        };
+    }
+
+    /// Reads done by the record stores (for measuring).
+    pub fn store_reads(&self) -> (u64, u64, u64) {
+        let (mut calls, mut bytes, mut seeks) = (0_u64, 0_u64, 0_u64);
+        if let Some(store) = self.ids.as_ref() {
+            calls += store.stats.read_calls;
+            bytes += store.stats.read_bytes;
+            seeks += store.stats.seeks;
+        }
+        if let Some(store) = self.measure.as_ref() {
+            calls += store.stats.read_calls;
+            bytes += store.stats.read_bytes;
+            seeks += store.stats.seeks;
+        }
+        return (calls, bytes, seeks);
+    }
+
     /// Install the unlocked secret and open `ids/` and `measure/<identity>/`.
     /// Retains up to `MAX_IDENTITY_DIRS` identity folders so a temporary downgrade preserves newer rows.
     pub(super) fn set_secret(

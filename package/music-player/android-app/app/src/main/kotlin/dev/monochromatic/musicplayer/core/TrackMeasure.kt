@@ -188,6 +188,40 @@ fun measurePeakFromReply(reply: FloatArray?): MeasurePeakReading? {
     return MeasurePeakReading(dbtp = dbtp, exact = reply[1] == MEASURE_EXACT_CODE)
 }
 
+// What:     `fun measurePeakFromPageReply(reply: FloatArray?, trackIndex: Int): MeasurePeakReading?` decodes the
+//           two slots of one track in a page reply.
+// Why:      A page reply packs every row's peak and kind code side by side, so each row reads its own pair and a
+//           missing or malformed pair is treated as no peak.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function measurePeakFromPageReply(reply: Float32Array | null, trackIndex: number): MeasurePeakReading | null {
+//   if (reply == null || trackIndex < 0) return null;
+//   const base = trackIndex * MEASURE_REPLY_LENGTH;
+//   if (base + MEASURE_REPLY_LENGTH > reply.length) return null;
+//   const dbtp = reply[base];
+//   if (Number.isNaN(dbtp)) return null;
+//   return { dbtp, exact: reply[base + 1] === MEASURE_EXACT_CODE };
+// }
+// ```
+/** Decodes one track's two-slot entry from a page reply, or null when that entry has no usable peak. */
+fun measurePeakFromPageReply(reply: FloatArray?, trackIndex: Int): MeasurePeakReading? {
+    if (reply == null || trackIndex < 0) {
+        return null
+    }
+    /** First slot of this track in the interleaved page reply. */
+    val base: Int = trackIndex * MEASURE_REPLY_LENGTH
+    if (base + MEASURE_REPLY_LENGTH > reply.size) {
+        return null
+    }
+    /** Peak in dBTP from this track's first slot, widened to a `Double`. */
+    val dbtp: Double = reply[base].toDouble()
+    if (dbtp.isNaN()) {
+        return null
+    }
+    return MeasurePeakReading(dbtp = dbtp, exact = reply[base + 1] == MEASURE_EXACT_CODE)
+}
+
 // What:     `private fun measureInfiniteText(dbtp: Double): String` writes an infinite peak, which silence produces.
 // Why:      A silent track has a peak of negative infinity, and the value must read as infinity, not as a number.
 //

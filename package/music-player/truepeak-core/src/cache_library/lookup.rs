@@ -31,6 +31,40 @@ impl Library {
         return self.cache_mut().preload();
     }
 
+    /// Set the page read size on every retained generation.
+    pub fn set_read_size(
+        &mut self,
+        bytes: usize,
+    ) {
+        self.read_size = bytes;
+        for (_number, cache) in &mut self.gens {
+            cache.set_read_size(bytes);
+        }
+    }
+
+    /// Prefetch the working generation's page and report whether it fit one read.
+    pub fn prefetch_page(
+        &mut self,
+        clusters: &[u64],
+    ) -> io::Result<bool> {
+        return self.cache_mut().prefetch_page(clusters);
+    }
+
+    /// Reads done by the working generation's lock stores (for measuring).
+    pub fn lock_reads(&self) -> (u64, u64, u64) {
+        return self.cache().lock_reads();
+    }
+
+    /// Reads done by the working generation's size+name store (for measuring).
+    pub fn ids_reads(&self) -> (u64, u64, u64) {
+        return self.cache().ids_reads();
+    }
+
+    /// Reads done by the working generation's record stores (for measuring).
+    pub fn store_reads(&self) -> (u64, u64, u64) {
+        return self.cache().store_reads();
+    }
+
     /// Look up one page using precomputed clusters,
     /// falling through to the other open generation.
     pub fn lookup(
