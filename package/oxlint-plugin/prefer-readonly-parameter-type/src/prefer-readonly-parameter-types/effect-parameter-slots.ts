@@ -20,13 +20,13 @@ import type {
   BindingPattern,
   Node,
   ParameterDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayBindingPattern,
   isBindingElement,
   isIdentifier,
   isObjectBindingPattern,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import {
   asEffectSlot,

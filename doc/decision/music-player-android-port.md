@@ -294,6 +294,54 @@ Maestro drives black-box end-to-end via `testTag`.
    UniFFI,
    and 16 KB page alignment (`-Wl,-z,max-page-size=16384`).
 
+## The Kotlin to Rust binding is UniFFI's JNI backend
+
+Decided 2026-12-20.
+New and shared surfaces between Kotlin and Rust are bound with UniFFI's JNI backend
+(`uniffi-bindgen-kotlin-jni`,
+UniFFI 0.33.0),
+starting with Search.
+The plan that carries this quotes the owner:
+"New plan:
+Do UniFFI with JNI now,
+sharing search now,
+more later.
+Any bugs:
+We'll fork UniFFI and fix it ourselves."
+The session that recorded this read that sentence in the plan and did not hear it first-hand;
+on 2026-12-20 the owner told it to build the whole plan
+([owner answers of 2026-12-20](owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md)).
+
+This replaces a choice of 2026-06-12.
+The engine approaches of this document name UniFFI,
+and on that day the port chose raw JNI instead.
+Its reasons,
+as the port's handover held them until 2026-12-20:
+the `AudioEngine` seam is 11 methods;
+raw JNI was already proven on GrapheneOS by the smoke test,
+while UniFFI brought in JNA,
+whose behavior on GrapheneOS was the unknown to avoid;
+and callbacks were kept pull-based,
+since the UI already polls position,
+so no machinery for calls from native code into the JVM was needed
+(`AttachCurrentThread`,
+global references,
+cached method ids).
+The JNI backend generates JNI on both sides and uses no JNA,
+so that unknown does not arise.
+
+What comes with it:
+
+- Its own README opens with "This is an experimental crate for generating JNI-based Kotlin bindings."
+   Bugs found in UniFFI are fixed in the project's fork of UniFFI.
+   What a prototype found in it is recorded in the `uniffi-jni-*.md` files of `doc/troubleshooting/`.
+- The hand-written `Java_` exports of `package/music-player/android-app/rust` stay,
+   each until the code behind it moves to the shared core.
+- Calls from a thread that Rust started into Kotlin stay avoided:
+   on Android such a thread cannot find the app's classes
+  (`doc/troubleshooting/uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md`).
+- The order of work is [the shared Search plan](../planning/music-player-shared-search-on-uniffis-jni-backend.md).
+
 ## Out of scope
 
 Android Auto,

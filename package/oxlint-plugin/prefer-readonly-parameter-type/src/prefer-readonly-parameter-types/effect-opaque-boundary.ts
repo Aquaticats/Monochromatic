@@ -4,8 +4,8 @@
  @module
  */
 
-import type { CallExpression, } from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+import type { CallExpression, } from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import type { EffectSlot, } from './effect-slot-identity.ts';
 import {

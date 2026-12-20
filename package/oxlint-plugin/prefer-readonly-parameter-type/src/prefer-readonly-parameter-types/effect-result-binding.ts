@@ -29,15 +29,15 @@ import type {
   ForOfStatement,
   Node,
   VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isIdentifier,
   isArrayBindingPattern,
   isBindingElement,
   isObjectBindingPattern,
   isVariableDeclarationList,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { expressionCanCarryMutableState, } from './effect-primitive-origin.ts';
 import {

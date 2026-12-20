@@ -7,7 +7,7 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isClassLikeDeclaration,
   isIdentifier,
@@ -16,7 +16,7 @@ import {
   isSourceFile,
   isTypeAliasDeclaration,
   isVariableDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import {
   type PackageCallIdentity,

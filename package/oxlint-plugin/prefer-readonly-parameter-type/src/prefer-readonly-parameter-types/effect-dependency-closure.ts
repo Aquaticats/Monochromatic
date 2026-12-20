@@ -4,7 +4,7 @@
  @module
  */
 
-import type { Project, } from 'typescript/sync';
+import type { Project, } from 'tsrs/sync';
 
 import {
   directModuleDependencies,

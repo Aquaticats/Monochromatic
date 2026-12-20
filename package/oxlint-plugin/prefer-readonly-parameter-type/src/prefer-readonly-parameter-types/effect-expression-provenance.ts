@@ -13,7 +13,7 @@
 import {
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isAssertionExpression,
@@ -29,8 +29,8 @@ import {
   isShorthandPropertyAssignment,
   isSpreadElement,
   isThisExpression,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import {
   NOT_A_VERIFIED_READER,

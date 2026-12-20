@@ -9,11 +9,11 @@ import type {
   Fixer,
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
-import type { ParameterDeclaration, } from 'typescript/ast';
+import type { ParameterDeclaration, } from 'tsrs/ast';
 import {
   isIdentifier,
   isTypeReferenceNode,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import { classifyReadonlyType, } from './readonly-classifier.ts';

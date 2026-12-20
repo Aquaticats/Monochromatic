@@ -20,7 +20,7 @@
 use std::collections::HashMap;
 
 /// Imports the result types that are anchored.
-use music_player::search_results::{
+use search_core::search_results::{
     SearchResult,
     SearchResultKind,
 };

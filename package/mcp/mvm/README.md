@@ -237,7 +237,9 @@ all with the same `backend` argument on every follow-up call.
    Its `run-commit` keeps one qcow2 template per worktree under
    `~/.local/share/mvm/run-commit/`,
    and `leftovers` names the kept templates while `destroy --all` reports them
-   rather than deleting a warm cache.
+   rather than deleting a warm cache;
+   the CLI's `mvm --backend libvirt remove-template <name>` removes one that no
+   machine uses.
 - **podman**:
    local Podman containers on this workstation.
    Linux only;

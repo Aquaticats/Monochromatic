@@ -1,16 +1,16 @@
 import type {
   Node,
   ParameterDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrowFunction,
   isFunctionExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import type {
   Project,
   Symbol as TypeScriptSymbol,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   readonlyTypeOrigin,

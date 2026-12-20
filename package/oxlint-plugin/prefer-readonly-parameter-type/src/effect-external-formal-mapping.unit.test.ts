@@ -20,11 +20,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import type { CallExpression, } from 'typescript/ast';
+import type { CallExpression, } from 'tsrs/ast';
 import {
   isCallExpression,
   isFunctionDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import {
   asEffectSlot,

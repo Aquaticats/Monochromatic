@@ -20,13 +20,13 @@ import {
   type ParameterDeclaration,
   SyntaxKind,
   type VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isBinaryExpression,
   isForOfStatement,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 
 import { discoverAliasOrigins, } from './effect-binding-origins.ts';

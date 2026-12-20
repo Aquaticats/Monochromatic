@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { join, } from 'node:path';
 
-import type { Project, } from 'typescript/sync';
+import type { Project, } from 'tsrs/sync';
 
 import {
   contentDigest,
