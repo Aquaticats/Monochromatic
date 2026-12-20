@@ -72,10 +72,14 @@ Each is asked through the question tool when the step it decides is next
 - Before the parts of the shared index's shape that the owner's answer of 2026-12-20 named without a how
    ([the answers on the shape](../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md)):
    the rule for merging parts,
-   how one-character answers are held,
-   the path swap across parts,
-   and what makes the writer one writer.
-   Each is asked with measurements once the parts and their search are built.
+   and how one-character answers are held.
+   Both are asked once two runs on the crate have ended and their figures are in the record:
+   a reviewer found the first measurements could not carry either question
+   (`doc/planning/music-player-shared-search-parts-one-character-answers-and-merging.md`,
+   its last section).
+   The path swap across parts is built,
+   and the type itself orders its writers;
+   the owner is told what the swap costs with those two questions.
 - Before step 7:
    whether Android may match with Rust's Unicode tables instead of its ICU,
    and which collator orders tied results,

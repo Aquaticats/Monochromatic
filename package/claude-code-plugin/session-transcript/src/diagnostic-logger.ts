@@ -25,4 +25,35 @@ const diagnosticLogger: Logger = tagged({
   tag: 'claude-code-plugin-session-transcript',
 },);
 
+/**
+ Discards one log message after reading one character from it.
+
+ @param message - message text discarded
+ */
+function ignoreMessage(message: string,): void {
+  message.codePointAt(0,);
+}
+
+/**
+ Completes a flush that holds no buffered records.
+ */
+async function flushNothing(): Promise<void> {
+  await Promise.resolve();
+}
+
+/**
+ Logger that discards every message, for callers that report their own verdict
+ without session identifiers or warnings.
+ */
+const silentLogger: Logger = {
+  debug: ignoreMessage,
+  error: ignoreMessage,
+  fatal: ignoreMessage,
+  flush: flushNothing,
+  info: ignoreMessage,
+  trace: ignoreMessage,
+  warn: ignoreMessage,
+};
+
 export { diagnosticLogger, };
+export { silentLogger, };

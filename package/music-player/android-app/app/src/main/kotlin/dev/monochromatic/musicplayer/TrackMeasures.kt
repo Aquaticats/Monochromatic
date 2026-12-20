@@ -42,12 +42,15 @@ import androidx.core.net.toUri
 // import { nextBatch, peakFromReply, encodeDurations, decodeDurations } from "./core/TrackMeasure";
 // ```
 import dev.monochromatic.musicplayer.core.MEASURE_DURATION_FILE_NAME
+import dev.monochromatic.musicplayer.core.MEASURE_PAGE_FIT_CODE
+import dev.monochromatic.musicplayer.core.MEASURE_REPLY_LENGTH
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.measureDecodeDurations
 import dev.monochromatic.musicplayer.core.measureDeleteLegacyDurationFiles
 import dev.monochromatic.musicplayer.core.measureEncodeDurations
 import dev.monochromatic.musicplayer.core.measurePeakFromPageReply
+import dev.monochromatic.musicplayer.core.readAheadUnitFor
 
 // What:     `import java.io.File` and `IOException` name the file and the failure it raises.
 // Why:      The duration cache is one file, and a failed write is an expected, logged outcome.
@@ -133,6 +136,23 @@ object TrackMeasures {
     /** True when the in-memory durations hold entries that the cache file does not yet record. */
     private var durationsDirty: Boolean = false
 
+    // What:     `private data class PagePeakReply(...)` holds the decoded peaks of one page lookup and whether the
+    //           page fit one read.
+    // Why:      The native reply's trailing flag tells the read-ahead caller that the whole page's peaks already
+    //           arrived with the screen rows, so no read ahead is needed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type PagePeakReply = { peaks: Map<string, MeasurePeakReading>; wholePage: boolean };
+    // ```
+    /** Decoded peaks of one page lookup and whether the page fit one read. */
+    private data class PagePeakReply(
+        /** Cached peaks decoded from the reply, keyed by URI. */
+        val peaks: Map<String, MeasurePeakReading>,
+        /** True when the page's records fit one read. */
+        val wholePage: Boolean,
+    )
+
     // What:     `private data class PageRowMeta(...)` holds one page track's original position, track, and cache
     //           metadata.
     // Why:      The page lookup builds its native arrays in page order while reading metadata and durations from the
@@ -175,7 +195,7 @@ object TrackMeasures {
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         /** Cached peaks of the page rows that have a decision, keyed by URI. */
-        val peaks: Map<String, MeasurePeakReading> = peekPage(context, tracks, screenStart, screenCount)
+        val peaks: Map<String, MeasurePeakReading> = peekPage(context, tracks, screenStart, screenCount).peaks
         /** Measure of each track keyed by its URI, filled in visible-first order. */
         val measured: MutableMap<String, TrackMeasure> = LinkedHashMap(tracks.size)
         for (index in orderedPageIndices(tracks.size, screenStart)) {
@@ -211,7 +231,42 @@ object TrackMeasures {
     // ```
     /** Returns the cached peaks of one page's rows that have a decision, keyed by URI, in one native call. */
     suspend fun readPagePeaks(context: Context, tracks: List<Track>): Map<String, MeasurePeakReading> =
-        withContext(Dispatchers.IO) { peekPage(context, tracks, -1, -1) }
+        withContext(Dispatchers.IO) { peekPage(context, tracks, -1, -1).peaks }
+
+    // What:     `suspend fun readAheadPeaks(context, tracks, screenStart, screenCount)` asks the cache for the
+    //           peaks of the rows around one screen window after the screen rows were published.
+    // Why:      A wide page's rows around the screen are warmed and returned in the background, so scrolling into
+    //           them needs no further store read. Rows on a page whose tracks span more than one unit are refused,
+    //           since the page request carries one unit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // async function readAheadPeaks(context, tracks, screenStart, screenCount): Promise<Map<string, TrackMeasure>> {
+    //   const page = await peekPage(context, tracks, screenStart, screenCount, true);
+    //   return page.wholePage ? new Map() : mapPeaks(page.peaks);
+    // }
+    // ```
+    /**
+     * Returns the cached peaks of the rows around the visible screen, keyed by URI, without reading durations.
+     */
+    suspend fun readAheadPeaks(
+        context: Context,
+        tracks: List<Track>,
+        screenStart: Int,
+        screenCount: Int,
+    ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
+        /** Native page reply holding the peaks around the screen and whether the page fit one read. */
+        val page: PagePeakReply = peekPage(context, tracks, screenStart, screenCount, ahead = true)
+        if (page.wholePage || page.peaks.isEmpty()) {
+            return@withContext emptyMap()
+        }
+        /** Peaks turned into measure updates that carry no duration. */
+        val updates: MutableMap<String, TrackMeasure> = LinkedHashMap(page.peaks.size)
+        for ((uri, peak) in page.peaks) {
+            updates[uri] = TrackMeasure(durationSec = null, peakDbtp = peak.dbtp, peakExact = peak.exact)
+        }
+        return@withContext updates
+    }
 
     // What:     `private fun orderedPageIndices(count, screenStart)` lists page positions from the visible track around
     //           to its start.
@@ -258,7 +313,8 @@ object TrackMeasures {
         tracks: List<Track>,
         screenStart: Int,
         screenCount: Int,
-    ): Map<String, MeasurePeakReading> {
+        ahead: Boolean = false,
+    ): PagePeakReply {
         /** Metadata rows gathered in visible-first order, then sorted back into page order. */
         val rows: MutableList<PageRowMeta> = mutableListOf()
         for (index in orderedPageIndices(tracks.size, screenStart)) {
@@ -271,11 +327,19 @@ object TrackMeasures {
             }
         }
         if (rows.isEmpty()) {
-            return emptyMap()
+            return PagePeakReply(peaks = emptyMap(), wholePage = false)
         }
         rows.sortBy { row -> row.position }
+        /** Unit identity of each row, in page order. */
+        val units: List<String> = rows.map { row -> row.meta.unit }
+        /** Unit identity shared by the page's rows on a read ahead, or null when they span several units. */
+        val sharedUnit: String? = if (ahead) readAheadUnitFor(units) else units.first()
+        if (sharedUnit == null) {
+            Log.i(MEASURE_TAG, "read ahead refused: page rows span more than one unit")
+            return PagePeakReply(peaks = emptyMap(), wholePage = false)
+        }
         /** Unit identity shared by the page's rows. */
-        val unit: String = rows.first().meta.unit
+        val unit: String = sharedUnit
         /** Parent folder name of each row, in page order. */
         val folders: Array<String> = Array(rows.size) { index -> rows[index].meta.folder }
         /** File name of each row, in page order. */
@@ -286,17 +350,30 @@ object TrackMeasures {
         val mtimes: LongArray = LongArray(rows.size) { index -> rows[index].meta.mtimeNs }
         /** Visible window mapped onto the metadata array positions. */
         val window: Pair<Int, Int> = metadataWindow(rows, tracks.size, screenStart, screenCount)
-        /** Native reply holding two floats per row, or an empty array when the service handle is absent. */
-        val reply: FloatArray = NativeBridge.nativePeekPeaks(
-            TruePeakGain.handle(context),
-            unit,
-            folders,
-            names,
-            sizes,
-            mtimes,
-            window.first,
-            window.second,
-        )
+        /** Native reply holding two floats per row and a trailing page-fit flag, or an empty array without a handle. */
+        val reply: FloatArray = if (ahead) {
+            NativeBridge.nativePeekPeaksAhead(
+                TruePeakGain.handle(context),
+                unit,
+                folders,
+                names,
+                sizes,
+                mtimes,
+                window.first,
+                window.second,
+            )
+        } else {
+            NativeBridge.nativePeekPeaks(
+                TruePeakGain.handle(context),
+                unit,
+                folders,
+                names,
+                sizes,
+                mtimes,
+                window.first,
+                window.second,
+            )
+        }
         TruePeakGain.noteCacheAccess(context)
         /** Cached peaks decoded from the reply, keyed by URI. */
         val peaks: MutableMap<String, MeasurePeakReading> = LinkedHashMap()
@@ -307,7 +384,11 @@ object TrackMeasures {
                 peaks[rows[index].track.uri] = reading
             }
         }
-        return peaks
+        /** Trailing reply slot holding the page-fit flag. */
+        val flagIndex: Int = rows.size * MEASURE_REPLY_LENGTH
+        /** Whether the page fit one read, read from the trailing reply slot. */
+        val wholePage: Boolean = reply.size > flagIndex && reply[flagIndex] == MEASURE_PAGE_FIT_CODE
+        return PagePeakReply(peaks = peaks, wholePage = wholePage)
     }
 
     // What:     `private fun metadataWindow(rows, trackCount, screenStart, screenCount)` maps the visible track

@@ -34,19 +34,28 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T12:38:24-05:00)
+## State (2026-12-20T13:16:58-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
 immutable parts read as snapshots,
 the desktop moving onto it right after,
 and no triple buckets.
-Of the cache's missing parts,
-`main` holds the notice decision,
-the desktop's resume where the keystore gives the secret,
-page-at-a-time reads on both apps,
+The parts type `SearchIndexParts` is on `main`,
+kept equal to the whole index by tests and scanning its parts in parallel.
+It can be appended to,
+replaced,
+cleared and have its display paths swapped,
+each published in one step with a generation check;
+nothing uses it yet.
+
+Of the cache's five parts the owner named,
+`main` holds page-at-a-time reads on both apps,
+the keystore notices on both apps,
 Android's time and Opus locks,
-and the keystore notices on both apps.
+the desktop's resume by the keystore and by a folder's lock found while listing,
+and read-ahead on Android.
+The desktop's read-ahead is the part still running.
 
 These Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -59,65 +68,72 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-parts-replace-clear-and-swap-display-paths`
-   (branch `feat/music-player-search-core-parts-replace-clear-and-swap-display-paths`):
-   what a library does besides growing:
-   replaced,
-   cleared,
-   and every display path swapped,
-   each published in one step with a generation check.
-   The parts type `SearchIndexParts` is on `main` with tests that keep it equal to the whole index,
-   and scans its parts in parallel:
-   at a million generated names,
-   searches of two characters and more no longer differ from the whole index beyond the control's spread,
-   at 16 and at 100 parts.
-   Nothing uses the type yet.
-- `shared-search-parts-one-character-answers-and-merging-measured`
-   (branch `docs/planning-shared-search-parts-one-character-answers-and-merging`):
-   the choices for holding one-character answers and for merging parts,
-   measured,
-   for the owner to decide.
-   As built a repeated `k` took 12.1 ms against 1.5 ms,
-   because a part has no cache.
-- `icu4x-collator-measured-against-what-ships-with-root-data-and-the-longer-hard-cases`
-   (branch `docs/audit-icu4x-collator-measured-against-what-ships`):
-   the measurements a reviewer from another model vendor asked for after reading
-   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md),
-   whose last section holds the findings.
+- A reviewer from another vendor read [the measurements of one-character answers and of merging][parts-rules],
+   and that record's last section holds what was found.
    The largest:
-   the ordering key also orders the folder rail and the folder index on both apps,
-   so the choice is wider than tied Search results;
-   ICU4X's cost was measured against a desktop arm without its ASCII shortcut;
-   and agreement with ICU4J shows nothing about the ICU a device carries.
-   After this run and the matching-text record:
-   the proposal is revised,
-   and the owner is asked about the order and about Rust's Unicode tables together.
+   every figure on merging for searches of two characters and more is void,
+   because the prototype scanned each part on one thread;
+   two of the ways to hold one-character answers rest on a loop that may never return;
+   and one way was not measured at all.
+   Neither rule has gone to the owner.
+- `music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`
+   (branch `fix/music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`):
+   the crate gives each thread whole parts,
+   cut by their count,
+   so a library replaced as one part and then appended to is scanned mostly on one thread.
+   The run measures that first,
+   then shares the work by the work.
+- `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
+   (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`):
+   the way the review named,
+   one map of answers on the snapshot made by every write,
+   built in the crate so it is measured through the real type.
+   A candidate:
+   its branch is merged only if the owner chooses it.
+- `music-player-desktop-app-search-service-on-the-parts-shape`
+   (branch `feat/music-player-desktop-app-search-service-on-the-parts-shape`):
+   the desktop's Search service onto `SearchIndexParts`.
+   It does not wait for the two rules:
+   the answers are held inside the crate whichever way is chosen,
+   and never merging is what `main` does.
+   Until answers are held,
+   every one-character search on a very large library ranks every match again;
+   at the size of the library the player is used with,
+   the measurements show no difference.
+- `shared-search-order-of-names-proposal-revised-for-its-review`
+   (branch `docs/planning-shared-search-order-of-names-proposal-revised`):
+   [the proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
+   is being revised for what its reviewer found,
+   with the measurements that followed
+   (`doc/audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20.md`):
+   ICU4X with the root order's data only adds about 275 KB an app and orders nothing differently;
+   it costs about 2.6 times the desktop's key making;
+   and Android's own collator differs by release,
+   from ICU 58 at the lowest supported release to ICU 78.
+   After it the owner is asked about the order and about Rust's Unicode tables together.
+
+Android's three notices were seen on the emulator in light and dark,
+and each shows its whole text.
 
 The peak cache:
 
-- `music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`
-   (branch `feat/music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`):
-   the owner's choice in [the answers on the cache][cache-answers],
-   and what a launch without a usable keystore needs to resume early.
 - `music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
    (branch `feat/music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
    two screens ahead in the direction of the scroll and one behind.
    Reading the rest of a wide page at idle is not in it.
-- `music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
-   (branch `feat/music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
-   the same rule on Android,
-   whose page-at-a-time reads are on `main`.
-   A page there passes one unit for all its rows;
-   the round says what a page of more than one unit does.
-
-- `music-player-android-app-keystore-notices-show-their-whole-text`
-   (branch `fix/music-player-android-app-keystore-notices-show-their-whole-text`):
-   the session saw Android's three notices on the emulator in light and dark.
-   "The last track couldn't be reopened" and the settings line are whole and clear of the system bars.
-   "Measuring again" is cut off after two lines on the unfolded display of a folding phone,
-   and this run fixes that and shows it again on the emulator at two widths.
-   The switch that makes a debug launch lose its keystore provider is on `main`,
-   in the debug source set only.
+- `music-player-desktop-app-retries-an-unreachable-keystore-quietly`
+   (branch `feat/music-player-desktop-app-retries-an-unreachable-keystore-quietly`):
+   the design's section 8a,
+   step 4.
+   After it has merged:
+   the same on Android,
+   where the platform's errors for a keystore that is away are read as a lost key today,
+   so the settings line can never show on a device and a new store starts at once.
+- `music-player-desktop-app-keystore-notices-driven-in-the-running-app`
+   (branch `test/music-player-desktop-app-keystore-notices-driven-in-the-running-app`):
+   the desktop's notices used in the running app,
+   in a nested compositor with a session bus and a keyring of the run's own;
+   the session looks at its captures.
 ## What a brief for these rounds says that the frame does not
 
 - The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
@@ -154,21 +170,22 @@ The peak cache:
 - The rules of the parts shape that the owner's answer named without a how
    ([the answers on the shape][shape-answers]):
    merging parts and bounding their number,
-   holding one-character answers without the cache's mutex,
-   swapping display paths across parts,
-   and what makes the writer one writer.
-   The first two are being measured and go to the owner with their figures.
-   The path swap,
-   and replacing and clearing a library,
-   are being built;
-   an append already refuses another track count than it expects.
-   The session builds the swap the one way immutable parts allow
-   (new parts that share what did not change),
-   and tells the owner what it costs.
+   and holding one-character answers without the cache's mutex.
+   They go to the owner once the two runs on the crate have ended and the record holds their figures:
+   through the question tool,
+   one question a rule,
+   the answers recorded in `doc/decision/` that turn.
+   The owner is told with them what a swap of display paths costs:
+   it makes new parts that share the titles and buckets of the old ones,
+   and at a million generated names it took about as long as on the whole index
+   and held less memory while old and new both existed
+   (that run's report;
+   the session has not run it).
+   The type orders its writers itself:
+   each write names the generation and the track count it expects,
+   and one compare-and-swap publishes it or refuses it.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
-- The desktop's Search service moving onto the parts:
-   those rules decided and built.
 - Step 2 of shared Search,
    the UniFFI surface:
    the desktop moved.
@@ -198,27 +215,6 @@ The peak cache:
    Reading the collator of a phone and of an emulator at the lowest supported release
    would show how far a device's order is from ICU4X's;
    nobody has done it.
-- The quiet retry of an unreachable keystore
-   (the design's section 8a,
-   built on neither app):
-   the round that tries each folder's locks merged,
-   because both change the unlock path in `src/peakcache_service/actor.rs`,
-   and the notices round met conflicts there twice on 2026-12-20 when a neighbour landed first.
-   The desktop first,
-   then Android,
-   where the emulator run found that the platform's errors for a keystore that is away are read as a lost key,
-   so the settings line can never show on a device and a new store starts at once.
-- Driving the desktop's notices in the running app,
-   with hover,
-   press and keyboard in light and dark,
-   in a nested compositor with a session bus of its own and a locked keyring:
-   memory.
-   The host had 11 GB available and a load of over a hundred at 12:36 (-05:00) on 2026-12-20,
-   with an emulator run about to start again,
-   so this starts when a desktop round ends.
-   The session has seen the notices' previews in light and dark,
-   with the glyph centred and the "Unlock" button at 64 by 48 px;
-   nobody has driven them in the app.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
@@ -246,3 +242,4 @@ The peak cache:
 [shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
 [shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
+[parts-rules]: ../planning/music-player-shared-search-parts-one-character-answers-and-merging.md

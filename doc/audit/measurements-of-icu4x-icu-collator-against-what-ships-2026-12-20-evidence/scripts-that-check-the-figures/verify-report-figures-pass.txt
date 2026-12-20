@@ -1,0 +1,56 @@
+PASS: figures block matches raw output
+PASS: pair counts and Python analysis agree
+PASS: quotations match their evidence files
+shortcut usable=true ascii_non_ignored=100 ascii_count=128
+root_data files=17 bytes=864888
+size x86_64-unknown-linux-gnu full_with=1488440 full_without=271048 full_difference=1217392 root_with=552240 root_without=271048 root_difference=281192
+size_reduction x86_64-unknown-linux-gnu full_difference_minus_root_difference=936200
+size aarch64-linux-android full_with=1484016 full_without=277936 full_difference=1206080 root_with=548264 root_without=277936 root_difference=270328
+size_reduction aarch64-linux-android full_difference_minus_root_difference=935752
+names titles count=1000000 sha256=9bc4bc244354f2c625381ba8b5964cc9cecedec1bb70e7a6498f0b5d656a4351
+names titles-500 count=500 sha256=a7f1ea2a26fc9aa268a08fa674d9b348617b4f9ecd1d14fb4c0cf419e0f300d2
+names titles-100k count=100000 sha256=c77a78878042f5529fff1c262ba9385f0717076ab1ad568a77c3cfffb1e91a1b
+names hard101 count=101 sha256=cca0384c72b70cd9d32e2453eeda1990e6441515fd88932eeea90b75a08cae17
+names hard331 count=331 sha256=61f14fb2661cf1393bdf63b4b3889c721cf7bb43cd0751beddaa5bd8623d8cba
+timing keygen 1000000 desktop min_ns=189184702 max_ns=214115373 median_ns=201289808 spread_max_over_min=1.1318 spread_percent=13.18
+timing keygen 1000000 icu min_ns=496051366 max_ns=543009242 median_ns=523903210 spread_max_over_min=1.0947 spread_percent=9.47
+timing keygen 1000000 android min_ns=223822828 max_ns=255100663 median_ns=238441038 spread_max_over_min=1.1397 spread_percent=13.97
+ratio keygen 1000000 icu_vs_desktop min=2.4468 max=2.7985 median=2.6220
+ratio keygen 1000000 android_vs_desktop min=1.1730 max=1.2487 median=1.1831
+ratio keygen 1000000 icu_vs_android min=2.0537 max=2.3683 median=2.1520
+timing sort 500 desktop min_ns=101723 max_ns=113704 median_ns=105247 spread_max_over_min=1.1178 spread_percent=11.78
+timing sort 500 icu min_ns=250240 max_ns=279892 median_ns=268088 spread_max_over_min=1.1185 spread_percent=11.85
+timing sort 500 android min_ns=314557 max_ns=436417 median_ns=353919 spread_max_over_min=1.3874 spread_percent=38.74
+ratio sort 500 icu_vs_desktop min=2.3012 max=2.6594 median=2.4600
+ratio sort 500 android_vs_desktop min=3.0273 max=3.8382 median=3.3795
+ratio sort 500 icu_vs_android min=0.6143 max=0.7955 median=0.7824
+timing sort 100000 desktop min_ns=27843220 max_ns=30297708 median_ns=29190931 spread_max_over_min=1.0882 spread_percent=8.82
+timing sort 100000 icu min_ns=57818944 max_ns=76429789 median_ns=60788971 spread_max_over_min=1.3219 spread_percent=32.19
+timing sort 100000 android min_ns=78347774 max_ns=118583461 median_ns=88662842 spread_max_over_min=1.5136 spread_percent=51.36
+ratio sort 100000 icu_vs_desktop min=2.0064 max=2.6790 median=2.0766
+ratio sort 100000 android_vs_desktop min=2.6249 max=4.2590 median=3.1078
+ratio sort 100000 icu_vs_android min=0.4876 max=0.8620 median=0.7000
+narrowing titles keyhash_full=11519431623942498870 keyhash_root=11519431623942498870 keyhash_equal=true order_equal=true
+narrowing hard101 keyhash_full=6524465789725790178 keyhash_root=6524465789725790178 keyhash_equal=true order_equal=true
+narrowing hard331 keyhash_full=5787562602858210955 keyhash_root=5787562602858210955 keyhash_equal=true order_equal=true
+pairs titles icu_desktop total=499999500000 different=2970878
+pairs titles icu_android total=499999500000 different=0
+pairs titles desktop_android total=499999500000 different=2970878
+pairs titles-500 icu_desktop total=124750 different=4
+pairs titles-500 icu_android total=124750 different=0
+pairs titles-500 desktop_android total=124750 different=4
+pairs titles-100k icu_desktop total=4999950000 different=15484
+pairs titles-100k icu_android total=4999950000 different=0
+pairs titles-100k desktop_android total=4999950000 different=15484
+pairs hard101 icu_desktop total=5050 different=639
+pairs hard101 icu_android total=5050 different=0
+pairs hard101 desktop_android total=5050 different=639
+pairs hard331 icu_desktop total=54615 different=6894
+pairs hard331 icu_android total=54615 different=0
+pairs hard331 desktop_android total=54615 different=6894
+pairs hard101 icu_icu4j total=5050 different=0
+pairs hard101 android_icu4j total=5050 different=0
+pairs hard331 icu_icu4j total=54615 different=0
+pairs hard331 android_icu4j total=54615 different=0
+versions icu4j=79.1.0.0 unicode=18.0.0.0
+image final_digest=sha256:936751d7ae4181e46829459a03ccaf3ec5cc02bea95cd192bd0f950ac902f5e2 base_digest=sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd final_id=f38274c51fa776bc178614c5f23063f59969aceefb867e7e2d9a1352e0c14ec6

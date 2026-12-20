@@ -1,0 +1,319 @@
+Running as unit: run-p282729-i25461977.scope; invocation ID: 5b2be410e00e4f62b551c31324fd7d1b
+STEP 1/24: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/24: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/24: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc curl jdk-openjdk tar diffutils findutils ca-certificates python     && rm --recursive --force /var/cache/pacman/pkg/*
+--> Using cache 5a48471be88afc31f6a7490053d42de05c1770bf1d737d4333701ecdd8c3a036
+--> 5a48471be88a
+STEP 4/24: ENV RUSTUP_HOME=/rustup
+--> Using cache 3c7cac919383ff7839141a731749647527ee1b711229a966b2dbad26f9fe76a8
+--> 3c7cac919383
+STEP 5/24: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+--> Using cache a8f0bc50caa946a850f8a582dfdc4f8efed6da084b7e4e57d568c04d1bcf8f62
+--> a8f0bc50caa9
+STEP 6/24: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+--> Using cache a8699eb5b61ad6c0352e294b2e52399071b3d78daaab31ac11fb44e25e7e646a
+--> a8699eb5b61a
+STEP 7/24: RUN mkdir --parents /opt/icu4j /opt/java /opt/datagen     && curl --fail --location --show-error --silent          --output /opt/icu4j/icu4j-79.1.jar          https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar     && echo "28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar" | sha256sum --check --strict     && curl --fail --location --show-error --silent          --output /opt/datagen/icu4x-datagen-2.4.0.crate          https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate     && echo "799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate" | sha256sum --check --strict     && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen
+--> Using cache dadd7a9c0b43a28cd76aa25fd6f4ca48b1e3773864d99ac5eefc23ce6089914c
+--> dadd7a9c0b43
+STEP 8/24: COPY java /opt/java
+--> Using cache 47adbd8b07a9cbbaab326a04792a3ca0cbc8595d0ea5e380fd6b07a95d26580d
+--> 47adbd8b07a9
+STEP 9/24: RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+--> Using cache 4510a0a749335d5d517fdc958e66b6367c6b5f53bd1e1caab015f8ca1d05ef60
+--> 4510a0a74933
+STEP 10/24: COPY ndk /opt/android-ndk
+--> Using cache aecaed8def08e6fef30696a51665af892567ecac970ea12402373c41eb6f50b1
+--> aecaed8def08
+STEP 11/24: RUN cargo build --release --locked       --manifest-path /opt/datagen/icu4x-datagen-2.4.0/Cargo.toml       --target-dir /opt/datagen/target
+--> Using cache 906d33329ec4e69eff87a754359ed365e1ef9f43bca8924c90f69b1c477cb6d6
+--> 906d33329ec4
+STEP 12/24: RUN /opt/datagen/target/release/icu4x-datagen       --format baked       --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1         CollationJamoV1 CollationMetadataV1 CollationReorderingV1         CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1         NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1         NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1         LocaleParentsV1       --locales @und       --out /opt/root-data     && ls -l /opt/root-data
+2026-12-20T17:45:14.135Z INFO  [icu_provider_source::source] Downloading https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip
+2026-12-20T17:45:16.134Z INFO  [icu_provider_export::export_impl] Datagen configured with maximal deduplication, and these locales: ["@und"]
+2026-12-20T17:45:16.136Z INFO  [icu_provider_source::source] Downloading https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip
+2026-12-20T17:45:16.626Z INFO  [icu_provider_export::export_impl] Generated marker CollationJamoV1
+2026-12-20T17:45:16.626Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdTablesV1
+2026-12-20T17:45:16.627Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdSupplementV1
+2026-12-20T17:45:16.627Z INFO  [icu_provider_export::export_impl] Generated marker CollationMetadataV1
+2026-12-20T17:45:16.629Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfcV1
+2026-12-20T17:45:16.633Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfkdDataV1
+2026-12-20T17:45:16.636Z INFO  [icu_provider_export::export_impl] Generated marker CollationReorderingV1
+2026-12-20T17:45:16.637Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfkdTablesV1
+2026-12-20T17:45:16.637Z INFO  [icu_provider_export::export_impl] Generated marker CollationDiacriticsV1
+2026-12-20T17:45:16.639Z INFO  [icu_provider_export::export_impl] Generated marker LocaleLikelySubtagsLanguageV1
+2026-12-20T17:45:16.640Z INFO  [icu_provider_export::export_impl] Generated marker LocaleParentsV1
+2026-12-20T17:45:16.640Z INFO  [icu_provider_export::export_impl] Generated marker CollationSpecialPrimariesV1
+2026-12-20T17:45:16.643Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdDataV1
+2026-12-20T17:45:16.648Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerUts46DataV1
+2026-12-20T17:45:16.668Z INFO  [icu_provider_export::export_impl] Generated marker CollationRootV1
+2026-12-20T17:45:16.711Z INFO  [icu_provider_export::export_impl] Generated marker CollationTailoringV1
+2026-12-20T17:45:16.711Z INFO  [icu_provider_baked::export] Writing macros module...
+total 9
+-rw-r--r-- 1 root root    3547 Dec 20 17:45 collation_diacritics_v1.rs.data
+-rw-r--r-- 1 root root    6651 Dec 20 17:45 collation_jamo_v1.rs.data
+-rw-r--r-- 1 root root    5748 Dec 20 17:45 collation_metadata_v1.rs.data
+-rw-r--r-- 1 root root    5805 Dec 20 17:45 collation_reordering_v1.rs.data
+-rw-r--r-- 1 root root  403486 Dec 20 17:45 collation_root_v1.rs.data
+-rw-r--r-- 1 root root    4318 Dec 20 17:45 collation_special_primaries_v1.rs.data
+-rw-r--r-- 1 root root 1469742 Dec 20 17:45 collation_tailoring_v1.rs.data
+-rw-r--r-- 1 root root    7839 Dec 20 17:45 locale_likely_subtags_language_v1.rs.data
+-rw-r--r-- 1 root root    8989 Dec 20 17:45 locale_parents_v1.rs.data
+-rw-r--r-- 1 root root    2620 Dec 20 17:45 mod.rs
+-rw-r--r-- 1 root root   19283 Dec 20 17:45 normalizer_nfc_v1.rs.data
+-rw-r--r-- 1 root root   86408 Dec 20 17:45 normalizer_nfd_data_v1.rs.data
+-rw-r--r-- 1 root root   15448 Dec 20 17:45 normalizer_nfd_supplement_v1.rs.data
+-rw-r--r-- 1 root root   10946 Dec 20 17:45 normalizer_nfd_tables_v1.rs.data
+-rw-r--r-- 1 root root  122625 Dec 20 17:45 normalizer_nfkd_data_v1.rs.data
+-rw-r--r-- 1 root root   18416 Dec 20 17:45 normalizer_nfkd_tables_v1.rs.data
+-rw-r--r-- 1 root root  139916 Dec 20 17:45 normalizer_uts46_data_v1.rs.data
+time="2026-12-20T12:45:16-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 22db9e59b242
+STEP 13/24: COPY empty-collation-tailoring.rs.data /opt/root-data/collation_tailoring_v1.rs.data
+time="2026-12-20T12:45:37-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 935ed4e8a24b
+STEP 14/24: RUN ls -l /opt/root-data
+total 277
+-rw-r--r-- 1 root root   3547 Dec 20 17:45 collation_diacritics_v1.rs.data
+-rw-r--r-- 1 root root   6651 Dec 20 17:45 collation_jamo_v1.rs.data
+-rw-r--r-- 1 root root   5748 Dec 20 17:45 collation_metadata_v1.rs.data
+-rw-r--r-- 1 root root   5805 Dec 20 17:45 collation_reordering_v1.rs.data
+-rw-r--r-- 1 root root 403486 Dec 20 17:45 collation_root_v1.rs.data
+-rw-r--r-- 1 root root   4318 Dec 20 17:45 collation_special_primaries_v1.rs.data
+-rw-r--r-- 1 root root   2843 Dec 20 17:41 collation_tailoring_v1.rs.data
+-rw-r--r-- 1 root root   7839 Dec 20 17:45 locale_likely_subtags_language_v1.rs.data
+-rw-r--r-- 1 root root   8989 Dec 20 17:45 locale_parents_v1.rs.data
+-rw-r--r-- 1 root root   2620 Dec 20 17:45 mod.rs
+-rw-r--r-- 1 root root  19283 Dec 20 17:45 normalizer_nfc_v1.rs.data
+-rw-r--r-- 1 root root  86408 Dec 20 17:45 normalizer_nfd_data_v1.rs.data
+-rw-r--r-- 1 root root  15448 Dec 20 17:45 normalizer_nfd_supplement_v1.rs.data
+-rw-r--r-- 1 root root  10946 Dec 20 17:45 normalizer_nfd_tables_v1.rs.data
+-rw-r--r-- 1 root root 122625 Dec 20 17:45 normalizer_nfkd_data_v1.rs.data
+-rw-r--r-- 1 root root  18416 Dec 20 17:45 normalizer_nfkd_tables_v1.rs.data
+-rw-r--r-- 1 root root 139916 Dec 20 17:45 normalizer_uts46_data_v1.rs.data
+time="2026-12-20T12:46:02-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> d374a2b2a765
+STEP 15/24: COPY rust /var/lib/rust-src
+time="2026-12-20T12:46:30-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 63518a08753b
+STEP 16/24: RUN cd /var/lib/rust-src     && cargo fetch --locked     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-full     && mkdir --parents /opt/artifacts /opt/bin     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded utf16_iter v1.1.0
+  Downloaded utf8_iter v1.1.0
+  Downloaded tinyvec v1.13.3
+  Downloaded utf_types v1.0.0
+  Downloaded smallvec v1.16.7
+  Downloaded serde_core v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded serde v1.0.230
+  Downloaded unicode-normalization v0.1.26
+  Downloaded icu_properties_data v2.4.0
+  Downloaded syn v3.0.10
+  Downloaded icu_collator_data v2.4.0
+  Downloaded icu_collator v2.4.1
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling stable_deref_trait v1.2.1
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling syn v3.0.10
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling icu_collator_data v2.4.0
+   Compiling utf16_iter v1.1.0
+   Compiling write16 v1.0.0
+   Compiling smallvec v1.16.7
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling search_tie_key_without v0.0.0 (/var/lib/rust-src/size_without)
+   Compiling zerovec v0.11.9
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_collator v2.4.1
+   Compiling search_tie_key_with v0.0.0 (/var/lib/rust-src/size_with)
+   Compiling harness v0.0.0 (/var/lib/rust-src/harness)
+warning: field `artists` is never read
+   --> harness/src/scale_library_tests.rs:394:16
+    |
+391 | pub(crate) struct SyntheticLibrary {
+    |                   ---------------- field in this struct
+...
+394 |     pub(crate) artists: usize,
+    |                ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `paths` is never used
+   --> harness/src/scale_library_tests.rs:407:19
+    |
+401 | impl SyntheticLibrary {
+    | --------------------- method in this implementation
+...
+407 |     pub(crate) fn paths(&self) -> Vec<PathBuf> {
+    |                   ^^^^^
+
+warning: `harness` (bin "harness") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 15.05s
+time="2026-12-20T12:47:08-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 8c95cdf6f6c5
+STEP 17/24: ENV CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+time="2026-12-20T12:47:39-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> f2ab29557910
+STEP 18/24: RUN cd /var/lib/rust-src     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without          --target aarch64-linux-android --target-dir /opt/target-full     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-aarch64-linux-android.so     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerofrom v0.1.8
+   Compiling writeable v0.6.4
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collator_data v2.4.0
+   Compiling utf16_iter v1.1.0
+   Compiling write16 v1.0.0
+   Compiling smallvec v1.16.7
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling search_tie_key_without v0.0.0 (/var/lib/rust-src/size_without)
+   Compiling icu_collator v2.4.1
+   Compiling search_tie_key_with v0.0.0 (/var/lib/rust-src/size_with)
+    Finished `release` profile [optimized] target(s) in 11.15s
+time="2026-12-20T12:47:52-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 2df6108a28b7
+STEP 19/24: RUN cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-root     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-root
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling stable_deref_trait v1.2.1
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling syn v3.0.10
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling icu_collator_data v2.4.0
+   Compiling utf16_iter v1.1.0
+   Compiling write16 v1.0.0
+   Compiling smallvec v1.16.7
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_collator v2.4.1
+   Compiling search_tie_key_with v0.0.0 (/var/lib/rust-src/size_with)
+   Compiling harness v0.0.0 (/var/lib/rust-src/harness)
+warning: field `artists` is never read
+   --> harness/src/scale_library_tests.rs:394:16
+    |
+391 | pub(crate) struct SyntheticLibrary {
+    |                   ---------------- field in this struct
+...
+394 |     pub(crate) artists: usize,
+    |                ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `paths` is never used
+   --> harness/src/scale_library_tests.rs:407:19
+    |
+401 | impl SyntheticLibrary {
+    | --------------------- method in this implementation
+...
+407 |     pub(crate) fn paths(&self) -> Vec<PathBuf> {
+    |                   ^^^^^
+
+warning: `harness` (bin "harness") generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 14.55s
+time="2026-12-20T12:48:42-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> dc6e669038b2
+STEP 20/24: RUN cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with          --target aarch64-linux-android --target-dir /opt/target-root     && cp /opt/target-root/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerofrom v0.1.8
+   Compiling writeable v0.6.4
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_collator_data v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling utf16_iter v1.1.0
+   Compiling smallvec v1.16.7
+   Compiling write16 v1.0.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_collator v2.4.1
+   Compiling search_tie_key_with v0.0.0 (/var/lib/rust-src/size_with)
+    Finished `release` profile [optimized] target(s) in 8.92s
+time="2026-12-20T12:49:13-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 175d9e77ce49
+STEP 21/24: COPY data /data
+time="2026-12-20T12:49:32-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> aec50a054ca6
+STEP 22/24: COPY analyze_pairs.py /opt/analyze_pairs.py
+time="2026-12-20T12:49:53-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 2fe4c5aa5546
+STEP 23/24: COPY run-measurements.sh /opt/run-measurements.sh
+time="2026-12-20T12:50:16-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> dab5e9496f56
+STEP 24/24: RUN chmod 755 /opt/run-measurements.sh
+COMMIT localhost/icu-collator-against-ships-20261220
+time="2026-12-20T12:50:38-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> e352111dd849
+Successfully tagged localhost/icu-collator-against-ships-20261220:latest
+e352111dd8497c8515584250c3eff742b818ab45d283c1cafb2f20345697e8a7
