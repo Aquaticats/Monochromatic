@@ -92,6 +92,7 @@ import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
 } from './prepare-the-ubuntu-guest-install.ts';
+import { ubuntuGuestZfsDeviceLines, } from './expose-the-zfs-device-to-the-delegated-account.ts';
 
 //region Constants
 
@@ -573,6 +574,7 @@ function prepareUbuntu(options: Options, kernelRelease: string): void {
       buildLog: '/root/zfs-build.log',
     },),
     ...loadTheBuiltModuleStep({ label: 'prepare', }),
+    ...ubuntuGuestZfsDeviceLines({},),
     ...ubuntuGuestBtfLines({
       rootDirectory: '/root',
       sysDirectory: '/sys',

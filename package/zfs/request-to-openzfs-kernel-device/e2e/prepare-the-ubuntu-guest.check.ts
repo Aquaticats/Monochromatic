@@ -36,6 +36,9 @@ import {
   type UbuntuGuestBuildOptions,
 } from './prepare-the-ubuntu-guest-build.ts';
 import {
+  ubuntuGuestZfsDeviceLines,
+} from './expose-the-zfs-device-to-the-delegated-account.ts';
+import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
   type UbuntuGuestInstallOptions,
@@ -523,6 +526,26 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   ok(result.status !== 0, 'CONFIG_MODVERSIONS=y must stop the build phase',);
   ok(result.err.includes('CONFIG_MODVERSIONS=y'), 'the refusal names CONFIG_MODVERSIONS=y',);
   ok(!readText(trees.calls,).includes('scripts/config'), 'no config edit ran for that kernel',);
+}
+
+// The ZFS device the module loaded gets the udev rule's mode, and a missing device refuses.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'zfs-device-mode', };
+  const trees = makeTrees(scenario,);
+  const device = join(trees.work, 'dev', 'zfs',);
+  mkdirSync(join(trees.work, 'dev',), { recursive: true, },);
+  writeFileSync(device, '', { mode: 0o600, },);
+  chmodSync(device, 0o600,);
+  const result = runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: device, },),);
+  strictEqual(result.status, 0, result.err,);
+  strictEqual(statSync(device,).mode & 0o777, 0o666,);
+}
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'zfs-device-missing', };
+  const trees = makeTrees(scenario,);
+  const result = runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: join(trees.work, 'dev', 'zfs',), },),);
+  ok(result.status !== 0, 'a missing ZFS device must stop the preparation',);
+  ok(result.err.includes('is not there after loading the module'), 'the refusal says the device is missing',);
 }
 
 //endregion The claims
