@@ -324,9 +324,10 @@ impl ActorState {
             if self.opened_by_lock {
                 self.reseal_after_lock();
             }
+            let opened_by_lock: bool = self.opened_by_lock;
             let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
             for waiter in waiters {
-                let _ = waiter.send(false);
+                let _ = waiter.send(opened_by_lock);
             }
             let accepted_while_open: bool = match (answer, self.library.as_ref()) {
                 (KeystoreAnswer::Opened(secret), Some(lib)) => lib.accepts_secret(&secret),
@@ -335,10 +336,6 @@ impl ActorState {
             return accepted_while_open;
         }
         let KeystoreAnswer::Opened(keystore_secret) = answer else {
-            let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
-            for waiter in waiters {
-                let _ = waiter.send(false);
-            }
             return false;
         };
         let accepted: bool = match self.library.as_ref() {
@@ -346,10 +343,6 @@ impl ActorState {
             None => return false,
         };
         if !accepted {
-            let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
-            for waiter in waiters {
-                let _ = waiter.send(false);
-            }
             return false;
         }
         let Some(lib) = self.library.as_mut() else {
