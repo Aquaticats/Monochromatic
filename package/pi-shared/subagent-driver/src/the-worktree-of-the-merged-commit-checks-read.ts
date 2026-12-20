@@ -31,6 +31,7 @@ import {
 import { POLL_MILLISECONDS, } from './driver-constants.ts';
 import { refusalTextOf, } from './the-git-and-process-questions-of-checks-worktrees-left.ts';
 import { waitForFileEnforcerServersToEnd, } from './the-file-enforcer-servers-of-a-worktree.ts';
+import { waitForProcessesInWorktreeToEnd, } from './wait-for-processes-in-a-worktree-to-end.ts';
 import {
   type GitRunner,
   WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
@@ -349,6 +350,12 @@ export async function makeChecksWorktreeOfTheMergedCommit({
       }
       catch (error) {
         report(`${timedLineOf({ line: `checks worktree server could not be ended: ${caughtValueText(error,)}`, },)}\n`,);
+      }
+      try {
+        await waitForProcessesInWorktreeToEnd({ worktree, },);
+      }
+      catch (error) {
+        report(`${timedLineOf({ line: `checks worktree process could not be ended: ${caughtValueText(error,)}`, },)}\n`,);
       }
       /**
        What the wrapper's removal answered, and whether the worktree is gone.

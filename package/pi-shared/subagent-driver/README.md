@@ -8466,6 +8466,10 @@ A landing:
    bounded at 30 seconds,
    until no `file-enforcer serve --root <that worktree>` process remains,
    finding their PIDs in `/proc` and waiting on each PID,
+   and then waits, bounded at five minutes, until no process has its working folder inside the checks worktree,
+   so a child its checks left behind and the wrapper's queued Cargo repair no longer hold the clone;
+   the five-minute bound comes from the 2026-12-20 landing whose queued Cargo repair process was gone a few minutes after it
+   refused the removal,
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
