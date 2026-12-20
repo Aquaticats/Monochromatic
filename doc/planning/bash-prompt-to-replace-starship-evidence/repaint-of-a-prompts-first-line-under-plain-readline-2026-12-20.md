@@ -234,7 +234,7 @@ background segment jobs,
 and `disown -a` so job-completion notices did not print on the pane:
 
 ```bash
-# /worker/home/.bashrc: two-line prompt and background segment results
+# /work/home/.bashrc: two-line prompt and background segment results
 PS1='\n$ '
 RESULT_DIR=/work/results
 mkdir --parents "$RESULT_DIR"
@@ -271,11 +271,11 @@ tmux -L case capture-pane -p -t main
 tmux -L case kill-server
 ```
 
-For each case below,
+For each case in section `Case results`,
 `PS1` starts with one `\n` per reserved row,
 so `PS1='\n$ '` reserves one first-line row above the `$ ` prompt row,
 and `PS1='\n\n$ '` reserves two.
-`tmux capture-pane` row numbers below are one-based screen rows.
+`tmux capture-pane` row numbers in the captures are one-based screen rows.
 Every wrong case was followed by Ctrl+U,
 typing `true`,
 and Enter to read the next prompt,
