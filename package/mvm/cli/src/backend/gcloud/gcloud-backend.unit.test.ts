@@ -36,13 +36,20 @@ import {
   GCLOUD_COMMAND_ENV,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
+  GCLOUD_DESTROY_POLL_ENV,
+  GCLOUD_DESTROY_POLL_MS,
   GCLOUD_GUEST_ACCOUNT,
   GCLOUD_MACHINE_TYPE_ENV,
   GCLOUD_NETWORK_ENV,
   GCLOUD_PROJECT_ENV,
+  GCLOUD_QUOTA_RETRY_INTERVAL_ENV,
+  GCLOUD_QUOTA_RETRY_INTERVAL_MS,
+  GCLOUD_SSH_READY_POLL_ENV,
+  GCLOUD_SSH_READY_POLL_MS,
   GCLOUD_ZONES_ENV,
   gcloudCommand,
   gcloudDestroy,
+  gcloudDestroyPollMs,
   gcloudDestroyAll,
   gcloudDestroyNotConfirmedMessage,
   gcloudFailureText,
@@ -54,7 +61,9 @@ import {
   gcloudNetworkRoute,
   gcloudPriceRowOf,
   gcloudProjectOverride,
+  gcloudQuotaRetryIntervalMs,
   gcloudSizes,
+  gcloudSshReadyPollMs,
   gcloudZonesOverride,
   isGcloudRecord,
   isNameTakenRefusal,
@@ -500,6 +509,31 @@ await describe({
           value: '  stand-in-explicit  ',
         },);
         expect(gcloudProjectOverride(),).toBe('stand-in-explicit',);
+      },
+    },),
+    it({
+      name: 'reads the quota retry, destroy poll and SSH readiness poll from their variables, keeping defaults on unusable values',
+      fn: async () => {
+        using _unsetQuota = withEnv({ name: GCLOUD_QUOTA_RETRY_INTERVAL_ENV, },);
+        using _unsetDestroy = withEnv({ name: GCLOUD_DESTROY_POLL_ENV, },);
+        using _unsetSsh = withEnv({ name: GCLOUD_SSH_READY_POLL_ENV, },);
+        expect(gcloudQuotaRetryIntervalMs(),).toBe(GCLOUD_QUOTA_RETRY_INTERVAL_MS,);
+        expect(gcloudDestroyPollMs(),).toBe(GCLOUD_DESTROY_POLL_MS,);
+        expect(gcloudSshReadyPollMs(),).toBe(GCLOUD_SSH_READY_POLL_MS,);
+        using _quota = withEnv({ name: GCLOUD_QUOTA_RETRY_INTERVAL_ENV, value: '7', },);
+        using _destroy = withEnv({ name: GCLOUD_DESTROY_POLL_ENV, value: '9', },);
+        using _ssh = withEnv({ name: GCLOUD_SSH_READY_POLL_ENV, value: '11', },);
+        expect(gcloudQuotaRetryIntervalMs(),).toBe(7,);
+        expect(gcloudDestroyPollMs(),).toBe(9,);
+        expect(gcloudSshReadyPollMs(),).toBe(11,);
+        for (const bad of ['0', '-1', 'soon']) {
+          using _badQuota = withEnv({ name: GCLOUD_QUOTA_RETRY_INTERVAL_ENV, value: bad, },);
+          using _badDestroy = withEnv({ name: GCLOUD_DESTROY_POLL_ENV, value: bad, },);
+          using _badSsh = withEnv({ name: GCLOUD_SSH_READY_POLL_ENV, value: bad, },);
+          expect(gcloudQuotaRetryIntervalMs(),).toBe(GCLOUD_QUOTA_RETRY_INTERVAL_MS,);
+          expect(gcloudDestroyPollMs(),).toBe(GCLOUD_DESTROY_POLL_MS,);
+          expect(gcloudSshReadyPollMs(),).toBe(GCLOUD_SSH_READY_POLL_MS,);
+        }
       },
     },),
     it({

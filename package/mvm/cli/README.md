@@ -806,6 +806,11 @@ Spot is asked for first with `--instance-termination-action=DELETE`;
 a capacity refusal moves to the next priced option,
 and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
 reading the quota through `gcloud quotas info describe` and counting running machines.
+`MVM_GCLOUD_QUOTA_RETRY_MS`, `MVM_GCLOUD_DESTROY_POLL_MS` and
+`MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+the one-second destroy listing poll interval and the two-second SSH readiness
+poll interval when they hold positive whole numbers,
+for a slow host or a test that supplies its own waits.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.

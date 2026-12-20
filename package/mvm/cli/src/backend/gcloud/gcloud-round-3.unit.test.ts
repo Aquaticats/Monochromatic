@@ -169,6 +169,12 @@ async function runGcloudCli({
 }
 
 /**
+ Longest one case of this suite may take; above the slowest measured case so a
+ loaded machine's slower work does not trip the former 10 s bound.
+ */
+const GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS = 120_000;
+
+/**
  One create attempt for the pure line and argument controls.
 
  @param overrides - fields to replace on the standard Montreal spot attempt
@@ -734,7 +740,7 @@ await describe({
         expect(calls,).toHaveLength(2,);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'leaves another caller\'s machine alone on a name conflict and names both commands',
@@ -832,7 +838,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'disks') && (call[2] === 'delete');
         },),).toBe(true,);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes a machine an unreadable create answer named',
@@ -866,7 +872,7 @@ await describe({
         expect(result.stderr,).toContain('was removed, so nothing is left billed',);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -1217,7 +1223,7 @@ await describe({
         expect(world.instances,).toEqual([],);
         expect(world.disks,).toEqual([],);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reports the current image and the pinned rate read date on update and never prints the project id',

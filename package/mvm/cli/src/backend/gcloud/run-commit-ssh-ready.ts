@@ -36,6 +36,37 @@ export const GCLOUD_SSH_READY_TIMEOUT_MS = 120_000;
 export const GCLOUD_SSH_READY_POLL_MS = 2_000;
 
 /**
+ Environment variable overriding {@link GCLOUD_SSH_READY_POLL_MS}, in
+ milliseconds, for a caller that needs readiness probes sooner; invalid or
+ non-positive values keep the default.
+ */
+export const GCLOUD_SSH_READY_POLL_ENV = 'MVM_GCLOUD_SSH_READY_POLL_MS';
+
+/**
+ Reads the delay between SSH readiness polls.
+
+ @returns milliseconds from {@link GCLOUD_SSH_READY_POLL_ENV}, or
+ {@link GCLOUD_SSH_READY_POLL_MS} when unset or unusable
+
+ @example
+ ```ts
+ gcloudSshReadyPollMs(); // 2_000 without the variable
+ ```
+ */
+export function gcloudSshReadyPollMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(
+    process.env[GCLOUD_SSH_READY_POLL_ENV]
+      ?? '',
+  ),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : GCLOUD_SSH_READY_POLL_MS;
+}
+
+/**
  Longest one readiness `gcloud compute ssh` call may run.
  */
 const READY_PROBE_TIMEOUT_MS = 60_000;
@@ -110,7 +141,7 @@ export function isTransientSshFailure(said: string,): boolean {
  */
 export async function waitForGcloudRunCommitSsh({
   name,
-  pollMs = GCLOUD_SSH_READY_POLL_MS,
+  pollMs = gcloudSshReadyPollMs(),
   rl,
   signal,
   timeoutMs = GCLOUD_SSH_READY_TIMEOUT_MS,

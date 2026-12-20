@@ -13,15 +13,16 @@
 import { execFileSync, spawn as startProcess, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
-  access,
+  existsSync,
+  watch,
+} from 'node:fs';
+import {
   mkdir,
   mkdtempDisposable,
   readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -81,6 +82,12 @@ import {
  launcher needs Node on the restricted test `PATH`.
  */
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ Longest one case of this suite may take; above the slowest measured case, so
+ the former 10 s and 20 s bounds do not cut a loaded machine's own work.
+ */
+const RUN_COMMIT_CASE_TIMEOUT_MS = 120_000;
 
 /**
  The account processor quota refusal a real shared-tier create answered on
@@ -536,53 +543,148 @@ async function startRunCommitChild({
 }
 
 /**
+ Waits until a condition holds, woken by a change in the stand-in state folder
+ rather than by a poll interval; the enclosing test timeout bounds a failure.
+
+ @param state - stand-in state directory
+
+ @param condition - whether the event this wait expects has happened
+
+ @param child - child process whose early ending rejects the wait
+
+ @param what - text for the error when the child ends first
+ */
+async function waitForStateEvent({
+  child,
+  condition,
+  state,
+  what,
+}: {
+  readonly child: ReturnType<typeof startProcess>;
+  readonly condition: () => Promise<boolean>;
+  readonly state: string;
+  readonly what: string;
+},): Promise<void> {
+  if (await condition())
+    return;
+  await new Promise<void>(function waitForEvent(resolve, reject,) {
+    /**
+     Whether this wait already finished and whether one condition check is running.
+     */
+    const stateObject = {
+      checking: false,
+      finished: false,
+    };
+    /**
+     Directory watcher for the stand-in state folder.
+     */
+    const watcher = watch(state,);
+    watcher.unref();
+    /**
+     Closes the watcher and child listener once the outcome is known.
+     */
+    const cleanup = (): void => {
+      watcher.close();
+      child.off('close', onClose,);
+    };
+    const finish = (): void => {
+      if (stateObject.finished)
+        return;
+      stateObject.finished = true;
+      cleanup();
+      resolve();
+    };
+    const fail = (error: Error,): void => {
+      if (stateObject.finished)
+        return;
+      stateObject.finished = true;
+      cleanup();
+      reject(error,);
+    };
+    const check = async (): Promise<void> => {
+      if ((stateObject.finished || stateObject.checking))
+        return;
+      stateObject.checking = true;
+      try {
+        if (await condition())
+          finish();
+      }
+      catch (error: unknown) {
+        fail(Error.isError(error,) ? error : new Error(String(error,),),);
+      }
+      stateObject.checking = false;
+    };
+    const onClose = (): void => {
+      fail(new Error(what,),);
+    };
+    watcher.on('error', fail,);
+    watcher.on('change', function checkChanged(): void {
+      void check();
+    },);
+    watcher.on('rename', function checkRenamed(): void {
+      void check();
+    },);
+    child.once('close', onClose,);
+    void check();
+  },);
+}
+
+/**
  Waits until the stand-in recorded one `vm exec` call.
+
+ @param child - child process recording the calls
 
  @param state - Beam stand-in state directory
  */
-async function waitForAnExecCall(state: string,): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- bounded poll of the stand-in's call log
-    const calls = await beamCalls({ state, },);
-    if (calls.some(function isExec(call,) {
-      /**
-       Where `vm` stands.
-       */
-      const at = call.indexOf('vm',);
-      return call[at + 1] === 'exec';
-    },))
-      return;
-    // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
-    await wait(20,);
-  }
-  throw new Error('the stand-in never recorded a vm exec call',);
+async function waitForAnExecCall({
+  child,
+  state,
+}: {
+  readonly child: ReturnType<typeof startProcess>;
+  readonly state: string;
+},): Promise<void> {
+  await waitForStateEvent({
+    child,
+    condition: async function hasExecCall(): Promise<boolean> {
+      const calls = await beamCalls({ state, },);
+      return calls.some(function isExec(call,) {
+        /**
+         Where `vm` stands.
+         */
+        const at = call.indexOf('vm',);
+        return call[at + 1] === 'exec';
+      },);
+    },
+    state,
+    what: 'the stand-in never recorded a vm exec call before the child ended',
+  },);
 }
 
 /**
  Waits until the stand-in reports that a hanging create has recorded its machine.
 
+ @param child - child process running the create
+
  @param state - Beam stand-in state directory
  */
-async function waitForNewStarted(state: string,): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the stand-in's create marker
-      await access(join(
+async function waitForNewStarted({
+  child,
+  state,
+}: {
+  readonly child: ReturnType<typeof startProcess>;
+  readonly state: string;
+},): Promise<void> {
+  await waitForStateEvent({
+    child,
+    condition: async function hasMarker(): Promise<boolean> {
+      return existsSync(join(
         state,
         'new-started',
       ),);
-      return;
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
-        throw error;
-      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
-      await wait(20,);
-    }
-  }
-  throw new Error('the stand-in never reported a create started',);
+    },
+    state,
+    what: 'the stand-in never reported a create started before the child ended',
+  },);
 }
 
 /**
@@ -741,21 +843,28 @@ async function startGcloudRunCommitChild({
 /**
  Waits until the Google Cloud stand-in recorded one `compute ssh` call.
 
+ @param child - child process recording the calls
+
  @param state - stand-in state directory
  */
-async function waitForGcloudSshCall(state: string,): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- bounded poll of the stand-in's call log
-    const calls = await gcloudCalls({ state, },);
-    if (calls.some(function isSsh(call,) {
-      return (call[0] === 'compute') && (call[1] === 'ssh');
-    },))
-      return;
-    // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
-    await wait(20,);
-  }
-  throw new Error('the stand-in never recorded a compute ssh call',);
+async function waitForGcloudSshCall({
+  child,
+  state,
+}: {
+  readonly child: ReturnType<typeof startProcess>;
+  readonly state: string;
+},): Promise<void> {
+  await waitForStateEvent({
+    child,
+    condition: async function hasSshCall(): Promise<boolean> {
+      const calls = await gcloudCalls({ state, },);
+      return calls.some(function isSsh(call,) {
+        return (call[0] === 'compute') && (call[1] === 'ssh');
+      },);
+    },
+    state,
+    what: 'the stand-in never recorded a compute ssh call before the child ended',
+  },);
 }
 
 /**
@@ -1724,7 +1833,7 @@ await describe({
               state,
               work: fixture.work,
             },);
-            await waitForAnExecCall(state,);
+            await waitForAnExecCall({ child: first.child, state, },);
             /**
              Second caller sees the machine busy.
              */
@@ -1783,7 +1892,7 @@ await describe({
               state,
               work: fixture.work,
             },);
-            await waitForAnExecCall(state,);
+            await waitForAnExecCall({ child: first.child, state, },);
             first.child.kill('SIGKILL',);
             await first.ended;
             /**
@@ -2029,7 +2138,7 @@ await describe({
             const world = await readBeamWorld({ state, },);
             expect(Object.keys(world.machines,),).toEqual([],);
           },
-          timeout: 10_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'names the destroy command when a refused run-commit create cannot remove its error-state machine',
@@ -2110,7 +2219,7 @@ await describe({
               state,
               work: fixture.work,
             },);
-            await waitForNewStarted(state,);
+            await waitForNewStarted({ child, state, },);
             child.kill('SIGTERM',);
             /**
              How the child ended.
@@ -2162,7 +2271,7 @@ await describe({
               state,
               work: fixture.work,
             },);
-            await waitForAnExecCall(state,);
+            await waitForAnExecCall({ child, state, },);
             child.kill('SIGTERM',);
             /**
              How the child ended.
@@ -2316,7 +2425,7 @@ await describe({
             expect(leftovers.exitCode,).toBe(0,);
             expect(leftovers.stdout,).toContain(`run-commit template disk ${disk?.name ?? ''}`,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'later run attaches the kept template disk without creating another and keeps it after destroy',
@@ -2356,7 +2465,7 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'orders a first run by price across the selected zones instead of the zone listing order',
@@ -2388,7 +2497,7 @@ await describe({
             expect(creates,).toHaveLength(1,);
             expect(creates[0]?.join(' ',),).toContain('--zone=northamerica-northeast1-a',);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'keeps the command status, pulls a named result, and saves the template disk after a failed command',
@@ -2440,7 +2549,7 @@ await describe({
             const [failedDisk] = failedWorld.disks ?? [];
             expect(isWorktreeTemplateName(failedDisk?.labels?.['mvm-template'] ?? ''),).toBe(true,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'removes the instance and the unclaimed first-run disk when SIGTERM ends a running run-commit',
@@ -2462,7 +2571,7 @@ await describe({
               state,
               work: fixture.work,
             },);
-            await waitForGcloudSshCall(state,);
+            await waitForGcloudSshCall({ child, state, },);
             child.kill('SIGTERM',);
             const ending = await ended;
             expect(ending.code,).not.toBe(0,);
@@ -2473,7 +2582,7 @@ await describe({
               .toHaveLength(1,);
             expect(env.MVM_GCLOUD_COMMAND,).toContain('fixture.gcloud-cli-stand-in',);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a busy template lock before asking Google Cloud anything',
@@ -2502,7 +2611,7 @@ await describe({
             expect(result.stderr,).toContain('already running another command',);
             expect(await gcloudCalls({ state, },),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a full Google Cloud quota at once at zero, removes its candidate disk, and names the quota',
@@ -2533,7 +2642,7 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toHaveLength(1,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'falls back from a spot capacity refusal to the standard model in the same zone on the same candidate disk',
@@ -2570,7 +2679,7 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'cleans up its candidate disk when the create fails',
@@ -2599,7 +2708,7 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toHaveLength(1,);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a non-transient SSH readiness failure at once and removes the unclaimed machine and disk',
@@ -2628,7 +2737,7 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'reports a busy template disk as busy without deleting it',
@@ -2667,7 +2776,7 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
       ],
     },),
@@ -2749,7 +2858,7 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'runs a virtual-machine job on a cloud virtual-machine offer and never on Podman',
@@ -2815,7 +2924,7 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'runs a virtual-machine job on this workstation libvirt first when the probe admits it, never removing the template it replaces atomically',
@@ -2863,7 +2972,7 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'moves a virtual-machine job past this workstation libvirt when the LXO probe is at or above its threshold',
@@ -2909,7 +3018,7 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'moves a virtual-machine job to the next priced offer when this workstation libvirt refuses for capacity',
@@ -2956,7 +3065,7 @@ await describe({
             expect(calls,).toContain('beam:createMachine',);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'keeps a container job on this workstation Podman even when a libvirt port stands in the chain',
@@ -2996,7 +3105,7 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: 20_000,
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
       ],
     },),
