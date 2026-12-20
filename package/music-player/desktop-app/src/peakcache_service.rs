@@ -126,6 +126,12 @@ pub(super) enum Read {
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
     },
+    /// Try to unlock the library from the OS keystore alone.
+    /// This does not create a generation.
+    UnlockKeystore {
+        /// One-shot channel carrying whether a retained generation opened from the keystore.
+        reply: SyncSender<bool>,
+    },
     /// Compute a keyed opaque 16-byte reference for a file's content.
     OpaqueRef {
         /// Path whose content reference is requested.

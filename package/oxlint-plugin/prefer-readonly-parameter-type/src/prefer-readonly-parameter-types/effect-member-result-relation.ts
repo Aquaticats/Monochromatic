@@ -7,19 +7,19 @@
 import type {
   CallExpression,
   Expression,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isCallExpression,
   isIdentifier,
   isInterfaceDeclaration,
   isMethodSignatureDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import {
   type Checker,
   type Project,
   type Type,
   TypeFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {

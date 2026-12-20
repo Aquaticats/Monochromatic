@@ -203,14 +203,14 @@ catalog:
   'tiny-readdir-glob': '>=2.0.1'
   'toml-eslint-parser': '>=1.0.3'
   'ts-pattern': '>=5.9.2'
-  'tsrs': '>=7.1.0-rc.5'
+  'tsrs': '>=7.1.0'
   'type-fest': '>=6.0.3'
   'typebox': '>=1.4.9'
   'typesafe-i18n': '>=5.27.1'
-  # Exact prerelease pin: a `>=7.1.0-beta` lower bound resolves the
-  # `7.1.0-dev.*` nightlies (semver orders `dev` after `beta`), and
-  # catalog:tighten skips non-`>=` entries. Revisit on 7.1.0 stable.
-  'typescript': '7.1.0-beta'
+  # Exact stable pin: tsrs 7.1.0 ports TypeScript 7.1.2, and the IDE
+  # language server, mutation-test container and rolldown-plugin-dts peer
+  # still install typescript. Keep them aligned with that port.
+  'typescript': '7.1.2'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'uint8array-extras': '>=1.6.0'
   # The shell analyzer consumes the SyntaxNode/Redirection AST introduced in unbash 5.
@@ -255,13 +255,6 @@ minimumReleaseAgeExclude:
   # oracle needs the exact release the fork was derived from, not an older
   # mature one.
   - 'make-asynchronous@2.1.0'
-  # TypeScript 7.1.0-beta published 2026-10-20T16:45Z, inside the 24h cutoff;
-  # this exact beta is the requested compiler (user-approved 2026-10-20).
-  - 'typescript@7.1.0-beta'
-  # @typescript/typescript-<platform> binaries publish in lockstep with the
-  # typescript release above (same 7.1.0-beta stamp), so the whole scope is
-  # trusted the same way as the Pi scope (user-approved 2026-10-20).
-  - '@typescript/*'
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 nodeLinker: isolated
@@ -271,17 +264,6 @@ overrides:
   # operating system with every processor, so leaving out macOS on x64 takes a removal by package name.
   '*darwin-x64*:optional': '-'
   '@anthropic-ai/sdk': 'catalog:'
-  # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
-  # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
-  # patched versions are 8.0.0 and 8.0.2). The one consumer is
-  # @bytecodealliance/weval@0.5.1, which @fastly/js-compute@4.4.2 brings into
-  # the Fastly mirror's build; tar 8 changed extract() from a stream to an
-  # async call taking the archive as `input`, so weval's single call is patched
-  # beside this override (patches/@bytecodealliance__weval@0.5.1.patch).
-  # 8.0.5 is the newest 8.x inside the 24h minimumReleaseAge. Drop the pair when
-  # weval reads tar 8 itself.
-  # doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md
-  '@bytecodealliance/weval>tar': '8.0.5'
   # Drop @earendil-works/pi-* transitive deps that this workspace does not
   # exercise: either unused in the published dist, loaded only via lazy
   # `import()` inside provider modules, or loaded through an optional fallback.
@@ -519,12 +501,6 @@ overrides:
   # (@anthropic-ai/sdk, openai, @earendil-works/pi-ai) resolved zod 4.4.3;
   # every consumer accepts `^4` or `^3.25 || ^4`, so the floor stays in range.
   'zod': '>=4.6.6'
-
-patchedDependencies:
-  # weval 0.5.1 pipes its decompressed tar.xz release asset into
-  # tar.extract({cwd, strip, filter}); tar 8 takes it as `input` and returns a
-  # promise. The patch moves that one call, and nothing else.
-  '@bytecodealliance/weval@0.5.1': patches/@bytecodealliance__weval@0.5.1.patch
 
 packageExtensions:
   # mitata calls `import('@mitata/counters')` at runtime to add hardware

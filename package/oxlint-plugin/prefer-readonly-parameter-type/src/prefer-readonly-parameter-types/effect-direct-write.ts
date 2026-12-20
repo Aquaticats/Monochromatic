@@ -9,9 +9,9 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
-import { isIdentifier, } from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+import type { Node, } from 'tsrs/ast';
+import { isIdentifier, } from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { expressionOrigins, } from './effect-binding-origins.ts';
 import { targetResultSites, } from './effect-result-binding.ts';

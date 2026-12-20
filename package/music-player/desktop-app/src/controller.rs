@@ -24,6 +24,10 @@
 /// while `controller.rs` keeps the state and the small state changes.
 mod command_dispatch;
 
+/// Declares the session-restore module in the sibling file `controller_restore.rs`.
+#[path = "controller_restore.rs"]
+mod controller_restore;
+
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
 ///  `Path` is the borrowed filesystem-path view;
@@ -479,6 +483,19 @@ pub(crate) struct Controller {
     /// pendingPos: number;
     /// ```
     pub(crate) pending_pos: usize,
+    /// What:
+    ///      `pub(crate) restore_run: Option<crate::controller::controller_restore::RestoreRun>`.
+    ///  The restore attempt still waiting for its walk or keystore answer.
+    ///  This is `None` when no restore is running.
+    /// Why:
+    ///       The engine thread owns the restore state and polls the worker events here.
+    pub(crate) restore_run: Option<controller_restore::RestoreRun>,
+    /// What:
+    ///      `pub(crate) restore_generation: u64`.
+    ///  Monotonic identifier for each restore attempt.
+    /// Why:
+    ///       Events from an older restore whose receivers were dropped can be ignored.
+    pub(crate) restore_generation: u64,
 }
 
 /// What:
@@ -551,6 +568,8 @@ impl Controller {
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
             pending_pos: 0,
+            restore_run: None,
+            restore_generation: 0,
         };
     }
 
@@ -1048,3 +1067,17 @@ impl Controller {
 #[cfg(test)]
 #[path = "controller_tests.rs"]
 mod tests;
+
+/// What:
+///      `#[cfg(test)] #[path = "controller_restore_tests.rs"] mod restore_tests;`
+///  pulls in the restore timing tests from the sibling file.
+/// Why:
+///       Keep the restore tests beside the controller without adding production code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test runner imports controllerRestore.test.ts only for tests
+/// ```
+#[cfg(test)]
+#[path = "controller_restore_tests.rs"]
+mod restore_tests;

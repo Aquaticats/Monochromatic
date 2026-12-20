@@ -1123,6 +1123,10 @@ The result list's scrollbar track starts where the rounded shape ends.
 
 ### The Search index
 
+The index,
+matcher,
+ranking and results live in the shared [`search-core`](../search-core) crate,
+which the desktop app depends on by path.
 `search_index.rs` holds one entry per track:
 the display path and the normalized title,
 each in one shared text buffer with end offsets (`search_index_text.rs`),

@@ -400,8 +400,8 @@ catalogs:
       specifier: '>=5.9.2'
       version: 5.9.2
     tsrs:
-      specifier: '>=7.1.0-rc.5'
-      version: 7.1.0-rc.5
+      specifier: '>=7.1.0'
+      version: 7.1.0
     type-fest:
       specifier: '>=6.0.3'
       version: 6.0.3
@@ -409,8 +409,8 @@ catalogs:
       specifier: '>=1.4.9'
       version: 1.4.9
     typescript:
-      specifier: 7.1.0-beta
-      version: 7.1.0-beta
+      specifier: 7.1.2
+      version: 7.1.2
     uint8array-extras:
       specifier: '>=1.6.0'
       version: 1.6.0
@@ -448,7 +448,6 @@ catalogs:
 overrides:
   '*darwin-x64*:optional': '-'
   '@anthropic-ai/sdk': '>=1.22.0'
-  '@bytecodealliance/weval>tar': 8.0.5
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
   '@earendil-works/pi-ai>@google/genai': '-'
   '@earendil-works/pi-ai>@mistralai/mistralai': '-'
@@ -488,9 +487,6 @@ overrides:
 packageExtensionsChecksum: sha256-Sjs7OhKc+ohPFmpgvjwIRI/PZsiGqv3zQsEsFtZqhDM=
 
 pnpmfileChecksum: sha256-ESTVenczRPB0Ox3FG8HwTBAvwTalqnyoKI8NCPy7wZQ=
-
-patchedDependencies:
-  '@bytecodealliance/weval@0.5.1': 09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d
 
 importers:
 
@@ -615,10 +611,10 @@ importers:
         version: 0.2.8
       tsrs:
         specifier: 'catalog:'
-        version: 7.1.0-rc.5
+        version: 7.1.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
       yaml:
         specifier: 'catalog:'
         version: 3.0.0-2
@@ -645,7 +641,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -670,7 +666,7 @@ importers:
         version: 1.4.9
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/current-time-context:
     devDependencies:
@@ -688,7 +684,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/model-selection:
     dependencies:
@@ -703,7 +699,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
       zeptomatch:
         specifier: 'catalog:'
         version: 2.1.0
@@ -722,7 +718,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/neuralwatt-listing:
     devDependencies:
@@ -740,7 +736,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/qwen-token-plan-individual-listing:
     dependencies:
@@ -762,7 +758,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/session-discovery:
     dependencies:
@@ -790,7 +786,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/shell-command-analyzer:
     dependencies:
@@ -827,7 +823,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/terminal-title:
     dependencies:
@@ -852,7 +848,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/text-scan:
     devDependencies:
@@ -870,7 +866,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/truncate:
     devDependencies:
@@ -891,7 +887,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/agent-harness-shared/usage-projection:
     devDependencies:
@@ -909,7 +905,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/android-exempt-unused/cli:
     dependencies:
@@ -955,7 +951,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/async-iter/core:
     devDependencies:
@@ -973,7 +969,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/async-time/core:
     devDependencies:
@@ -994,7 +990,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/backup-path/cli:
     dependencies:
@@ -1046,7 +1042,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/claude-code-plugin/bash-output-filter:
     devDependencies:
@@ -1240,7 +1236,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/claude-code-plugin/stop-reminder:
     devDependencies:
@@ -1326,7 +1322,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/codex-plugin/bash-limit: {}
 
@@ -1359,7 +1355,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/config/opensnitch-ebpf-module-rebuild:
     devDependencies:
@@ -1398,7 +1394,7 @@ importers:
         version: 1.98.0(oxlint-tsgolint@7.0.2009)
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -1472,7 +1468,7 @@ importers:
         version: 1.5.1
       rolldown-plugin-dts:
         specifier: 'catalog:'
-        version: 0.31.2(rolldown@1.5.1)(typescript@7.1.0-beta)
+        version: 0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
@@ -1488,7 +1484,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/config/tofu:
     dependencies:
@@ -1528,7 +1524,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/const/core:
     devDependencies:
@@ -1546,7 +1542,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/container-limit/core:
     devDependencies:
@@ -1645,7 +1641,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/css/core-edit.bench:
     devDependencies:
@@ -1672,7 +1668,7 @@ importers:
         version: 8.5.35
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/css/core-edit.conformance:
     devDependencies:
@@ -1693,7 +1689,7 @@ importers:
         version: 5.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/css/core-edit.fuzz:
     devDependencies:
@@ -1723,7 +1719,7 @@ importers:
         version: 8.5.35
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/dependency-catalog/cli-cube:
     dependencies:
@@ -1859,7 +1855,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/dependency-catalog/core-rust:
     dependencies:
@@ -1884,7 +1880,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/deps-update/cli:
     dependencies:
@@ -1925,7 +1921,7 @@ importers:
         version: 1.66.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/done/app:
     dependencies:
@@ -1965,7 +1961,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/done/variant-postcss:
     dependencies:
@@ -2005,7 +2001,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/doodle-widget/app:
     dependencies:
@@ -2154,7 +2150,7 @@ importers:
         version: 1.4.9
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/dsh-plugin/cost-dismissal:
     dependencies:
@@ -2204,7 +2200,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/dsh-plugin/qwen-token-plan-individual:
     dependencies:
@@ -2244,7 +2240,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/electron-infra/app-counter:
     dependencies:
@@ -2278,7 +2274,7 @@ importers:
         version: 1.5.1
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/electron-infra/core:
     dependencies:
@@ -2306,7 +2302,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/env-local-json/core:
     dependencies:
@@ -2346,7 +2342,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/environment/launcher:
     dependencies:
@@ -2371,7 +2367,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/figma/kiwi:
     dependencies:
@@ -2399,7 +2395,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/figma/to-penpot:
     dependencies:
@@ -2467,7 +2463,7 @@ importers:
         version: 1.5.1
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/firewall/ivpn-ipv6-rule-repair:
     devDependencies:
@@ -2555,7 +2551,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/fs-path/core:
     devDependencies:
@@ -2582,7 +2578,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/function-arity/core:
     devDependencies:
@@ -2600,7 +2596,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/fuzz/coverage-gate:
     devDependencies:
@@ -2618,7 +2614,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/fy/cli:
     dependencies:
@@ -2716,7 +2712,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/git-executable/core:
     dependencies:
@@ -2744,7 +2740,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/git-policy/cli:
     devDependencies:
@@ -2811,7 +2807,7 @@ importers:
         version: 3.2.4
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/i18n-compose/core:
     dependencies:
@@ -2833,7 +2829,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/intellij-plugin/islands-black:
     dependencies:
@@ -2879,7 +2875,7 @@ importers:
         version: 6.0.3
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/jsonc-edit/core-ts.bench:
     devDependencies:
@@ -2903,7 +2899,7 @@ importers:
         version: 3.3.1
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/jsonc-edit/core-ts.conformance:
     devDependencies:
@@ -2927,7 +2923,7 @@ importers:
         version: 6.0.3
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/jsonc-edit/core-ts.fuzz:
     devDependencies:
@@ -2951,7 +2947,7 @@ importers:
         version: 5.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/kv-store/core:
     dependencies:
@@ -2979,7 +2975,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/kv-store/memoize:
     dependencies:
@@ -3001,7 +2997,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/kwin/key-helper:
     dependencies:
@@ -3108,7 +3104,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/llm/llm-type:
     devDependencies:
@@ -3126,7 +3122,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/llm/token-count:
     dependencies:
@@ -3163,7 +3159,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/logger/core:
     devDependencies:
@@ -3190,7 +3186,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/logger/core.fuzz:
     devDependencies:
@@ -3226,7 +3222,7 @@ importers:
         version: 5.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/mcp/mvm:
     dependencies:
@@ -3244,7 +3240,7 @@ importers:
         version: link:../../mvm/cli
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3266,7 +3262,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/mcp/stdio:
     dependencies:
@@ -3281,10 +3277,10 @@ importers:
         version: link:../../null-record/core
       '@valibot/to-json-schema':
         specifier: 'catalog:'
-        version: 1.8.1(valibot@1.6.0(typescript@7.1.0-beta))
+        version: 1.8.1(valibot@1.6.0(typescript@7.1.2))
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*
@@ -3303,7 +3299,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/monorepo-task/core-exec:
     dependencies:
@@ -3355,7 +3351,7 @@ importers:
     dependencies:
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3403,7 +3399,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/music-player/readme-gallery:
     dependencies:
@@ -3434,7 +3430,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/mutation-test/cli:
     dependencies:
@@ -3627,7 +3623,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/null-record/core:
     devDependencies:
@@ -3645,7 +3641,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/numeric-format/core:
     dependencies:
@@ -3670,7 +3666,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/observable/core:
     devDependencies:
@@ -3688,7 +3684,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/open-code-review-issue/cli:
     dependencies:
@@ -3746,7 +3742,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/ownership-marker/foreign-borrowed:
     devDependencies:
@@ -3759,9 +3755,9 @@ importers:
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
-      typescript:
+      tsrs:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3799,9 +3795,9 @@ importers:
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
-      typescript:
+      tsrs:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.0
     devDependencies:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
@@ -3850,7 +3846,7 @@ importers:
         version: 1.5.1
       rolldown-plugin-dts:
         specifier: 'catalog:'
-        version: 0.31.2(rolldown@1.5.1)(typescript@7.1.0-beta)
+        version: 0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)
 
   package/oxlint-plugin/shared:
     devDependencies:
@@ -4050,7 +4046,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4081,7 +4077,7 @@ importers:
         version: 1.4.9
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pi-plugin/agent-settled-notification:
     dependencies:
@@ -4782,7 +4778,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pi-shared/model-pool:
     devDependencies:
@@ -4865,7 +4861,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pipe/core:
     dependencies:
@@ -4887,7 +4883,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/plasma/systemtray-two-rows:
     dependencies:
@@ -4930,7 +4926,7 @@ importers:
         version: 6.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/shim-node-domexception:
     devDependencies:
@@ -4945,7 +4941,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/shim-proper-lockfile:
     devDependencies:
@@ -4960,7 +4956,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/shim-readable-stream:
     devDependencies:
@@ -4975,7 +4971,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/shim-ungap-structured-clone:
     devDependencies:
@@ -4984,7 +4980,7 @@ importers:
         version: link:../../config/typescript
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/stub-silent:
     devDependencies:
@@ -4999,7 +4995,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/pnpm-override/stub-throwing:
     devDependencies:
@@ -5014,7 +5010,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/repository-link/check:
     devDependencies:
@@ -5032,7 +5028,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/repository-move/cli:
     devDependencies:
@@ -5053,7 +5049,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/rgffplay/cli:
     dependencies:
@@ -5117,7 +5113,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5130,7 +5126,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/runtime-error/bun:
     dependencies:
@@ -5171,7 +5167,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/search-fetch/cli:
     dependencies:
@@ -5186,7 +5182,7 @@ importers:
         version: link:../core
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5205,7 +5201,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/search-fetch/core:
     dependencies:
@@ -5247,7 +5243,7 @@ importers:
         version: 1.4.9
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5263,7 +5259,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/search-fetch/dsh-plugin: {}
 
@@ -5286,7 +5282,7 @@ importers:
         version: 1.4.9
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5302,7 +5298,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/search-fetch/pi-plugin:
     dependencies:
@@ -5317,7 +5313,7 @@ importers:
         version: link:../core
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -5345,7 +5341,7 @@ importers:
         version: 1.4.9
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/shell-argument/core:
     devDependencies:
@@ -5423,7 +5419,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.2)
       wawoff2:
         specifier: 'catalog:'
         version: 2.0.1
@@ -5481,7 +5477,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/ssg/aquati.cat/fastly-serve:
     dependencies:
@@ -5672,7 +5668,7 @@ importers:
         version: 4.0.1
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/test-harness/core-diagnostic:
     dependencies:
@@ -5700,7 +5696,7 @@ importers:
         version: 5.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/test-harness/core-expect:
     dependencies:
@@ -5749,7 +5745,7 @@ importers:
         version: 4.0.1
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/test-harness/core-matrix:
     dependencies:
@@ -5783,7 +5779,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/test-harness/core-sandbox:
     dependencies:
@@ -5811,7 +5807,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/throws/core:
     dependencies:
@@ -5833,7 +5829,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/toml-edit/core:
     dependencies:
@@ -5870,7 +5866,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/toml-edit/core.conformance:
     devDependencies:
@@ -5897,7 +5893,7 @@ importers:
         version: 1.0.3
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/toml-edit/core.fuzz:
     devDependencies:
@@ -5930,7 +5926,7 @@ importers:
         version: 1.0.3
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/type-guard/core:
     dependencies:
@@ -5952,7 +5948,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/typeface/aquaticat:
     devDependencies:
@@ -6028,7 +6024,7 @@ importers:
         version: 7.8.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/conf.fuzz:
     devDependencies:
@@ -6076,7 +6072,7 @@ importers:
         version: 7.8.6
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
       uint8array-extras:
         specifier: 'catalog:'
         version: 1.6.0
@@ -6104,7 +6100,7 @@ importers:
         version: 5.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/make-asynchronous:
     devDependencies:
@@ -6122,7 +6118,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/make-asynchronous.fuzz:
     devDependencies:
@@ -6149,7 +6145,7 @@ importers:
         version: 2.1.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/matcher:
     devDependencies:
@@ -6167,7 +6163,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/matcher.fuzz:
     devDependencies:
@@ -6194,7 +6190,7 @@ importers:
         version: 7.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-limit:
     devDependencies:
@@ -6215,7 +6211,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-limit.fuzz:
     devDependencies:
@@ -6248,7 +6244,7 @@ importers:
         version: 7.3.3
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-map:
     dependencies:
@@ -6282,7 +6278,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-map.fuzz:
     devDependencies:
@@ -6321,7 +6317,7 @@ importers:
         version: 7.1.2
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-memoize:
     devDependencies:
@@ -6342,7 +6338,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/p-memoize.fuzz:
     devDependencies:
@@ -6372,7 +6368,7 @@ importers:
         version: 9.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/pify:
     devDependencies:
@@ -6390,7 +6386,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/pify.fuzz:
     devDependencies:
@@ -6420,7 +6416,7 @@ importers:
         version: 6.1.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/quick-lru:
     devDependencies:
@@ -6438,7 +6434,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/upstream-fork/quick-lru.fuzz:
     devDependencies:
@@ -6468,7 +6464,7 @@ importers:
         version: 8.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/vm-builder/cli:
     dependencies:
@@ -6662,7 +6658,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/wg/cli-quicker:
     dependencies:
@@ -6699,7 +6695,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/wg/core-allowedips:
     dependencies:
@@ -6727,7 +6723,7 @@ importers:
         version: 26.6.12
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
   package/zfs/request-to-openzfs-kernel-device.fuzz: {}
 
@@ -6754,7 +6750,7 @@ importers:
         version: 3.0.0
       typescript:
         specifier: 'catalog:'
-        version: 7.1.0-beta
+        version: 7.1.2
 
 packages:
 
@@ -7037,9 +7033,9 @@ packages:
   '@bytecodealliance/preview3-shim@0.15.0':
     resolution: {integrity: sha512-JAfjGAqX+S2bjZmup+DSx2O2VAn9XoEkLwdcF+CtNsskFEgQIJIbt0tvtQin95PHFO6FAcz5szckePM44Ev8qg==, tarball: https://registry.npmjs.org/@bytecodealliance/preview3-shim/-/preview3-shim-0.15.0.tgz}
 
-  '@bytecodealliance/weval@0.5.1':
-    resolution: {integrity: sha512-Hb8qRoF3b2UgkZqeDTzaTKGITa31KCLcoyfFstE/uO/aYVUyHweaNDchF4SNrPQfEpiBwRnMUilI4Jbbl8Hl6w==, tarball: https://registry.npmjs.org/@bytecodealliance/weval/-/weval-0.5.1.tgz}
-    engines: {node: '>=16'}
+  '@bytecodealliance/weval@0.5.2':
+    resolution: {integrity: sha512-qhmgDghQci3myKrPQkuKale1HT9eQFAJieoL7riuN1yETa7Ntik4MRZk7lHMAfeEKpz5zb/SPUhf++VSxLf5Ww==, tarball: https://registry.npmjs.org/@bytecodealliance/weval/-/weval-0.5.2.tgz}
+    engines: {node: '>=18'}
 
   '@bytecodealliance/wizer-darwin-arm64@10.0.0':
     resolution: {integrity: sha512-dhZTWel+xccGTKSJtI9A7oM4yyP20FWflsT+AoqkOqkCY7kCNrj4tmMtZ6GXZFRDkrPY5+EnOh62sfShEibAMA==, tarball: https://registry.npmjs.org/@bytecodealliance/wizer-darwin-arm64/-/wizer-darwin-arm64-10.0.0.tgz}
@@ -8163,111 +8159,104 @@ packages:
     resolution: {integrity: sha512-47XIizs9XZXvuJgoaJUIE2lFoID8ugvc0jzSHP+Ptfk8nTbnR8g788wv48N03Kx0UkAv559HWRQ3yzOgzlRNUA==, tarball: https://registry.npmjs.org/@msgpack/msgpack/-/msgpack-3.1.3.tgz}
     engines: {node: '>= 18'}
 
-  '@napi-rs/lzma-android-arm-eabi@1.5.3':
-    resolution: {integrity: sha512-Jo8Ej9sTXZO+vHVllHPYxcHVoW4dQe30eLx7wk3H786vv2zy/qIIi5KoO6WhK/VsSBhAb13xbIa/vc4maUgp8Q==, tarball: https://registry.npmjs.org/@napi-rs/lzma-android-arm-eabi/-/lzma-android-arm-eabi-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-android-arm-eabi@1.1.3':
+    resolution: {integrity: sha512-WDzurP2WgSlMVi6X96kTJRS9Nu+EKxTQkbLzdrGhhkVptO3cwvbY53S/H6c43xIFsI0ZskmyTNmYiAvj2nfwSQ==, tarball: https://registry.npmjs.org/@napi-rs/tar-android-arm-eabi/-/tar-android-arm-eabi-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm]
     os: [android]
 
-  '@napi-rs/lzma-android-arm64@1.5.3':
-    resolution: {integrity: sha512-BUEMluJxOJ/9WkZH/IFyyi3viNQGEByodAHDbmJ/k7mVhabGIxjYBea3MmnyTZoIoqZs/ftAKH7jhVCIj+k6mw==, tarball: https://registry.npmjs.org/@napi-rs/lzma-android-arm64/-/lzma-android-arm64-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-android-arm64@1.1.3':
+    resolution: {integrity: sha512-cVhQUzlHy/YY7tLqCPa3ibRQlocM8haPLW/ZR9FysI1JN/T9TDUiEhWl+SJIMDr+EvSQxyPwOYP45adtx6ZCXw==, tarball: https://registry.npmjs.org/@napi-rs/tar-android-arm64/-/tar-android-arm64-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm64]
     os: [android]
 
-  '@napi-rs/lzma-darwin-arm64@1.5.3':
-    resolution: {integrity: sha512-ea46AUzmoGqWnrDP8JNea14TCiVMmxWtaD/d5YjRgh1KbL3YfZ9O2BZzfF7DAF+yrVuAQqS52rHveysjnzYlJA==, tarball: https://registry.npmjs.org/@napi-rs/lzma-darwin-arm64/-/lzma-darwin-arm64-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-darwin-arm64@1.1.3':
+    resolution: {integrity: sha512-LOGjc5FwCjZdGNRVjXZr0ItdsweAfwmVCnLkQLpx9IovNHhLKzwCWAa2ePdN/e+bbsOXDoUc8MrAtY0IUVWKcA==, tarball: https://registry.npmjs.org/@napi-rs/tar-darwin-arm64/-/tar-darwin-arm64-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@napi-rs/lzma-freebsd-x64@1.5.3':
-    resolution: {integrity: sha512-gAxemzm8Zk1OaMXihd0L8zeAb/P+71NqhrYnrPVweW3cTXg7XACC+zXQsvENAvHhkroeHCfaMmFupRwfHi+u7A==, tarball: https://registry.npmjs.org/@napi-rs/lzma-freebsd-x64/-/lzma-freebsd-x64-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-freebsd-x64@1.1.3':
+    resolution: {integrity: sha512-HnrZ7YISLyPWwafzM3+xAlmgo3glb8L9jUvpVMBSVP4uo11/WXe+3GVFe9WywmXE047neDsWXYz6S4gXAX52Cw==, tarball: https://registry.npmjs.org/@napi-rs/tar-freebsd-x64/-/tar-freebsd-x64-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [x64]
     os: [freebsd]
 
-  '@napi-rs/lzma-linux-arm-gnueabihf@1.5.3':
-    resolution: {integrity: sha512-T7ZvCSEAKGoYSw7vIwdKgk1ZaYl8V1JLTgWSlGhnYBau23R9qZP79ONiF7FTosXnvR8G9RLe9peVuVGS5GI7ig==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-arm-gnueabihf/-/lzma-linux-arm-gnueabihf-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-arm-gnueabihf@1.1.3':
+    resolution: {integrity: sha512-BLXGHslkW6jBInBuYVWMcmnlCqeWZOOWVZvn0Cr5bcMmPuq2Va18A7DOz6yYs/ebI1FnnasddbShXhLZAOHWfw==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-arm-gnueabihf/-/tar-linux-arm-gnueabihf-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm]
     os: [linux]
 
-  '@napi-rs/lzma-linux-arm64-gnu@1.5.3':
-    resolution: {integrity: sha512-fEfgGb/y8jo2X57cTtMQ62XSD57rxDbpSbT38TSq0gSMKg6A/zq3oOxZLRfoCuZkL3cDtuZMi4fAuo6xIkP5eQ==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-arm64-gnu/-/lzma-linux-arm64-gnu-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-arm64-gnu@1.1.3':
+    resolution: {integrity: sha512-V7sdJPgYWx6msrpNO2v5OREbyEgk5eOJOF9rUpVzEA6Z4BWubFcElcQMyBkDgb8jOtor3b/z91Ep+aD4C2GHVw==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-arm64-gnu/-/tar-linux-arm64-gnu-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/lzma-linux-arm64-musl@1.5.3':
-    resolution: {integrity: sha512-Phe10HwfNrtM7U2XsVLhJGePWOgx0BVW2/EWUBq1hoPkmKuUTjbrFj8y4XSTGS5eHMWABUtehnkbX+MPnN5sKg==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-arm64-musl/-/lzma-linux-arm64-musl-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-arm64-musl@1.1.3':
+    resolution: {integrity: sha512-wkkRDMI6+8duivzcvgoXJAfEAI0MFoRkjPq0fEMaBakK8E4xAePWjpLk4757ejQ0UwoV6aVFCgHJafySvuFXFg==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-arm64-musl/-/tar-linux-arm64-musl-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/lzma-linux-ppc64-gnu@1.5.3':
-    resolution: {integrity: sha512-rhuUE76jYbXZaR5oXAWqvfXzxoZKaCFM1nTH3yrdmz2Jtog5mnFcmyJ9WjDFmUgzQo062p1WfXWm3FA8SJOwaA==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-ppc64-gnu/-/lzma-linux-ppc64-gnu-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-ppc64-gnu@1.1.3':
+    resolution: {integrity: sha512-1eaqPDSrBfmaDK7PHhOGwfm8S+Yg/0uOB5heY9b/B8vCm5+CmKt8Z2x4KfI39udz4kcwlMXAhDQrctRzGRravA==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-ppc64-gnu/-/tar-linux-ppc64-gnu-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/lzma-linux-riscv64-gnu@1.5.3':
-    resolution: {integrity: sha512-ogeKmHMV80J1uGYu5Lg4XVacyQxv9wapsEMEKH6beFtouIpo5wZMod5/zGLNHA+sg0/9HIAQbm/bVFJ5flkiQQ==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-riscv64-gnu/-/lzma-linux-riscv64-gnu-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
-    cpu: [riscv64]
-    os: [linux]
-    libc: [glibc]
-
-  '@napi-rs/lzma-linux-s390x-gnu@1.5.3':
-    resolution: {integrity: sha512-FvFzkI1zzVUqpX21UQdLZ0efTPxDolaCH1bqIp6k7hMTtx0RNwHJgcrsbGXQisAJ8uLWKRKncwNVL8MzcBVxUg==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-s390x-gnu/-/lzma-linux-s390x-gnu-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-s390x-gnu@1.1.3':
+    resolution: {integrity: sha512-o6qluAuWUZP9YUL3uzr7kBabbWyb/hVi7jlNU58snxZXgmtn+N3vbk67F67KD5LqJn8DQR3IgA13Sfu/v+IR3A==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-s390x-gnu/-/tar-linux-s390x-gnu-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/lzma-linux-x64-gnu@1.5.3':
-    resolution: {integrity: sha512-cqF0sRTngwVgnH0y7OV/5zWKWZomMYY71t3gzjtmJou4oPoWQHjxmO1Jo5E3GqUg2bPk+Fp3DcRw1xLAeKs1cg==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-x64-gnu/-/lzma-linux-x64-gnu-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-x64-gnu@1.1.3':
+    resolution: {integrity: sha512-mt32bxTy7cSDVpca7T8Y3b9LgV8s/dBqGVZrZvIkVm2EFAyKe7rD0FjGgciw2BZNVmLGZCl1wIdRfzS45boFzg==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-x64-gnu/-/tar-linux-x64-gnu-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@napi-rs/lzma-linux-x64-musl@1.5.3':
-    resolution: {integrity: sha512-ZBMasmon/mQmwIKNCWDJagq/zq45vvDQzhSijJSBSIgyef8IRvoD9O4H2lq62Lrq3toHxhlMD2D85jwUVr4QQw==, tarball: https://registry.npmjs.org/@napi-rs/lzma-linux-x64-musl/-/lzma-linux-x64-musl-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-linux-x64-musl@1.1.3':
+    resolution: {integrity: sha512-XbKOipWcorf08qf/KZ8MV1OwW9Wtgcg210yzONW0T9HTkgY1vRj5KzFuXoPLO/0H29GCO1xokY8HT4c6NDzCpA==, tarball: https://registry.npmjs.org/@napi-rs/tar-linux-x64-musl/-/tar-linux-x64-musl-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@napi-rs/lzma-wasm32-wasi@1.5.3':
-    resolution: {integrity: sha512-gJ2YpVByn8xNbSCbOwQhCN9Jc2ZQY0ERx/K3XFDldbyiFXCphbEnciptp3bwqcp+WUJvIvpZxcKP1+6tcUEj1g==, tarball: https://registry.npmjs.org/@napi-rs/lzma-wasm32-wasi/-/lzma-wasm32-wasi-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-wasm32-wasi@1.1.3':
+    resolution: {integrity: sha512-pUZYJ51H8sMB9vG1sT1aJVQqmoT4d7JmT1nER/pCsHtFQzk5aBvXuvj4G3Wo2BBCRr2eY+7zXFpJCtj50QuzeA==, tarball: https://registry.npmjs.org/@napi-rs/tar-wasm32-wasi/-/tar-wasm32-wasi-1.1.3.tgz}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [wasm32]
 
-  '@napi-rs/lzma-win32-arm64-msvc@1.5.3':
-    resolution: {integrity: sha512-oB9iJluslRc3bZ3upZ7ZD2tJfICX3tjTsqS8jUUWK+d7PpJei/oZ3YklBLNyczmLZ+JXHYZlBbotIeVCaoNGPw==, tarball: https://registry.npmjs.org/@napi-rs/lzma-win32-arm64-msvc/-/lzma-win32-arm64-msvc-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-win32-arm64-msvc@1.1.3':
+    resolution: {integrity: sha512-KtAW+o86AZfMng8lC83pisb6Xe50NrbYpNa5ENOapWZBrLl3HU9+PxDQfoxoGTCvLTHU7aoiSzQntE8Ej9cYGg==, tarball: https://registry.npmjs.org/@napi-rs/tar-win32-arm64-msvc/-/tar-win32-arm64-msvc-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@napi-rs/lzma-win32-ia32-msvc@1.5.3':
-    resolution: {integrity: sha512-b5HxoRno1C9kS9I9pH9E7uYO9oMEQZ2RuOzAs8+PafoHzcHA5KMzSibNfA//seedILG1w22IS7YfrW4s0+4FvA==, tarball: https://registry.npmjs.org/@napi-rs/lzma-win32-ia32-msvc/-/lzma-win32-ia32-msvc-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-win32-ia32-msvc@1.1.3':
+    resolution: {integrity: sha512-A82IKQLi/ZIYgbeLmN+h/LU/H9O78CUAEffdH6PCLsQznX4oZwSvAIXmFxqU7QVk+zLkYQvD7Kau2sBDlCOcIw==, tarball: https://registry.npmjs.org/@napi-rs/tar-win32-ia32-msvc/-/tar-win32-ia32-msvc-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [ia32]
     os: [win32]
 
-  '@napi-rs/lzma-win32-x64-msvc@1.5.3':
-    resolution: {integrity: sha512-cPH8uIK0aaD9KZ0FTPBBPTIvncNHQ2Si3DNTP2rjPWyDRVV+syT2dWvlmkiklKgnRipXtx4eJ+tYQZhG30/+9w==, tarball: https://registry.npmjs.org/@napi-rs/lzma-win32-x64-msvc/-/lzma-win32-x64-msvc-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar-win32-x64-msvc@1.1.3':
+    resolution: {integrity: sha512-Iq/zg92fzXEX7ajcjg2cnAf3YIVR6osfqd7OWucIEWg1NdtA2t2C4Eg8AiDgxHp9/ym+YQ+w5TMhAqJ5FCGo+A==, tarball: https://registry.npmjs.org/@napi-rs/tar-win32-x64-msvc/-/tar-win32-x64-msvc-1.1.3.tgz}
+    engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  '@napi-rs/lzma@1.5.3':
-    resolution: {integrity: sha512-QSIzELPyd2A7mcaDiJEWjwzApoAOWq9PVl9xYq+CxzIwstufv48s8aBgOUr0sgbjGmb15aYU88YKNaFaCaOuhQ==, tarball: https://registry.npmjs.org/@napi-rs/lzma/-/lzma-1.5.3.tgz}
-    engines: {node: ^22.20 || ^24.12 || >=25}
+  '@napi-rs/tar@1.1.3':
+    resolution: {integrity: sha512-W1TENanv88k5OvB+TfkRnTc35ISN8vqvBqAxbWws64AToZKJjtay2yOw2QNVvJmX2SSkKM5JwmHzy96L8c53MQ==, tarball: https://registry.npmjs.org/@napi-rs/tar/-/tar-1.1.3.tgz}
+    engines: {node: '>= 10'}
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==, tarball: https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.7.tgz}
@@ -8779,48 +8768,48 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==, tarball: https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz}
 
-  '@tsrs/darwin-arm64@7.1.0-rc.5':
-    resolution: {integrity: sha512-aQ3DaVQvjWqUvCOdnGQyn5bQyu5PqWWHp5jQUEpyy6u1CtZE5omlc9a9V+1HKTdA6B/mAyAKsMMFAT3LOvdWOA==, tarball: https://registry.npmjs.org/@tsrs/darwin-arm64/-/darwin-arm64-7.1.0-rc.5.tgz}
+  '@tsrs/darwin-arm64@7.1.0':
+    resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==, tarball: https://registry.npmjs.org/@tsrs/darwin-arm64/-/darwin-arm64-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@tsrs/linux-arm64-gnu@7.1.0-rc.5':
-    resolution: {integrity: sha512-NUwJuK+tzQJMTZdjn+70F0YN54Fzf1n06w3hZUOvVBQFVNeMX9qStZ/m9tRuhXzPvlyfks4nH/d5LbFcNaNlPw==, tarball: https://registry.npmjs.org/@tsrs/linux-arm64-gnu/-/linux-arm64-gnu-7.1.0-rc.5.tgz}
+  '@tsrs/linux-arm64-gnu@7.1.0':
+    resolution: {integrity: sha512-/Ej76GLto1RIHJsQIKnkCqis0aIVi6BK0Y5WE+ZOAXCTlHiOOZFoQJP4BelIF5hM3wcO430xw/SkemjiuILPJw==, tarball: https://registry.npmjs.org/@tsrs/linux-arm64-gnu/-/linux-arm64-gnu-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-arm64-musl@7.1.0-rc.5':
-    resolution: {integrity: sha512-4j7dMK2+y2wHBZ8uWSpK3I1EZKJ6oUcOgg1lCYTTSv7kgoOyFeD9ZA88JRu+Jplr27D9PvUbvNwFTWDZXJvmiA==, tarball: https://registry.npmjs.org/@tsrs/linux-arm64-musl/-/linux-arm64-musl-7.1.0-rc.5.tgz}
+  '@tsrs/linux-arm64-musl@7.1.0':
+    resolution: {integrity: sha512-ZK48+7ARSUJUQyEXZIPZb0lEYJa8sBkKOMzQybIxZg64yjFTvGomKb66n8dOJ+lywCm74J7SpJ3YxeZ5JTdqxA==, tarball: https://registry.npmjs.org/@tsrs/linux-arm64-musl/-/linux-arm64-musl-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/linux-x64-gnu@7.1.0-rc.5':
-    resolution: {integrity: sha512-3CCnVIg9t/1cZen3dHOrFQ1XI643Rs2e63I54o1Eiw3lfiuSKlovCr5UhdZTBJoXNnCABIX7iJePr2LOqYx2nA==, tarball: https://registry.npmjs.org/@tsrs/linux-x64-gnu/-/linux-x64-gnu-7.1.0-rc.5.tgz}
+  '@tsrs/linux-x64-gnu@7.1.0':
+    resolution: {integrity: sha512-V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg==, tarball: https://registry.npmjs.org/@tsrs/linux-x64-gnu/-/linux-x64-gnu-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@tsrs/linux-x64-musl@7.1.0-rc.5':
-    resolution: {integrity: sha512-RnbnCuO5l+/lXbqGpmcEyDYfEd91PQ/jPg3XwE1KCHTFCHBgAXe1rzaXuxmfTh4eLQcKbAuWSHhoi0IncI4fFA==, tarball: https://registry.npmjs.org/@tsrs/linux-x64-musl/-/linux-x64-musl-7.1.0-rc.5.tgz}
+  '@tsrs/linux-x64-musl@7.1.0':
+    resolution: {integrity: sha512-dWMDccdQ+/IRiwZ11dveCcTPSxAD+p97y8cYwa8gzolhITRUonSZeiHSZV5mTaCZ80yimL3BWWPjnAyMctFTrA==, tarball: https://registry.npmjs.org/@tsrs/linux-x64-musl/-/linux-x64-musl-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@tsrs/win32-arm64@7.1.0-rc.5':
-    resolution: {integrity: sha512-AarprvHG3wldRBsYp4X4Y6CYDmj16lMoumZyDcA1WxSdk2y3GbbDntyAuGazmiJdo1hBw8sgwOOqG+4BsZobJg==, tarball: https://registry.npmjs.org/@tsrs/win32-arm64/-/win32-arm64-7.1.0-rc.5.tgz}
+  '@tsrs/win32-arm64@7.1.0':
+    resolution: {integrity: sha512-FNWE/8OiAMT/319tn12G2hPGETL9oVcJcK7E6KZg2JcQIntRaqrlhWgcSB3TRlYNN2WVqcTZPzKT3LCF/qfYPg==, tarball: https://registry.npmjs.org/@tsrs/win32-arm64/-/win32-arm64-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@tsrs/win32-x64@7.1.0-rc.5':
-    resolution: {integrity: sha512-IM86k72cyhEzFz4SrNS2CvAeh+Psn2DulOOUW9OCKgzjv4hXfXDGTRZO6XoWnrgOPyp192Bhouc+LAR7HCzD3w==, tarball: https://registry.npmjs.org/@tsrs/win32-x64/-/win32-x64-7.1.0-rc.5.tgz}
+  '@tsrs/win32-x64@7.1.0':
+    resolution: {integrity: sha512-t8CVwCVu05ytGwcYdUv488VlPK/bOIiyO/6M/HCXVrW6vB/g8Yu2V82tpiqDzrOwb3C3BcCkEHTcIUFJfvgnKQ==, tarball: https://registry.npmjs.org/@tsrs/win32-x64/-/win32-x64-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -8931,14 +8920,14 @@ packages:
     cpu: [ppc64]
     os: [aix]
 
-  '@typescript/typescript-aix-ppc64@7.1.0-beta':
-    resolution: {integrity: sha512-DXDG+jIWxBHGdoO70tcHON33rCnSzsEZj9P13oyf/r/KEGIo6awsdSNVNjAw0uMwEpqRu75IrgCcW58YcVkZHg==, tarball: https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.1.0-beta.tgz}
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==, tarball: https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [aix]
 
-  '@typescript/typescript-android-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-UZx6PxoQavuvaVTrSf3aw0Oy/J/uJpRylipA0kzc038jMvZXh0UtE8vnQp20FqtdgD5bhXZ0aJrRJyoTSUO58Q==, tarball: https://registry.npmjs.org/@typescript/typescript-android-arm64/-/typescript-android-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==, tarball: https://registry.npmjs.org/@typescript/typescript-android-arm64/-/typescript-android-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [android]
@@ -8949,8 +8938,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@typescript/typescript-darwin-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-q7mxblcyX0E7hXsY4k+Q6KWKK5mGmfVq+BDesdTgRVgjodk27aIxER77Zyj9+TgSTlCje8F7+JM6f6hl2BuNdw==, tarball: https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==, tarball: https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
@@ -8961,8 +8950,8 @@ packages:
     cpu: [arm64]
     os: [freebsd]
 
-  '@typescript/typescript-freebsd-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-9A0XX0tcnH9qPdolSKKzSjTb93dlB0UEcAJbHYEsrFX2fkFNSum9+dvkQQJ9vLc+7vxHetDPujq9Qe6wx+Xhow==, tarball: https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==, tarball: https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [freebsd]
@@ -8973,8 +8962,8 @@ packages:
     cpu: [x64]
     os: [freebsd]
 
-  '@typescript/typescript-freebsd-x64@7.1.0-beta':
-    resolution: {integrity: sha512-EDf/dBHfY0TxX3NmUTek0hbffeyZlh3+ls6WQW3ICB8vYxwYLFnzg7wkgEUvl9eRlpiJ/nmc2S8arPMzINJ7rg==, tarball: https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==, tarball: https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [freebsd]
@@ -8985,8 +8974,8 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@typescript/typescript-linux-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-hNqQBgQ5b5oGqN76QqbAU6CwYhJZ6iOcWc2kPTUs2OentgpxZktETziH6KIyRFJPaiBncognwn2ZLu3DNhHiWw==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
@@ -8997,8 +8986,8 @@ packages:
     cpu: [arm]
     os: [linux]
 
-  '@typescript/typescript-linux-arm@7.1.0-beta':
-    resolution: {integrity: sha512-AvN9HmzOQh46G4312ooSgMHhbB7DtnLwg8D9mo324X49B7weMwtJrBG1MxT9IyI8kzDd7YRtW+1hWGun7WG7Qw==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm]
     os: [linux]
@@ -9009,8 +8998,8 @@ packages:
     cpu: [loong64]
     os: [linux]
 
-  '@typescript/typescript-linux-loong64@7.1.0-beta':
-    resolution: {integrity: sha512-xbUustlBrFflt2pNEyG5ye+d4WGPc/rfr2xK29MXeobPSw297JqwuKRrvbKM5o3fE/eUM/c+urVm6jQ3IaMVTw==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [loong64]
     os: [linux]
@@ -9021,8 +9010,8 @@ packages:
     cpu: [mips64el]
     os: [linux]
 
-  '@typescript/typescript-linux-mips64el@7.1.0-beta':
-    resolution: {integrity: sha512-fS4/G7/0bXZ3NSq3nBMAXyg65I3tO4S7j08VNQ2g1aNC/qq79gE7Qne1BNjVsjMFfHBVBFjQYoTQCjmVU2iFlg==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [mips64el]
     os: [linux]
@@ -9033,8 +9022,8 @@ packages:
     cpu: [ppc64]
     os: [linux]
 
-  '@typescript/typescript-linux-ppc64@7.1.0-beta':
-    resolution: {integrity: sha512-0upCCxYPX8X6gOwkvfv+Ee7/ufyy7k97mTrGE0e5BxLlnUEa+w+rtgnv2dsKcxFdwdeZYVlZKCqgN/xCBV08+A==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [linux]
@@ -9045,8 +9034,8 @@ packages:
     cpu: [riscv64]
     os: [linux]
 
-  '@typescript/typescript-linux-riscv64@7.1.0-beta':
-    resolution: {integrity: sha512-0jKU9YRgOPRgiy5V/UWv37kB53PaTpIbwGCbbOMUPPAkrjVRNOIAJaz7Wa7s3H7mdDebX1LopUEPEJR+7Xa7zg==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [riscv64]
     os: [linux]
@@ -9057,8 +9046,8 @@ packages:
     cpu: [s390x]
     os: [linux]
 
-  '@typescript/typescript-linux-s390x@7.1.0-beta':
-    resolution: {integrity: sha512-j+d04s2kxaPQh6DLPb01sknAQfzsrdSZy15jBRHyLEZoaaQ19dVjbFRlkNVvYwUG7ZdP8+y5b/7RmPxdtHUKdQ==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [s390x]
     os: [linux]
@@ -9069,8 +9058,8 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@typescript/typescript-linux-x64@7.1.0-beta':
-    resolution: {integrity: sha512-kcD51ihf+pnI5KT4uQQYG04OpwznaZYBlIQhDhl8fflFd27NktxXsUeguxZyvUMyWfum7IF2bBS6Jv7ox0AgFQ==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==, tarball: https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
@@ -9081,8 +9070,8 @@ packages:
     cpu: [arm64]
     os: [netbsd]
 
-  '@typescript/typescript-netbsd-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-8W85YyoGK+rgGoSU9jJQUpELbrKcZcbdJk2jPNQ6UKDKI7ryPlPFTrV2jCE5RQuv4Tt96hMDTc33s4YfRrLFBA==, tarball: https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==, tarball: https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [netbsd]
@@ -9093,8 +9082,8 @@ packages:
     cpu: [x64]
     os: [netbsd]
 
-  '@typescript/typescript-netbsd-x64@7.1.0-beta':
-    resolution: {integrity: sha512-iGsTE0ve2PG0AcyZinwAR0LnGEZhu/y4dceS0hZsYCaKdYETvQtvtlNWlmYKempsBr6C7Il7dMXHVk+VFm9u0g==, tarball: https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==, tarball: https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [netbsd]
@@ -9105,8 +9094,8 @@ packages:
     cpu: [arm64]
     os: [openbsd]
 
-  '@typescript/typescript-openbsd-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-Z2FERdHB9fAKI+KGqdWn04O7uNlnB+VYiEm6INE1aZuzzLNd3KBqQ6IpKUJF2ny4GigGU6nVu75XD9tAUODPng==, tarball: https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==, tarball: https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [openbsd]
@@ -9117,8 +9106,8 @@ packages:
     cpu: [x64]
     os: [openbsd]
 
-  '@typescript/typescript-openbsd-x64@7.1.0-beta':
-    resolution: {integrity: sha512-NVG3qeyCq/rJEOhaRjR3LsWgjrjo5vJW25omVLeHAVnpKIG4pE4cenwwKGR06DiJ1s0QTOymcJeKXMEpsiNBVg==, tarball: https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==, tarball: https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [openbsd]
@@ -9129,8 +9118,8 @@ packages:
     cpu: [x64]
     os: [sunos]
 
-  '@typescript/typescript-sunos-x64@7.1.0-beta':
-    resolution: {integrity: sha512-ovAdoWXEn2B5/fyWG69pLU3FWmQwPWOjQV5TFbcxtpnOv+R3g8ySGHl1NYRq7Lb/GYdFDvaGcZ+SiU7iKuiMsA==, tarball: https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==, tarball: https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [sunos]
@@ -9141,8 +9130,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@typescript/typescript-win32-arm64@7.1.0-beta':
-    resolution: {integrity: sha512-lJbo71IEOfL7ZZIZnArRaOLqjn9BAfoSzyUQn0aSjfSpDZL4ru0afUsdBfo6PQEjD6ssdmi0n/RwaPADX6bsvQ==, tarball: https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.1.0-beta.tgz}
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==, tarball: https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
@@ -9153,8 +9142,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@typescript/typescript-win32-x64@7.1.0-beta':
-    resolution: {integrity: sha512-UKcHvbybY2tDTvFW2b1vwiAvDlIRooo69lh8CXWVhOQejcvpM5+IgbiFW9EIwR5Wi5X/v+BdN7gdWbigBuJ3rw==, tarball: https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.0-beta.tgz}
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==, tarball: https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -10733,10 +10722,6 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==, tarball: https://registry.npmjs.org/tar-stream/-/tar-stream-3.3.0.tgz}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==, tarball: https://registry.npmjs.org/tar/-/tar-8.0.5.tgz}
-    engines: {node: '>=22'}
-
   teex@1.0.1:
     resolution: {integrity: sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==, tarball: https://registry.npmjs.org/teex/-/teex-1.0.1.tgz}
 
@@ -10790,8 +10775,8 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==, tarball: https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz}
 
-  tsrs@7.1.0-rc.5:
-    resolution: {integrity: sha512-XUutShrkHulq1oWJQWldEAL7/R6Cgy3PZV3jroYygOjHdlJpql9rEbdPj/kflE/0lTeHXJDHYoyz7s42FIjmmw==, tarball: https://registry.npmjs.org/tsrs/-/tsrs-7.1.0-rc.5.tgz}
+  tsrs@7.1.0:
+    resolution: {integrity: sha512-6jCusprYTL125HEU/mbIkbNgGSz7WUCS5Hc6hWdRMffyNhJLOp/C0g83wl6To6woL+zIc7PKpHbMWSkQU+1DFA==, tarball: https://registry.npmjs.org/tsrs/-/tsrs-7.1.0.tgz}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -10827,8 +10812,8 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  typescript@7.1.0-beta:
-    resolution: {integrity: sha512-cjWjZAJDsmZzsNC5GwHNlW0YPM65jZa5oR0KyQcYX3KSVIfTvtBq//vewISyatKk4OLi5grZjHhIVE9fdrw1UQ==, tarball: https://registry.npmjs.org/typescript/-/typescript-7.1.0-beta.tgz}
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==, tarball: https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -11318,7 +11303,7 @@ snapshots:
   '@bytecodealliance/componentize-js@0.23.0':
     dependencies:
       '@bytecodealliance/jco': 1.43.0
-      '@bytecodealliance/weval': 0.5.1(patch_hash=09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d)
+      '@bytecodealliance/weval': 0.5.2
       '@bytecodealliance/wizer': 10.0.0
       es-module-lexer: 1.7.0
       oxc-parser: 0.76.0
@@ -11433,11 +11418,10 @@ snapshots:
       '@bytecodealliance/jco-node-fs': 0.3.2
       '@bytecodealliance/preview2-shim': 0.32.1
 
-  '@bytecodealliance/weval@0.5.1(patch_hash=09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d)':
+  '@bytecodealliance/weval@0.5.2':
     dependencies:
-      '@napi-rs/lzma': 1.5.3
+      '@napi-rs/tar': 1.1.3
       fflate: 0.8.4
-      tar: 8.0.5
 
   '@bytecodealliance/wizer-darwin-arm64@10.0.0':
     optional: true
@@ -12232,7 +12216,7 @@ snapshots:
   '@fastly/js-compute@4.4.2(bare-buffer@3.7.4)(typescript@7.0.2)':
     dependencies:
       '@bytecodealliance/jco': 1.43.0
-      '@bytecodealliance/weval': 0.5.1(patch_hash=09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d)
+      '@bytecodealliance/weval': 0.5.2
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/trace-mapping': 0.3.31
       acorn: 8.19.2
@@ -12731,76 +12715,72 @@ snapshots:
 
   '@msgpack/msgpack@3.1.3': {}
 
-  '@napi-rs/lzma-android-arm-eabi@1.5.3':
+  '@napi-rs/tar-android-arm-eabi@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-android-arm64@1.5.3':
+  '@napi-rs/tar-android-arm64@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-darwin-arm64@1.5.3':
+  '@napi-rs/tar-darwin-arm64@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-freebsd-x64@1.5.3':
+  '@napi-rs/tar-freebsd-x64@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-arm-gnueabihf@1.5.3':
+  '@napi-rs/tar-linux-arm-gnueabihf@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-arm64-gnu@1.5.3':
+  '@napi-rs/tar-linux-arm64-gnu@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-arm64-musl@1.5.3':
+  '@napi-rs/tar-linux-arm64-musl@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-ppc64-gnu@1.5.3':
+  '@napi-rs/tar-linux-ppc64-gnu@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-riscv64-gnu@1.5.3':
+  '@napi-rs/tar-linux-s390x-gnu@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-s390x-gnu@1.5.3':
+  '@napi-rs/tar-linux-x64-gnu@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-x64-gnu@1.5.3':
+  '@napi-rs/tar-linux-x64-musl@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-linux-x64-musl@1.5.3':
-    optional: true
-
-  '@napi-rs/lzma-wasm32-wasi@1.5.3':
+  '@napi-rs/tar-wasm32-wasi@1.1.3':
     dependencies:
       '@emnapi/core': 2.0.0-beta.3
       '@emnapi/runtime': 2.0.0-beta.3
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
     optional: true
 
-  '@napi-rs/lzma-win32-arm64-msvc@1.5.3':
+  '@napi-rs/tar-win32-arm64-msvc@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-win32-ia32-msvc@1.5.3':
+  '@napi-rs/tar-win32-ia32-msvc@1.1.3':
     optional: true
 
-  '@napi-rs/lzma-win32-x64-msvc@1.5.3':
+  '@napi-rs/tar-win32-x64-msvc@1.1.3':
     optional: true
 
-  '@napi-rs/lzma@1.5.3':
+  '@napi-rs/tar@1.1.3':
     optionalDependencies:
-      '@napi-rs/lzma-android-arm-eabi': 1.5.3
-      '@napi-rs/lzma-android-arm64': 1.5.3
-      '@napi-rs/lzma-darwin-arm64': 1.5.3
-      '@napi-rs/lzma-freebsd-x64': 1.5.3
-      '@napi-rs/lzma-linux-arm-gnueabihf': 1.5.3
-      '@napi-rs/lzma-linux-arm64-gnu': 1.5.3
-      '@napi-rs/lzma-linux-arm64-musl': 1.5.3
-      '@napi-rs/lzma-linux-ppc64-gnu': 1.5.3
-      '@napi-rs/lzma-linux-riscv64-gnu': 1.5.3
-      '@napi-rs/lzma-linux-s390x-gnu': 1.5.3
-      '@napi-rs/lzma-linux-x64-gnu': 1.5.3
-      '@napi-rs/lzma-linux-x64-musl': 1.5.3
-      '@napi-rs/lzma-wasm32-wasi': 1.5.3
-      '@napi-rs/lzma-win32-arm64-msvc': 1.5.3
-      '@napi-rs/lzma-win32-ia32-msvc': 1.5.3
-      '@napi-rs/lzma-win32-x64-msvc': 1.5.3
+      '@napi-rs/tar-android-arm-eabi': 1.1.3
+      '@napi-rs/tar-android-arm64': 1.1.3
+      '@napi-rs/tar-darwin-arm64': 1.1.3
+      '@napi-rs/tar-freebsd-x64': 1.1.3
+      '@napi-rs/tar-linux-arm-gnueabihf': 1.1.3
+      '@napi-rs/tar-linux-arm64-gnu': 1.1.3
+      '@napi-rs/tar-linux-arm64-musl': 1.1.3
+      '@napi-rs/tar-linux-ppc64-gnu': 1.1.3
+      '@napi-rs/tar-linux-s390x-gnu': 1.1.3
+      '@napi-rs/tar-linux-x64-gnu': 1.1.3
+      '@napi-rs/tar-linux-x64-musl': 1.1.3
+      '@napi-rs/tar-wasm32-wasi': 1.1.3
+      '@napi-rs/tar-win32-arm64-msvc': 1.1.3
+      '@napi-rs/tar-win32-ia32-msvc': 1.1.3
+      '@napi-rs/tar-win32-x64-msvc': 1.1.3
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
@@ -13106,25 +13086,25 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tsrs/darwin-arm64@7.1.0-rc.5':
+  '@tsrs/darwin-arm64@7.1.0':
     optional: true
 
-  '@tsrs/linux-arm64-gnu@7.1.0-rc.5':
+  '@tsrs/linux-arm64-gnu@7.1.0':
     optional: true
 
-  '@tsrs/linux-arm64-musl@7.1.0-rc.5':
+  '@tsrs/linux-arm64-musl@7.1.0':
     optional: true
 
-  '@tsrs/linux-x64-gnu@7.1.0-rc.5':
+  '@tsrs/linux-x64-gnu@7.1.0':
     optional: true
 
-  '@tsrs/linux-x64-musl@7.1.0-rc.5':
+  '@tsrs/linux-x64-musl@7.1.0':
     optional: true
 
-  '@tsrs/win32-arm64@7.1.0-rc.5':
+  '@tsrs/win32-arm64@7.1.0':
     optional: true
 
-  '@tsrs/win32-x64@7.1.0-rc.5':
+  '@tsrs/win32-x64@7.1.0':
     optional: true
 
   '@tursodatabase/database-common@0.8.4': {}
@@ -13228,123 +13208,123 @@ snapshots:
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
 
-  '@typescript/typescript-aix-ppc64@7.1.0-beta':
+  '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
 
-  '@typescript/typescript-android-arm64@7.1.0-beta':
+  '@typescript/typescript-android-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-darwin-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-darwin-arm64@7.1.0-beta':
+  '@typescript/typescript-darwin-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-freebsd-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-freebsd-arm64@7.1.0-beta':
+  '@typescript/typescript-freebsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-freebsd-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-freebsd-x64@7.1.0-beta':
+  '@typescript/typescript-freebsd-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-arm64@7.1.0-beta':
+  '@typescript/typescript-linux-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-arm@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-arm@7.1.0-beta':
+  '@typescript/typescript-linux-arm@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-loong64@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-loong64@7.1.0-beta':
+  '@typescript/typescript-linux-loong64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-mips64el@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-mips64el@7.1.0-beta':
+  '@typescript/typescript-linux-mips64el@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-ppc64@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-ppc64@7.1.0-beta':
+  '@typescript/typescript-linux-ppc64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-riscv64@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-riscv64@7.1.0-beta':
+  '@typescript/typescript-linux-riscv64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-s390x@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-s390x@7.1.0-beta':
+  '@typescript/typescript-linux-s390x@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-linux-x64@7.1.0-beta':
+  '@typescript/typescript-linux-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-netbsd-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-netbsd-arm64@7.1.0-beta':
+  '@typescript/typescript-netbsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-netbsd-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-netbsd-x64@7.1.0-beta':
+  '@typescript/typescript-netbsd-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-openbsd-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-openbsd-arm64@7.1.0-beta':
+  '@typescript/typescript-openbsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-openbsd-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-openbsd-x64@7.1.0-beta':
+  '@typescript/typescript-openbsd-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-sunos-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-sunos-x64@7.1.0-beta':
+  '@typescript/typescript-sunos-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-win32-arm64@7.0.2':
     optional: true
 
-  '@typescript/typescript-win32-arm64@7.1.0-beta':
+  '@typescript/typescript-win32-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@typescript/typescript-win32-x64@7.1.0-beta':
+  '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.1.0-beta))':
+  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.1.2))':
     dependencies:
-      valibot: 1.6.0(typescript@7.1.0-beta)
+      valibot: 1.6.0(typescript@7.1.2)
 
   '@xmldom/xmldom@0.9.12': {}
 
@@ -15042,14 +15022,15 @@ snapshots:
 
   retry@0.12.0: {}
 
-  rolldown-plugin-dts@0.31.2(rolldown@1.5.1)(typescript@7.1.0-beta):
+  rolldown-plugin-dts@0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2):
     dependencies:
       get-tsconfig: 5.0.0-beta.7
       obug: 3.0.0
       rolldown: 1.5.1
       yuku: 0.30.2
     optionalDependencies:
-      typescript: 7.1.0-beta
+      tsrs: 7.1.0
+      typescript: 7.1.2
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
 
@@ -15226,8 +15207,6 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.0.5: {}
-
   teex@1.0.1:
     dependencies:
       streamx: 2.28.1
@@ -15286,15 +15265,15 @@ snapshots:
 
   tslib@2.9.1: {}
 
-  tsrs@7.1.0-rc.5:
+  tsrs@7.1.0:
     optionalDependencies:
-      '@tsrs/darwin-arm64': 7.1.0-rc.5
-      '@tsrs/linux-arm64-gnu': 7.1.0-rc.5
-      '@tsrs/linux-arm64-musl': 7.1.0-rc.5
-      '@tsrs/linux-x64-gnu': 7.1.0-rc.5
-      '@tsrs/linux-x64-musl': 7.1.0-rc.5
-      '@tsrs/win32-arm64': 7.1.0-rc.5
-      '@tsrs/win32-x64': 7.1.0-rc.5
+      '@tsrs/darwin-arm64': 7.1.0
+      '@tsrs/linux-arm64-gnu': 7.1.0
+      '@tsrs/linux-arm64-musl': 7.1.0
+      '@tsrs/linux-x64-gnu': 7.1.0
+      '@tsrs/linux-x64-musl': 7.1.0
+      '@tsrs/win32-arm64': 7.1.0
+      '@tsrs/win32-x64': 7.1.0
 
   type-detect@4.0.8: {}
 
@@ -15336,28 +15315,28 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
 
-  typescript@7.1.0-beta:
+  typescript@7.1.2:
     optionalDependencies:
-      '@typescript/typescript-aix-ppc64': 7.1.0-beta
-      '@typescript/typescript-android-arm64': 7.1.0-beta
-      '@typescript/typescript-darwin-arm64': 7.1.0-beta
-      '@typescript/typescript-freebsd-arm64': 7.1.0-beta
-      '@typescript/typescript-freebsd-x64': 7.1.0-beta
-      '@typescript/typescript-linux-arm': 7.1.0-beta
-      '@typescript/typescript-linux-arm64': 7.1.0-beta
-      '@typescript/typescript-linux-loong64': 7.1.0-beta
-      '@typescript/typescript-linux-mips64el': 7.1.0-beta
-      '@typescript/typescript-linux-ppc64': 7.1.0-beta
-      '@typescript/typescript-linux-riscv64': 7.1.0-beta
-      '@typescript/typescript-linux-s390x': 7.1.0-beta
-      '@typescript/typescript-linux-x64': 7.1.0-beta
-      '@typescript/typescript-netbsd-arm64': 7.1.0-beta
-      '@typescript/typescript-netbsd-x64': 7.1.0-beta
-      '@typescript/typescript-openbsd-arm64': 7.1.0-beta
-      '@typescript/typescript-openbsd-x64': 7.1.0-beta
-      '@typescript/typescript-sunos-x64': 7.1.0-beta
-      '@typescript/typescript-win32-arm64': 7.1.0-beta
-      '@typescript/typescript-win32-x64': 7.1.0-beta
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
 
   typical@4.0.0: {}
 
@@ -15463,9 +15442,9 @@ snapshots:
       base64-arraybuffer: 1.0.2
     optional: true
 
-  valibot@1.6.0(typescript@7.1.0-beta):
+  valibot@1.6.0(typescript@7.1.2):
     optionalDependencies:
-      typescript: 7.1.0-beta
+      typescript: 7.1.2
 
   verkit@0.5.0: {}
 

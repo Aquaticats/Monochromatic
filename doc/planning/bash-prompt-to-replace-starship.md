@@ -43,11 +43,29 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   "Finished prompt,
   but surely we can do more declaratively?
   flexbox does this perfectly on web."
+  Flexbox is the inspiration,
+  not the model to copy:
+  "I was saying flexbox only as an inspiration..."
 - `before-enter` keeps working in full under a replaced readline:
   the owner chose "In full",
   which covers rewriting,
   warning,
   asking and refusing.
+- The first version shows the folder and Git branch,
+  Git status,
+  the masked Google Cloud account with its region,
+  a clock,
+  the prompt character,
+  the last command's duration,
+  a tool's version and a shell marker:
+  the owner chose every segment offered.
+- It supports more shells than bash:
+  "Also support fish,
+  zsh,
+  pwsh."
+- A value is transformed with regular expressions:
+  "Support `regex`,
+  like before-enter does."
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -146,16 +164,77 @@ The claims about the others come from their documentation on 2026-12-20.
   and whether one template line gives the mask at the same length.
 - Why one Starship scan passed 500 ms.
 
+## What is chosen
+
+- **The line editor is readline as bash ships it,
+  with a repaint of our own.**
+  The owner chose it on 2026-12-20 over a patched Flyline and over testing both in OdyTTY first
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `Which line editor the prompt is built on`).
+  The evidence behind it:
+  [the repaint prototype](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md),
+  [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
+  and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
+
+## What is adopted from precedent
+
+Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
+`before-enter` is that precedent,
+read in [the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md).
+These are adopted without a question to the owner,
+who may veto any of them:
+
+- The program is written in Rust,
+  with the release profile `before-enter` uses for a short start.
+- Its configuration is `.jsonc` under `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/`,
+  parsed with this repository's `monochromatic-jsonc-edit` and `serde`.
+- Nothing stays running between prompts:
+  what a prompt starts ends with that prompt.
+- The width of text is counted with `unicode-width`.
+- The layout is computed by code of our own from rules the configuration declares,
+  with no layout library.
+- It is tested against real bash sessions through a pseudo-terminal with `portable-pty`,
+  and checked by hand in OdyTTY before it is trusted there.
+- The package lives under `package/` with a `cli` crate,
+  is built by Pants tasks like its sibling,
+  and reaches `PATH` through the same launcher.
+
+## What is still to choose
+
+None of these is chosen,
+and the candidates named are unvetted:
+
+- How a segment gets its value:
+  reading Git in process or through `git`,
+  reading the Google Cloud configuration file,
+  asking a tool for its version.
+  `before-enter` has no answer here.
+- How each shell beside bash lets a prompt be repainted,
+  and whether PowerShell means Linux alone or Windows too.
+  zsh and fish redraw their own prompt on request,
+  which bash with readline does not.
+- The form of a regular-expression rule in the configuration.
+  One pattern of the engine `before-enter` uses keeps a length:
+  `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
+  applied to every match,
+  turned a text of 33 characters into its first character,
+  31 `*` and its last character,
+  and `a@b` into `a*b`
+  (run with ripgrep 16.0.0 on 2026-12-20).
+  A text shorter than three characters comes out differently:
+  `ab` became `a*`.
+  An earlier line of this record said such a rewrite cannot keep a length;
+  that was wrong.
+- How it hooks into each shell beside `before-enter`,
+  whose variables,
+  bindings,
+  `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
+- The name of the program and of its package.
+
 ## Next step
 
-The owner concluded that nothing ready-made fits,
-so the broad search the `choosing-technology` skill offers was not run.
-What remains is a design of our own,
-and its dependencies are chosen first:
-the line editor that lets bash repaint a prompt (Flyline,
-ble.sh,
-or readline with a repaint of our own),
-what computes each segment,
-and the language of our own parts.
-The line editors are vetted under the `choosing-technology` skill before one is recommended.
+Vet the ways a Rust program can read a Git working tree,
+one agent for each,
+and put what is still to choose to the owner,
+one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

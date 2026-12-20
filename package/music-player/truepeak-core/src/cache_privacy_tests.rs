@@ -19,6 +19,7 @@ use crate::cache_flow::{
 use crate::cache_library::{
     Answer,
     Library,
+    Unlocked,
 };
 use crate::cache_record::{
     self,
@@ -243,6 +244,99 @@ fn synthetic_library(
         }
     }
     return (view, files);
+}
+
+/// List the sorted `gen-<hex>` directory names under one cache root.
+/// What:
+///     `generation_names` reads `root` and keeps its sorted generation folder names.
+/// Why:
+///     Tests compare which generations survive without depending on directory order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generationNames(root: string): string[] {
+///   return readdirSync(root).filter((n) => n.startsWith("gen-")).sort();
+/// }
+/// ```
+fn generation_names(root: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(root)
+        .expect("cache root readable")
+        .flatten()
+        .map(|entry| return entry.file_name().to_string_lossy().to_string())
+        .filter(|name| return name.starts_with("gen-"))
+        .collect();
+    names.sort();
+    return names;
+}
+
+/// Open one folder in an open library,
+/// measure new rows,
+/// save and relock it.
+/// What:
+///     `open_in_library` unlocks with `answer`,
+/// looks up the page,
+/// resolves and measures rows without a decision,
+/// saves,
+/// relocks,
+/// and returns the unlock result with the number of rows measured this call.
+/// Why:
+///     The keystore tests all use the same folder-open flow and differ only in
+///     the keystore answer and the expected locked or new outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openInLibrary(lib, view, files, answer): Unlocked {
+///   const u = lib.unlock(view, answer, opusContent);
+///   if (u.opened === Waiting) return u;
+///   /* lookup, resolve, measure, save, relock */
+///   return u;
+/// }
+/// ```
+fn open_in_library(
+    library: &mut Library,
+    view: &[Listed],
+    files: &[MemFile],
+    answer: Answer,
+) -> (Unlocked, u32) {
+    let unlocked = library
+        .unlock(view, answer, &mut |idx| {
+            return cache_content::content_id(&files[idx], Format::from_name(&view[idx].name))
+                .ok()
+                .map(|pair| return pair.0);
+        })
+        .expect("unlock");
+    if unlocked.opened == Opened::Waiting {
+        return (unlocked, 0);
+    }
+    let (found, clusters) = library.lookup_page(view).expect("lookup");
+    let fresh: Vec<bool> = found.iter().map(|item| return item.is_none()).collect();
+    let mut contents: Vec<Option<u128>> = vec![None; view.len()];
+    let mut measured: u32 = 0;
+    for (idx, found_track) in found.into_iter().enumerate() {
+        let track = match found_track {
+            Some(existing) => existing,
+            None => {
+                let (cid, _) = cache_content::content_id(&files[idx], Format::from_name(&view[idx].name))
+                    .expect("content id");
+                library.resolve(view, &clusters, idx, cid).expect("resolve")
+            }
+        };
+        contents[idx] = Some(track.content);
+        if track.measured.is_none() {
+            library.put_measurement(
+                view,
+                &clusters,
+                idx,
+                track.content,
+                decision_sample(DecisionKind::FullScanExact, 0.75),
+                0,
+            );
+            measured += 1;
+        }
+    }
+    library.save().expect("save");
+    library.relock(view, &fresh, &contents).expect("relock");
+    return (unlocked, measured);
 }
 
 fn snapshot_tree(
@@ -622,6 +716,8 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let sealed = lib1.seal_session_selected(b"Album 0/00 Track 1.opus").expect("seal");
     assert_eq!(lib1.open_session_selected(&sealed).as_deref(), Some(b"Album 0/00 Track 1.opus".as_slice()));
     drop(lib1);
+    let first_generation = generation_names(scratch.path())[0].clone();
+    let old_first_generation_tree = tree_state(&scratch.path().join(&first_generation));
 
     // Second launch with a never-seen folder and unreachable keystore: starts generation 2, keeps gen 1.
     let mut lib2 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib2");
@@ -644,6 +740,8 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     lib2.save().expect("save2");
     lib2.relock(&b_view, &fresh2, &c2).expect("relock2");
     drop(lib2);
+    assert_eq!(generation_names(scratch.path()).len(), 2, "new generation beside the old one");
+    assert_eq!(tree_state(&scratch.path().join(&first_generation)), old_first_generation_tree);
 
     // Third launch opens both via time locks (b opens gen 2, a opens gen 1), chains them, and copies folder A rows into gen 2.
     let mut lib3 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib3");
@@ -666,4 +764,279 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     let (res_a4, _) = lib4.lookup_page(&a_view).expect("lookup a4");
     assert!(res_a4.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
     assert_eq!(lib4.copied, 0);
+}
+
+#[test]
+fn android_media_library_then_folder_picker_and_back() {
+    let scratch = ScratchDir::new("android-views");
+    let (base, files) = synthetic_library(1, 0, false);
+    let media: Vec<Listed> = base
+        .iter()
+        .map(|file| {
+            return Listed {
+                mtime_ns: file.mtime_ns - file.mtime_ns.rem_euclid(1_000_000_000),
+                ..file.clone()
+            };
+        })
+        .collect();
+    let picker: Vec<Listed> = base
+        .iter()
+        .map(|file| {
+            return Listed {
+                mtime_ns: file.mtime_ns - file.mtime_ns.rem_euclid(1_000_000),
+                ..file.clone()
+            };
+        })
+        .collect();
+
+    let mut media_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open media");
+    let opened = media_cache.unlock(&media, None, &mut |_| return None).expect("unlock media");
+    assert_eq!(opened, Opened::New);
+    let secret = media_cache.secret().expect("media secret");
+    let media_clusters = media_cache.clusters(&media);
+    let found = media_cache.lookup(&media, &media_clusters).expect("lookup media");
+    let mut contents: Vec<Option<u128>> = vec![None; media.len()];
+    for (idx, track) in found.into_iter().enumerate() {
+        assert!(track.is_none());
+        let (content, _) =
+            cache_content::content_id(&files[idx], Format::from_name(&media[idx].name)).expect("media cid");
+        media_cache
+            .resolve(&media, &media_clusters, idx, content)
+            .expect("resolve media");
+        contents[idx] = Some(content);
+        if idx % 2 == 0 {
+            media_cache.put_measurement(
+                &media,
+                &media_clusters,
+                idx,
+                content,
+                decision_sample(DecisionKind::FullScanExact, 0.8),
+                0,
+            );
+        }
+    }
+    media_cache.save().expect("save media");
+    let media_fresh: Vec<bool> = vec![true; media.len()];
+    media_cache
+        .relock(&media, &media_fresh, &contents)
+        .expect("relock media");
+    drop(media_cache);
+
+    let mut picker_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open picker");
+    let opened = picker_cache
+        .unlock(&picker, Some(Some(secret)), &mut |_| return None)
+        .expect("unlock picker");
+    assert_eq!(
+        opened,
+        Opened::Keystore,
+        "the media library's locks use whole seconds, so the keystore opens the picker view"
+    );
+    let picker_clusters = picker_cache.clusters(&picker);
+    let picker_found = picker_cache.lookup(&picker, &picker_clusters).expect("lookup picker");
+    let mut picker_contents: Vec<Option<u128>> = vec![None; picker.len()];
+    let mut picker_measured = 0;
+    for (idx, track) in picker_found.into_iter().enumerate() {
+        let track = track.expect("picker finds media library files by size and names");
+        assert_eq!(Some(track.content), contents[idx]);
+        picker_contents[idx] = Some(track.content);
+        if track.measured.is_none() {
+            picker_cache.put_measurement(
+                &picker,
+                &picker_clusters,
+                idx,
+                track.content,
+                decision_sample(DecisionKind::FullScanExact, 0.7),
+                0,
+            );
+            picker_measured += 1;
+        }
+    }
+    assert_eq!(picker_measured, media.len() / 2, "only the unmeasured half is measured");
+    picker_cache.save().expect("save picker");
+    let picker_fresh: Vec<bool> = vec![false; picker.len()];
+    picker_cache
+        .relock(&picker, &picker_fresh, &picker_contents)
+        .expect("relock picker");
+    drop(picker_cache);
+
+    let mut back_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open back");
+    let opened = back_cache
+        .unlock(&media, None, &mut |_| return None)
+        .expect("unlock back");
+    assert_eq!(opened, Opened::TimeLock);
+    let back_clusters = back_cache.clusters(&media);
+    let back_found = back_cache.lookup(&media, &back_clusters).expect("lookup back");
+    assert!(
+        back_found
+            .iter()
+            .all(|track| return track.is_some_and(|found_track| return found_track.measured.is_some()))
+    );
+}
+
+/// A keystore answer holding another secret is never used on an existing store.
+/// What:
+///     `keystore_item_holding_another_secret_is_never_used` starts a store with no keystore,
+/// reopens a moved FLAC-only folder with an unrelated secret,
+///     and checks the old store stays untouched while a new generation starts.
+/// Why:
+///     A copied app folder or changed keyring must not corrupt or read an old store with the wrong secret,
+/// and the original files must still recover it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(moved.opened).toBe(New);
+/// expect(tree(gen1)).toEqual(oldTree);
+/// expect(original.measured).toBe(0); expect(original.copied).toBe(20);
+/// ```
+#[test]
+fn keystore_item_holding_another_secret_is_never_used() {
+    let scratch = ScratchDir::new("keystore-other-secret");
+    let root = scratch.path();
+    let (a_view, a_files) = synthetic_library(1, 0, false);
+    let mut lib1 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let (u1, _measured1) = open_in_library(&mut lib1, &a_view, &a_files, Answer::Unreachable);
+    assert_eq!(u1.opened, Opened::New);
+    let k1 = u1.reseal.expect("first secret to reseal");
+    drop(lib1);
+
+    let (moved_view, moved_files) = synthetic_library(1, 86_400_000_000_123, true);
+    let other = [7_u8; 32];
+    let first_name = generation_names(root)[0].clone();
+    let old_tree = tree_state(&root.join(&first_name));
+    let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    let (u2, _measured2) = open_in_library(&mut lib2, &moved_view, &moved_files, Answer::Opened(other));
+    assert_eq!(u2.opened, Opened::New);
+    assert_eq!(tree_state(&root.join(&first_name)), old_tree);
+    let k2 = u2.reseal.expect("second secret to reseal");
+    assert_ne!(k2, k1);
+    drop(lib2);
+
+    let mut lib3 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib3");
+    let (u3, measured3) = open_in_library(&mut lib3, &a_view, &a_files, Answer::Opened(k2));
+    assert_eq!((measured3, lib3.copied, u3.previous_open), (0, 20, true));
+}
+
+/// A keyring waiting on the person starts nothing and deletes nothing.
+/// What:
+///     `keyring_waiting_on_the_person_starts_nothing_and_deletes_nothing` opens
+///     an existing store with `NeedsYou` on a moved folder and checks the whole
+///     cache tree is unchanged and nothing is measured.
+/// Why:
+///     DESIGN 8a step 3 says rows wait while the keyring needs the person,
+/// with no new generation and no writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(result.opened).toBe(Waiting);
+/// expect(tree(root)).toEqual(before);
+/// ```
+#[test]
+fn keyring_waiting_on_the_person_starts_nothing_and_deletes_nothing() {
+    let scratch = ScratchDir::new("keystore-needs-you");
+    let root = scratch.path();
+    let (a_view, a_files) = synthetic_library(1, 0, false);
+    let mut lib1 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let _first = open_in_library(&mut lib1, &a_view, &a_files, Answer::Unreachable);
+    drop(lib1);
+    let (moved_view, moved_files) = synthetic_library(1, 86_400_000_000_123, true);
+    let before = tree_state(root);
+    let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    let (u2, measured2) = open_in_library(&mut lib2, &moved_view, &moved_files, Answer::NeedsYou);
+    assert_eq!(u2.opened, Opened::Waiting);
+    assert_eq!(measured2, 0);
+    assert_eq!(tree_state(root), before, "nothing written, nothing deleted, no new generation");
+}
+
+/// A lost keystore item with a lock that opens the store needs only a reseal.
+/// What:
+///     `lost_keystore_item_with_a_lock_that_opens_needs_only_a_reseal` opens the same folder with `Lost`,
+/// expects the time lock to open it and the same secret returned for resealing,
+/// then no reseal once `Opened` returns it.
+/// Why:
+///     Step 2 lets a lock carry the secret and asks the platform to seal it
+///     again only when the keystore answered Lost or Unreachable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lostResult).toEqual({ opened: TimeLock, measured: 0, reseal: some(k) });
+/// expect(openedResult.reseal).toBeUndefined();
+/// ```
+#[test]
+fn lost_keystore_item_with_a_lock_that_opens_needs_only_a_reseal() {
+    let scratch = ScratchDir::new("keystore-lost");
+    let root = scratch.path();
+    let (a_view, a_files) = synthetic_library(1, 0, false);
+    let mut lib1 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let (u1, _measured1) = open_in_library(&mut lib1, &a_view, &a_files, Answer::Unreachable);
+    let k = u1.reseal.expect("secret to reseal");
+    drop(lib1);
+
+    let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    let (u2, measured2) = open_in_library(&mut lib2, &a_view, &a_files, Answer::Lost);
+    assert_eq!((u2.opened, measured2, u2.reseal), (Opened::TimeLock, 0, Some(k)));
+    assert_eq!(generation_names(root).len(), 1);
+    drop(lib2);
+
+    let mut lib3 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib3");
+    let (u3, _measured3) = open_in_library(&mut lib3, &a_view, &a_files, Answer::Opened(k));
+    assert_eq!(u3.reseal, None);
+}
+
+/// The keystore coming back with the previous secret opens the previous store.
+/// What:
+///     `keystore_coming_back_with_the_previous_secret_opens_the_previous_store` creates two generations,
+/// then opens the newer folder while the keystore returns the older generation's secret.
+/// Why:
+///     The older secret must open the previous store and trigger sealing the newer secret,
+/// with both stores reported open together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(result).toEqual({ opened: TimeLock, previousOpen: true, reseal: some(k2) });
+/// ```
+#[test]
+fn keystore_coming_back_with_the_previous_secret_opens_the_previous_store() {
+    let scratch = ScratchDir::new("keystore-back");
+    let root = scratch.path();
+    let (a_view, a_files) = synthetic_library(1, 0, false);
+    let (b_view, b_files) = synthetic_library(2, 0, false);
+    let mut lib1 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let (u1, _measured1) = open_in_library(&mut lib1, &a_view, &a_files, Answer::Unreachable);
+    let k1 = u1.reseal.expect("first secret");
+    drop(lib1);
+    let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    let (u2, _measured2) = open_in_library(&mut lib2, &b_view, &b_files, Answer::Unreachable);
+    let k2 = u2.reseal.expect("second secret");
+    assert_ne!(k1, k2);
+    drop(lib2);
+
+    let mut lib3 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib3");
+    let (u3, _measured3) = open_in_library(&mut lib3, &b_view, &b_files, Answer::Opened(k1));
+    assert_eq!((u3.opened, u3.previous_open, u3.reseal), (Opened::TimeLock, true, Some(k2)));
+}
+
+/// At most two cache generations are retained.
+/// What:
+///     `at_most_two_generations` launches four never-seen FLAC-only folders
+///     with an unreachable keystore and checks two generation folders remain.
+/// Why:
+///     Step 5 caps retention at two generations so an older one goes when a third would start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let seed = 1; seed <= 4; seed++) launchNewFolder(seed);
+/// expect(generations(root).length).toBe(2);
+/// ```
+#[test]
+fn at_most_two_generations() {
+    let scratch = ScratchDir::new("keystore-two-gens");
+    let root = scratch.path();
+    for seed in 1..=4_u32 {
+        let (view, files) = synthetic_library(seed, 0, true);
+        let mut library = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("library");
+        let (unlocked, _measured) = open_in_library(&mut library, &view, &files, Answer::Unreachable);
+        assert_eq!(unlocked.opened, Opened::New);
+        drop(library);
+    }
+    assert_eq!(generation_names(root).len(), 2, "the oldest goes when a third would start");
 }

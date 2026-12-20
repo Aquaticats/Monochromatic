@@ -1136,7 +1136,7 @@ fn seed_results(
     app: &crate::AppWindow,
     count: usize,
 ) {
-    use music_player::search_results::{
+    use search_core::search_results::{
         SearchResult,
         SearchResultKind,
     };

@@ -104,6 +104,12 @@ Cons:
 depends on upstream accepting it or on carrying a patch to code that runs inside your shell;
 nothing is built yet."
 
+Asked next which features of flexbox the layout should leave out,
+the owner wrote:
+"I was saying flexbox only as an inspiration..."
+So flexbox is not the model to copy,
+and no list of its features was settled.
+
 ## Whether `before-enter` must keep working under a replaced readline
 
 The owner chose "In full (Recommended)".
@@ -118,6 +124,49 @@ Flyline qualifies only if refusing can be made to work there,
 which needs a test;
 if it cannot,
 Flyline is out."
+
+## Which line editor the prompt is built on
+
+Told that Flyline as shipped fails `before-enter` in full,
+that a small change to Flyline mended refusing and editing but not the Ctrl+C fault,
+and that the repaint under plain readline works in the plain case and is wrong until the next prompt in others,
+the owner chose "Plain readline (Recommended)".
+The option's text:
+"Keep readline;
+our own program computes each segment,
+lays out the first line and repaints it.
+Pros:
+before-enter unchanged;
+layout declared by us,
+whole-segment moves included;
+no third-party code inside the shell.
+Cons:
+the first line is wrong until the next prompt after a wrapped input line,
+a completion listing,
+clear screen or a late segment,
+unless we build fixes for each;
+everything is ours to write."
+
+## Which segments the first version shows, which shells, and how a value is transformed
+
+Asked which segments the first version shows,
+the owner chose every one offered:
+"Folder and git branch (Recommended)",
+"Git status",
+"Masked gcloud account",
+"Clock",
+"Prompt character (Recommended)",
+"Command duration",
+"Tool version" and "Shell marker".
+With them the owner typed:
+"Also support fish,
+zsh,
+pwsh."
+
+Asked whether the mask is a plain setting or a template,
+the owner typed:
+"Support `regex`,
+like before-enter does."
 
 ## Public reproduction repositories
 

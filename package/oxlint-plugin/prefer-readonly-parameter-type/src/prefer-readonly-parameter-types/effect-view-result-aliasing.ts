@@ -11,7 +11,7 @@
 import type {
   Checker,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { typeCanCarryMutableState, } from './effect-primitive-origin.ts';
 

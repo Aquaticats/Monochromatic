@@ -34,6 +34,7 @@ export type WorldMachine = {
   readonly name: string;
   readonly status: string;
   readonly error?: string;
+  readonly template?: string;
   readonly spec: {
     readonly cpu: number;
     readonly memory: number;

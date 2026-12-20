@@ -4,12 +4,12 @@ Purpose:
 record the design interview for an MCP server that gives Claude Code an `advisor` tool,
 with the facts measured for it and the decisions settled so far.
 Status:
-interview open.
-Six rounds were answered on 2026-12-20.
-The planning document is written and waits for the later answers to be worked in,
-then for a design review,
-then the owner is asked to confirm.
-Nothing is authorized to be built.
+interview complete.
+The owner confirmed shared understanding on 2026-12-20 (Q33 and Q34),
+and the work is authorized and underway (Q38).
+This file is also the working handover:
+what is done,
+what runs and what is next live under "Work underway".
 
 ## Request
 
@@ -230,8 +230,8 @@ after the session first read `claude -p` as the session that hosts the server:
   and the exception is named where the rule lives.
   The owner's answer:
   "Allowed, and name the exception (Recommended)".
-  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence.
-  Whether the deny rules' own text in the owner's settings also carries it is still to ask.
+  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence,
+  and Q31 settled what the owner's settings carry.
 - Q28,
   a review that takes minutes:
   the owner's user settings get `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute,
@@ -244,13 +244,82 @@ after the session first read `claude -p` as the session that hosts the server:
   Claude Code's MCP page says of a lowered threshold that
   "calls from code in Code Mode still wait up to ten minutes",
   and the owner's sessions use Code Mode;
-  the owner has not been told this yet.
+  the owner was told with Q30.
 - Q29,
   several callers at once:
   each call gets its own reviewer run,
   with no queue and no limit of the server's own.
   The owner's answer:
   "Each call gets its own review (Recommended)".
+- Q30,
+  what the guidance says about a review that has moved to the background:
+  nothing.
+  The owner was told that the lowered threshold does not shorten the wait of a call made from a script in Code Mode,
+  and that a review in the background lets the model go on without the advice.
+  The owner's answer:
+  "One minute, no waiting sentence",
+  against the session's recommendation of a sentence telling the model to wait with the decision.
+- Q31,
+  where the Q27 exception stands beside the record:
+  one sentence in `autoMode.allow` of the owner's user settings.
+  The owner's answer:
+  "An allow sentence in autoMode",
+  against the session's recommendation to leave the settings alone.
+  The sentence the owner saw:
+
+  > Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
+  > or a measurement of it that the owner asked for.
+
+  The sentence was added to the owner's user settings on 2026-12-20T10:30:02-05:00,
+  and `jq` read it back as the last entry of `autoMode.allow`.
+
+- Q32,
+  the folder named `~` in the repository root:
+  it stays.
+  The owner's answer:
+
+  > This is one of Claude Code's auto created sentinel files.
+  > We have no choice but to deal with it.
+
+  Two sessions,
+  this one included,
+  wrote scratch folders into it by pasting the filtered home path back as a path.
+- Q33 and Q34,
+  shared understanding:
+  confirmed.
+  The owner was shown the design in ten numbered points,
+  led by the statement that a call made from a script in Code Mode is unmeasured,
+  and answered "Confirmed (Recommended)" to each half.
+  [The planning document](../planning/claude-code-mcp-advisor.md) holds the design.
+- Q35,
+  the folder the reviewer runs in:
+  the caller's project folder.
+  The owner's answer:
+  "The caller's project folder",
+  against the session's recommendation of an empty folder of the server's own.
+  No probe has run a reviewer there yet.
+- Q37,
+  the time between 2027-01-05 and the day the server has passed its checks:
+  no bridge.
+  `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR` is not set,
+  and sessions run without an advisor in between.
+  The owner's answer:
+  "No bridge",
+  against the session's recommendation to set the variable.
+- Q38,
+  the start of the work:
+  now,
+  in the planning document's order,
+  asking the owner only where a step says the choice is the owner's.
+  The owner's answer:
+  "Start now, in that order (Recommended)".
+- Q39 and Q40,
+  the session's proposals:
+  they stand,
+  each of them.
+  The owner's answer to both halves:
+  "They stand (Recommended)".
+  They are the items under "Proposals the owner accepted".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -417,6 +486,9 @@ commands and results are in
   ten minutes when the call comes from code in Code Mode,
   and never in a headless session or from a subagent.
   `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` changes the threshold for every server.
+- A headless session given only the built `search-fetch` server,
+  which sits on `@monochromatic-dev/mcp-stdio` as the advisor server will,
+  listed both of that server's tools (probe five).
 - Claude Code's headless page says `--bare` "will become the default for `-p` in a future release",
   and `--bare` never reads OAuth.
   The page names no flag that turns it off.
@@ -479,6 +551,12 @@ on 2026-12-20.
   and a server cannot wait for it.
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
   not `user` records.
+- Measured by probe six in an interactive Code Mode session:
+  the server's `_meta` for a call made from a script holds an id that starts `repl_`,
+  no record holds that id while the call runs,
+  and two records hold it half a second after the answer.
+  The script's own call is the newest `call-started` record while the call runs,
+  and the `assistant` record that holds the script is already in the file 11 ms into the call.
 - `api-request` records name a base request,
   a count of its messages to keep,
   and hashes of the messages added,
@@ -499,9 +577,6 @@ on 2026-12-20.
 The probe record lists what the probes did not cover.
 The cases that bear on design:
 
-- a call made from a script in an interactive Code Mode session,
-  where the record of the call cannot be waited for;
-- what the server's `_meta` holds for such a call;
 - a compacted session,
   and a session near the reviewer's context limit;
 - a session id made stale by `/clear` or a resume;
@@ -521,58 +596,154 @@ and that nobody has read for this design:
 `doc/troubleshooting/pi-advisor-tool-result-truncation.md`
 and `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`.
 
+## The independent review and how it was weighed
+
+A reviewer on Qwen 4 Max,
+run through Pi as Q17 decided,
+read the planning document,
+this record,
+the probe record and the source the design names.
+Its review is [the independent review](../planning/claude-code-mcp-advisor-independent-review.md).
+It found no statement presented as decided that this record does not hold as the owner's decision.
+The planning document's writer was DeepSeek V4.1 Flash,
+so the reviewer's vendor differs from the writer's and from the interviewing session's.
+
+The interviewing session weighed each finding and took every one in,
+with these readings of its own:
+
+- The move breaks the owner's live Pi and DSH advisors unless the owner's own settings move with it.
+  Confirmed:
+  the owner's Pi settings name `package/pi-plugin/advisor` by path,
+  and DSH profiles under the owner's home name the DSH adapter.
+- "The server may never connect" is taken in part.
+  `package/mcp/stdio/README.md` says Claude Code's connection inside a session asks `server/discover` first,
+  and the two servers on that library were connected in the interview's own session;
+  `claude mcp get` is the path that stays red.
+  The design gains an early check in a real session and names what happens if it fails.
+- Q28 and Q11 pull against each other:
+  a review moved to the background lets the model go on without it.
+  The owner was asked as Q30 and chose that the guidance says nothing about it.
+- An interactive session's MCP server holds `CLAUDECODE`,
+  `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PROJECT_DIR`
+  (names read from the environment of this session's own servers,
+  2026-12-20).
+- The remaining findings are corrections of wording,
+  order,
+  checks and inventory,
+  and are taken as written.
+
 ## Who did what
 
 The reading and the probes were done by the Claude Code session that held the interview (Fable 5.2),
 on 2026-12-20.
-No one has checked them.
-A reviewer from another model vendor reads the design before the owner is asked to confirm shared understanding.
+The planning document was written and revised by Pi runs on DeepSeek V4.1 Flash.
+A Fable reviewer read the whole interview as a long-conversation probe,
+and a Qwen 4 Max reviewer read the design;
+both are recorded here and in the probe record.
+No one has rerun the probes.
 The owner's answers so far are quoted under Settled decisions.
 
-## Proposals of the session that the owner has not decided
+## Proposals the owner accepted
 
-The planning document labels each a proposal,
-and the confirmation puts them to the owner.
+The owner saw these as Q39 and Q40 and answered that they stand.
 
 - The server is named `advisor`,
   so the tool is `mcp__advisor__advisor`,
-  and the tool asks to be loaded upfront.
-- A record kind the parser does not know is skipped,
-  counted,
-  logged,
-  and named in the result's last line.
-- A cancelled call ends its reviewer's process.
+  and it asks Claude Code to load it without a tool search.
 - The settings file is `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
-  with keys for on or off and the ordered reviewer model list.
-- An empty answer counts as a failure of that model,
-  and the next model in the list is asked.
-- The server drives the fallback itself,
-  one model after another,
-  so it can say why the first did not answer.
-- The session,
-  not the owner,
-  makes the edits to the owner's `~/.claude.json` and user settings and shows them.
-- The serialized text is written in a data format,
-  in which conversation content cannot pass for the server's own headings.
+  holding on or off and the ordered model list and nothing else.
+- The server tries the models itself,
+  one run after another,
+  so it can say why the first did not answer,
+  unless a probe shows `--fallback-model` reports the reason.
+  An empty or cut-off answer counts as that model failing.
+- Once a deadline exists,
+  all attempts of one call share it.
+- A kind of record the parser does not know is skipped,
+  counted,
+  logged and named in the answer's last line.
+- The conversation reaches the reviewer in a data format,
+  so text inside it cannot pass for the server's own headings.
+- Earlier advisor answers in the conversation stay in the text the reviewer reads.
+- A cancelled call ends its reviewer.
+- The MCP library's additions are things a server asks for:
+  the call's id and a cancel reaching a tool,
+  a tool's `_meta`,
+  and calls running side by side.
+  `package/mcp/mvm` and `package/search-fetch/mcp` keep today's behaviour.
+- The guidance text written for Pi moves from the shared core to the Pi adapter.
+- The session makes the final edits to the owner's `~/.claude.json` and user settings and shows the diff.
+- The other readers of session files in the repository each move onto the parser,
+  or are left out with a reason,
+  decided when the parser exists.
 
-## Still to do before the design is confirmed
+## Work underway
 
-- The planning document `doc/planning/claude-code-mcp-advisor.md` takes in Q20 to Q29,
-  probe four,
-  the long-conversation run and what its reviewer reported.
-  Its writer's Pi session is resumed for that as user unit `pi-planning-doc-claude-code-mcp-advisor-revised`.
-- The design review Q17 decided,
-  of that document,
-  this record and the probe record.
-- Telling the owner what Q28's variable does not do in Code Mode,
-  and asking whether the deny rules' own text names the Q27 exception.
+The order is the planning document's "Order of work".
+The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
+Started 2026-12-20.
+Step one is done;
+nothing else has landed yet.
 
-## Next step
-
-Read the revised planning document when its unit ends,
-start the design review,
-take its findings in,
-then ask the owner to confirm shared understanding.
+- Step one,
+  the probe of a call made from a script in an interactive Code Mode session:
+  done as probe six in the probe record,
+  and "Finding the calling conversation" in the planning document holds what it measured.
+  The session proposes there that the server serializes the conversation up to the newest record,
+  once the newest `call-started` record's call has its `assistant` record,
+  whichever way the tool was called.
+- Step three,
+  the tests that pin the cost-dismissal reader:
+  a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
+  on branch `test/claude-code-plugin-source-pin-the-cost-dismissal-transcript-reader`.
+- Step four,
+  the move of the three advisor packages,
+  without the split:
+  a Pi run as user unit `pi-move-advisor-packages-into-package-advisor`,
+  on branch `refactor/advisor-move-the-three-advisor-packages-into-package-advisor`.
+  When it lands,
+  the session edits the owner's Pi settings and DSH profiles that name the old paths.
+  The split of `reviewer-prompt` and `evidence-size` is a later run.
+- Step six,
+  first half,
+  a tool's `_meta` and the request's `_meta` for a tool that asks:
+  a Pi run as user unit `pi-mcp-stdio-tool-meta-and-request-meta`,
+  on branch `feat/mcp-stdio-tool-meta-and-request-meta-for-a-tool-that-asks`.
+  A cancel reaching a tool and calls side by side are a later run.
+- Each run's worktree is under `.claude/worktrees`,
+  and each run's report is `summary.json` in its run folder under the owner's scratch.
+  When a unit ends:
+  read its report and its diff,
+  merge its branch into `main`,
+  and remove its worktree and branch.
+- Step two,
+  the probes that need no built server,
+  as two Pi runs that each write one record beside the probe record:
+  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`
+  (what a reviewer run is sent,
+  what removes each item,
+  the built-in advisor on a reviewer run,
+  a reviewer in a project folder,
+  an answer cut by an output limit,
+  what a fallback reports);
+  user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`
+  (a subagent caller,
+  a caller without a saved session,
+  a compacted session,
+  record kinds,
+  the request records,
+  the permission rule,
+  a Fable caller).
+  Still without a probe:
+  a session id made stale by `/clear` or a resume,
+  several scripts at once in Code Mode,
+  and a refusal for a plan limit.
+- Not started:
+  the split of the core (after the move),
+  step five (the parser,
+  after the probes and the pinning tests),
+  the rest of step six,
+  and steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

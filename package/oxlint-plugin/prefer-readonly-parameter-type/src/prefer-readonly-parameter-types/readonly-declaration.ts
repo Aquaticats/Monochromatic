@@ -4,7 +4,7 @@
  @module
  */
 
-import { ModifierFlags, } from 'typescript/sync';
+import { ModifierFlags, } from 'tsrs/sync';
 
 /**
  Reads declaration modifier flags without assuming every node supports modifiers.

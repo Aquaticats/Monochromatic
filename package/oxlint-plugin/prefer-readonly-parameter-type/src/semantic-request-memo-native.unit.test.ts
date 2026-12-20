@@ -11,7 +11,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { API, } from 'typescript/sync';
+import { API, } from 'tsrs/sync';
 
 import {
   findNodeAtOffset,

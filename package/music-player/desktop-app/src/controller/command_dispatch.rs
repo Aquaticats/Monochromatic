@@ -346,15 +346,14 @@ impl Controller {
             Command::SetVisibleTracks(indices) => {
                 self.lookup_visible_tracks(&indices);
             }
-            // What:     `Command::Restore { root, selected, position, volume, playback_mode } => { ... }`.
-            //           STRUCT-variant pattern destructuring all five saved fields. Reinstate
-            //           a saved session, loading the selected track PAUSED at the saved
-            //           position.
-            // Why:      Resume where the user left off, on launch.
+            // What:     `Command::Restore { root, selected, position, volume, playback_mode }`.
+            //           Reinstate a saved session, loading the selected track PAUSED at the saved
+            //           position, with the walk and keystore running on worker threads.
+            // Why:      Resume where the user left off without waiting for a whole large walk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "restore": { const { root, selected, position, volume, playbackMode } = command; ... }
+            // case "restore": { const { root, selected, position, volume, playbackMode } = command; this.startRestore(root, selected, position, volume, playbackMode); break; }
             // ```
             Command::Restore {
                 root,
@@ -362,180 +361,7 @@ impl Controller {
                 position,
                 volume,
                 playback_mode,
-            } => {
-                // What:     `self.volume = volume;`. Restore the saved gain.
-                // Why:      Applied to decoded samples.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.volume = volume;
-                // ```
-                self.volume = volume;
-                // What:     `self.scan_root_into_queue(root);`. Remember `root` as the Source
-                //           Root, re-point the watcher at it, and rebuild the queue by SCANNING
-                //           it fresh from disk (defined in `controller_audio.rs`), not from a
-                //           saved track list. Consumes the owned `root`.
-                // Why:      The queue is a projection of the Source Root; re-scanning is the
-                //           restore auto-correction (added/removed/renamed files sort themselves
-                //           out), and it is the very same projection a normal open performs.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.scanRootIntoQueue(root);
-                // ```
-                self.scan_root_into_queue(root);
-                // Restore the single playback mode after the fresh queue scan.
-                self.queue.set_playback_mode(playback_mode);
-                // What:     `match selected { Some(sel) => ..., None => ... }`. Re-select the
-                //           saved track BY PATH: `Some(sel)` looks it up in the fresh scan,
-                //           `None` (nothing was cued) clears the anchored selection.
-                // Why:      Resume on the saved track when the scan still contains it; if it
-                //           moved or vanished, clear the cue (the "selected track missing"
-                //           rule). Done before the background sweep so it skips the current.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const idx = selected ? tracks.indexOf(selected) : -1;
-                // if (idx >= 0) this.queue.playIndex(idx); else this.queue.clearSelection();
-                // ```
-                let effective_selected: Option<std::path::PathBuf> = match selected {
-                    Some(sel) => Some(sel),
-                    None => {
-                        let stored = crate::session::Session::load();
-                        match stored.selected_sealed {
-                            Some(ref sealed_hex) => {
-                                // Ensure the cache can unlock from the freshly scanned root before decrypting.
-                                let _ = self.peaks.known_paths(self.queue.tracks());
-                                match self.peaks.open_selected(sealed_hex) {
-                                    Some(rel) => {
-                                        if rel.is_relative()
-                                            && let Some(ref root_dir) = self.source_root
-                                        {
-                                            Some(root_dir.join(rel))
-                                        } else {
-                                            Some(rel)
-                                        }
-                                    }
-                                    None => None,
-                                }
-                            }
-                            None => None,
-                        }
-                    }
-                };
-                let saved_position: Option<usize> = match effective_selected {
-                    Some(sel) => self.queue.position_of_path(&sel),
-                    None => None,
-                };
-                match saved_position {
-                    // What:     `Some(idx) => { self.queue.play_index(idx); }`. The saved track
-                    //           is present: select it (rebuilding the scope around it).
-                    // Why:      Resume where the user left off.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.queue.playIndex(idx);
-                    // ```
-                    Some(idx) => {
-                        self.queue.play_index(idx);
-                    }
-                    // What:     `None => { self.queue.clear_selection(); }`. No saved track, or
-                    //           it is absent from the fresh scan: deselect.
-                    // Why:      A never-cued or moved-away selection reopens with nothing
-                    //           selected, not auto-selecting the first track.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.queue.clearSelection();
-                    // ```
-                    None => {
-                        self.queue.clear_selection();
-                    }
-                }
-                // What:     `self.start_queue_measurement();`. Pre-measure the restored
-                //           queue in the background, like any other queue load.
-                // Why:      Warm the peak cache for restored tracks while leaving the
-                //           current track to its dedicated swap measurement.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.startQueueMeasurement();
-                // ```
-                self.start_queue_measurement();
-                // What:     `self.emit(Update::Queue(self.queue.display_paths()));`. Push the
-                //           relative-path list to the UI.
-                // Why:      Render the restored queue (grouped by folder / first letter).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "queue", names: this.queue.displayPaths() });
-                // ```
-                self.emit(Update::Library(self.queue.tracks().to_vec()));
-                self.emit(Update::Queue(self.queue.display_paths()));
-                self.emit_source_root();
-                // What:     `self.emit(Update::Volume(volume));`. Mirror volume.
-                // Why:      Sync the slider.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "volume", volume });
-                // ```
-                self.emit(Update::Volume(volume));
-                // What:     `self.emit(Update::PlaybackMode(self.queue.playback_mode()));`. Mirror
-                //           the playback mode.
-                // Why:      Sync the mode control.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "playbackMode", mode: this.queue.playbackMode() });
-                // ```
-                self.emit(Update::PlaybackMode(self.queue.playback_mode()));
-                // What:     `self.playing = false;`. Restore PAUSED.
-                // Why:      Resuming should not blast audio on launch.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.playing = false;
-                // ```
-                self.playing = false;
-                // What:     `let loaded = self.load_current();`. Load the current track.
-                // Why:      Make it ready to play from the saved position.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const loaded = this.loadCurrent();
-                // ```
-                let loaded = self.load_current();
-                // What:     `if !loaded { self.emit_no_track(); }`. When NO track loaded (the
-                //           session had no current track, or every saved file was unreadable),
-                //           push the cleared now-playing view. `!` negates the bool.
-                // Why:      `load_current` emits `NowPlaying` only when it actually loads a
-                //           track, so a no-current restore would otherwise leave a stale label
-                //           and row highlight on screen.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (!loaded) this.emitNoTrack();
-                // ```
-                if !loaded {
-                    self.emit_no_track();
-                }
-                // What:     `self.emit(Update::Playing(false));`. Mirror paused state.
-                // Why:      Show the Play button.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "playing", on: false });
-                // ```
-                self.emit(Update::Playing(false));
-                // The saved time belongs only to the chosen file. If it cannot play,
-                // the walk may have selected a different (and much shorter) track.
-                if loaded && position > 0.0 && saved_position.is_some()
-                    && self.queue.current_index() == saved_position
-                {
-                    self.seek(position);
-                }
-            }
+            } => self.start_restore(root, selected, position, volume, playback_mode),
             // What:     `Command::Rescan => self.rescan_everything()`. Walk the Source Root again and refresh every track.
             // Why:      The watcher sends it after lost events and after a registration; see `controller_refresh.rs`.
             //

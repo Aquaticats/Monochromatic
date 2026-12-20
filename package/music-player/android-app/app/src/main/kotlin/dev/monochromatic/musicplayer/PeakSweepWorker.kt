@@ -200,6 +200,7 @@ class PeakSweepWorker(
          * source and use.
          */
         val tracks: List<Track> = LibrarySource.load(applicationContext)
+        TruePeakGain.registerViews(applicationContext, tracks)
         // What:     `if (tracks.isEmpty()) { ... }` is a control-flow check using the
         //           `List.isEmpty()` predicate (true when there are zero tracks).
         // Why:      A missing/empty library has nothing to sweep; bail out early.
@@ -302,6 +303,7 @@ class PeakSweepWorker(
         //     `failed=${tally.failed} stopped=${this.isStopped})`,
         // );
         // ```
+        TruePeakGain.viewLookupsDone(tracks)
         Log.i(
             WORKER_TAG,
             "PeakSweepWorker swept ${tally.processed}/${tally.total} tracks " +

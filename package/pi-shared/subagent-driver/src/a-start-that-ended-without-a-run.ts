@@ -21,6 +21,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  type CpuThrottlingOfAStart,
+  cpuThrottlingOfThisProcess,
+} from './cpu-of-a-start.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   MASKING_NOTHING,
@@ -77,7 +81,145 @@ export type StartThatEndedWithoutARun = {
    What to do next, naming every way this ending can be answered.
    */
   readonly next: string;
+
+  /**
+   What this start's unit's `cpu.max` and `cpu.stat` said when it throttled the start, present only for a throttled start.
+   */
+  readonly cpuThrottling?: CpuThrottlingOfAStart;
 };
+
+/**
+ Says the CPU quota of a throttled start in the words a line carries.
+
+ @param throttling - what the unit's `cpu.max` and `cpu.stat` said
+
+ @returns the quota as a percentage and as the two numbers in `cpu.max`
+ */
+function quotaInWords({ throttling, }: { readonly throttling: CpuThrottlingOfAStart },): string {
+  return `${String(throttling.quotaPercent,)}% (cpu.max ${String(throttling.quotaMaxMicroseconds,)} ${String(throttling.periodMicroseconds,)})`;
+}
+
+/**
+ Says that the start's unit was throttled, with its quota, how many periods of how many were throttled, and the seconds throttled.
+
+ @param throttling - what the unit's `cpu.max` and `cpu.stat` said
+
+ @returns one sentence for the line and the summary
+ */
+function throttlingSentenceOf({ throttling, }: { readonly throttling: CpuThrottlingOfAStart },): string {
+  return `The start's unit was throttled: its CPU quota was ${quotaInWords({ throttling, })}; the kernel throttled ${String(throttling.throttledPeriods,)} of ${String(throttling.periods,)} periods, and it was throttled for ${String(throttling.throttledSeconds,)} seconds in all.`;
+}
+
+/**
+ Names what to change for a throttled start, keeping what the ending's own advice says about anything else to read.
+
+ @param start - the start whose advice is being replaced
+
+ @param throttling - what the unit's `cpu.max` and `cpu.stat` said
+
+ @returns the advice for a throttled start
+ */
+function throttledNextOf({
+  start,
+  throttling,
+}: {
+  readonly start: StartThatEndedWithoutARun;
+  readonly throttling: CpuThrottlingOfAStart;
+},): string {
+  /**
+   The ending's own advice, before the host-quieter wording is replaced.
+   */
+  const { next, } = start;
+  /**
+   The ending's own advice, with the host-quieter wording replaced by the larger `--cpu` the throttling asks for.
+   */
+  const rest = next.replaceAll(
+    'Start the run again when the host is quieter',
+    'Start the run again with a larger --cpu',
+  );
+  /**
+   The throttled quota, without the colon the sentence form carries.
+   */
+  const quotaWords = quotaInWords({ throttling, },);
+  return `Raise --cpu for this run (in a batch list, the entry's cpu field): --cpu is a percentage of one processor, so 200 is two processors, and this start's unit was throttled at ${quotaWords}. ${rest}`;
+}
+
+/**
+ Attaches the throttling facts and the advice that answers them when the start's unit was throttled, and leaves a start that was
+ not throttled exactly as it was so its present advice stands.
+
+ @param start - the start that ended without a run
+
+ @param throttling - what the unit's `cpu.max` and `cpu.stat` said, when they could be read
+
+ @returns the start, with its throttling facts when it was throttled
+
+ @example
+ ```ts
+ const throttled = startWithCpuThrottlingOf({ start, throttling, });
+ ```
+ */
+export function startWithCpuThrottlingOf({
+  start,
+  throttling,
+}: {
+  readonly start: StartThatEndedWithoutARun;
+  readonly throttling?: CpuThrottlingOfAStart;
+},): StartThatEndedWithoutARun {
+  if ((throttling === undefined) || (throttling.throttledPeriods === 0)) {
+    return start;
+  }
+  return {
+    ...start,
+    cpuThrottling: throttling,
+    next: throttledNextOf({
+      start,
+      throttling,
+    },),
+  };
+}
+
+/**
+ Reads this start's own unit's `cpu.max` and `cpu.stat` and attaches them when the unit was throttled.
+
+ @param start - the start that ended without a run
+
+ @param processFolder - the folder holding `self/cgroup`, `/proc` unless a test gives its own
+
+ @param cgroupRoot - the mounted control-group hierarchy root, `/sys/fs/cgroup` unless a test gives its own
+
+ @returns the start, with its throttling facts when it was throttled
+
+ @example
+ ```ts
+ const start = await startWithThrottlingOfItsUnit({ start: note, });
+ ```
+ */
+export async function startWithThrottlingOfItsUnit({
+  start,
+  processFolder,
+  cgroupRoot,
+}: {
+  readonly start: StartThatEndedWithoutARun;
+  readonly processFolder?: string;
+  readonly cgroupRoot?: string;
+},): Promise<StartThatEndedWithoutARun> {
+  /**
+   What reading this start's unit cgroup answered.
+   */
+  const read = await cpuThrottlingOfThisProcess({
+    ...(processFolder === undefined ? {} : { processFolder, }),
+    ...(cgroupRoot === undefined ? {} : { cgroupRoot, }),
+  },);
+  /**
+   The throttling facts when the unit was readable.
+   */
+  const { throttling, } = read;
+  return startWithCpuThrottlingOf({
+    start,
+    ...(throttling === undefined ? {} : { throttling, }),
+  },);
+}
 
 /**
  Says one wait in the words the line carries: what it waited for, how long it is given, and how long it had waited.
@@ -140,7 +282,13 @@ export function sentenceOfAStartThatEndedWithoutARun({
 }: {
   readonly start: StartThatEndedWithoutARun
 },): string {
-  return `${start.what}. ${waitsSentence(start,)} What to do next: ${start.next}`;
+  /**
+   The throttling sentence, with its trailing space, or empty text when the start was not throttled.
+   */
+  const throttling = (start.cpuThrottling === undefined)
+    ? ''
+    : `${throttlingSentenceOf({ throttling: start.cpuThrottling, })} `;
+  return `${start.what}. ${throttling}${waitsSentence(start,)} What to do next: ${start.next}`;
 }
 
 /**

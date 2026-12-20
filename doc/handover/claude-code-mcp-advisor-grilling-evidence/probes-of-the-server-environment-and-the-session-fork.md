@@ -193,6 +193,92 @@ Two runs from a shell:
   cost zero,
   exit status 1.
 
+The server's record of the second run,
+with the text the reviewer was given and both answers whole,
+is `probe-four-what-the-server-recorded.txt` in this folder.
+
+## The long conversation, 2026-12-20T09:41:58-05:00
+
+The interview's own session file,
+written as text by probe three's `jq` program,
+was read by a Fable reviewer at effort `xhigh` from an empty folder.
+The command,
+the fields of its JSON result and the reviewer's whole answer are in
+`long-conversation-review-by-fable-result.txt` in this folder.
+
+- The run took 5 min 22 s,
+  4 min 58 s of it before the first word.
+- It read 347,991 input tokens and wrote 29,945,
+  of which 27,206 were thinking.
+- Claude Code priced it at 6.77 USD at list price.
+- The answer described the reviewer's own prompt and the losses of the `jq` program;
+  the interview record lists them under "What that reviewer reported from its own seat".
+
+## Probe five, a headless session and a server on the repository's MCP library, 2026-12-20T10:37:40-05:00
+
+Every earlier probe used a hand-written server that answers `initialize`.
+The advisor server will sit on `@monochromatic-dev/mcp-stdio`,
+which answers `server/discover` and refuses `initialize`.
+A headless session in an empty folder was given only the built `search-fetch` server,
+which sits on that library:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+claude --print --model haiku --mcp-config headless-mcp.json --strict-mcp-config --output-format json \
+  'List the exact names of every tool you have whose name starts with mcp__, one per line. ...'
+```
+
+- The session answered `mcp__search-fetch__web_fetch` and `mcp__search-fetch__web_search`,
+  and said both were deferred until a tool search.
+- So a headless session connects to a server on that library today.
+  The record `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md` says such a connection has also failed,
+  on a day when a remote switch was off.
+
+## Probe six, a call made from a script in an interactive Code Mode session, 2026-12-20T11:01:14-05:00
+
+`spawn-claude` refused with "Could not find calling Claude session",
+because the interviewing session had no record under the spawn plugin's `.by-pid` folder.
+The session was started instead with a pseudo-terminal,
+as its own user unit,
+in the repository's folder:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+script --quiet --flush --command \
+  "claude --model sonnet --mcp-config probe-mcp-4.json --allowedTools mcp__probe__probe -- '<prompt>'" \
+  typescript.txt
+```
+
+A first start put the prompt after `--allowedTools` with no `--`,
+and Claude Code read the prompt as a tool name and stopped.
+
+The prompt asked for one call to `mcp__probe__probe`,
+"the way you normally call MCP tools in this session".
+The probe server read the session file five times while the call ran and four times after it had answered.
+Its source is `probe-six-server-source.txt` in this folder.
+
+- The server's environment held `CLAUDE_CODE_ENTRYPOINT` `cli` and `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` `1`.
+- The request's `_meta` held a `claudecode/toolUseId` that starts `repl_`,
+  and a `progressToken`.
+- While the call ran,
+  from 11 ms to 2.5 s,
+  no record in the session file held that id.
+- Half a second after the server answered,
+  two records held it:
+  an `assistant` record marked `madeBy` `other`,
+  and a `user` record.
+- While the call ran,
+  the newest `call-started` record named the script tool,
+  `REPL`,
+  with an id that starts `toolu_` and a `lastRowUuid`,
+  and that id was already held by an `assistant` record marked `madeBy` `model` and by a `user` record,
+  11 ms into the call.
+
+So a server called from a script cannot find its own call in the file while it runs,
+but the script's call,
+with the model's message that holds the script,
+is in the file from the start.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:
