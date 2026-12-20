@@ -1,6 +1,6 @@
 # Repaint of a prompt's segments in PowerShell on Linux (2026-12-20)
 
-State on 2026-12-20T12:38:31-05:00:
+State on 2026-12-20T16:23:45-05:00:
 unapproved and non-final.
 This file records one throwaway prototype's answer to one design question;
 it makes no recommendation and changes no configuration.
@@ -96,18 +96,34 @@ no Windows machine was used in this run.
   and the idle wait loop reads `_console.CursorTop` at `PSReadLine/ReadLine.cs` lines 263 and 283.
   The current container's `.NET 11.0.1` console behavior was checked by invocation,
   not by reading a matching runtime source tag.
+- Ran a third pass on the same current stable releases,
+  `pwsh 7.7.1`,
+  `.NET 11.0.1`,
+  `PSReadLine 2.4.5`,
+  `tmux 3.4` and Ubuntu 24.04.5,
+  with the same image recipe and verified SHA-256;
+  the derived image ID was `d9113025011beef7bbeda6759e8045299c15b50db6aff533b21cf428d02d7f30`.
+  That pass tried two direct writers beside the line editor:
+  an external `pwsh` process in the pane that owned result arrival times
+  and painted the reserved rows with cursor save and restore,
+  and an event-action writer inside the shell that painted the same way;
+  neither called `InvokePrompt()` nor read any cursor position.
+  It ran the deciding three-result no-key case and the listed writer cases on `pwsh 7.7.1`,
+  and read `PSReadLine 2.4.5` source for other drawing paths.
 - The first run's captures remain under each section as the `pwsh 7.4.7` result;
   the second run's captures are under `On pwsh 7.7.1 with PSReadLine 2.4.5`
-  in the experiment and in each case that was run again.
+  in the experiment and in each case that was run again,
+  and the third run's captures are under the two direct writer route sections.
 - Touched no host shell file,
   installed nothing on the host,
   ran no interactive shell in the owner's session,
   and used no `git` inside the container.
 - Removed the first run's derived image and the pulled base image after its runs,
-  and removed the second run's derived image `localhost/pwsh-repaint-prototype-current:2026-12-20` before finishing.
-  The second run's `ubuntu:24.04` base image was already in local storage
-  and was used with `--pull=never`,
-  so that run pulled no base image.
+  and removed the second and third runs' derived image `localhost/pwsh-repaint-prototype-current:2026-12-20`
+  (image IDs `8e9c6d041e0cfc1d4855394ae611d117161c84b1e5b0960021c6f36df0334ee9`
+  and `d9113025011beef7bbeda6759e8045299c15b50db6aff533b21cf428d02d7f30`) before finishing.
+  Both later runs used the locally cached `ubuntu:24.04` base image with `--pull=never`,
+  so they pulled no base image.
   Each container removed itself with `--rm`;
   no prototype process or `tmux` session was left running.
 - Who wrote and checked:
@@ -119,9 +135,11 @@ no Windows machine was used in this run.
 - `tmux` capture shows what tmux held in its screen buffer,
   not what the terminal OdyTTY draws.
   OdyTTY was not probed.
-  The older run used tmux 3.3a and the current run used tmux 3.4.
+  The older run used tmux 3.3a and the later runs used tmux 3.4.
   Both blanked the pane after an `InvokePrompt` repaint on resize,
   while the plain and no-repaint controls kept the pane on both.
+  On the external direct writer route the resize itself kept the pane on tmux 3.4;
+  the writer's repaint after the resize wrapped the raw row over the prompt row.
   tmux answers the terminal cursor position report used by .NET's console reader.
   Another terminal may differ on that report,
   on autowrap,
@@ -132,14 +150,14 @@ no Windows machine was used in this run.
   `pwsh 7.4.7` with `PSReadLine 2.3.6`,
   `.NET 8.0.12`,
   tmux 3.3a and Debian 12;
-  and `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+  and on the next two passes `pwsh 7.7.1` with `PSReadLine 2.4.5`,
   `.NET 11.0.1`,
   tmux 3.4 and Ubuntu 24.04.5.
   `PSReadLine 2.4.5` was both the newest stable release on 2026-12-20
   and the version `pwsh 7.7.1` ships,
   so no other `PSReadLine` release was installed.
   Other PowerShell or PSReadLine releases and a bundled or modified build were not run.
-- Only the blocking experiment
+- The blocking experiment
   (with its cursor-read check and the two resize controls),
   the six cases recorded as wrong or wrong and staying
   (`A segment finishing while a command prints output`,
@@ -148,28 +166,39 @@ no Windows machine was used in this run.
   `First line wider than the window, whole-segment wrap with one reserved row`,
   `First line wider than the window, raw single layout`,
   and `A single segment wider than the window`),
-  and the control `Segments finishing at different times while typing` were run again on `pwsh 7.7.1`.
-  The other cases and the `before-enter` hook stand at the `pwsh 7.4.7` result.
+  and the control `Segments finishing at different times while typing` were run on `pwsh 7.7.1` with `InvokePrompt`.
+  The direct writer cases were run only on `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+  and the event-action direct writer was run only on the deciding three-result no-key case
+  because it failed that case.
+  The other `InvokePrompt` cases and the `before-enter` hook stand at the `pwsh 7.4.7` result.
 - Width was counted with `[Console]::WindowWidth` and `.Length` in characters.
   Every fixture is ASCII;
   wide characters,
   combining characters and `unicode-width` were not tested.
-- Each segment's result was a one-shot `System.Timers.Timer` event action in the shell process,
+- Each segment's result was a one-shot `System.Timers.Timer` event action in the shell process
+  on the `InvokePrompt` route and the event-action writer route,
   standing for a result that arrives at its own time.
-  A real segment that starts a child process or reads a file was not run;
-  its event path would be the same PSReadLine event loop only if it ends in a PowerShell event action.
+  On the external writer route the writer process itself wrote each result file at its due time.
+  A real segment that starts a child process writing a result file was not run.
 - The prototype keeps result files in one state directory and starts its timers once at profile load.
   It does not cancel anything or clear results at Enter,
   and it does not start new segment timers for later prompts.
   A later prompt therefore shows previous values as placeholders,
   and a late result from a previous prompt can repaint a later prompt.
   Nothing in this prototype implements the adopted rule that what a prompt starts ends with that prompt.
+- Direct writers beside the line editor were tried in the third pass:
+  an external process and an event-action writer,
+  both writing ANSI cursor save and restore sequences (`ESC 7` and `ESC 8`) to the pane's stdout.
+  Neither called `InvokePrompt()` nor read `[Console]::CursorLeft` or `[Console]::CursorTop`.
+  Other terminals and OdyTTY were not probed with the external writer;
+  tmux 3.4 was the only screen capture.
+  The other `PSReadLine 2.4.5` drawing paths in section `Other PSReadLine 2.4.5 drawing paths` were read from source,
+  not run.
 - The prototype calls the public `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()` with no arguments.
   Its reflection signature is `InvokePrompt(ConsoleKeyInfo? key = null, object arg = null)`;
   the zero-argument call worked in PowerShell 7.4.7 and 7.7.1 and is the only form used here.
 - The `before-enter` hook was not run,
   and overriding Enter was not run.
-  No direct raw writer was tried beside `InvokePrompt`.
 - Timings are container measurements under a `--cpus=1` cap,
   and event-action start times were quantized by the idle wait loop.
   They are observations,
@@ -785,6 +814,178 @@ its pane size,
 and the key,
 resize and capture calls in its `run.sh`;
 each case's `Done` paragraph states those values.
+
+### Direct writer prototype code
+
+The third pass kept the same prompt function and case config files.
+For the external writer route the shell profile started no timers;
+its only change from the quoted profile was removing the timer block and logging `no-shell-timers`.
+The writer process owned result arrival times and painted the reserved rows:
+
+```powershell
+# prototype-writer/writer.ps1
+param([string]$CaseDir)
+. (Join-Path $CaseDir 'config.ps1')
+$stateDir = Join-Path $CaseDir 'state'
+$null = New-Item -ItemType Directory -Force -Path $stateDir
+$logPath = Join-Path $CaseDir 'writer.log'
+$goPath = Join-Path $CaseDir 'go'
+$quitPath = Join-Path $CaseDir 'quit'
+
+function Write-WriterLog([string]$message) {
+  $line = "$([DateTimeOffset]::Now.ToUnixTimeMilliseconds()) $([DateTime]::Now.ToString('HH:mm:ss.fff')) $message`n"
+  [System.IO.File]::AppendAllText($logPath, $line)
+}
+
+function Get-Width {
+  try {
+    $width = [Console]::WindowWidth
+    if ($width -gt 0) { return $width }
+  } catch {
+  }
+  return 80
+}
+
+function Get-Rows([int]$width) {
+  $values = New-Object System.Collections.Generic.List[string]
+  foreach ($segment in $global:ProtoSegments) {
+    $path = Join-Path $stateDir $segment.Id
+    if (Test-Path -LiteralPath $path) {
+      $values.Add([System.IO.File]::ReadAllText($path))
+    }
+  }
+  if ($values.Count -eq 0) {
+    return @{ ValueCount = 0; Rows = @('') }
+  }
+  if ($global:ProtoLayout -eq 'single') {
+    return @{ ValueCount = $values.Count; Rows = @($values -join $global:ProtoSep) }
+  }
+  $limit = [Math]::Max(1, $width - 1)
+  $rows = New-Object System.Collections.Generic.List[string]
+  $current = ''
+  foreach ($text in $values) {
+    $text = $text -replace "`n", ' '
+    if ($current.Length -eq 0) {
+      $current = $text
+    } elseif (($current.Length + $global:ProtoSep.Length + $text.Length) -le $limit) {
+      $current = $current + $global:ProtoSep + $text
+    } else {
+      $rows.Add($current)
+      $current = $text
+    }
+  }
+  if ($current.Length -gt 0 -or $rows.Count -eq 0) {
+    $rows.Add($current)
+  }
+  return @{ ValueCount = $values.Count; Rows = $rows.ToArray() }
+}
+
+function Get-PaintSequence([string[]]$rows, [int]$width) {
+  $sequence = "`e7"
+  if ($global:ProtoReservedRows -gt 0) {
+    $sequence += "`e[$($global:ProtoReservedRows)A"
+  }
+  for ($index = 0; $index -lt $global:ProtoReservedRows; $index++) {
+    $line = ''
+    if ($index -lt $rows.Count) {
+      $line = $rows[$index]
+    }
+    if ($global:ProtoLayout -eq 'wrap' -and $global:ProtoTruncate -and $line.Length -gt ($width - 1)) {
+      $line = $line.Substring(0, [Math]::Max(0, $width - 1))
+    }
+    $sequence += "`r" + $line + "`e[K"
+    if ($index -lt $global:ProtoReservedRows - 1) {
+      $sequence += "`e[1B`r"
+    }
+  }
+  $sequence += "`e8"
+  return $sequence
+}
+
+while (-not (Test-Path -LiteralPath $goPath)) {
+  Start-Sleep -Milliseconds 5
+}
+$startMs = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+Write-WriterLog 'go seen'
+$written = @{}
+$lastSignature = ''
+while (-not (Test-Path -LiteralPath $quitPath)) {
+  $nowMs = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+  foreach ($segment in $global:ProtoSegments) {
+    if (-not $written.ContainsKey($segment.Id)) {
+      $dueMs = $startMs + [int]([double]$segment.Delay * 1000)
+      if ($nowMs -ge $dueMs) {
+        [System.IO.File]::WriteAllText((Join-Path $stateDir $segment.Id), $segment.Text)
+        $written[$segment.Id] = $true
+        Write-WriterLog "result-write $($segment.Id)"
+      }
+    }
+  }
+  $width = Get-Width
+  $result = Get-Rows $width
+  if ($result.ValueCount -gt 0) {
+    $rows = @($result.Rows)
+    $signature = "$width`n" + ($rows -join "`n")
+    if ($signature -ne $lastSignature) {
+      $sequence = Get-PaintSequence $rows $width
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes($sequence)
+      $stream = [Console]::OpenStandardOutput()
+      $stream.Write($bytes, 0, $bytes.Length)
+      $stream.Flush()
+      $stream.Dispose()
+      $lastSignature = $signature
+      Write-WriterLog "paint width=$width rows=$($rows -join ' / ')"
+    }
+  }
+  Start-Sleep -Milliseconds 10
+}
+Write-WriterLog 'quit'
+```
+
+The pane launcher started that writer before replacing itself with the interactive shell:
+
+```bash
+# prototype-writer/pane.sh
+#!/bin/bash
+set -u
+MODE="$1"
+CASE_DIR="$2"
+HOME_DIR="$3"
+if [ "$MODE" = "external" ]; then
+  /usr/bin/pwsh -NoLogo -NoProfile -File /work/writer/writer.ps1 "$CASE_DIR" < /dev/null &
+fi
+exec env -i HOME="$HOME_DIR" TERM=screen-256color LANG=C.UTF-8 PROTO_CASE="$CASE_DIR" PROTO_WRITER_MODE="${PROTO_WRITER_MODE:-stream}" PATH=/opt/microsoft/powershell/7:/usr/bin:/bin pwsh -NoLogo
+```
+
+For the event-action writer route the shell profile kept its timer block,
+and each timer action wrote its result file and called this painting function instead of `InvokePrompt()`:
+
+```powershell
+# prototype-writer/profile-eventwriter.ps1, painting function
+function Write-PrototypePaint {
+  $rows = @(Get-PrototypeSegmentRows)
+  $width = Get-PrototypeWidth
+  $sequence = Get-PrototypePaintSequence $rows $width
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes($sequence)
+  if ($global:ProtoWriterMode -eq 'stream') {
+    $stream = [Console]::OpenStandardOutput()
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Flush()
+    $stream.Dispose()
+  } else {
+    [Console]::Out.Write($sequence)
+    [Console]::Out.Flush()
+  }
+}
+```
+
+`Get-PrototypePaintSequence` was the same `ESC 7`,
+up N rows,
+`\r` text `ESC [K`,
+`ESC 8` sequence as `Get-PaintSequence` in the external writer.
+The third pass's driver ran cases through
+`bash /work/run-one3.sh <case> external` or `bash /work/run-one3.sh <case> event console`,
+with the same `podman run --rm --cpus=1 --memory=1g --pids-limit=256` image and a fresh run folder per invocation.
 
 ## Case results
 
@@ -2092,6 +2293,706 @@ The new prompt on rows 4 and 5 also showed `OLD-SEGMENT | LATE-OLD` and accepted
 No command output was damaged in this case,
 unlike section `A segment finishing while a command prints output`.
 
+### Direct writer route: a process outside the shell
+
+What was done:
+for this route the prompt profile started no shell timers (it logged `no-shell-timers`)
+and the external writer process owned result arrival times.
+The writer was started in the same tmux pane before the interactive shell,
+shared its standard output,
+wrote each result file at its segment's delay after `go`,
+and wrote the reserved rows with `ESC 7`,
+up by `ProtoReservedRows`,
+`\r` text `ESC [K`,
+`ESC [1B \r` between rows,
+and `ESC 8`.
+It never called `InvokePrompt()` and never read `[Console]::CursorLeft` or `[Console]::CursorTop`.
+The prompt function still rendered the initial prompt and new prompts from the same result files.
+Every case in this route used the same 80 by 24 pane unless stated,
+and no key was pressed before the stated time.
+
+#### Three results arriving with no key at all
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout with separator ` | `,
+and three writer results at 0.5,
+1.0 and 1.5 s from `go` with texts `FIRST`,
+`SECOND` and `THIRD`.
+No key was sent before t+2300 ms.
+
+```text
+# screen capture: direct-writer three-results-no-key, 80x24
+before first result, t+90:
+ 2|PS>
+after first result, t+857:
+ 1|FIRST
+ 2|PS>
+after second result, t+1356:
+ 1|FIRST | SECOND
+ 2|PS>
+after third result, t+2108:
+ 1|FIRST | SECOND | THIRD
+ 2|PS>
+after key x, t+2507:
+ 1|FIRST | SECOND | THIRD
+ 2|PS> x
+next prompt, t+3014:
+ 1|FIRST | SECOND | THIRD
+ 2|PS> x
+ 3|x: The term 'x' is not recognized as a name of a cmdlet, function, script file,
+ 4|or executable program.
+ 5|Check the spelling of the name, or if a path was included, verify that the path
+ 6|is correct and try again.
+ 8|[General Feedback]
+ 9|  The most similar commands are:
+10|    ➤ %, ?, h, r, [
+12|FIRST | SECOND | THIRD
+13|PS>
+```
+
+Writer log:
+`result-write s1` 21:18:01.425 and `paint` 21:18:01.442 with `FIRST`;
+`result-write s2` 21:18:01.913 and `paint` 21:18:01.914 with `FIRST | SECOND`;
+`result-write s3` 21:18:02.421 and `paint` 21:18:02.423 with `FIRST | SECOND | THIRD`.
+
+Outcome:
+right.
+Every result painted on its own arrival with no key pressed,
+the cursor stayed at column 4 on the prompt row (cursor `4,1`),
+typing `x` later landed on the prompt row,
+and the next prompt showed all three values.
+
+#### Segments finishing at different times while typing
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout with separator ` | `,
+results `CLOCK 12:00`,
+`GIT main` and `USER me` at 0.6,
+1.1 and 1.6 s from `go`,
+and the same typing timeline as the first `Segments finishing at different times while typing` case:
+`echo `,
+`hel`,
+`lo`,
+` world` and `!` at 300,
+850,
+1250,
+1800 and 2150 ms,
+Enter at 2500 ms.
+
+```text
+# screen capture: direct-writer segments-typing, 80x24
+initial, t+88:
+ 2|PS>
+after s1, t+758:
+ 1|CLOCK 12:00
+ 2|PS> echo
+after s2, t+1256:
+ 1|CLOCK 12:00 | GIT main
+ 2|PS> echo hel
+after s3, t+1730:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello
+after all typing, t+2086:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world
+after a later key, t+2370:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+after Enter, t+2902:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+ 3|hello
+ 4|world!
+ 5|CLOCK 12:00 | GIT main | USER me
+ 6|PS>
+```
+
+Outcome:
+right.
+The three results painted while the typed text and cursor stayed intact,
+and command output and the new prompt matched the first `Segments finishing at different times while typing` case.
+
+#### A typed line long enough to wrap
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `LEFT` and `LATE-SEGMENT` at 0.5 and 1.1 s,
+typed `Write-Output ` plus 90 `x` characters at 200 ms,
+captured at 450 ms and after each result,
+typed `Z` at 1900 ms,
+Ctrl+U at 2350 ms,
+then `1` and Enter at 2700 and 2850 ms.
+
+```text
+# screen capture: direct-writer long-typed-line-wrap, 80x24
+before s1, t+467:
+ 2|PS> Write-Output xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 3|xxxxxxxxxxxxxxxxxxxxxxxxxxx
+after s1, t+906:
+ 2|LEFT
+ 3|xxxxxxxxxxxxxxxxxxxxxxxxxxx
+after s2, t+1809:
+ 2|LEFT | LATE-SEGMENT
+ 3|xxxxxxxxxxxxxxxxxxxxxxxxxxx
+after typing Z, t+2157:
+ 2|LEFTWrite-Output xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 3|xxxxxxxxxxxxxxxxxxxxxxxxxxxZ
+after Ctrl+U, t+2563:
+ 2|LEFT
+next prompt, t+3210:
+ 2|LEFT1
+ 3|1
+ 4|LEFT | LATE-SEGMENT
+ 5|PS>
+```
+
+Outcome:
+wrong,
+and mending at the next prompt.
+The cursor sat on continuation row 3,
+so the writer's move up one row painted reserved row 2 over the prompt row,
+erasing `PS> Write-Output` and leaving the reserved row 1 blank.
+The wrapped typed text on row 3 stayed but its prompt row was gone;
+typing `Z` redrew a merged `LEFTWrite-Output` row,
+and Ctrl+U left `LEFT` on row 2 without a `PS>` prompt.
+The fresh prompt on rows 4 and 5 had the right layout.
+
+#### Completion listing (Tab twice)
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+files `alpha-1` through `alpha-8` in the working directory,
+results `LEFT` and `RIGHT` at 0.4 and 1.4 s,
+typed `Get-ChildItem alpha-` at 900 ms,
+Tab at 1050 and 1200 ms,
+captured at 1350 ms and again at 1950 ms with no key,
+Right at 2150 ms,
+Ctrl+C at 2500 ms,
+Enter at 2850 ms.
+
+```text
+# screen capture: direct-writer completion-listing, 80x24
+listing shown, t+1357:
+ 1|LEFT
+ 2|PS> Get-ChildItem ./alpha-
+ 3|alpha-1  alpha-2  alpha-3  alpha-4  alpha-5  alpha-6  alpha-7  alpha-8
+ 4|LEFT
+ 5|PS> Get-ChildItem ./alpha-
+after s2 painted with no key, t+1969:
+ 1|LEFT
+ 2|PS> Get-ChildItem ./alpha-
+ 3|alpha-1  alpha-2  alpha-3  alpha-4  alpha-5  alpha-6  alpha-7  alpha-8
+ 4|LEFT | RIGHT
+ 5|PS> Get-ChildItem ./alpha-
+after Ctrl+C, t+2708:
+ 1|LEFT
+ 2|PS> Get-ChildItem ./alpha-
+ 3|alpha-1  alpha-2  alpha-3  alpha-4  alpha-5  alpha-6  alpha-7  alpha-8
+ 4|LEFT | RIGHT
+ 5|PS> Get-ChildItem ./alpha-^C
+ 6|LEFT | RIGHT
+ 7|PS>
+next prompt, t+3207:
+ 1|LEFT
+ 2|PS> Get-ChildItem ./alpha-
+ 3|alpha-1  alpha-2  alpha-3  alpha-4  alpha-5  alpha-6  alpha-7  alpha-8
+ 4|LEFT | RIGHT
+ 5|PS> Get-ChildItem ./alpha-^C
+ 6|LEFT | RIGHT
+ 7|PS>
+ 8|LEFT | RIGHT
+ 9|PS>
+```
+
+Outcome:
+right.
+The writer painted the reserved row of the current prompt block on row 4 while the listing stayed on row 3,
+and the current prompt row on row 5 and its typed text stayed intact.
+Ctrl+C drew a clean prompt block.
+
+#### History search (Ctrl+R)
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `LEFT` and `RIGHT` at 0.4 and 2.8 s,
+ran `Write-Output history-target-one` and `Write-Output another-entry`,
+Ctrl+R at 2100 ms,
+typed `target` at 2400 ms,
+captured at 2600 and 3300 ms with no key,
+Enter at 3500 ms and again at 4000 ms.
+
+```text
+# screen capture: direct-writer history-search, 80x24
+search typed before s2, t+2606:
+ 1|LEFT
+ 2|PS> Write-Output history-target-one
+ 3|history-target-one
+ 4|LEFT
+ 5|PS> Write-Output another-entry
+ 6|another-entry
+ 7|LEFT
+ 8|PS> Write-Output history-target-one
+ 9|bck-i-search: target_
+after s2 painted with no key, t+3306:
+ 1|LEFT
+ 2|PS> Write-Output history-target-one
+ 3|history-target-one
+ 4|LEFT
+ 5|PS> Write-Output another-entry
+ 6|another-entry
+ 7|LEFT | RIGHT
+ 8|PS> Write-Output history-target-one
+ 9|bck-i-search: target_
+after accepting the search, t+3807:
+ 1|LEFT
+ 2|PS> Write-Output history-target-one
+ 3|history-target-one
+ 4|LEFT
+ 5|PS> Write-Output another-entry
+ 6|another-entry
+ 7|LEFT | RIGHT
+ 8|PS> Write-Output history-target-one
+ 9|history-target-one
+10|LEFT | RIGHT
+11|PS>
+next prompt, t+4305:
+ 1|LEFT
+ 2|PS> Write-Output history-target-one
+ 3|history-target-one
+ 4|LEFT
+ 5|PS> Write-Output another-entry
+ 6|another-entry
+ 7|LEFT | RIGHT
+ 8|PS> Write-Output history-target-one
+ 9|history-target-one
+10|LEFT | RIGHT
+11|PS>
+12|LEFT | RIGHT
+13|PS>
+```
+
+Outcome:
+right.
+The writer updated row 7 of the current prompt block to `LEFT | RIGHT`
+while the search row 9 and the matched line on row 8 stayed intact;
+accepting the search ran the command and drew a clean prompt block.
+
+#### A command of several lines
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `LEFT` and `LATE-SEGMENT` at 1.0 and 1.8 s,
+typed `Write-Output "one` at 200 ms,
+Enter at 450 ms,
+captured at 800 ms,
+1600 ms and 2400 ms,
+typed `two"` at 2600 ms,
+Enter at 3100 ms and Enter again at 3700 ms.
+
+```text
+# screen capture: direct-writer multiline-command, 80x24
+at continuation before s1, t+806:
+ 2|PS> Write-Output "one
+ 3|>>
+after s1, t+1605:
+ 2|LEFT
+ 3|>>
+after s2, t+2406:
+ 2|LEFT | LATE-SEGMENT
+ 3|>>
+after typing two", t+2905:
+ 2|LEFT | LATE-SEGMENT
+ 3|>> two"
+after Enter, t+3505:
+ 2|LEFT | LATE-SEGMENT
+ 3|>> two"
+ 4|one
+ 5|two
+ 6|LEFT | LATE-SEGMENT
+ 7|PS>
+next prompt, t+4055:
+ 2|LEFT | LATE-SEGMENT
+ 3|>> two"
+ 4|one
+ 5|two
+ 6|LEFT | LATE-SEGMENT
+ 7|PS>
+ 8|LEFT | LATE-SEGMENT
+ 9|PS>
+```
+
+Outcome:
+wrong,
+and mending at the next prompt.
+The cursor sat on continuation row 3,
+so the writer painted row 2 over `PS> Write-Output "one` with `LEFT` and then `LEFT | LATE-SEGMENT`.
+The typed continuation `two"` on row 3 and the command's output stayed;
+the fresh prompt on rows 6 and 7 and the next prompt were clean.
+
+#### Clear screen (Ctrl+L)
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `LEFT` and `RIGHT` at 0.5 and 1.5 s,
+Ctrl+L at 800 ms,
+captured at 700,
+900 and 1900 ms,
+typed `x` at 2100 ms,
+Ctrl+U and Enter at 2500 and 2600 ms.
+
+```text
+# screen capture: direct-writer clear-screen, 80x24
+after s1, t+720:
+ 1|LEFT
+ 2|PS>
+after Ctrl+L, t+909:
+ 1|LEFT
+ 2|PS>
+after s2 painted with no key, t+1906:
+ 1|LEFT | RIGHT
+ 2|PS>
+after key x, t+2305:
+ 1|LEFT | RIGHT
+ 2|PS> x
+next prompt, t+2955:
+ 1|LEFT | RIGHT
+ 2|PS>
+ 3|LEFT | RIGHT
+ 4|PS>
+```
+
+Outcome:
+right.
+Ctrl+L cleared the screen and PSReadLine's clear-screen path called the prompt function again,
+which redrew `LEFT` from its result file;
+s2 then painted `LEFT | RIGHT` on row 1 with no key while the prompt row stayed on row 2,
+and typing `x` landed on the prompt row.
+
+#### Change of window size
+
+Done:
+80 by 24 pane until a resize to 30 by 24,
+one reserved row,
+single layout,
+results `ALPHA-123456789` and `BETA-123456789` at 0.4 and 1.9 s,
+typed `typed` at 150 ms,
+resized to 30 columns at 1300 ms,
+captured at 800,
+1150,
+1550 and 2400 ms,
+typed `!` at 2600 ms,
+Ctrl+U and Enter at 3050 and 3200 ms.
+
+```text
+# screen capture: direct-writer window-resize, 80x24 then 30x24
+after s1 at 80 columns, t+807:
+ 1|ALPHA-123456789
+ 2|PS> typed
+before resize, t+1157:
+ 1|ALPHA-123456789
+ 2|PS> typed
+after resize to 30 columns, before s2, t+1564:
+ 1|ALPHA-123456789
+ 2|PS> typed
+after s2 painted with no key, t+2409:
+ 1|ALPHA-123456789 | BETA-1234567
+ 2|89
+after key !, t+2856:
+ 1|ALPHA-123456789 | BETA-1234567
+ 2|89  typed!
+next prompt, t+3556:
+ 1|ALPHA-123456789 | BETA-1234567
+ 2|89
+ 3|ALPHA-123456789 | BETA-1234567
+ 4|89
+ 5|PS>
+```
+
+Outcome:
+wrong,
+and staying for a repaint at 30 columns.
+The resize itself kept the content on tmux 3.4;
+the writer's s2 paint at 30 columns wrote the raw 32-character joined row without truncation,
+so `89` wrapped into prompt row 2 and erased `PS> typed`,
+and typing `!` landed in the wrapped row as `89  typed!`.
+The next prompt drew its two wrapped segment rows on rows 3 and 4 and `PS>` on row 5,
+while `ExtraPromptLineCount` was still 1;
+a later writer paint would move up one row from row 5 to row 4 instead of the top reserved row.
+
+#### A result arriving while a command prints output
+
+Done:
+80 by 24 pane,
+one reserved row,
+single layout,
+results `BEFORE` and `DURING-OUTPUT` at 0.4 and 1.0 s,
+typed `1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }` at 150 ms,
+Enter at 850 ms,
+captured at 750,
+1450,
+1900 and 2700 ms,
+typed `1` at 2900 ms and Enter at 3050 ms.
+
+```text
+# screen capture: direct-writer segment-during-command-output, 80x24
+before Enter, t+760:
+ 1|BEFORE
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+during output after s2 painted, t+1455:
+ 1|BEFORE
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|BEFORE | DURING-OUTPUT
+ 4|out-2
+ 5|out-3
+still printing, t+1912:
+ 1|BEFORE
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|BEFORE | DURING-OUTPUT
+ 4|out-2
+ 5|out-3
+ 6|out-4
+ 7|out-5
+after command returned, t+2745:
+ 1|BEFORE
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|BEFORE | DURING-OUTPUT
+ 4|out-2
+ 5|out-3
+ 6|out-4
+ 7|out-5
+ 8|out-6
+ 9|BEFORE | DURING-OUTPUT
+10|PS>
+next prompt, t+3407:
+ 1|BEFORE
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+ 3|BEFORE | DURING-OUTPUT
+ 4|out-2
+ 5|out-3
+ 6|out-4
+ 7|out-5
+ 8|out-6
+ 9|BEFORE | DURING-OUTPUT
+10|PS> 1
+11|1
+12|BEFORE | DURING-OUTPUT
+13|PS>
+```
+
+Outcome:
+wrong,
+and mending at the next prompt for the prompt layout while the damaged output stayed.
+The writer anchored to the cursor in the output area,
+moved up one row,
+and overwrote `out-1` with `BEFORE | DURING-OUTPUT` on row 3;
+`out-1` was lost,
+`BEFORE` on row 1 became stale,
+and the command line on row 2 stayed.
+Output resumed on the rows under it with `out-2` through `out-6`,
+and the new prompt on rows 9 and 10 had the right layout.
+
+#### Prompt at the bottom row
+
+Done:
+80 by 8 pane,
+one reserved row,
+single layout,
+results `SHORT`,
+`WIDE-` plus 90 `x` characters and `HUGE-` plus 200 `y` characters at 0.9,
+1.6 and 2.3 s,
+ran `1..20` at 150 ms and pressed Enter at 300 ms,
+captured at 800,
+1400,
+2050 and 2750 ms,
+typed `ok` at 2900 ms,
+Ctrl+C at 3300 ms,
+Enter at 3650 ms.
+
+```text
+# screen capture: direct-writer bottom-row-scroll, 80x8
+before s1, t+816:
+ 1|15
+ 2|16
+ 3|17
+ 4|18
+ 5|19
+ 6|20
+ 8|PS>
+after short s1, t+1406:
+ 1|15
+ 2|16
+ 3|17
+ 4|18
+ 5|19
+ 6|20
+ 7|SHORT
+ 8|PS>
+after wide s2, t+2055:
+ 1|15
+ 2|16
+ 3|17
+ 4|18
+ 5|19
+ 6|20
+ 7|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 8|xxxxxxxxxxxxxxxxxxxxxxx
+after huge s3, t+2755:
+ 1|17
+ 2|18
+ 3|19
+ 4|20
+ 5|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 6|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+after typing ok, t+3155:
+ 1|17
+ 2|18
+ 3|19
+ 4|20
+ 5|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 6|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|yyyyokyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+after Ctrl+C, t+3505:
+ 1|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 2|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 3|yyyyok^Cyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS>
+next prompt, t+4005:
+ 1|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 2|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 3|PS>
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS>
+```
+
+Outcome:
+wrong and staying.
+The short result painted row 7 with `PS>` still on row 8,
+which looked right.
+The wide result wrapped rows 7 and 8 and erased `PS>`,
+and the huge result wrapped and scrolled rows 5 to 8 with no prompt left;
+typing `ok` wrote into the wrapped `y` row on row 8 as `yyyokyyyy...`.
+Ctrl+C and Enter drew a fresh prompt whose four overlong rows stayed on rows 4 to 7 with `PS>` on row 8,
+so the damaged rows stayed.
+
+### Direct writer route: the event action itself
+
+What was done:
+for this route the prompt profile registered its timers in the shell as before,
+and each timer action wrote its result file and painted the reserved rows itself with the same `ESC 7`,
+up one row,
+`\r` text `ESC [K`,
+`ESC 8` sequence,
+using either `[Console]::Out.Write` and `[Console]::Out.Flush` or the standard output stream from `[Console]::OpenStandardOutput()`.
+It never called `InvokePrompt()` and never read a cursor position.
+
+Deciding case,
+with three results due at 0.5,
+1.0 and 1.5 s and no key before t+3400 ms:
+
+```text
+# screen capture: event-action writer three-results-no-key on pwsh 7.7.1, 80x24
+before first result, t+41:
+ 2|PS>
+after s1 due at 500 ms, t+856:
+ 1|FIRST
+ 2|PS>
+after s2 due at 1000 ms, t+1407:
+ 1|FIRST
+ 2|PS>
+after s3 due at 1500 ms, t+2206:
+ 1|FIRST
+ 2|PS>
+still no key, t+3210:
+ 1|FIRST
+ 2|PS>
+after first key x, t+3709:
+ 1|FIRST
+ 2|PS> x
+after second key y, t+4312:
+ 1|FIRST | SECOND | THIRD
+ 2|PS> xy
+```
+
+Event log with the console writer:
+`timer-write s1` 21:19:37.639 and `paint-after s1` 21:19:37.651;
+`timer-write s2` 21:19:40.904 and `paint-after s2` 21:19:40.907;
+`timer-write s3` 21:19:40.908 and `paint-after s3` 21:19:40.909.
+The second and third timer actions ran only after the second key `y` at 3.9 s.
+The standard-output stream run gave the same captures
+(`timer-write s2` 21:20:01.036 and `paint-after s2` 21:20:01.039 after `y`).
+
+Outcome:
+wrong.
+With no key at all only `FIRST` painted and stayed through 3.2 s;
+the first key `x` did not release the second result,
+and only the second key `y` let the second and third timer actions run and paint together.
+The direct writer did not meet the deciding case when result arrival itself was a PowerShell event action.
+The block is the same `PSReadLine 2.4.5` idle-loop cursor reads described in section
+`On pwsh 7.7.1 with PSReadLine 2.4.5`:
+after the first action's console write,
+`_console.CursorTop` in the idle loop waits for keys before the next pipeline processes the queued timers.
+
+### Other PSReadLine 2.4.5 drawing paths
+
+Source reading only;
+none of these was run as a prompt repaint:
+
+- `InvokePrompt` is the only public prompt-redraw method,
+  and it reads `console.CursorLeft` and `console.CursorTop` after writing the prompt
+  (`PSReadLine/ReadLine.cs` at tag `v2.4.5`,
+  lines 1066 to 1111,
+  reads at lines 1107 and 1108).
+- `ClearScreen` writes the clear-screen sequence and calls `InvokePrompt(null, console.WindowTop)`
+  (`PSReadLine/Movement.cs` lines 506 to 511),
+  so it reaches the same cursor reads.
+- `Insert(char)`,
+  `Insert(string)`,
+  `Delete`,
+  `Replace` and `SetCursorPosition`
+  (`PSReadLine/PublicAPI.cs` lines 72,
+  93,
+  116,
+  129 and 210) change the input buffer or cursor and call `Render()` (`PublicAPI.cs` lines 86,
+  108 and 164);
+  `Render()` calls `ForceRender()` and `ReallyRender()`
+  (`PSReadLine/Render.cs` lines 221 to 262 and 905),
+  and `ReallyRender` calls `RecomputeInitialCoords`
+  (`Render.cs` line 921),
+  which reads `_console.CursorLeft` and `_console.CursorTop`
+  (`Render.cs` lines 1218 and 1219) unless `_handlePotentialResizing` is false;
+  that flag is cleared only by the private recent-render check
+  (`Render.cs` lines 247 to 250).
+  None of these is a public prompt-drawing call that avoids a cursor read and keeps the input buffer untouched.
+
+Outcome:
+no other public drawing path without a cursor read was found in the `PSReadLine 2.4.5` source;
+this is a source reading,
+not a run.
+
 ## Answer
 
 Yes,
@@ -2138,6 +3039,42 @@ Its results against the older run:
 - When a wrapped prompt invalidated the cursor cache,
   `InvokePrompt` still blocked inside itself until a key:
   the bottom-row case's second and third actions had `after-invoke` right after the Right key and the typed `ok`.
+
+On the deciding requirement,
+a route was found that paints every late result while nothing is typed:
+the external direct writer process on `pwsh 7.7.1` with `PSReadLine 2.4.5`.
+Its three results due at 0.5,
+1.0 and 1.5 s painted `FIRST`,
+then `FIRST | SECOND`,
+then `FIRST | SECOND | THIRD` on the reserved row with no key pressed,
+while `PS>` and the cursor stayed on the prompt row.
+The same writer kept typing,
+the completion listing,
+history search and clear screen right.
+It still broke a wrapped typed line,
+a command of several lines,
+a result arriving while a command prints output,
+a resize to 30 columns and the bottom row:
+its row anchor moves up from the cursor row,
+so a cursor on a wrapped continuation or a `>>` continuation moves onto the prompt or command row,
+and raw wrapped rows overwrite the prompt row.
+No route was found that both paints every idle result and keeps all those cases right.
+
+The event-action direct writer did not meet the deciding case:
+only the first result painted while idle through 3.2 s;
+the second and third timer actions ran only after two keys,
+because the idle loop's `_console.CursorTop` reads still wait after the write invalidates the cursor cache.
+The `PSReadLine 2.4.5` source offered no other public drawing method that draws the prompt without reading the cursor;
+that is a source reading,
+not a run.
+
+As a reading for Windows and not a result:
+[the Windows PowerShell record][windows-repaint] shows `InvokePrompt()` returning in 4 to 12 ms with no key
+and the second idle result painting without a key,
+so Windows may meet the idle requirement with its `InvokePrompt` route already.
+Whether the external writer's `ESC 7` and `ESC 8` bytes and raw row writes behave the same in ConPTY or a Windows console,
+and whether a Windows event-action writer would need keys,
+were not run.
 
 What breaks it:
 
@@ -2229,11 +3166,16 @@ Compared with [the bash repaint record][bash-repaint]:
   In PowerShell,
   the row count is declared once with `ExtraPromptLineCount` and the prompt function returns all rows of the prompt;
   adding an unpredicted wrapped row breaks the same way in both.
-- PowerShell ties the repaint to the event loop and the standard input reader lock,
+- PowerShell ties the `InvokePrompt` repaint to the event loop and the standard input reader lock,
   adding the key-dependent blocking and the 300 ms idle quantization that bash's separate writer did not have.
   On `pwsh 7.7.1` with `PSReadLine 2.4.5` the six cases run again showed the same wrong screens as on `pwsh 7.4.7`;
   the release changed which cursor read blocks,
   not the visible failures.
+- The external direct writer route on `pwsh 7.7.1` met the no-key idle case that `InvokePrompt` alone missed,
+  and repeated the bash writer's class of failures:
+  it lost `out-1` to a late result during command output,
+  overwrote the command row on a `>>` continuation and the prompt row on a wrapped line,
+  and duplicated or truncated overlong rows at 30 columns and the bottom row.
 
 ## What rests on Linux and would have to be shown again on Windows
 
@@ -2256,6 +3198,17 @@ These parts of the result are from Linux and would need their own Windows run:
   so whether those reads block there,
   and whether they block differently,
   was not measured.
+  The Windows record showed `InvokePrompt()` returning without a key;
+  an event-action direct writer was not run on Windows.
+- The external direct writer route:
+  its `ESC 7` and `ESC 8` save and restore,
+  `\r`,
+  `ESC [K` and `ESC [1B` sequences,
+  and raw row writes were run only through tmux 3.4 on Linux.
+  Whether the same bytes and writer anchoring work through a Windows ConPTY or console,
+  and how they interact with its cursor save and restore,
+  were not run;
+  the Windows record measured only its `InvokePrompt` route.
 - Signals and terminal-size changes:
   the SIGWINCH behavior behind the resize case and the container's process start and stop are Linux behavior.
 - The shell startup path:
@@ -2265,3 +3218,4 @@ These parts of the result are from Linux and would need their own Windows run:
 
 [planning]: ../bash-prompt-to-replace-starship.md
 [bash-repaint]: repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md
+[windows-repaint]: repaint-of-a-prompt-in-powershell-on-windows-2026-12-20.md

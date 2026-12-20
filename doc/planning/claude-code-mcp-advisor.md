@@ -681,6 +681,22 @@ and the Q26 rule of sending again after each refusal is what moves the next atte
 cut more whole messages,
 not a typed character number).
 
+A second shape was measured on 2026-12-20,
+when the request is sent and the API refuses it:
+`terminal_reason` `prompt_too_long`,
+`api_error_status` 400,
+and a result text that names the size of the request and the limit as estimates
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`).
+The server recognizes both shapes by their fields;
+when a refusal names both numbers the next fit takes its room from them with a stated margin,
+and when it names none the next fit takes half the characters of the last,
+so the number of attempts does not grow with the number of messages.
+On a real conversation of about 2.3 million bytes and a reviewer of 200,000 tokens,
+one refusal was followed by one fit and an answer
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/the-built-server-called-from-real-sessions.txt`).
+
 The reviewer's context window is read from what `claude -p --output-format json` reports,
 never typed as a number (proposal;
 rule `OLR`).
@@ -785,8 +801,10 @@ Not flags of the design:
   while naming no flag to turn it off (record fact).
 - `--max-budget-usd`:
   the probes passed it as their own safety cap;
-  no per-call money cap is decided,
-  and whether to have one is an owner question (proposal).
+  a call has no money cap (settled,
+  Q43,
+  "No cap (Recommended)"),
+  so the deadline is its only bound and the ledger records what it used.
 
 The reviewer runs in the caller's project folder (settled,
 Q35),
@@ -2021,9 +2039,19 @@ The measurement plan (proposal):
   and choose the deadline from the measured spread with the margin stated beside the number,
   as rule `LQM` requires.
 
-Until that number exists,
-the server has no shipped deadline of its own (proposal),
-and the outer bounds are Claude Code's:
+The number was set on 2026-12-20 from five Fable reads at `xhigh` of recorded long conversations:
+176.5 s,
+199.6 s,
+322.2 s and 332.4 s,
+with no order by input size,
+because a review's time follows how long the reviewer thinks.
+The deadline is twice the longest,
+664.8 s
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`;
+the margin's reason stands beside `ADVISOR_CALL_DEADLINE_MS` in
+`package/advisor/claude-code-mcp/src/index.ts`).
+The outer bounds are Claude Code's:
 its MCP page gives a stdio call with no progress thirty minutes,
 and a per-server `timeout` field caps a whole call (record fact,
 interview record).
@@ -2217,9 +2245,17 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   construct sessions of increasing size and run the reviewer command;
   read the JSON result's `modelUsage` and any refusal text,
   and record the shape of each.
-- A real plan-limit or provider refusal of the first model,
-  and whether `--fallback-model` acts on it:
-  no real refusal was produced;
+- A real plan-limit refusal was measured on 2026-12-20:
+  `terminal_reason` `api_error`,
+  `api_error` `usage_limit_reached`,
+  `api_error_status` 429,
+  and a result text that names a reset time
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`,
+  "The plan-limit refusal");
+  the server asks the next model of its list on it.
+  Before that,
+  no real refusal had been produced;
   local endpoint stand-ins produced a simulated 529 that fell back after retries and a simulated
   429 that did not fall back within its configured retries,
   with standard error empty,
@@ -2228,10 +2264,8 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Question 6).
-  Probe:
-  a shell run with a configured plan-limit refusal and a fallback model,
-  recording the JSON result,
-  `modelUsage` and standard error.
+  The server does not use `--fallback-model`,
+  so whether that flag acts on it stays unprobed and no longer matters to the design.
 - The threshold at which an output limit cuts an answer,
   and why a run at 1024 reported completion with a result that began mid-sentence:
   probes measured the error shape at 64 and 256 and the completion-flagged mid-sentence result at
@@ -2374,14 +2408,13 @@ and the probes that do not need the built server come before the parser and serv
 answering review finding 5).
 The status of each step on 2026-12-20 is recorded in
 `doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway":
-steps 1, 2, 3, 4 and 6 have landed on main;
-the record layer and the conversation layer of step 5 have landed,
-and a run mends the conversation layer against a real interactive session;
-step 7 has begun with the piece that starts the reviewer;
-steps 8 to 12 have not started;
-probes still owed are a session id made stale by a resume,
-several scripts at once in Code Mode,
-and a refusal for a plan limit.
+steps 1 to 8 are done;
+step 10 has run but for two calls at the same moment from a real session;
+step 9 has set the deadline and kept the effort,
+with five of the seven runs the owner chose answered;
+step 11 waits for the owner's word and step 12 follows it;
+probes still owed are a session id made stale by a resume
+and several scripts at once in Code Mode.
 
 1.  Probe a call made from a script in an interactive Code Mode session:
     what `_meta` carries,
@@ -2457,10 +2490,17 @@ and a refusal for a plan limit.
     thinking,
     user-row and non-assistant fixtures,
     unknown kinds and a partial first row.
-    Status: the record layer and the conversation layer landed on main;
-    the conversation layer is wrong on real interactive sessions and a run mends it,
-    checked afterwards against the request log of a real session;
-    the cost-dismissal reader has not moved onto the parser yet
+    Status: done.
+    The conversation layer was mended against a real interactive session and agrees with that session's
+    request log at three requests;
+    it reads from the end of a file,
+    because real session files reach gigabytes;
+    the cost-dismissal reader reads through the parser;
+    and the comparison with the request log is a command of the package
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+    "The mended parser against the request log" and
+    "The conversation layer reading from the end of real files")
     (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 6.  Extend `@monochromatic-dev/mcp-stdio` with opt-in request `_meta` delivery and cancellation,
     an opt-in tool `_meta` field,
@@ -2488,13 +2528,13 @@ and a refusal for a plan limit.
     and recursion guard.
     Check:
     its built-artifact tests cover every branch and pass.
-    Status: begun;
-    one run builds the package with the piece that starts the reviewer and asks each model in turn,
-    another builds the cutter of whole messages in `package/advisor/evidence-size`,
-    and the finder and the serialized text wait for the mended parser;
-    the reviewer's flags come from the probes of step two:
-    `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
-    and a fallback the server drives itself
+    Status: done.
+    The finder opens only session files changed in the two minutes before the call and reads their ends,
+    and takes a file as the calling process's when its records carry the environment's id as `session_id`;
+    the reviewer runs with `--setting-sources` given an empty list and the variable that turns the built-in
+    advisor off,
+    and the server drives the fallback itself;
+    a ten-minute deadline stands in the program as a placeholder that step nine replaces
     (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 8.  Run the real-session connection check right after the server is built:
     register the built modern-only server in a throwaway profile and call its tool from a real
@@ -2506,11 +2546,27 @@ and a refusal for a plan limit.
     stop and put the owner's choice between staying modern-only and serving both eras
     (`doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
     "Verified workarounds") to the owner before continuing.
+    Status: done.
+    A real headless session connected to the built server and the tool answered
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/the-built-server-called-from-real-sessions.txt`).
+    The server was given to the session with `--mcp-config` under the owner's own login,
+    not in a throwaway profile,
+    because a throwaway home would need a copy of the owner's login.
 9.  Measure the deadline and reviewer effort over recorded long sessions.
     Check:
     the measurement record states the spread,
     the chosen deadline with its margin and the effort level,
     or the values stay unset and the open owner question is recorded.
+    Status: done.
+    The deadline is twice the longest measured call,
+    664.8 s,
+    and the effort stays `xhigh`:
+    the one comparison of efforts decides nothing,
+    because the plan's Fable limit refused the repeats that would have measured the spread
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/`
+    `measurements-of-the-reviewer-on-recorded-long-sessions.md`).
 10. Verify the built server at the user boundary in a throwaway profile,
     registered at user scope with the permission rule,
     through real sessions:

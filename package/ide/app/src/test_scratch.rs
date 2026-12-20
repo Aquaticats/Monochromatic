@@ -55,15 +55,11 @@ pub(crate) fn scratch() -> std::io::Result<tempfile::TempDir> {
 /// The name of the first thing found at or above `directory` that tests on a disposable folder assume is absent:
 ///  a `.git` entry (work-tree discovery),
 /// a toolchain plan file (`language::toolchain::PLAN_FILE`),
-/// or the TypeScript launcher (`language::config::typescript::LAUNCHER`).
+/// or the tsrs launcher (`language::config::typescript::LAUNCHER`).
 /// The paths are repeated here because the native test binary has no `language` module to import them from.
 fn assumed_absent_above(directory: &Path) -> Option<String> {
     for ancestor in directory.ancestors() {
-        for marker in [
-            ".git",
-            "chromapm.plan.jsonc",
-            "node_modules/typescript/bin/tsc",
-        ] {
+        for marker in [".git", "chromapm.plan.jsonc", "node_modules/tsrs/bin/tsrs"] {
             let found: PathBuf = ancestor.join(marker);
             if found.exists() {
                 return Some(found.display().to_string());

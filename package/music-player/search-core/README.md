@@ -37,20 +37,25 @@ checks and measurements live in the round's report.
   the generation and count are unchanged and every title is kept,
   `clear(generation)` publishes an empty library under the generation given,
   `replace_library_from_parts(generation, built)` publishes a parts library built on the side under the generation
-  given and shares its immutable parts,
+  given,
+  shares its immutable parts and carries its answers over,
   and every writer refuses its change when another writer published first.
   A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
+  Each snapshot holds one map of one-character answers beside its parts:
+  an append merges answers from the tracks it appends with the map before it in the same compare-and-swap that publishes the part,
+  a library replacement or path swap recomputes the answers from its new parts and paths,
+  an installation carries the side-built library's answers over,
+  and a clear publishes an empty map.
+  A one-character search reads the loaded snapshot's answer and ranks no track;
+  a losing write leaves its parts and answers unpublished.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
   `generation` and `track_count` read the loaded snapshot,
   `generation_and_track_count()` reads both facts from one snapshot,
   `matching_paths_generation(names)` returns the snapshot's generation when every display path equals `names`,
-  and `heap_bytes()` estimates the loaded snapshot's memory.
+  and `heap_bytes()` estimates the loaded snapshot's memory including its answers.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
-  sharing the candidate work among the threads by splitting a large part and grouping small parts;
-  a one-character query keeps its sequential path over parts.
-  Parts hold no single-character cache yet,
-  so a one-character search computes its answer on every call.
+  sharing the candidate work among the threads by splitting a large part and grouping small parts.
 - `ffi::SharedSearchIndex` (feature `uniffi`):
   the exported object holding one `SearchIndexParts` with no concurrency lock.
   `new(generation)`,
@@ -68,8 +73,8 @@ checks and measurements live in the round's report.
   rows and UTF-16 highlight offsets,
   and free `search_terms(query)` returns the normalized query terms.
   Warm-up is not exported yet:
-  parts hold no one-character answers,
-  and how they are held is not chosen.
+  each parts snapshot holds its one-character answers,
+  but that surface exports no warm-up call.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

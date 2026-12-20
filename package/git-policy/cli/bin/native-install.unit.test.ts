@@ -10,6 +10,11 @@ import {
 import { runGateCommand } from './native-gate-run.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import {
+  NO_GLOBAL_LOCK_ROW,
+  globalLockPath,
+  globalLockVersion,
+} from './native-install-global-lock.ts';
+import {
   compareReleases,
   installSteps,
   journalIdentifiers,
@@ -23,6 +28,7 @@ import {
   summaryLinesOf,
   rootModesVersionLine,
   timingReportLine,
+  wrapperToolName,
   wrapperVersionLine,
 } from './native-install-steps.ts';
 import {
@@ -342,6 +348,55 @@ await describe({
       },
     }),
     it({
+      name: 'names the machine-global lock from the config home or the home folder, and reads its row for a tool',
+      fn: async () => {
+        expect(globalLockPath({ environment: { XDG_CONFIG_HOME: '/x/config', HOME: '/x/home', }, }),).toBe(
+          join('/x/config', 'monochromatic-dev', 'toolchain', 'chromapm.lock.json'),
+        );
+        expect(globalLockPath({ environment: { HOME: '/x/home', }, }),).toBe(
+          join('/x/home', '.config', 'monochromatic-dev', 'toolchain', 'chromapm.lock.json'),
+        );
+        expect(globalLockPath({ environment: { XDG_CONFIG_HOME: '', HOME: '/x/home', }, }),).toBe(
+          join('/x/home', '.config', 'monochromatic-dev', 'toolchain', 'chromapm.lock.json'),
+        );
+        let noFolder = '';
+        try {
+          globalLockPath({ environment: {}, });
+        }
+        catch (error) {
+          noFolder = (error instanceof NativeGateError) ? error.message : '';
+        }
+        expect(noFolder,).toContain('neither XDG_CONFIG_HOME nor HOME',);
+        expect(globalLockVersion({
+          lockPath: '/global/chromapm.lock.json',
+          lockText: '',
+          toolName: 'cargo:monochromatic-git-policy-cli',
+        },),).toBe(NO_GLOBAL_LOCK_ROW,);
+        expect(globalLockVersion({
+          lockPath: '/global/chromapm.lock.json',
+          lockText: `{"tools":{"cargo:monochromatic-git-policy-cli":{"version":"${earlierVersion}"}}}\n`,
+          toolName: 'cargo:monochromatic-git-policy-cli',
+        },),).toBe(earlierVersion,);
+        expect(globalLockVersion({
+          lockPath: '/global/chromapm.lock.json',
+          lockText: '{"tools":{}}\n',
+          toolName: 'cargo:monochromatic-git-policy-cli',
+        },),).toBe(NO_GLOBAL_LOCK_ROW,);
+        let malformed = '';
+        try {
+          globalLockVersion({
+            lockPath: '/global/chromapm.lock.json',
+            lockText: '{',
+            toolName: 'cargo:monochromatic-git-policy-cli',
+          },);
+        }
+        catch (error) {
+          malformed = (error instanceof NativeGateError) ? error.message : '';
+        }
+        expect(malformed,).toContain('not JSON this install can read',);
+      },
+    }),
+    it({
       name: 'plans the release resolution, the install and then the lock commit, and names each step',
       fn: async () => {
         /**
@@ -441,6 +496,104 @@ await describe({
         expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain(wrapperVersionLine({ version: releaseVersion, }),);
         expect(printed.stdout,).toContain(`installed ${releaseVersion} and committed the lock`,);
+      },
+    }),
+    it({
+      name: 'moves an older machine-global lock row with chromapm, so the installed release leaves no older-lock warning',
+      fn: async () => {
+        await using fixture = await createInstallFixture({
+          version: releaseVersion,
+          options: { globalLockVersion: earlierVersion, },
+        });
+        /**
+         How the install ended.
+         */
+        const printed = await install({
+          fixture,
+          args: [releaseVersion,],
+        });
+        expect(printed.status,).toBe(0,);
+        expect(printed.stdout,).toContain(`moved cargo:monochromatic-git-policy-cli ${earlierVersion} -> ${releaseVersion}`,);
+        expect(printed.stdout,).toContain(`== moved ${wrapperToolName} in the machine-global lock from ${earlierVersion} to ${releaseVersion}`,);
+        expect(await recordedCalls({
+          directory: fixture.directory,
+          fileName: 'chromapm.jsonl',
+        }),).toEqual([['update', '--global', 'cargo:monochromatic-git-policy-cli',],],);
+        const globalLock = await readFile(fixture.globalLockPath, 'utf8',);
+        expect(globalLock,).toContain(releaseVersion,);
+        expect(globalLock,).not.toContain(earlierVersion,);
+      },
+    }),
+    it({
+      name: 'leaves the machine-global lock alone when its row is not older than the release',
+      fn: async () => {
+        await Promise.all([releaseVersion, '0.6.1-alpha.47',].map(async function check(globalLocked) {
+          await using fixture = await createInstallFixture({
+            version: releaseVersion,
+            options: { globalLockVersion: globalLocked, },
+          });
+          /**
+           The lock text before the install.
+           */
+          const before = await readFile(fixture.globalLockPath, 'utf8',);
+          /**
+           How the install ended.
+           */
+          const printed = await install({
+            fixture,
+            args: [releaseVersion,],
+          });
+          expect([globalLocked, printed.status,],).toEqual([globalLocked, 0,],);
+          expect(await recordedCalls({
+            directory: fixture.directory,
+            fileName: 'chromapm.jsonl',
+          }),).toHaveLength(0,);
+          expect(await readFile(fixture.globalLockPath, 'utf8',),).toBe(before,);
+        },),);
+      },
+    }),
+    it({
+      name: 'leaves a machine with no machine-global lock alone',
+      fn: async () => {
+        await using fixture = await createInstallFixture({ version: releaseVersion, });
+        /**
+         How the install ended.
+         */
+        const printed = await install({
+          fixture,
+          args: [releaseVersion,],
+        });
+        expect(printed.status,).toBe(0,);
+        expect(await recordedCalls({
+          directory: fixture.directory,
+          fileName: 'chromapm.jsonl',
+        }),).toHaveLength(0,);
+      },
+    }),
+    it({
+      name: 'moves an older machine-global lock row even when the repository lock already named the release',
+      fn: async () => {
+        await using fixture = await createInstallFixture({
+          version: releaseVersion,
+          options: {
+            lockUnchanged: true,
+            globalLockVersion: earlierVersion,
+          },
+        });
+        /**
+         How the install ended.
+         */
+        const printed = await install({
+          fixture,
+          args: [releaseVersion,],
+        });
+        expect(printed.status,).toBe(0,);
+        expect(printed.stdout,).toContain(`installed ${releaseVersion}; ${lockFileName} already named it, so nothing was committed`,);
+        expect(await recordedCalls({
+          directory: fixture.directory,
+          fileName: 'chromapm.jsonl',
+        }),).toHaveLength(1,);
+        expect(await readFile(fixture.globalLockPath, 'utf8',),).toContain(releaseVersion,);
       },
     }),
     it({

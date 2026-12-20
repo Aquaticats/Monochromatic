@@ -18,6 +18,7 @@ import {
   type GcloudRunCommitAttemptState,
   type GcloudRunCommitCandidate,
 } from './run-commit-machine-attempts.ts';
+import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
   removeRunCommitCandidateDisk,
   removeRunCommitInstance,
@@ -151,11 +152,20 @@ export async function createGcloudRunCommitMachine({
       zones: setup.zones,
     },);
   }
+  /**
+   Gate that checks each region's router and public NAT before a machine is made there.
+   */
+  const iapNatGate = await createGcloudIapNatGate({
+    project: setup.project,
+    rl,
+    route: setup.route,
+  },);
   await runGcloudRunCommitAttempts({
     abort,
     candidate,
     detachSignals,
     dropCandidate,
+    iapNatGate,
     quotaWait,
     request,
     rl,

@@ -36,6 +36,8 @@ import {
   removeRunCommitInstance,
 } from './run-commit-machine-state.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
+import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
+import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import {
   GcloudRunCommitFailureError,
 } from './run-commit-failure.ts';
@@ -106,6 +108,7 @@ export async function runGcloudRunCommitAttempts({
   candidate,
   detachSignals,
   dropCandidate,
+  iapNatGate,
   quotaWait,
   request,
   rl,
@@ -116,6 +119,7 @@ export async function runGcloudRunCommitAttempts({
   readonly candidate: GcloudRunCommitCandidate;
   readonly detachSignals: () => void;
   readonly dropCandidate: () => Promise<void>;
+  readonly iapNatGate?: GcloudIapNatGate;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
   readonly rl: GcloudLog;
@@ -125,6 +129,20 @@ export async function runGcloudRunCommitAttempts({
   for (const option of setup.ordered) {
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
+    if (iapNatGate !== undefined) {
+      /**
+       Whether this region has the router and public NAT the IAP route needs.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
+      const allowed = await passesIapNatGate({
+        gate: iapNatGate,
+        refusals: state.refusals,
+        region: option.attempt
+          .region,
+      },);
+      if (!allowed)
+        continue;
+    }
     /**
      Whether this option attaches the kept template disk.
      */

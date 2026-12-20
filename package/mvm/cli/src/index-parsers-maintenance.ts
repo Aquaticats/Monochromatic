@@ -77,6 +77,28 @@ export const removeTemplateCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `remove-network <router-name>` -- removes one kept Cloud Router and
+ Cloud NAT pair that mvm made
+ */
+export const removeNetworkCmd: SubcommandParser = command(
+  'remove-network',
+  map(
+    object({ name: argument(string({ metavar: 'NAME', },),), },),
+    function toRemoveNetworkArgs(v,): MvmArgs {
+      return {
+        cmd: 'removeNetwork',
+        name: v.name,
+      };
+    },
+  ),
+  {
+    brief:
+      message`Remove one kept Cloud Router and Cloud NAT pair that mvm made, naming what was removed and exiting nonzero when it removed nothing`,
+  },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `update` -- re-downloads and rebuilds all template images
  */
 export const updateCmd: SubcommandParser = command(

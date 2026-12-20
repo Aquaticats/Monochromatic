@@ -318,6 +318,135 @@ Cons:
 a programmer's term,
 and other prompts use it too."
 
+## Conditional segments, the configuration's shape, how a built-in is made, and reserved rows
+
+These four were first asked on 2026-12-20 and waited two hours unanswered;
+asked again the same day,
+the owner answered all four.
+
+Asked which segments that Starship shows only under a condition the first version shows,
+the owner chose all three offered:
+"User and host (Recommended)",
+"Background jobs" and "Container or namespace".
+Their texts:
+"Your user name when you are root or not your usual user,
+and the host name over SSH,
+as Starship shows them.";
+"The number of background jobs,
+when there are any.";
+"A marker when the shell runs inside a container or a network namespace.
+Pros:
+what Starship shows today.
+Cons:
+only shows where async-prompt is installed inside that container."
+
+Shown the draft of the configuration in the question itself,
+the owner chose "Lines with start and end (Recommended)".
+The option's text:
+"As drafted.
+Pros:
+the order of each line is readable in one place;
+plain JSON with no language inside strings.
+Cons:
+a segment is named twice when you also change its settings."
+The draft as the question held it is in the planning record,
+section `A draft of the configuration`.
+
+Asked how a built-in tool version is made,
+the owner chose "Entries,
+code where needed (Recommended)".
+The option's text:
+"Each built-in ships inside the program as an entry of the declared kind (files,
+command,
+pattern) that you can read and override;
+code is written only where one command cannot give what Starship shows.
+Pros:
+nothing you see today goes missing,
+with little code.
+Cons:
+two kinds of built-in to explain."
+
+Asked how many rows bash and PowerShell reserve before late segments arrive,
+the owner chose "Remember per folder (Recommended)".
+The option's text:
+"Reserve what the last prompt in this folder at this window width ended up needing,
+kept in a small state file as before-enter keeps one.
+Pros:
+the right height in the common case,
+no blank rows.
+Cons:
+the first prompt in a new folder can be a row short,
+and what does not fit is cut until the next prompt;
+one more file to keep."
+
+## Folder names in a pushed commit, and what a segment shows until its fresh result
+
+Told that a commit pushed to this public repository on 2026-12-20 named two folders under the owner's home directory in the planning record,
+that the next commit to that record replaced the names with descriptions,
+and that the names stay readable in the first commit's history,
+the owner chose "Leave it (Recommended)".
+The option's text:
+"Change nothing more.
+Pros:
+no risk to the work of the other sessions committing to main right now.
+Cons:
+the two folder names stay findable in that commit by anyone who looks."
+The other option was a rewrite of the history with a forced push.
+
+Asked what a slow segment shows on a new prompt until its fresh result arrives,
+the owner chose "Last value,
+marked old (Recommended)".
+The option's text:
+"Show the value from the last prompt in the same folder,
+dimmed and with a mark,
+until the fresh one replaces it.
+Pros:
+useful at once;
+an old value cannot pass for a current one.
+Cons:
+last values are kept in the state file;
+one more mark on the line to learn."
+
+## The branch is read from Git's HEAD file
+
+The first draft of the design had the branch arrive with the `git status` call,
+showing its remembered value until then.
+The owner was told that this differed from the branch being offered as known at once,
+and that "Reading Git's HEAD file directly would make it instant;
+the draft leaves that choice open."
+The owner wrote:
+"Read HEAD instead."
+
+## Reftable, the Git folder for an operation in progress, and a rule on folder names
+
+Asked what the branch segment does in a repository that keeps its references in reftable,
+where `HEAD` holds only a placeholder,
+the owner chose "Wait for status (Recommended)".
+The option's text:
+"Show nothing for the branch until the git status call's own branch line arrives (78 to 105 ms here),
+and let that line replace HEAD's answer wherever the two differ.
+Pros:
+no new code;
+always Git's own answer in the end.
+Cons:
+in a reftable repository the branch is not known at once."
+
+Asked whether the segment for an operation in progress uses the Git folder found for `HEAD` instead of one more `git` call,
+the owner chose "Reuse the folder (Recommended)".
+The option's text:
+"Check Git's marker files (rebase-merge,
+MERGE_HEAD and the like) in the folder found for HEAD.
+Pros:
+one git process fewer per prompt;
+the segment shows at once.
+Cons:
+our folder search has to match Git's in every case,
+which it already must for the branch."
+
+Asked whether `AGENTS.md` gains a rule that docs in this public repository name no folder of this machine outside it,
+proposed after a commit named two of the owner's home folders,
+the owner chose "No rule".
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

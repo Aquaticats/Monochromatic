@@ -32,7 +32,11 @@
 /// ```ts
 /// import { manualCommand } from './package_repair_pnpm';
 /// ```
-use crate::repairing_installed_packages::package_repair_pnpm::manual_command;
+use crate::repairing_installed_packages::package_repair_pnpm::{
+    manual_command,
+    missing_metadata_package,
+    online_manual_command,
+};
 /// What:
 ///  One tool whose copied state the record asked the service to relink.
 /// Why:
@@ -99,11 +103,18 @@ pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/relink-notices"
 fn commands_for(
     worktree: &Path,
     tools: &[RelinkTool],
+    missing_metadata: bool,
 ) -> Vec<String> {
     let mut commands: Vec<String> = Vec::with_capacity(tools.len());
     for tool in tools {
         commands.push(match tool {
-            RelinkTool::Pnpm => manual_command(worktree),
+            RelinkTool::Pnpm => {
+                if missing_metadata {
+                    online_manual_command(worktree)
+                } else {
+                    manual_command(worktree)
+                }
+            }
             RelinkTool::Toolchain => format!(
                 "cd -- {} && {}",
                 shell_quote(worktree.as_os_str().as_encoded_bytes()),
@@ -148,7 +159,8 @@ pub fn words_for(
     tries_the_record_allows: u32,
     last_failure: Option<&str>,
 ) -> String {
-    let commands: Vec<String> = commands_for(worktree, tools);
+    let missing_package: Option<String> = last_failure.and_then(missing_metadata_package);
+    let commands: Vec<String> = commands_for(worktree, tools, missing_package.is_some());
     let opening: String = format!(
         "monochromatic-git-policy-cli: the package state of {} was not relinked successfully. Package links may be missing or may resolve to another checkout.",
         worktree.display()
@@ -164,10 +176,45 @@ pub fn words_for(
             "No tool's answer was kept for this record, so what stopped it is only in the commit service's journal.",
         ),
     };
-    return format!(
-        "{opening} {what_happened} Check the cause and correct it before retrying the affected tool with `{}`.",
-        commands.join("` or `")
-    );
+    // What: the remedy sentence, specialised when the failure names a package whose offline metadata is missing.
+    // Why:  the person needs the package name and the one online command that fetches it, not the offline command that refused.
+    // In TS: `const remedy = missingPackage ? `The offline metadata for ${missingPackage} is missing. Run ${commands[0]} to fetch it and relink the worktree.` : ...;`
+    let remedy: String = match missing_package {
+        // What: a pnpm metadata refusal was named in the record.
+        // Why:  name the package and offer the online install first, plus the toolchain command when the record asked for it.
+        // In TS: `if (missingPackage) return ...`
+        Some(package) => {
+            // What: the pnpm command that fetches the missing metadata.
+            // Why:  it is the one command that fixes this cause.
+            // In TS: `const pnpmCommand = onlineManualCommand(worktree);`
+            let pnpm_command: String = online_manual_command(worktree);
+            // What: whether the record also asked for the toolchain repair.
+            // Why:  a record naming both tools still names both remedies when the toolchain needs one.
+            // In TS: `const withToolchain = tools.includes('toolchain');`
+            let with_toolchain: bool = tools.contains(&RelinkTool::Toolchain);
+            // What: the complete remedy for a missing mirror.
+            // Why:  it names the package and one online command that fetches it.
+            // In TS: `return `${base} The offline metadata for ${package} is missing. Run `${pnpmCommand}` to fetch it and relink the worktree.${withToolchain ? ` If the toolchain links also need rebuilding, run `${toolchainCommand}`.` : ''}`;`
+            if with_toolchain {
+                format!(
+                    "The offline metadata for {package} is missing. Run `{pnpm_command}` to fetch it and relink the worktree. If the toolchain links also need rebuilding, run `{}`.",
+                    commands.get(1).cloned().unwrap_or_default()
+                )
+            } else {
+                format!(
+                    "The offline metadata for {package} is missing. Run `{pnpm_command}` to fetch it and relink the worktree."
+                )
+            }
+        }
+        // What: any other failure keeps the existing remedy.
+        // Why:  the cause is unknown and the offline command is the repair's normal retry.
+        // In TS: `return `Check the cause and correct it before retrying the affected tool with ...`;`
+        None => format!(
+            "Check the cause and correct it before retrying the affected tool with `{}`.",
+            commands.join("` or `")
+        ),
+    };
+    return format!("{opening} {what_happened} {remedy}");
 }
 
 /// The words' controls stay out of the release executable.

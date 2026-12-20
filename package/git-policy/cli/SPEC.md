@@ -9279,8 +9279,19 @@ of which the two that rewrite link layouts in place are the service's work whene
 
 - pnpm,
   when the worktree holds `pnpm-lock.yaml` and a copied `node_modules`:
-  `pnpm install --offline --frozen-lockfile` in the worktree,
+  `pnpm install --offline --frozen-lockfile` in the worktree first,
   with the `pnpm` the person's `PATH` resolves.
+  Only when that offline install fails because pnpm's offline metadata mirror lacks a package
+  (`ERR_PNPM_NO_OFFLINE_META`),
+  the wrapper runs `pnpm install --frozen-lockfile` once with the network,
+  with the frozen lockfile and pnpm's release-age and supply-chain checks still deciding what is accepted,
+  and goes on.
+  One line on standard error and the record's `note` field say it did and name the package,
+  and a successful relink keeps that sentence in its `done` record.
+  Any other failure of the offline install uses no network.
+  When the online install fails too,
+  the record's `lastFailure` names both failures,
+  and the notice names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   In this repository that is the pnpm-shadow,
   which scans manifests,
   warns on standard error,
@@ -9549,6 +9560,14 @@ of which the two that rewrite link layouts in place are the service's work whene
   so a worktree removed and added again at the same path never takes an earlier record's answer,
   whether that record settled or failed there.
 
+A relink record that failed for missing offline metadata before this online retry names its worktree in the failed record;
+for each such worktree that still exists,
+one online install with the frozen lockfile,
+`pnpm --dir <worktree> install --frozen-lockfile`,
+gives it its links.
+The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
+and their `parent` field and repository name the worktrees.
+
 A relink whose tool fails is tried again rather than given up on after one try:
 two installers can meet in one worktree's `node_modules`,
 and pnpm answers that with a failure that passes when it runs alone.
@@ -9766,7 +9785,8 @@ left out of a copy as a cache) and uv virtual environments (no project of this r
 A clone-filled worktree is repaired at the add's end
 (`finish_the_add` in `src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs`),
 through the same repair a copied worktree gets:
-`pnpm install --offline --frozen-lockfile` where a lock and a `node_modules` are there,
+`pnpm install --offline --frozen-lockfile` first where a lock and a `node_modules` are there,
+with the same one online install after missing offline metadata as a copied worktree gets,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
 and the mise launchers'.
 That runs only where the route serves the add,

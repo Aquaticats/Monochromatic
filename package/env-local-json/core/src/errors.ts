@@ -339,7 +339,7 @@ export class EnvLocalJsonSopsMissingError extends Error {
     super(
       dedent`
         sops executable not found on PATH, so the encrypted env store cannot be decrypted.
-        Install sops and age (for example, 'pants --no-pantsd export-codegen //:chromapm.install'), then retry.
+        Install sops and age (for example, 'pants --no-pantsd run //:chromapm.install'), then retry.
       `,
     );
     this.name = 'EnvLocalJsonSopsMissingError';

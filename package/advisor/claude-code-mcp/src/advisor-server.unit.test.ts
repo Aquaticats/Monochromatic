@@ -186,6 +186,36 @@ const LONG_MESSAGE_CHARS = 250;
 const TOO_LARGE_THRESHOLD_CHARS = 6_000;
 
 /**
+ Characters per token the stand-in's prompt-too-long refusal reports.
+
+ Stand-in boundary for the refusal's numeric fields, not a tokenizer figure.
+ */
+const STAND_IN_CHARS_PER_TOKEN = 4;
+
+/**
+ Share of the stand-in's reported request it calls the conversation.
+
+ Stand-in boundary for the shape's second number; the real record's share is
+ 555416 of 751246.
+ */
+const STAND_IN_CONVERSATION_SHARE = 0.75;
+
+/**
+ Token limit the stand-in's API prompt-too-long refusal reports.
+
+ Stand-in boundary the fixture's expected room is derived from.
+ */
+const STATED_LIMIT_TOKENS = 7_000;
+
+/**
+ Character threshold above which the stand-in returns the API prompt-too-long shape.
+
+ Derived from the stated token limit and the stand-in's characters per token so
+ the first full fixture text is refused and a fit to the stated room answers.
+ */
+const STATED_TOO_LARGE_THRESHOLD_CHARS = STATED_LIMIT_TOKENS * STAND_IN_CHARS_PER_TOKEN;
+
+/**
  Bound on size-retry attempts for the cut fixture, derived from halving rooms.
  */
 const CUT_ATTEMPT_BOUND = 8;
@@ -215,6 +245,23 @@ const REQUEST_TIMEOUT_MS = 20_000;
  hanging stand-in reaches the deadline branch quickly.
  */
 const SHORT_DEADLINE_MS = 250;
+
+/**
+ Reviewer effort value the direct-server option tests pass as the
+ `createAdvisorServer` option; a stand-in input, not a measurement.
+ */
+const TEST_REVIEWER_EFFORT = 'xhigh';
+
+/**
+ Deadline the direct-server option tests pass to createAdvisorServer so an
+ ordinary stand-in answer finishes well inside it.
+ */
+const DIRECT_CALL_DEADLINE_MS = 30_000;
+
+/**
+ Sentinel returned when a recorded invocation carries no `--effort` argument.
+ */
+const NO_EFFORT_ARGUMENT: unique symbol = Symbol('advisor-test/no-effort-argument',);
 
 /**
  MCP protocol revision the server implements.
@@ -311,6 +358,26 @@ function failureResult(reason, usage) {
     usage: usageOf(usage),
   };
 }
+const STAND_IN_CHARS_PER_TOKEN = ${String(STAND_IN_CHARS_PER_TOKEN)};
+const STAND_IN_CONVERSATION_SHARE = ${String(STAND_IN_CONVERSATION_SHARE)};
+function promptTooLongResult(text, limitTokens, usage) {
+  const conversationTokens = Math.ceil(text.length / STAND_IN_CHARS_PER_TOKEN);
+  const requestTokens = Math.ceil(conversationTokens / STAND_IN_CONVERSATION_SHARE);
+  return {
+    is_error: true,
+    subtype: 'success',
+    terminal_reason: 'prompt_too_long',
+    api_error_status: 400,
+    api_error_type: 'invalid_request_error',
+    stop_reason: 'stop_sequence',
+    result: 'Prompt is too long · the request is ~' + requestTokens +
+      ' tokens (limit ' + limitTokens + ') but this conversation is only ~' +
+      conversationTokens +
+      ' tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.',
+    cost: 0,
+    usage: usageOf(usage),
+  };
+}
 function chooseBehavior(base, text) {
   if (Array.isArray(base.markerAnswers)) {
     for (const candidate of base.markerAnswers) {
@@ -331,6 +398,17 @@ if (behavior.kind === 'hang') {
     if (behavior.kind === 'tooLarge') {
       if (input.length > behavior.maxChars) {
         result = refusalResult(behavior.refusalUsage);
+      } else {
+        result = successResult(
+          behavior.answer,
+          behavior.reportedModel,
+          behavior.contextWindow,
+          behavior.answerUsage,
+        );
+      }
+    } else if (behavior.kind === 'tooLargePromptTooLong') {
+      if (input.length > behavior.maxChars) {
+        result = promptTooLongResult(input, behavior.limitTokens, behavior.refusalUsage);
       } else {
         result = successResult(
           behavior.answer,
@@ -367,12 +445,13 @@ if (behavior.kind === 'hang') {
  Behavior of one model attempt the stand-in answers.
  */
 type StandInBehavior = Readonly<{
-  readonly kind: 'answer' | 'fail' | 'tooLarge' | 'hang';
+  readonly kind: 'answer' | 'fail' | 'tooLarge' | 'tooLargePromptTooLong' | 'hang';
   readonly answer?: string;
   readonly reportedModel?: string;
   readonly contextWindow?: number;
   readonly reason?: string;
   readonly maxChars?: number;
+  readonly limitTokens?: number;
   readonly delayMs?: number;
   readonly exitCode?: number;
   readonly usage?: Readonly<{ readonly input: number; readonly cacheCreation?: number; readonly output: number; }>;
@@ -1216,6 +1295,96 @@ function lastLineOf(text: string,): string {
   return lines.at(-1,) ?? '';
 }
 
+/**
+ Read the `--effort` value from one recorded stand-in argument list.
+
+ @param args - recorded argument list
+
+ @returns effort value, or {@link NO_EFFORT_ARGUMENT} when the list carries no `--effort`
+
+ @throws Error when `--effort` repeats or has no value
+ */
+function effortArgumentOf(args: readonly string[],): string | typeof NO_EFFORT_ARGUMENT {
+  /**
+   Effort value of the last `--effort` argument seen.
+   */
+  let effort: string | typeof NO_EFFORT_ARGUMENT = NO_EFFORT_ARGUMENT;
+  /**
+   Number of `--effort` arguments in the list.
+   */
+  let occurrences = 0;
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] !== '--effort')
+      continue;
+    occurrences += 1;
+    const value = args[index + 1];
+    if (value === undefined)
+      throw new Error('recorded invocation carries --effort with no value',);
+    effort = value;
+  }
+  if (occurrences > 1)
+    throw new Error(`recorded invocation carries --effort ${String(occurrences,)} times`,);
+  return effort;
+}
+
+/**
+ Dispatch one advisor tool call through a server assembled directly in-process.
+
+ @param options - fixture, tool-call id and optional reviewer effort
+
+ @returns JSON-RPC response of the tool call
+ */
+async function dispatchDirectToolCall(
+  {
+    fixture,
+    toolUseId,
+    effort,
+  }: {
+    readonly fixture: AdvisorFixture;
+    readonly toolUseId: string;
+    readonly effort?: string;
+  },
+): Promise<McpResponse> {
+  /**
+   Server assembled with the fixture's stand-in and optional effort under test.
+   */
+  const server = createAdvisorServer({
+    deadlineMs: DIRECT_CALL_DEADLINE_MS,
+    environment: {
+      HOME: fixture.home,
+      PATH: [
+        fixture.binFolder,
+        dirname(process.execPath,),
+        process.env.PATH ?? '',
+      ].join(':',),
+      CLAUDE_CODE_SESSION_ID: SESSION_ID,
+      CLAUDE_PROJECT_DIR: fixture.project,
+    },
+    home: fixture.home,
+    cwd: fixture.project,
+    executable: fixture.standInPath,
+    ...(effort === undefined ? {} : { effort, }),
+  },);
+  /**
+   Dispatch outcome for the direct tool call.
+   */
+  const dispatch = await server.handleMessage({
+    jsonrpc: '2.0',
+    id: 'call-direct-option',
+    method: 'tools/call',
+    params: {
+      name: 'advisor',
+      arguments: {},
+      _meta: {
+        [META_PROTOCOL_VERSION]: PROTOCOL_VERSION,
+        [META_TOOL_USE_ID]: toolUseId,
+        progressToken: 'fixture-progress-token',
+      },
+    },
+  },);
+  return dispatch as McpResponse;
+}
+
 //endregion Server client helpers
 
 //region Suite
@@ -1832,6 +2001,16 @@ await describe({
             expect(invocations.length,).toBeLessThanOrEqual(CUT_ATTEMPT_BOUND,);
             expect(invocations.length,).toBeLessThan(LONG_MESSAGE_COUNT,);
             /**
+             Effort the entry file passed on the first attempt.
+             */
+            const entryEffort = effortArgumentOf(invocations[0]?.args ?? [],);
+            if ((typeof entryEffort) !== 'string')
+              throw new Error('entry file passed no --effort argument',);
+            expect(entryEffort,).not.toBe('',);
+            for (const invocation of invocations) {
+              expect(effortArgumentOf(invocation.args,),).toBe(entryEffort,);
+            }
+            /**
              First text the server sent, refused as too large.
              */
             const firstText = invocations[0]?.stdin ?? '';
@@ -1853,6 +2032,83 @@ await describe({
             expect(entries[0]?.outcome,).toBe('answered',);
             expect(entries[0]?.tokens,).toBe((refusalAttempts * REFUSAL_TOKENS) + ANSWER_TOKENS,);
             expect(entries[0]?.serializedTextBytes,).toBeGreaterThan(lastText.length,);
+          },
+          timeout: 30_000,
+        },),
+
+        it({
+          name: 'cuts to the room a prompt_too_long API refusal states, answers after one refusal and names the cut conversation',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-stated-cut-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeLongSession(fixture,);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'tooLargePromptTooLong',
+                  maxChars: STATED_TOO_LARGE_THRESHOLD_CHARS,
+                  limitTokens: STATED_LIMIT_TOKENS,
+                  answer: 'Stated-room cut conversation answer from the stand-in.',
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                  answerUsage: {
+                    input: USAGE_INPUT_ANSWER,
+                    output: USAGE_OUTPUT_ANSWER,
+                  },
+                },
+              },
+            },);
+            await using server = await startAdvisorServer({ fixture, },);
+            /**
+             Response for the long-conversation call.
+             */
+            const response = await server.request({
+              id: 'call-stated-cut',
+              method: 'tools/call',
+              params: toolCallParams({ toolUseId: DIRECT_TOOL_USE_ID, },),
+            },);
+            /**
+             Text and error flag of the cut review result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain('Stated-room cut conversation answer from the stand-in.',);
+            expect(lastLineOf(outcome.text,),).toContain('The review saw a cut conversation',);
+            expect(lastLineOf(outcome.text,),).toContain('whole messages',);
+            /**
+             Invocations the stand-in recorded across the refusal and retry.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations,).toHaveLength(2,);
+            /**
+             First text the server sent, refused with the API shape.
+             */
+            const firstText = invocations[0]?.stdin ?? '';
+            /**
+             Second text the server sent, answered by the stand-in.
+             */
+            const lastText = invocations[1]?.stdin ?? '';
+            expect(firstText.length,).toBeGreaterThan(STATED_TOO_LARGE_THRESHOLD_CHARS,);
+            expect(lastText.length,).toBeLessThanOrEqual(STATED_TOO_LARGE_THRESHOLD_CHARS,);
+            expect(lastText,).toContain('OMITTED MIDDLE BEGIN',);
+            /**
+             Request size the stand-in reported for the refused first text.
+             */
+            const conversationTokens = Math.ceil(firstText.length / STAND_IN_CHARS_PER_TOKEN,);
+            const requestTokens = Math.ceil(conversationTokens / STAND_IN_CONVERSATION_SHARE,);
+            /**
+             Character room the reported request size and limit give the first text.
+             */
+            const statedRoomChars = (firstText.length * STATED_LIMIT_TOKENS) / requestTokens;
+            expect(lastText.length,).toBeGreaterThan(statedRoomChars * 0.75,);
+            expect(lastText.length,).toBeLessThanOrEqual(statedRoomChars,);
+            /**
+             Ledger entries written for the stated-room cut call.
+             */
+            const entries = await ledgerEntries(fixture,);
+            expect(entries,).toHaveLength(1,);
+            expect(entries[0]?.outcome,).toBe('answered',);
+            expect(entries[0]?.model,).toBe(FABLE_REPORTED_MODEL,);
           },
           timeout: 30_000,
         },),
@@ -1918,6 +2174,21 @@ await describe({
             expect(entries[0]?.fallbackReason,).toContain(failureReason,);
             expect(entries[0]?.tokens,).toBe(FAILURE_TOKENS + ANSWER_TOKENS,);
             expect(entries[0]?.outcome,).toBe('answered',);
+            /**
+             Invocations the stand-in recorded for both models.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations,).toHaveLength(2,);
+            /**
+             Effort the entry file passed on the first attempt.
+             */
+            const entryEffort = effortArgumentOf(invocations[0]?.args ?? [],);
+            if ((typeof entryEffort) !== 'string')
+              throw new Error('entry file passed no --effort argument',);
+            expect(entryEffort,).not.toBe('',);
+            for (const invocation of invocations) {
+              expect(effortArgumentOf(invocation.args,),).toBe(entryEffort,);
+            }
           },
           timeout: 25_000,
         },),
@@ -1993,6 +2264,205 @@ await describe({
         },),
 
         //endregion Size cut and fallback
+
+        //region Reviewer effort
+
+        it({
+          name: 'passes an optional reviewer effort to the first reviewer attempt',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-effort-first-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeDirectSession(fixture,);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'answer',
+                  answer: DIRECT_ANSWER,
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                  usage: {
+                    input: USAGE_INPUT_ANSWER,
+                    output: USAGE_OUTPUT_ANSWER,
+                  },
+                },
+              },
+            },);
+            /**
+             Response for the direct call carrying the effort option.
+             */
+            const response = await dispatchDirectToolCall({
+              fixture,
+              toolUseId: DIRECT_TOOL_USE_ID,
+              effort: TEST_REVIEWER_EFFORT,
+            },);
+            /**
+             Text and error flag of the tool result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain(DIRECT_ANSWER,);
+            /**
+             Invocations the stand-in recorded.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations,).toHaveLength(1,);
+            expect(effortArgumentOf(invocations[0]?.args ?? [],),).toBe(TEST_REVIEWER_EFFORT,);
+          },
+          timeout: 25_000,
+        },),
+
+        it({
+          name: 'passes an optional reviewer effort to the attempt after a size refusal',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-effort-cut-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeLongSession(fixture,);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'tooLarge',
+                  maxChars: TOO_LARGE_THRESHOLD_CHARS,
+                  answer: 'Cut conversation answer from the stand-in.',
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                  refusalUsage: {
+                    input: USAGE_INPUT_REFUSAL,
+                    cacheCreation: USAGE_CACHE_CREATION_REFUSAL,
+                    output: 0,
+                  },
+                  answerUsage: {
+                    input: USAGE_INPUT_ANSWER,
+                    output: USAGE_OUTPUT_ANSWER,
+                  },
+                },
+              },
+            },);
+            /**
+             Response for the long-conversation call carrying the effort option.
+             */
+            const response = await dispatchDirectToolCall({
+              fixture,
+              toolUseId: DIRECT_TOOL_USE_ID,
+              effort: TEST_REVIEWER_EFFORT,
+            },);
+            /**
+             Text and error flag of the cut review result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain('Cut conversation answer from the stand-in.',);
+            /**
+             Invocations the stand-in recorded across the refusal and retry.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations.length,).toBeGreaterThan(1,);
+            for (const invocation of invocations) {
+              expect(effortArgumentOf(invocation.args,),).toBe(TEST_REVIEWER_EFFORT,);
+            }
+          },
+          timeout: 30_000,
+        },),
+
+        it({
+          name: 'passes an optional reviewer effort to the second model after the first fails',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-effort-fallback-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeDirectSession(fixture,);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'fail',
+                  reason: 'Fable unavailable for fixture',
+                  usage: {
+                    input: USAGE_INPUT_FAILURE,
+                    cacheCreation: USAGE_CACHE_CREATION_FAILURE,
+                    output: USAGE_OUTPUT_FAILURE,
+                  },
+                },
+                opus: {
+                  kind: 'answer',
+                  answer: 'Fallback answer from the stand-in.',
+                  reportedModel: OPUS_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                  usage: {
+                    input: USAGE_INPUT_ANSWER,
+                    output: USAGE_OUTPUT_ANSWER,
+                  },
+                },
+              },
+            },);
+            /**
+             Response answered by the fallback model for the call carrying the effort option.
+             */
+            const response = await dispatchDirectToolCall({
+              fixture,
+              toolUseId: DIRECT_TOOL_USE_ID,
+              effort: TEST_REVIEWER_EFFORT,
+            },);
+            /**
+             Text and error flag of the fallback result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain('Fallback answer from the stand-in.',);
+            /**
+             Invocations the stand-in recorded for both models.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations,).toHaveLength(2,);
+            for (const invocation of invocations) {
+              expect(effortArgumentOf(invocation.args,),).toBe(TEST_REVIEWER_EFFORT,);
+            }
+          },
+          timeout: 25_000,
+        },),
+
+        it({
+          name: 'passes no --effort when no reviewer effort is given',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'advisor-server-effort-absent-',),);
+            const fixture = await createAdvisorFixture(root.path,);
+            await writeDirectSession(fixture,);
+            await fixture.configure({
+              models: {
+                fable: {
+                  kind: 'answer',
+                  answer: DIRECT_ANSWER,
+                  reportedModel: FABLE_REPORTED_MODEL,
+                  contextWindow: STAND_IN_CONTEXT_WINDOW,
+                  usage: {
+                    input: USAGE_INPUT_ANSWER,
+                    output: USAGE_OUTPUT_ANSWER,
+                  },
+                },
+              },
+            },);
+            /**
+             Response for the direct call carrying no effort option.
+             */
+            const response = await dispatchDirectToolCall({
+              fixture,
+              toolUseId: DIRECT_TOOL_USE_ID,
+            },);
+            /**
+             Text and error flag of the tool result.
+             */
+            const outcome = toolTextOf(response,);
+            expect(outcome.isError,).toBe(false,);
+            expect(outcome.text,).toContain(DIRECT_ANSWER,);
+            /**
+             Invocations the stand-in recorded.
+             */
+            const invocations = await fixture.invocations();
+            expect(invocations,).toHaveLength(1,);
+            expect(invocations[0]?.args,).not.toContain('--effort',);
+            expect(effortArgumentOf(invocations[0]?.args ?? [],),).toBe(NO_EFFORT_ARGUMENT,);
+          },
+          timeout: 25_000,
+        },),
+
+        //endregion Reviewer effort
 
         //region Cancel and concurrency
 

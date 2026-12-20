@@ -1075,7 +1075,8 @@ Without the test switches an interrupted add could run to completion.
 For a prepared OVHcloud guest run these steps in order.
 Keep the same log directory.
 
-1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container.
+1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container,
+    with the checkout's mount shared as the real setup's propagation step leaves it.
 2.  `zfs-add-arm` builds the `native_binary` test and runs the checkout suite.
     It requires each live test's own `PASS` row.
     The reboot,

@@ -243,10 +243,10 @@ await describe({
         it({
           name: 'reads the original of a workspace fork from the package declaration and ignores a package that declares only one side',
           fn: async () => {
-            expect(forkOriginalsOf(MATCHER_DECLARATION,),).toEqual(['matcher',],);
-            expect(forkOriginalsOf(CONF_DECLARATION,),).toEqual([],);
-            expect(forkOriginalsOf(DEEPMERGE_DECLARATION,),).toEqual([],);
-            expect(forkOriginalsOf('',),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: MATCHER_DECLARATION, }),).toEqual(['matcher',],);
+            expect(forkOriginalsOf({ declaration: CONF_DECLARATION, }),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: DEEPMERGE_DECLARATION, }),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: '', }),).toEqual([],);
           },
         },),
         it({
@@ -263,15 +263,15 @@ await describe({
               },
             },);
             const originalOnly = JSON.stringify({ devDependencies: { matcher: 'catalog:', }, },);
-            expect(forkOriginalsOf(twoForks,),).toEqual(['alpha', 'zeta',],);
-            expect(forkOriginalsOf(originalOnly,),).toEqual([],);
-            expect(forkOriginalsOf('{"name":"x"}',),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: twoForks, }),).toEqual(['alpha', 'zeta',],);
+            expect(forkOriginalsOf({ declaration: originalOnly, }),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: '{"name":"x"}', }),).toEqual([],);
           },
         },),
         it({
           name: 'reads nothing from a declaration that does not parse, and names the failure on standard error',
           fn: async () => {
-            expect(forkOriginalsOf('{not json',),).toEqual([],);
+            expect(forkOriginalsOf({ declaration: '{not json', }),).toEqual([],);
           },
         },),
       ],

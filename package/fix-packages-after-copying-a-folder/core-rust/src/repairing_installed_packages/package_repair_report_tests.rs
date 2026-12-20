@@ -24,6 +24,7 @@ fn worked(
             detail: format!("{tool:?} detail"),
             millis,
         },
+        note: None,
     };
 }
 
@@ -35,6 +36,7 @@ fn failed(tool: Tool) -> Finding {
             reason: format!("{tool:?} reason"),
             run_instead: format!("run {tool:?} instead"),
         },
+        note: None,
     };
 }
 
@@ -135,6 +137,7 @@ fn a_queue_receipt_never_promises_working_packages() {
             detail: String::from("pnpm record"),
             millis: 300,
         },
+        note: None,
     };
     let repairs: [Finding; 2] = [worked(Tool::Cargo, 2_100), received];
     let line: String = render(destination().as_path(), &repairs, false);

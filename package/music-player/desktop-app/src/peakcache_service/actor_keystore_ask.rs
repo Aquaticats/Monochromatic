@@ -12,7 +12,7 @@
 
 /// Import the bounded reply sender used by held finish and settle waiters.
 use std::sync::mpsc::SyncSender;
-/// Import thread spawning for the worker that makes the first quiet keystore call.
+/// Import thread spawning for the workers that ask and reseal the quiet keystore.
 use std::thread;
 
 /// Import the four-way keystore answer shared with the cache crate.
@@ -67,6 +67,81 @@ impl ActorState {
         reply: SyncSender<()>,
     ) {
         self.start_quiet_keystore_ask(Some(reply), None);
+    }
+
+    /// What:
+    ///     `start_lookup_keystore_ask` starts the same quiet keystore worker for a lookup or write that found the store
+    ///     closed with no ask or retry under way.
+    /// Why:
+    ///     the platform call runs off the cache actor thread and its answer returns through the same shared answer path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startLookupKeystoreAsk() { this.startQuietKeystoreAsk(null, null); }
+    /// ```
+    pub(super) fn start_lookup_keystore_ask(&mut self) {
+        // What:     Start or join one quiet keystore call with no listing reply attached.
+        // Why:      the lookup already answered false, and the worker answer will open or retry the store later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.startQuietKeystoreAsk(null, null);
+        // ```
+        self.start_quiet_keystore_ask(None, None);
+    }
+
+    /// What:
+    ///     `spawn_keystore_reseal` sends one best-effort keystore seal to a worker thread.
+    /// Why:
+    ///     sealing is a platform keystore call too,
+    ///     so it must stay off the cache actor thread and never delay a lookup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// spawnKeystoreReseal(secret: Uint8Array): void {
+    ///   if (this.keystoreIsTest) return;
+    ///   thread.spawn(() => log.debug({ sealedOk: keystore.seal(secret) }));
+    /// }
+    /// ```
+    pub(super) fn spawn_keystore_reseal(
+        &self,
+        secret: [u8; 32],
+    ) {
+        // What:     Skip sealing when the actor uses a test keystore source.
+        // Why:      tests must never ask or write this machine's real keyring.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.keystoreIsTest) return;
+        // ```
+        if self.keystore_is_test {
+            return;
+        }
+        // What:     Run the platform seal on a detached worker thread.
+        // Why:      the bounded D-Bus or keychain call must not block the actor's queue.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // thread.spawn(() => keystore.seal(secret));
+        // ```
+        let _detached = thread::spawn(move || {
+            // What:     Seal the recovered secret and keep the boolean result for the log.
+            // Why:      the best-effort seal reports through the existing debug line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sealedOk = keystore.seal(secret);
+            // ```
+            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
+            // What:     Log the seal outcome on the worker.
+            // Why:      production diagnostics keep the same fact without blocking the actor.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // log.debug({ sealedOk }, "peak cache keystore reseal attempt finished");
+            // ```
+            tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+        });
     }
 
     /// What:
@@ -230,6 +305,25 @@ impl ActorState {
         let waiters: Vec<SyncSender<()>> = std::mem::take(&mut self.settled_waiters);
         for waiter in waiters {
             let _ = waiter.send(());
+        }
+        // What:     Take every test flush reply held while an unlock question was out.
+        // Why:      those flushes must persist the writes replayed by the answer before the test continues.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const flushReplies = this.pendingFlushReplies.splice(0);
+        // ```
+        let flush_replies: Vec<SyncSender<()>> = std::mem::take(&mut self.pending_flush_replies);
+        // What:     Flush the settled store and answer each held flush caller.
+        // Why:      a test's flush barrier is only done once the replayed writes are on disk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const reply of flushReplies) { this.flush(); reply(); }
+        // ```
+        for reply in flush_replies {
+            self.flush();
+            let _ = reply.send(());
         }
     }
 }

@@ -166,7 +166,7 @@ that refuses any `~/.pi/agent/settings.json` change outside the `packages` array
 and any change to unrelated packages:
 
 ```sh
-pants --no-pantsd run //package/pi-plugin/vercel-token-pass:install.global
+pants --no-pantsd export-codegen //package/pi-plugin/vercel-token-pass:install.global
 ```
 
 Use the global install only;

@@ -583,7 +583,7 @@ export async function runCommand({
      Installation guidance applies only to the fixture's own tools.
      */
     const install = (command === 'sops') || (command === 'age-keygen')
-      ? " If the fixture tools are not installed, run 'pants --no-pantsd export-codegen //:chromapm.install'."
+      ? " If the fixture tools are not installed, run 'pants --no-pantsd run //:chromapm.install'."
       : '';
     /**
      Actions that may fix the observed launch failure.

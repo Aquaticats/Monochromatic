@@ -1,4 +1,4 @@
-# What:  base image of the native wrapper gate (`pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container`) and of the
+# What:  base image of the native wrapper gate (`pants --no-pantsd run //package/git-policy/cli:native.test.container`) and of the
 #        mutation campaigns that start from the gate image: CachyOS with the Rust toolchain `chromapm.lock.json` names,
 #        the build tools, and every tool the tests start (Git, Git LFS, Node, pnpm, strace, cargo-nextest), plus the
 #        pinned npm data tarballs that `file-enforcer check` resolves a `.browserslistrc` against.
@@ -10,7 +10,7 @@
 #        is already using git latest.", "We don't need to pin Node too.", and, asked where the tools chromapm.lock.json
 #        locks should come from in test images, "Pacman for everything it has" (an exception to AGENTS.md rule CM7 for
 #        these images). So Git is whatever pacman's current `git` is, and Node, pnpm, strace, Git LFS and
-#        cargo-nextest are pacman's current packages too; `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints the
+#        cargo-nextest are pacman's current packages too; `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the
 #        release of each the image got, and the compiler's own version line. The wrapper's MINIMUM_GIT_VERSION
 #        (src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs) follows the Git release here.
 #        Rust is the one tool the distribution has no dated name for (`pacman --sync --info rust` names

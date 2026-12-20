@@ -1,38 +1,20 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T14:40:00-05:00.
+State on 2026-12-20T16:27:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## No run is going
+## A run still going
 
-Every Pi run this work started has ended,
-its scratch folder holds only `keep/`,
-the Windows guest is destroyed and the images are removed.
+It is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+When it ends,
+read `summary.json` in its run folder and the case results of the file it committed,
+and check that the images it built are removed.
 
-## Asked and not yet answered
-
-Four questions were put to the owner on 2026-12-20 and waited two hours with no answer,
-which is no decision:
-
-- Which of the segments Starship shows only under a condition the first version shows:
-  the user and host,
-  background jobs,
-  a container or network namespace.
-- Whether the configuration has the shape of the draft in the planning record,
-  section `A draft of the configuration, not agreed`:
-  lines with a start and an end,
-  or a line and side on each segment,
-  or one format text for each line.
-- How a built-in tool version is made:
-  entries of the declared kind with code where one command is not enough,
-  code for each tool,
-  or entries alone.
-- How many rows bash and PowerShell reserve before results arrive:
-  what the last prompt in the folder needed,
-  a fixed number,
-  or always one.
+- `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
+  and ends the writer at Enter through `PS0`.
+  It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
 
 ## The PowerShell prototypes are in
 
@@ -127,12 +109,11 @@ not in OdyTTY.
 
 ## Next
 
-- With the owner's answers,
-  go on through the planning record's section `What is still to choose`,
-  one question each.
-- The owner's private folder names are in the history of commit `4de8f723b78` of this public repository;
-  the current text no longer names them,
-  and rewriting the history is the owner's decision.
+- The design of `async-prompt` is being written in `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
+  Its bash section waits for the run with `before-enter` beside the writer.
+  It then goes to a review at its gate and to the owner for acceptance;
+  nothing is built before that.
+- The owner chose to leave the commit that named two home folders as it is.
 
 ## Not started
 

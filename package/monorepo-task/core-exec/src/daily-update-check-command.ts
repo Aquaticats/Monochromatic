@@ -1,7 +1,7 @@
 /**
  Runs one package check with a time bound: the check's first error is found as its output streams past, wherever in
- that output it stands, the output is never copied to the journal, and the whole process group is stopped when the
- bound passes.
+ that output it stands, its bounded output tail is kept for the report and issue, and the whole process group is stopped
+ when the bound passes.
 
  @module
  */
@@ -14,9 +14,11 @@ import type { Readable, } from 'node:stream';
 
 import {
   endOf,
+  OUTPUT_TAIL_CHARACTERS,
   SIGNAL_EXIT_CODE,
   stopGroupAfter,
 } from './daily-update-command.ts';
+import { stripAnsi, } from './oxlint-augment.ts';
 import {
   type FirstErrorScan,
   firstErrorScan,
@@ -273,6 +275,33 @@ export async function runOneCommandBounded({
     scan,
   },);
   /**
+   The bounded last lines of the command's output, kept so a failure without a recognised error line still carries its
+   own text into the report and the issue.
+   */
+  const tail = { text: '', };
+  /**
+   Keeps one chunk of the command's output in the bounded tail.
+
+   @param chunk - the bytes or decoded text the command wrote
+   */
+  function keepTail(chunk: Buffer | string,): void {
+    /**
+     The chunk as text.
+     */
+    const text = (typeof chunk) === 'string' ? chunk : chunk.toString('utf8',);
+    tail.text = `${tail.text}${text}`.slice(-OUTPUT_TAIL_CHARACTERS,);
+  }
+  child.stdout
+    ?.on(
+    'data',
+    keepTail,
+    );
+  child.stderr
+    ?.on(
+    'data',
+    keepTail,
+    );
+  /**
    The pending stop of the command's process group, cancelled when this function ends.
    */
   using stopper = stopGroupAfter({
@@ -291,6 +320,10 @@ export async function runOneCommandBounded({
    */
   const found = scan.error();
   /**
+   The command's output without terminal color escapes.
+   */
+  const withoutAnsi = stripAnsi(tail.text,);
+  /**
    The first tooling or store failure line the command printed, empty when none was read.
    */
   const toolFailure = scan.toolFailure();
@@ -300,6 +333,7 @@ export async function runOneCommandBounded({
     seconds: Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND,
     printedOutput: scan.printedOutput(),
     ...(found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, }),
+    outputTail: withoutAnsi.trimEnd(),
     ...(toolFailure === '' ? {} : { toolFailure, }),
   };
 }

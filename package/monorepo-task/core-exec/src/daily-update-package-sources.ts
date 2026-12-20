@@ -112,6 +112,7 @@ export async function readPackageSources({
   },),);
   return {
     declaration,
+    declarationPath: `${directory}/${PACKAGE_DECLARATION}`,
     sources,
   };
 }

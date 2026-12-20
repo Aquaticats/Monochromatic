@@ -53,8 +53,8 @@ import type { BeamMachine, } from './records.ts';
 import {
   accountQuotaAcceptedLine,
   type AccountQuotaWaitState,
+  beamQuotaRetryIntervalMs,
   handleAccountQuotaRefusal,
-  QUOTA_RETRY_INTERVAL_MS,
 } from './quota-wait.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
@@ -141,7 +141,7 @@ export async function beamCreate({
   name,
   network,
   overrideFlag,
-  quotaRetryDelayMs = QUOTA_RETRY_INTERVAL_MS,
+  quotaRetryDelayMs = beamQuotaRetryIntervalMs(),
   quotaWaitSeconds,
   serverType,
   template,

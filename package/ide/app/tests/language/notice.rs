@@ -85,7 +85,7 @@ fn a_failed_start_gives_the_entry_and_a_server_still_starting_gives_none() {
     let entry = probe.notice().expect("entry");
     assert!(
         entry.contains(
-            "scripted-ls failed to start: the server process ended before it finished starting."
+            "scripted-ls failed to start: the server crashed before it finished starting."
         ),
         "{entry}"
     );

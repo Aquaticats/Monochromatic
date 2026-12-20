@@ -60,7 +60,7 @@ use std::{
 
 /// rust-analyzer hears about file changes from the IDE instead of watching the project itself.
 mod rust_analyzer;
-/// The TypeScript family is served by the project's own TypeScript 7 server.
+/// The TypeScript family is served by the project's own tsrs server.
 mod typescript;
 
 /// The application's setup of the module.

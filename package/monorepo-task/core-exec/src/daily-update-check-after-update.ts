@@ -82,6 +82,17 @@ export const NO_CHECK_REPORT: CheckReport = {
 export function errorOf(result: CheckResult,): FirstError {
   if (result.firstError !== undefined)
     return result.firstError;
+  /**
+   The bounded tail of the check's own output, empty when none was kept.
+   */
+  const outputTail = result.outputTail ?? '';
+  if (outputTail !== '') {
+    return {
+      code: '',
+      message: 'the check failed without printing a line that starts with error',
+      excerpt: outputTail,
+    };
+  }
   return {
     code: '',
     message: 'the check failed without printing a line that starts with error',

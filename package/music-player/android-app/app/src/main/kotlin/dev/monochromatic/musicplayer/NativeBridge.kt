@@ -211,6 +211,14 @@ object NativeBridge {
     ): Long
 
     /**
+     * Opens the native encrypted true-peak cache service with a quiet keystore loader it calls on worker threads.
+     */
+    external fun nativeTruePeakServiceCreateWithKeystore(
+        cacheRoot: String,
+        loader: PeakKeystoreLoader,
+    ): Long
+
+    /**
      * Returns once any 32-byte secret that unlock asked AndroidKeyStore to reseal, or null.
      */
     external fun nativeTakeResealSecret(handle: Long): ByteArray?

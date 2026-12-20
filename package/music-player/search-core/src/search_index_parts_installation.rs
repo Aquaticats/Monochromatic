@@ -32,8 +32,9 @@ impl SearchIndexParts {
     /// Why:
     /// a feed on the side prepares and appends every batch without touching the live library,
     /// and this call swaps that finished library in with one snapshot publication;
-    /// the parts are shared through their atomic references,
-    /// so the swap copies only the short part list and the merged folder table.
+    /// the parts and best-track lists are shared through their atomic references and the built answers are carried over,
+    /// so the swap copies only the short part list,
+    /// folder table and answer map without recomputing answers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -49,9 +50,8 @@ impl SearchIndexParts {
         // Read one snapshot of the built library and share its existing immutable parts.
         let built_snapshot: Arc<IndexSnapshot> = Arc::clone(&*built.snapshot.load());
         // Build the new snapshot under the generation the caller names,
-        // folding the built parts' folder table by the same rule every replacement uses.
-        let next: IndexSnapshot =
-            IndexSnapshot::from_parts(generation, built_snapshot.parts.clone());
+        // sharing the built parts and carrying its answers over without recomputing them.
+        let next: IndexSnapshot = built_snapshot.with_generation_keeping_answers(generation);
         // Publish only if the pointer still names the snapshot read.
         return self.publish_snapshot(&read, next);
     }

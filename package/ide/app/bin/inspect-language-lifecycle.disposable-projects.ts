@@ -71,7 +71,7 @@ const store = join(
   'links'
 );
 /**
- The typescript value.
+ The tsrs value.
  */
 const typescript = await typescriptInStore({ store });
 /**
@@ -235,7 +235,7 @@ export const tsMain: string = [
   join(
     ts,
     'node_modules',
-    'typescript'
+    'tsrs'
   ),
   { recursive: true }
 ));
@@ -244,8 +244,8 @@ export const tsMain: string = [
   join(
     ts,
     'node_modules',
-    '@typescript',
-    'typescript-linux-x64'
+    '@tsrs',
+    'linux-x64-gnu'
   ),
   { recursive: true }
 ));

@@ -54,7 +54,7 @@ export const cases: LifecycleCase[] = [
     }),
     warm: 60,
     hover: 'greet',
-    definition: function definitionMarker(marker: string): string { return `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+    definition: function definitionMarker(marker: string): string { return `[language-server.typescript-native]\ncommand = "node_modules/tsrs/bin/tsrs"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
        }\n`; }
   },
   {

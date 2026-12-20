@@ -349,7 +349,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/merge_isolation_apply_findings.rs",
+        "merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/merge_isolation_apply_findings_what_stood_in_the_checkout.rs",
         1,
         "reference-or-commit-id",
     ),

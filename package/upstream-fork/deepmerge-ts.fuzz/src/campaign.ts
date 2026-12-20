@@ -70,7 +70,7 @@ function requiredEnv(name: string,): string {
    */
   const value = process.env[name];
   if ((value === undefined) || (value === ''))
-    throw new Error(`${name} is unset; run the campaign through \`pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:fuzz\``,);
+    throw new Error(`${name} is unset; run the campaign through \`pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fuzz\``,);
   return value;
 }
 

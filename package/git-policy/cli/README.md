@@ -357,6 +357,16 @@ run the real Git unchanged.
    `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
    and the toolchain install for toolchain launchers that still name another checkout's lock
    (`chromapm install --frozen-lockfile`) run there after the add returns.
+  The pnpm install is offline first.
+  Only when it fails because pnpm's offline metadata mirror lacks a package
+  (`ERR_PNPM_NO_OFFLINE_META`),
+  the wrapper runs `pnpm install --frozen-lockfile` once with the network and goes on;
+  the frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
+  One line on standard error and the record's `note` field say the wrapper did and name the package.
+  Any other failure of the offline install uses no network.
+  When the online install fails too,
+  the record's `lastFailure` names both failures,
+  and the worktree's next command names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   Where no commit service can be reached,
    or a service answers the wake without claiming the record,
    the add runs those two tools itself,
@@ -5032,8 +5042,19 @@ the two tools that rewrite link layouts in place are the commit service's work w
 and the add's own when none does:
 
 - pnpm:
-  `pnpm install --offline --frozen-lockfile`,
+  `pnpm install --offline --frozen-lockfile` first,
   when `pnpm-lock.yaml` and `node_modules` are both there.
+  Only when that offline install fails because pnpm's offline metadata mirror lacks a package
+  (`ERR_PNPM_NO_OFFLINE_META`),
+  the wrapper runs the same install once with the network,
+  `pnpm install --frozen-lockfile`,
+  and goes on.
+  The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
+  One line on standard error and the record's `note` field say the wrapper did and name the package.
+  Any other offline failure starts no online install.
+  When the online install fails too,
+  the record's `lastFailure` names both failures,
+  and the notice names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
   and says plainly when the service will relink it,
   when no service can take it,
@@ -5115,11 +5136,15 @@ A failed write gives no receipt.
 Your first build can compile missing dependencies itself.
 For a relink the report names the record and the commit service's journal.
 Look for the record in `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`.
-In `done` the service finished the record.
+In `done` the service finished the record;
+when that relink fetched missing metadata once with the network,
+its `note` field says so and names the package.
 In `pending` or `claimed` it still has work to do.
 In `failed` it gave up,
 and its `lastFailure` field names the last try's answer,
 so the record itself says why after the worktree's notice and the reason beside the queue are gone.
+For a pnpm missing-metadata failure that also failed online,
+`lastFailure` names both install failures.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,
@@ -5146,6 +5171,15 @@ monochromatic-git-policy-cli: the package state of <worktree> was not relinked s
 ```
 
 Run `pants --no-pantsd run //:chromapm.install` in the affected worktree to retry that part of the repair.
+
+When the last try failed because pnpm's offline metadata mirror lacked a package,
+the notice names that package and `pnpm --dir <worktree> install --frozen-lockfile`,
+the one online command that fetches it and relinks the worktree.
+A relink record that failed for this cause before this online retry existed names its worktree in the failed record;
+for each such worktree that still exists,
+run `pnpm --dir <worktree> install --frozen-lockfile` once to give it its links.
+The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`
+and their `parent` field and repository name the worktrees.
 
 The line waits in that worktree's own Git directory,
 so only a command run there shows it,
@@ -6307,7 +6341,8 @@ and when the wrapper removes one".
 
 A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
 hands the commit service a relink record for that worktree's pnpm install,
-with the same frozen offline install a new worktree gets.
+with the same frozen offline-first install a new worktree gets,
+including its one online install after missing offline metadata.
 While a service holds the record or read the wake and leaves the record queued,
 the merge says on standard error that the commit service will bring that worktree's packages up to the lock,
 and names the record and the queue whose `done` folder shows that the packages are up to date.
@@ -10673,7 +10708,7 @@ so the gate does not pass today.
   a release is dispatched,
   awaited and installed as before,
   on the pass's report;
-  then `pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
+  then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
   and `native:gate:verdict` reads its verdict.
   The verdict is recorded with the release in this file.
@@ -10682,7 +10717,7 @@ so the gate does not pass today.
 
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.gate -- <worktree name or full path> <label>
-pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip
+pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
 pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 
@@ -11271,6 +11306,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   refuses,
   and leaves that write exactly where it is,
   so a concurrent `chromapm:update` of another tool is never recorded as this release.
+  `native:install` also repairs the machine-global lock row its release makes old:
+  when that lock exists and its `cargo:monochromatic-git-policy-cli` row names an older release,
+  it runs `chromapm update --global cargo:monochromatic-git-policy-cli`,
+  chromapm's own one-row command,
+  so a plain `git` command no longer warns that the machine-global lock names an older release.
+  A row equal to or newer than the installed release is left as it is,
+  and a machine with no machine-global lock is left untouched;
+  the nightly update still owns every other row of that lock.
   Every toolchain step is bounded by `--deadline-seconds`
   (1800 by default;
   no run of either step was timed,

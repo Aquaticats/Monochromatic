@@ -64,6 +64,11 @@ The owner accepted the slower first keystroke as this shape's cost.
 That figure is a limit,
 and the work goes on lowering it.
 
+The first two of these the owner settled later the same day:
+[the answers on one-character answers and on merging](owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md).
+The swap of display paths is built,
+and the type orders its writers itself.
+
 ## The desktop
 
 The owner chose "Right after the shape (Recommended)".

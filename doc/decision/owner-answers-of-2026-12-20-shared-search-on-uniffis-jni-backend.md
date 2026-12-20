@@ -143,10 +143,13 @@ The instruction also covers the peak-cache rounds of the same day.
 
 ## What these answers leave open
 
-- Whether Android may match with Rust's Unicode tables instead of its ICU.
-- Which GitHub account holds the fork of `mozilla/uniffi-rs`.
 - The text of any pull request to `mozilla/uniffi-rs`,
    which the owner sees before it is opened.
+
+The matching text on Android,
+the account that holds the fork,
+and the order of tied results the owner settled later the same day:
+[the answers on the order of names, the rail, matching text and the fork](owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md).
 
 Each is asked when the step it decides is next,
 and until then is kept in [`questions-for-the-owner.md`](../handover/questions-for-the-owner.md).

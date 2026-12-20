@@ -13,6 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  iapNatPairLeftover,
   LEFTOVER_KINDS,
   leftoverLine,
   leftoverRemovalCommand,
@@ -38,16 +39,24 @@ import {
  ```
  */
 function sampleLeftover(kind: LeftoverKind,): Leftover {
-  return (kind === 'machine-folder')
-    ? machineFolderLeftover({
+  if (kind === 'machine-folder') {
+    return machineFolderLeftover({
       backend: 'libvirt',
-      name: 'target',
-    },)
-    : runCommitTemplateLeftover({
-      backend: 'libvirt',
-      display: 'sample template',
       name: 'target',
     },);
+  }
+  if (kind === 'iap-nat-pair') {
+    return iapNatPairLeftover({
+      backend: 'gcloud',
+      display: 'kept on purpose: sample pair',
+      name: 'target',
+    },);
+  }
+  return runCommitTemplateLeftover({
+    backend: 'libvirt',
+    display: 'sample template',
+    name: 'target',
+  },);
 }
 
 await describe({
@@ -68,7 +77,9 @@ await describe({
            */
           const backends: readonly BackendKind[] = (kind === 'run-commit-template')
             ? ['gcloud', 'libvirt', 'beam',]
-            : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',];
+            : ((kind === 'iap-nat-pair')
+              ? ['gcloud',]
+              : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]);
           for (const backendKind of backends) {
             // oxlint-disable-next-line no-await-in-loop -- one backend loaded at a time, each checked
             const backend = await selectBackend(backendKind,);
@@ -84,17 +95,22 @@ await describe({
          Expected removal command per kind.
          */
         const expected: Readonly<Record<LeftoverKind, string>> = {
+          'iap-nat-pair': 'mvm --backend gcloud remove-network target',
           'machine-folder': 'mvm --backend libvirt destroy target',
           'run-commit-template': 'mvm --backend libvirt remove-template target',
         };
         for (const kind of LEFTOVER_KINDS) {
+          /**
+           Backend the sample entry of this kind names.
+           */
+          const sampleBackend: BackendKind = (kind === 'iap-nat-pair') ? 'gcloud' : 'libvirt';
           /**
            Rendered line for a sample entry of this kind.
            */
           const line = leftoverLine(sampleLeftover(kind,),);
           expect(
             leftoverRemovalCommand({
-              backend: 'libvirt',
+              backend: sampleBackend,
               kind,
               name: 'target',
             },),

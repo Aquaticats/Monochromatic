@@ -440,7 +440,7 @@ await describe({
             it({
               name: 'waits for the gate of the crate and names the command before the workflow is started',
               fn: async () => {
-                const gateOutput = 'Waiting for the btrfs controls on this host: pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host.btrfs';
+                const gateOutput = 'Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs';
                 const result = await record({
                   dispatchOptions: { ...options, dispatchGate: gateCall },
                   gate: { status: 0, stdout: `${gateOutput}\n`, stderr: '' },

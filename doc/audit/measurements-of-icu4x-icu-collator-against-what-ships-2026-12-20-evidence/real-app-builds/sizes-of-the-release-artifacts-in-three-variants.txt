@@ -1,0 +1,14 @@
+desktop main 33473656 all_data 34628216 root_only 33711224 diff_all +1154560 diff_root +237568
+native arm64-v8a main 7470160 all_data 8632272 root_only 7714192 diff_all +1162112 diff_root +244032
+apk arm64-v8a main 9681157 all_data 10843313 root_only 9925229 diff_all +1162156 diff_root +244072
+apk_native_entry arm64-v8a main file_size=7470160 compress_size=7470160 compress_type=0
+apk_native_entry arm64-v8a all_data file_size=8632272 compress_size=8632272 compress_type=0
+apk_native_entry arm64-v8a root_only file_size=7714192 compress_size=7714192 compress_type=0
+native x86_64 main 8340432 all_data 9513104 root_only 8595536 diff_all +1172672 diff_root +255104
+apk x86_64 main 10551423 all_data 11724139 root_only 10806567 diff_all +1172716 diff_root +255144
+apk_native_entry x86_64 main file_size=8340432 compress_size=8340432 compress_type=0
+apk_native_entry x86_64 all_data file_size=9513104 compress_size=9513104 compress_type=0
+apk_native_entry x86_64 root_only file_size=8595536 compress_size=8595536 compress_type=0
+notices variant-main-android-notices-final-base.log 2641210
+notices variant-all-data-android-notices-final-base.log 2641350
+notices variant-root-only-android-notices.log 2641300

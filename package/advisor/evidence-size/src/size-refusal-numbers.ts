@@ -66,6 +66,12 @@ export type AdvisorStatedSize =
 const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
   // Anthropic: "prompt is too long: 213462 tokens > 200000 maximum".
   /prompt is too long: *(?<sent>[\d,]+) tokens? *> *(?<limit>[\d,]+) maximum/iu,
+  // Claude Code's API refusal after sending: "Prompt is too long · the request is
+  // ~751246 tokens (limit 200000) but this conversation is only ~555416 tokens ...".
+  // Capture: `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`,
+  // shape two, 2026-12-20. The first count is the request size and the
+  // parenthesised count is the limit, not the conversation size after them.
+  /the request is ~?(?<sent>[\d,]+) tokens? \(limit (?<limit>[\d,]+)\)/iu,
   // OpenAI-compatible proxies: "Input length (265330) exceeds model's maximum
   // context length (262144).".
   /input length \((?<sent>[\d,]+)\) exceeds model'?s maximum context length \((?<limit>[\d,]+)\)/iu,

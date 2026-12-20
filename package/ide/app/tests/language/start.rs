@@ -254,7 +254,7 @@ fn exit_during_initialize_is_a_failed_start() {
     assert_eq!(
         probe.state(SERVER),
         Some(&ServerState::FailedToStart {
-            reason: "the server process ended before it finished starting".to_string()
+            reason: "the server crashed before it finished starting".to_string()
         })
     );
     let number = probe.request(RequestKind::Hover, 0);

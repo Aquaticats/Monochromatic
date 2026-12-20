@@ -251,7 +251,7 @@ fn tier_in_parallel<V: TrackView + Sync + ?Sized>(
 /// or `None` for every other query.
 /// Why:
 ///       The whole index and the parts snapshot both check the same rule for the dedicated single-character answer,
-/// so the parts snapshot can keep that path sequential over parts.
+/// so the parts snapshot can look up its held snapshot answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

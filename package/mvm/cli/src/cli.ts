@@ -306,6 +306,14 @@ async function dispatch(): Promise<void> {
     }
     await backend.removeTemplate({ name: args.name, },);
   }
+  else if (args.cmd === 'removeNetwork') {
+    if (backend.removeNetwork === undefined) {
+      throw new Error(
+        `the ${kind} backend keeps no Cloud Router and Cloud NAT pair of its own, so there is nothing to remove; a kept pair lives on gcloud, which each leftovers line names`,
+      );
+    }
+    await backend.removeNetwork({ name: args.name, },);
+  }
   else if (args.cmd
     === 'update')
     await backend.update();

@@ -161,5 +161,6 @@ pub(crate) async fn hand_the_filling_over(
     return Finding {
         tool: Tool::Cargo,
         outcome,
+        note: None,
     };
 }

@@ -12,7 +12,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type WorkKind = 'review' | 'push' | 'maintenance' | 'trash' | 'prewarm' | 'relink' | 'subvolume-delete' | 'snapshot-ahead'; kind.name(); kind.fromName('push')
-//! type Verdict = { kind: 'done' } | { kind: 'delivered', commit: string, said: string } | { kind: 'failed', text: string } | { kind: 'skipped', text: string } | { kind: 'retry', text: string };
+//! type Verdict = { kind: 'done' } | { kind: 'doneWithNote', note: string } | { kind: 'delivered', commit: string, said: string } | { kind: 'failed', text: string } | { kind: 'skipped', text: string } | { kind: 'retry', text: string };
 //! ```
 
 /// What:
@@ -98,6 +98,12 @@ pub enum Verdict {
     /// The work was done,
     /// or there was nothing to do.
     Done,
+    /// What:
+    ///  The work was done and its finished record keeps `note`,
+    ///  the one fact later readers need after the handler's own report is gone.
+    /// Why:
+    ///   A relink that fetched missing metadata once with the network records that fact and the package in its `done` record.
+    DoneWithNote(String),
     /// What:
     ///  The push delivered the commit,
     ///  and the words are what the server and the reconcile said about it,
