@@ -1,10 +1,10 @@
 /**
- Paths of the installed watcher copies and of the toolchain node the service runs them with.
+ Paths of the installed watcher copies and the program name the service runs them with.
 
- The service's `ExecStart` names `current` under the installed daemon directory, and the installer points that
- symbolic link at one release directory in one rename after the new copy has started. Each release directory holds
- its own complete bundle, so replacing the link changes which file the service runs without rewriting any file a
- running process has open.
+ The service's `ExecStart` names `node` by name and `current` under the installed daemon directory, and the installer
+ points that symbolic link at one release directory in one rename after the new copy has started. Each release
+ directory holds its own complete bundle, so replacing the link changes which file the service runs without rewriting
+ any file a running process has open.
 
  @module
  */
@@ -37,16 +37,9 @@ export const CURRENT_RELEASE_LINK_NAME = 'current';
 export const DAEMON_BUNDLE_FILE_NAME = 'cpu-watch.mjs';
 
 /**
- Home-relative path of the toolchain node link the installed unit's `ExecStart` runs the bundle with.
+ Program name the installed unit's `ExecStart` and the start check run the bundle with.
  */
-export const DEFAULT_NODE_PATH_PARTS: readonly string[] = [
-  '.local',
-  'share',
-  'monochromatic-dev',
-  'toolchain-global',
-  'exposure',
-  'node',
-];
+export const DEFAULT_NODE_PROGRAM = 'node';
 
 /**
  Raised when an installed copy cannot be placed, checked or switched to, or when the install command line is
@@ -205,23 +198,4 @@ export function currentReleaseLinkOf(daemonDirectory: string,): string {
  */
 export function currentLinkTargetFor(releaseName: string,): string {
   return `${RELEASES_DIRECTORY_NAME}/${releaseName}`;
-}
-
-/**
- Default node executable the service runs the installed bundle with, through the toolchain's exposure farm.
-
- @param home - home folder the installation belongs to
-
- @returns absolute path of the toolchain node link
-
- @example
- ```ts
- defaultNodePath('/home/example',);
- ```
- */
-export function defaultNodePath(home: string,): string {
-  return join(
-    home,
-    ...DEFAULT_NODE_PATH_PARTS,
-  );
 }
