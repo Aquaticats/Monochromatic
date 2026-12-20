@@ -732,6 +732,9 @@ reboots this workstation itself with `sudo --non-interactive systemctl reboot`,
 and starts the held issues after the boot,
 from [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md).
 The reboot is also the next login that the unit files changed without a manager reload wait for.
+The reboot happened at 2026-12-19T20:51:57-05:00,
+which ended the hold;
+issue 7038 started first at 21:36.
 
 ## AWS joins the lineup when local, Beam and Google Cloud are all full
 
