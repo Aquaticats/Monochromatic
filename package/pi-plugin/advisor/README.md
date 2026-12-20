@@ -201,7 +201,8 @@ it is either a string or an ordered array of strings.
 A string keeps the existing configured-reviewer behavior.
 An array restricts the initial reviewer and every serial fallback and overlap to its entries in array order,
 skips unresolvable or capacity-ineligible entries with their reasons in the selection reason,
-and fails when no entry can answer, including an empty array.
+and fails when no entry can answer,
+including an empty array.
 An explicit `model` tool argument or `/advisor <slug>` remains exact and wins over the array.
 Preference ranking is not configurable here.
 The initial model comes from empty params or the explicit `model` tool parameter;
