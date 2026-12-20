@@ -10,7 +10,7 @@ import type {
   API,
   CreateSnapshotParams,
   Snapshot,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { NO_SNAPSHOT, } from './semantic-bridge-lifecycle.ts';
 

@@ -4,7 +4,7 @@
  @module
  */
 
-import { isIdentifierText, } from 'typescript/ast/scanner';
+import { isIdentifierText, } from 'tsrs/ast/scanner';
 
 //region Classification shapes
 // The ownership, access-segment, and path-kind shapes one mutable cause is made

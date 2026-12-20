@@ -26,7 +26,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:41:51-05:00)
+## State (2026-12-20T10:50:18-05:00)
 
 Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -39,11 +39,13 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-holds-the-desktops-search`
-   (branch `feat/music-player-search-core-holds-the-desktops-search`):
-   step 1.
-   It was told to take `main` and to add the crate to the root `BUILD`'s lists.
-   Step 2 and the listing of `search-core` for releases and caches follow it.
+- `music-player-search-core-swaps-display-paths-in-place`
+   (branch `feat/music-player-search-core-swaps-display-paths-in-place`):
+   the path swap Android needs,
+   the part of step 1 still missing.
+   Step 1 itself is on `main`:
+   the crate `package/music-player/search-core`,
+   which the desktop imports.
 - `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
    (branches `docs/audit-<name>`):
    size,
@@ -105,6 +107,10 @@ The peak cache:
 - `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
    (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
    resume on the desktop where the keystore gives the secret.
+   Its first run ended with its tests passing on a tree without step 1,
+   so it was sent back to take `main` and check the combined tree;
+   it merges after that.
+   It adds `PrivacyCacheLibrary::accepts_secret` to `truepeak-core`.
 - `music-player-android-app-writes-and-tries-time-and-opus-locks`
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
    Android's locks.
@@ -118,7 +124,7 @@ the screen rounds call it.
 ## What waits, and for what
 
 - Step 2 of shared Search:
-   step 1 merged,
+   the path swap merged,
    and a design of the index's Android surface with no concurrency lock,
    which the owner sees first
    ([the answers' section "Concurrency locks"][shared-search-answers]).

@@ -12,7 +12,7 @@ import {
   type Project,
   type Symbol as TypeScriptSymbol,
   type Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
 import { isForeignBorrowedType, } from './foreign-borrowed-identity.ts';

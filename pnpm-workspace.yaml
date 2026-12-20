@@ -207,10 +207,10 @@ catalog:
   'type-fest': '>=6.0.3'
   'typebox': '>=1.4.9'
   'typesafe-i18n': '>=5.27.1'
-  # Exact prerelease pin: a `>=7.1.0-beta` lower bound resolves the
-  # `7.1.0-dev.*` nightlies (semver orders `dev` after `beta`), and
-  # catalog:tighten skips non-`>=` entries. Revisit on 7.1.0 stable.
-  'typescript': '7.1.0-beta'
+  # Exact stable pin: tsrs 7.1.0 ports TypeScript 7.1.2, and the IDE
+  # language server, mutation-test container and rolldown-plugin-dts peer
+  # still install typescript. Keep them aligned with that port.
+  'typescript': '7.1.2'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'uint8array-extras': '>=1.6.0'
   # The shell analyzer consumes the SyntaxNode/Redirection AST introduced in unbash 5.
@@ -255,13 +255,6 @@ minimumReleaseAgeExclude:
   # oracle needs the exact release the fork was derived from, not an older
   # mature one.
   - 'make-asynchronous@2.1.0'
-  # TypeScript 7.1.0-beta published 2026-10-20T16:45Z, inside the 24h cutoff;
-  # this exact beta is the requested compiler (user-approved 2026-10-20).
-  - 'typescript@7.1.0-beta'
-  # @typescript/typescript-<platform> binaries publish in lockstep with the
-  # typescript release above (same 7.1.0-beta stamp), so the whole scope is
-  # trusted the same way as the Pi scope (user-approved 2026-10-20).
-  - '@typescript/*'
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 nodeLinker: isolated

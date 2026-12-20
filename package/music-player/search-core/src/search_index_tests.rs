@@ -1,5 +1,5 @@
-// What:     Parity tests for `SearchIndex`, pulled in by `#[cfg(test)] #[path = "search_index_tests.rs"] mod tests;` at
-//           the bottom of `search_index.rs`. The replaced matcher, kept as `search_results::oracle`, answers every query
+// What:     Parity tests for the shared crate's `SearchIndex`, pulled in by `#[cfg(test)] #[path = "search_index_tests.rs"]
+//           mod tests;` at the bottom of `search_index.rs`. The replaced matcher, kept as `search_results::oracle`, answers every query
 //           on the same library, and the two answers must be equal: tier, kind, name, library index, count, the
 //           truncated flag and the highlight ranges. Libraries are fixed hostile lists and seeded random ones, queries
 //           are fixed hostile texts and random ones, and every random library is also built from random batch splits

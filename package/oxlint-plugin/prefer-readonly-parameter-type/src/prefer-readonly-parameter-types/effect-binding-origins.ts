@@ -18,15 +18,15 @@ import type {
   Node,
   ParameterDeclaration,
   VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayBindingPattern,
   isBindingElement,
   isIdentifier,
   isObjectBindingPattern,
   isVariableDeclarationList,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { expressionElementOrigins, } from './effect-element-origin.ts';
 import { expressionValueOrigins, } from './effect-expression-provenance.ts';

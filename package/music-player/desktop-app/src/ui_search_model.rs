@@ -19,16 +19,16 @@ use music_player::search_page_model::{
 };
 /// Imports the library search that the tests drive.
 #[cfg(test)]
-use music_player::search_results::search_library;
+use search_core::search_results::search_library;
 /// Imports the result and state types that the view shows.
-use music_player::search_results::{
+use search_core::search_results::{
     SearchResult,
     SearchResultKind,
     SearchState,
 };
 /// Imports the track type that the tests search.
 #[cfg(test)]
-use music_player::track::Track;
+use search_core::track::Track;
 
 /// What:
 /// `Segment` is one piece of a result line,
@@ -124,7 +124,7 @@ pub struct SearchView {
 /// ```
 pub fn segments(
     text: &str,
-    highlights: &[music_player::search_matcher::SearchHighlight],
+    highlights: &[search_core::search_matcher::SearchHighlight],
 ) -> Vec<Segment> {
     let spans = search_emphasis_spans(text, highlights);
     let mut pieces: Vec<Segment> = Vec::new();

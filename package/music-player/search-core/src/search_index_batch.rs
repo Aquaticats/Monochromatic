@@ -1,4 +1,4 @@
-//! Batch preparation for the Search index:
+//! Batch preparation for the shared Search index:
 //! everything about a group of new tracks that can be computed without touching the index.
 //!
 //! What:
@@ -68,7 +68,7 @@ pub(crate) struct FolderSighting {
 /// sorted key lists and folder notes lets the index append in time proportional to a copy,
 /// not to normalization.
 #[derive(Debug)]
-pub(crate) struct PreparedBatch {
+pub struct PreparedBatch {
     /// Display paths of the batch tracks,
     /// in batch order.
     pub(crate) paths: TextArena,
@@ -197,7 +197,7 @@ fn by_sighted_name(
 /// ```ts
 /// function prepareBatch(displayPaths: string[]): PreparedBatch { /* normalize, key, sort */ }
 /// ```
-pub(crate) fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
+pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
     let mut paths: TextArena = TextArena::new();
     let mut norm: TextArena = TextArena::new();
     let mut nlen: Vec<u32> = Vec::with_capacity(display_paths.len());

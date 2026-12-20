@@ -4,12 +4,12 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   type Checker,
   type Type,
   TypeFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 /**
  Tests whether semantic type can expose caller-owned mutable state.
