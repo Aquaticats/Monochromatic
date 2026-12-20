@@ -5,7 +5,10 @@ unapproved and non-final.
 This crate holds the binary that generates the Kotlin side of the Android music player's UniFFI JNI binding.
 The crate was added and its own build,
 lint and clippy checks ran on the host;
-no Gradle task calls it yet and no generated Kotlin has been compiled in the Android app.
+the Gradle task `:app:generateUniffiKotlin` now calls it and the generated Kotlin compiles in the Android app.
+With the fork's `loader_function` setting,
+the Robolectric host test that loads the unmodified generated Kotlin passes
+(`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`).
 
 ## What the binary is for
 
@@ -14,7 +17,8 @@ which is UniFFI's Kotlin generator for the JNI backend (`src/main.rs` of this cr
 UniFFI expects a downstream crate to own a small bindgen executable that calls its library's `main()`;
 this crate is that executable for the music player:
 its `src/main.rs` returns `uniffi_bindgen_kotlin_jni::main()` unchanged.
-The dependency is the exact pin `=0.33.0` from `[catalogs.pinned]` in `rust-catalog.toml`,
+The dependency is pinned in `[catalogs.pinned]` in `rust-catalog.toml` to the `Aquaticat/uniffi-rs` fork
+at commit `5e58bb004` of 0.33.0 for its `loader_function` setting,
 because the Kotlin generator,
 the JNI runtime and the `uniffi` crate must agree on one version:
 the generated Kotlin and the generated Rust scaffolding call each other by name.
@@ -46,14 +50,18 @@ then parses the Rust sources of the named crate and its transitive dependencies 
 (`src/cargo_metadata.rs` of `uniffi_bindgen`).
 It writes the shared `uniffi/Uniffi.kt` and one `Uniffi.kt` plus `uniffi/Uniffi.kt` per generated package
 under `<out-dir>` (`src/bindings/mod.rs` of `uniffi-bindgen-kotlin-jni`).
-The shared Kotlin calls `System.loadLibrary("<cdylib>")` (`src/bindings/templates/ffi/Shared.kt` there).
+The shared Kotlin calls `System.loadLibrary("<cdylib>")` (`src/bindings/templates/ffi/Shared.kt` there),
+unless `bindings.kotlin.loader_function` names a function it calls instead.
 The cdylib name comes from the named crate's `cdylib` Cargo target through `cargo metadata`,
 or from `bindings.kotlin.cdylib_name` in a `uniffi.toml`;
 when neither names one,
 the generator refuses with `Unknown cdylib name`
 (`src/pipeline/root.rs` there).
-A later round wires this call into Gradle;
-nothing in this repository calls the binary yet.
+The Gradle task `:app:generateUniffiKotlin` in `package/music-player/android-app/app/build.gradle.kts`
+runs this call from `package/music-player/android-app/rust` over the crate's Rust sources and `search-core`'s
+UniFFI surface,
+writes under `app/build/generated/uniffi/kotlin`,
+and registers that directory as a generated Kotlin source directory for every variant.
 
 ## What `main()` accepts
 
@@ -106,6 +114,14 @@ Each namespace's merged config table is passed to `Config::from_toml` (`src/pipe
   library name passed to `System.loadLibrary`;
   overrides the `cdylib` Cargo target name,
   and conflicting values between packages are refused (`src/pipeline/root.rs`).
+- `loader_function`:
+  optional fully qualified Kotlin function the generated `Scaffolding` initializer calls instead
+  of `System.loadLibrary`;
+  absent keeps `System.loadLibrary`;
+  conflicting values between packages are refused.
+  The relevant code is in `src/config.rs`,
+  `src/pipeline/root.rs` and `src/bindings/templates/ffi/Shared.kt`.
+  The fork commit `5e58bb004` adds this key.
 - `generate_immutable_records`:
   boolean,
   makes records immutable by default (`src/config.rs`).

@@ -1,0 +1,48 @@
+{
+    "Server": {
+        "Address": "unix:///tmp/osui.sock",
+        "Authentication": {
+            "Type": "simple",
+            "TLSOptions": {
+                "CACert": "",
+                "ServerCert": "",
+                "ClientCert": "",
+                "ClientKey": "",
+                "SkipVerify": false,
+                "ClientAuthType": "no-client-cert"
+            }
+        },
+        "LogFile": ""
+    },
+    "DefaultAction": "allow",
+    "DefaultDuration": "once",
+    "InterceptUnknown": false,
+    "ProcMonitorMethod": "ebpf",
+    "LogLevel": 0,
+    "LogUTC": true,
+    "LogMicro": false,
+    "Firewall": "nftables",
+    "FwOptions": {
+        "ConfigPath": "/etc/opensnitchd/system-fw.json",
+        "MonitorInterval": "15s",
+        "QueueBypass": true
+    },
+    "Rules": {
+        "Path": "/etc/opensnitchd/rules/",
+        "EnableChecksums": false
+    },
+    "Ebpf": {
+        "ModulesPath": "/usr/lib/opensnitchd/ebpf",
+        "EventsWorkers": 8,
+        "QueueEventsSize": 0
+    },
+    "Stats": {
+        "MaxEvents": 250,
+        "MaxStats": 25,
+        "Workers": 6
+    },
+    "Internal": {
+        "GCPercent": 100,
+        "FlushConnsOnStart": true
+    }
+}

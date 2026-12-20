@@ -341,16 +341,64 @@ The run's own count reached 11,510 processes at 16:40:29.
 
 ### Daemon-level reproduction in a guest
 
-Not finished:
-the agent run `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`,
-started 2026-12-20T16:56-05:00,
-builds the daemon from the same commit in a disposable virtual machine.
-It measures the daemon's resident memory and processor time with chains 250,
-500,
-1,000 and 2,000 deep,
-and with the same numbers of sibling processes under one parent.
-Report:
-`~/temp/agent/opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-2026-12-20/keep/report.md`.
+Run 2026-12-20 between 21:57Z and 22:27Z by the agent run `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`,
+in a disposable virtual machine (`mvm --backend libvirt`,
+Ubuntu 24.04.5,
+kernel 6.8.0-147,
+4 processors,
+8 GiB,
+no swap),
+destroyed at the end.
+The daemon was built from `a1353848` with the stock eBPF programs compiled in the guest,
+`ProcMonitorMethod` ebpf,
+8 workers,
+queue size 0,
+no user interface,
+and restarted before every case.
+Each generator ran in its own capped unit and was ended through its cgroup.
+Everything kept is in [`guest-reproduction-2026-12-20/`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/guest-reproduction-2026-12-20/):
+the generators,
+the daemon's configuration and unit,
+one file of raw readings per case,
+and the run's whole report.
+
+Growth of the daemon's resident memory over its baseline of about 98 MiB,
+read while the processes stood:
+
+- A chain 250 deep:
+  +39.0 MiB.
+  The same number of siblings under one parent:
+  +5.6 MiB.
+- 500 deep:
+  +113.2 MiB.
+  Siblings:
+  +4.3 MiB.
+- 1,000 deep:
+  +349.7 MiB,
+  with 30.4 s of the daemon's processor time.
+  Siblings:
+  +8.2 MiB and 1.3 s.
+- 2,000 deep:
+  +493.7 MiB.
+  Siblings:
+  +8.3 MiB.
+
+From 250 to 1,000 each doubling of depth multiplied the growth by about three,
+while siblings stayed within a few MiB.
+From 1,000 to 2,000 it grew by less,
+because the daemon dropped exec events:
+it logged 792 exec events for the 2,002 processes of the deepest chain,
+and 1,845 "events queue full" lines.
+Memory stayed at its standing level after each chain was ended.
+
+Two limits on these numbers:
+the daemon ran with debug logging,
+which the queue-full line needs and which prints each process's whole tree,
+so it adds work of its own and makes drops likelier
+(this machine runs `LogLevel` 2,
+which prints no debug lines);
+and no depth beyond 2,000 was run,
+so the incident's tens of gigabytes stay an extrapolation.
 
 Never start a chain generator on this machine itself:
 the host's own daemon pays for it,
@@ -358,8 +406,8 @@ which is the failure this doc records.
 
 ### Catalog: shapes that stay cheap
 
-Expected from the source,
-to be measured by the reproduction:
+Measured in the guest for the first shape,
+expected from the source for the second:
 
 - Many processes side by side under one parent (a build tool's workers,
   a shell loop):
@@ -377,7 +425,12 @@ to be measured by the reproduction:
   14.99 and 50.86 MiB of heap;
   about 5,800 deep in the incident,
   at 40.17 GiB resident plus 10.19 GiB swapped.
-  Depths 250 to 2,000 against the whole daemon are being measured in the guest.
+  250,
+  500,
+  1,000 and 2,000 deep against the whole daemon in a guest,
+  at +39,
+  +113,
+  +350 and +494 MiB of resident memory.
 
 ## Verified workarounds
 
@@ -436,8 +489,7 @@ with what each gives up:
 
 Decision on 2026-12-20:
 do not file yet.
-The prototype is recorded,
-the daemon-level reproduction in a guest is running,
+The prototype and both reproductions are recorded,
 and the readiness check has not run.
 
 ### `.out-of-scope/`

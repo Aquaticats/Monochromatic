@@ -201,9 +201,11 @@ unicode-properties = "=0.1.4"
 # package/music-player/android-app/uniffi-bindgen and package/music-player/android-app/rust: the Kotlin
 # generator, the JNI runtime and `uniffi` must always be one version, because the generated Kotlin and
 # the generated Rust scaffolding call each other by name.
-uniffi = "=0.33.0"
-uniffi-bindgen-kotlin-jni = "=0.33.0"
-uniffi-bindgen-kotlin-jni-runtime = "=0.33.0"
+# Pinned to the Aquaticat fork of 0.33.0 for the loader_function setting (commit 5e58bb004); move back to
+# crates.io exact pins together when a release contains that setting.
+uniffi = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d" }
+uniffi-bindgen-kotlin-jni = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d" }
+uniffi-bindgen-kotlin-jni-runtime = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d" }
 
 # package/file-manager/app stays on the windows 0.58 API; see the comment beside its windows dependency.
 [catalogs.windows-legacy]

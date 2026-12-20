@@ -12,12 +12,23 @@ and "Consider moving to Colony Firewall Control".
 
 Each runs as its own systemd user unit and writes `summary.json` in its run folder under `~/temp/agent/pi-runs/` when it ends.
 
-- `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`:
-  the daemon's memory against chain depth in a guest.
+- `pi-opensnitch-process-chain-readiness-check-1`:
+  items 1,
+  2,
+  4 and 6 of the `troubleshooting-doc` skill's readiness check
+  (the latest release line,
+  prior art,
+  the tracker's automation,
+  and the draft's reproduction run as written).
   On its end:
-  copy its numbers and generator into the troubleshooting doc's "Controlled reproduction" and both catalogs,
-  replacing "Not run yet".
-- `pi-colony-firewall-control-candidate-audit-1` and `pi-opensnitch-incumbent-audit-for-the-colony-vet-1`:
+  record them in the troubleshooting doc's "Readiness check",
+  then ask the owner the questions only they can answer
+  (a reproduction repository in their account,
+  building this machine's daemon with the patch,
+  filing).
+- `pi-colony-firewall-control-candidate-audit-1`,
+  with the finished `pi-opensnitch-incumbent-audit-for-the-colony-vet-1`
+  (report in `~/temp/agent/opensnitch-incumbent-audit-for-the-colony-vet-2026-12-20/keep/report.md`):
   the two halves of [`tech-colony-firewall-control-vet-2026-12-20.md`](../audit/tech-colony-firewall-control-vet-2026-12-20.md).
   On both ends:
   score both against the frozen criteria,
@@ -33,12 +44,6 @@ the Pi run guard refuses a scope or unit without `TasksMax`,
 `MemoryMax` and `CPUQuota`,
 asks for `RuntimeMaxSec` where the scope takes it,
 and the driver ends a run's scopes through `cgroup.kill`.
-
-## Owed after the guest reproduction
-
-The prototype is recorded in the troubleshooting doc and its patch sits beside it.
-Once the guest run reports,
-run the readiness check the `troubleshooting-doc` skill lists before any filing question.
 
 ## Owner decisions not yet asked
 
