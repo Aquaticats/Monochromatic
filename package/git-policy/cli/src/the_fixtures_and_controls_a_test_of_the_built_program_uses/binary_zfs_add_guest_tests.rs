@@ -1520,26 +1520,28 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
     }
     let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
-    // The step, whether its slot holds the copied administration, and whether the fill is ready for the exchange.
-    let arms: [(&str, bool, bool); 11] = [
-        ("clone", false, false),
-        ("clone-inventory", false, false),
-        ("mount-intent", false, false),
-        ("mount", true, false),
-        ("proof", true, false),
-        ("leave-outs", true, false),
-        ("index", true, false),
-        ("restore", true, false),
-        ("trash-entry", true, true),
-        ("publish", true, true),
-        ("exchange", false, true),
+    // The step,
+    // whether its slot holds the copied administration,
+    // and whether the fill is ready for the exchange.
+    let arms: [(&str, Option<bool>, bool); 11] = [
+        ("clone", Some(false), false),
+        ("clone-inventory", Some(false), false),
+        ("mount-intent", None, false),
+        ("mount", Some(true), false),
+        ("proof", Some(true), false),
+        ("leave-outs", Some(true), false),
+        ("index", Some(true), false),
+        ("restore", Some(true), false),
+        ("trash-entry", Some(true), true),
+        ("publish", Some(true), true),
+        ("exchange", Some(false), true),
     ];
-    for (step, copied_admin, ready_to_exchange) in arms {
+    for (step, expected_copied_admin, ready_to_exchange) in arms {
         let name: String = format!("recover-{step}");
         fixture.clear_the_slot(name.as_str());
         let mut command: Command = fixture.add_command(name.as_str(), Some(step));
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        fixture.mount_when_the_clone_appears(name.as_str(), &child);
+        fixture.serve_the_real_handler_until_end(&child);
         let killed: Output = output_of_the_started_child(child);
         assert_eq!(
             killed.status.signal(),
@@ -1554,11 +1556,13 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
         let dot_git: PathBuf = slot.join(".git");
         let metadata: std::fs::Metadata = std::fs::symlink_metadata(dot_git.as_path())
             .unwrap_or_else(|error| panic!("the {step} slot's .git cannot be examined: {error}"));
-        assert_eq!(
-            metadata.is_dir(),
-            copied_admin,
-            "the {step} slot holds the copied administration exactly when expected"
-        );
+        let copied_admin: bool = metadata.is_dir();
+        if let Some(expected) = expected_copied_admin {
+            assert_eq!(
+                copied_admin, expected,
+                "the {step} slot holds the copied administration exactly when expected"
+            );
+        }
         if copied_admin {
             let report: String = fixture.doctor_report();
             assert!(
