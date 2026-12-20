@@ -29,8 +29,11 @@ use std::fs;
 /// Import the standard I/O result type.
 use std::io;
 
-/// Import the folder grouping helper.
-use super::units::groups;
+/// Import the folder grouping and pass-through helpers.
+use super::units::{
+    groups,
+    pass_through,
+};
 
 /// Time-lock lookup and the keystore and Opus fallback unlock path.
 impl Cache {
@@ -79,7 +82,12 @@ impl Cache {
         keystore: Option<Option<Key>>,
         opus_content: &mut dyn FnMut(usize) -> Option<u128>,
     ) -> io::Result<Opened> {
-        for (folder, indices) in groups(view) {
+        let all_groups = groups(view);
+        let skipped = pass_through(view, &all_groups);
+        for (folder, indices) in all_groups {
+            if skipped.contains(&folder) {
+                continue;
+            }
             let files: Vec<Listed> = indices.iter().map(|idx| return view[*idx].clone()).collect();
             if self.try_folder_locks(&folder, &files)? {
                 return Ok(Opened::TimeLock);
@@ -167,6 +175,7 @@ impl Cache {
             return Ok(Opened::Keystore);
         }
         let mut deep = groups(view);
+        let skipped = pass_through(view, &deep);
         deep.sort_by_key(|group| return std::cmp::Reverse(group.0.len()));
         let mut contents: HashMap<usize, Option<u128>> = HashMap::new();
         let check_bytes = fs::read(self.root.join("check")).ok();
@@ -185,6 +194,9 @@ impl Cache {
                 continue;
             };
             for (folder, indices) in &deep {
+                if skipped.contains(folder) {
+                    continue;
+                }
                 let opus_indices: Vec<usize> = indices
                     .iter()
                     .copied()
