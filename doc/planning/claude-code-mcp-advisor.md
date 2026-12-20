@@ -778,7 +778,8 @@ Not flags of the design:
   no per-call money cap is decided,
   and whether to have one is an owner question (proposal).
 
-The reviewer runs in the caller's project folder (proposal),
+The reviewer runs in the caller's project folder (settled,
+Q35),
 which the server takes from `CLAUDE_PROJECT_DIR` with the server's working directory as fallback
 (the environment variable is a record fact from probe one and the interactive measurement).
 Request captures ran the reviewer in a throwaway Git folder holding a `CLAUDE.md` under
@@ -2363,10 +2364,11 @@ and the probes that do not need the built server come before the parser and serv
 answering review finding 5).
 The status of each step on 2026-12-20 is recorded in
 `doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway":
-steps 1, 2, 3 and 6 have landed on main;
-the move of step 4 landed and the split for step 4 runs;
-the first part of step 5 runs;
-steps 7 to 12 have not started;
+steps 1, 2, 3, 4 and 6 have landed on main;
+the record layer and the conversation layer of step 5 have landed,
+and a run mends the conversation layer against a real interactive session;
+step 7 has begun with the piece that starts the reviewer;
+steps 8 to 12 have not started;
 probes still owed are a session id made stale by `/clear` or a resume,
 several scripts at once in Code Mode,
 and a refusal for a plan limit.
@@ -2419,9 +2421,12 @@ and a refusal for a plan limit.
     `pnpm install --lockfile-only` has run,
     generated files are regenerated,
     and a Pi session and a DSH session load the advisor from the new paths.
-    Status: the move of the advisor packages landed on main and the owner's Pi and DSH
-    settings moved with it;
-    the split of `reviewer-prompt` and `evidence-size` out of the core runs on its branch
+    Status: landed on main,
+    the move and the split,
+    and the owner's Pi and DSH settings moved with the packages;
+    DSH resolves the adapter from its new path and skips it,
+    with every DSH plugin of this repository,
+    as incompatible with the installed DSH version
     (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 5.  Build `package/claude-code-plugin/session-transcript` from the fixtures of steps 1 and 2,
     with the named record kinds,
@@ -2442,9 +2447,10 @@ and a refusal for a plan limit.
     thinking,
     user-row and non-assistant fixtures,
     unknown kinds and a partial first row.
-    Status: the package `package/claude-code-plugin/session-transcript` and its record layer run
-    on their branch;
-    the rest of the step has not started
+    Status: the record layer and the conversation layer landed on main;
+    the conversation layer is wrong on real interactive sessions and a run mends it,
+    checked afterwards against the request log of a real session;
+    the cost-dismissal reader has not moved onto the parser yet
     (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 6.  Extend `@monochromatic-dev/mcp-stdio` with opt-in request `_meta` delivery and cancellation,
     an opt-in tool `_meta` field,
@@ -2472,9 +2478,11 @@ and a refusal for a plan limit.
     and recursion guard.
     Check:
     its built-artifact tests cover every branch and pass.
-    Status: not started;
-    it waits for the split and the parser,
-    and its brief takes the reviewer's flags from the probes of step two:
+    Status: begun;
+    one run builds the package with the piece that starts the reviewer and asks each model in turn,
+    another builds the cutter of whole messages in `package/advisor/evidence-size`,
+    and the finder and the serialized text wait for the mended parser;
+    the reviewer's flags come from the probes of step two:
     `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
     and a fallback the server drives itself
     (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
