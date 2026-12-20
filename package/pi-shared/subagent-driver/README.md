@@ -8429,7 +8429,13 @@ A landing:
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
-   and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
+   and a cleanup failure never turns a landed branch into `DID NOT LAND`:
+   when the removal leaves the worktree behind,
+   the landing names it in its last line (`checks worktree left behind: <path>`) and exits 1.
+   The worktree is removed through the wrapper's `git worktree remove --force <path>` and never by removing its folder directly:
+   because a mounted clone answers `EBUSY` to removing a mount point,
+   a failed removal waits for the mount point to leave the mount table (bounded at 60 seconds)
+   and tries the wrapper's removal again.
    A worktree that still could not be removed is recorded in
    `<checkout>/.git/landing-checks-worktrees-left/` with the landing process's number.
    Before its own checks run,
@@ -8438,8 +8444,7 @@ A landing:
    and removes each one whose landing process has ended
    (the recorded process number,
    or the number in its folder's name),
-   through the wrapper's unforced `git worktree remove -- <path>`;
-   a folder Git no longer lists as a worktree but which still stands at a checks path is removed directly.
+   through the wrapper's unforced `git worktree remove -- <path>`.
    Its line reads `earlier landing's checks worktree gone: <path>` or
    `earlier landing's checks worktree could not be removed: <path>: <reason>`,
    and a removal that still cannot happen keeps its record for the next landing.
@@ -8465,6 +8470,13 @@ A landing:
    and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
    the branch really is on main then,
    and a reader must not take it for unmerged.
+   When a landing's checks worktree could not be removed after its checks ran,
+   single mode prints `LANDED, CHECKS WORKTREE LEFT: <branch> landed on main but its checks worktree could not be removed: <path>`,
+   `--line` mode summarizes the specification as `<spec> LANDED, CHECKS WORKTREE LEFT: ...` (or appends
+   `; checks worktree left behind: <path>` to its `LANDED, RED` or `LANDED, ISSUE SETTLEMENT FAILED` summary),
+   the closing line names it under `landed on main with checks worktree left`,
+   and the command exits 1;
+   an `after` command does not run for it.
    When the branch merged but the checks worktree could not be made,
    its package links could not be relinked,
    or another failure stopped the checks before they ran,
@@ -8480,7 +8492,8 @@ A landing:
    A line with any specification that did not land,
    was red,
    had checks not run,
-   or failed its issue settlement exits 1.
+   failed its issue settlement,
+   or left a checks worktree behind exits 1.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),
@@ -8516,6 +8529,8 @@ a check importing a workspace dependency after its package links are relinked,
 a merged branch whose checks worktree could not relink reported as on main with its checks not run in both modes,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
 a failed removal's record and the next landing removing the earlier checks worktree after its landing process ended,
+a checks worktree removal tried again after one failure,
+and a landing naming the checks worktree it left behind on its last line and exiting 1,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
 The checks-worktree record and the removal of earlier landings' checks worktrees are also covered by

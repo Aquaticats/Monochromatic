@@ -1761,6 +1761,7 @@ await describe({
         );
         expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).toContain('checks worktree left behind:');
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
         /**
          What the landing wrote beside the specification.
@@ -1773,6 +1774,126 @@ await describe({
           { encoding: 'utf8', },
         );
         expect(log,).toContain('checks worktree could not be removed:');
+        expect(ran.stdout,).toContain('landed on main with checks worktree left: ');
+      },
+    },),
+    it({
+      name: 'tries the checks worktree removal again after a failure and lands',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/removal-retried',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_FAIL_REMOVE_ONCE" ] && [ ! -e "$STAND_IN_REMOVE_FAILED_ONCE" ]; then',
+            '  : > "$STAND_IN_REMOVE_FAILED_ONCE"',
+            String.raw`  printf 'git worktree remove: the mounted clone is still busy\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         The file the stand-in writes when its first removal fails.
+         */
+        const failedOnce = join(fixture.path, 'remove-failed-once',);
+        /**
+         What the landing answered while the first removal failed and the second succeeded.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'removal-retried',
+            subject: 'feat(example): merge a branch whose worktree removal is tried again',
+            body: 'The first removal fails and the wrapper succeeds on the second try.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_FAIL_REMOVE_ONCE: '1',
+            STAND_IN_REMOVE_FAILED_ONCE: failedOnce,
+          },
+        },);
+        expect(await pathExists(failedOnce,),).toBe(true,);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/removal-retried',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'names a checks worktree it left behind in its last line and exits non-zero',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/worktree-left',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_REFUSE_REMOVE" ]; then',
+            String.raw`  printf 'git worktree remove: the worktree stayed\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         What the landing answered when every wrapper removal failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'worktree-left',
+            subject: 'feat(example): merge a branch whose checks worktree stays',
+            body: 'The landing names the worktree left behind on its last line.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_REFUSE_REMOVE: '1',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        /**
+         The landing's last line.
+         */
+        const lastLine = ran.stdout.trim()
+          .split('\n',)
+          .at(-1) ?? '';
+        expect(lastLine,).toContain('LANDED, CHECKS WORKTREE LEFT: feat/worktree-left landed on main but its checks worktree could not be removed:',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).toContain('landing-checks-',);
       },
     },),
     it({
@@ -1784,6 +1905,19 @@ await describe({
           branch: 'feat/leftover-checks',
           file: 'feature.txt',
           text: 'feature\n',
+        },);
+        // The wrapper's removal fails during the first landing while its worktree is still registered and standing, as a
+        // mounted clone's does; the second landing's wrapper removes it once the first process has ended.
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_REFUSE_CHECK_WORKTREE_REMOVE" ]; then',
+            String.raw`  printf 'git worktree remove: the mounted clone is still busy\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
         },);
         /**
          The first landing's specification file name.
@@ -1812,18 +1946,10 @@ await describe({
           args: ['--line', firstSpecification,],
           extra: {
             STAND_IN_FAIL_CHECK: '//package/example:test.unit',
-            STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
-            STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE: '1',
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_REFUSE_CHECK_WORKTREE_REMOVE: '1',
           },
         },);
-        await chmod(
-          join(
-            fixture.repo,
-            '.claude',
-            'worktrees',
-          ),
-          0o755,
-        );
         expect(first.status,).toBe(1,);
         /**
          The records the first landing wrote under the checkout's Git folder.
@@ -1851,10 +1977,6 @@ await describe({
          */
         const leftover = record.worktree;
         expect(await pathExists(leftover,),).toBe(true,);
-        await chmod(
-          leftover,
-          0o755,
-        );
         await addBranch({
           fixture,
           branch: 'feat/after-leftover',
@@ -1875,6 +1997,7 @@ await describe({
             note: {},
             leave: [],
           },),
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
         },);
         expect(second.status,).toBe(0,);
         expect(second.stdout,).toContain(`earlier landing's checks worktree gone: ${leftover}`,);

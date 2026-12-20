@@ -65,7 +65,8 @@ function namesAFailureLine(line: string,): boolean {
   if (line.includes('RED',) || line.includes('NOT',)
     || line.includes('STOPPED',)
     || line.includes('rror',)
-    || line.includes('conflict',)) {
+    || line.includes('conflict',)
+    || line.includes('could not be removed',)) {
     return true;
   }
   /**
@@ -179,6 +180,7 @@ async function landOneSpecification({
   readonly red: boolean;
   readonly checksNotRun?: string;
   readonly settlementFailure?: string;
+  readonly worktreeLeft?: string;
   readonly log: string;
   readonly after: readonly (readonly string[])[];
 }> {
@@ -249,6 +251,7 @@ async function landOneSpecification({
     red: outcome.red,
     ...((outcome.checksNotRun === undefined) ? {} : { checksNotRun: outcome.checksNotRun, }),
     ...((outcome.settlementFailure === undefined) ? {} : { settlementFailure: outcome.settlementFailure, }),
+    ...((outcome.worktreeLeft === undefined) ? {} : { worktreeLeft: outcome.worktreeLeft, }),
     log,
     after,
   };
@@ -291,6 +294,10 @@ export async function landSpecificationsInLine({
    The specifications that landed green on main while a `gh` issue settlement failed, each with its reason, in order.
    */
   const settlementFailedLanded: string[] = [];
+  /**
+   The specifications whose landing left a checks worktree standing, each with the worktree, in order.
+   */
+  const worktreeLeftBehind: string[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- a line lands one branch after another, because each landing changes main and the
      next one's checks and worktree removal read what it left; the `after` commands of one landing also run in order. See
      doc/lint/sequential-awaits.md. */
@@ -309,10 +316,12 @@ export async function landSpecificationsInLine({
       ? (done.checksNotRun !== undefined
         ? `LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run: ${done.checksNotRun}`
         : (done.red
-          ? 'LANDED, RED: the branch is on main and a check after the merge is red'
+          ? `LANDED, RED: the branch is on main and a check after the merge is red${(done.worktreeLeft === undefined) ? '' : `; checks worktree left behind: ${done.worktreeLeft}`}`
           : (done.settlementFailure !== undefined
-            ? `LANDED, ISSUE SETTLEMENT FAILED: the branch is on main and its issues were not all settled: ${done.settlementFailure}`
-            : 'LANDED')))
+            ? `LANDED, ISSUE SETTLEMENT FAILED: the branch is on main and its issues were not all settled: ${done.settlementFailure}${(done.worktreeLeft === undefined) ? '' : `; checks worktree left behind: ${done.worktreeLeft}`}`
+            : ((done.worktreeLeft === undefined)
+              ? 'LANDED'
+              : `LANDED, CHECKS WORKTREE LEFT: the branch is on main and its checks worktree could not be removed: ${done.worktreeLeft}`))))
       : 'DID NOT LAND';
     context.report(`${timedLineOf({ line: `${specification} ${summary}`, },)}\n`,);
     if (!done.landed) {
@@ -327,10 +336,14 @@ export async function landSpecificationsInLine({
     else if (done.settlementFailure !== undefined) {
       settlementFailedLanded.push(`${specification} (${done.settlementFailure})`,);
     }
+    if (done.worktreeLeft !== undefined) {
+      worktreeLeftBehind.push(`${specification} (${done.worktreeLeft})`,);
+    }
     if ((!done.landed)
       || done.red
       || (done.checksNotRun !== undefined)
-      || (done.settlementFailure !== undefined)) {
+      || (done.settlementFailure !== undefined)
+      || (done.worktreeLeft !== undefined)) {
       /**
        The log's own lines that name a failure, cut to the excerpt width.
        */
@@ -400,8 +413,12 @@ export async function landSpecificationsInLine({
   if (settlementFailedLanded.length > 0) {
     closingParts.push(`landed on main with issue settlement failed: ${settlementFailedLanded.join(', ',)} (the branch is on main and its issues were not all settled)`);
   }
+  if (worktreeLeftBehind.length > 0) {
+    closingParts.push(`landed on main with checks worktree left: ${worktreeLeftBehind.join(', ',)} (the branch is on main and its checks worktree could not be removed)`);
+  }
   context.report(`${timedLineOf({ line: closingParts.join('; ',), },)}\n`,);
   return ((left.length > 0) || (redLanded.length > 0)
     || (checksNotRunLanded.length > 0)
-    || (settlementFailedLanded.length > 0)) ? 1 : 0;
+    || (settlementFailedLanded.length > 0)
+    || (worktreeLeftBehind.length > 0)) ? 1 : 0;
 }

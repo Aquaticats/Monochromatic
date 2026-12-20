@@ -329,11 +329,13 @@ async function runPantsInvocation({
  
  @param report - one of the fields the request names.
 
+ @param removal - the holder the caller reads after this returns to learn whether the worktree was left behind
+
  @returns the failing checks, empty when every check passed
 
  @example
  ```ts
- const red = await runChecksOfALanding({ checks: [], checkoutFolder: '/repo', commit: 'abc123', stateFolder: '/state', timeoutMilliseconds: 60_000, git, run, report, });
+ const red = await runChecksOfALanding({ checks: [], checkoutFolder: '/repo', commit: 'abc123', stateFolder: '/state', timeoutMilliseconds: 60_000, git, run, report, removal: {} });
  ```
  */
 export async function runChecksOfALanding({
@@ -345,6 +347,7 @@ export async function runChecksOfALanding({
   git,
   run,
   report,
+  removal,
 }: {
   readonly checks: readonly string[];
   readonly checkoutFolder: string;
@@ -354,6 +357,7 @@ export async function runChecksOfALanding({
   readonly git: GitRunner;
   readonly run: RunCommand;
   readonly report: Report;
+  readonly removal: { leftBehind?: string };
 },): Promise<readonly string[]> {
   try {
     await removeChecksWorktreesOfEndedLandings({
@@ -373,6 +377,7 @@ export async function runChecksOfALanding({
     checkoutFolder,
     commit,
     report,
+    removal,
   },);
   await ensurePackageLinksOfChecksWorktree({
     worktree: worktree.folder,
