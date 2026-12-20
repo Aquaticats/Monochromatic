@@ -848,3 +848,127 @@ memory,
 merge time and peaks recompute from the raw outputs;
 taking the best 500 of each part is valid;
 and the refusal of another track count covers two appenders.
+
+## What three runs on the crate measured (2026-12-20T13:53:49-05:00)
+
+After the review,
+three Pi runs built and measured inside the crate,
+through `SearchIndexParts` itself and not through a prototype.
+Each asserted every timed answer equal to the whole index's.
+Their raw outputs are in the evidence folder under `crate-runs/`.
+The session that started them read their reports and copied those outputs;
+it did not run the measurements itself.
+The figures are from a million generated names unless a line says otherwise,
+in a scope allowed four processors.
+
+### A search of two characters and more, by the shape of the parts
+
+- Before any change,
+  one part of 990,000 names with one of 10,000 took 2.31 (`ka`),
+  2.53 (`kal`) and 2.13 (`Beltekli`) times the whole index,
+  and four parts falling by a factor of four took 1.61,
+  1.67 and 1.90 times;
+  each cleared the control's spread.
+  The reviewer's reading of the code held.
+- The crate now shares the candidates among its threads by their number,
+  splitting a large part and grouping small ones;
+  that change is on `main`.
+- After it,
+  those two shapes run from 0.92 to 1.07 times the whole index and none clears the spread.
+  Sixteen equal parts run from 1.06 to 1.08,
+  100 from 0.98 to 1.23,
+  and 400 from 1.01 to 1.16.
+  One figure clears the spread,
+  `ka` at 100 parts by 0.5 ms over a spread of 0.3 ms,
+  and it did not in the run before.
+- So for such a search,
+  never merging costs at most about a millisecond up to 400 equal parts,
+  at the edge of what the spread lets the measurement show.
+
+### One-character answers held on the snapshot
+
+A candidate on the branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`,
+not merged,
+because the owner has not chosen it.
+Every write makes the map of answers for the snapshot it publishes:
+an append from the new part's answers and the map before it,
+a replacement and a swap of display paths from all the parts,
+a clear as an empty map.
+A search reads the map of the snapshot it loaded and ranks nothing.
+
+- The first one-character search after a load:
+  0.87 to 0.97 ms with 1,
+  16,
+  100 and 400 parts,
+  where the whole index with a cold cache took 7.9 to 8.3 ms and the parts on `main` take 8.4 to 9.1 ms.
+- A repeated one:
+  0.78 to 0.83 ms,
+  where the whole index with a warm cache took 0.72 to 0.77 ms.
+- Memory:
+  about 225 KB whatever the number of parts.
+- Writers pay.
+  An append of 10,000 names takes about 12 ms where it took 0.3 ms.
+  A whole load in such appends takes 1,890 ms where it took 395 ms.
+  A replacement takes about 0.2 s longer (620 to 680 ms against 440 to 470 ms),
+  and so does a swap of display paths (270 to 300 ms against 84 to 105 ms).
+  No search waits for any of it.
+- At 4,100 names in one part,
+  the size of the library the player is used with today,
+  a one-character search takes 1.3 ms with the answers,
+  without them and on the whole index alike.
+  The answers add 166 KB and about 5 ms to a replacement or a swap.
+- The arm without answers is a wrapper of the test that publishes as the type does and skips the answers,
+  not the code of `main` itself.
+  Its swaps run somewhat under those the round that built the swap measured on `main` (102 to 106 ms).
+  The differences reported here are three to forty-seven times the control,
+  so none depends on that.
+- The run found no better way to hold these answers without a lock.
+
+### The desktop's Search service on the parts
+
+The desktop app's Search service runs on `SearchIndexParts` on `main`.
+Its read-write lock,
+the mutex that ordered its writers and its warming thread are gone.
+In its own measurement,
+built with the test profile,
+a one-character search during a feed took 16.4 ms at its third try where the old service took 4.8 ms,
+because the parts hold no answers and the old cache had warmed.
+Searches of two characters and more,
+and a change of folder,
+did not differ beyond the spread.
+
+### The sizes the apps append with
+
+The measurements in this record use equal parts of 2,500 names and more.
+The apps append less:
+the desktop's scan stream 5,000 names at a time,
+with a smaller first batch after 150 ms (`STREAM_BATCH` and `FIRST_BATCH_AFTER` in `desktop-app/src/scan_stream.rs`),
+and Android's library feed 128 tracks at a time (`LIBRARY_BATCH_SIZE` in `core/BatchEmitGate.kt`,
+appended by `core/LibraryFeed.kt`).
+Never merging would then hold about 200 parts for a million names on the desktop,
+and on Android nearly 8,000,
+or 32 for 4,100 names.
+No measurement here reaches such shapes.
+Two runs are measuring them:
+one with and without the answers on the snapshot,
+one for searches of two characters and more,
+which also builds a rule to compare,
+a last part that grows until it holds a bound of names.
+
+### What this leaves of the two rules
+
+- One-character answers.
+  Three ways stand:
+  the map on the snapshot,
+  built and measured;
+  holding nothing,
+  as `main` does,
+  which costs about 8 ms a one-character search at a million names and nothing at 4,100;
+  and answers filled in the background after writes go quiet,
+  which is not built in the crate,
+  and whose prototype had the fault the review names.
+  Answers carried by each part are the map's parts unfolded,
+  and cost a search more as parts grow in number.
+- Merging.
+  Not ready for the owner:
+  its case now rests on shapes nobody has measured.
