@@ -1,34 +1,45 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:36:00-05:00.
+State on 2026-12-20T14:40:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## No run is going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-When one ends,
-read `summary.json` in its run folder and what it committed.
+Every Pi run this work started has ended,
+its scratch folder holds only `keep/`,
+the Windows guest is destroyed and the images are removed.
 
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1` prototypes the repaint in PowerShell on Windows,
-  in a guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
-  Check with `mvm --backend libvirt list` that the guest is destroyed.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-2` is the author of the PowerShell on Linux record,
-  resumed to run its wrong cases again on the current `pwsh`:
-  the record ran 7.4.7,
-  and the latest release is 7.7.1.
-  Check that the images it pulled or built are removed.
-- `pi-prototype-repaint-of-a-prompt-in-fish-2` is the author of the fish record,
-  resumed to run lines typed ahead against its signal-driven repaint,
-  with the recorded fish fault as its positive control.
-  Check that the images it pulled or built are removed.
+## Asked and not yet answered
 
-## The PowerShell on Linux prototype is in
+Four questions were put to the owner on 2026-12-20 and waited two hours with no answer,
+which is no decision:
 
-What it showed on `pwsh` 7.4.7 is in the planning record,
-section `What each shell's prototype showed`.
-Its failures are not counted until the current release shows them.
+- Which of the segments Starship shows only under a condition the first version shows:
+  the user and host,
+  background jobs,
+  a container or network namespace.
+- Whether the configuration has the shape of the draft in the planning record,
+  section `A draft of the configuration, not agreed`:
+  lines with a start and an end,
+  or a line and side on each segment,
+  or one format text for each line.
+- How a built-in tool version is made:
+  entries of the declared kind with code where one command is not enough,
+  code for each tool,
+  or entries alone.
+- How many rows bash and PowerShell reserve before results arrive:
+  what the last prompt in the folder needed,
+  a fixed number,
+  or always one.
+
+## The PowerShell prototypes are in
+
+What each showed is in the planning record,
+section `What each shell's prototype showed`:
+Linux on `pwsh` 7.4.7 and again on 7.7.1,
+Windows on 7.7.1 in a guest under `mvm`.
 
 ## The zsh and fish prototypes are in
 
@@ -116,12 +127,12 @@ not in OdyTTY.
 
 ## Next
 
-- The survey of Starship modules in the owner's projects is in the planning record,
-  section `Which Starship modules show in the owner's projects`;
-  how a built-in is made is still to choose.
-- With the PowerShell prototypes read,
+- With the owner's answers,
   go on through the planning record's section `What is still to choose`,
   one question each.
+- The owner's private folder names are in the history of commit `4de8f723b78` of this public repository;
+  the current text no longer names them,
+  and rewriting the history is the owner's decision.
 
 ## Not started
 
