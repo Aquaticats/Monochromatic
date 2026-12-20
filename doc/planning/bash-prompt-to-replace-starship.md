@@ -111,6 +111,12 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   marked old".
 - The branch is read from Git's `HEAD` file when the prompt appears:
   "Read HEAD instead."
+  In a repository that keeps its references in reftable it waits for the status call's own branch line,
+  which replaces what `HEAD` gave wherever the two differ:
+  the owner chose "Wait for status".
+- The segment for an operation in progress reads Git's marker files in the folder found for `HEAD`,
+  with no `git` call of its own:
+  the owner chose "Reuse the folder".
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 

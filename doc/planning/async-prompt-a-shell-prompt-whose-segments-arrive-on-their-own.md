@@ -134,8 +134,8 @@ from the shell or the system:
   which is shown short.
   A repository that keeps its references in reftable held `ref: refs/heads/.invalid` there
   while `git symbolic-ref HEAD` gave `refs/heads/master`;
-  proposal,
-  not chosen:
+  as the owner chose,
+  "Wait for status":
   there the branch shows nothing until the status call's own branch line arrives,
   and wherever that line differs from what `HEAD` gave,
   it replaces it.
@@ -143,10 +143,9 @@ from the shell or the system:
   from the marker files Git keeps in its folder,
   `rebase-merge`,
   `MERGE_HEAD` and the like.
-  The owner's choice named one more `git` call to find that folder;
-  proposal,
-  not chosen:
-  the folder found for the branch serves here too,
+  The folder found for the branch serves here too,
+  as the owner chose:
+  "Reuse the folder",
   so no second `git` process runs.
 - `clock`,
   the time the prompt appeared.

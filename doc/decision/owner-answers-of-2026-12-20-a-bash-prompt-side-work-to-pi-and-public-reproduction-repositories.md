@@ -417,6 +417,36 @@ the draft leaves that choice open."
 The owner wrote:
 "Read HEAD instead."
 
+## Reftable, the Git folder for an operation in progress, and a rule on folder names
+
+Asked what the branch segment does in a repository that keeps its references in reftable,
+where `HEAD` holds only a placeholder,
+the owner chose "Wait for status (Recommended)".
+The option's text:
+"Show nothing for the branch until the git status call's own branch line arrives (78 to 105 ms here),
+and let that line replace HEAD's answer wherever the two differ.
+Pros:
+no new code;
+always Git's own answer in the end.
+Cons:
+in a reftable repository the branch is not known at once."
+
+Asked whether the segment for an operation in progress uses the Git folder found for `HEAD` instead of one more `git` call,
+the owner chose "Reuse the folder (Recommended)".
+The option's text:
+"Check Git's marker files (rebase-merge,
+MERGE_HEAD and the like) in the folder found for HEAD.
+Pros:
+one git process fewer per prompt;
+the segment shows at once.
+Cons:
+our folder search has to match Git's in every case,
+which it already must for the branch."
+
+Asked whether `AGENTS.md` gains a rule that docs in this public repository name no folder of this machine outside it,
+proposed after a commit named two of the owner's home folders,
+the owner chose "No rule".
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,
