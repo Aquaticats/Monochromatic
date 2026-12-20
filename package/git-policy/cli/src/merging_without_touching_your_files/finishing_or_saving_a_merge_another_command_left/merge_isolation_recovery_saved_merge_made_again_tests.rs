@@ -183,6 +183,70 @@ fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
     remove(world.parent.as_path());
 }
 
+/// A saved merge whose message has a closing word before an issue reference is made again and prints the warning.
+#[test]
+fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
+    let world: World = world("merge-recovery-made-again-closing-word");
+    let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
+    let tree: String = git_text(
+        world.repo.as_path(),
+        &["rev-parse", format!("{}^{{tree}}", world.new_oid).as_str()],
+    );
+    let new_oid: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            world.old_oid.as_str(),
+            "-p",
+            feature.as_str(),
+            "-m",
+            "Fixes #8",
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["update-ref", "--no-deref", THE_SIDE_REF, new_oid.as_str()],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(A_CONTROLS_MERGE),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: new_oid.clone(),
+        side_ref: Some(String::from(THE_SIDE_REF)),
+        carried: None,
+        typed_ref: Some(String::from(THE_TYPED_REF)),
+        conflict_paths: None,
+    };
+    let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent)
+        .expect("the record of a saved merge");
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::MergedAgain);
+    assert!(
+        text.contains("monochromatic-git-policy-cli: warning: The closing word \"Fixes\""),
+        "the warning reaches the command's output: {text}"
+    );
+    assert!(text.contains("#8"), "the warning names the reference: {text}");
+    let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", landed.as_str()],
+    )
+    .split_whitespace()
+    .skip(1)
+    .map(String::from)
+    .collect();
+    assert_eq!(parents, vec![concluded, feature]);
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
 /// What:
 ///  A saved merge whose branch would conflict with the head it moved to keeps the ending the tool has:
 ///  nothing is written,

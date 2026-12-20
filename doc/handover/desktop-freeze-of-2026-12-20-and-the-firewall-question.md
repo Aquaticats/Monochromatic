@@ -17,12 +17,6 @@ Each runs as its own systemd user unit and writes `summary.json` in its run fold
   On its end:
   copy its numbers and generator into the troubleshooting doc's "Controlled reproduction" and both catalogs,
   replacing "Not run yet".
-- `pi-opensnitch-process-tree-copy-fix-prototype-1`:
-  the upstream prototype and its before and after test.
-  On its end:
-  save its `fix.patch` beside the troubleshooting doc,
-  record constraint 6 and the verification,
-  and run the readiness check the `troubleshooting-doc` skill lists.
 - `pi-colony-firewall-control-candidate-audit-1` and `pi-opensnitch-incumbent-audit-for-the-colony-vet-1`:
   the two halves of [`tech-colony-firewall-control-vet-2026-12-20.md`](../audit/tech-colony-firewall-control-vet-2026-12-20.md).
   On both ends:
@@ -40,11 +34,19 @@ the Pi run guard refuses a scope or unit without `TasksMax`,
 asks for `RuntimeMaxSec` where the scope takes it,
 and the driver ends a run's scopes through `cgroup.kill`.
 
+## Owed after the guest reproduction
+
+The prototype is recorded in the troubleshooting doc and its patch sits beside it.
+Once the guest run reports,
+run the readiness check the `troubleshooting-doc` skill lists before any filing question.
+
 ## Owner decisions not yet asked
 
 - A memory cap on `opensnitchd.service` (root,
   the owner's machine):
   asked once the reproduction gives the daemon's normal peak to size it from.
+- Building this machine's daemon with the prototype patch (root,
+  a locally patched daemon to keep rebased).
 - Filing upstream:
   asked only after the prototype,
   the reproduction and the readiness check are recorded.

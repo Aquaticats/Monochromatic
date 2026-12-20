@@ -85,7 +85,9 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::Retry;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay::conflict_result;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::CLOSING_KEYWORD_WARNING_CODE;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::StageRequest;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
@@ -254,7 +256,7 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
         // The finished shadow this attempt was handed, when the service drew one: the arm that answers the service decides
         //  whether the service removes it, and every other way out of this attempt releases it beside the command.
         let mut handed: Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow> = None;
-        let (sent, first_parent, typed): (CommitRequest, String, Option<String>) =
+        let (sent, first_parent, typed, warnings): (CommitRequest, String, Option<String>, Vec<String>) =
             the_request_of(RequestOf {
                 amendment,
                 embedded_in_use,
@@ -270,6 +272,15 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
                 service: &the.address,
                 handed: &mut handed,
             })?;
+        // What: The closing-keyword warnings of the message this attempt made are part of its result events.
+        // Why:  The wrapper prints the result's events on standard error after the service answers,
+        //       which is where the person and an agent read them, and the commit goes through with its exit status unchanged.
+        for message in warnings {
+            ready.events.push(PolicyEvent::Warning {
+                code: CLOSING_KEYWORD_WARNING_CODE,
+                message,
+            });
+        }
         // What an amend carries into the commit a moved branch makes of it, kept once from the attempt that prepared it.
         if the.amended.is_none() && sent.amend {
             clock.next("amend fields");

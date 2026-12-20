@@ -9,8 +9,8 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
-  DESTROY_POLL_MS,
   DESTROY_TIMEOUT_MS,
+  gcloudDestroyPollMs,
   SETTLED_GONE_READS,
 } from './config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
@@ -71,7 +71,7 @@ export type GcloudRunCommitMachineState = {
  */
 export async function waitUntilGcloudDiskGone({
   diskName,
-  pollMs = DESTROY_POLL_MS,
+  pollMs = gcloudDestroyPollMs(),
   project,
   timeoutMs = DESTROY_TIMEOUT_MS,
   zone,

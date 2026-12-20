@@ -177,7 +177,8 @@ run the real Git unchanged.
   `fixed`,
   `resolve`,
   `resolves`,
-  `resolved`) stands before an issue reference is refused before the commit lands,
+  `resolved`) stands before an issue reference prints one warning on standard error
+  for each closing word found and the commit or merge goes through,
   wherever in the message it stands,
   a quotation included.
   GitHub's documentation names the three reference forms:
@@ -186,10 +187,11 @@ run the real Git unchanged.
   and a GitHub issue or pull link;
   it allows uppercase and an optional colon,
   and it is silent on a keyword inside a code span,
-  which the stricter reading also refuses.
-  The refusal names the word,
+  which the stricter reading also warns about.
+  The warning names the word,
   the reference,
-  and `Refs #N` as the form to write instead.
+  that GitHub closes that issue when the commit reaches the default branch,
+  and that `Refs #N` names it without closing it.
   It holds on the command line,
   in a file,
   in an editor,

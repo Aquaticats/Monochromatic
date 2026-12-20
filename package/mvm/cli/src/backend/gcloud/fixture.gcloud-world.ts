@@ -202,6 +202,9 @@ export async function prepareGcloudWorld({
 export function gcloudEnv({ state, }: { readonly state: string; },): {
   readonly MVM_FAKE_GCLOUD_DIR: string;
   readonly MVM_GCLOUD_COMMAND: string;
+  readonly MVM_GCLOUD_DESTROY_POLL_MS: string;
+  readonly MVM_GCLOUD_QUOTA_RETRY_MS: string;
+  readonly MVM_GCLOUD_SSH_READY_POLL_MS: string;
 } {
   return {
     MVM_FAKE_GCLOUD_DIR: state,
@@ -209,6 +212,9 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
       process.execPath,
       GCLOUD_STAND_IN_PATH,
     ],),
+    MVM_GCLOUD_DESTROY_POLL_MS: '1',
+    MVM_GCLOUD_QUOTA_RETRY_MS: '1',
+    MVM_GCLOUD_SSH_READY_POLL_MS: '1',
   };
 }
 

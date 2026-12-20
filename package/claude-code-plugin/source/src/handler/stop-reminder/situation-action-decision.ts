@@ -8,6 +8,7 @@ import type {
 } from './situation-judge.ts';
 import type { StopHost, } from './stop-host.ts';
 import type { BackgroundTask, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
+import { hasRunningBackgroundTask, } from './continuation-progress.ts';
 import {
   ACT_PROBABILITY,
   ACTIONS,
@@ -250,15 +251,12 @@ export function primaryAction(
  */
 export function situationAction(input: SituationState & { readonly verdict: SituationVerdict },): SituationAction {
   /**
-   The original host decision is also the fallback when neither pair wins.
-   */
-  const action = primaryAction(input,);
-  /**
    Retain the current host's question tool on a rescued work block.
    */
   const {
     verdict,
     host = 'Claude Code',
+    backgroundTasks,
   } = input;
   /**
    User decisions, completed work and handoffs stay outside both checks.
@@ -266,7 +264,24 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
   const {
     situation,
     evidence,
+    stepDependency,
   } = verdict;
+  /**
+   When the host reports a running job, a work block whose next step depends on that job is a wait. The
+   measured 0.60 threshold is in `package/claude-code-plugin/stop-reminder/doc/running-job-step-dependency.md`.
+   */
+  if ((stepDependency?.choice === 'dependent')
+    && (stepDependency.probability >= ACT_PROBABILITY)
+    && hasRunningBackgroundTask(backgroundTasks,)
+    && ((situation === 'announces_own_next_step') || (situation === 'waits_on_background_work')))
+    return {
+      kind: 'release',
+      why: `next step depends on a running job (dependency ${String(stepDependency.probability,)})`,
+    };
+  /**
+   The original host decision is also the fallback when neither pair wins.
+   */
+  const action = primaryAction(input,);
   if (evidence === undefined)
     return action;
   /**
