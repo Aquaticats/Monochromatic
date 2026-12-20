@@ -40,6 +40,11 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
     run_native_commit,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::{
+    CLOSING_KEYWORD_CODE,
+    CLOSING_KEYWORD_CORE,
+    closing_keyword_refusal,
+};
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout;
 /// Reaching the marker a control can take the private index away at,
 /// before Git's own read of it.
@@ -445,9 +450,26 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
                 return Err(error.into());
             }
         };
+        // What: The message Git just built, including an editor's text or a file's text, is read before it is handed to the service.
+        // Why:  A closing word before an issue reference would close that issue when the commit reaches the default branch,
+        //       and the message must be refused whichever route produced it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (closingKeywordRefusal(built.message)) throw new CoreFinding(closingKeywordRefusal(built.message));
+        // ```
+        let message: String = message_of(prepared.raw.as_slice());
+        // The rule answers with a sentence when the message carries a closing word before an issue reference.
+        if let Some(sentence) = closing_keyword_refusal(message.as_bytes()) {
+            return Err(TransactionStop::CoreFinding {
+                core_id: CLOSING_KEYWORD_CORE,
+                code: CLOSING_KEYWORD_CODE,
+                message: sentence,
+            });
+        }
         return Ok(GitBuilt {
             parents: parents_of(prepared.raw.as_slice()),
-            message: message_of(prepared.raw.as_slice()),
+            message,
             commit: prepared.oid,
             drawn,
         });
