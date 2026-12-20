@@ -1117,8 +1117,19 @@ impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
 /// ```
 #[test]
 fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
+    // What: a fixture folder of this test process's own, so a bounded child copy does not share its ready file.
+    // Why:  the child runs the same test with a different process id, and its ready file is its own handshake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixture = `forced-act-a-task-no-reader-looks-into-read-${process.pid}`;
+    // ```
+    let fixture_name: String = format!(
+        "forced-act-a-task-no-reader-looks-into-read-{}",
+        std::process::id()
+    );
     let ready: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
-        "forced-act-a-task-no-reader-looks-into-read",
+        fixture_name.as_str(),
     )
     .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
@@ -1160,33 +1171,17 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
         task: task.clone(),
     }];
     let read = |one: i32| return read_process_record(Path::new("/proc"), one);
-    // What: the kernel's answer when this account reads the planted task's record.
-    // Why:  the removal's refusal is built from the kernel refusing that read, so the control first asks for the same answer.
+    // What: whether this account may read the planted task's cwd link.
+    // Why:  the kernel refuses that link when the reader lacks CAP_SYS_PTRACE, and this check tells a plain account from a root reader.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const record = read(pid); // Found, Gone or Blind
+    // const refused = readLinkSync(`/proc/${pid}/cwd`) throws EACCES;
     // ```
-    let record: ReadOutcome = read(pid);
-    // What: whether the kernel refused this account the planted task's record.
-    // Why:  a privileged account reads every record, so on such a machine the removal has no refusal to make and this control proves nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (record.kind !== 'blind') { console.error('GIT PROCESS CONTROL NOT RUN: ...'); hidden.kill(); hidden.wait(); return; }
-    // ```
-    if !matches!(record, ReadOutcome::Blind { .. }) {
-        // What: a line naming what this machine lacks.
-        // Why:  the control passes without claiming the refusal was exercised, and the line says an account reads the hidden task.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.error('GIT PROCESS CONTROL NOT RUN: a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders (this account reads the record of a task that set PR_SET_DUMPABLE to 0)');
-        // ```
-        eprintln!(
-            "GIT PROCESS CONTROL NOT RUN: a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders (this account reads the record of a task that set PR_SET_DUMPABLE to 0)"
-        );
-        // What: end the planted task, as the control's own ending below does.
+    let kernel_refuses_the_link: bool = std::fs::read_link(task.join("cwd"))
+        .is_err_and(|error| return error.kind() == std::io::ErrorKind::PermissionDenied);
+    if !kernel_refuses_the_link {
+        // What: end the planted task, as the end of this control does.
         // Why:  nothing of this control's may outlive it, including on this early return.
         //
         // In TS you'd write (pseudocode):
@@ -1200,8 +1195,25 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
             ended.is_some_and(|ending| return ending.is_ok()),
             "the task this control planted ended with it"
         );
-        // What: answer this test without asking the removal for a refusal.
-        // Why:  the kernel gave this account no refusal for the removal to meet, so its assertions would test nothing.
+        // What: run this same control in a child whose capability bounding set lacks CAP_SYS_PTRACE.
+        // Why:  that bounding set drops CAP_SYS_PTRACE from the child's effective and permitted sets too, so the kernel refuses its read of the planted task's cwd.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // passed({ exactTest: TEST, runningProgram: { program: 'setpriv', argumentsBeforeTheTestBinary: ['--bounding-set=-sys_ptrace'] } });
+        // ```
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test: "removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_forced_arm::a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders",
+                running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
+                    program: "setpriv",
+                    arguments_before_the_test_binary: &["--bounding-set=-sys_ptrace"],
+                }),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+        // What: answer this test once the bounded child passed the same control.
+        // Why:  the child met the kernel refusal this account cannot meet.
         //
         // In TS you'd write (pseudocode):
         // ```ts
