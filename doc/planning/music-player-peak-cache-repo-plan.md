@@ -228,8 +228,10 @@ not as the persistent cache key.
 - Port the reference tests with the code;
   `reference/vectors.txt` lets a port check its derivations byte for byte (`tests/vectors.rs`).
   Not built:
-  `package/music-player/truepeak-core/src/cache_privacy_tests.rs:274` to
-  `package/music-player/truepeak-core/src/cache_privacy_tests.rs:484` holds the cache tests that exist,
+  `package/music-player/truepeak-core/src/cache_privacy_tests.rs:368` to
+  `package/music-player/truepeak-core/src/cache_privacy_tests.rs:810` holds the cache tests that exist,
+  `package/music-player/truepeak-core/src/cache_keystore_notices_tests.rs:64` to
+  `package/music-player/truepeak-core/src/cache_keystore_notices_tests.rs:495` holds the notice tests,
   and `package/music-player/truepeak-core` has no `tests/` folder or vectors test.
 
 ### Dependencies (`truepeak-core/Cargo.toml`, `rust-catalog.toml`)
@@ -431,8 +433,12 @@ not as the persistent cache key.
   the four in DESIGN 8a,
   with their delays;
   the settings line goes in the settings pane.
-  Not built:
-  no keystore notice or settings line exists.
+  Partly built:
+  the shared decision of which notice shows and the ask-once rule are in
+  `package/music-player/truepeak-core/src/cache_keystore_notices.rs`
+  (`KeystoreNotice` at `package/music-player/truepeak-core/src/cache_keystore_notices.rs:78`,
+  `KeystoreNoticeDecider` at `package/music-player/truepeak-core/src/cache_keystore_notices.rs:269`).
+  No screen notice or settings line exists:
   `package/music-player/desktop-app/src/ui_notices.rs` holds only the removed-file and no-audio-output messages,
   and the actor only logs the unlock outcome at `package/music-player/desktop-app/src/peakcache_service/actor.rs:131`.
 - Restore (`controller/command_dispatch.rs`,
@@ -537,6 +543,11 @@ not as the persistent cache key.
   unwraps the secret under `filesDir/peak-cache/secret.sealed`,
   and `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/TruePeakGain.kt` passes the
   answer to the native service.
+  The shared notice decision is not called here,
+  and Android shows no keystore notice.
+  Android also writes no time or Opus locks:
+  `package/music-player/android-app/rust/src/service_actor.rs:46` returns no Opus content,
+  and `package/music-player/android-app/rust/src/service.rs:105` has no relock mutation.
 - Backups:
   today `allowBackup` is true with no rules,
   so Auto Backup and transfers copy `filesDir`.
@@ -774,12 +785,14 @@ this plan makes no decision about them.
     Built:
     keystore adapters,
     the basic save timer,
-    the session sealing and the keyed unplayable-notice history.
+    the session sealing,
+    the keyed unplayable-notice history and the shared keystore-notice decision.
     Not built or only partly built:
     listing fields,
     page lookups,
     per-folder lock timing,
-    relock after a view and page-change saves.
+    relock after a view,
+    page-change saves and the desktop screens for the keystore notices.
 3.  Android:
     JNI shape,
     Keystore wrapping,
@@ -875,9 +888,14 @@ neither app tells you when the keystore is locked or lost and rows wait;
 the four outcomes are mapped,
 but nothing shows them.
 
-The code shows this.
+The code shows this for both app screens.
 The four outcomes are the `Answer` enum at `package/music-player/truepeak-core/src/cache_library.rs:46`.
-The desktop Linux adapter returns them at
+The shared decision of which notice shows is built in
+`package/music-player/truepeak-core/src/cache_keystore_notices.rs`
+(`KeystoreNotice` at `package/music-player/truepeak-core/src/cache_keystore_notices.rs:78`,
+`KeystoreNoticeDecider` at `package/music-player/truepeak-core/src/cache_keystore_notices.rs:269`),
+and neither app calls it or shows a notice yet.
+The desktop Linux adapter returns the outcomes at
 `package/music-player/desktop-app/src/peakcache_keystore/linux_secret_service.rs:97` and
 `package/music-player/desktop-app/src/peakcache_keystore/linux_secret_service.rs:99`,
 and its actor only logs the unlock at `package/music-player/desktop-app/src/peakcache_service/actor.rs:131`.
@@ -922,11 +940,12 @@ Claim:
 `truepeak-core` has 8 cache tests where the reference crate had 38,
 and the byte-for-byte vectors test isn't among them.
 
-The code shows this for the repository:
-the cache test file has the eight tests
-(`package/music-player/truepeak-core/src/cache_privacy_tests.rs:274` is the first and
-`package/music-player/truepeak-core/src/cache_privacy_tests.rs:484` is the last),
-and no vectors test exists in `package/music-player/truepeak-core`.
+The code shows otherwise.
+`package/music-player/truepeak-core/src/cache_privacy_tests.rs:368` to
+`package/music-player/truepeak-core/src/cache_privacy_tests.rs:810` holds 13 cache tests,
+and `package/music-player/truepeak-core/src/cache_keystore_notices_tests.rs:64` to
+`package/music-player/truepeak-core/src/cache_keystore_notices_tests.rs:495` holds 12 notice tests.
+No vectors test exists in `package/music-player/truepeak-core`.
 The count of 38 for the reference crate does not match the reference crate:
 a search of its test files finds 33 `#[test]` declarations.
 
