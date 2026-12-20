@@ -7,6 +7,7 @@
  */
 
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import type { ConversationSkip, } from './conversation-types.ts';
@@ -183,6 +184,48 @@ function isCompactBoundaryRecord(record: KnownSessionRecord,): boolean {
 }
 
 /**
+ Reads the preserved message identifiers a compact boundary record names.
+
+ Only the `uuids` list of `compactMetadata.preservedMessages` is read; a
+ boundary without that list names none.
+
+ @param record - known session record
+
+ @returns preserved record identifiers in list order
+
+ @example
+ ```ts
+ compactBoundaryPreservedUuidsOf({ type: 'system', subtype: 'compact_boundary', compactMetadata: { preservedMessages: { uuids: ['u1'] } } }); // ['u1']
+ ```
+ */
+function compactBoundaryPreservedUuidsOf(record: KnownSessionRecord,): readonly string[] {
+  if (!isCompactBoundaryRecord(record,)) return [];
+  /**
+   Compaction metadata of the boundary record, unknown until checked.
+   */
+  const metadata: unknown = (record as Readonly<Record<string, unknown>>).compactMetadata;
+  if (!isRecord(metadata,)) return [];
+  /**
+   Preserved message descriptor, unknown until checked.
+   */
+  const preserved: unknown = metadata.preservedMessages;
+  if (!isRecord(preserved,)) return [];
+  /**
+   Preserved identifier list, unknown until checked.
+   */
+  const { uuids, } = preserved;
+  if (!Array.isArray(uuids,)) return [];
+  /**
+   Usable preserved identifiers in list order.
+   */
+  const ids: string[] = [];
+  for (const value of uuids) {
+    if (((typeof value) === 'string') && (value.length > 0)) ids.push(value,);
+  }
+  return ids;
+}
+
+/**
  Reports whether a user record carries the compaction summary flag.
 
  @param record - known session record
@@ -258,11 +301,11 @@ function toolUseIdsOfAssistantRecord(record: KnownSessionRecord,): readonly stri
   const message = messageOfRecord(record,);
   if (message === NO_MESSAGE) return [];
   /**
-   Tool use identifiers collected from `tool_use` blocks.
+   Tool use identifiers collected from `tool_use` and `server_tool_use` blocks.
    */
   const ids: string[] = [];
   for (const block of blocksOfMessage(message,)) {
-    if ((block.type === 'tool_use') && ((typeof block.id) === 'string')
+    if (((block.type === 'tool_use') || (block.type === 'server_tool_use')) && ((typeof block.id) === 'string')
       && (block.id
         .length
         > 0)) {
@@ -318,6 +361,7 @@ export {
   NO_PARENT_UUID,
   NO_RECORD_UUID,
   blocksOfMessage,
+  compactBoundaryPreservedUuidsOf,
   isCompactBoundaryRecord,
   isCompactSummaryRecord,
   loadSessionRecords,

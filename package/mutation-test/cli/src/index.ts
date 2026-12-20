@@ -52,6 +52,18 @@ export {
   type TestRunOutcome,
 } from './container/test-run.ts';
 /**
+ Per-mutant tsrs check, exported so built-artifact tests can check its
+ failure classification.
+
+ @internal
+ */
+export {
+  TSRS_BINARY,
+  TSRS_TYPE_ERROR_EXIT_CODE,
+  tsrsCheck,
+  type TsrsOutcome,
+} from './container/tsrs-check.ts';
+/**
  Work-tree git marker shape and writer, exported so built-artifact tests
  can verify the shape against fs-path's `GIT_REPOSITORY` marker.
 
