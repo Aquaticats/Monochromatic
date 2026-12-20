@@ -183,6 +183,9 @@ impl Controller {
         &mut self,
         root: PathBuf,
     ) {
+        // A normal open replaces any restore still walking the old root.
+        self.restore_run = None;
+        self.restore_generation = self.restore_generation.wrapping_add(1);
         // What:     `self.source_root = Some(root.clone());`. Remember the directory the queue
         //           is scanned from. `.clone()` because `root` is moved into `expand_paths`.
         // Why:      The session, the watcher, and any rescan need the root.

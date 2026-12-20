@@ -51,6 +51,21 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   which covers rewriting,
   warning,
   asking and refusing.
+- The first version shows the folder and Git branch,
+  Git status,
+  the masked Google Cloud account with its region,
+  a clock,
+  the prompt character,
+  the last command's duration,
+  a tool's version and a shell marker:
+  the owner chose every segment offered.
+- It supports more shells than bash:
+  "Also support fish,
+  zsh,
+  pwsh."
+- A value is transformed with regular expressions:
+  "Support `regex`,
+  like before-enter does."
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -189,19 +204,28 @@ who may veto any of them:
 None of these is chosen,
 and the candidates named are unvetted:
 
-- Which segments the first version shows.
 - How a segment gets its value:
   reading Git in process or through `git`,
   reading the Google Cloud configuration file,
   asking a tool for its version.
   `before-enter` has no answer here.
-- How a value is transformed,
-  the mask among them:
-  a plain setting,
-  or a template.
-  `before-enter` rewrites with regular expressions and named strings,
-  which cannot keep a length.
-- How it hooks into bash beside `before-enter`,
+- How each shell beside bash lets a prompt be repainted,
+  and whether PowerShell means Linux alone or Windows too.
+  zsh and fish redraw their own prompt on request,
+  which bash with readline does not.
+- The form of a regular-expression rule in the configuration.
+  One pattern of the engine `before-enter` uses keeps a length:
+  `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
+  applied to every match,
+  turned a text of 33 characters into its first character,
+  31 `*` and its last character,
+  and `a@b` into `a*b`
+  (run with ripgrep 16.0.0 on 2026-12-20).
+  A text shorter than three characters comes out differently:
+  `ab` became `a*`.
+  An earlier line of this record said such a rewrite cannot keep a length;
+  that was wrong.
+- How it hooks into each shell beside `before-enter`,
   whose variables,
   bindings,
   `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
@@ -209,7 +233,8 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Put what is still to choose to the owner,
-one question each,
-starting with the segments.
+Vet the ways a Rust program can read a Git working tree,
+one agent for each,
+and put what is still to choose to the owner,
+one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

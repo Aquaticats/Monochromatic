@@ -1198,6 +1198,12 @@ fn run(
             break;
         }
 
+        // What:     `let restore_worked = controller.poll_restore_events();` applies any events
+        //           the restore walk or keystore worker sent before audio pumping starts.
+        // Why:      the saved track must load as soon as the keystore opens, not wait for the
+        //           rest of the folder walk or the idle park timeout.
+        let restore_worked = controller.poll_restore_events();
+
         // What:     `if let Some(setup) = pending_audio_setup.take() { ... }`. Start audio once, after
         //           the commands already queued at startup have been handled. `take()` moves the
         //           callable out so later loop passes skip this block.
@@ -1307,7 +1313,7 @@ fn run(
         // ```ts
         // if (!appliedPeak && !didWork) await Promise.race([wokenSignal, sleep(IDLE_PARK_FALLBACK_MS)]);
         // ```
-        if !applied_peak && !did_work {
+        if !applied_peak && !did_work && !restore_worked {
             thread::park_timeout(
                 controller.idle_park_timeout(Duration::from_millis(IDLE_PARK_FALLBACK_MS)),
             );

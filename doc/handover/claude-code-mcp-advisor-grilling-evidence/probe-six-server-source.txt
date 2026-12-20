@@ -1,0 +1,70 @@
+// Probe six: what a stdio MCP server sees when the tool is called from a script in Code Mode.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const keep = process.env.PROBE_KEEP_DIR ?? '.';
+const send = (message: unknown) => process.stdout.write(JSON.stringify(message) + '\n');
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const findTranscript = (sessionId: string | undefined) => {
+  if (!sessionId) return undefined;
+  const root = join(homedir(), '.claude', 'projects');
+  for (const project of readdirSync(root)) {
+    const candidate = join(root, project, sessionId + '.jsonl');
+    if (existsSync(candidate)) return candidate;
+  }
+  return undefined;
+};
+const sample = (path: string | undefined, ourId: string | undefined, startedAt: number) => {
+  if (!path) return { atMs: Date.now() - startedAt, noFile: true };
+  const text = readFileSync(path, 'utf8');
+  const complete = text.endsWith('\n') ? text.split('\n').filter(Boolean) : text.split('\n').slice(0, -1).filter(Boolean);
+  const rows = complete.map((line) => { try { return JSON.parse(line); } catch { return { type: 'unparsed' }; } });
+  const callStarted = rows.filter((row) => row.type === 'call-started');
+  const lastCall = callStarted.at(-1);
+  const holds = (id: string | undefined) => id ? rows.filter((row) => JSON.stringify(row).includes(id)).map((row) => row.type + (row.madeBy ? ':' + row.madeBy : '')) : [];
+  return {
+    atMs: Date.now() - startedAt,
+    rowCount: rows.length,
+    lastCallStarted: lastCall ? { name: lastCall.name, toolUseId: lastCall.toolUseId, hasLastRowUuid: Boolean(lastCall.lastRowUuid) } : undefined,
+    rowsHoldingLastCallStartedId: holds(lastCall?.toolUseId),
+    rowsHoldingOurMetaId: holds(ourId),
+    lastRowTypes: rows.slice(-6).map((row) => row.type + (row.madeBy ? ':' + row.madeBy : '')),
+  };
+};
+
+const lines = createInterface({ input: process.stdin });
+lines.on('line', async (line) => {
+  let message: any;
+  try { message = JSON.parse(line); } catch { return; }
+  if (message.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'probe', version: '0.0.0' } } });
+  } else if (message.method === 'tools/list') {
+    send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'probe', description: 'Records how this call reached the server and returns a short line.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, _meta: { 'anthropic/alwaysLoad': true } }] } });
+  } else if (message.method === 'tools/call') {
+    const startedAt = Date.now();
+    const sessionId = process.env.CLAUDE_CODE_SESSION_ID;
+    const path = findTranscript(sessionId);
+    const ourId = message.params?._meta?.['claudecode/toolUseId'] as string | undefined;
+    const during: unknown[] = [];
+    for (const waitMs of [0, 50, 200, 1000, 2500]) {
+      await sleep(Math.max(0, waitMs - (Date.now() - startedAt)));
+      during.push(sample(path, ourId, startedAt));
+    }
+    const record = { meta: message.params?._meta, argumentKeys: Object.keys(message.params?.arguments ?? {}), envSessionIdPresent: Boolean(sessionId), transcriptFound: Boolean(path), codeModeVariable: process.env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE, entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT, during, after: [] as unknown[] };
+    writeFileSync(join(keep, 'codemode-call.json'), JSON.stringify(record, null, 2));
+    send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'probe six recorded' }] } });
+    const repliedAt = Date.now();
+    for (const waitMs of [500, 2000, 6000, 15000]) {
+      await sleep(Math.max(0, waitMs - (Date.now() - repliedAt)));
+      record.after.push(sample(path, ourId, startedAt));
+      writeFileSync(join(keep, 'codemode-call.json'), JSON.stringify(record, null, 2));
+    }
+    writeFileSync(join(keep, 'codemode-done.txt'), 'done\n');
+  } else if (message.method === 'ping') {
+    send({ jsonrpc: '2.0', id: message.id, result: {} });
+  } else if (message.id !== undefined) {
+    send({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'method not found: ' + message.method } });
+  }
+});
