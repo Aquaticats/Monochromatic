@@ -83,10 +83,17 @@ task 1126 then starts the held issues.
   release or root install running,
   with mvm's round 3 ended and its cloud machine gone,
   and after a push.
-- **Agent running at 20:15:50**:
+- **mvm round 3 paused for the reboot**:
   `mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
-  (round 3 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
-  it ends with one real create and destroy).
+  (round 3 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`)
+  was asked at 20:47:46 to stop at a safe point and ended `idle` at 20:49:57,
+  with its work pushed on branch `feat/mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
+  and no Google Cloud instance or disk standing.
+  After the boot,
+  resume it from its own session
+  (its run folder's `summary.json` names the session file)
+  in a worktree made again from that branch;
+  it still owes the round's checks and the real create and destroy.
   Round 2 landed at 20:06:08.
 - **Landed between 19:46 and 20:15:50**:
   the fuzz build steps keep their Pants timeout,
