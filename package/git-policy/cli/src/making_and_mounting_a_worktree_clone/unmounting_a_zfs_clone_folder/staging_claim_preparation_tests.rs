@@ -149,7 +149,8 @@ fn a_replacement_folder_does_not_inherit_the_claim() {
 }
 
 /// A reboot can give the same folder another device number.
-/// The claim keeps its folder, adopts the live device and a later check compares one identity,
+/// The claim keeps its folder,
+/// adopts the live device and a later check compares one identity,
 /// both for a claim that stores a filesystem identifier and one an earlier release wrote without one.
 #[test]
 fn a_rebooted_device_number_is_adopted_by_the_claim() {

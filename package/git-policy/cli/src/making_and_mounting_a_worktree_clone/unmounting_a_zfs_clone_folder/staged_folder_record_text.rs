@@ -130,9 +130,11 @@ fn field(
 }
 
 /// What:
-///  One optional decimal field, absent from a record an earlier release wrote.
+///  One optional decimal field,
+///  absent from a record an earlier release wrote.
 /// Why:
-///  `None` means the field was not recorded, while a malformed value is refused with its field's name.
+///  `None` means the field was not recorded,
+///  while a malformed value is refused with its field's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

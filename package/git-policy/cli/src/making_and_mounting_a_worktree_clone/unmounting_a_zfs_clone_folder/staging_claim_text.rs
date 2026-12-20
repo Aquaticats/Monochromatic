@@ -60,9 +60,11 @@ fn number(
 }
 
 /// What:
-///  One optional decimal field, absent from a claim an earlier release wrote.
+///  One optional decimal field,
+///  absent from a claim an earlier release wrote.
 /// Why:
-///  `None` means the field was not recorded, which is different from a malformed value;
+///  `None` means the field was not recorded,
+///  which is different from a malformed value;
 ///  a malformed value is still refused with the field's name.
 ///
 /// In TS you'd write (pseudocode):

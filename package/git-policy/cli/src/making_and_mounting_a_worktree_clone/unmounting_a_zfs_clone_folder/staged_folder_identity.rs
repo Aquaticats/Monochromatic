@@ -16,8 +16,10 @@
 //!  "What a writer can settle without asking").
 //!  A folder the account replaced under the same name has another inode and often another birth time,
 //!  so the compare names the field that moved rather than refusing "the folder changed".
-//!  On ZFS the device is the mount's anonymous number, which a reboot can change,
-//!  while the filesystem's own `f_fsid` is the dataset's identity and survives the reboot
+//!  On ZFS the device is the mount's anonymous number,
+//!  which a reboot can change,
+//!  while the filesystem's own `f_fsid` is the dataset's identity,
+//!  and survives the reboot
 //!  (`doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`).
 //!
 //! In TS you'd write (pseudocode):
@@ -46,13 +48,20 @@ pub struct StagedFolderIdentity {
     /// The device the folder is on.
     pub device: u64,
     /// What:
-    ///  The filesystem's own identifier, Linux's `f_fsid`, when the kernel reports a nonzero one.
-    ///  Its sibling is the device number, which is the mount's anonymous minor on ZFS and changes at a reboot.
+    ///  The filesystem's own identifier,
+    ///  Linux's `f_fsid`,
+    ///  when the kernel reports a nonzero one.
+    ///  Its sibling is the device number,
+    ///  which is the mount's anonymous minor on ZFS,
+    ///  and changes at a reboot.
     /// Why:
-    ///  It keeps a folder on another filesystem refused while letting a reboot renumber the device of the same dataset;
-    ///  an earlier release wrote no such field, so its claims and records have nothing here.
+    ///  It keeps a folder on another filesystem refused,
+    ///  while letting a reboot renumber the device of the same dataset;
+    ///  an earlier release wrote no such field,
+    ///  so its claims and records have nothing here.
     /// Gotcha:
-    ///  On ZFS this is the dataset's `ds_fsid_guid`, which survives a reboot;
+    ///  On ZFS this is the dataset's `ds_fsid_guid`,
+    ///  which survives a reboot;
     ///  other filesystems may allocate a new `f_fsid` at each mount.
     ///
     /// In TS you'd write (pseudocode):
@@ -88,7 +97,8 @@ pub struct StagedFolderIdentity {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StagedFolderField {
     /// The device.
-    /// A difference in it alone is the same folder after a reboot, so `differences` does not return it.
+    /// A difference in it alone is the same folder after a reboot,
+    /// so `differences` does not return it.
     Device,
     /// The filesystem's own identifier.
     FileSystem,
@@ -197,18 +207,17 @@ impl StagedFolderIdentity {
         recorded: &StagedFolderIdentity,
     ) -> Vec<StagedFolderField> {
         let mut fields: Vec<StagedFolderField> = Vec::new();
-        // What: compare the filesystem's own identifier only when both identities recorded one.
+        // What: compare the filesystem's own identifier when the recorded identity has one.
         // Why:  a device number that moved alone is the same ZFS dataset after a reboot,
-        //       while two different filesystem identifiers still name two folders;
+        //       while a different or unreadable filesystem identifier cannot prove the recorded folder;
         //       an earlier release wrote no identifier, so its claim is compared by the other fields.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (self.filesystemId !== undefined && recorded.filesystemId !== undefined && self.filesystemId !== recorded.filesystemId) fields.push('filesystem id');
+        // if (recorded.filesystemId !== undefined && self.filesystemId !== recorded.filesystemId) fields.push('filesystem id');
         // ```
-        if let (Some(found), Some(recorded_filesystem)) =
-            (self.filesystem_id, recorded.filesystem_id)
-            && found != recorded_filesystem
+        if let Some(recorded_filesystem) = recorded.filesystem_id
+            && self.filesystem_id != Some(recorded_filesystem)
         {
             fields.push(StagedFolderField::FileSystem);
         }
@@ -291,7 +300,8 @@ impl StagedFolderIdentity {
 }
 
 /// What:
-///  The folder's live identity when it is the one the claim describes, or a refusal naming the fields that differ.
+///  The folder's live identity when it is the one the claim describes,
+///  or a refusal naming the fields that differ.
 /// Why:
 ///  The live identity lets a caller adopt a device number a reboot changed into the claim it rewrites,
 ///  while an inode,

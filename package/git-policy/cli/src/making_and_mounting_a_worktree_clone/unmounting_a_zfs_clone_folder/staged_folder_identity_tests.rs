@@ -85,6 +85,24 @@ fn a_moved_device_number_alone_is_no_difference() {
         ..identity()
     };
     assert_eq!(identity().differences(&moved), Vec::new());
+    let unrecorded = StagedFolderIdentity {
+        filesystem_id: None,
+        ..identity()
+    };
+    assert_eq!(moved.differences(&unrecorded), Vec::new());
+}
+
+/// A recorded filesystem identifier that the live folder cannot report is a difference.
+#[test]
+fn a_recorded_filesystem_identifier_the_live_folder_lacks_is_a_difference() {
+    let unrecorded = StagedFolderIdentity {
+        filesystem_id: None,
+        ..identity()
+    };
+    assert_eq!(
+        unrecorded.differences(&identity()),
+        vec![StagedFolderField::FileSystem]
+    );
 }
 
 /// A folder's descriptor gives the identity its metadata holds.
