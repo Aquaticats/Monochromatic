@@ -173,6 +173,7 @@ export function interpretReviewerOutput(
     ...timing,
     ...(usage === USAGE_ABSENT ? {} : { usage, }),
     ...(reportedModel.name === undefined ? {} : { reportedModel: reportedModel.name, }),
+    ...(reportedModel.contextWindow === undefined ? {} : { contextWindow: reportedModel.contextWindow, }),
   };
   /**
    Result text field when present.

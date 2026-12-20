@@ -49,7 +49,7 @@ and checks and measurements live in the round's report.
   and `heap_bytes()` estimates the loaded snapshot's memory including its answers.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
-  sharing consecutive groups of parts among the threads.
+  sharing the candidate work among the threads by splitting a large part and grouping small parts.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

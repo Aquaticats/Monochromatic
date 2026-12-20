@@ -300,15 +300,15 @@ export function usageOf(
 }
 
 /**
- Read the single answering model name from `modelUsage`.
+ Read the single answering model name and its reported context window from `modelUsage`.
 
  @param parsed - parsed JSON result
 
- @returns reported model name or a problem description
+ @returns reported model name, its context window when reported, or a problem description
 
  @example
  ```ts
- singleReportedModel({ parsed: { modelUsage: { 'claude-fable-5-2': {} } } });
+ singleReportedModel({ parsed: { modelUsage: { 'claude-fable-5-2': { contextWindow: 1000000 } } } });
  ```
  */
 export function singleReportedModel(
@@ -320,6 +320,7 @@ export function singleReportedModel(
 ): {
   readonly name?: string;
   readonly problem?: string;
+  readonly contextWindow?: number;
 } {
   /**
    Model-usage object from the result.
@@ -341,7 +342,25 @@ export function singleReportedModel(
   const [name,] = names;
   if (name === undefined)
     return { problem: 'reviewer JSON result modelUsage named no answering model', };
-  return { name, };
+  /**
+   Usage entry the reported model's name keys, when it is an object.
+   */
+  const modelEntry = modelUsage[name];
+  if (!isRecord(modelEntry,))
+    return { name, };
+  /**
+   Context window the entry reported in tokens.
+   */
+  const contextWindow = readNumber({
+    record: modelEntry,
+    key: 'contextWindow',
+  },);
+  if ((contextWindow === FIELD_VALUE_ABSENT) || (contextWindow < 1))
+    return { name, };
+  return {
+    name,
+    contextWindow,
+  };
 }
 
 //endregion Result parts

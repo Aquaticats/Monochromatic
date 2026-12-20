@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T13:16:58-05:00)
+## State (2026-12-20T13:34:12-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -54,8 +54,9 @@ Of the cache's five parts the owner named,
 the keystore notices on both apps,
 Android's time and Opus locks,
 the desktop's resume by the keystore and by a folder's lock found while listing,
-and read-ahead on Android.
-The desktop's read-ahead is the part still running.
+and read-ahead while scrolling on both apps.
+All five are whole on `main`;
+no device has run Android's.
 
 These Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -76,13 +77,18 @@ Shared Search:
    two of the ways to hold one-character answers rest on a loop that may never return;
    and one way was not measured at all.
    Neither rule has gone to the owner.
-- `music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`
-   (branch `fix/music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`):
-   the crate gives each thread whole parts,
-   cut by their count,
-   so a library replaced as one part and then appended to is scanned mostly on one thread.
-   The run measures that first,
-   then shares the work by the work.
+- The crate now shares a scan of two characters and more among its threads by the work,
+   not by the count of parts.
+   Before that,
+   a million generated names held as one large part and one small one took 2.1 to 2.5 times the whole index
+   on such a search,
+   and four parts falling by a factor of four took 1.6 to 1.9 times;
+   after it both run from 0.92 to 1.07 times,
+   inside the control's spread
+   (that run's report;
+   the session has not run the measurement).
+   With 100 and with 400 equal parts the medians sit 0.5 to 1 ms over the whole index,
+   at the edge of what the control's spread lets the measurement show.
 - `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
    (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`):
    the way the review named,
@@ -100,27 +106,24 @@ Shared Search:
    every one-character search on a very large library ranks every match again;
    at the size of the library the player is used with,
    the measurements show no difference.
-- `shared-search-order-of-names-proposal-revised-for-its-review`
-   (branch `docs/planning-shared-search-order-of-names-proposal-revised`):
-   [the proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
-   is being revised for what its reviewer found,
-   with the measurements that followed
-   (`doc/audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20.md`):
-   ICU4X with the root order's data only adds about 275 KB an app and orders nothing differently;
-   it costs about 2.6 times the desktop's key making;
-   and Android's own collator differs by release,
-   from ICU 58 at the lowest supported release to ICU 78.
-   After it the owner is asked about the order and about Rust's Unicode tables together.
+- [The proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
+   is revised for what its first reviewer found and is on `main`.
+   Its ranking puts ICU4X with the root order's data only first
+   (about 275 KB added to an app,
+   the same order as with all its data,
+   about 2.6 times the desktop's key making),
+   by one point of sixty over a mix nobody has measured,
+   and it recommends no adoption.
+   A reviewer from another vendor is reading the revision.
+   After that the owner is asked,
+   in one sitting,
+   how both apps order names and whether Android matches with Rust's Unicode tables.
 
 Android's three notices were seen on the emulator in light and dark,
 and each shows its whole text.
 
 The peak cache:
 
-- `music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
-   (branch `feat/music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
-   two screens ahead in the direction of the scroll and one behind.
-   Reading the rest of a wide page at idle is not in it.
 - `music-player-desktop-app-retries-an-unreachable-keystore-quietly`
    (branch `feat/music-player-desktop-app-retries-an-unreachable-keystore-quietly`):
    the design's section 8a,

@@ -109,6 +109,17 @@ pub mod search_index_parts;
 pub(crate) mod search_index_parts_answers;
 
 /// What:
+/// `pub(crate) mod search_index_parts_parallel_scan;` shares a multi-part query's candidate work among threads.
+/// Why:
+/// the parts scan lives apart from the parts type so both modules stay under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexPartsParallelScan from "./search_index_parts_parallel_scan";
+/// ```
+pub(crate) mod search_index_parts_parallel_scan;
+
+/// What:
 /// `pub(crate) mod search_index_parts_replacement;` adds replacing,
 /// clearing and path-swapping to parts.
 /// Why:
