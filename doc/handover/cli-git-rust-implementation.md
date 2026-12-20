@@ -75,44 +75,67 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **Agents running at 19:46**,
-  each landed when it ends and its report is read:
-  `chromapm-links-no-tool-it-takes-from-the-distribution`
-  (then release chromapm `0.3.0-alpha.10` with it and the landed `sudo` fix,
-  lock and install),
-  `clone-destruction-splits-checks-guids-and-stays-quiet-when-blind`,
-  `mvm-google-cloud-round-2-backend-base-records-and-listing`,
-  `landing-lock-test-waits-for-the-doomed-ticket-it-means`
-  (the driver's landing-lock test failed once in the landing check at 19:42 and passed at 19:24)
-  and `fuzz-targets-keep-their-pants-timeout`.
-- **Landed between 19:25 and 19:46**:
-  chromapm's `sudo` launch installs distribution packages
-  (a container run installed `nodejs` and left the lock the caller's),
-  and the Pi plugin refresh rebuilds only plugins whose own folder,
-  workspace dependencies,
-  lock or catalog changed.
-- **Landed between 19:13 and 19:25**:
-  the expiry order with Ember last (Synthetic answered 9 calls against Qwen's 6 in its first minute),
-  the advisor's ordered reviewer list (the owner was notified),
-  rebuild-before-load for Pi,
-  the starter without a count,
-  cargo-shadow's 175 tests under Pants,
-  and mvm's round-1 probe record.
+- **The reboot:**
+  the owner allowed it between 20:08:35 and 20:10:01,
+  before the held issues start;
+  [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md) says what the session does after it.
+  Reboot only with no landing,
+  release or root install running,
+  with mvm's round 3 ended and its cloud machine gone,
+  and after a push.
+- **Agent running at 20:15:50**:
+  `mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
+  (round 3 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
+  it ends with one real create and destroy).
+  Round 2 landed at 20:06:08.
+- **Landed between 19:46 and 20:15:50**:
+  the fuzz build steps keep their Pants timeout,
+  chromapm makes no link for a tool it takes from the distribution,
+  the landing-lock test waits for the ticket it means,
+  mvm's Google Cloud backend base,
+  and the owed-clone destroy's three gaps (`fc73021cd11`).
+  The landing of that last one reported red only because its check named `git-policy/cli:test`,
+  which is no target;
+  the wrapper's targets are `build`,
+  `lint.clippy` and `test.unit`.
+  Build and clippy passed on `main` at 20:14,
+  and `test.unit` runs before the release.
 - **chromapm:**
-  `0.3.0-alpha.9` is released,
-  locked and installed,
-  and Node comes from the distribution (`1ca1f84fe89`);
-  the managed Node copy stays while running processes use it.
-  A `sudo` launch does not yet install a missing distribution package:
-  in a throwaway container pacman refused with "you cannot perform this operation unless you are root"
-  (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-3.log`);
-  the sudo agent fixes it,
-  and both chromapm agents' branches need a release,
-  lock and install after they land.
+  `0.3.0-alpha.10` is released,
+  locked and installed (20:07:35):
+  a `sudo` launch installs distribution packages,
+  and the checkout's `node`,
+  `npm` and `npx` links are gone.
+  Installed units that named a removed link were changed by hand,
+  as the after-reboot page's section "Unit files changed by hand on 2026-12-19 from 20:12:05" records,
+  and the daily update's stand-in timers are stopped until the boot.
+  The released binary passed in a throwaway CachyOS container at 20:21:56:
+  a launch as by `sudo` installed `nodejs 26.15.0-1` and left the lock and work folder the caller's
+  (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-released-alpha-10.log`).
+  Not done:
+  `chromapm install -g`,
+  which the daily update runs after the boot.
+  Agent `chromapm-keeps-a-link-a-systemd-unit-names` was stopped at 20:39:53:
+  the owner read keeping a link a unit names as backwards,
+  and the fix belongs to the callers
+  (the decision record's section "No link for a tool chromapm takes from the distribution").
+  Its unfinished work is kept as commit `60dad7fe0f3` on branch `fix/chromapm-keeps-a-link-a-systemd-unit-names`,
+  never to be merged;
+  that commit was made with `--no-verify`,
+  a bypass of the repository's commit checks that rule `CLG` forbids,
+  so its contents are unchecked.
+  Its worktree stays until the reboot:
+  the wrapper refused its removal because that worktree's own idle `pantsd` holds the clone,
+  and the reboot ends it;
+  remove the worktree with `git worktree remove .claude/worktrees/pi-chromapm-keeps-a-link-a-systemd-unit-names` after the boot.
 - **The Git wrapper:**
-  the clone-destruction fix landed (`96d3601518f`);
-  release the next wrapper alpha only after the follow-up round lands,
-  because the review found a renamed clone's recorded name could name another dataset.
+  the clone-destruction fix and its follow-up landed,
+  and `test.unit` passes on `main` after `a8a3ec27adf`
+  (its ts-checks test put Node's own folder on `PATH` to leave `git` out,
+  and that folder is now `/usr/bin`).
+  Release the next wrapper alpha after the reboot:
+  the release script's `chromapm update --global` would remove the global `kopia` link
+  while the loaded backup unit still names it.
   That release also carries `ca707552658`;
   after it,
   remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`,

@@ -691,6 +691,59 @@ and every caller naming such a link's path calls the tool by name;
 links stay only for tools chromapm installs itself.
 Agent `chromapm-links-no-tool-it-takes-from-the-distribution` makes the change.
 
+The change landed and chromapm `0.3.0-alpha.10` was installed at 20:07:35;
+the install removed the checkout's `node`,
+`npm` and `npx` links.
+Installed user units still named a link for a distribution tool,
+which no reader of the repository callers had found:
+`toolchain-daily-update.service` and `pi-plugins-refresh.service` named `.cache/chromapm-bin/node`,
+and `claude-cpu-watch.service` and `kopia-snapshot-all.service` named the global exposure links of `node` and `kopia`.
+The refresh unit failed with status 203 at 20:08:55.
+At 20:12:05 and 20:15:22 the coordinating session changed each installed unit's `ExecStart` to the distribution's program,
+as handover section "Unit files changed by hand on 2026-12-19 from 20:12:05" in
+[what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md) records.
+
+The session then briefed an agent to make chromapm keep a link that an installed unit still names.
+Told of it,
+the owner quoted it before 20:39:53,
+"makes chromapm keep a link that an installed systemd unit still names",
+and wrote "that sounds backwards."
+It is:
+keeping such a link keeps the dependence on it that this decision removes,
+and the fault lies with the caller that names a link's path.
+The agent was stopped at 20:39:53.
+The callers are the units,
+now changed,
+and the two installers that write units
+(`package/monorepo-task/core-exec/src/daily-update-timer-install-logic.ts` and
+`package/pi-shared/subagent-driver/src/the-pi-plugins-rebuild-unit.ts`),
+which write the `node` the installing `PATH` finds:
+that `PATH` holds `.cache/chromapm-bin`,
+which no longer holds `node`,
+and not the global exposure folder,
+so they write `/usr/bin/node`.
+
+The owner then wrote:
+"Add an agent md rule to look forward always.
+Not the correct phrasing.
+You rephrase and keep it as generic as possible."
+`AGENTS.md` rule `FWD` says it:
+when a change breaks something that relied on what it replaced,
+move that thing onto the change
+(its reason is in `doc/philosophy/agents.md`).
+
+## The reboot comes before the held issues
+
+Between 20:08:35 and 20:10:01 the owner wrote:
+"Reboot before starting all the held issues.
+You may just reboot on your own because I have nothing else of value running."
+So once the open work outside the held issues is handled,
+the coordinating session commits and pushes,
+reboots this workstation itself with `sudo --non-interactive systemctl reboot`,
+and starts the held issues after the boot,
+from [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md).
+The reboot is also the next login that the unit files changed without a manager reload wait for.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

@@ -346,3 +346,30 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         "the pass prints that the owed plan finished"
     );
 }
+
+#[test]
+fn an_owed_plan_a_process_cannot_see_is_left_without_a_line() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("finish-pass-owed-unseen");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let path: PathBuf = write_the_plan(&fixture, &plan);
+    let clear: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let unseen: AOwedDestroyer = AOwedDestroyer {
+        outcome: OwedDestruction::CloneNotVisible,
+        calls: std::cell::Cell::new(0),
+    };
+    let lines: Vec<String> = the_pass_with_owed(
+        &fixture,
+        &TheLivePlansFolder,
+        &AGate::passing(),
+        &AProbe::absent(),
+        &ASettle::succeeding(),
+        &clear,
+        &unseen,
+    );
+    assert_eq!(unseen.calls.get(), 1, "the owed destroyer is asked once");
+    assert!(
+        lines.is_empty(),
+        "a process that cannot see the owed clone prints nothing: {lines:?}"
+    );
+    assert!(stands(path.as_path()), "the owed plan stands for the commit service");
+}

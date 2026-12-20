@@ -7192,7 +7192,15 @@ and whose destruction waits for the last copy of its mount.
 The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
-because hourly snapshots can rotate while the clone waits.
+because hourly snapshots can rotate while the clone waits,
+and it sends them in requests split by the same 64 KiB budget the removal uses.
+It acts on the name that carries the plan's GUID.
+Before listing the clone's snapshots and before each snapshot request and the head destroy,
+it checks that the name still answers the plan's GUID,
+and refuses with both names and both GUIDs when they differ.
+A process that cannot read the clone's pool says nothing about the owed clone,
+and leaves the plan to the commit service.
+A missing parent in a pool the process can read still refuses.
 It learns that a holder ended from a pidfd of the processes the scan saw,
 waiting on those descriptors in a thread of its own that does not keep the service alive and asks nothing on a timer;
 it does not stay alive waiting for the holder.

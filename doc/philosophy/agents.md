@@ -1442,3 +1442,23 @@ A record of a past moment,
 such as a status line saying which commit a command ran on,
 quotes the hash,
 since nothing it names can move.
+
+#### Dependency management: why a change moves what relied on the old state (FWD)
+
+On 2026-12-19 chromapm stopped making links for tools it takes from the distribution,
+by the owner's choice,
+and installed user units that still named such a link failed.
+The coordinating session then briefed an agent to make chromapm keep any link a unit still names.
+The owner quoted that brief,
+"makes chromapm keep a link that an installed systemd unit still names",
+and wrote "that sounds backwards."
+Keeping the link keeps the dependence the change removed;
+the units were changed to name the program instead.
+The owner then asked for a rule:
+"Add an agent md rule to look forward always.
+Not the correct phrasing.
+You rephrase and keep it as generic as possible."
+So the rule says what to do with anything a change leaves behind:
+move it onto the change.
+A restored,
+kept or imitated old state is the backwards move it replaces.

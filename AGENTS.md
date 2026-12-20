@@ -1431,6 +1431,12 @@ source fix,
 rerun.
 Label a workaround and record its limits and when to remove it.
 
+FWD:
+When a change breaks something that relied on what it replaced,
+fix forward:
+move that thing onto the change,
+and let the replaced state stay gone.
+
 BXD:
 Containers use the newest CachyOS `latest` image the host CPU runs,
 via `ARG CACHYOS_IMAGE`;

@@ -3,12 +3,10 @@ import {
   readFile,
   readdir,
   realpath,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import {
@@ -990,6 +988,14 @@ await describe({
         await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-ts-checks-', });
         await writeFixtureCheckout({ checkout: scratch.path, });
         /**
+         A folder holding only a link to the running node.
+         Node's own folder can hold a git too (the distribution's node lives in `/usr/bin`),
+         so the stand-ins reach node through this folder and no folder on the path holds a git.
+         */
+        const nodeOnly = join(standIn.directory, 'node-only',);
+        await mkdir(nodeOnly, { recursive: true, },);
+        await symlink(process.execPath, join(nodeOnly, 'node',),);
+        /**
          How the command ended, with `git` on no `PATH` at all and the fixture's own stand-ins on it.
          */
         const printed = await tsChecks({
@@ -997,11 +1003,10 @@ await describe({
           args: ['//package/a:b',],
           environment: {
             ...(await withStandInMise({ standIn, })),
-            // The stand-ins are node programs, so node's own folder stays on the path and no folder holding a git does.
             PATH: `${join(
               standIn.directory,
               'path'
-            )}:${dirname(process.execPath,)}`,
+            )}:${nodeOnly}`,
           },
         });
         expect(printed.status,).toBe(0,);
