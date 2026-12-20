@@ -50,7 +50,13 @@ import {
   discardFailedCreate,
 } from './create-failure.ts';
 import {
+  beamSizeLineOf,
+  throwNoTierFailure,
+} from './create-failure-messages.ts';
+import {
+  BeamCreateFailureError,
   beamFailureText,
+  classifyBeamAnswer,
   isAccountQuotaRefusal,
   isCapacityRefusal,
   isNameTakenRefusal,
@@ -69,7 +75,6 @@ import { runBeam, } from './runner.ts';
 import {
   beamAllocation,
   beamTiersToTry,
-  describeBeamMachine,
 } from './size.ts';
 
 /**
@@ -410,9 +415,11 @@ export async function beamCreate({
         },);
         removed = discarded;
       }
-      throw new Error(
-        `creating ${name} failed on Beam's ${tier} tier: ${reason}.${removed}`,
-      );
+      throw new BeamCreateFailureError({
+        answer,
+        kind: (nameTaken) ? 'name-taken' : classifyBeamAnswer(answer,),
+        message: `creating ${name} failed on Beam's ${tier} tier: ${reason}.${removed}`,
+      },);
     }
     if (tryNextTier)
       continue;
@@ -452,32 +459,28 @@ export async function beamCreate({
     madeTier,
   } = state;
   if ((made === undefined) || (madeTier === undefined)) {
-    throw new Error(
-      `creating ${name} failed: no Beam tier could take a machine of ${String(
-        allocation.vcpus,
-      )} vCPUs and ${String(allocation.memoryGiB,)} GiB of memory: ${
-        state.refusals
-          .length
-          === 0 ? 'no tier answered' : state.refusals
-            .join('; ',)
-      }`,
-    );
+    throwNoTierFailure({
+      allocation,
+      name,
+      refusals: state.refusals,
+    },);
   }
   /**
    The size line naming the tier the machine got and what an hour costs.
    */
-  const sizeLine = describeBeamMachine({
-    allocation: {
-      memoryGiB: made.memoryGiB > 0 ? made.memoryGiB : allocation.memoryGiB,
-      vcpus: made.vcpus > 0 ? made.vcpus : allocation.vcpus,
-    },
+  const sizeLine = beamSizeLineOf({
+    allocation,
     floors,
-    requestedTier: 'spot',
-    tier: made.tier ?? madeTier,
+    made,
+    madeTier,
   },);
   rl.info(sizeLine,);
   rl.info(`VM ${name} is ready on Beam's ${made.tier ?? madeTier} tier. Connect with: mvm --backend beam shell ${name}`,);
-  return { sizeLine, };
+  return {
+    provider: 'beam',
+    providerName: fullName,
+    sizeLine,
+  };
 }
 
 //endregion Create

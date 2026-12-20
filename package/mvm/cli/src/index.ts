@@ -201,6 +201,44 @@ export {
 export { sizes, } from './sizes.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
 export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
+export * from './backend/local-beam-gcloud/index.ts';
+export {
+  createProviderRecordStore,
+  DEFAULT_RECORD_IO,
+  isProviderRecord,
+  NO_PROVIDER_RECORD,
+  PROVIDER_RECORD_VERSION,
+  PROVIDER_RECORDS_DIR_ENV,
+  PROVIDER_RECORDS_FOLDER_NAME,
+  ProviderRecordExistsError,
+  providerRecordPath,
+  providerRecordsDir,
+  type ProcessStartAnswer,
+  type ProviderName,
+  type ProviderRecord,
+  type ProviderRecordIo,
+  type ProviderRecordIoOverrides,
+  type ProviderRecordState,
+  type ProviderRecordStore,
+} from './backend/provider-records.ts';
+export {
+  checkLocalToolchain,
+  CPU_SAMPLE_INTERVAL_MS,
+  defaultLocalResourceSources,
+  defaultLocalToolchainSources,
+  describeResourceReading,
+  KVM_DEVICE_PATH,
+  LXO_THRESHOLD_PERCENT,
+  logLocalResourceReadings,
+  probeLocalResources,
+  type GpuProbeAnswer,
+  type LocalResourceProbe,
+  type LocalResourceSources,
+  type LocalToolchainCheck,
+  type LocalToolchainSources,
+  type ResourceReading,
+  type ResourceStatus,
+} from './backend/local-resources.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
 /**

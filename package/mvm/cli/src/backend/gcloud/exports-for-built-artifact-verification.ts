@@ -71,10 +71,13 @@ export {
  @internal
  */
 export {
+  GcloudCreateFailureError,
   gcloudFailureText,
   isNameTakenRefusal,
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
+  kindOfGcloudCreateFailure,
+  type GcloudCreateFailureKind,
 } from './failure.ts';
 /**
  Google Cloud record fields, exposed for built-artifact verification.
@@ -213,8 +216,11 @@ export {
 export { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 export {
   runGcloudCreateAttempts,
-  type GcloudCreateOutcome,
 } from './create-attempts.ts';
+export type {
+  GcloudCreateOutcome,
+  GcloudMadeMachine,
+} from './create-attempt-result-types.ts';
 export {
   callerPrefixOf,
   createMayStandSentence as gcloudCreateMayStandSentence,

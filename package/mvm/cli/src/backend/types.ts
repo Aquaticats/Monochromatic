@@ -25,7 +25,7 @@ import type { ScreenMode, } from '../screen-mode.ts';
  const kind: BackendKind = 'hetzner';
  ```
  */
-export type BackendKind = 'beam' | 'gcloud' | 'hetzner' | 'libvirt' | 'ovh';
+export type BackendKind = 'beam' | 'gcloud' | 'hetzner' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
 
 //endregion Backend kind
 
@@ -41,6 +41,23 @@ export type BackendKind = 'beam' | 'gcloud' | 'hetzner' | 'libvirt' | 'ovh';
  ```
  */
 export type CreatedMachine = {
+  /**
+   Provider that made the machine, when the backend names one: the virtual
+   provider sets the concrete provider it landed on.
+   */
+  readonly provider?: BackendKind;
+  /**
+   Provider's own name for the machine, when the backend names one.
+   */
+  readonly providerName?: string;
+  /**
+   Compute Engine zone of a Google Cloud machine, when known.
+   */
+  readonly zone?: string;
+  /**
+   Compute Engine project of a Google Cloud machine, when known.
+   */
+  readonly project?: string;
   /**
    Sentences about what the machine was made from that a caller should see:
    a ReactOS create names the build, and any build or list that failed. Absent

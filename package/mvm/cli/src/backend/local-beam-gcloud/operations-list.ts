@@ -1,0 +1,183 @@
+/**
+ The virtual provider's operations beyond create: listing every provider,
+ destroying and sweeping every provider, leftover folders, follow-up routing for
+ exec, transfer and shell, cloning, sizing, update and ephemeral runs.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import type { VmInfo, } from '../../list.ts';
+import { ephemeralRun, } from '../ephemeral-run.ts';
+import type { ProviderName, } from '../provider-records.ts';
+import type {
+  Backend,
+  BackendKind,
+  DestroyTarget,
+  RunOutcome,
+  SizesAnswer,
+  SizesRequest,
+} from '../types.ts';
+import {
+  attemptMayStandSentence,
+  discardFailedAttempt,
+  listAllProviders,
+  listingFailuresSentence,
+  localOnlyReason,
+  markReady,
+  matchesOfName,
+  newRecord,
+  providerLabel,
+  routeFollowUp,
+  validateNameAcrossChain,
+  withGcloudPlacement,
+  type ProviderListing,
+  type VirtualContext,
+} from './chain.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Constants
+
+/**
+ Every provider kind the chain sweeps, in chain order.
+ */
+const CHAIN_PROVIDERS: readonly ProviderName[] = [
+  'libvirt',
+  'beam',
+  'gcloud',
+];
+
+//endregion Constants
+
+//region Listing and leftovers
+
+/**
+ Lists every machine on every provider of the chain, naming the provider of each
+ row and removing provider records whose machine no provider lists.
+
+ @param ctx - virtual context
+
+ @returns every machine with its provider field
+
+ @throws Error when any provider's listing failed, naming each failure
+
+ @example
+ ```ts
+ const vms = await listOverChain({ ctx });
+ ```
+ */
+export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly VmInfo[]> {
+  /**
+   Listings of all three providers.
+   */
+  const listings = await listAllProviders(ctx.providers,);
+  /**
+   Joined failure sentences of any listing that failed.
+   */
+  const failures = listingFailuresSentence(listings,);
+  if (failures !== '') {
+    throw new Error(`could not list every provider of the chain: ${failures}`,);
+  }
+  /**
+   Records this list reconciles against the listings.
+   */
+  const records = await ctx.records
+    .list();
+  /**
+   Names of records no provider lists and no live create owns.
+   */
+  const staleNames = (await Promise.all(records.map(async function stale(record,) {
+    if ((record.state === 'creating') && (await ctx.records
+      .ownerIsAlive(record,)))
+      return '';
+    /**
+     Whether any provider still lists the record's machine.
+     */
+    const listed = listings.some(function holds(listing,) {
+      return listing.machines
+        .some(function same(vm,) {
+          return vm.name === record.name;
+        },);
+    },);
+    return listed ? '' : record.name;
+  },))).filter(function named(name,) {
+    return name !== '';
+  },);
+  await Promise.all(staleNames.map(function remove(name,) {
+    return ctx.records
+      .remove(name,);
+  },),);
+  return listings.flatMap(function rows(listing,) {
+    return listing.machines
+      .map(function withProvider(vm,) {
+        return {
+          ...vm,
+          provider: listing.provider,
+        };
+      },);
+  },);
+}
+
+/**
+ Lists every provider's leftover folders.
+
+ @param ctx - virtual context
+
+ @returns the folder names each provider reported, each kept once in chain order
+
+ @throws Error when any provider's leftovers read failed
+
+ @example
+ ```ts
+ const folders = await leftoversOverChain({ ctx });
+ ```
+ */
+export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly string[]> {
+  /**
+   Answers and failures of the three providers, each kept apart.
+   */
+  const answers = await Promise.allSettled(CHAIN_PROVIDERS.map(function ask(provider,) {
+    return ctx.providers[provider]
+      .leftovers();
+  },),);
+  /**
+   Failure sentences of providers that could not answer.
+   */
+  const failures: string[] = [];
+  /**
+   Folder names collected so far, each once.
+   */
+  const folders: string[] = [];
+  CHAIN_PROVIDERS.forEach(function collect(
+    provider,
+    index,
+  ) {
+    /**
+     This provider's settled answer.
+     */
+    const answer = answers[index];
+    if (answer === undefined)
+      return;
+    if (answer.status === 'rejected') {
+      failures.push(`${providerLabel(provider,)} leftovers failed: ${caughtValueText(answer.reason,)}`,);
+      return;
+    }
+    for (const folder of answer.value) {
+      if (!folders.includes(folder,))
+        folders.push(folder,);
+    }
+  },);
+  if (failures.length > 0) {
+    throw new Error(`could not list every provider's leftovers: ${failures.join('; ',)}`,);
+  }
+  return folders;
+}
+
+//endregion Listing and leftovers

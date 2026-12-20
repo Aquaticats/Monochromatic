@@ -119,6 +119,7 @@ Every tool requires a `backend` argument (`beam`,
 `gcloud`,
 `hetzner`,
 `libvirt`,
+`local-beam-gcloud`,
 or `ovh`).
 There is no default,
 and a call that names none is refused before any backend is resolved:
@@ -132,15 +133,17 @@ so a call that leaned on it would make a machine on a backend its transcript nev
 The refusal names the argument and every kind there is:
 
 ```text
-no backend named: every mvm tool call names one with its `backend` argument, one of beam, gcloud, hetzner, libvirt, ovh
+no backend named: every mvm tool call names one with its `backend` argument, one of beam, gcloud, hetzner, libvirt, local-beam-gcloud, ovh
 ```
 
 The advertised schema lists `backend` as required,
 so a client that validates locally refuses such a call too.
 It mirrors the CLI's `--backend` selection,
 which also has no default.
-Since nothing records which backend a VM lives on,
-pass the same `backend` to follow-up tool calls that you used in `create_vm`.
+Under `local-beam-gcloud` the provider record routes each follow-up call to the machine create landed on,
+and callers still name `local-beam-gcloud` on every call.
+A concrete backend keeps no record,
+so pass the same `backend` to follow-up tool calls that you used in `create_vm`.
 Under `gcloud` the server carries the full backend:
 list,
 create,

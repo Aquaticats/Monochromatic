@@ -95,9 +95,14 @@ export async function printListing({
       )
         ? ''
         : `  ${vm.identifier}`;
+      /**
+       The provider holding the machine, printed after the state so the name
+       remains the row's first word.
+       */
+      const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
       console.log(
         `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
+          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {

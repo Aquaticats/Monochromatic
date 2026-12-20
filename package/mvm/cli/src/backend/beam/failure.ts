@@ -289,3 +289,121 @@ export function namedSizeRefusal({
 export function locationRefusal({ location, }: { readonly location: string; },): string {
   return `Beam has no locations for mvm to choose from: every machine is made where Beam's own scheduling places it, so drop --location "${location}"`;
 }
+
+//region Tagged create failures
+
+/**
+ What kind of failure one Beam create ended with, so the virtual provider does
+ not have to parse a thrown message.
+
+ `capacity` and `account-quota` overflow to Google Cloud; `outage` overflows too;
+ `name-taken`, `shared-size` and `malformed-config` do not.
+ */
+export type BeamCreateFailureKind =
+  | 'account-quota'
+    | 'capacity'
+    | 'malformed-config'
+    | 'name-taken'
+    | 'outage'
+    | 'shared-size';
+
+/**
+ A Beam create failure carrying the kind of refusal it was.
+
+ @example
+ ```ts
+ throw new BeamCreateFailureError({ kind: 'capacity', message: 'no capacity' });
+ ```
+ */
+export class BeamCreateFailureError extends Error {
+  /**
+   Kind of refusal this error carries.
+   */
+  readonly kind: BeamCreateFailureKind;
+
+  /**
+   The answer that caused this failure, when there was one.
+   */
+  readonly answer?: BeamAnswer;
+
+  /**
+   @param kind - kind of refusal
+   
+   @param message - message a person reads
+   
+   @param cause - underlying error, when there was one
+   
+   @param answer - the command answer that caused this failure, when there was one
+   */
+  constructor({
+    answer,
+    cause,
+    kind,
+    message,
+  }: {
+    readonly answer?: BeamAnswer;
+    readonly cause?: unknown;
+    readonly kind: BeamCreateFailureKind;
+    readonly message: string;
+  },) {
+    super(
+      message,
+      cause === undefined ? undefined : { cause, },
+    );
+    this.name = 'BeamCreateFailureError';
+    this.kind = kind;
+    if (answer !== undefined)
+      this.answer = answer;
+  }
+}
+
+/**
+ Classifies a Beam command answer that did not make a machine.
+
+ @param answer - what the failed command answered
+
+ @returns the failure kind the answer carries
+
+ @example
+ ```ts
+ classifyBeamAnswer({ status: 1, stderr: 'Error: no capacity', stdout: '', timedOut: false }); // 'capacity'
+ ```
+ */
+export function classifyBeamAnswer(answer: BeamAnswer,): BeamCreateFailureKind {
+  if (isNameTakenRefusal(answer,))
+    return 'name-taken';
+  if (isAccountQuotaRefusal(answer,))
+    return 'account-quota';
+  if (isCapacityRefusal(answer,))
+    return 'capacity';
+  if (isSharedSizeRefusal(answer,))
+    return 'shared-size';
+  return 'outage';
+}
+
+/**
+ Reads the kind of a failure a provider create threw.
+
+ @param error - caught value
+
+ @returns the kind, reading a tagged Beam failure, a missing executable or a
+ malformed command variable directly and treating any other failure as an outage
+
+ @example
+ ```ts
+ kindOfBeamCreateFailure(error);
+ ```
+ */
+export function kindOfBeamCreateFailure(error: unknown,): BeamCreateFailureKind {
+  if (error instanceof BeamCreateFailureError)
+    return error.kind;
+  if (Error.isError(error,) && (error.name === 'ExecutableNotFoundError'))
+    return 'outage';
+  if (Error.isError(error,) && (error.name === 'ToolCommandConfigError'))
+    return 'malformed-config';
+  if (Error.isError(error,) && (error.name === 'CommandTimedOutError'))
+    return 'outage';
+  return 'outage';
+}
+
+//endregion Tagged create failures

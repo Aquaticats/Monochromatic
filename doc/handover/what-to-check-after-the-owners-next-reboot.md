@@ -75,15 +75,23 @@ which removes the global links of the tools the distribution supplies;
 afterwards `chromapm list -g` shows no drift and the next backup still ends `success`.
 Delete this section once that holds.
 
-## The journal keeps the kernel's first lines
+## The journal stores from the boot's start, and keeps the kernel's first lines
 
-The larger journal cap is in force,
-but at the boot of 2026-12-15 the first kernel line stored was of 09:26:31,
-for another cause:
-journald stored no system entry after an unclean shutdown until it was rotated.
-At the first boot after a clean shutdown,
-an hour after it,
-read `journalctl --boot --identifier=kernel --lines=+1` for a line of the kernel's first second,
+At the boots of 2026-12-15 and 2026-12-19,
+the second after a clean reboot,
+journald stored no system entry until it was rotated,
+so the larger journal cap's test could not be read either time.
+Within a few minutes of the next boot,
+read `sudo journalctl --system --boot --lines=+1 --no-pager`.
+When it prints `-- No entries --`,
+keep the evidence that
+`doc/troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md`
+lists under "Evidence the next occurrence must keep",
+headers of every archive included,
+then rotate with `sudo journalctl --rotate`,
+which changes state and so needs the owner's word.
+When it prints a line of the boot's first seconds,
+read `journalctl --boot --identifier=kernel --lines=+1` an hour after the boot for a line of the kernel's first second,
 and write the result into
 `doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`.
 
@@ -109,17 +117,6 @@ Make a worktree,
 run `task-run //package/config/pnpr:build` in it,
 and add the result to that page,
 or find the reason if it fails.
-
-## The chromapm folder names take effect
-
-The three user unit files name the chromapm folders,
-written without a manager reload on 2026-12-18
-(copies of the old files are under `~/temp/agent/unit-files-before-the-chromapm-names-2026-12-18`,
-which may have expired).
-After the boot,
-run the runbook checks of issue 7025,
-remove the old AppArmor lines,
-and release the chromapm that drops the old links.
 
 ## The GitHub refusal watcher runs again
 

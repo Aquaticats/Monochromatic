@@ -41,6 +41,7 @@ export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly 
   gcloud: [],
   hetzner: ['HCLOUD_TOKEN',],
   libvirt: [],
+  'local-beam-gcloud': [],
   ovh: [
     'OVH_ENDPOINT',
     'OVH_APPLICATION_KEY',

@@ -126,8 +126,7 @@ keeping a copy of everything removed.
 A read-only probe of the Mac afterwards found no checkout of this repository there,
 and the owner wrote:
 "Mac probably doesn't have a checkout of this repo."
-and then
-"Feel free to make mac have the checkout."
+and then "Feel free to make mac have the checkout."
 The same probe found that the Mac's Mise is installed from Homebrew,
 is activated by the first line of the Mac's zsh startup file,
 and answers only `node` and `claude-code`,
@@ -227,16 +226,14 @@ each quoted here with the option chosen.
 
 - **`AGENTS.md` gains rule `SYO`:**
   "Add SYO as written (Recommended)".
-  The rule text is
-  "Stop or remove only processes,
+  The rule text is "Stop or remove only processes,
   units and containers you started,
   known by a name or ID you recorded at start;
   never one because `ps` or `podman ps` lists it."
   It answers an agent stopping another session's container test gate at test 8446 of 9199.
 - **`AGENTS.md` gains rule `KDT`:**
   "Add KDT as written (Recommended)".
-  The rule text is
-  "Never set `GIT_AUTHOR_DATE`,
+  The rule text is "Never set `GIT_AUTHOR_DATE`,
   `GIT_COMMITTER_DATE` or `--date`;
   a label naming a commit's time names one already made,
   never the commit that writes the label."
@@ -319,8 +316,7 @@ At 2026-12-19T18:01:36-05:00,
 with file-enforcer's command line 0.1.4-alpha.9 and core 0.1.3-alpha.9 released,
 locked and installed,
 and the login watch restarted on the new binary,
-the rule went into `file-enforcer.config.jsonc` (`4336f14b977`)
-and wrote `.cache/path.bash` and `.cache/path.fish`;
+the rule went into `file-enforcer.config.jsonc` (`4336f14b977`) and wrote `.cache/path.bash` and `.cache/path.fish`;
 `bash -n` and `fish --no-execute` passed on them,
 and they name no `jq`,
 `sed`,
@@ -349,8 +345,7 @@ and we are supposed to remove it too."
 Measured then:
 `/usr/bin/node` was v26.15.1 from Arch's `nodejs` 26.15.1-2,
 the same version as the lock's `node` row,
-yet `.cache/chromapm-bin/node` linked to chromapm's own copy under
-`~/.local/share/monochromatic-dev/toolchain/node/`,
+yet `.cache/chromapm-bin/node` linked to chromapm's own copy under `~/.local/share/monochromatic-dev/toolchain/node/`,
 which held four versions (26.13.1 to 26.15.1,
 449 MiB).
 The row lists `node`,
@@ -398,8 +393,7 @@ At about 17:52 on 2026-12-19,
 with both records' readiness checks complete
 (the IVPN reproduction repository public with two runs red on its asserting step;
 the OpenSnitch public reproduction's two runs with the mended patch,
-stock misjudging 10 of 10 tries and the patch 0 of 10)
-and both records making no recommendation to file,
+stock misjudging 10 of 10 tries and the patch 0 of 10) and both records making no recommendation to file,
 the owner answered in the question tool,
 each question stating the risk to the poster:
 
@@ -544,8 +538,7 @@ Asked whether the writer should use Neuralwatt's free daily energy
 (825 Wh a day on DeepSeek-V4.1-Flash and GLM-5.3-Flash,
 not `-speed`,
 until 2027-03-31,
-of which 13 Wh was used on 2026-12-19)
-before the paid members,
+of which 13 Wh was used on 2026-12-19) before the paid members,
 the owner answered "Free energy first (Recommended)":
 the writer's router asks Neuralwatt first while the day's free energy lasts,
 read from Neuralwatt's quota API,
@@ -575,11 +568,9 @@ the owner answered "Spend what expires first (Recommended)",
 whose option read:
 "The router reads each plan's quota API (Neuralwatt's daily free energy,
 Synthetic's regenerating credits,
-Qwen's
-monthly credits,
+Qwen's monthly credits,
 OpenCode Go's usage) and asks first the member whose unused allowance is lost soonest,
-then the rest
-in today's order."
+then the rest in today's order."
 The owner added:
 "Make the virtual model prefer Synthetic while its quota is sitting at full,
 because it uses continuous refill model."
@@ -588,8 +579,7 @@ then we have bigger problems.":
 the change is made in the virtual model alone,
 and a need to change anything else is reported as a problem of its own.
 This takes in the Neuralwatt free-energy answer recorded under "What a run costs,
-and Neuralwatt's free daily energy
-first",
+and Neuralwatt's free daily energy first",
 and the agent building that answer carries both.
 
 Asked whether Synthetic's Infinite mode (`infinite:small:vision`,
@@ -610,8 +600,7 @@ and sent that to the agent building the expiry order.
 The owner corrected it at about 18:58:
 "\"Once the plan allowances are spent,
 a request goes to Ember instead of Neuralwatt's paid overage.
-\" - that's not
-it.
+\" - that's not it.
 I'm only talking about parallelizm limits from the providers."
 The session then read it as Ember answering only concurrency refusals,
 and the owner corrected that too at about 19:00:
@@ -743,6 +732,9 @@ reboots this workstation itself with `sudo --non-interactive systemctl reboot`,
 and starts the held issues after the boot,
 from [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md).
 The reboot is also the next login that the unit files changed without a manager reload wait for.
+The reboot happened at 2026-12-19T20:51:57-05:00,
+which ended the hold;
+issue 7038 started first at 21:36.
 
 ## AWS joins the lineup when local, Beam and Google Cloud are all full
 
@@ -764,6 +756,81 @@ How AWS works in mvm (credentials,
 regions,
 machine kinds) is not decided;
 it is designed and put to the owner when that refusal first comes.
+
+## Btrfs and ZFS run on Beam
+
+Asked how Beam was doing,
+the coordinating session listed missing btrfs support among Beam's limits,
+reading the title of `doc/troubleshooting/beam-kernel-without-btrfs-modules.md`,
+though the wrapper's btrfs tests already run on Beam on modules built for its kernel
+(`doc/planning/any-work-of-this-repository-runs-on-beam.md`,
+section "What cannot run there today").
+The owner then wrote,
+before 21:35:31:
+"Didn't I say to make it support btrfs and zfs anyway?",
+which the earlier "Everything should be able to run on Beam."
+already said.
+ZFS was the part not done:
+issue 7038 records a workaround verified by hand on one Beam machine and not yet in the real-ZFS guest recipe.
+Issue 7038 was started at once,
+as the first of the held issues.
+
+## The cheapest available machine is always chosen
+
+The owner wrote,
+after being told that Google Cloud's Montreal spot `n4-highcpu-4` costs 0.02964 USD an hour against Beam spot's 0.0360:
+"Always choose the cheapest available machine.
+This means we'd have to write more region code,
+but it's fine."
+So the virtual provider of
+[mvm's Google Cloud backend plan](../planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md)
+orders the machines it may make by price across every provider and region,
+in place of the fixed order local,
+then Beam,
+then Google Cloud:
+a fitting machine of the lowest hourly price that answers is made,
+and a capacity refusal moves to the next price up.
+This workstation stays first while its resources are under the line of `AGENTS.md` rule `LXO`,
+as it costs nothing by the hour;
+when every machine refuses,
+the owner is told and AWS joins the lineup,
+as section "AWS joins the lineup when local,
+Beam and Google Cloud are all full" says.
+Prices are read from each provider's own price list,
+at the choice or from a dated copy that is refreshed,
+never typed into the code.
+
+## The coordinating session decides when an alpha skips its gate
+
+The owner wrote,
+before 21:51:07,
+while `0.6.1-alpha.120` was being prepared:
+"This session:
+Use your judgement on whenever to skip the gate for alphas for overall faster movement."
+This loosens the earlier "Gate after release" for alpha releases of this session:
+the coordinating session runs the gate when an alpha carries changes its landing checks did not cover,
+and skips it when the landing's checks covered the change and waiting would hold back other work.
+`0.6.1-alpha.120` is the first alpha released without a gate:
+its one change,
+the staging-claim fix,
+passed the package's unit tests when it landed,
+and the release frees the worktrees made before the reboot.
+
+## Read-only sudo needs no question this session
+
+Asked whether to keep journald's evidence and then rotate the journal
+(journald had stored no system entry since the reboot),
+the owner chose "Evidence,
+then rotate (Recommended)",
+and wrote,
+before 21:56:22:
+"I'm giving standing authorization for sudo commands that are read-only this session.
+You still have to ask me when you want to run sudo something that could burn and crash."
+So the coordinating session runs read-only `sudo` commands
+(reading the kernel ring,
+a process's open files,
+logs and journal files) without asking,
+and still asks before any `sudo` command that changes state.
 
 ## Two held issues fixed by mistake stay fixed
 
