@@ -199,6 +199,59 @@ impl Drop for RestoreTheSudoCaller {
 }
 
 /// What:
+/// The real,
+/// effective and saved user IDs a distribution package install runs with.
+/// Why:
+/// Every one of the three is a separate value in Linux,
+/// and a package manager reads the real ID as well as the effective one,
+/// so the install names all three together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageInstallUserIds(caller: SudoCaller): [number, number, number]
+/// ```
+#[cfg(target_os = "linux")]
+fn package_install_user_ids(caller: SudoCaller) -> (u32, u32, u32) {
+    // What:
+    // The real ID is the caller's,
+    // and the effective and saved IDs are root (0).
+    // Why:
+    // The launch currently raises only the effective ID to root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [caller.uid, 0, 0];
+    // ```
+    return (caller.uid, 0, 0);
+}
+
+/// What:
+/// The real,
+/// effective and saved group IDs a distribution package install runs with.
+/// Why:
+/// A package manager can read the real group as well as the effective one,
+/// so the install names all three together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageInstallGroupIds(caller: SudoCaller): [number, number, number]
+/// ```
+#[cfg(target_os = "linux")]
+fn package_install_group_ids(caller: SudoCaller) -> (u32, u32, u32) {
+    // What:
+    // The real group is the caller's,
+    // and the effective and saved groups are root (0).
+    // Why:
+    // The launch currently raises only the effective group to root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [caller.gid, 0, 0];
+    // ```
+    return (caller.gid, 0, 0);
+}
+
+/// What:
 /// Runs `work` as root when this process dropped from a sudo launch,
 /// and otherwise as the current identity.
 /// Why:
@@ -225,10 +278,51 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     let Some(caller) = sudo_caller_from_process() else {
         return Err("the sudo launch kept no caller identity to restore".to_string());
     };
-    set_thread_res_gid(Gid::from_raw(caller.gid), Gid::ROOT, Gid::ROOT).map_err(|error| {
+    // What:
+    // The three group IDs the package install runs with,
+    // unpacked from one tuple.
+    // Why:
+    // Linux keeps the real,
+    // effective and saved group IDs apart,
+    // and the package manager receives all three.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [realGid, effectiveGid, savedGid] = packageInstallGroupIds(caller);
+    // ```
+    let (real_gid, effective_gid, saved_gid): (u32, u32, u32) =
+        package_install_group_ids(caller);
+    // `Gid::from_raw` wraps a plain number as the type rustix requires;
+    // `.map_err(...)` turns a refusal into the sentence the caller reads;
+    // `?` returns that sentence early, and the closure builds it from the OS error.
+    set_thread_res_gid(
+        Gid::from_raw(real_gid),
+        Gid::from_raw(effective_gid),
+        Gid::from_raw(saved_gid),
+    )
+    .map_err(|error| {
         return format!("cannot become root for the distribution package install: {error}");
     })?;
-    set_thread_res_uid(Uid::from_raw(caller.uid), Uid::ROOT, Uid::ROOT).map_err(|error| {
+    // What:
+    // The three user IDs the package install runs with,
+    // unpacked from one tuple.
+    // Why:
+    // Linux keeps the real,
+    // effective and saved user IDs apart,
+    // and the package manager receives all three.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [realUid, effectiveUid, savedUid] = packageInstallUserIds(caller);
+    // ```
+    let (real_uid, effective_uid, saved_uid): (u32, u32, u32) =
+        package_install_user_ids(caller);
+    set_thread_res_uid(
+        Uid::from_raw(real_uid),
+        Uid::from_raw(effective_uid),
+        Uid::from_raw(saved_uid),
+    )
+    .map_err(|error| {
         return format!("cannot become root for the distribution package install: {error}");
     })?;
     let _guard = RestoreTheSudoCaller {
@@ -247,6 +341,17 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
 #[cfg(test)]
 mod privileges_tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_package_install_launches_as_root_with_every_id() {
+        let caller: SudoCaller = SudoCaller {
+            uid: 1000,
+            gid: 1001,
+        };
+        assert_eq!(package_install_user_ids(caller), (0, 0, 0));
+        assert_eq!(package_install_group_ids(caller), (0, 0, 0));
+    }
 
     #[test]
     fn a_sudo_caller_is_the_two_decimal_ids_together() {
