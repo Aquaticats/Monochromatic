@@ -5206,7 +5206,7 @@ Where the question has no host answer,
 the task runs the tests it left out in a rootless `podman` container
 (`docker.io/cachyos/cachyos-v4:latest`,
 4 CPUs, 6 GiB memory, 8,192 processes, disk weight 10;
-the limits are the recipe of [the route question document](doc/the-route-question-that-is-asked-again-when-one-ask-fails.md))
+the limits are the recipe of [the route question document][route-question-doc])
 whose system manager is PID 1 and whose own user manager runs as uid 1000
 with `/run/user/1000` and a private session bus.
 Each contained test runs as its own `systemd-run --user` service,
@@ -5227,7 +5227,7 @@ After the change it printed:
 
 ```text
 # package/cargo-shadow/cli/README.md
-cargo-shadow tests: 1732 tests ran (1557 on the host and 175 in a container with its own user manager): 1732 passed, 0 failed, 30 skipped.
+cargo-shadow tests: 1733 tests ran (1558 on the host and 175 in a container with its own user manager): 1733 passed, 0 failed, 30 skipped.
 ```
 
 and ended `0`.
@@ -5630,6 +5630,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   ../../../doc/troubleshooting/cargo-shadow-reports-a-configuration-failure-as-stale-lockfiles.md
 [profile-timeout]: ../../../doc/troubleshooting/cargo-shadow-checkout-target-reported-as-profile-listing-timeout.md
 [reused-claim]: ../../../doc/troubleshooting/cargo-shadow-reused-inode-matches-a-trash-claim.md
+[route-question-doc]: doc/the-route-question-that-is-asked-again-when-one-ask-fails.md
 
 ## Owner answers of 2026-11-10
 
