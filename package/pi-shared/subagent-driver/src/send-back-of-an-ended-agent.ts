@@ -10,7 +10,6 @@
  */
 
 import {
-  readdir,
   rename,
   writeFile,
 } from 'node:fs/promises';
@@ -36,9 +35,11 @@ import {
 } from './read-pi-fields.ts';
 import {
   attemptsOfARun,
+  entriesOrNothingIn,
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
 import { wordsInProse, } from './words-of-a-text.ts';
+import { REFUSED_START_RECORD_NAME, } from './what-a-refused-start-kept.ts';
 
 //region Constants
 
@@ -146,19 +147,120 @@ export function runNumberInFolder({
 }
 
 /**
- Reads the session file the newest attempt of one run wrote in its summary.
+ What a send-back resumes: the newest attempt's session file, and the newer attempts it skipped with why each was skipped.
+ */
+export type ChosenSession = {
+  /**
+   The session file the newest attempt that has one wrote.
+   */
+  readonly sessionFile: string;
+
+  /**
+   One line for each newer attempt that has no session, naming the attempt and why it was skipped.
+   */
+  readonly skipped: readonly string[];
+};
+
+/**
+ Says why one run folder has no session file to resume, or nothing when it has one.
+
+ @param runsFolder - the folder the driver writes one run folder per run into
+
+ @param folder - the run folder's name
+
+ @returns the session file, or the reason the attempt holds none
+
+ @example
+ ```ts
+ const found = await sessionInAttempt({ runsFolder: '/runs', folder: 'a-1' },);
+ ```
+ */
+async function sessionInAttempt({
+  runsFolder,
+  folder,
+}: {
+  readonly runsFolder: string;
+  readonly folder: string;
+},): Promise<{ readonly sessionFile?: string; readonly missing?: string }> {
+  /**
+   The summary file's path.
+   */
+  const summaryFile = join(
+    runsFolder,
+    folder,
+    SUMMARY_FILE_NAME,
+  );
+  /**
+   The summary's text, when it could be read.
+   */
+  let shown: string;
+  try {
+    shown = await readOrdinaryFile(summaryFile,);
+  }
+  catch (error) {
+    if ((errorCodeOf(error,) === MISSING_PATH_CODE) || (error instanceof NotAnOrdinaryFileError)) {
+      /**
+       What the attempted folder holds, which says why no summary is there.
+       */
+      const entries = await entriesOrNothingIn(join(
+        runsFolder,
+        folder,
+      ),);
+      if (entries.includes(REFUSED_START_RECORD_NAME,)) {
+        return { missing: `its start was refused (${REFUSED_START_RECORD_NAME}) and it holds no ${SUMMARY_FILE_NAME}`, };
+      }
+      return {
+        missing: (entries.length === 0)
+          ? `it holds no ${SUMMARY_FILE_NAME} and nothing else`
+          : `it holds no ${SUMMARY_FILE_NAME} (it holds ${entries.join(', ')})`,
+      };
+    }
+    throw error;
+  }
+  /**
+   What the summary parsed as.
+   */
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(shown,);
+  }
+  catch (_error: unknown) {
+    return { missing: `its ${SUMMARY_FILE_NAME} is not JSON`, };
+  }
+  if (!isRecord(parsed,)) {
+    return { missing: `its ${SUMMARY_FILE_NAME} is not a JSON object`, };
+  }
+  /**
+   The summary's fields.
+   */
+  const { sessionStats, } = fieldsOf(parsed,);
+  if (!isRecord(sessionStats,)) {
+    return { missing: `its ${SUMMARY_FILE_NAME} names no sessionStats`, };
+  }
+  /**
+   The session file's path.
+   */
+  const { sessionFile, } = fieldsOf(sessionStats,);
+  if ((typeof sessionFile) !== 'string') {
+    return { missing: `its ${SUMMARY_FILE_NAME} names no sessionFile`, };
+  }
+  return { sessionFile, };
+}
+
+/**
+ Reads the session file of the newest attempt of one run that has one, naming each newer attempt it skipped and why.
 
  @param runsFolder - the folder the driver writes one run folder per run into
 
  @param name - the run's full name
 
- @returns the newest attempt's session file
+ @returns the newest attempt's session file, and one line per skipped attempt
 
- @throws SendBackOfAnEndedAgentError when no attempt has a summary naming a session file
+ @throws SendBackOfAnEndedAgentError when no attempt of that name has a session file
 
  @example
  ```ts
- const file = await sessionFileOfNewestRun({ runsFolder: '/runs', name: 'copy-route' },);
+ const chosen = await sessionFileOfNewestRun({ runsFolder: '/runs', name: 'copy-route' },);
  ```
  */
 export async function sessionFileOfNewestRun({
@@ -167,93 +269,40 @@ export async function sessionFileOfNewestRun({
 }: {
   readonly runsFolder: string;
   readonly name: string;
-},): Promise<string> {
+},): Promise<ChosenSession> {
   /**
-   The newest attempt of this run, when any folder of it is there.
+   Every attempt of this run, newest first.
    */
-  const newest = (await attemptsOfARun({
+  const attempts = await attemptsOfARun({
     runsFolder,
     runName: name,
-  },)).at(0,);
-  if (newest === undefined) {
+  },);
+  if (attempts.length === 0) {
     throw new SendBackOfAnEndedAgentError(
       `${name} has no run folder in ${runsFolder}, so there is no ended run to send back.`,
     );
   }
   /**
-   The summary's text.
+   One line for each newer attempt that holds no session file.
    */
-  const shown = await newSummaryTextOf({
-    runsFolder,
-    folder: newest.folder,
-  },);
-  /**
-   What the summary holds.
-   */
-  const parsed: unknown = JSON.parse(shown,);
-  if (!isRecord(parsed,)) {
-    throw new SendBackOfAnEndedAgentError(`${newest.folder} holds a summary that is no JSON object.`,);
-  }
-  /**
-   The summary's fields.
-   */
-  const { sessionStats, } = fieldsOf(parsed,);
-  if (!isRecord(sessionStats,)) {
-    throw new SendBackOfAnEndedAgentError(
-      `${newest.folder}'s summary names no sessionStats, so the session file to send back to cannot be read.`,
-    );
-  }
-  /**
-   The session file's path.
-   */
-  const { sessionFile, } = fieldsOf(sessionStats,);
-  if ((typeof sessionFile) !== 'string') {
-    throw new SendBackOfAnEndedAgentError(
-      `${newest.folder}'s summary names no sessionFile, so the session file to send back to cannot be read.`,
-    );
-  }
-  return sessionFile;
-}
-
-/**
- Reads one run folder's summary, naming the folder when it is not there or cannot be read.
-
- @param runsFolder - the folder the driver writes one run folder per run into
-
- @param folder - the run folder's name
-
- @returns the summary's text
-
- @throws SendBackOfAnEndedAgentError when the summary is not there or is not an ordinary file
-
- @example
- ```ts
- const text = await newSummaryTextOf({ runsFolder: '/runs', folder: 'a-1' },);
- ```
- */
-async function newSummaryTextOf({
-  runsFolder,
-  folder,
-}: {
-  readonly runsFolder: string;
-  readonly folder: string;
-},): Promise<string> {
-  try {
-    return await readOrdinaryFile(join(
+  const skipped: string[] = [];
+  for (const attempt of attempts) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the attempts are read newest first so the newest one with a session stops the search; see doc/lint/sequential-awaits.md
+    const found = await sessionInAttempt({
       runsFolder,
-      folder,
-      SUMMARY_FILE_NAME,
-    ),);
-  }
-  catch (error) {
-    if ((errorCodeOf(error,) === MISSING_PATH_CODE) || (error instanceof NotAnOrdinaryFileError)) {
-      throw new SendBackOfAnEndedAgentError(
-        `${folder} holds no readable ${SUMMARY_FILE_NAME}, so the session file to send back to cannot be read.`,
-        { cause: error, },
-      );
+      folder: attempt.folder,
+    },);
+    if (found.sessionFile !== undefined) {
+      return {
+        sessionFile: found.sessionFile,
+        skipped,
+      };
     }
-    throw error;
+    skipped.push(`skipped attempt ${attempt.folder}: ${found.missing ?? `it holds no session file`}`,);
   }
+  throw new SendBackOfAnEndedAgentError(
+    `${name} has no attempt with a session in ${runsFolder}: ${skipped.join('; ')}.`,
+  );
 }
 
 //endregion The run's key, session and branch

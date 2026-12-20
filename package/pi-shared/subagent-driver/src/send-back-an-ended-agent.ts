@@ -165,12 +165,49 @@ await writeWholeFile({
 },);
 
 /**
+ Reads the session file the new attempt resumes, or prints one plain line and exits when no attempt of the name has one.
+
+ @returns the session file
+
+ @example
+ ```ts
+ const sessionFile = await sessionFileOrRefusal();
+ ```
+ */
+async function sessionFileOrRefusal(): Promise<string> {
+  try {
+    /**
+     The newest attempt that has a session, and the newer attempts that were skipped.
+     */
+    const chosen = await sessionFileOfNewestRun({
+      runsFolder: options.runsFolder,
+      name: options.name,
+    },);
+    for (const line of chosen.skipped) {
+      process.stderr
+        .write(`${line}\n`,);
+    }
+    return chosen.sessionFile;
+  }
+  catch (error) {
+    /**
+     The refusal as one line.
+     */
+    const line = caughtValueText(error,)
+      .replaceAll(
+        '\n',
+        ' ',
+      );
+    process.stderr
+      .write(`${line}\n`,);
+    process.exit(1,);
+  }
+}
+
+/**
  The session file the new attempt resumes.
  */
-const sessionFile = await sessionFileOfNewestRun({
-  runsFolder: options.runsFolder,
-  name: options.name,
-},);
+const sessionFile = await sessionFileOrRefusal();
 
 /**
  Reads the branch of the ended run, or the branch the caller named, and makes its missing worktree, reporting a refusal as one
