@@ -28,7 +28,9 @@ where `NotImplemented` is 5 (`crates/tsrs_execute/src/tsc/compile.rs:173`),
 and `catch_unwind` substitutes that status (`crates/tsrs_cli/src/signals.rs:156-157`);
 `--lsp` passes 101 and `--api` passes 1 (`crates/tsrs_cli/src/main.rs:104` and `:109`).
 
-The record from 2026-12-17, written on `7.1.0-rc.5`, follows with its text unchanged.
+The record from 2026-12-17,
+written on `7.1.0-rc.5`,
+follows with its text unchanged.
 
 ## Symptom
 
