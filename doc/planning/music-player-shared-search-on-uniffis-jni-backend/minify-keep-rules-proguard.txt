@@ -1,0 +1,21 @@
+== nokeep
+paths: 20000, UTF-16 units: 845276, java 21.0.13.1
+Exception in thread "main" java.lang.UnsatisfiedLinkError: 'void a.d.a()'
+	at a.d.a(Native Method)
+	at a.d.<clinit>(Unknown Source)
+	at dev.monochromatic.a.a.a.a.<clinit>(Unknown Source)
+	at dev.monochromatic.a.a.j.<init>(Unknown Source)
+== keep
+paths: 20000, UTF-16 units: 845276, java 21.0.13.1
+== search over 20000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   search: UniFFI   1.554 ms  hand   1.222 ms   return only: UniFFI records  0.420 ms  UniFFI packed  0.166 ms  hand  0.126 ms
+UniFFI and hand answers match row for row (500 rows for "lind")
+== natives only
+paths: 20000, UTF-16 units: 845276, java 21.0.13.1
+== search over 20000 tracks, 200 calls per query after 200 warm-up calls ==
+
+thread '<unnamed>' (22781) panicked at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uniffi-bindgen-kotlin-jni-runtime-0.33.0/src/caching.rs:343:21:
+Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (22781) panicked at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uniffi-bindgen-kotlin-jni-runtime-0.33.0/src/caching.rs:42:21:

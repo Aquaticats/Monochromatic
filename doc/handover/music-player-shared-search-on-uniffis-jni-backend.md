@@ -1,77 +1,167 @@
-# Handover: shared Search on UniFFI's JNI backend
+# Handover: shared Search on UniFFI's JNI backend, and the peak cache's missing parts
 
-Open work on moving the music player's Search into `package/music-player/search-core`
-and binding Android to it through UniFFI's JNI backend.
-What set it going:
-[owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),
-which also numbers the plan's steps.
+Open work on two plans for the music player,
+both set going on 2026-12-20:
+moving Search into `package/music-player/search-core` and binding Android to it through UniFFI's JNI backend,
+and building the parts of the peak cache that `main` still lacks.
 
 ## Where things live
 
-- The plan and its prototype:
-   the bundle `shared-search-bundle.zip` in the owner's Downloads folder.
-   Its `REPO_PLAN.md` is the order of work,
-   `UNIFFI.md` holds the UniFFI findings,
-   and `evidence/` holds the measurements and the prototype that steps 1 and 2 port from.
-   None of it is in the repository yet.
-- The design:
-   `package/music-player/PROPOSAL.shared-core.md`,
-   not yet revised for this plan.
+- What the owner decided:
+   [the answers on shared Search][shared-search-answers] and [the answers on the cache][cache-answers].
+- The shared Search plan,
+   step by step,
+   with what the outside plan left out:
+   [the plan](../planning/music-player-shared-search-on-uniffis-jni-backend.md).
+   Its measurements are in the folder of the same name beside it.
+- The cache's design:
+   [the design](../planning/music-player-peak-cache-privacy-design.md).
+   Its plan for this repository,
+   with where `main` stands for each item:
+   [the cache's plan](../planning/music-player-peak-cache-repo-plan.md).
+- The collator research:
+   the evidence files `doc/audit/evidence-on-*-for-the-shared-search-tie-order-2026-12-20.md`.
+- The two outside bundles are in the owner's Downloads folder
+   (`shared-search-bundle.zip` and `cache-privacy-bundle (1).zip`);
+   the runs read extracted copies in the account's agent scratch folder,
+   which expire a day after their last change.
 
-## State (2026-12-20T09:36:03-05:00)
+## State (2026-12-20T10:29:52-05:00)
 
-Nothing is built.
-Steps 1 to 6 may be built in order;
-steps 1,
-2 and 4 are serial,
-because they share the crate,
-the catalog and tables `file-enforcer` generates.
+Twelve Pi runs are going,
+each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
+with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
+When one ends,
+the session reads its whole report,
+checks its branch,
+merges it into `main`,
+deletes the branch and starts what follows it.
+
+Shared Search:
+
+- `music-player-search-core-holds-the-desktops-search`
+   (branch `feat/music-player-search-core-holds-the-desktops-search`):
+   step 1.
+   It was told to take `main` and to add the crate to the root `BUILD`'s lists.
+   Step 2 and the listing of `search-core` for releases and caches follow it.
+- `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
+   (branches `docs/audit-<name>`):
+   size,
+   speed and order of the two collators that passed their gates,
+   by one protocol.
+   `rust_icu` left at a hard gate:
+   it needs an ICU C library that Android does not offer at minSdk 26.
+   After both:
+   the vet report with its ranking,
+   which goes to the owner before step 7.
+- `shared-search-index-without-concurrency-locks-shapes-measured`
+   (branch `docs/planning-shared-search-index-without-concurrency-locks`):
+   the shapes a surface without concurrency locks can take,
+   each measured,
+   as a proposal in `doc/planning/`.
+   The owner sees it before step 2 starts.
+- `triple-buckets-measured-on-the-real-music-library`
+   (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
+   pairs against triples on the real library,
+   for the owner's decision on Android's triple buckets.
+   Before a note from the session reached it,
+   this run printed the first line of the library's path list,
+   so one track's path went to the writer pool's provider;
+   the owner was told.
+   Its later output held counts and timings only.
+
+Started at 10:23 (-05:00),
+on files other runs are also changing,
+so each was told which files are whose:
+
+- `music-player-proposal-shared-core-is-revised-for-shared-search-on-uniffis-jni-backend`
+   (branch `docs/music-player-proposal-shared-core-revised-for-shared-search`):
+   the revision of `package/music-player/PROPOSAL.shared-core.md`.
+- `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
+   (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
+   release selection and cache pruning name the new crate.
+   It was told to stop and say so if a check needs the crate's folder,
+   which is not on `main` until step 1 lands.
+- `music-player-desktop-app-shows-the-keystore-notices`
+   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`)
+   and `music-player-android-app-shows-the-keystore-notices`
+   (branch `feat/music-player-android-app-shows-the-keystore-notices`):
+   the keystore notices on each app's screen.
+   The session looks at each notice in light and dark after the merge.
+
+The peak cache:
+
+- `music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`
+   (branch `feat/music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`):
+   page-at-a-time reads on the desktop.
+   After it has merged:
+   read-ahead while scrolling,
+   and locks tried as each folder is listed
+   (the owner's choice,
+   in [the answers on the cache][cache-answers]).
+- `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
+   (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
+   resume on the desktop where the keystore gives the secret.
+- `music-player-android-app-writes-and-tries-time-and-opus-locks`
+   (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
+   Android's locks.
+   After it has merged:
+   page-at-a-time reads and read-ahead on Android.
+
+The decision of which keystore notice shows is on `main`
+(`package/music-player/truepeak-core/src/cache_keystore_notices.rs`);
+the screen rounds call it.
 
 ## What waits, and for what
 
-- Step 5's fix for library loading waits for a Robolectric run of the unmodified generated Kotlin.
-   Only a confirmed break leads to the fork fix,
-   and before it a read of the loader template and the issues at `mozilla/uniffi-rs`:
-   a hook that exists there makes the fork a plain `rev` pin.
-- Step 7 waits for three things the owner decides:
-   the collator research the owner chose,
-   a measurement of triple buckets on the real library,
-   and whether Android may match with Rust's Unicode tables.
-- Step 8 waits for the Pixel 6:
-   `adb devices` listed no device on 2026-12-20.
+- Step 2 of shared Search:
+   step 1 merged,
+   and a design of the index's Android surface with no concurrency lock,
+   which the owner sees first
+   ([the answers' section "Concurrency locks"][shared-search-answers]).
+   Both apps guard the index with a read-write lock today
+   (`desktop-app/src/search_worker.rs`,
+   Android's `SearchService.kt`),
+   and the index holds a mutex of its own around its one-character cache (`search_index_top.rs`).
+- Step 4:
+   steps 2 and 3 merged,
+   and Android's cache rounds merged,
+   because both edit `android-app/rust/src/lib.rs` and `android-app/rust/Cargo.toml`.
+   The catalog's trust check has passed the generator crate only;
+   the JNI runtime and `uniffi` meet it in steps 2 and 4.
+- Steps 5 and 6:
+   step 4 merged.
+   Step 5 is the generator crate's first check inside the repository.
+   Its fix for library loading waits for a Robolectric run of the unmodified generated Kotlin.
+   UniFFI offers no way to name the loader,
+   at its 0.33.0 tag or on its main branch
+   (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`),
+   so a confirmed break means a commit of ours on the fork,
+   and the owner is asked which account holds it.
+- Step 7:
+   the collator decision,
+   the triple-bucket decision,
+   and the owner's word on Rust's Unicode tables on Android.
+- Step 8 and every device check of the cache rounds:
+   an Android device.
+   `adb devices` listed none on 2026-12-20.
 
-## What the plan leaves out
 
-Found by reading the plan against the repository on 2026-12-20.
+## Owed once the rounds have landed
 
-- A second shared crate is named wherever `truepeak-core` is:
-   `desktop-app/BUILD` (container mounts and invalidation sources),
-   the root `BUILD` (`workspace_sources_package_music-player_desktop-app`),
-   `package/monorepo-task/core-exec/src/music-player-release-selection.ts`,
-   `music-player-desktop-action-cache.ts` and `music-player-windows-tests-action-launch-prune.ts` beside it,
-   and the cache pruning in `.github/workflows/music-player-release.yml`.
-- `search_index_query.rs` carries a `dylint_lib` suppression,
-   so `search-core` joins the `cargo-dylint` list in `file-enforcer.config.jsonc`.
-- The new crates need what every package has:
-   a `BUILD` like `truepeak-core`'s,
-   a `README.md`,
-   `LICENSES` and a `license` field.
-   Checks run through Pants tasks and nextest,
-   where the plan names raw `cargo` commands.
-- The desktop's Pants test target is the check that `../search-core` is found:
-   it builds in a container that mounts sibling crates,
-   so a local `cargo test` proves nothing about that.
-- The two `uniffi-bindgen-kotlin-jni` crates have one release each,
-   published by token by the account that publishes `uniffi`.
-   Whether the catalog's `no-downgrade` trust policy passes them is not known;
-   the catalog sync at step 2 answers it,
-   and a refusal needs the owner's `trustPolicyExclude` approval.
-- The plan's handover change keeps a superseded entry in the handover.
-   The decision goes into `doc/decision/music-player-android-port.md`,
-   and `doc/handover/music-player-android-port.md` keeps only what holds.
-- The proposal's revision cites the bundle for its evidence,
-   so the results move into `doc/planning/` first.
-   It also still names Turso,
-   which `main` replaced with rusqlite on 2026-12-19,
-   and it dates UniFFI 0.33.0 to 2026-11-20 where crates.io shows 2026-11-25.
-- Each UniFFI bug or gap in `UNIFFI.md` gets its own file in `doc/troubleshooting/`.
+- `truepeak-core`'s README says a change of its public surface raises the minor version and regenerates four lockfiles.
+   The surface changed on 2026-12-19 and again with the notice decision,
+   and the version is still 0.2.0.
+   One bump after the cache rounds have landed,
+   so the apps' manifests change once.
+- The review of `main` that came with the owner's cache instruction lists more that `main` lacks:
+   holding the cache in memory at idle,
+   a new unit at a mount point,
+   the reference crate's tests,
+   overwriting the old `decisions.db` before it is deleted,
+   and comments that still name `DecisionCache`.
+   The owner named none of them;
+   none is started.
+
+[shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
+[cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
