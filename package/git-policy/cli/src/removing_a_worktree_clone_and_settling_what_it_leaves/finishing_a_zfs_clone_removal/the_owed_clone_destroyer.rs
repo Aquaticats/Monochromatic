@@ -12,6 +12,7 @@
 //! ```ts
 //! const answer = destroyer.destroyTheOwedClone({ commonDir, plan, probe });
 //! ```
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
@@ -157,6 +158,48 @@ impl OwedCloneDevice for ZfsDevice {
 }
 
 /// What:
+///  Whether `name` answers the plan's clone GUID,
+///  refusing with both names and GUIDs when it does not.
+/// Why:
+///  A plan is filed under its GUID,
+///  and a rename leaves another dataset at the recorded name;
+///  every listing and destroy reads the name it acts on before touching it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assertNameHoldsThePlansGuid(probe, plan, name);
+/// ```
+fn the_name_holds_the_plans_guid(
+    probe: &dyn DatasetReader,
+    plan: &DestructionPlan,
+    name: &str,
+) -> Result<(), OwedDestruction> {
+    let recorded: &str = plan.facts.clone_dataset.as_str();
+    let planned_guid: String = plan.facts.clone_guid.file_name();
+    return match probe.identity(name) {
+        Ok(identity) => {
+            let live_guid: String = identity.stats.dds_guid.to_string();
+            if let Ok(parsed) = DatasetGuid::parse(live_guid.as_str()) {
+                if parsed == plan.facts.clone_guid {
+                    return Ok(());
+                }
+            }
+            return Err(OwedDestruction::Refused {
+                said: format!(
+                    "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"
+                ),
+            });
+        }
+        Err(failure) => Err(OwedDestruction::Refused {
+            said: format!(
+                "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved",
+                failure.message(),
+            ),
+        }),
+    };
+}
+
+/// What:
 ///  The destruction steps over the device seam,
 ///  leaving the origin cleanup to the caller.
 /// Why:
@@ -183,8 +226,10 @@ pub(super) fn destroy_an_owed_clone_with(
     ) {
         Ok(CloneAbsence::Gone) => {}
         Ok(CloneAbsence::There {
+            name,
             ..
         }) => {
+            let clone_name: String = name;
             let pool: &str = match plan.facts.clone_dataset.split_once('/') {
                 Some((pool, _rest)) => pool,
                 None => {
@@ -193,8 +238,9 @@ pub(super) fn destroy_an_owed_clone_with(
                     });
                 }
             };
+            the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
             let listed: Vec<(String, u64)> = match device
-                .listed_snapshots(plan.facts.clone_dataset.as_str())
+                .listed_snapshots(clone_name.as_str())
             {
                 Ok(listed) => listed,
                 Err(error) => {
@@ -222,6 +268,7 @@ pub(super) fn destroy_an_owed_clone_with(
                     }
                 };
                 for chunk in requested.chunks() {
+                    the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
                     let answer: RequestResult = match send_request(device, pool, chunk.as_slice()) {
                         Ok(answer) => answer,
                         Err(refusal) => {
@@ -256,7 +303,8 @@ pub(super) fn destroy_an_owed_clone_with(
                     }
                 }
             }
-            match device.destroy(plan.facts.clone_dataset.as_str(), false) {
+            the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
+            match device.destroy(clone_name.as_str(), false) {
                 Ok(()) => {}
                 Err(error) if error.errno() == Some(libc::EBUSY) => {
                     return Err(OwedDestruction::StillBusy);
@@ -300,7 +348,9 @@ pub(super) fn destroy_an_owed_clone_with(
         }) => {
             return Err(OwedDestruction::Refused {
                 said: format!(
-                    "the name `{}` now answers another dataset (GUID `{}`), so the clone's identity could not be proved before its destroy",
+                    "the plan records `{}` with GUID `{}`, and the name `{}` now answers another dataset (GUID `{}`), so the clone's identity could not be proved before its destroy",
+                    plan.facts.clone_dataset,
+                    plan.facts.clone_guid.file_name(),
                     plan.facts.clone_dataset,
                     guid.file_name(),
                 ),
