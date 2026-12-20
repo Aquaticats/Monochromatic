@@ -1226,6 +1226,85 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'tries a fresh instance\'s first SSH again while IAP answers 4047 and runs the command once it connects',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first SSH connections answer IAP 4047.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: standardMachineTypes(),
+            project: 'blue-example-project',
+            sshStdout: 'Linux guest\n',
+            sshTransientFailures: 3,
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this run printed after the retries.
+         */
+        const result = await runGcloudCli({
+          args: ['run', '--', 'uname', '-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('Linux guest',);
+        /**
+         SSH calls the stand-in recorded: three transient answers and the one that ran the command.
+         */
+        const sshCalls = (await gcloudCalls({ state, },)).filter(function isSsh(call,) {
+          return (call[0] === 'compute') && (call[1] === 'ssh');
+        },);
+        expect(sshCalls,).toHaveLength(4,);
+        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'ends an SSH failure that is not IAP lacking the instance at once with its own words',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose SSH answer refuses the key.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: standardMachineTypes(),
+            project: 'blue-example-project',
+            sshFails: 'Permission denied (publickey).',
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this run printed.
+         */
+        const result = await runGcloudCli({
+          args: ['run', '--', 'uname', '-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stdout,).not.toContain('Linux guest',);
+        expect(result.stderr,).toContain('Permission denied (publickey).',);
+        const sshCalls = (await gcloudCalls({ state, },)).filter(function isSsh(call,) {
+          return (call[0] === 'compute') && (call[1] === 'ssh');
+        },);
+        expect(sshCalls,).toHaveLength(1,);
+        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'reports the current image and the pinned rate read date on update and never prints the project id',
       fn: async () => {
         await using sandbox = await createSandbox({},);

@@ -305,6 +305,10 @@ export {
   gcloudSshReadyPollMs,
 } from './run-commit-ssh-ready.ts';
 export {
+  isIapNotReadyFailure,
+  runGcloudWaitingForIap,
+} from './iap-not-ready-retry.ts';
+export {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   gcloudGuestCommandWords,
   RUN_COMMIT_DISK_WEIGHT,

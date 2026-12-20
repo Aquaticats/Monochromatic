@@ -66,6 +66,7 @@ import {
   gcloudSshReadyPollMs,
   gcloudZonesOverride,
   isGcloudRecord,
+  isIapNotReadyFailure,
   isNameTakenRefusal,
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
@@ -509,6 +510,14 @@ await describe({
           value: '  stand-in-explicit  ',
         },);
         expect(gcloudProjectOverride(),).toBe('stand-in-explicit',);
+      },
+    },),
+    it({
+      name: 'isIapNotReadyFailure recognises the two IAP markers and refuses an SSH permission failure',
+      fn: async () => {
+        expect(isIapNotReadyFailure("error while connecting [4047: 'failed to lookup instance']",),).toBe(true,);
+        expect(isIapNotReadyFailure("error while connecting [4003: 'failed to connect to backend']",),).toBe(true,);
+        expect(isIapNotReadyFailure('Permission denied (publickey).',),).toBe(false,);
       },
     },),
     it({

@@ -21,10 +21,11 @@ import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { GCLOUD_GUEST_ACCOUNT, } from './config.ts';
+import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { maskGcloudText, } from './masking.ts';
-import {
-  runGcloud,
-  type GcloudProject,
+import type {
+  GcloudAnswer,
+  GcloudProject,
 } from './runner.ts';
 import {
   resolveGcloudTarget,
@@ -59,7 +60,7 @@ function assertTransferSucceeded({
   project,
   what,
 }: {
-  readonly answer: Awaited<ReturnType<typeof runGcloud>>;
+  readonly answer: GcloudAnswer;
   readonly name: string;
   readonly project: GcloudProject;
   readonly what: string;
@@ -120,7 +121,7 @@ export async function gcloudPush({
   /**
    What the scp command answered.
    */
-  const answer = await runGcloud({
+  const answer = await runGcloudWaitingForIap({
     args: [
       'compute',
       'scp',
@@ -130,6 +131,7 @@ export async function gcloudPush({
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
+    project: target.project,
   },);
   assertTransferSucceeded({
     answer,
@@ -203,7 +205,7 @@ export async function gcloudPull({
   /**
    What the scp command answered.
    */
-  const answer = await runGcloud({
+  const answer = await runGcloudWaitingForIap({
     args: [
       'compute',
       'scp',
@@ -213,6 +215,7 @@ export async function gcloudPull({
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
+    project: target.project,
   },);
   assertTransferSucceeded({
     answer,
