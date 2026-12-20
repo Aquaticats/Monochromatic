@@ -1,0 +1,136 @@
+Probe eight, 2026-12-20T12:46:47-05:00: one interactive session, a tool call, /clear, a tool call, /clear, a tool call.
+What the probe server recorded for each call, with the number of its process removed and the last sample kept.
+All three calls reached one server process.
+
+{
+  "callIndexInThisServerProcess": 1,
+  "serverAgeMs": 7614,
+  "environmentHasASessionId": true,
+  "metaIdStartsWith": "repl_",
+  "samples": [
+    {
+      "msAfterTheReply": 10027,
+      "filesLookedAt": 1,
+      "filesSkippedForTheirSize": 1,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 103,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "derivedFromRecords": 0,
+          "sessionsItsDerivedFromRecordsList": [],
+          "aDerivedFromRecordNamesTheEnvironmentId": false,
+          "recordsCarryingTheEnvironmentIdAsSession_id": 28,
+          "distinctSession_idValues": 1,
+          "secondsSinceItChanged": 9
+        }
+      ]
+    }
+  ],
+  "projectFolderOfTheWorkingDirectoryExists": true
+}
+{
+  "callIndexInThisServerProcess": 2,
+  "serverAgeMs": 38815,
+  "environmentHasASessionId": true,
+  "metaIdStartsWith": "repl_",
+  "samples": [
+    {
+      "msAfterTheReply": 10052,
+      "filesLookedAt": 2,
+      "filesSkippedForTheirSize": 1,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": false,
+          "rows": 92,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": true,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": false,
+          "derivedFromRecords": 1,
+          "sessionsItsDerivedFromRecordsList": [
+            1
+          ],
+          "aDerivedFromRecordNamesTheEnvironmentId": true,
+          "recordsCarryingTheEnvironmentIdAsSession_id": 27,
+          "distinctSession_idValues": 1,
+          "secondsSinceItChanged": 9
+        },
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 104,
+          "holdsThisCallsId": false,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "derivedFromRecords": 0,
+          "sessionsItsDerivedFromRecordsList": [],
+          "aDerivedFromRecordNamesTheEnvironmentId": false,
+          "recordsCarryingTheEnvironmentIdAsSession_id": 28,
+          "distinctSession_idValues": 1,
+          "secondsSinceItChanged": 25
+        }
+      ]
+    }
+  ],
+  "projectFolderOfTheWorkingDirectoryExists": true
+}
+{
+  "callIndexInThisServerProcess": 3,
+  "serverAgeMs": 74584,
+  "environmentHasASessionId": true,
+  "metaIdStartsWith": "repl_",
+  "samples": [
+    {
+      "msAfterTheReply": 10050,
+      "filesLookedAt": 3,
+      "filesSkippedForTheirSize": 1,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": false,
+          "rows": 99,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": true,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": false,
+          "derivedFromRecords": 1,
+          "sessionsItsDerivedFromRecordsList": [
+            1
+          ],
+          "aDerivedFromRecordNamesTheEnvironmentId": false,
+          "recordsCarryingTheEnvironmentIdAsSession_id": 26,
+          "distinctSession_idValues": 1,
+          "secondsSinceItChanged": 9
+        },
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 104,
+          "holdsThisCallsId": false,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "derivedFromRecords": 0,
+          "sessionsItsDerivedFromRecordsList": [],
+          "aDerivedFromRecordNamesTheEnvironmentId": false,
+          "recordsCarryingTheEnvironmentIdAsSession_id": 28,
+          "distinctSession_idValues": 1,
+          "secondsSinceItChanged": 61
+        }
+      ]
+    }
+  ],
+  "projectFolderOfTheWorkingDirectoryExists": true
+}

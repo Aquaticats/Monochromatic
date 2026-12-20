@@ -1,6 +1,6 @@
 # Repaint of a fish prompt when segment results arrive (2026-12-20)
 
-State on 2026-12-20T12:04:00-05:00:
+State on 2026-12-20T12:48:00-05:00:
 unapproved and non-final.
 This file records one throwaway prototype's answer to one design question;
 it makes no recommendation and changes no configuration.
@@ -24,14 +24,17 @@ and keep nothing running between prompts.
 
 ## What was done and checked
 
-- Built the prototype image from `docker.io/cachyos/cachyos-v4:latest`,
+- Built two prototype images from `docker.io/cachyos/cachyos-v4:latest`,
   base image ID `0ea3e31874ba3bbdb924f792f5bbd4499b315e454b1d05984966fe8b49021c8d`,
   base digest `sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd`,
   adding fish and tmux inside the container only.
-  The built image was `localhost/fish-prompt-prototype:2026-12-20`,
+  The first image was `localhost/fish-prompt-prototype:2026-12-20`,
   ID `e74aab7657e2dda89d3ce1943f7e543ee3bb9cac5a01b7631a7d60c361249c69`,
   digest `sha256:f47a6e23596c4bd30603575db8e612c2cd443c41f37c1d952717597a2b9c825a`.
-  It was removed after the runs.
+  The second image for the typed-ahead case was `localhost/fish-typed-ahead-prototype:2026-12-20`,
+  ID `8db27829c391afe90dfa4bbe91d36eb91184c2a6aae9f4baf8e003130159a448`,
+  digest `sha256:98a2249b5ef1021749bac67d0a3b2de64acf660248ee79e5f1ce88d21d64b225`.
+  Both were removed after their runs.
 - Recorded inside the image:
   `fish, version 4.9.3` from `fish --version`,
   `tmux 3.8a` from `tmux -V`,
@@ -48,6 +51,12 @@ and keep nothing running between prompts.
 - Sent keys with `tmux send-keys` and read the screen with `tmux capture-pane -p`,
   plus the pane cursor from `tmux display-message -p '#{cursor_x} #{cursor_y}'`.
   The prototype's `fish_prompt` and handlers also appended timestamped lines to a `prompt.log`.
+- For the typed-ahead case,
+  sent all lines in one literal `tmux send-keys -l` write with carriage returns between lines,
+  and logged `fish_preexec` and `fish_postexec` events to `prompt.log` beside the handler and `fish_prompt` entries.
+  A timed external result job wrote to a timed directory,
+  and either sent `SIGUSR1` or exited under a `--on-job-exit` handler.
+  The positive control used the troubleshooting record's Enter-binding repaint and reproduced the merge on fish 4.9.3.
 - Read fish's own documentation in the image:
   `fish_prompt(1)` says the function is executed when the prompt is shown,
   `bind(1)` in `/usr/share/fish/man/man1/bind.1` gives `repaint` this effect:
@@ -115,6 +124,20 @@ no second reviewer or independent check ran.
   not part of the main case harness.
 - The prototype did not replace any part of fish's line editor,
   and it did not run fish's `bind` hooks or a `before-enter` equivalent.
+- The typed-ahead lines were plain literal keys from one `tmux send-keys -l` write,
+  not a bracketed paste;
+  the troubleshooting record says bracketed paste is not affected.
+- In the typed-ahead case the timed result job was a separate external probe,
+  not in `_job_pids`,
+  so its three required arrivals happened in both cleanup variants.
+  Cleanup's own killed job was the prompt-started `p1`,
+  whose `PROMPT-JOB` appeared only without cleanup.
+- The prompt-return and between-lines triggers used a marker file touched before a final `sleep 0.05`.
+  The handler logged before the relevant `fish_postexec`,
+  and the repaint's `fish_prompt` ran after that `fish_postexec` at prompt return;
+  arrival at the first instruction after the prompt was drawn was not forced.
+- One typed-ahead run's `fish.err` held `tcsetattr: I/O error` when its tmux server was killed at the end;
+  the commands and captures were complete.
 
 Open items:
 OdyTTY's rendering,
@@ -122,6 +145,7 @@ other fish releases,
 Unicode display width,
 a real prompt program's layout,
 per-prompt job spawning,
+bracketed-paste typed-ahead lines,
 and `fish_transient_prompt`.
 
 ## Prototype code
@@ -350,6 +374,232 @@ end
 if not test -f $PROTO/started
     touch $PROTO/started
     _setter &
+end
+```
+
+The typed-ahead case added its own config,
+a timed result job,
+and two positive-control configs.
+The harness created `cfg/fish/config.fish`,
+`home/data`,
+`results`,
+`timed`,
+and `jobs` with `p1|0.6|PROMPT-JOB`,
+wrote `cleanup_on` when cleanup was on,
+set `MODE` to `signal` or `exit`,
+set `MOMENT` to `during`,
+`return`,
+or `between`,
+and touched `typed-go` and `results/go` before the paste.
+The paste was one literal `tmux send-keys -l` write,
+with each of its lines ended by a carriage return:
+
+```text
+# typed-ahead paste, lines ended by tmux send-keys carriage returns
+sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ran one; touch $PROTO/line2-done; sleep 0.05
+ran two
+ran three
+```
+
+The positive-control configs:
+
+```fish
+# control_plain_config.fish
+set -g fish_greeting ''
+function fish_prompt
+    printf 'P> '
+end
+function ran
+    echo "RAN:$argv"
+    echo "$argv" >> $PROTO/ran.log
+end
+```
+
+```fish
+# control_repaint_config.fish
+set -g fish_greeting ''
+function fish_prompt
+    printf 'P> '
+end
+function ran
+    echo "RAN:$argv"
+    echo "$argv" >> $PROTO/ran.log
+end
+function on_enter
+    commandline -f repaint
+    commandline -f execute
+end
+bind enter on_enter
+```
+
+The positive control paste inside the container:
+
+```bash
+# positive control: one literal send-keys write of four lines
+tmux -L pc new-session -d -s main -x 80 -y 24 -c "$CASE" \
+  "exec env -i HOME=$CASE/home TERM=screen-256color PATH=/usr/bin:/bin \
+   XDG_CONFIG_HOME=$CASE/cfg XDG_DATA_HOME=$CASE/home/data PROTO=$CASE fish --interactive"
+tmux -L pc send-keys -t main -l 'sleep 1'$'\r''ran one'$'\r''ran two'$'\r''ran three'$'\r'
+```
+
+The timed result job used by the typed-ahead case:
+
+```python
+# timed_segment.py
+#!/usr/bin/env python3
+"""Timed segment result for the typed-ahead case: write a result, signal or exit."""
+import os
+import signal
+import sys
+import time
+
+proto_dir = sys.argv[1]
+seg_id = sys.argv[2]
+mode = sys.argv[3]
+parent_pid = int(sys.argv[4])
+trigger_kind = sys.argv[5]
+trigger_arg = sys.argv[6]
+text = sys.argv[7]
+
+while not os.path.exists(os.path.join(proto_dir, 'typed-go')):
+    time.sleep(0.005)
+if trigger_kind == 'delay':
+    time.sleep(float(trigger_arg))
+elif trigger_kind == 'file':
+    target = os.path.join(proto_dir, trigger_arg)
+    while not os.path.exists(target):
+        time.sleep(0.002)
+    time.sleep(0.002)
+timed_dir = os.path.join(proto_dir, 'timed')
+os.makedirs(timed_dir, exist_ok=True)
+tmp = os.path.join(timed_dir, seg_id + '.tmp')
+with open(tmp, 'w', encoding='utf-8') as handle:
+    handle.write(text)
+os.replace(tmp, os.path.join(timed_dir, seg_id))
+with open(os.path.join(proto_dir, 'timed.log'), 'a', encoding='utf-8') as handle:
+    handle.write(f'{time.time():.3f} {seg_id} written\n')
+if mode == 'signal':
+    os.kill(parent_pid, signal.SIGUSR1)
+```
+
+The typed-ahead config:
+
+```fish
+# config_typed_ahead.fish
+# Prototype config for the typed-ahead case, based on the recorded fish prototype.
+set -g fish_greeting ''
+set -g fish_autosuggestion_enabled 0
+set -g _root_pid $fish_pid
+set -g _gen 1
+set -g _seg_dir $PROTO/results
+set -g _timed_dir $PROTO/timed
+mkdir --parents $_seg_dir $_timed_dir
+
+function _log --argument-names text
+    printf '%s %s\n' (date +%s.%3N) $text >> $PROTO/prompt.log
+end
+
+function ran
+    echo "RAN:$argv"
+    echo "$argv" >> $PROTO/ran.log
+end
+
+function _log_preexec --on-event fish_preexec
+    _log "fish_preexec event: $argv"
+end
+
+function _log_postexec --on-event fish_postexec
+    _log "fish_postexec event: $argv"
+end
+
+function _seg_repaint --on-signal SIGUSR1
+    _log 'SIGUSR1 handler: commandline --function repaint'
+    commandline --function repaint
+end
+
+function _seg_cleanup --on-event fish_preexec
+    if test -f $PROTO/cleanup_on
+        _log "preexec cleanup: killing job pids $_job_pids generation $_gen"
+        for p in $_job_pids
+            kill $p 2>/dev/null
+        end
+        set -e _job_pids
+        set -g _gen (math $_gen + 1)
+        set -g _seg_dir $PROTO/results-$_gen
+        mkdir --parents $_seg_dir
+    end
+end
+
+function _seg_start_jobs
+    if test "$_gen" = 1
+        if test -f $PROTO/jobs
+            if not test -f $_seg_dir/started
+                touch $_seg_dir/started
+                set -g _job_pids
+                for line in (cat $PROTO/jobs)
+                    set -l fields (string split --max 2 '|' -- $line)
+                    if test (count $fields) -eq 3
+                        python3 /work/keep/proto/seg_job.py $_seg_dir $fields[1] $fields[2] $_root_pid $fields[3] &
+                        set -a _job_pids $last_pid
+                    end
+                end
+                _log "started jobs for generation $_gen: pids $_job_pids"
+            end
+        end
+    end
+end
+
+function fish_prompt --argument-names final_rendering
+    _seg_start_jobs
+    set -l parts
+    for id in (string split ' ' -- $TIMED_ORDER)
+        set -l path $_timed_dir/$id
+        if test -f $path
+            set -a parts (cat $path)
+        end
+    end
+    for id in (string split ' ' -- $SEG_ORDER)
+        set -l path $_seg_dir/$id
+        if test -f $path
+            set -a parts (cat $path)
+        end
+    end
+    set -l joined (string join ' | ' -- $parts)
+    if test -z "$joined"
+        printf '\n'
+    else
+        printf '%s\n' $joined
+    end
+    _log "fish_prompt gen $_gen joined $joined"
+    printf '$ '
+end
+
+set -l _trigger_kind file
+set -l _trigger_arg ''
+set -l _timed_text ''
+if test "$MOMENT" = during
+    set _trigger_kind delay
+    set _trigger_arg 0.35
+    set _timed_text 'DURING-COMMAND'
+else if test "$MOMENT" = return
+    set _trigger_arg 'line1-done'
+    set _timed_text 'AT-PROMPT-RETURN'
+else if test "$MOMENT" = between
+    set _trigger_arg 'line2-done'
+    set _timed_text 'BETWEEN-LINES'
+end
+
+if test "$MODE" = exit
+    python3 /work/keep/proto/timed_segment.py $PROTO $MOMENT exit 0 $_trigger_kind $_trigger_arg $_timed_text &
+    set -g _timed_pid $last_pid
+    function _repaint_on_exit --on-job-exit $_timed_pid
+        _log "job-exit handler $MOMENT: commandline --function repaint"
+        commandline --function repaint
+    end
+else
+    python3 /work/keep/proto/timed_segment.py $PROTO $MOMENT signal $_root_pid $_trigger_kind $_trigger_arg $_timed_text &
+    set -g _timed_pid $last_pid
 end
 ```
 
@@ -1145,6 +1395,760 @@ This shows "nothing stays running between prompts" can be met with fish's `fish_
 combined with a fresh result directory per prompt;
 fish does not do it by itself.
 
+### Lines typed ahead with repaint at three moments
+
+Done:
+`80` by `24` pane,
+a dedicated typed-ahead config,
+and one literal `tmux send-keys -l` write carrying the lines:
+`sleep 1.2; touch $PROTO/line1-done; sleep 0.05`,
+`ran one; touch $PROTO/line2-done; sleep 0.05`,
+`ran two`,
+and `ran three`,
+each ended by Enter.
+The function `ran` printed `RAN:<word>` and appended `<word>` to `ran.log`,
+so `ran.log` holding `one`,
+`two`,
+and `three` proved each `ran` line ran as its own command.
+Each timing block also holds the earlier command's own `fish_preexec` and `fish_postexec` entries.
+The prompt job `p1` wrote `PROMPT-JOB` at `0.6` s after the go marker when cleanup was off,
+and `fish_preexec` cleanup killed it when `cleanup_on` existed.
+A timed external segment result was written at one of three moments:
+`during` at `0.35` s after `typed-go`,
+`return` when the `line1-done` marker appeared,
+and `between` when the `line2-done` marker appeared.
+`MODE` selected a `SIGUSR1` signal to the shell or a job exit handled by `--on-job-exit`.
+Each combination of the moments,
+the handlers,
+and cleanup present or absent ran in its own fresh case directory.
+The positive control ran first in the same tmux harness.
+Each screen block quotes the non-blank rows of `tmux capture-pane -p`,
+with the `ran.log` line from the same run.
+Each timing block quotes selected lines of `prompt.log` and `timed.log` relative to `typed-go`.
+
+#### Positive control: a repaint in the Enter binding before execute
+
+Done:
+the same `80` by `24` tmux harness,
+a fish config with no prototype handler,
+and the literal paste `sleep 1` then `ran one`,
+`ran two`,
+and `ran three`,
+each ended by Enter.
+The plain config left fish's default Enter binding;
+the repaint config bound Enter to `commandline -f repaint; commandline -f execute`,
+as the troubleshooting record describes.
+
+```text
+# screen capture: positive control, plain Enter, 80x24
+P> sleep 1
+P> ran one
+RAN:one
+P> ran two
+RAN:two
+P> ran three
+RAN:three
+P>
+ran.log:
+one
+two
+three
+```
+
+```text
+# screen capture: positive control, Enter binding repaint before execute, 80x24
+P> sleep 1
+P> ran oneran tworan three
+RAN:oneran tworan three
+P>
+P>
+P>
+ran.log:
+oneran tworan three
+```
+
+Outcome:
+the positive control reproduced the recorded fault on fish 4.9.3.
+The plain Enter binding gave `ran.log` lines `one`,
+`two`,
+and `three`;
+the Enter binding that repainted before `execute` merged them into `oneran tworan three`,
+which the screen printed as `RAN:oneran tworan three`.
+The harness therefore sees the recorded merge when it happens.
+
+#### Signal handler, during the earlier command's run, without cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=during`,
+cleanup off.
+The timed result was written at `0.35` s after `typed-go`,
+during the `sleep 1.2` part of the earlier command.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: signal-during-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|DURING-COMMAND | PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|DURING-COMMAND | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|DURING-COMMAND | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|DURING-COMMAND | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: signal-during-nocleanup
++0.351 during written
++0.006 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.212 SIGUSR1 handler: commandline --function repaint
++1.271 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.278 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
++1.289 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.348 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.354 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
++1.358 fish_preexec event: ran two
++1.377 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Signal handler, during the earlier command's run, with cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=during`,
+cleanup on.
+The timed result was written at `0.35` s after `typed-go`,
+during the `sleep 1.2` part of the earlier command.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: signal-during-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|DURING-COMMAND
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|DURING-COMMAND
+ 7|$ ran two
+ 8|RAN:two
+ 9|DURING-COMMAND
+10|$ ran three
+11|RAN:three
+12|DURING-COMMAND
+13|$
+```
+
+```text
+# timing capture: signal-during-cleanup
++0.353 during written
++0.007 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.010 preexec cleanup: killing job pids 179 generation 1
++1.226 SIGUSR1 handler: commandline --function repaint
++1.286 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.292 fish_prompt gen 2 joined DURING-COMMAND
++1.302 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.366 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.371 fish_prompt gen 3 joined DURING-COMMAND
++1.374 fish_preexec event: ran two
++1.401 fish_prompt gen 5 joined DURING-COMMAND
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+#### Job-exit handler, during the earlier command's run, without cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=during`,
+cleanup off.
+The timed result was written at `0.35` s after `typed-go`,
+during the `sleep 1.2` part of the earlier command.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: exit-during-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|DURING-COMMAND | PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|DURING-COMMAND | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|DURING-COMMAND | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|DURING-COMMAND | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: exit-during-nocleanup
++0.350 during written
++0.006 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.212 SIGUSR1 handler: commandline --function repaint
++1.215 job-exit handler during: commandline --function repaint
++1.274 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.281 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
++1.303 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.362 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.371 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
++1.374 fish_preexec event: ran two
++1.397 fish_prompt gen 1 joined DURING-COMMAND | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Job-exit handler, during the earlier command's run, with cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=during`,
+cleanup on.
+The timed result was written at `0.35` s after `typed-go`,
+during the `sleep 1.2` part of the earlier command.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: exit-during-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|DURING-COMMAND
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|DURING-COMMAND
+ 7|$ ran two
+ 8|RAN:two
+ 9|DURING-COMMAND
+10|$ ran three
+11|RAN:three
+12|DURING-COMMAND
+13|$
+```
+
+```text
+# timing capture: exit-during-cleanup
++0.354 during written
++0.007 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.010 preexec cleanup: killing job pids 321 generation 1
++1.222 job-exit handler during: commandline --function repaint
++1.280 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.285 fish_prompt gen 2 joined DURING-COMMAND
++1.298 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.362 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.368 fish_prompt gen 3 joined DURING-COMMAND
++1.372 fish_preexec event: ran two
++1.399 fish_prompt gen 5 joined DURING-COMMAND
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+#### Signal handler, at the moment the prompt returns, without cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=return`,
+cleanup off.
+The timed result was written when the `line1-done` marker at the end of the earlier command appeared.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: signal-return-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|AT-PROMPT-RETURN | PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|AT-PROMPT-RETURN | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|AT-PROMPT-RETURN | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|AT-PROMPT-RETURN | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: signal-return-nocleanup
++1.217 return written
++0.005 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.211 SIGUSR1 handler: commandline --function repaint
++1.268 SIGUSR1 handler: commandline --function repaint
++1.270 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.276 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
++1.293 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.353 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.360 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
++1.363 fish_preexec event: ran two
++1.381 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Signal handler, at the moment the prompt returns, with cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=return`,
+cleanup on.
+The timed result was written when the `line1-done` marker at the end of the earlier command appeared.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: signal-return-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|AT-PROMPT-RETURN
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|AT-PROMPT-RETURN
+ 7|$ ran two
+ 8|RAN:two
+ 9|AT-PROMPT-RETURN
+10|$ ran three
+11|RAN:three
+12|AT-PROMPT-RETURN
+13|$
+```
+
+```text
+# timing capture: signal-return-cleanup
++1.226 return written
++0.006 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.009 preexec cleanup: killing job pids 463 generation 1
++1.278 SIGUSR1 handler: commandline --function repaint
++1.281 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.287 fish_prompt gen 2 joined AT-PROMPT-RETURN
++1.297 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.359 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.365 fish_prompt gen 3 joined AT-PROMPT-RETURN
++1.368 fish_preexec event: ran two
++1.394 fish_prompt gen 5 joined AT-PROMPT-RETURN
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+#### Job-exit handler, at the moment the prompt returns, without cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=return`,
+cleanup off.
+The timed result was written when the `line1-done` marker at the end of the earlier command appeared.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: exit-return-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|AT-PROMPT-RETURN | PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|AT-PROMPT-RETURN | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|AT-PROMPT-RETURN | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|AT-PROMPT-RETURN | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: exit-return-nocleanup
++1.222 return written
++0.007 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.215 SIGUSR1 handler: commandline --function repaint
++1.274 job-exit handler return: commandline --function repaint
++1.277 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.284 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
++1.308 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.368 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.374 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
++1.378 fish_preexec event: ran two
++1.405 fish_prompt gen 1 joined AT-PROMPT-RETURN | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Job-exit handler, at the moment the prompt returns, with cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=return`,
+cleanup on.
+The timed result was written when the `line1-done` marker at the end of the earlier command appeared.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: exit-return-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|AT-PROMPT-RETURN
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|AT-PROMPT-RETURN
+ 7|$ ran two
+ 8|RAN:two
+ 9|AT-PROMPT-RETURN
+10|$ ran three
+11|RAN:three
+12|AT-PROMPT-RETURN
+13|$
+```
+
+```text
+# timing capture: exit-return-cleanup
++1.227 return written
++0.007 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.010 preexec cleanup: killing job pids 606 generation 1
++1.286 job-exit handler return: commandline --function repaint
++1.290 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.297 fish_prompt gen 2 joined AT-PROMPT-RETURN
++1.310 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.381 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.389 fish_prompt gen 3 joined AT-PROMPT-RETURN
++1.393 fish_preexec event: ran two
++1.434 fish_prompt gen 5 joined AT-PROMPT-RETURN
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+#### Signal handler, between typed-ahead lines, without cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=between`,
+cleanup off.
+The timed result was written when the `line2-done` marker at the end of the `ran one` typed-ahead line appeared.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: signal-between-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|BETWEEN-LINES | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|BETWEEN-LINES | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|BETWEEN-LINES | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: signal-between-nocleanup
++1.318 between written
++0.008 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.228 SIGUSR1 handler: commandline --function repaint
++1.287 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.292 fish_prompt gen 1 joined PROMPT-JOB
++1.308 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.368 SIGUSR1 handler: commandline --function repaint
++1.373 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.382 fish_prompt gen 1 joined BETWEEN-LINES | PROMPT-JOB
++1.387 fish_preexec event: ran two
++1.417 fish_prompt gen 1 joined BETWEEN-LINES | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Signal handler, between typed-ahead lines, with cleanup
+
+Done:
+`MODE=signal`,
+`MOMENT=between`,
+cleanup on.
+The timed result was written when the `line2-done` marker at the end of the `ran one` typed-ahead line appeared.
+The job sent `SIGUSR1` to fish.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: signal-between-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|BETWEEN-LINES
+ 7|$ ran two
+ 8|RAN:two
+ 9|BETWEEN-LINES
+10|$ ran three
+11|RAN:three
+12|BETWEEN-LINES
+13|$
+```
+
+```text
+# timing capture: signal-between-cleanup
++1.298 between written
++0.006 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.010 preexec cleanup: killing job pids 748 generation 1
++1.280 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.283 fish_prompt gen 2 joined 
++1.287 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.351 SIGUSR1 handler: commandline --function repaint
++1.354 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.360 fish_prompt gen 3 joined BETWEEN-LINES
++1.363 fish_preexec event: ran two
++1.392 fish_prompt gen 5 joined BETWEEN-LINES
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+#### Job-exit handler, between typed-ahead lines, without cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=between`,
+cleanup off.
+The timed result was written when the `line2-done` marker at the end of the `ran one` typed-ahead line appeared.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` was absent,
+so the prompt job `p1` wrote `PROMPT-JOB`.
+
+```text
+# screen capture: exit-between-nocleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 3|PROMPT-JOB
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|BETWEEN-LINES | PROMPT-JOB
+ 7|$ ran two
+ 8|RAN:two
+ 9|BETWEEN-LINES | PROMPT-JOB
+10|$ ran three
+11|RAN:three
+12|BETWEEN-LINES | PROMPT-JOB
+13|$
+```
+
+```text
+# timing capture: exit-between-nocleanup
++1.298 between written
++0.011 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.218 SIGUSR1 handler: commandline --function repaint
++1.277 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.283 fish_prompt gen 1 joined PROMPT-JOB
++1.290 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.349 job-exit handler between: commandline --function repaint
++1.352 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.359 fish_prompt gen 1 joined BETWEEN-LINES | PROMPT-JOB
++1.362 fish_preexec event: ran two
++1.386 fish_prompt gen 1 joined BETWEEN-LINES | PROMPT-JOB
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+`PROMPT-JOB` joined the timed result in the prompt lines,
+and no cleanup ran.
+
+#### Job-exit handler, between typed-ahead lines, with cleanup
+
+Done:
+`MODE=exit`,
+`MOMENT=between`,
+cleanup on.
+The timed result was written when the `line2-done` marker at the end of the `ran one` typed-ahead line appeared.
+The job exited and the `--on-job-exit` handler asked for the repaint.
+`cleanup_on` existed,
+so `fish_preexec` killed the prompt job `p1` and rotated the result directory.
+
+```text
+# screen capture: exit-between-cleanup, 80x24
+[ran.log: ['one', 'two', 'three']]
+ 2|$ sleep 1.2; touch $PROTO/line1-done; sleep 0.05
+ 4|$ ran one; touch $PROTO/line2-done; sleep 0.05
+ 5|RAN:one
+ 6|BETWEEN-LINES
+ 7|$ ran two
+ 8|RAN:two
+ 9|BETWEEN-LINES
+10|$ ran three
+11|RAN:three
+12|BETWEEN-LINES
+13|$
+```
+
+```text
+# timing capture: exit-between-cleanup
++1.312 between written
++0.010 fish_preexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++0.013 preexec cleanup: killing job pids 887 generation 1
++1.280 fish_postexec event: sleep 1.2; touch $PROTO/line1-done; sleep 0.05
++1.283 fish_prompt gen 2 joined 
++1.287 fish_preexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.364 job-exit handler between: commandline --function repaint
++1.366 fish_postexec event: ran one; touch $PROTO/line2-done; sleep 0.05
++1.370 fish_prompt gen 3 joined BETWEEN-LINES
++1.374 fish_preexec event: ran two
++1.406 fish_prompt gen 5 joined BETWEEN-LINES
+```
+
+Outcome:
+right.
+Every typed-ahead line ran as its own command;
+the captured `ran.log` line held `one`,
+`two`,
+and `three`,
+and the screen held separate `RAN:one`,
+`RAN:two`,
+and `RAN:three` output.
+Cleanup killed `p1` at the first `fish_preexec`,
+rotated result directories through generation 5,
+and `PROMPT-JOB` did not appear.
+
+Across these typed-ahead runs,
+the handlers' repaint requests did not merge any typed-ahead line into another command,
+with or without cleanup,
+and the positive control in the same harness did merge them.
+
+
 ## Answer
 
 Yes:
@@ -1162,8 +2166,21 @@ history search pager,
 clear-screen state,
 and bottom-row prompt all stayed consistent.
 A prompt that grew a row when a segment wrapped to a line of its own moved the typed line with it.
+Typed-ahead lines stayed separate commands when a segment result arrived and either handler asked for a repaint:
+the signal handler or job-exit handler fired during the earlier command's run,
+at the moment the prompt returned,
+and between two typed-ahead lines,
+both with and without the `fish_preexec` cleanup.
+The positive control in the same tmux harness reproduced the recorded fish 4.9.3 fault,
+when the Enter binding repainted before `execute`,
+merging three lines into `oneran tworan three`.
+The prototype's handlers did not hit that recorded key-binding reordering,
+while the fault is real in the same fish release when the repaint is requested from the Enter binding.
 
 What breaks it:
+- In fish 4.9.3 a repaint requested in a key binding before `execute` merges typed-ahead lines,
+as the positive control reproduced;
+the signal handler and job-exit handler did not show this merge in the recorded runs.
 - Fish reexecutes `fish_prompt` at every new prompt and every repaint.
   A prompt function that reads one shared result directory therefore repeats old segment values on every new prompt,
   and a late job from the previous prompt paints its result into the new prompt.
@@ -1248,6 +2265,12 @@ What breaks it:
   and fish exposes `--on-job-exit` for such a child.
   The bash prototype used one persistent Python writer process,
   and job-completion notices were suppressed with `disown -a`.
+- The bash prototype did not test lines typed ahead.
+  In fish 4.9.3 a repaint requested from the Enter binding before `execute` merged typed-ahead lines,
+  reproducing the recorded fault in the positive control;
+  repaint requests from the `SIGUSR1` and `--on-job-exit` handlers did not merge them,
+  at any of the three tested moments,
+  with or without `fish_preexec` cleanup.
 
 [planning]: ../bash-prompt-to-replace-starship.md
 [bash-evidence]: repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md
