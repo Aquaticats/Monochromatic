@@ -1,20 +1,26 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:27:00-05:00.
+State on 2026-12-20T16:48:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## A run still going
+## Runs still going
 
-It is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-When it ends,
-read `summary.json` in its run folder and the case results of the file it committed,
-and check that the images it built are removed.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 
-- `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
-  and ends the writer at Enter through `PS0`.
-  It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
+- `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
+  which blocked a stop announcing a step that waited on a running job,
+  in the worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job`
+  on the branch `fix/claude-code-plugin-source-stop-hook-releases-a-step-that-waits-on-a-running-job`.
+  The owner asked:
+  "Fix the hook too."
+  When it ends,
+  read its report and measurements,
+  run the compile check after merging `main` into the branch,
+  merge it,
+  and remove the worktree.
+
 
 ## The PowerShell prototypes are in
 
@@ -109,11 +115,10 @@ not in OdyTTY.
 
 ## Next
 
-- The design of `async-prompt` is being written in `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
-  Its bash section waits for the run with `before-enter` beside the writer.
-  It then goes to a review at its gate and to the owner for acceptance;
+- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` has every section written.
+  It goes to its gate review,
+  then to the owner for acceptance;
   nothing is built before that.
-- The owner chose to leave the commit that named two home folders as it is.
 
 ## Not started
 

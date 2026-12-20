@@ -33,7 +33,8 @@ the calling-conversation finder,
 the serialized text and the MCP server with stand-ins and hand-written session fixtures in disposable homes.
 No independent review has read the package,
 and no test starts the real `claude` or a real Claude Code session;
-checking the built server against the real `claude` and registering it are the coordinating session's later steps.
+the coordinating session checked the built server from real Claude Code sessions
+(`doc/handover/claude-code-mcp-advisor-grilling-evidence/the-built-server-called-from-real-sessions.txt`).
 The server's behavior claims below rest on its built-artifact tests over the test's stand-in and record fixtures
 built from the probe records,
 not on a real Claude Code invocation.
@@ -63,20 +64,19 @@ and each `tools/call` request to carry `_meta["claudecode/toolUseId"]`.
 It serves only MCP revision 2026-07-28 through `@monochromatic-dev/mcp-stdio`;
 see that package's README for the removed `initialize` handshake and the health-check caveat.
 
-### User-scope registration it would get later
+### User-scope registration
 
-This package registers nothing and edits no owner file.
-The coordinating session registers the built server at user scope in Claude Code's own user settings later,
-as `package/mcp/mvm` and `package/search-fetch/mcp` are registered,
-with `node` running the built entry:
+The package registers nothing itself.
+On this repository's machine the built entry is registered at user scope,
+as `package/mcp/mvm` and `package/search-fetch/mcp` are:
 
 ```sh
-# the coordinated registration step, not run by this package
+# run once, from any folder
 claude mcp add --scope user advisor -- \
   node /absolute/path/to/Monochromatic/package/advisor/claude-code-mcp/dist/final/node/index.mjs
 ```
 
-The equivalent hand-written user-scope entry is:
+The user-scope entry that command writes:
 
 ```json
 {
@@ -90,10 +90,17 @@ The equivalent hand-written user-scope entry is:
 }
 ```
 
-The owner's user settings also get the permission rule that lets headless sessions call the tool,
-`mcp__advisor__advisor` in `permissions.allow`,
-and the later settings changes Q28 to Q31 describe.
-None of those edits is made by this package.
+The user settings that go with it:
+
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` set to `1` in `env`,
+  which turns Claude Code's built-in advisor off;
+- `mcp__advisor__*` in `permissions.allow`,
+  which lets a headless session call the tool;
+- `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to `60000` in `env`,
+  which moves a call in the main conversation that runs past a minute to a background task.
+
+Each new session starts the server from the built file,
+so a build of this package changes the advisor of every session started after it.
 
 ## The advisor tool
 
@@ -180,7 +187,17 @@ as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 - an answer cut at the output limit: `api_error: max_output_tokens` or `stop_reason: max_tokens` (real run, probe record question five);
 - an empty answer: a blank `result` string (a stand-in boundary fixture);
 - output that is not the expected JSON: malformed stdout or a JSON result missing its required fields (stand-in fixtures);
-- an error result: `is_error: true` after the two cases above (rate-limit fields copied from the probe's local-endpoint stand-in in question six);
+- a plan-limit refusal: `is_error: true`, `terminal_reason: api_error`,
+  `api_error: usage_limit_reached`, `api_error_status: 429` and `api_error_type: rate_limit_error`
+  (real capture in "The plan-limit refusal" of
+  [`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md));
+  it becomes `plan-limit-reached` with a reason saying the plan's usage limit
+  for that model is reached and naming no reset time,
+  because the reset times the harness gives are unreliable,
+  and the server still asks the next model;
+- an error result: `is_error: true` after the cases above,
+  including a `usage_limit_reached` refusal missing any of the recorded fields
+  (other rate-limit fields copied from the probe's local-endpoint stand-in in question six);
 - a failed start: the process never spawned (Node spawn error);
 - a run that outlived the shared deadline, or a cancelled call: the runner sends `SIGKILL` to the detached reviewer process group and waits for the process to close.
 
@@ -441,6 +458,7 @@ a conversation that cannot be found,
 a missing tool-call id,
 a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts, including the API `prompt_too_long` shape that states its request size and limit,
 a first model failing and the second answering with reasons in the last line,
+a first model refusing for its plan usage limit with no reset time in the last line or ledger,
 every model failing,
 a deadline,
 passing the configured effort to the first attempt, the attempt after a size refusal and the second model,
@@ -513,8 +531,6 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 
 ## Open
 
-- The real `claude` and real Claude Code session check against the built server is the coordinating session's later step;
-  this package registers nothing and edits no owner setting.
 - The spread between repeated reviews is not measured,
   so the comparison of reviewer efforts decides nothing yet.
 - The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
