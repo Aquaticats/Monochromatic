@@ -681,8 +681,9 @@ The owner saw these as Q39 and Q40 and answered that they stand.
 
 The order is the planning document's "Order of work".
 The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
-Started 2026-12-20;
-nothing has landed yet.
+Started 2026-12-20.
+Step one is done;
+nothing else has landed yet.
 
 - Step one,
   the probe of a call made from a script in an interactive Code Mode session:
@@ -715,9 +716,32 @@ nothing has landed yet.
   read its report and its diff,
   merge its branch into `main`,
   and remove its worktree and branch.
+- Step two,
+  the probes that need no built server,
+  as two Pi runs that each write one record beside the probe record:
+  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`
+  (what a reviewer run is sent,
+  what removes each item,
+  the built-in advisor on a reviewer run,
+  a reviewer in a project folder,
+  an answer cut by an output limit,
+  what a fallback reports);
+  user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`
+  (a subagent caller,
+  a caller without a saved session,
+  a compacted session,
+  record kinds,
+  the request records,
+  the permission rule,
+  a Fable caller).
+  Still without a probe:
+  a session id made stale by `/clear` or a resume,
+  several scripts at once in Code Mode,
+  and a refusal for a plan limit.
 - Not started:
-  step two (the other probes),
-  step five (the parser),
+  the split of the core (after the move),
+  step five (the parser,
+  after the probes and the pinning tests),
   the rest of step six,
   and steps seven to twelve.
 
