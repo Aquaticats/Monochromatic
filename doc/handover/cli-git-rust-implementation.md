@@ -49,13 +49,18 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T18:48:58-05:00)
+### The coordinating session's open work (2026-12-19T19:13:07-05:00)
 
 This section supersedes the open-work sections written at 15:58:27,
 16:35:52 and 18:24:28.
 The state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
 its `level.txt` is ignored, since there is no agent count and where work runs follows `AGENTS.md` rule `LXO`,
 and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs as soon as they are queued.
+16:35:52,
+18:24:28 and 18:48:58.
+The state folder is `~/temp/agent/small-code-repairs-2026-12-15`,
+and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs;
+its `level.txt` count is being removed by the owner's word (agent `starter-keeps-no-agent-count`).
 The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
 #### The old-issue hold
@@ -73,92 +78,55 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **file-enforcer's PATH files in every checkout:**
-  the fix landed as `476e98eb1c6`,
-  so a landing's `//:check:files` is red only until the installed file-enforcer carries it.
-  `release-file-enforcer-shell-path-every-checkout.py` in the state folder releases core and command line,
-  locks and installs the command line,
-  restarts `file-enforcer-watch.service` and runs `//:check.files`;
-  commit the lock change it leaves.
-- **chromapm takes Node from the distribution:**
-  the code landed at 18:06 without its plan and lock change,
-  because the installed `0.3.0-alpha.8` refuses `options.systemPackage`;
-  the change is kept as `keep/chromapm-node-plan-change/plan-and-lock.patch` in the state folder.
-  The guard that keeps a managed copy a running process uses landed as `3a1a9fbfc68`.
-  After the file-enforcer release (both write `chromapm.lock.json`),
-  release `monochromatic-chromapm` `0.3.0-alpha.9`,
-  lock the `chromapm` row,
-  install,
-  apply the plan hunk,
-  run `chromapm install --lockfile-only`,
-  install,
-  check `.cache/chromapm-bin/node` names `/usr/bin/node` (nodejs 26.15.1),
-  and try a real `sudo chromapm install` with `nodejs` absent in a container.
-- **The virtual model spends the allowance that expires first:**
-  the owner's answers of about 18:45 are in the 2026-12-19 decision record,
-  section "The virtual model spends the allowance that expires first".
-  The running agent `writer-uses-neuralwatt-free-daily-energy-first` carries them,
-  widened through its `inbox/` at 18:44.
-  If it reports that code outside the virtual model must change,
-  that report goes to the owner.
-  Land its branch,
-  then check that Synthetic takes requests while its credits sit full.
-- **The muse-ember-1.1 trial:**
-  both pairs and the Vercel copies have ended;
-  the repeat runs `repeat-2-writer-google-cloud-in-place-of-beam-studied` and `repeat-2-vercel-ember-google-cloud-in-place-of-beam-studied` measure run-to-run spread.
-  A background wait in the session runs `ember-vs-deepseek-per-run-costs.py` (state folder) when both end;
-  then send the owner a notification with the per-run costs (the owner asked for one),
-  write `doc/planning/muse-ember-1-1-as-writer-trial.md`,
-  and judge the clone-destruction branches' quality beside cost and time.
-  Each Ember run that called the advisor tool carries that call's cost in Pi's run total,
-  on the model the advisor picked (`openai/gpt-6-astra` or Neuralwatt's `mimo-v2.6-pro`);
-  the script reports it apart.
-- **mvm's Google Cloud backend and its local,
-  Beam,
-  Google provider:**
-  the design page landed;
-  the owner answered its questions (decision record,
-  "The design's questions,
-  answered at about 18:40").
-  Round 1,
-  `mvm-google-cloud-round-1-setup-and-probe`,
-  runs:
-  it creates the IAP firewall rule,
-  one Cloud Router and Cloud NAT and one probe machine,
-  and deletes the machine.
-  Read its report before round 2.
+- **Agents running at 19:13**,
+  each landed when it ends and its report is read:
+  `advisor-default-reviewer-model-may-be-an-ordered-list` (notify the owner when it is live in Pi;
+  the owner asked),
+  `refresh-before-load-rebuilds-before-pi-loads`,
+  `starter-keeps-no-agent-count`,
+  `chromapm-links-no-tool-it-takes-from-the-distribution`,
+  `chromapm-sudo-launch-runs-the-package-manager-as-root`,
+  `clone-destruction-splits-checks-guids-and-stays-quiet-when-blind`,
+  `mvm-google-cloud-round-1-setup-and-probe` (read its report before mvm's round 2),
+  `cargo-shadow-tests-left-out-under-pants-run` and `fuzz-targets-keep-their-pants-timeout`.
+- **The virtual model's expiry order with Ember last** is being landed
+  (`feat/writer-uses-neuralwatt-free-daily-energy-first`);
+  then check from the Pi session files that Synthetic takes writer requests while its credits sit full.
+- **chromapm:**
+  `0.3.0-alpha.9` is released,
+  locked and installed,
+  and Node comes from the distribution (`1ca1f84fe89`);
+  the managed Node copy stays while running processes use it.
+  A `sudo` launch does not yet install a missing distribution package:
+  in a throwaway container pacman refused with "you cannot perform this operation unless you are root"
+  (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-3.log`);
+  the sudo agent fixes it,
+  and both chromapm agents' branches need a release,
+  lock and install after they land.
+- **The Git wrapper:**
+  the clone-destruction fix landed (`96d3601518f`);
+  release the next wrapper alpha only after the follow-up round lands,
+  because the review found a renamed clone's recorded name could name another dataset.
+  That release also carries `ca707552658`;
+  after it,
+  remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`,
+  and watch the commit service destroy the two owed clones of 2026-12-17.
+  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
 - **Pi:**
-  the stale-context crash fix landed as `ffbae38d814` and Pi loads it from the checkout;
-  the owner was notified at about 18:47.
-  Its install task fails inside the Pants sandbox;
-  agent `refresh-before-load-install-task-reads-the-workspace` is queued.
-  Vercel Token Pass is installed (seven models);
-  the owner adds its key with `/login vercel-token-pass`.
+  the stale-context crash fix is live;
+  Vercel Token Pass is installed (the owner adds its key with `/login vercel-token-pass`).
 - **The filings:**
   `ivpn/desktop-app#719` with pull request `#720`,
   and `evilsocket/opensnitch#1727` with pull request `#1728`,
-  are all ready for review and named in their troubleshooting records.
+  are all ready for review.
   A maintainer's reply is the owner's to answer.
-- **Wrapper `0.6.1-alpha.118`:**
-  its gate after release passed at Beam at 18:15:47 and left no machine.
-  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
-  The next wrapper release carries `ca707552658` (a worktree whose index is gone can be removed);
-  after it,
-  remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`.
-- **Landings in flight:**
-  `fix/landing-find-selects-the-branch-named-exactly` and `fix/clone-destruction-plans-of-2026-12-17-prove-their-clone` are being landed.
-  `fix/music-player-he-aac-desktop-test-passes` ended with no source change
-  (the test failed only where the host's AppArmor rule denied FFmpeg's read of the fixture);
-  read its branch's two commits before landing or closing it.
-- **Other queued or running fixes:**
-  `cargo-shadow-tests-left-out-under-pants-run` (175 tests skipped for lack of `XDG_RUNTIME_DIR`),
-  `fuzz-targets-keep-their-pants-timeout` (building its container at 18:47),
-  `wg-quicker-exempt-unit-target-runs-its-rust-tests`,
-  and the home-path sweep of `doc/troubleshooting` (a to n).
+- **Two worktrees with stale locks:**
+  chromapm's install of 19:08 named `.claude/worktrees/ban-intel-mac-lock` and `.claude/worktrees/pi-the-last-patterns-that-need-none-are-gone` as worktrees whose lock is behind,
+  which keeps two old Rust nightlies installed;
+  find whose they are before touching them.
 - **Unchanged from earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
-  the two owed clone destructions of 2026-12-17 wait for the clone-destruction fix to land and be released;
   the unit `github-refusal-watch-20261218`
   (see [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md)).
 
