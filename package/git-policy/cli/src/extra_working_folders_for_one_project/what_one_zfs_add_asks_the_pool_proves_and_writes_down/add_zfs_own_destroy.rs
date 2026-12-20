@@ -126,12 +126,12 @@ impl OpenedDevice {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
             return Ok(recorded.map(|(guid, _txg)| guid));
         };
-        let (guid, createtxg): (DatasetGuid, u64) = match recorded {
+        let guid: DatasetGuid = match recorded {
             Some((recorded_guid, recorded_createtxg)) => {
                 refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
-                (recorded_guid, recorded_createtxg)
+                recorded_guid
             }
-            None => (live.guid, live.createtxg),
+            None => live.guid,
         };
         let live_origin = match self.device.objset_stats(name) {
             Ok(live_origin) => live_origin,

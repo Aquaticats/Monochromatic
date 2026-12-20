@@ -12,6 +12,10 @@ use super::{
     RecoveryEnd,
     slot_inside,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -32,8 +36,7 @@ fn each_ending_says_which_and_names_the_slot() {
 /// A path inside a managed slot resolves to the checkout whose worktrees folder holds it.
 #[test]
 fn a_path_inside_a_slot_names_the_real_repository() {
-    let root: PathBuf =
-        std::env::temp_dir().join(format!("git-policy-recovery-slot-{}", std::process::id()));
+    let root: PathBuf = fixture("unfinished-add-recovery-slot");
     let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
     std::fs::create_dir_all(slot.join("subdir").as_path()).expect("the slot folder");
     std::fs::create_dir_all(root.join(".git").as_path()).expect("the repository folder");
@@ -42,10 +45,9 @@ fn a_path_inside_a_slot_names_the_real_repository() {
         found.expect("a path inside the slot names its checkout");
     assert_eq!(found_root, root);
     assert_eq!(found_slot, slot);
-    let _gone: std::io::Result<()> = std::fs::remove_dir_all(root.as_path());
-    assert_eq!(
+    remove(root.as_path());
+    assert!(
         slot_inside(Path::new("/")).is_none(),
-        true,
         "the filesystem root is in no slot"
     );
 }

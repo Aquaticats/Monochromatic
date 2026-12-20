@@ -177,9 +177,9 @@ fn names_the_same_slot(
     if left == right {
         return true;
     }
-    return std::fs::canonicalize(left.as_path()).ok() != None
-        && std::fs::canonicalize(left.as_path()).ok()
-            == std::fs::canonicalize(right.as_path()).ok();
+    let left_canonical: Option<PathBuf> = std::fs::canonicalize(left.as_path()).ok();
+    let right_canonical: Option<PathBuf> = std::fs::canonicalize(right.as_path()).ok();
+    return left_canonical.is_some() && left_canonical == right_canonical;
 }
 
 /// What:
@@ -318,10 +318,8 @@ fn settle_one(
             meeting.slot
         ));
     }
-    let _clean: () = {
-        remove_capture(home_path.as_path(), meeting.slot);
-        let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
-    };
+    remove_capture(home_path.as_path(), meeting.slot);
+    let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
     return Ok(Some(end.line(meeting.slot)));
 }
 

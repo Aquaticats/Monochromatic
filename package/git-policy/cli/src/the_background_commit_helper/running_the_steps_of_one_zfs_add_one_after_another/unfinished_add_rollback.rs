@@ -257,7 +257,7 @@ pub(super) fn roll_back_the_unfinished_add(
     if mounted {
         let (answer, _lines) =
             unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device)
-                .map_err(|refusal| return refusal.message)?;
+                .map_err(|refusal| refusal.message)?;
         if answer == AddedCloneUnmount::HeldByAnotherNamespace {
             return Err(format!(
                 "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",

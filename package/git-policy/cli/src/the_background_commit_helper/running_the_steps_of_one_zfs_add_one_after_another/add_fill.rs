@@ -258,6 +258,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !published_stands(input.admin_path) {
         publish_the_private_index(&admin, input.admin_path)?;
     }
+    input.stops.after("publish");
     exchange_the_git_entry(input.clone_root, &prepared)?;
     input.stops.after("exchange");
     check_the_result(input)?;
