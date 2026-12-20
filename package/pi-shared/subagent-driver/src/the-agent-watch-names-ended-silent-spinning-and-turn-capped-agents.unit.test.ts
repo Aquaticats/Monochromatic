@@ -552,8 +552,9 @@ await describe({
           fixture,
           words: ['--deadline-seconds=1', '--period-seconds=1'],
         },);
-        expect(first.status,).toBe(0,);
+        expect(first.status,).toBe(1,);
         expect(first.stdout,).not.toContain(`ENDED ${key} `,);
+        expect(first.stdout,).toContain('DEADLINE passed, every code round still runs',);
         await writeRun({
           fixture,
           name: `${name}-2`,
@@ -709,9 +710,41 @@ await describe({
           fixture,
           words: ['--deadline-seconds=1', '--period-seconds=1'],
         },);
-        expect(second.status,).toBe(0,);
+        expect(second.status,).toBe(1,);
         expect(second.stdout,).not.toContain('SILENT',);
         expect(second.stdout,).toContain('DEADLINE passed, every code round still runs');
+      },
+    },),
+    it({
+      name: 'ends non-zero with one plain last line naming an unreadable state file, never with a stack trace',
+      timeout: 30_000,
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The state file the watch cannot read.
+         */
+        const keys = join(fixture.state, 'keys.txt',);
+        await writeFile(keys, 'ended-agent\n',);
+        await chmod(keys, 0o000,);
+        /**
+         What the watch printed when every look of its state file failed.
+         */
+        const ran = await runWatch({
+          fixture,
+          words: ['--deadline-seconds=1', '--period-seconds=1'],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).not.toContain('at file://',);
+        expect(ran.stderr,).not.toContain('Node.js',);
+        expect(ran.stderr,).not.toContain(' at ',);
+        /**
+         The lines the watch printed, without the empty one after the last break.
+         */
+        const lines = ran.stdout.trim()
+          .split('\n',);
+        expect(lines.at(-1),).toContain('keys.txt',);
+        expect(lines.at(-1),).toContain('could not be read',);
+        expect(lines.length,).toBeGreaterThan(1,);
       },
     },),
     it({
