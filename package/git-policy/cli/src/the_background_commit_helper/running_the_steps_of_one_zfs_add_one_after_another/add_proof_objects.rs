@@ -42,6 +42,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     verify_the_answer,
 };
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+use std::path::Path;
 
 /// Whether the clone's mount stands at its slot now.
 fn the_clone_is_mounted(
@@ -121,19 +122,6 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
     return Ok(());
 }
 
-/// Print the cleanup's lines for this repository after one unmount attempt.
-fn print_cleanup(
-    steps: &Steps<'_>,
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
-) {
-    for line in clean_up_after_the_unmount(steps.route.common_dir.as_path(), clone_guid) {
-        steps
-            .out
-            .borrow_mut()
-            .push(format!("monochromatic-git-policy-cli: {line}\n"));
-    }
-}
-
 /// What:
 ///  What became of one unmount request for the clone this add recorded.
 /// Why:
@@ -184,15 +172,50 @@ pub(crate) fn unmount_the_added_clone(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<AddedCloneUnmount, StepRefusal> {
-    let Some(guid) = record.clone_guid else {
-        return Ok(AddedCloneUnmount::Unmounted);
-    };
-    if !the_clone_is_mounted(steps, record)? {
-        print_cleanup(steps, guid);
-        return Ok(AddedCloneUnmount::Unmounted);
+    let (answer, lines): (AddedCloneUnmount, Vec<String>) = unmount_a_recorded_clone(
+        steps.route.common_dir.as_path(),
+        steps.route.destination.as_path(),
+        record,
+        steps.device,
+    )?;
+    for line in lines {
+        steps.out.borrow_mut().push(line);
     }
-    let live = steps
-        .device
+    return Ok(answer);
+}
+
+/// What:
+///  Unmount one unfinished add's clone from its slot through the handler,
+///  without a fill's or a set's own `Steps`.
+/// Why:
+///  The add's proof settle and a later command that rolls an unfinished add back
+///  send the same staged unmount and verify the same receipt and mount view,
+///  so both call this one function and the lines of its cleanup are returned to the caller.
+///
+/// # Errors
+/// The clone still mounted answers another GUID,
+/// or the handler refused the unmount.
+pub(crate) fn unmount_a_recorded_clone(
+    common_dir: &Path,
+    destination: &Path,
+    record: &BindingRecord,
+    device: &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice,
+) -> Result<(AddedCloneUnmount, Vec<String>), StepRefusal> {
+    let Some(guid) = record.clone_guid else {
+        return Ok((AddedCloneUnmount::Unmounted, Vec::new()));
+    };
+    let mounted: bool = match the_mount_at(destination, record.clone_dataset.as_str()) {
+        Ok(found) => found.is_some(),
+        Err(refusal) => return Err(StepRefusal::refused(refusal)),
+    };
+    if !mounted {
+        let mut lines: Vec<String> = Vec::new();
+        for line in clean_up_after_the_unmount(common_dir, guid) {
+            lines.push(format!("monochromatic-git-policy-cli: {line}\n"));
+        }
+        return Ok((AddedCloneUnmount::Unmounted, lines));
+    }
+    let live = device
         .identity_of(record.clone_dataset.as_str())
         .map_err(StepRefusal::refused)?;
     if live.guid != guid {
@@ -203,14 +226,21 @@ pub(crate) fn unmount_the_added_clone(
             guid.file_name()
         )));
     }
-    let outcome: Result<AddedCloneUnmount, StepRefusal> =
-        unmount_with_the_handler(steps, record, live.guid);
-    print_cleanup(steps, live.guid);
+    let outcome: Result<AddedCloneUnmount, StepRefusal> = unmount_with_the_handler(
+        common_dir,
+        destination,
+        record.clone_dataset.as_str(),
+        live.guid,
+    );
+    let mut lines: Vec<String> = Vec::new();
+    for line in clean_up_after_the_unmount(common_dir, live.guid) {
+        lines.push(format!("monochromatic-git-policy-cli: {line}\n"));
+    }
     return match outcome {
-        Ok(AddedCloneUnmount::Unmounted) => Ok(AddedCloneUnmount::Unmounted),
+        Ok(AddedCloneUnmount::Unmounted) => Ok((AddedCloneUnmount::Unmounted, lines)),
         Ok(AddedCloneUnmount::HeldByAnotherNamespace) => {
             match write_the_mount_request_back(record) {
-                Ok(()) => Ok(AddedCloneUnmount::HeldByAnotherNamespace),
+                Ok(()) => Ok((AddedCloneUnmount::HeldByAnotherNamespace, lines)),
                 Err(why) => Err(StepRefusal::refused(format!(
                     "the handler refused to unmount `{}` because another mount namespace holds it, and the clone's mount request could not be written back ({why}), so nothing is filled and the clone, its snapshot and its records stand",
                     record.clone_dataset
@@ -218,8 +248,13 @@ pub(crate) fn unmount_the_added_clone(
             }
         }
         Err(failure) => {
-            if !the_clone_is_mounted(steps, record)? {
-                return Ok(AddedCloneUnmount::Unmounted);
+            let still_mounted: bool = match the_mount_at(destination, record.clone_dataset.as_str())
+            {
+                Ok(found) => found.is_some(),
+                Err(refusal) => return Err(StepRefusal::refused(refusal)),
+            };
+            if !still_mounted {
+                return Ok((AddedCloneUnmount::Unmounted, lines));
             }
             let mut message: String = failure.message;
             match write_the_mount_request_back(record) {
@@ -274,29 +309,25 @@ where
 /// }
 /// ```
 fn unmount_with_the_handler(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
+    common_dir: &Path,
+    destination: &Path,
+    clone_dataset: &str,
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
 ) -> Result<AddedCloneUnmount, StepRefusal> {
-    let unmount: LiveRemovalUnmount = match LiveRemovalUnmount::open(
-        steps.route.common_dir.as_path(),
-        record.clone_dataset.as_str(),
-    ) {
+    let unmount: LiveRemovalUnmount = match LiveRemovalUnmount::open(common_dir, clone_dataset) {
         Ok(unmount) => unmount,
         Err(stop) => return Err(StepRefusal::refused(stop.message())),
     };
     let staging = LiveRemovalStagingFolder::new();
     let values: NvList = NvList::new();
     let staged = AStagedUnmount {
-        common_dir: steps.route.common_dir.as_path(),
+        common_dir,
         clone_guid,
         staging: &staging,
         unmount: &unmount,
     };
-    let destination: std::path::PathBuf = steps.route.destination.to_path_buf();
-    let clone_dataset: String = record.clone_dataset.clone();
-    let checked_destination = destination.clone();
-    let checked_dataset = clone_dataset.clone();
+    let checked_destination: std::path::PathBuf = destination.to_path_buf();
+    let checked_dataset: String = String::from(clone_dataset);
     let asked = ask_the_staged_unmount(
         &staged,
         move |_nonce| return Ok(values.clone()),

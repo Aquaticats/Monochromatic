@@ -71,6 +71,12 @@
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
+//! - `unfinished_add_finish.rs`:
+//!   finishing the exchange of an unfinished add whose restore already ran.
+//! - `unfinished_add_rollback.rs`:
+//!   rolling an unfinished add back: unmount, destroy, clear and remove records.
+//! - `unfinished_add_recovery.rs`:
+//!   the scan a wrapper command runs before Git when it meets an unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -135,6 +141,15 @@ pub mod add_route_run_chosen_route;
 
 /// The route's entry point and runner.
 pub mod add_route_run;
+
+/// Finishing the exchange of an unfinished add whose restore already ran.
+mod unfinished_add_finish;
+
+/// Rolling an unfinished add back: unmount, destroy, clear and remove records.
+mod unfinished_add_rollback;
+
+/// The scan a wrapper command runs before Git when it meets an unfinished add.
+pub mod unfinished_add_recovery;
 
 /// The end of one add,
 /// after the fill.

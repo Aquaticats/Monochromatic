@@ -104,6 +104,59 @@ fn refuse_another_origin(
 
 impl OpenedDevice {
     /// What:
+    ///  Destroy the clone an unfinished add made,
+    ///  whether or not the record already carries its identity,
+    ///  and answer the GUID the destroy proved gone.
+    /// Why:
+    ///  An add killed after the clone was made and before the record recorded its identity
+    ///  leaves a clone proven only by its name and its origin snapshot;
+    ///  a later command that rolls the add back must still destroy only the clone this add made.
+    ///
+    /// # Errors
+    /// The pool refused a read or the destroy,
+    /// a name answers another object,
+    /// the clone is made from another snapshot,
+    /// or the clone still answers after its destroy.
+    pub(crate) fn destroy_the_clone_with_or_without_recorded_identity(
+        &self,
+        name: &str,
+        recorded: Option<(DatasetGuid, u64)>,
+        origin_snapshot: &str,
+    ) -> Result<Option<DatasetGuid>, String> {
+        let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
+            return Ok(recorded.map(|(guid, _txg)| guid));
+        };
+        let (guid, createtxg): (DatasetGuid, u64) = match recorded {
+            Some((recorded_guid, recorded_createtxg)) => {
+                refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
+                (recorded_guid, recorded_createtxg)
+            }
+            None => (live.guid, live.createtxg),
+        };
+        let live_origin = match self.device.objset_stats(name) {
+            Ok(live_origin) => live_origin,
+            Err(error) => {
+                return Err(format!("`{name}` cannot be read for its origin ({error})"));
+            }
+        };
+        let origin_text: String = live_origin.stats.origin().to_string();
+        let origin: Option<&str> = match origin_text.is_empty() {
+            true => None,
+            false => Some(origin_text.as_str()),
+        };
+        refuse_another_origin(name, origin, origin_snapshot)?;
+        if let Err(error) = self.device.destroy(name, false) {
+            return Err(format!("the clone `{name}` was not destroyed ({error})"));
+        }
+        return match live_identity(&self.device, name)? {
+            None => Ok(Some(guid)),
+            Some(_still) => Err(format!(
+                "the clone `{name}` still answers after its destroy; the settle stops with it standing"
+            )),
+        };
+    }
+
+    /// What:
     ///  Destroy the clone this add recorded,
     ///  after proving it is that clone and that it is made from the recorded snapshot,
     ///  and prove the clone is gone.
@@ -131,31 +184,12 @@ impl OpenedDevice {
         recorded_createtxg: u64,
         origin_snapshot: &str,
     ) -> Result<(), String> {
-        let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
-            return Ok(());
-        };
-        refuse_another_object(name, live, recorded_guid, recorded_createtxg)?;
-        let live_origin = match self.device.objset_stats(name) {
-            Ok(live_origin) => live_origin,
-            Err(error) => {
-                return Err(format!("`{name}` cannot be read for its origin ({error})"));
-            }
-        };
-        let origin_text: String = live_origin.stats.origin().to_string();
-        let origin: Option<&str> = match origin_text.is_empty() {
-            true => None,
-            false => Some(origin_text.as_str()),
-        };
-        refuse_another_origin(name, origin, origin_snapshot)?;
-        if let Err(error) = self.device.destroy(name, false) {
-            return Err(format!("the clone `{name}` was not destroyed ({error})"));
-        }
-        return match live_identity(&self.device, name)? {
-            None => Ok(()),
-            Some(_still) => Err(format!(
-                "the clone `{name}` still answers after its destroy; the settle stops with it standing"
-            )),
-        };
+        let _guid: Option<DatasetGuid> = self.destroy_the_clone_with_or_without_recorded_identity(
+            name,
+            Some((recorded_guid, recorded_createtxg)),
+            origin_snapshot,
+        )?;
+        return Ok(());
     }
 
     /// What:
