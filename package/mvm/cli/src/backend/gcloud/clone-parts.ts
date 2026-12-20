@@ -11,8 +11,6 @@ import { VM_PREFIX, } from '../../config.ts';
 import {
   bootDiskTypeForMachineType,
   DELETE_TIMEOUT_MS,
-  gcloudPriceRowOf,
-  NO_PRICE_ROW,
 } from './config.ts';
 import type { CreateAnswerRead, } from './create-answer.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
@@ -167,22 +165,16 @@ export function cloneAttempt({
   readonly machineType: string;
   readonly source: GcloudMachine;
 },): GcloudCreateAttempt {
-  /**
-   Pinned price row for this type and region, when the table knows it.
-   */
-  const priceRow = gcloudPriceRowOf({
-    machineType,
-    region: source.region,
-  },);
   return {
-    bootDiskType: ((priceRow === NO_PRICE_ROW)
-      ? bootDiskTypeForMachineType(machineType,)
-      : priceRow.bootDiskType),
+    bootDiskType: bootDiskTypeForMachineType(machineType,),
     machineType,
-    memoryGiB: (priceRow === NO_PRICE_ROW) ? 0 : priceRow.memoryGiB,
-    ...((priceRow === NO_PRICE_ROW) ? {} : { priceRow, }),
+    memoryGiB: 0,
+    priceList: {
+      reason: 'a clone keeps its source size and reads no size price list',
+      status: 'unavailable',
+    },
     region: source.region,
-    vcpus: (priceRow === NO_PRICE_ROW) ? 0 : priceRow.vcpus,
+    vcpus: 0,
     zone: source.zone,
   };
 }

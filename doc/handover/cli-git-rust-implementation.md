@@ -60,18 +60,14 @@ and where work runs follows `AGENTS.md` rule `LXO`:
 the starter unit `start-each-waiting-brief-without-a-count-20261219-1925.service` starts queued briefs as soon as they are queued.
 The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
-#### The old-issue hold
+#### The old-issue hold has ended
 
-Mise is gone from the repository,
-this workstation and the Mac:
-step 13's clean checkout built with `//:prepareAndBuild` and landed at 18:03 (`fix(*): a clean checkout builds and runs without Mise`),
-and the checkout's ignored Mise leftovers (`.config/mise`,
-`.mise`,
-`mise.local.toml`) were removed at 17:58 with copies in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19/checkout-leftovers`.
-The owner's word of 16:16 keeps the hold until the other open work below is handled
-(`doc/planning/the-end-of-mise.md`,
-"When the old issues may start");
-task 1126 then starts the held issues.
+The hold the owner set on 2026-12-18 over every issue filed before 2026-12-18T22:51:20-05:00
+ended with the reboot of 2026-12-19T20:51:57-05:00,
+as the owner directed ("Reboot before starting all the held issues.");
+issue 7038 started first at 21:36,
+and issues 7025 and 1109 followed.
+Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
 
 #### Open work and what clears it
 
@@ -79,26 +75,33 @@ task 1126 then starts the held issues.
   the after-reboot page's checks are done but for the ones it still lists
   ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
-- **Agents running at 21:11:12**:
-  `mvm-google-cloud-round-4-virtual-provider-record-and-lxo`
-  (round 4 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
-  it also tells the owner when local,
-  Beam and Google Cloud all refuse for capacity,
-  the moment AWS joins the lineup)
-  and `wrapper-staging-claim-survives-a-reboot-renumbering-its-device`
-  (a removal claimed before a reboot refuses because the boot renumbered the staging folder's device,
-  65 to 64 with inode and birth time unchanged;
-  nothing is destroyed).
-  mvm round 3 landed at 21:09:15;
-  rounds 5 to 7 follow round 4.
+- **Agents running at 21:49**:
+  `zfs-guest-recipe-prepares-on-beams-kernel-issue-7038` (the first held issue,
+  ZFS on Beam);
+  `mvm-google-cloud-round-4a-cheapest-machine-across-providers-and-regions`
+  and `mvm-google-cloud-round-5-wrapper-gate-and-guest-drivers-under-the-virtual-provider`
+  (rounds of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
+  round 4 landed at 21:39:44,
+  its checks run by hand on `main` afterwards,
+  205 and 16 tests passing);
+  `landing-reads-the-relink-record-of-wrapper-alpha-119`
+  (since `0.6.1-alpha.119`,
+  a landing reads no relink record from the worktree add and lands unchecked);
+  `landing-checks-worktree-goes-when-its-file-enforcer-server-idles`
+  (a landing's checks worktree stood whenever its file-enforcer server outlived a 30-second wait,
+  though the server's idle time is 120 seconds by default);
+  `wrapper-removes-an-indexless-worktree-whose-files-match-a-commit-on-a-branch`;
+  issues 7025 and 1109;
+  and `settle-five-branches-of-2026-12-15-to-17-left-off-main`.
+  The relink round landed at 22:09:41.
+  Rounds 6 and 7 follow round 5.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
   expired with the state folder's scratch on 2026-12-19;
   round 4 was queued by copying the newest folder under `~/temp/agent/waiting-briefs-of-2026-12-16/`
   (its brief's standing header and closing sections around a new title and task,
-  its `.branch` and `names.txt`)
-  and appending that folder to `queue.txt`.
+  its `.branch` and `names.txt`) and appending that folder to `queue.txt`.
   A brief-writing command that lives in the repository is the lasting home:
   `package/pi-shared/subagent-driver` has `write-a-prompt-and-its-batch-entry-from-a-frame`.
 - **chromapm:**
@@ -115,17 +118,31 @@ task 1126 then starts the held issues.
   made with `--no-verify`,
   which rule `CLG` forbids),
   never to be merged.
-  Its worktree waits for the staging fix:
-  remove it with `git worktree remove .claude/worktrees/pi-chromapm-keeps-a-link-a-systemd-unit-names` once that fix is released.
+  Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  `0.6.1-alpha.119` was published at 21:09:44;
-  its lock,
-  install for the account and root,
-  and gate after release run in unit `release-git-wrapper-continue-after-publish-20261219`.
-  After it,
-  remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`,
-  and watch the commit service destroy the two owed clones of 2026-12-17.
+  `0.6.1-alpha.120` is released and installed for the account and root (22:06:04,
+  no gate,
+  by the owner's word on alpha gates).
+  With it the worktrees made before the reboot came out:
+  73 checks worktrees landings left,
+  `pi-chromapm-keeps-a-link-a-systemd-unit-names`,
+  `ban-intel-mac-lock`,
+  `pi-the-last-patterns-that-need-none-are-gone`
+  (its draft was the body of ieviev/resharp#5;
+  copies under `~/temp/agent/landing-checks-leftovers-removal-2026-12-19/keep`),
+  and nine more whose content `main` holds;
+  11 worktrees and 11 clones stand at 22:16,
+  the pool at 45%.
+  Left:
+  `pi-tests-keep-their-throwaway-repositories-to-themselves` waits for the indexless-removal round and the alpha after it;
+  `november-fixes-tried-together` waits for the round that settles five branches of 2026-12-15 to 17 that never reached `main`;
+  one clone of 2026-12-17 stands unmounted with no worktree,
+  left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
+  so read `zfs list` for it on the next pass.
   Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  Close issue 7038 (ZFS on Beam,
+  landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
+  no Beam run is started only to close it.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
@@ -180,16 +197,13 @@ the send-back and the report printer
 whose output matched the Mise route's at 15:10).
 The launcher replaces this once `launcher` is a command.
 
-### Held issues filed before 2026-12-18T22:51:20-05:00
+### Issues filed before 2026-12-18T22:51:20-05:00
 
-The owner holds every issue filed before 2026-12-18T22:51:20-05:00 until Mise is gone
-from the repository,
-this workstation and the Mac:
-"Sorry,
-changed my mind - the old issues must not be started before mise is completely removed."
-and "Hold all old issues (Recommended)"
-(`doc/planning/the-end-of-mise.md`,
-"When the old issues may start").
+The owner held every issue filed before 2026-12-18T22:51:20-05:00,
+first until Mise was gone,
+as `doc/planning/the-end-of-mise.md` says in "When the old issues may start",
+and then until the reboot of 2026-12-19T20:51:57-05:00;
+all of them are open to work since that reboot.
 Each line below names its issue and any owner's words recorded for it.
 
 - 96 docs:
@@ -270,7 +284,7 @@ Each line below names its issue and any owner's words recorded for it.
 - 1658 Package test:unit tasks run dist-importing unit tests without a build dependency.
   Owner:
   "Hold until Pants (Recommended)";
-  held by the old-issue hold;
+  open to work since the hold ended;
   branch `fix/unit-tests-run-against-what-was-just-built` stays unmerged.
 - 1762 Unit tests bound wall-clock elapsed time that the parallel test:unit runner can stretch past.
   Held:
@@ -278,13 +292,13 @@ Each line below names its issue and any owner's words recorded for it.
   "the old issues must not be started before mise is completely removed".
 - 6358 Hold a wrapped Git commit to the larger of five seconds and twice real Git's time.
   The owner's question of 2026-12-07 still waits in the owner list;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 6383 Review and merge the Git wrapper's guard against discarding work (held).
   Owner chose "Only warn" for a file overwritten outside the worktree;
   branch `fix/a-discard-that-writes-outside-the-worktree-is-seen` is merged,
   and three states remain missing
   (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 6426 git-policy-cli:
   held branches for a push of an unchecked-out branch,
   the relink wake,
@@ -293,33 +307,33 @@ Each line below names its issue and any owner's words recorded for it.
   with their review state.
   A package repair's clone can still delete another command's file that stands at the destination
   (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 6996 git-policy-cli:
   every command tries to remove a held worktree and prints a line
   for each leftover staging record.
   Fix on `main` since 2026-12-16;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7004 git-policy-cli:
   an add waits five minutes to settle a clone another mount namespace holds,
   then goes the way that was open at once.
   Fix on `main` since 2026-12-16;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7010 git-policy-cli:
   the package links of a new worktree lead nowhere for minutes,
   because the repair waits for a service that is not there.
   Fix carried by `0.6.1-alpha.118`;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7019 git-policy-cli:
   a push that could not ask Git says the branch names no commit,
   and hides the reason.
   Fix carried by `0.6.1-alpha.118`;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7022 ssg-aquati.cat:
   a commit that only moves line breaks marks posts as updated
   and reorders the front page.
   Fix landed 2026-12-19 and stays:
   owner chose "Keep both (Recommended)";
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7025 chromapm:
   the folders .cache/toolchain-* take its name,
   and nothing is left of the old one.
@@ -329,25 +343,25 @@ Each line below names its issue and any owner's words recorded for it.
   Step one landed 2026-12-17;
   step two waits until nothing uses the old names
   (`doc/runbook/chromapm-cache-folder-names-between-the-steps.md`);
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7030 chromapm:
   three prune tests count the unreadable processes of the whole machine.
   Fix landed 2026-12-19 and stays:
   owner chose "Keep both (Recommended)";
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7034 git-policy-cli:
   mono/dependent-version-bump never settles on a merge of main that brings a new package.
   Fix carried by `0.6.1-alpha.118`;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7038 git-policy-cli:
   the real-ZFS guest recipe cannot prepare on Beam's current image,
   which has no kernel headers or BTF for its kernel.
   Fix carried by `0.6.1-alpha.118`;
-  held by the old-issue hold.
+  open to work since the hold ended.
 - 7053 Music Player desktop can show the previous elapsed time after trashing the playing track.
   Fix landed 2026-12-19;
   open until a Music Player release carries it;
-  held by the old-issue hold.
+  open to work since the hold ended.
 
 ## How the work is laid out
 

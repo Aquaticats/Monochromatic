@@ -38,11 +38,10 @@ import {
   gcloudUnreadableCreateMessage,
 } from './create-failure-messages.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
-import {
-  MODELS_TO_TRY,
-  type GcloudCreateAttempt,
-  type GcloudCreatePlan,
-  type GcloudProvisioningModel,
+import type {
+  GcloudCreateAttempt,
+  GcloudCreatePlan,
+  GcloudProvisioningModel,
 } from './create-size.ts';
 import {
   GcloudCreateFailureError,
@@ -192,197 +191,192 @@ export async function runGcloudCreateAttempts({
       onSignal,
     );
   }
-  for (const attempt of plan.attempts) {
+  for (const option of plan.options) {
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
     /**
-     Whether a standard capacity refusal in this zone moves the create to the
-     next zone rather than the next model in this one.
+     Zone, machine type attempt and provisioning model of this option.
      */
-    let nextZone = false;
-    for (const model of MODELS_TO_TRY) {
-      if ((state.interrupted !== undefined) || (state.made !== undefined)
-        || nextZone)
+    const {
+      attempt,
+      model,
+    } = option;
+    for (;;) {
+      if (state.interrupted !== undefined)
         break;
-      for (;;) {
-        if (state.interrupted !== undefined)
-          break;
-        /**
-         The size line this attempt logs before asking Google Cloud.
-         */
-        const line = describeGcloudCreate({
-          attempt,
-          floors: plan.floors,
+      /**
+       The size line this attempt logs before asking Google Cloud.
+       */
+      const line = describeGcloudCreate({
+        attempt,
+        floors: plan.floors,
+        fullName,
+        model,
+      },);
+      rl.info(line,);
+      /**
+       What this attempt's create command answered.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal waits and retries the same request
+      const answer = await runGcloud({
+        args: [
+          'compute',
+          'instances',
+          'create',
           fullName,
-          model,
-        },);
-        rl.info(line,);
-        /**
-         What this attempt's create command answered.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one create attempt at a time, so a quota refusal waits and retries the same request
-        const answer = await runGcloud({
-          args: [
-            'compute',
-            'instances',
-            'create',
-            fullName,
-            ...gcloudCreateArgs({
-              attempt,
-              ...((image === undefined) ? {} : { image, }),
-              labels,
-              model,
-              projectArgs: project.projectArgs,
-              publicKey,
-              route,
-            },),
-          ],
-          deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-          signal: abort.signal,
-        },);
-        if (state.interrupted !== undefined)
-          break;
-        if ((!answer.timedOut) && (answer.status === 0)) {
-          /**
-           What reading the create answer found.
-           */
-          const read = readCreateAnswer({
-            answer,
-            project,
-          },);
-          if (read.machine === undefined) {
-            /**
-             What discarding a machine this unreadable answer may have left
-             came to.
-             */
-            // oxlint-disable-next-line no-await-in-loop -- one bounded removal before reporting the failure
-            const outcome = await discardFailedGcloudCreate({
-              fullName,
-              project,
-              rl,
-              zones,
-            },);
-            detachSignals();
-            throw new GcloudCreateFailureError({
-              kind: 'outage',
-              message: gcloudUnreadableCreateMessage({
-                machineType: attempt.machineType,
-                model,
-                name,
-                outcomeSentence: discardFailedCreateSentence({
-                  fullName,
-                  name,
-                  outcome,
-                },),
-                problem: read.problem,
-                zone: attempt.zone,
-              },),
-            },);
-          }
-          if (quotaWait.told) {
-            rl.info(gcloudQuotaAcceptedLine({
-              fullName,
-              model,
-              zone: attempt.zone,
-            },),);
-          }
-          state.made = {
+          ...gcloudCreateArgs({
             attempt,
-            line,
-            machine: read.machine,
+            ...((image === undefined) ? {} : { image, }),
+            labels,
             model,
-          };
-          break;
-        }
-        if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {
-          /**
-           Whether the quota refusal retries the same request or ends on a
-           signal.
-           */
-          // oxlint-disable-next-line no-await-in-loop -- one refusal waits for room before the same request is tried again
-          const next = await handleGcloudQuotaRefusal({
-            answer,
-            fullName,
-            model,
-            name,
-            project,
-            quotaWait,
-            ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-            requestVcpus: attempt.vcpus,
-            rl,
-            signal: abort.signal,
-            zone: attempt.zone,
-            zones,
-          },);
-          if (next === 'interrupted')
-            break;
-          continue;
-        }
-        if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
-          // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next model or zone
-          if (await handleGcloudCapacityRefusal({
-            answer,
-            attempt,
-            fullName,
-            model,
-            name,
-            project,
-            refusals: state.refusals,
-            rl,
-            zones,
-          },)) {
-            nextZone = true;
-          }
-          break;
-        }
+            projectArgs: project.projectArgs,
+            publicKey,
+            route,
+          },),
+        ],
+        deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+        signal: abort.signal,
+      },);
+      if (state.interrupted !== undefined)
+        break;
+      if ((!answer.timedOut) && (answer.status === 0)) {
         /**
-         Why this create failed, masked.
+         What reading the create answer found.
          */
-        const reason = gcloudFailureText({
+        const read = readCreateAnswer({
           answer,
-          project: project.id,
-        },);
-        /**
-         Whether the refusal says another machine already holds this name.
-         */
-        const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
-        detachSignals();
-        /**
-         What became of any machine this refusal left; a name conflict leaves
-         another caller's machine alone.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this refusal may have left
-        const outcome = await outcomeAfterRefusal({
-          fullName,
-          nameTaken,
           project,
-          rl,
-          zones,
         },);
-        throw new GcloudCreateFailureError({
-          kind: nameTaken
-            ? 'name-taken'
-            : isQuotaExceededRefusal(answer,)
-              ? 'quota'
-              : isZoneCapacityRefusal(answer,)
-                ? 'capacity'
-                : 'outage',
-          message: gcloudCreateFailedMessage({
-            after: nameTaken
-              ? ` ${createMayStandSentence({ name, },)}`
-              : discardFailedCreateSentence({
+        if (read.machine === undefined) {
+          /**
+           What discarding a machine this unreadable answer may have left
+           came to.
+           */
+          // oxlint-disable-next-line no-await-in-loop -- one bounded removal before reporting the failure
+          const outcome = await discardFailedGcloudCreate({
+            fullName,
+            project,
+            rl,
+            zones,
+          },);
+          detachSignals();
+          throw new GcloudCreateFailureError({
+            kind: 'outage',
+            message: gcloudUnreadableCreateMessage({
+              machineType: attempt.machineType,
+              model,
+              name,
+              outcomeSentence: discardFailedCreateSentence({
                 fullName,
                 name,
                 outcome,
               },),
-            machineType: attempt.machineType,
+              problem: read.problem,
+              zone: attempt.zone,
+            },),
+          },);
+        }
+        if (quotaWait.told) {
+          rl.info(gcloudQuotaAcceptedLine({
+            fullName,
             model,
-            name,
-            reason,
             zone: attempt.zone,
-          },),
-        },);
+          },),);
+        }
+        state.made = {
+          attempt,
+          line,
+          machine: read.machine,
+          model,
+        };
+        break;
       }
+      if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {
+        /**
+         Whether the quota refusal retries the same request or ends on a
+         signal.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one refusal waits for room before the same request is tried again
+        const next = await handleGcloudQuotaRefusal({
+          answer,
+          fullName,
+          model,
+          name,
+          project,
+          quotaWait,
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          requestVcpus: attempt.vcpus,
+          rl,
+          signal: abort.signal,
+          zone: attempt.zone,
+          zones,
+        },);
+        if (next === 'interrupted')
+          break;
+        continue;
+      }
+      if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
+        // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next priced option
+        await handleGcloudCapacityRefusal({
+          answer,
+          attempt,
+          fullName,
+          model,
+          name,
+          project,
+          refusals: state.refusals,
+          rl,
+          zones,
+        },);
+        break;
+      }
+      /**
+       Why this create failed, masked.
+       */
+      const reason = gcloudFailureText({
+        answer,
+        project: project.id,
+      },);
+      /**
+       Whether the refusal says another machine already holds this name.
+       */
+      const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
+      detachSignals();
+      /**
+       What became of any machine this refusal left; a name conflict leaves
+       another caller's machine alone.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this refusal may have left
+      const outcome = await outcomeAfterRefusal({
+        fullName,
+        nameTaken,
+        project,
+        rl,
+        zones,
+      },);
+      throw new GcloudCreateFailureError({
+        kind: nameTaken
+          ? 'name-taken'
+          : isQuotaExceededRefusal(answer,)
+            ? 'quota'
+            : isZoneCapacityRefusal(answer,)
+              ? 'capacity'
+              : 'outage',
+        message: gcloudCreateFailedMessage({
+          after: nameTaken
+            ? ` ${createMayStandSentence({ name, },)}`
+            : discardFailedCreateSentence({
+              fullName,
+              name,
+              outcome,
+            },),
+          machineType: attempt.machineType,
+          model,
+          name,
+          reason,
+          zone: attempt.zone,
+        },),
+      },);
     }
   }
   if (state.interrupted !== undefined) {

@@ -351,6 +351,22 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/zfs/request-to-openzfs-kernel-device:test:unit
+# Workspace: the check runs host programs against stand-ins and writes its fixture under target
+adhoc_tool(
+    name="test.unit",
+    runnable="//:node",
+    args=["e2e/prepare-the-ubuntu-guest.check.ts"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/zfs/request-to-openzfs-kernel-device:test:tooling
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(

@@ -387,17 +387,6 @@ export function validateGcloudName(name: string,): void {
 export type GcloudBootDiskType = 'hyperdisk-balanced' | 'pd-balanced';
 
 /**
- The day the published spot rates in {@link GCLOUD_PRICE_ROWS} and the measured
- standard rate were read.
-
- The probe record of 2026-12-19 quotes the pricing pages and the one standard
- rate measured for `n4-highcpu-4` in `northamerica-northeast1`
- (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`,
- sections `4. Price`).
- */
-export const GCLOUD_RATES_READ_ON = '2026-12-19';
-
-/**
  Machine families whose Compute Engine boot disk must be Hyperdisk Balanced.
 
  The N4 family refuses a `pd-balanced` boot disk, measured on 2026-12-19
@@ -438,8 +427,9 @@ export function bootDiskTypeForMachineType(machineType: string,): GcloudBootDisk
 }
 
 /**
- One pinned price row: a machine type in one region, what it holds, its spot
- rate, the standard rate when measured, and the boot disk type it accepts.
+ One price row read from Google Cloud's own price list: a machine type in one
+ region, what it holds, its spot and standard rates when the list carries them,
+ the date the list was read and the boot disk type it accepts.
 
  @example
  ```ts
@@ -447,6 +437,8 @@ export function bootDiskTypeForMachineType(machineType: string,): GcloudBootDisk
    bootDiskType: 'hyperdisk-balanced',
    machineType: 'n4-highcpu-4',
    memoryGiB: 8,
+   priceStatus: 'current',
+   readOn: '2026-12-19',
    region: 'northamerica-northeast1',
    spotUsdPerHour: 0.02964,
    standardUsdPerHour: 0.168556392,
@@ -472,14 +464,25 @@ export type GcloudPriceRow = {
    */
   readonly region: string;
   /**
-   Spot price in USD per hour, excluding tax.
+   Spot price in USD per hour, excluding tax, when the price list carries it.
    */
-  readonly spotUsdPerHour: number;
+  readonly spotUsdPerHour?: number;
   /**
-   Standard on-demand price in USD per hour when measured, absent when the
-   table has no measured figure and a standard create must say so.
+   Standard on-demand price in USD per hour, when the price list carries it.
    */
   readonly standardUsdPerHour?: number;
+  /**
+   Whether the row came from a current or a stale dated price list.
+   */
+  readonly priceStatus: 'current' | 'stale';
+  /**
+   Calendar day the price list was read, as `YYYY-MM-DD`.
+   */
+  readonly readOn: string;
+  /**
+   Why a stale price list was used, absent when current.
+   */
+  readonly priceReason?: string;
   /**
    Boot disk type the machine type accepts.
    */
@@ -487,193 +490,10 @@ export type GcloudPriceRow = {
 };
 
 /**
- Pinned hourly prices read on {@link GCLOUD_RATES_READ_ON}, one row per machine
- type and region.
-
- Every spot rate is the 2026-12-19 reading recorded in
- `doc/planning/google-cloud-in-place-of-beam.md`, section `Per-second billing
- and prices`. The one measured standard rate is the probe's
- `0.168556392 USD` per hour for `n4-highcpu-4` in `northamerica-northeast1`
- (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`, section
- `4. Price`); every other standard rate is unmeasured and deliberately absent so
- a standard create says it is unmeasured instead of inventing one.
+ Sentinel returned when the Google Cloud price list holds no row for a machine
+ type in a region.
  */
-export const GCLOUD_PRICE_ROWS: readonly GcloudPriceRow[] = [
-  {
-    bootDiskType: bootDiskTypeForMachineType('n4-highcpu-4',),
-    machineType: 'n4-highcpu-4',
-    memoryGiB: 8,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.02964,
-    standardUsdPerHour: 0.168556392,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('n4-standard-4',),
-    machineType: 'n4-standard-4',
-    memoryGiB: 16,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.03512,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c3-highcpu-4',),
-    machineType: 'c3-highcpu-4',
-    memoryGiB: 8,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.04148,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4-highcpu-4',),
-    machineType: 'c4-highcpu-4',
-    memoryGiB: 8,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.039808,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4-standard-4',),
-    machineType: 'c4-standard-4',
-    memoryGiB: 16,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.046255,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('e2-standard-4',),
-    machineType: 'e2-standard-4',
-    memoryGiB: 16,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.05756,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4a-highcpu-4',),
-    machineType: 'c4a-highcpu-4',
-    memoryGiB: 8,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.08436,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4a-standard-4',),
-    machineType: 'c4a-standard-4',
-    memoryGiB: 16,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.09996,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('n2-standard-4',),
-    machineType: 'n2-standard-4',
-    memoryGiB: 16,
-    region: 'northamerica-northeast1',
-    spotUsdPerHour: 0.106824,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c3-highcpu-4',),
-    machineType: 'c3-highcpu-4',
-    memoryGiB: 8,
-    region: 'us-central1',
-    spotUsdPerHour: 0.057272,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('e2-standard-4',),
-    machineType: 'e2-standard-4',
-    memoryGiB: 16,
-    region: 'us-central1',
-    spotUsdPerHour: 0.080424,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('n4-highcpu-4',),
-    machineType: 'n4-highcpu-4',
-    memoryGiB: 8,
-    region: 'us-central1',
-    spotUsdPerHour: 0.091592,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4-highcpu-4',),
-    machineType: 'c4-highcpu-4',
-    memoryGiB: 8,
-    region: 'us-central1',
-    spotUsdPerHour: 0.101816,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('n4-standard-4',),
-    machineType: 'n4-standard-4',
-    memoryGiB: 16,
-    region: 'us-central1',
-    spotUsdPerHour: 0.108544,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4a-standard-4',),
-    machineType: 'c4a-standard-4',
-    memoryGiB: 16,
-    region: 'us-central1',
-    spotUsdPerHour: 0.107136,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('n2-standard-4',),
-    machineType: 'n2-standard-4',
-    memoryGiB: 16,
-    region: 'us-central1',
-    spotUsdPerHour: 0.116512,
-    vcpus: 4,
-  },
-  {
-    bootDiskType: bootDiskTypeForMachineType('c4a-highcpu-4',),
-    machineType: 'c4a-highcpu-4',
-    memoryGiB: 8,
-    region: 'us-central1',
-    spotUsdPerHour: 0.090368,
-    vcpus: 4,
-  },
-];
-
-/**
- Sentinel returned when the pinned table holds no row for a machine type in a
- region.
- */
-export const NO_PRICE_ROW: unique symbol = Symbol('returned for a machine type and region the pinned rate table does not list');
-
-/**
- The pinned price row for one machine type in one region, when the table has
- one.
-
- @param machineType - machine type name
-
- @param region - region name
-
- @returns the row, or {@link NO_PRICE_ROW} when no price was read for that pair
-
- @example
- ```ts
- gcloudPriceRowOf({ machineType: 'n4-highcpu-4', region: 'northamerica-northeast1' });
- ```
- */
-export function gcloudPriceRowOf({
-  machineType,
-  region,
-}: {
-  readonly machineType: string;
-  readonly region: string;
-},): GcloudPriceRow | typeof NO_PRICE_ROW {
-  /**
-   Row matching the machine type and region, when the table holds one.
-   */
-  const row = GCLOUD_PRICE_ROWS.find(function samePair(candidate,) {
-    return (candidate.machineType === machineType) && (candidate.region === region);
-  },);
-  return row ?? NO_PRICE_ROW;
-}
+export const NO_PRICE_ROW: unique symbol = Symbol('answers when the Google Cloud catalog lists no hourly rate for one machine type and region');
 
 //endregion Pinned prices and boot disks
 

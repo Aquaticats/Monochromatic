@@ -10,7 +10,9 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { readBeamPriceList, } from '../price-lists/beam-price-list.ts';
 import { listBeamMachines, } from './machine-presence.ts';
+import { BEAM_PRICE_REGION, } from './size.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -47,7 +49,16 @@ export async function beamUpdate(): Promise<void> {
    The machines the workspace lists, read to confirm the command answers.
    */
   const machines = await listBeamMachines();
+  /**
+   Beam's published tier price list read from its dated copy or pricing page.
+   */
+  const prices = await readBeamPriceList();
   rl.info(
     `Beam manages images server-side; ${String(machines.length,)} mvm-owned machines listed, nothing to build locally.`,
+  );
+  rl.info(
+    (prices.status === 'unavailable')
+      ? `Beam price list could not be read (${prices.reason ?? 'unknown reason'}); a create names that fallback and uses spot, shared, performance order`
+      : `Beam price list read on ${prices.readOn ?? 'an unrecorded date'}${(prices.status === 'stale') ? ` (stale: ${prices.reason ?? 'refresh failed'})` : ''}; every create line names that date, region ${BEAM_PRICE_REGION} and its hourly figure excluding tax.`,
   );
 }
