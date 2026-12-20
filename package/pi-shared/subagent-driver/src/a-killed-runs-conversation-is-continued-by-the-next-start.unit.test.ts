@@ -627,7 +627,7 @@ await describe({
                 `--name=${ROUND}`,
                 `--branch=none`,
                 `--prompt=${folder.promptFile}`,
-                `--cpu=${String(UNIT_CAPS.cpu,)}`,
+                `--cpu-percent=${String(UNIT_CAPS.cpu,)}`,
                 `--memory=${UNIT_CAPS.memory}`,
                 `--tasks=${String(UNIT_CAPS.tasks,)}`,
                 '--wall=120',

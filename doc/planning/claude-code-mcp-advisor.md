@@ -401,34 +401,45 @@ A stale session id after `/clear` or a resume is one of the unprobed cases
 the toolUseId search across the project's files is the proposed way to survive it (proposal),
 and a probe settles the file layout.
 
-### A call from a script in Code Mode, which is unverified
+### A call from a script in Code Mode, which was measured on 2026-12-20
 
-The interview record's facts about Code Mode come from its own interactive session file,
-read on 2026-12-20 (record fact,
-"What the session file holds in Code Mode").
-No probe has yet called the tool from a script in an interactive Code Mode session,
-and what the server's `_meta` holds for such a call is unknown (record fact,
-"What is not known").
-This second path is therefore unverified,
-and the design has no settled way to trace such a call.
+Probe six called the tool from a script in an interactive Code Mode session (record fact,
+probe six in the probe record).
 
-What the file shows:
-
-- A `call-started` record exists for each script the model ran,
-  and none for a tool call made inside a script.
-- A tool call made inside a script is an `assistant` record marked `madeBy` `other`,
-  with an id that starts `repl_`,
-  and its timestamp is the moment the script ended.
-  The record of a call made from a script therefore lands after the call is over,
-  so a server cannot wait for it.
+- The request's `_meta` holds a `claudecode/toolUseId` that starts `repl_`,
+  and a `progressToken`.
+- While the call runs,
+  no record in the session file holds that id.
+  Half a second after the server answered,
+  an `assistant` record marked `madeBy` `other` and a `user` record held it.
+  So the server cannot confirm a script's call by its own id,
+  and cannot wait for it.
+- While the call runs,
+  the newest `call-started` record names the script tool,
+  with an id that starts `toolu_` and a `lastRowUuid`,
+  and an `assistant` record marked `madeBy` `model` already held that id 11 ms into the call.
+  That record is the model's message that holds the script,
+  and with it the call to the tool and its question.
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
-  not `user` records.
+  not `user` records (record fact,
+  "What the session file holds in Code Mode").
 
-Probe four showed the whole path from a direct tool call in a headless live session;
-it did not cover Code Mode.
-The first step under "Order of work" runs the Code Mode probe:
-it records whether the call can be traced to a file and what `_meta` it carries,
-before any design for that path is trusted.
+One rule for both ways of calling (proposal of the interviewing session,
+not yet reviewed):
+the server finds the session file by `CLAUDE_CODE_SESSION_ID`,
+waits until the call named by the newest `call-started` record has its complete `assistant` record,
+and serializes the conversation that ends at the newest record.
+For a direct call that `call-started` record is the tool's own,
+and its id equals the request's `claudecode/toolUseId`,
+which confirms the file.
+For a call from a script the id starts `repl_`,
+the newest `call-started` record is the script's,
+and nothing in the file confirms which script made the call;
+the conversation up to the newest record is what the worker's context holds either way.
+Probe six ran one script at a time.
+A session with several scripts running,
+a subagent calling from a script,
+and a session id gone stale are not covered by it.
 
 ## What the serialized text holds
 

@@ -61,6 +61,7 @@ export {
   type ToolDefinition,
   type ToolHandler,
   type ToolInputSchema,
+  type ToolMeta,
   type ToolOutputSchema,
 } from './protocol-tool.ts';
 export { defineTool, } from './server-define-tool.ts';

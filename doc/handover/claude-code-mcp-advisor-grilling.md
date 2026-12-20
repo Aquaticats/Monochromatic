@@ -551,6 +551,12 @@ on 2026-12-20.
   and a server cannot wait for it.
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
   not `user` records.
+- Measured by probe six in an interactive Code Mode session:
+  the server's `_meta` for a call made from a script holds an id that starts `repl_`,
+  no record holds that id while the call runs,
+  and two records hold it half a second after the answer.
+  The script's own call is the newest `call-started` record while the call runs,
+  and the `assistant` record that holds the script is already in the file 11 ms into the call.
 - `api-request` records name a base request,
   a count of its messages to keep,
   and hashes of the messages added,
@@ -571,9 +577,6 @@ on 2026-12-20.
 The probe record lists what the probes did not cover.
 The cases that bear on design:
 
-- a call made from a script in an interactive Code Mode session,
-  where the record of the call cannot be waited for;
-- what the server's `_meta` holds for such a call;
 - a compacted session,
   and a session near the reviewer's context limit;
 - a session id made stale by `/clear` or a resume;
@@ -678,15 +681,17 @@ The owner saw these as Q39 and Q40 and answered that they stand.
 
 The order is the planning document's "Order of work".
 The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
-Started 2026-12-20;
-nothing has landed yet.
+Started 2026-12-20.
+Step one is done;
+nothing else has landed yet.
 
 - Step one,
   the probe of a call made from a script in an interactive Code Mode session:
-  `spawn-claude` could not find the interviewing session,
-  because its plugin's hooks were not active there,
-  so the probe session runs with a pseudo-terminal as user unit `advisor-code-mode-probe-second`,
-  and its server writes `codemode-call.json` into the probe scratch folder's `keep`.
+  done as probe six in the probe record,
+  and "Finding the calling conversation" in the planning document holds what it measured.
+  The session proposes there that the server serializes the conversation up to the newest record,
+  once the newest `call-started` record's call has its `assistant` record,
+  whichever way the tool was called.
 - Step three,
   the tests that pin the cost-dismissal reader:
   a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
@@ -711,9 +716,32 @@ nothing has landed yet.
   read its report and its diff,
   merge its branch into `main`,
   and remove its worktree and branch.
+- Step two,
+  the probes that need no built server,
+  as two Pi runs that each write one record beside the probe record:
+  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`
+  (what a reviewer run is sent,
+  what removes each item,
+  the built-in advisor on a reviewer run,
+  a reviewer in a project folder,
+  an answer cut by an output limit,
+  what a fallback reports);
+  user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`
+  (a subagent caller,
+  a caller without a saved session,
+  a compacted session,
+  record kinds,
+  the request records,
+  the permission rule,
+  a Fable caller).
+  Still without a probe:
+  a session id made stale by `/clear` or a resume,
+  several scripts at once in Code Mode,
+  and a refusal for a plan limit.
 - Not started:
-  step two (the other probes),
-  step five (the parser),
+  the split of the core (after the move),
+  step five (the parser,
+  after the probes and the pinning tests),
   the rest of step six,
   and steps seven to twelve.
 

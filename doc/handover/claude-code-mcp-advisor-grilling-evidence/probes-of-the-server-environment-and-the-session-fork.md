@@ -234,6 +234,51 @@ claude --print --model haiku --mcp-config headless-mcp.json --strict-mcp-config 
   The record `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md` says such a connection has also failed,
   on a day when a remote switch was off.
 
+## Probe six, a call made from a script in an interactive Code Mode session, 2026-12-20T11:01:14-05:00
+
+`spawn-claude` refused with "Could not find calling Claude session",
+because the interviewing session had no record under the spawn plugin's `.by-pid` folder.
+The session was started instead with a pseudo-terminal,
+as its own user unit,
+in the repository's folder:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+script --quiet --flush --command \
+  "claude --model sonnet --mcp-config probe-mcp-4.json --allowedTools mcp__probe__probe -- '<prompt>'" \
+  typescript.txt
+```
+
+A first start put the prompt after `--allowedTools` with no `--`,
+and Claude Code read the prompt as a tool name and stopped.
+
+The prompt asked for one call to `mcp__probe__probe`,
+"the way you normally call MCP tools in this session".
+The probe server read the session file five times while the call ran and four times after it had answered.
+Its source is `probe-six-server-source.txt` in this folder.
+
+- The server's environment held `CLAUDE_CODE_ENTRYPOINT` `cli` and `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` `1`.
+- The request's `_meta` held a `claudecode/toolUseId` that starts `repl_`,
+  and a `progressToken`.
+- While the call ran,
+  from 11 ms to 2.5 s,
+  no record in the session file held that id.
+- Half a second after the server answered,
+  two records held it:
+  an `assistant` record marked `madeBy` `other`,
+  and a `user` record.
+- While the call ran,
+  the newest `call-started` record named the script tool,
+  `REPL`,
+  with an id that starts `toolu_` and a `lastRowUuid`,
+  and that id was already held by an `assistant` record marked `madeBy` `model` and by a `user` record,
+  11 ms into the call.
+
+So a server called from a script cannot find its own call in the file while it runs,
+but the script's call,
+with the model's message that holds the script,
+is in the file from the start.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

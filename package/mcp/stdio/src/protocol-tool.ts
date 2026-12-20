@@ -2,6 +2,8 @@
 // Revision 2026-07-28 made `description` optional and added `title`, `outputSchema`,
 // `annotations`, and structured tool output.
 
+import type { RequestMeta, } from './protocol-meta.ts';
+
 //region Tool schemas: how a tool declares its arguments and its structured output
 
 /**
@@ -63,6 +65,18 @@ export type ToolAnnotations = {
 };
 
 /**
+ `_meta` object attached to a tool definition in `tools/list`.
+ The key set is open so clients can read their own extensions, such as
+ `anthropic/alwaysLoad`.
+ 
+ @example
+ ```ts
+ const meta: ToolMeta = { 'anthropic/alwaysLoad': true };
+ ```
+ */
+export type ToolMeta = Readonly<Record<string, unknown>>;
+
+/**
  Tool definition exposed to clients via `tools/list`.
  Display precedence for a name runs `title`, then `annotations.title`, then `name`.
  
@@ -82,6 +96,7 @@ export type ToolDefinition = {
   readonly inputSchema: ToolInputSchema;
   readonly outputSchema?: ToolOutputSchema;
   readonly annotations?: ToolAnnotations;
+  readonly _meta?: ToolMeta;
 };
 
 //endregion
@@ -245,6 +260,8 @@ export type ToolCallResult = {
  
  @param args - Parsed arguments from client's `tools/call` request.
  
+ @param requestMeta - Request `_meta`, delivered only when the entry sets `receivesRequestMeta`.
+ 
  @returns Tool execution result containing content items.
  
  @example
@@ -256,6 +273,7 @@ export type ToolCallResult = {
  */
 export type ToolHandler = (
   args: Readonly<Record<string, unknown>>,
+  requestMeta?: RequestMeta,
 ) => ToolCallResult | Promise<ToolCallResult>;
 
 //endregion

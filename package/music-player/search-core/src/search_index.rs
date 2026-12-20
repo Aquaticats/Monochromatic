@@ -33,8 +33,37 @@ use crate::search_index_batch::PreparedBatch;
 use crate::search_index_text::TextArena;
 /// Imports the cache of the best answer per first character.
 use crate::search_index_top::TopCache;
-/// Imports the normalization that makes a query comparable with the stored names.
-use crate::search_matcher::normalize_for_search;
+/// What:
+/// `pub use crate::search_index_records::PathReplacement;` exposes the prepared path-swap record here.
+/// Why:
+/// `prepare_replacement` returns this type and `apply_replacement` takes it,
+/// so callers reach it beside the index methods.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { PathReplacement } from "./search_index_records";
+/// ```
+pub use crate::search_index_records::PathReplacement;
+/// What:
+/// `pub(crate) use crate::search_index_records::FolderRecord;` imports the folder record for the index's table.
+/// Why:
+/// the index stores folder records built by the shared record helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderRecord } from "./search_index_records";
+/// ```
+pub(crate) use crate::search_index_records::FolderRecord;
+/// What:
+/// `pub(crate) use crate::search_index_records::folder_record;` imports the builder for one folder record.
+/// Why:
+/// appends add folder records with the same normalization a path replacement uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderRecord } from "./search_index_records";
+/// ```
+pub(crate) use crate::search_index_records::folder_record;
 
 /// What:
 ///      `pub(crate) const FOLDER_BIT: u32 = 1 << 31`.
@@ -60,24 +89,6 @@ pub(crate) const ROOT_FOLDER_SLOT: u32 = FOLDER_BIT - 1;
 ///       The folder index uses this name for tracks without a top-level folder,
 /// and the Search folder rules single it out.
 pub(crate) const UNFILED: &str = "Unfiled";
-
-/// What:
-///      `pub(crate) struct FolderRecord`.
-///  One top-level folder with its search form.
-/// Why:
-///       Folders are matched on every query,
-/// so their normalized names are kept ready.
-#[derive(Debug)]
-pub(crate) struct FolderRecord {
-    /// Folder name as displayed.
-    pub(crate) name: String,
-    /// Trimmed normalized name.
-    pub(crate) norm: String,
-    /// UTF-16 length of `norm`.
-    pub(crate) nlen: u32,
-    /// Whether a track of this folder has a subfolder or a path that starts with `Unfiled/`.
-    pub(crate) nested_or_prefixed: bool,
-}
 
 /// What:
 ///      `pub struct SearchIndex`.
@@ -419,25 +430,123 @@ impl SearchIndex {
             match self.folder_slots.get(&sighting.name) {
                 Some(slot) => self.folders[*slot].nested_or_prefixed |= sighting.nested_or_prefixed,
                 None => {
-                    let norm: String = crate::search_matcher::trim_kotlin_whitespace(
-                        &normalize_for_search(&sighting.name),
-                    )
-                    .to_string();
-                    let nlen: u32 =
-                        u32::try_from(norm.encode_utf16().count()).expect("a folder name is short");
+                    // Record the new folder's slot under an owned copy of its name.
                     self.folder_slots
                         .insert(sighting.name.clone(), self.folders.len());
-                    self.folders.push(FolderRecord {
-                        name: sighting.name,
-                        norm,
-                        nlen,
-                        nested_or_prefixed: sighting.nested_or_prefixed,
-                    });
+                    // Move the sighting's folder into a record with its search form ready.
+                    self.folders
+                        .push(folder_record(sighting.name, sighting.nested_or_prefixed));
                 }
             }
         }
         self.has_root_track |= batch.has_root_track;
         self.root_prefixed |= batch.root_prefixed;
+    }
+
+    /// What:
+    ///      `pub fn prepare_replacement<S: AsRef<str>>(&self, new_paths: &[S]) -> Option<PathReplacement>`.
+    ///  Builds the new paths and folder table for every appended track without changing the index.
+    /// Why:
+    ///       This is the cost that grows with the text,
+    ///  so it runs outside the index's write lock;
+    ///  it returns `None` when the path count differs or a title changed,
+    ///  leaving the index exactly as it was.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const replacement = index.prepareReplacement(newPaths); // PathReplacement | undefined
+    /// ```
+    #[must_use]
+    pub fn prepare_replacement<S: AsRef<str>>(
+        &self,
+        new_paths: &[S],
+    ) -> Option<PathReplacement> {
+        // Refuse a path list that does not cover exactly the appended tracks.
+        if new_paths.len() != self.track_count() {
+            // What: `None` here is the absent variant of `Option`, Rust's "return null" wrapper.
+            // Why: tell the caller the replacement was refused without changing the index.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return undefined;
+            // ```
+            return None;
+        }
+        // Every new path must keep its track's title, because the buckets hold title keys.
+        for (position, new_path) in new_paths.iter().enumerate() {
+            // Borrow the new path text from the generic element.
+            let new_text: &str = new_path.as_ref();
+            // Compare borrowed title slices without allocating one string per track.
+            if !crate::track_entries::same_title(self.paths.get(position), new_text) {
+                // A changed title refuses the whole replacement and leaves the index untouched.
+                return None;
+            }
+        }
+        // Collect the new paths and folder sightings off the lock.
+        let batch: PreparedBatch =
+            crate::search_index_batch::prepare_folders_only(new_paths);
+        // Build the folder table in the same sorted order a fresh append gives it.
+        let mut folders: Vec<FolderRecord> = Vec::with_capacity(batch.folders.len());
+        let mut folder_slots: HashMap<String, usize> = HashMap::new();
+        for sighting in batch.folders {
+            // Record the slot before pushing so the table index matches the map value.
+            folder_slots.insert(sighting.name.clone(), folders.len());
+            // Build the normalized folder record exactly as an append would.
+            folders.push(folder_record(sighting.name, sighting.nested_or_prefixed));
+        }
+        // What: `Some(...)` wraps the prepared table in the present variant of `Option`.
+        // Why: the caller gets a replacement ready to apply, or `None` when it was refused.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { paths: ..., trackCount: newPaths.length, folders, folderSlots, ... };
+        // ```
+        return Some(PathReplacement {
+            paths: batch.paths,
+            track_count: new_paths.len(),
+            folders,
+            folder_slots,
+            has_root_track: batch.has_root_track,
+            root_prefixed: batch.root_prefixed,
+        });
+    }
+
+    /// What:
+    ///      `pub fn apply_replacement(&mut self, replacement: PathReplacement) -> bool`.
+    ///  Swaps a prepared replacement into the index,
+    ///  or refuses it and leaves the index as it was.
+    /// Why:
+    ///       This is the push under the write lock:
+    ///  titles and buckets do not depend on paths,
+    ///  so they stay;
+    ///  paths,
+    ///  the folder table and the single-character answer cache are replaced.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const applied = index.applyReplacement(replacement); // false when the track count changed
+    /// ```
+    pub fn apply_replacement(
+        &mut self,
+        replacement: PathReplacement,
+    ) -> bool {
+        // Refuse a replacement prepared before an append changed the track count.
+        if replacement.track_count != self.track_count() {
+            // False means the index was left exactly as it was.
+            return false;
+        }
+        // Move the prepared path arena into the index.
+        self.paths = replacement.paths;
+        // Move the new folder table and its slot map so folder results follow the new paths.
+        self.folders = replacement.folders;
+        self.folder_slots = replacement.folder_slots;
+        // Keep the root-level flags in step with the new folder table.
+        self.has_root_track = replacement.has_root_track;
+        self.root_prefixed = replacement.root_prefixed;
+        // Drop cached single-character answers because their tie order read the old paths.
+        self.top = TopCache::new();
+        // True means the new paths and folder table are now installed.
+        return true;
     }
 
     /// What:

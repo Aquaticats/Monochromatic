@@ -17,6 +17,7 @@ import {
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
+  BatchListError,
   batchEntriesIn,
   startBatch,
 } from './batch-list.ts';
@@ -58,15 +59,35 @@ const options = parseBatchOptions(argv.slice(2,),);
 const retryingStart = await retryingStartEntry();
 
 /**
+ Reads the entries of a batch list, printing a refused list as its own sentence rather than as a stack through the built file.
+
+ @param batchFile - the list's path
+
+ @returns the entries the list holds
+ */
+async function entriesInBatchList({ batchFile, }: { readonly batchFile: string },): Promise<Awaited<ReturnType<typeof batchEntriesIn>>> {
+  try {
+    return batchEntriesIn({
+      shown: await readFile(
+        batchFile,
+        'utf8',
+      ),
+      listFile: batchFile,
+    },);
+  }
+  catch (error) {
+    if (error instanceof BatchListError) {
+      console.error(error.message,);
+      process.exit(1,);
+    }
+    throw error;
+  }
+}
+
+/**
  The list of runs to start.
  */
-const entries = batchEntriesIn({
-  shown: await readFile(
-    options.batchFile,
-    'utf8',
-  ),
-  listFile: options.batchFile,
-},);
+const entries = await entriesInBatchList({ batchFile: options.batchFile, },);
 
 /**
  The line each entry ended with, and the entries that did not start.
