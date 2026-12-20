@@ -112,8 +112,8 @@ Recorded under the interview question ids.
   extract the shared core into `package/agent-harness-shared/neuralwatt-listing`,
   consumed by both plugins.
   The advisor port is the precedent:
-  `package/dsh-plugin/advisor/package.json` and `package/pi-plugin/advisor/package.json` both consume
-  `@monochromatic-dev/agent-harness-shared-advisor`.
+  `package/advisor/dsh-plugin/package.json` and `package/advisor/pi-plugin/package.json` both consume
+  `@monochromatic-dev/advisor-core`.
 - `persist`:
   never persist.
   Publication is `publish({ update })` with `persist` omitted

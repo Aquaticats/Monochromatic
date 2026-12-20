@@ -1381,6 +1381,60 @@ which the proposal's own rule leaves as every check that runs the moved tool;
 and where the machine-wide tool update runs,
 which stays in the run with the owner's "2min 25s is fine.".
 
+## mvm makes the router and Cloud NAT a region lacks, and keeps them
+
+Recorded at 2026-12-20T11:38:46-05:00.
+Issue 7128 records real runs of 2026-12-20 in which `mvm --backend gcloud run-commit`,
+left to pick its region,
+made a machine where the project has no Cloud NAT:
+the guest could not reach the network,
+and the run failed after more than two minutes.
+The owner asked:
+"Is NAT something we can just configure?"
+
+The session answered through the question tool that it is plain configuration,
+a Cloud Router and a NAT on it,
+made per region,
+and gave what it had measured and read that hour:
+one router and NAT stand,
+in one region,
+set to hand out addresses automatically for all subnets;
+Google lists 43 regions for the project;
+the project's quota is 10 routers;
+by Google's price list a router is free and a NAT is billed per machine using it (0.0014 USD an hour each),
+per gibibyte through it (0.045 USD) and per address it holds (0.005 USD an hour);
+and the NAT that stands held no address while no machine ran.
+
+The owner chose "A:
+mvm makes it and keeps it (Recommended)".
+The option's text:
+"How:
+the first time mvm picks a region with no router and NAT,
+it makes both there (named `mvm-...`,
+same settings as the one that stands) and leaves them;
+later runs find them.
+It checks before it makes a machine,
+so no run fails inside the guest after two minutes.
+When the quota of 10 routers is full it takes the cheapest region that already has one and says so;
+you can ask Google for a higher quota.
+Leaves standing:
+one free router and one idle NAT per region used.
+Gives up:
+your bound that each thing is deleted by the run that made it,
+for these two kinds only.
+How long making them takes is not measured yet;
+it is paid once per region.
+Ranks first."
+The options not chosen were "B:
+Set up once in chosen regions",
+"C:
+Make and remove with each run" and "D:
+Only regions that have one".
+
+So the standing yes for billed runs keeps its bounds for machines,
+disks and everything else,
+and routers and NATs whose names start `mvm-` may stay standing.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

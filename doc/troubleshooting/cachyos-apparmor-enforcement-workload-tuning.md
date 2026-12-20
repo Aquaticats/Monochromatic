@@ -6610,3 +6610,36 @@ In a one-level worktree the test passes after the previous rule and with this ru
 This entry is unapproved and non-final,
 written by the Pi run for `music-player-he-aac-desktop-test-passes`,
 and only the code reading and test runs in that worktree were checked.
+
+## KeePassXC and Helium reach the native-messaging manifest inside profile-sync-daemon's overlay, loaded 2026-12-20T11:07:18-05:00
+
+The owner sent a screenshot of KeePassXC's `Browser Plugin Failure` dialog,
+`Could not save the native messaging script file for chrome.`,
+with "Fix this".
+profile-sync-daemon now links `~/.config/google-chrome` and `~/.config/chromium` into `/run/user/1000/psd/`,
+AppArmor checks the link's target,
+and the stock `keepassxc` rules and the earlier `local/helium` manifest rule name only the home path.
+Claude Code appended these rules and reloaded both profiles:
+
+```apparmor
+# /etc/apparmor.d/local/keepassxc (appended)
+owner @{run}/user/@{uid}/psd/*-{chromium,google-chrome{,-beta,-unstable}}/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json rw,
+# loaded 2026-12-20T11:11:08-05:00, for a denial the same settings save logged
+owner @{user_config_dirs}/autostart/org.keepassxc.KeePassXC.desktop rw,
+```
+
+```apparmor
+# /etc/apparmor.d/local/helium (appended)
+owner @{run}/user/@{uid}/psd/*-google-chrome/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json r,
+```
+
+Both profiles stayed in enforce mode.
+At the next save of KeePassXC's browser-integration settings,
+both psd manifests were rewritten with no denial,
+and Helium started `keepassxc-proxy`.
+The call chain,
+the before and after probes with their negative controls,
+and the tradeoffs are in
+[the KeePassXC manifest record](apparmor-denies-keepassxc-native-messaging-manifests-that-profile-sync-daemon-moved.md).
+To reverse it,
+delete the appended lines from both local files and reload both profiles with `apparmor_parser --replace`.

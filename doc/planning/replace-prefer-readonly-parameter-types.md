@@ -684,7 +684,7 @@ when the complete reachable value is capability-free;
   `package/agent-harness-shared/terminal-title`,
   `package/git-clone-size/cli`,
   `package/pi-shared/model-selection`,
-  `package/pi-plugin/advisor`,
+  `package/advisor/pi-plugin`,
   `package/pi-plugin/auto-mode`,
   `package/pi-plugin/current-time-context`,
   `package/pi-plugin/terminal-title`,
@@ -726,9 +726,9 @@ Verified package tasks:
 - `mise run //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host`;
 - `mise run //package/pi-shared/model-selection:lint:oxlint`;
 - `mise run //package/pi-shared/model-selection:test:unit`;
-- `mise run //package/pi-plugin/advisor:lint:oxlint`;
-- `mise run //package/pi-plugin/advisor:test:unit`;
-- `mise run //package/pi-plugin/advisor:verify:extension`;
+- `mise run //package/advisor/pi-plugin:lint:oxlint`;
+- `mise run //package/advisor/pi-plugin:test:unit`;
+- `mise run //package/advisor/pi-plugin:verify:extension`;
 - `mise run //package/pi-plugin/auto-mode:lint:oxlint`;
 - `mise run //package/pi-plugin/auto-mode:build:js:node`;
 - `mise run //package/pi-plugin/auto-mode:test:unit`;

@@ -5,7 +5,7 @@
 `package/config/oxlint/src/rule/correctness.ts` enables `eslint/no-await-in-loop` as a warning,
 and this package's lint exits 1 on any warning.
 The Oxlint rule has no options and no allow-list (the same finding is recorded in
-`package/pi-plugin/advisor/lint-boundaries.md`,
+`package/advisor/pi-plugin/lint-boundaries.md`,
 which inspected the rule source and its page).
 Turning it off for this package would loosen a lint rule,
 which needs prior approval,

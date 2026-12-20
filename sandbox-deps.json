@@ -143,11 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
-      },
-      "oxlint-tsgolint": {
-        "kind": "store",
-        "version": "7.0.2009"
+        "version": "1.98.0"
       },
       "rolldown": {
         "kind": "store",
@@ -170,7 +166,7 @@
         "version": "3.0.0-2"
       }
     },
-    "package/agent-harness-shared/advisor": {
+    "package/advisor/core": {
       "@earendil-works/pi-ai": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
@@ -206,6 +202,234 @@
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "type-fest": {
+        "kind": "store",
+        "version": "6.0.3"
+      },
+      "typebox": {
+        "kind": "store",
+        "version": "1.4.9"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      },
+      "valibot": {
+        "kind": "store",
+        "version": "1.6.0(typescript@7.1.2)"
+      }
+    },
+    "package/advisor/dsh-plugin": {
+      "@deepseek-ai/cordis": {
+        "kind": "store",
+        "version": "4.1.0(@deepseek-ai/cordis-plugin-loader@1.1.0)"
+      },
+      "@deepseek-ai/dsh-agent": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2)"
+      },
+      "@deepseek-ai/dsh-attachment": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-brand": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-commands": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-attachment@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-error": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-fs": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
+      },
+      "@deepseek-ai/dsh-llm": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-ptc-runtime": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
+      },
+      "@deepseek-ai/dsh-sandbox": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
+      },
+      "@deepseek-ai/dsh-sandbox-policy": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(f6dca919b58d79fb151309f58de7913b)"
+      },
+      "@deepseek-ai/dsh-scope": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-session": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-session-persistence": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-session-projection": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
+      },
+      "@deepseek-ai/dsh-storage": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-storage-domain": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-system-prompt": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-timeout": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-tools": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-system-prompt@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-user-approval@0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1))"
+      },
+      "@deepseek-ai/dsh-typert-protocol": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-user-approval": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1)"
+      },
+      "@deepseek-ai/dsh-util-values": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-working-directory": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(0149fdc93d1e602a15f5a642eb6d6ec5)"
+      },
+      "@deepseek-ai/dsh-workspace": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage-domain@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/schemastery": {
+        "kind": "store",
+        "version": "3.18.5"
+      },
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/advisor-core": {
+        "kind": "workspace",
+        "path": "package/advisor/core"
+      },
+      "@monochromatic-dev/agent-harness-shared-model-selection": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/model-selection"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typebox": {
+        "kind": "store",
+        "version": "1.4.9"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
+    "package/advisor/pi-plugin": {
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-coding-agent": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-tui": {
+        "kind": "store",
+        "version": "1.10.0"
+      },
+      "@monochromatic-dev/advisor-core": {
+        "kind": "workspace",
+        "path": "package/advisor/core"
+      },
+      "@monochromatic-dev/agent-harness-shared-model-selection": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/model-selection"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/pi-plugin-rate-limit-fallback": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/rate-limit-fallback"
+      },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -822,6 +1046,40 @@
         "version": "26.6.12"
       }
     },
+    "package/claude-code-plugin/session-transcript": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
     "package/claude-code-plugin/source": {
       "@monochromatic-dev/agent-harness-shared-current-time-context": {
         "kind": "workspace",
@@ -1121,7 +1379,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
+        "version": "1.98.0"
       },
       "typescript": {
         "kind": "store",
@@ -1890,160 +2148,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      }
-    },
-    "package/dsh-plugin/advisor": {
-      "@deepseek-ai/cordis": {
-        "kind": "store",
-        "version": "4.1.0(@deepseek-ai/cordis-plugin-loader@1.1.0)"
-      },
-      "@deepseek-ai/dsh-agent": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2)"
-      },
-      "@deepseek-ai/dsh-attachment": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-brand": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-commands": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-attachment@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-error": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-fs": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
-      },
-      "@deepseek-ai/dsh-llm": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-ptc-runtime": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
-      },
-      "@deepseek-ai/dsh-sandbox": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
-      },
-      "@deepseek-ai/dsh-sandbox-policy": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(f6dca919b58d79fb151309f58de7913b)"
-      },
-      "@deepseek-ai/dsh-scope": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-session": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-session-persistence": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-session-projection": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
-      },
-      "@deepseek-ai/dsh-storage": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-storage-domain": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-system-prompt": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-timeout": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-tools": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-system-prompt@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-user-approval@0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1))"
-      },
-      "@deepseek-ai/dsh-typert-protocol": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-user-approval": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1)"
-      },
-      "@deepseek-ai/dsh-util-values": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-working-directory": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(0149fdc93d1e602a15f5a642eb6d6ec5)"
-      },
-      "@deepseek-ai/dsh-workspace": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage-domain@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/schemastery": {
-        "kind": "store",
-        "version": "3.18.5"
-      },
-      "@earendil-works/pi-ai": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
-      },
-      "@monochromatic-dev/agent-harness-shared-advisor": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/advisor"
-      },
-      "@monochromatic-dev/agent-harness-shared-model-selection": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/model-selection"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
-      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
-        "kind": "workspace",
-        "path": "package/ownership-marker/foreign-borrowed"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      },
-      "typebox": {
-        "kind": "store",
-        "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
       }
     },
     "package/dsh-plugin/cost-dismissal": {
@@ -4338,80 +4442,6 @@
       "unified": {
         "kind": "store",
         "version": "11.0.5"
-      }
-    },
-    "package/pi-plugin/advisor": {
-      "@earendil-works/pi-ai": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
-      },
-      "@earendil-works/pi-coding-agent": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
-      },
-      "@earendil-works/pi-tui": {
-        "kind": "store",
-        "version": "1.10.0"
-      },
-      "@monochromatic-dev/agent-harness-shared-advisor": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/advisor"
-      },
-      "@monochromatic-dev/agent-harness-shared-model-selection": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/model-selection"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
-      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
-        "kind": "workspace",
-        "path": "package/ownership-marker/foreign-borrowed"
-      },
-      "@monochromatic-dev/pi-plugin-rate-limit-fallback": {
-        "kind": "workspace",
-        "path": "package/pi-plugin/rate-limit-fallback"
-      },
-      "@monochromatic-dev/pi-shared-extension-verification": {
-        "kind": "workspace",
-        "path": "package/pi-shared/extension-verification"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      },
-      "type-fest": {
-        "kind": "store",
-        "version": "6.0.3"
-      },
-      "typebox": {
-        "kind": "store",
-        "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.2"
-      },
-      "valibot": {
-        "kind": "store",
-        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/pi-plugin/agent-settled-notification": {

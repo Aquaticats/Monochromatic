@@ -1,5 +1,15 @@
 # Claude Code MCP advisor grilling
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Purpose:
 record the design interview for an MCP server that gives Claude Code an `advisor` tool,
 with the facts measured for it and the decisions settled so far.
@@ -563,6 +573,59 @@ on 2026-12-20.
   and `api-request-blob` records hold a message for a hash.
   Whether the worker's last request can be rebuilt from them has not been tried.
 
+### What the probes of step two measured
+
+Two Pi runs wrote [the reviewer-run probes](claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md)
+and [the calling-session probes](claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md)
+on 2026-12-20.
+Nobody has rerun them.
+
+- The request a reviewer run sends was captured.
+  With `--system-prompt`,
+  `--tools ''` and `--safe-mode` it held the built-in advisor as a tool with its guidance,
+  the owner's auto-mode rules,
+  the owner's email address,
+  an additional working folder,
+  an environment block and a line naming the Claude Agent SDK,
+  beside the reviewer prompt.
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` removes the advisor tool and its guidance.
+  `--setting-sources` with an empty list removes those,
+  the auto-mode rules and the additional folder.
+  Nothing tried removes the email address,
+  the environment block or the SDK line.
+- In a Git folder that holds a `CLAUDE.md`,
+  under `--safe-mode`,
+  the file's text does not reach the reviewer;
+  only the folder's path and a line saying whether it is a Git repository differ.
+- An answer cut by an output limit comes back with `is_error` true,
+  `api_error` `max_output_tokens` and exit status 1,
+  and `result` holds the error text,
+  not the partial answer.
+  One run with a larger limit reported success with a `result` that began in the middle of a sentence.
+- `--fallback-model` does not say why the first model did not answer,
+  in the JSON or on standard error,
+  for an unknown model and for an overloaded one;
+  a rate-limit answer made no fallback at all.
+  A refusal for a plan limit was not produced.
+- A subagent's call carries an id that starts `toolu_`.
+  Its records are in `subagents/agent-<id>.jsonl` under the session's folder,
+  the `assistant` record holding the call was there 202 ms into the call,
+  the parent's file never holds it,
+  and `CLAUDE_CODE_SESSION_ID` names the parent.
+- A calling session started with `--no-session-persistence` leaves no file,
+  and the server is called all the same.
+- `/compact` works in a headless run.
+  A compaction is marked by a `system` record with subtype `compact_boundary`,
+  and the summary is a `user` record with `isCompactSummary` true.
+- A session's `CLAUDE.md` text is recorded in an `attachment` record of type `instructions`.
+  A large tool result sits in the session's `tool-results` folder,
+  and the session record holds a line naming that file.
+- The messages of a session's last request cannot be rebuilt from `api-request` and `api-request-blob` records:
+  blobs were missing for some hashes in every session tried.
+- A headless session called the tool with `mcp__probe__*` under `permissions.allow` in a settings file,
+  and was refused without it when only project settings were read.
+- A Fable caller gave the server nothing a Haiku caller did not.
+
 ### What can read a session file
 
 - The Agent SDK's TypeScript reference documents `getSessionMessages(sessionId, options)`,
@@ -682,68 +745,99 @@ The owner saw these as Q39 and Q40 and answered that they stand.
 The order is the planning document's "Order of work".
 The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
 Started 2026-12-20.
-Step one is done;
-nothing else has landed yet.
+
+### Landed on main
 
 - Step one,
   the probe of a call made from a script in an interactive Code Mode session:
-  done as probe six in the probe record,
+  probe six in the probe record,
   and "Finding the calling conversation" in the planning document holds what it measured.
   The session proposes there that the server serializes the conversation up to the newest record,
   once the newest `call-started` record's call has its `assistant` record,
   whichever way the tool was called.
 - Step three,
-  the tests that pin the cost-dismissal reader:
-  a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
-  on branch `test/claude-code-plugin-source-pin-the-cost-dismissal-transcript-reader`.
-- Step four,
-  the move of the three advisor packages,
-  without the split:
-  a Pi run as user unit `pi-move-advisor-packages-into-package-advisor`,
-  on branch `refactor/advisor-move-the-three-advisor-packages-into-package-advisor`.
-  When it lands,
-  the session edits the owner's Pi settings and DSH profiles that name the old paths.
-  The split of `reviewer-prompt` and `evidence-size` is a later run.
+  tests that pin the cost-dismissal reader's present output
+  (`git log --grep="pin cost-dismissal transcript reader"` finds the commit).
+  They pin that a user row's text is collected,
+  that a tool result block contributes nothing,
+  and that a row that is neither a user row nor an assistant row contributes its blocks.
 - Step six,
-  first half,
-  a tool's `_meta` and the request's `_meta` for a tool that asks:
-  a Pi run as user unit `pi-mcp-stdio-tool-meta-and-request-meta`,
-  on branch `feat/mcp-stdio-tool-meta-and-request-meta-for-a-tool-that-asks`.
-  A cancel reaching a tool and calls side by side are a later run.
-- Each run's worktree is under `.claude/worktrees`,
-  and each run's report is `summary.json` in its run folder under the owner's scratch.
+  first half:
+  a tool of `@monochromatic-dev/mcp-stdio` can carry `_meta`,
+  and a tool that sets `receivesRequestMeta` gets the request's `_meta` as a second argument
+  (`git log --grep="request _meta" -- package/mcp/stdio` finds the commit).
+  A tool that asks and is sent no `_meta` object is refused with an invalid-parameters error.
+
+- Step two,
+  the probes that need no built server:
+  the two records named under "What the probes of step two measured".
+
+- Step six,
+  second half:
+  a tool that sets `receivesAbortSignal` gets an `AbortSignal` that a cancel of its running call aborts,
+  and a tool that sets `runsConcurrently` has its calls start as they arrive
+  (`git log --grep="cancel signals and side-by-side calls" -- package/mcp/stdio` finds the commit).
+  Tools that ask for neither run one at a time and finish on a cancel,
+  as before.
+- Step four,
+  the move:
+  the three advisor packages are `package/advisor/core`,
+  `package/advisor/pi-plugin` and `package/advisor/dsh-plugin`
+  (`git log --grep="move to package/advisor/core"` finds the commit).
+  The session then relinked dependencies in the main checkout,
+  built the three packages at their new paths,
+  and removed the three old folders by name,
+  which held only ignored build output and dependency links,
+  after `git clean --dry-run -d -X` listed them.
+- The owner's settings that named the old paths,
+  changed by the session on 2026-12-20 with the owner's confirmation of the design:
+  the Pi settings' package list names `package/advisor/pi-plugin`;
+  the DSH profiles `web` and `advisor-fixture-minimal` name `@monochromatic-dev/advisor-dsh-plugin`,
+  with its new link path,
+  their lockfiles were regenerated by `pnpm install`,
+  and the `web` profile's compatibility record carries the new name.
+  `pi list` names the new path and Pi starts with no message about the advisor.
+  DSH resolves the adapter from the new path,
+  and skips it as incompatible with the installed DSH version,
+  as it skips every DSH plugin of this repository,
+  the unmoved ones included
+  (`gh issue list --search "engines.dsh"` finds the issue).
+### Running
+
+- Step four,
+  the split:
+  `package/advisor/reviewer-prompt` and `package/advisor/evidence-size` out of the core,
+  and the Pi guidance text to the Pi adapter,
+  as user unit `pi-split-reviewer-prompt-and-evidence-size`,
+  on branch `refactor/advisor-split-the-reviewer-prompt-and-evidence-size-out-of-the-core`.
+- Step five,
+  first part,
+  the package `package/claude-code-plugin/session-transcript` that reads a session file as records:
+  user unit `pi-session-transcript-record-layer`,
+  on branch `feat/claude-code-plugin-session-transcript-read-a-session-file-as-records`.
+- Each run's report is `summary.json` in its run folder under the owner's scratch.
   When a unit ends:
   read its report and its diff,
   merge its branch into `main`,
   and remove its worktree and branch.
-- Step two,
-  the probes that need no built server,
-  as two Pi runs that each write one record beside the probe record:
-  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`
-  (what a reviewer run is sent,
-  what removes each item,
-  the built-in advisor on a reviewer run,
-  a reviewer in a project folder,
-  an answer cut by an output limit,
-  what a fallback reports);
-  user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`
-  (a subagent caller,
-  a caller without a saved session,
-  a compacted session,
-  record kinds,
-  the request records,
-  the permission rule,
-  a Fable caller).
-  Still without a probe:
+
+### Not started
+
+- The rest of step five:
+  conversation order with the compaction boundary,
+  subagent files and the `tool-results` folder,
+  and the cost-dismissal reader moving onto the parser.
+- Step seven,
+  the server,
+  which waits for the split and the parser.
+  Its brief takes the reviewer's flags from the probes of step two:
+  `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
+  and a fallback the server drives itself.
+- Steps eight to twelve.
+- Probes still owed:
   a session id made stale by `/clear` or a resume,
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
-- Not started:
-  the split of the core (after the move),
-  step five (the parser,
-  after the probes and the pinning tests),
-  the rest of step six,
-  and steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

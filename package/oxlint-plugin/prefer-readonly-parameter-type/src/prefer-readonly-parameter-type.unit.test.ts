@@ -1,11 +1,15 @@
 import {
-  mkdtempSync,
+  mkdirSync,
   readFileSync,
-  rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { resolve, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
+import { usingTempDirectorySync, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -31,11 +35,18 @@ const READONLY_FIXTURE_CONFIG = fixtureConfigPath({
   fileName: '.oxlintrc.readonly.fixture.json',
 },);
 
-/** Disposable in-project TypeScript source. */
-type GeneratedSource = {
-  readonly filePath: string;
-  readonly [Symbol.dispose]: () => void;
-};
+/** Generated project config carrying over fixture project language options. */
+const GENERATED_FIXTURE_TSCONFIG = `${JSON.stringify({
+  compilerOptions: {
+    lib: ['ESNext', 'DOM',],
+    module: 'preserve',
+    moduleResolution: 'bundler',
+    noEmit: true,
+    strict: true,
+    target: 'esnext',
+  },
+  files: ['stale-contract.ts',],
+},)}\n`;
 
 /**
  Runs semantic readonly-effect rule against dedicated fixture source.
@@ -106,7 +117,7 @@ async function lintReadonlyWithHighWorkerCount(
 }
 
 /**
- Applies readonly semantic fixes to disposable source inside fixture project.
+ Applies readonly semantic fixes to disposable source in a configured scratch project.
  
  @param source - Source text to lint and optionally suggest-fix.
  
@@ -121,27 +132,33 @@ async function fixReadonlyGeneratedSource({
   readonly source: string;
   readonly fixSuggestions: boolean;
 },): Promise<string> {
-  /** Disposable in-project directory discoverable by fixture tsconfig. */
-  const dirPath = mkdtempSync(resolve(FIXTURES, 'readonly-fix-',),);
+  /** Disposable configured project directory under the scratch root. */
+  using directory = usingTempDirectorySync({ prefix: 'readonly-fix-', },);
+  /** Installed dependency directory carrying over fixture ancestor resolution. */
+  const nodeModules = join(directory.path, 'node_modules',);
+  mkdirSync(nodeModules, { recursive: true, },);
+  symlinkSync(
+    resolve(FIXTURES, '..', 'node_modules', 'type-fest',),
+    join(nodeModules, 'type-fest',),
+    'junction',
+  );
+  writeFileSync(
+    join(directory.path, 'tsconfig.json',),
+    GENERATED_FIXTURE_TSCONFIG,
+  );
   /** Disposable source path inside configured project. */
-  const filePath = resolve(dirPath, 'stale-contract.ts',);
+  const filePath = resolve(directory.path, 'stale-contract.ts',);
   writeFileSync(filePath, source,);
-  using fixture: GeneratedSource = {
-    filePath,
-    [Symbol.dispose]: function cleanup(): void {
-      rmSync(dirPath, { recursive: true, force: true, },);
-    },
-  };
   await runOxlintFixture({
     codePrefix: 'prefer-readonly-parameter-type(',
     configFlag: '-c',
     fixtureConfig: READONLY_FIXTURE_CONFIG,
-    target: fixture.filePath,
+    target: filePath,
     threads: 1,
     // Suggestions stay opt-in so a case can show what the ordinary fix leaves alone.
     fix: fixSuggestions ? 'fixes-and-suggestions' : 'fixes',
   },);
-  return readFileSync(fixture.filePath, 'utf8',);
+  return readFileSync(filePath, 'utf8',);
 }
 
 await describe({

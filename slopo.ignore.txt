@@ -280,7 +280,7 @@ b4653374047d
 # wireSearch (dependency-catalog/cli-cube/src/script/controller-toggle-events.ts) attaches an input
 # listener that writes session.state.search and commits.
 8ec42a29af25
-# isExtraKey (pi-plugin/advisor/src/tool-params.ts) rejects the keys 'model' and 'question';
+# isExtraKey (advisor/core/src/tool-params.ts) rejects the keys 'model' and 'question';
 # isKept (config/pnpr/src/publish-plan.ts) rejects 'provenance' and 'registry'.
 # Same two-inequality shape, unrelated key sets and opposite polarity of naming.
 a4464eda8f4c

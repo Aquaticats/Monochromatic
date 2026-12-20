@@ -23,9 +23,9 @@ Measured over the whole repository corpus with the model in "The model" (probe i
 - 578 flagged lines are off by an odd width (1 or 3 spaces),
   which no 2-space convention can intend;
 - concrete failures:
-  `package/agent-harness-shared/advisor/rolldown.node.config.ts:16` holds array elements two
+  `package/advisor/core/rolldown.node.config.ts:16` holds array elements two
   spaces deeper than both the dprint convention and the `item-per-line-fix` render,
-  and `package/agent-harness-shared/advisor/src/operation-usage.ts:46` starts a function-expression body two spaces
+  and `package/advisor/core/src/operation-usage.ts:46` starts a function-expression body two spaces
   shallower than its owner line.
 
 The rule that closes this gap now ships as `stylistic/indentation` in `package/oxlint-plugin/stylistic`,
@@ -153,7 +153,7 @@ each with the evidence that disproved it:
 - A body brace whose owner ends where its parent ends can adopt the parent's start line.
   Wrong:
   the `owner.end === parent.end` probe variant mis-remapped `ParenthesizedExpression` nodes inside
-  `BinaryExpression` (example `package/agent-harness-shared/advisor/src/advisor-client.ts:234`,
+  `BinaryExpression` (example `package/advisor/core/src/advisor-client.ts:234`,
   predicted 6,
   produced 4);
   restricting the remap to body kinds owned by a non-body construct fixed it.
@@ -295,7 +295,7 @@ Churn decomposition (probe variant `probe4b.mjs` dumps as-written mismatch ids,
 compared against the sweep's changed-line ids):
 9,921 changed lines are direct model disagreements,
 10,801 are cascade followers whose
-anchor line moved (example region `package/agent-harness-shared/advisor/src/operation-test-fixture.ts:308` to `:312`,
+anchor line moved (example region `package/advisor/core/src/operation-test-fixture.ts:308` to `:312`,
 object properties following their `return` line),
 and 138 probe mismatches stayed put because their resolved width equals their written width.
 Two ids drifted between runs because concurrent sessions edit the corpus during measurement.

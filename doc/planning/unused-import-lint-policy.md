@@ -61,7 +61,7 @@ the ones with more than two:
     19  package/module/translation-repair/src (moved on 2026-10-18 to `package/translation-repair/*/src`)
      5  package/git-policy/cli/src
      4  package/figma/to-penpot/src
-     4  package/pi-plugin/advisor/src
+     4  package/advisor/pi-plugin/src
      4  package/pi-plugin/auto-mode/src
      3  package/wg/cli-quicker/src
      3  package/vm-builder/cli/src

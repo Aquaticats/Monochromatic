@@ -130,7 +130,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-const hostRoot = resolve('package/pi-plugin/advisor/node_modules/@earendil-works');
+const hostRoot = resolve('package/advisor/pi-plugin/node_modules/@earendil-works');
 const { ModelRuntime } = await import(pathToFileURL(join(hostRoot, 'pi-coding-agent/dist/index.js')).href);
 
 //region Probe actual virtual routing and catalog visibility, not priority implementation.
@@ -200,7 +200,7 @@ import { strict as assert } from 'node:assert';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-const hostRoot = resolve('package/pi-plugin/advisor/node_modules/@earendil-works/pi-ai/dist/api');
+const hostRoot = resolve('package/advisor/pi-plugin/node_modules/@earendil-works/pi-ai/dist/api');
 const { stream, streamSimple } = await import(pathToFileURL(join(hostRoot, 'openai-codex-responses.js')).href);
 const { buildBaseOptions } = await import(pathToFileURL(join(hostRoot, 'simple-options.js')).href);
 

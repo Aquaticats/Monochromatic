@@ -71,7 +71,7 @@ const REQUIRED_LAUNCHER_VALUES: readonly (readonly [string, string])[] = [
   ['name', 'a',],
   ['branch', 'feat/a',],
   ['prompt', FIRST_PROMPT,],
-  ['cpu', '800',],
+  ['cpu-percent', '800',],
   ['memory', '1G',],
   ['tasks', '100',],
   ['wall', '600',],
@@ -117,7 +117,7 @@ const CARRIED_OPTIONS: readonly LauncherOptionCase[] = [
     },
   },
   {
-    option: 'cpu',
+    option: 'cpu-percent',
     value: '800',
     expected: 800,
     read: function cpuPercent(options,) {

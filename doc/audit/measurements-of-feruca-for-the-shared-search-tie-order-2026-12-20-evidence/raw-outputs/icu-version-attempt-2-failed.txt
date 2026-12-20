@@ -1,0 +1,8 @@
+Running as unit: run-p247865-i12802911.scope; invocation ID: 259c0156cee64cb39a9ace4b56b6971c
+icu=79.1.0.0
+Exception in thread "main" java.util.MissingResourceException: Could not find the bundle com/ibm/icu/impl/data/icudata/root/
+	at com.ibm.icu.impl.ResourceBundleWrapper.getBundleInstance(ResourceBundleWrapper.java:172)
+	at com.ibm.icu.util.UResourceBundle.instantiateBundle(UResourceBundle.java:417)
+	at com.ibm.icu.util.UResourceBundle.getBundleInstance(UResourceBundle.java:149)
+	at com.ibm.icu.util.UResourceBundle.getBundleInstance(UResourceBundle.java:238)
+	at V.main(V.java:3)
