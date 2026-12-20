@@ -81,6 +81,13 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   the owner chose "Both".
   The declared kind names the files that switch the segment on,
   the command to run and an optional regular expression for its output.
+- When a line is too narrow for its segments,
+  whole segments flow onto more rows and none is split,
+  and the group at the right edge sits at the right edge of the last row:
+  the owner chose "Flow whole segments".
+- The built-in tool versions are the ones Starship shows in the owner's projects:
+  the owner chose "What Starship detects".
+- The program and its package are called `async-prompt`.
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -220,6 +227,15 @@ The claims about the others come from their documentation on 2026-12-20.
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section `What is kept from before-enter, and three choices of what the prompt shows`).
 
+- **The program is `async-prompt`.**
+  By the shape of its sibling `package/before-enter/cli`,
+  that is the package `package/async-prompt/cli`,
+  the binary `async-prompt`,
+  and the configuration folder `async-prompt` under `monochromatic-dev`.
+  The owner chose the name on 2026-12-20
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `How a narrow line is laid out, which tools get a built-in, and the name`).
+
 ## What is adopted from precedent
 
 Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
@@ -316,6 +332,23 @@ Each record's section `Case results` holds the screens these lines are read from
   losing its start.
   A result that arrived after Enter was painted on the prompt then showing and again on later prompts,
   until a handler at `fish_preexec` ended the prompt's jobs and gave each prompt its own folder of results.
+- PowerShell on Linux draws its prompt again with `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`,
+  reached from an event action,
+  with the prompt's extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`
+  ([the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md)).
+  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6 under `tmux` 3.3a.
+  Typing,
+  clear screen,
+  a completion listing,
+  history search,
+  a wrapped typed line and a command of several lines came out right,
+  and a whole segment moved to a second row when the prompt declared that row.
+  `InvokePrompt()` called from an event action did not return until the next key,
+  so while nothing was typed the first late result was painted and later ones waited for a key.
+  A result that arrived during a command's output drew the prompt over that output and lost rows of it.
+  With one extra row declared and a prompt that grew past it,
+  a repaint left a stale line and moved the prompt down.
+  After a change of window size the repaint was wrong and stayed so.
 - No shell tried ends the work a prompt started when Enter is pressed;
   the fish run alone was repeated with that work ended at Enter.
 - No shell tried shows a single segment wider than the window whole:
@@ -331,13 +364,19 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- Which tools get a built-in version segment in the first version.
-- How PowerShell lets a prompt be repainted,
-  on Linux and on Windows,
+- The list of built-in tool versions,
+  which waits for the survey of which Starship modules show in the owner's projects.
+- In bash,
+  how many rows the prompt reserves before results arrive,
+  since flowing segments onto more rows changes the prompt's height and bash cannot move its own prompt row.
+- How PowerShell on Windows lets a prompt be repainted,
+  which a prototype in a Windows guest is showing,
   and what Windows changes:
   the build,
   starting and ending processes,
   and the terminal.
+- Whether the newest `pwsh` still holds `InvokePrompt()` until a key on Linux;
+  the prototype ran 7.4.7.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
@@ -362,11 +401,11 @@ and the candidates named are unvetted:
   whose variables,
   bindings,
   `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
-- The name of the program and of its package.
 
 ## Next step
 
-Read the PowerShell prototypes for Linux and for Windows when they end,
+Read the PowerShell prototype for Windows when it ends,
+run the survey of Starship modules in the owner's projects,
 and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
