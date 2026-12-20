@@ -63,6 +63,8 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   "Also support fish,
   zsh,
   pwsh."
+  PowerShell means Windows as well as Linux:
+  the owner chose "Windows too".
 - A value is transformed with regular expressions:
   "Support `regex`,
   like before-enter does."
@@ -176,6 +178,16 @@ The claims about the others come from their documentation on 2026-12-20.
   [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
   and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
 
+- **Git status is read by running `git`.**
+  The program starts `git status --porcelain=v2 --branch --show-stash` as a child process,
+  with optional locks off,
+  and parses what it prints.
+  The owner chose it on 2026-12-20 over `gix` and `git2`
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `How the program reads Git status, and where PowerShell runs`).
+  The evidence behind it:
+  [the vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) with its two evidence files.
+
 ## What is adopted from precedent
 
 Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
@@ -204,13 +216,18 @@ who may veto any of them:
 None of these is chosen,
 and the candidates named are unvetted:
 
-- How a segment gets its value:
-  reading Git in process or through `git`,
+- How the segments beside Git status get their values:
   reading the Google Cloud configuration file,
-  asking a tool for its version.
+  asking a tool for its version,
+  noting when a command starts.
   `before-enter` has no answer here.
+- How an operation in progress is found,
+  which the chosen `git status` call does not print.
 - How each shell beside bash lets a prompt be repainted,
-  and whether PowerShell means Linux alone or Windows too.
+  and what Windows changes for PowerShell:
+  the build,
+  starting and ending processes,
+  and the terminal.
   zsh and fish redraw their own prompt on request,
   which bash with readline does not.
 - The form of a regular-expression rule in the configuration.
@@ -233,7 +250,8 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Vet the ways a Rust program can read a Git working tree,
+Prototype the repaint in zsh,
+fish and PowerShell,
 one agent for each,
 and put what is still to choose to the owner,
 one question each.
