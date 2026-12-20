@@ -1982,13 +1982,15 @@ It takes these options:
   and `--checkout-folder`.
 
 The old option name `--cpu` is refused before a worktree,
-a run folder, a unit or a file is made,
+a run folder,
+a unit or a file is made,
 with a sentence naming `--cpu-percent` and `cpuPercent`,
 the unit in plain words,
 and the value the caller gave.
-A launcher started before the rename of 2026-12-20 that wakes or resumes a run still carries the old name in the words it
-parsed, and the launcher carries that value over only when the run's own `session.json` or `summary.json` names the session file
-the launch continues (`src/old-cpu-option-of-a-resumed-run.ts`).
+An old launcher process carries the old name in the words it parsed when it wakes or resumes a run,
+and the launcher carries that value over only when the run's own record names the session file the launch continues.
+`src/old-cpu-option-of-a-resumed-run.ts` reads the record that names it:
+the `session.json` or `summary.json` of a folder of that run's name under the runs folder.
 That bridge is removed once no launcher started before 2026-12-20 can still be running.
 
 A `--cpu-percent` below `25` is refused before a worktree,
@@ -3337,7 +3339,9 @@ An entry whose `cpuPercent` is below `25` refuses the whole list before any entr
 with the same refusal the launcher gives,
 so a batch list that can only fail is never started.
 An entry naming the old field `cpu` refuses the whole list before any entry starts,
-with a sentence naming `cpuPercent` and `--cpu-percent`, the unit, and the value the entry gave.
+with a sentence naming `cpuPercent` and `--cpu-percent`,
+the unit,
+and the value the entry gave.
 `rewrite-batch-lists-from-cpu-to-cpu-percent` moves queued lists from `cpu` to `cpuPercent`.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
@@ -3383,7 +3387,8 @@ could not tell ten started runs from ten refusals.
 
 ### `rewrite-batch-lists-from-cpu-to-cpu-percent`
 
-`--batch-file=<file>` rewrites one batch list, or `--runs-folder=<folder>` rewrites every batch list under a folder.
+`--batch-file=<file>` rewrites one batch list,
+or `--runs-folder=<folder>` rewrites every batch list under a folder.
 Each entry's old `cpu` field becomes `cpuPercent` in the same place,
 and each changed file is replaced whole by a rename.
 One line is printed per file changed,
@@ -4619,7 +4624,9 @@ so `200` is two processors),
 and `--model`.
 
 A `--cpu` is refused before the prompt or the batch list is written,
-naming `--cpu-percent` and `cpuPercent`, the unit, and the value the caller gave.
+naming `--cpu-percent` and `cpuPercent`,
+the unit,
+and the value the caller gave.
 A `--cpu-percent` below `25` is refused before the prompt or the batch list is written,
 with the refusal naming the option,
 its unit,

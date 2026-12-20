@@ -280,10 +280,13 @@ and the read went on waiting for 20 s after it.
 
 ## Eight starts of 2026-12-20 that ran under a two-percent CPU quota
 
-Note of 2026-12-20: the option was renamed to `--cpu-percent` and the batch field to `cpuPercent` on that day
+Note of 2026-12-20:
+the option was renamed to `--cpu-percent` and the batch field to `cpuPercent` on that day
 (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
-The paragraphs below record that day as it was written: where they say `--cpu` or `cpu`, the current names are `--cpu-percent` and
-`cpuPercent`, and the old names are now refused.
+The paragraphs below record that day as it was written:
+where they say `--cpu` or `cpu`,
+the current names are `--cpu-percent` and `cpuPercent`,
+and the old names are now refused.
 
 Eight starts of 2026-12-20 ended `prompt-rejected` after about four and a half minutes,
 with no prompt sent,
@@ -428,17 +431,17 @@ which is 24.08 percent of one processor rounded up to 25
 Before a start,
 the worktree launcher,
 the batch list's reader,
-and the command that writes a prompt and its batch entry from a frame refuse a `--cpu-percent` below 25 (in a batch list,
-`cpuPercent`)
-before a worktree,
+and the command that writes a prompt and its batch entry from a frame refuse a `--cpu-percent` below 25 before a worktree,
 a run folder or a unit is made,
 naming the option,
 its unit,
 the value it got,
 the smallest accepted value,
 and the measurement that value rests on.
-The worktree launcher and the frame command refuse the old option name `--cpu`, and the batch list's reader refuses the old field
-name `cpu`, before anything is made,
+The batch list's reader refuses an entry whose `cpuPercent` is below 25 before any entry starts.
+The worktree launcher and the frame command refuse the old option name `--cpu`,
+and the batch list's reader refuses the old field name `cpu`,
+before anything is made,
 in a sentence naming `--cpu-percent` and `cpuPercent`,
 the unit in plain words,
 and the value the caller gave.
