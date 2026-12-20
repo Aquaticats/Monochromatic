@@ -86,15 +86,12 @@ export async function runWithHold({
    */
   const { peerHold, } = group;
   /**
-   The workspace as the group found it, which names the patch entries a dependency update must hold.
+   The workspace as the group found it, which names the patch entries a dependency update must hold; a file the group
+   does not track is treated as absent here, and the peer hold still reports a missing snapshot entry.
    */
   const workspaceBefore = peerHold === undefined
     ? FILE_NOT_THERE
-    : snapshotTextOf({
-      effects,
-      snapshot,
-      repositoryPath: peerHold.declarations,
-    },);
+    : (snapshot.get(`${effects.repository}/${peerHold.declarations}`,) ?? FILE_NOT_THERE);
   /**
    The command's patch hold state.
    */

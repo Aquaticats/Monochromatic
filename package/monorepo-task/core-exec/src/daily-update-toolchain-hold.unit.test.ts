@@ -592,8 +592,11 @@ await describe({
         const told = toldOf(night,);
         expect(told,).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 1',);
         expect(told,).toContain('chromapm update: 1 lookups failed; chromapm.lock.json was not written',);
-        // Nothing is named as held and no issue is opened for a failure that wrote nothing.
-        expect(callsOf(night,),).toEqual([],);
+        // Nothing is named as held; the failed step opens one issue naming the step.
+        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+          'failed-step group=repository toolchain step=update and install the repository toolchain',
+        );
       },
     },),
     it({
@@ -607,7 +610,10 @@ await describe({
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
         expect(result.exitCode,).toBe(1,);
         expect(toldOf(night,),).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 4',);
-        expect(callsOf(night,),).toEqual([],);
+        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+          'failed-step group=repository toolchain step=update and install the repository toolchain',
+        );
       },
     },),
     it({
@@ -628,8 +634,12 @@ await describe({
         expect(told,).toContain('no tool is named as held here',);
         expect(told,).toContain('A night with no network ends exactly this way',);
         expect(told,).not.toContain('is held:');
-        // No issue is opened, so a night the network was down leaves no issue per tool behind.
-        expect(callsOf(night,),).toEqual([],);
+        // The failed step opens one issue, so a night the network was down leaves no issue per tool behind.
+        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+          'failed-step group=repository toolchain step=update and install the repository toolchain',
+        );
+        expect(night.world.ghCalls.at(-1,)?.stdin,).not.toContain('held=');
       },
     },),
     //endregion The nights that are still failures
@@ -733,7 +743,10 @@ await describe({
         // The one event of a night with no network, which Pants's own lines kept this reading from reaching.
         expect(told,).toContain('no tool is named as held here',);
         expect(told,).not.toContain('could not read',);
-        expect(callsOf(night,),).toEqual([],);
+        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
+        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+          'failed-step group=repository toolchain step=update and install the repository toolchain',
+        );
       },
     },),
     it({

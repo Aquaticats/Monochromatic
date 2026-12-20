@@ -1029,6 +1029,7 @@ await describe({
             expect(result?.firstError,).toEqual(SIDECAR_TIMEOUT_ERROR,);
             expect(lines,).toEqual([
               `check timed-out in 600.5 s: package/git-policy/cli.fuzz lint:types (${SIDECAR_TIMEOUT_ERROR.code})`,
+              SIDECAR_TIMEOUT_ERROR.excerpt,
             ],);
           },
         },),
