@@ -143,11 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
-      },
-      "oxlint-tsgolint": {
-        "kind": "store",
-        "version": "7.0.2009"
+        "version": "1.98.0"
       },
       "rolldown": {
         "kind": "store",
@@ -1121,7 +1117,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
+        "version": "1.98.0"
       },
       "typescript": {
         "kind": "store",

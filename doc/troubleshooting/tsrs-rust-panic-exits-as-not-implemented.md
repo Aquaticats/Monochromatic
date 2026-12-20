@@ -28,6 +28,27 @@ where `NotImplemented` is 5 (`crates/tsrs_execute/src/tsc/compile.rs:173`),
 and `catch_unwind` substitutes that status (`crates/tsrs_cli/src/signals.rs:156-157`);
 `--lsp` passes 101 and `--api` passes 1 (`crates/tsrs_cli/src/main.rs:104` and `:109`).
 
+Through Oxlint, the type-aware backend `tsrs-lint` (`tsrs --lint`) with
+`TSRS_CHECKER_ASSIGNMENT=bogus` printed two Rust panic headers on standard error,
+left standard output carrying only `Error running type-aware linter: "exit status: exit status: 1"`,
+and made Oxlint exit 1:
+
+```text
+
+thread 'lint-program-0' (1705693) panicked at crates/tsrs_compiler/src/checkerpool.rs:2242:9:
+unknown checker assignment "bogus" (locality, go, file:<path>, random:<seed>)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'tsrs-lint' (1705639) panicked at crates/tsrs_lint/src/engine.rs:472:5:
+a scoped thread panicked
+tsrs-lint panicked
+```
+
+With `RUST_BACKTRACE=1`, `TSRS_CHECKER_ASSIGNMENT=bogus tsrs --noEmit -p tsconfig.json`
+printed the same first header followed by `stack backtrace:` and
+``note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.``,
+and exited 5.
+
 The record from 2026-12-17,
 written on `7.1.0-rc.5`,
 follows with its text unchanged.
