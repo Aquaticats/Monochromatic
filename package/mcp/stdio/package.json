@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/mcp-stdio",
-  "version": "0.1.74",
+  "version": "0.1.75",
   "description": "Minimal MCP server framework for stdio transport.",
   "type": "module",
   "private": true,
@@ -26,8 +26,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "files": [
     "dist/final",

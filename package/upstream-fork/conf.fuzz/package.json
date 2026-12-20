@@ -20,7 +20,6 @@
     "fast-check": "catalog:",
     "json-schema-typed": "catalog:",
     "semver": "catalog:",
-    "typescript": "catalog:",
     "uint8array-extras": "catalog:"
   },
   "repository": {

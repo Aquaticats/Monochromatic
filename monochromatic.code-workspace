@@ -89,7 +89,8 @@
       "gutterIcon": true,
     },
 
-    "typescript.enablePromptUseWorkspaceTsdk": true,
+    "js/ts.experimental.useTsgo": true,
+    "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
     "typescript.preferences.preferTypeOnlyAutoImports": true,
 
     "dprint.experimentalLsp": true,
@@ -116,7 +117,6 @@
     "harper.linters.SentenceCapitalization": false,
     // False positive: `//region Configuration Modifiers -- Functions that enhance base configs`
     "harper.linters.Dashes": false,
-    "typescript.tsdk": "node_modules/typescript/lib",
     "editor.formatOnSave": true,
     "json.format.keepLines": true,
     "harper.linters.LongSentences": false,

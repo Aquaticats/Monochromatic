@@ -10,8 +10,7 @@
     "@monochromatic-dev/css-core-edit": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "fast-check": "catalog:",
-    "typescript": "catalog:"
+    "fast-check": "catalog:"
   },
   "repository": {
     "type": "git",
