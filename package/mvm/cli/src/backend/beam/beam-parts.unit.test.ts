@@ -247,7 +247,6 @@ await describe({
         for (const bad of ['0', '-1', 'soon']) {
           using _badQuota = withEnv({ name: QUOTA_RETRY_INTERVAL_ENV, value: bad, },);
           using _badPoll = withEnv({ name: DESTROY_POLL_ENV, value: bad, },);
-          // oxlint-disable-next-line no-await-in-loop -- one refused value at a time in the loop
           expect(beamQuotaRetryIntervalMs(),).toBe(QUOTA_RETRY_INTERVAL_MS,);
           expect(beamDestroyPollMs(),).toBe(DESTROY_POLL_MS,);
         }
