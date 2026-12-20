@@ -3,6 +3,7 @@
  */
 import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
+import { isConfiguredReviewerArray, } from './configured-reviewer-array.ts';
 import { assertAdvisorLiveScope, } from './dispatch-scope.ts';
 import { canAskAdvisorAgainAtLowerReasoning, } from './advisor-reasoning-level.ts';
 import type { AdvisorContextCandidate, } from './tool-context-selection.ts';
@@ -241,8 +242,27 @@ export async function runAdvisor(options: ForeignHostCapability<AdvisorRunOption
   },);
   if ((operation.end === 'caller') || (operation.reviews
     .length
-    === 0))
-    throw new AdvisorOperationError(operation,);
+    === 0)) {
+    /**
+     Array-mode selection reason naming passed-over entries, appended to the
+     failure so every configured entry and its outcome stays visible.
+     */
+    const configuredDefaultReviewer = options.config
+      .defaultReviewerModel;
+    /**
+     Array-mode selection reason naming passed-over entries and fixed order.
+     */
+    const arraySelectionReason = isConfiguredReviewerArray(configuredDefaultReviewer,)
+      ? prepared.initial
+        .selection
+        .defaultSelection
+        ?.reason
+      : undefined;
+    throw new AdvisorOperationError(
+      operation,
+      ...(arraySelectionReason === undefined ? [] : [arraySelectionReason,]),
+    );
+  }
   /**
    First retained review in stable dispatch order supplies legacy summary metadata.
    */

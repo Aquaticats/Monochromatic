@@ -134,15 +134,20 @@ Three more rules are stated by the sections that carry them:
 
 ## Agents at once
 
-Count every agent going on the machine,
-all sessions,
-and read `doc/handover/agents-at-once-on-this-machine.md` ("The cap now") before starting one;
-start none past the cap there.
-Count the free slots whenever a run ends or a batch finishes starting,
-and start work in them the same turn:
-keep all slots filled,
+Where work runs follows `AGENTS.md` rule `LXO`:
+use local resources first,
+and once 60% or more of any one is in use,
+or when work cannot run locally,
+prefer external ones;
+work never waits for room.
+There is no agent count.
+Pi doesn't have a limit to number of concurrent subagents.
+Start each independent queued item as soon as it is queued,
+each start standing for itself,
+and keep the slots filled,
 because dozens of agents at once is normal operation.
-A run on another provider's account is outside the cap.
+Each provider pool's own measured limit still bounds its runs
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`).
 Work that fills free slots is the Git wrapper's and nothing else unless the owner names it (scope in `doc/handover/cli-git-rust-implementation.md`).
 A tool that slows down with dozens of agents has a defect to fix;
 the number of agents is never the explanation and never a reason to start fewer.
@@ -151,10 +156,10 @@ Each run is its own driver process with its own run folder and unit name.
 Runs in one checkout share its files,
 so two in one crate build each other's half-finished edits;
 give a run its own worktree whenever anything else is working in the same packages.
-Start a run for every independent queued item up to the cap;
+Start a run for every independent queued item;
 resource limits that add up to more than the host has are ceilings,
 not usage,
-and no reason to hold work back.
+and are no reason to hold work back.
 
 Check in regularly on subagents that should have finished (past the 90th percentile of estimated time) and have not returned.
 `watch-overdue-pi-runs` is that check in the shape rule `MWK` asks for:

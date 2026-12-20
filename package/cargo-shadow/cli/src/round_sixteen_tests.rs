@@ -1152,8 +1152,11 @@ fn an_active_recovery_finishes_with_its_own_mandatory_phases_and_tells_cleanup_a
 /// slice with the root control group `/`,
 /// and answers its path.
 /// Why:
-/// The root group is the one group this hierarchy has which no `cgroup.kill` was ever written for,
-/// so it is what tells the discovery's `cgroup.kill` check from its other refusals.
+/// On this host's cgroup namespace root the hierarchy has no `cgroup.kill`,
+/// so it tells the discovery's `cgroup.kill` check from its other refusals;
+/// inside a container whose cgroup namespace root is a non-root cgroup of the host,
+/// that root has `cgroup.kill` and the answer is refused by its name instead,
+/// as the discovery's own check of that group requires.
 /// It is a stand-in:
 /// no claim about a real manager rests on it.
 ///
@@ -1198,8 +1201,9 @@ fn refusing_systemd_run(directory: &Path) -> PathBuf {
 
 /// Acceptance row "Weaker path" (certification group 3),
 /// the capability classes the other tests omit:
-/// a kernel whose cgroup directory has no `cgroup.kill` (the manager reports the root group,
-/// which has none) is told apart and the run takes the weaker path with its record before the start;
+/// a manager group whose directory has no `cgroup.kill` (or,
+/// where a container's cgroup namespace root has one,
+/// a root group that names no slice) is refused and the run takes the weaker path with its record before the start;
 /// and a scope that the manager refuses to start (an actual delegation failure,
 /// after discovery succeeded) is not the weaker path and not a program that ran:
 /// the program does not run,
@@ -1214,8 +1218,12 @@ fn a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_run
         ..RouteSettings::default()
     };
     let refused = crate::control_group::detect_route(&no_kill)
-        .expect_err("the root group has no cgroup.kill");
-    assert!(refused.to_string().contains("cgroup.kill"), "{refused}");
+        .expect_err("the root group has no cgroup.kill or names no slice");
+    let reason: String = refused.to_string();
+    assert!(
+        reason.contains("cgroup.kill") || reason.contains("another unit's"),
+        "the root group was refused for neither a missing cgroup.kill nor a name that is no slice: {reason}"
+    );
 
     let root = repository();
     let transaction =
@@ -1235,7 +1243,7 @@ fn a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_run
     let record: String = fs::read_to_string(journal.join("groups")).expect("the record");
     assert!(
         record.starts_with("pgroup starting\npgroup "),
-        "the kernel without cgroup.kill did not take the weaker path: {record:?}"
+        "the manager group without cgroup.kill or with a root name did not take the weaker path: {record:?}"
     );
     drop(transaction);
 

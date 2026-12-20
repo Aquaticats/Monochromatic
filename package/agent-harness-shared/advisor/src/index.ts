@@ -44,6 +44,8 @@ export * from './operation.ts';
 export * from './project-context.ts';
 export * from './provider-credit.ts';
 export * from './default-ranking.ts';
+export * from './configured-reviewer-array.ts';
+export * from './context-for-selected-model.ts';
 export * from './advisor-selection.ts';
 export * from './tool-context-selection.ts';
 export * from './run-preparation.ts';
