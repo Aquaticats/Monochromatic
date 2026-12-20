@@ -13,6 +13,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import {
   prepareRunCommitPlan,
@@ -461,8 +462,10 @@ async function runOnChosenPort({
   /**
    Saves this run's prepared root as the worktree's template, replacing the one
    it booted from; a failure leaves the command's own status and output alone.
+   A run whose guest ended before its command started keeps no template.
    */
-  if (!interrupted.flag) {
+  if ((!interrupted.flag)
+    && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
     try {
       /**
        Whether this provider removes the old template before saving the new one.

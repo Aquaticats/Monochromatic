@@ -13,6 +13,7 @@
 import { dirname, } from 'node:path';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { CommitSource, } from './commit-source.ts';
 
 //region Constants
@@ -107,6 +108,8 @@ export function runCommitScriptOf({
   },);
   return [
     'set -eu',
+    'command_started=0',
+    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$command_started" -eq 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi; exit "$status"' EXIT`,
     `mkdir --parents ${lockDirectory}`,
     `exec 9>${lockPath}`,
     'if ! flock --nonblock 9; then',
@@ -140,6 +143,7 @@ export function runCommitScriptOf({
     'fi',
     `cd ${dir}`,
     ...preparation,
+    'command_started=1',
     commandLine,
     '',
   ].join('\n',);

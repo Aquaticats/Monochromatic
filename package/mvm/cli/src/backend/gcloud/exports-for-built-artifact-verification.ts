@@ -154,6 +154,26 @@ export {
   gcloudLeftovers,
   gcloudList,
 } from './destroy-and-list.ts';
+export {
+  gcloudNatNameForRegion,
+  gcloudRouterNameForRegion,
+  listGcloudRouters,
+  readGcloudRouterQuotaLimit,
+  routerHasPublicNatOnNetwork,
+  routersFromListAnswer,
+  type GcloudNatRecord,
+  type GcloudNatSettings,
+  type GcloudRouterRecord,
+} from './router-and-nat-records.ts';
+export {
+  createGcloudIapNatGate,
+  type GcloudIapNatGate,
+  type GcloudIapNatRegionAnswer,
+} from './iap-nat-gate.ts';
+export { gcloudRemoveNetwork, } from './remove-network.ts';
+export {
+  RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
+} from '../run-commit/command-not-started.ts';
 /**
  Google Cloud host key, host-key policy and connection arguments, exposed for
  built-artifact verification.

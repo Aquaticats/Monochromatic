@@ -52,7 +52,7 @@ export type BackendKind =
  const kind: LeftoverKind = 'run-commit-template';
  ```
  */
-export type LeftoverKind = 'machine-folder' | 'run-commit-template';
+export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template';
 
 /**
  One leftover a backend names, rendered with the command that removes its kind.
@@ -424,6 +424,14 @@ export type Backend = {
    @param args - template name as the backend stores it
    */
   readonly removeTemplate?: (args: { readonly name: string; },) => Promise<void>;
+
+  /**
+   Removes one kept Cloud Router and Cloud NAT pair mvm made, on backends that
+   keep one.
+
+   @param args - router name as the backend stores it
+   */
+  readonly removeNetwork?: (args: { readonly name: string; },) => Promise<void>;
 
   /**
    Runs a command inside a named VM.

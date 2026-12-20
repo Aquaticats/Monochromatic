@@ -34,10 +34,12 @@ import type {
 } from './create-attempt-result-types.ts';
 import {
   gcloudCreateFailedMessage,
-  gcloudNoZoneMessage,
+  gcloudNoZoneFailure,
   gcloudUnreadableCreateMessage,
 } from './create-failure-messages.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
+import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
+import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type {
   GcloudCreateAttempt,
   GcloudCreatePlan,
@@ -75,11 +77,6 @@ const l = tagged({ tag: 'mvm', },);
 //region Constants
 
 //endregion Constants
-
-export type {
-  GcloudCreateOutcome,
-  GcloudMadeMachine,
-} from './create-attempt-result-types.ts';
 
 //region Create attempts
 
@@ -125,6 +122,7 @@ export async function runGcloudCreateAttempts({
   name,
   plan,
   project,
+  iapNatGate,
   publicKey,
   quotaWaitSeconds,
   route,
@@ -132,6 +130,7 @@ export async function runGcloudCreateAttempts({
   zones,
 }: {
   readonly fullName: string;
+  readonly iapNatGate?: GcloudIapNatGate;
   readonly image?: string;
   readonly labels: string;
   readonly name: string;
@@ -201,6 +200,18 @@ export async function runGcloudCreateAttempts({
       attempt,
       model,
     } = option;
+    if (iapNatGate !== undefined) {
+      /**
+       Whether this region may hold a machine.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
+      const allowed = await passesIapNatGate({
+        gate: iapNatGate,
+        refusals: state.refusals,
+        region: attempt.region,
+      },);
+      if (!allowed) continue;
+    }
     for (;;) {
       if (state.interrupted !== undefined)
         break;
@@ -397,12 +408,9 @@ export async function runGcloudCreateAttempts({
   }
   detachSignals();
   if (state.made === undefined) {
-    throw new GcloudCreateFailureError({
-      kind: 'capacity',
-      message: gcloudNoZoneMessage({
-        name,
-        refusals: state.refusals,
-      },),
+    throw gcloudNoZoneFailure({
+      name,
+      refusals: state.refusals,
     },);
   }
   return {

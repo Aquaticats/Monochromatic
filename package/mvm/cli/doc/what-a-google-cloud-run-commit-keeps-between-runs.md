@@ -43,6 +43,9 @@ then another zone that prepares from the start.
 On a later run the older zone's template disk is removed once the new one is saved,
 so one kept disk remains.
 A failed command saves the template disk;
+a run that failed before its command started, while fetching or preparing the
+checkout, exits 125 and keeps no template,
+and removes the unclaimed candidate disk it made;
 a create failure,
 an interrupted first run or a run interrupted before the
 template was saved removes the unclaimed candidate disk it made.
