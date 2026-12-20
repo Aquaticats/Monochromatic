@@ -8299,7 +8299,12 @@ keeping the settings file shape and the printed words so the session switches by
   hands the settings file on standard input;
 - `--line <spec.json>...` lands each settings file in turn,
   keeping each one's output in a `.log` file beside it,
-  and running its `after` commands in the main checkout once it landed;
+  running its `after` commands in the main checkout once it landed,
+  and exiting non-zero when any specification did not land,
+  was red,
+  had checks that did not run,
+  or failed its issue settlement;
+  `--line` with no specification is refused before any log is written;
 - `--commit-on-main <subject> <path>...` commits named paths in the main checkout.
 
 One lock covers every landing and every commit on main:
@@ -8387,6 +8392,12 @@ A landing:
    `RED, no issue touched: [...] (<branch> landed on main and a check after the merge is red)` and exits 1.
    Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
    then print `LANDED <branch>`.
+   A non-zero `gh` call prints its `close <n> exit <status>` or `note <n> exit <status>` line,
+   prints `ISSUE SETTLEMENT FAILED: <branch> landed on main and its issues were not all settled: <calls>`,
+   and makes the landing exit 1;
+   in `--line` mode the specification is summarized as `<spec> LANDED, ISSUE SETTLEMENT FAILED: <calls>`,
+   the closing line names it under `landed on main with issue settlement failed`,
+   and no `after` command runs for it.
    In `--line` mode a landed branch with a red check is summarized as `<spec> LANDED, RED`,
    and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
    the branch really is on main then,
@@ -8403,6 +8414,10 @@ A landing:
    the branch is on main and its checks still owe a run,
    so nobody lands it twice or forgets to check it.
    No issue is closed or noted and no `after` command runs in that state.
+   A line with any specification that did not land,
+   was red,
+   had checks not run,
+   or failed its issue settlement exits 1.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),

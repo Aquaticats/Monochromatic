@@ -209,6 +209,11 @@ export type LandingOutcome = {
    Why the checks after the merge did not run, which leaves the branch on main with its checks not run.
    */
   readonly checksNotRun?: string;
+
+  /**
+   Why the issue settlement after a green landing failed, which leaves the branch on main with its issues not all settled.
+   */
+  readonly settlementFailure?: string;
 };
 
 /**
@@ -449,7 +454,10 @@ export async function landOneBranch({
       red: true,
     };
   }
-  await settleIssuesOfALanding({
+  /**
+   The `gh` calls that failed while settling the landed branch's issues.
+   */
+  const settlementFailures = await settleIssuesOfALanding({
     close: settings.close,
     note: settings.note,
     repository: context.repository,
@@ -457,6 +465,19 @@ export async function landOneBranch({
     run: context.run,
     report: context.report,
   },);
+  if (settlementFailures.length > 0) {
+    /**
+     The failed settlement calls as one line.
+     */
+    const failureText = settlementFailures.join('; ',);
+    context.report(`${timedLineOf({ line: `ISSUE SETTLEMENT FAILED: ${branch} landed on main and its issues were not all settled: ${failureText}`, },)}\n`,);
+    return {
+      status: 1,
+      landed: true,
+      red: false,
+      settlementFailure: failureText,
+    };
+  }
   context.report(`${timedLineOf({ line: `LANDED ${branch}`, },)}\n`,);
   return {
     status: 0,

@@ -201,6 +201,7 @@ async function landOneSpecification({
   readonly landed: boolean;
   readonly red: boolean;
   readonly checksNotRun?: string;
+  readonly settlementFailure?: string;
   readonly log: string;
   readonly after: readonly (readonly string[])[];
 }> {
@@ -272,6 +273,7 @@ async function landOneSpecification({
     landed: outcome.landed,
     red: outcome.red,
     ...((outcome.checksNotRun === undefined) ? {} : { checksNotRun: outcome.checksNotRun, }),
+    ...((outcome.settlementFailure === undefined) ? {} : { settlementFailure: outcome.settlementFailure, }),
     log,
     after,
   };
@@ -318,6 +320,10 @@ export async function landSpecificationsInLine({
    The specifications that landed on main while the checks after the merge did not run, each with its reason, in order.
    */
   const checksNotRunLanded: string[] = [];
+  /**
+   The specifications that landed green on main while a `gh` issue settlement failed, each with its reason, in order.
+   */
+  const settlementFailedLanded: string[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- a line lands one branch after another, because each landing changes main and the
      next one's checks and worktree removal read what it left; the `after` commands of one landing also run in order. See
      doc/lint/sequential-awaits.md. */
@@ -339,7 +345,9 @@ export async function landSpecificationsInLine({
         ? `LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run: ${done.checksNotRun}`
         : (done.red
           ? 'LANDED, RED: the branch is on main and a check after the merge is red'
-          : 'LANDED'))
+          : (done.settlementFailure !== undefined
+            ? `LANDED, ISSUE SETTLEMENT FAILED: the branch is on main and its issues were not all settled: ${done.settlementFailure}`
+            : 'LANDED')))
       : 'DID NOT LAND';
     context.report(`${timedLineOf({ line: `${specification} ${summary}`, },)}\n`,);
     if (!done.landed) {
@@ -351,9 +359,13 @@ export async function landSpecificationsInLine({
     else if (done.checksNotRun !== undefined) {
       checksNotRunLanded.push(`${specification} (${done.checksNotRun})`,);
     }
+    else if (done.settlementFailure !== undefined) {
+      settlementFailedLanded.push(`${specification} (${done.settlementFailure})`,);
+    }
     if ((!done.landed)
       || done.red
-      || (done.checksNotRun !== undefined)) {
+      || (done.checksNotRun !== undefined)
+      || (done.settlementFailure !== undefined)) {
       /**
        The log's own lines that name a failure, cut to the excerpt width.
        */
@@ -420,6 +432,10 @@ export async function landSpecificationsInLine({
   if (checksNotRunLanded.length > 0) {
     closingParts.push(`landed on main with checks not run: ${checksNotRunLanded.join(', ',)} (the branch is on main and its checks were not run)`);
   }
+  if (settlementFailedLanded.length > 0) {
+    closingParts.push(`landed on main with issue settlement failed: ${settlementFailedLanded.join(', ',)} (the branch is on main and its issues were not all settled)`);
+  }
   context.report(`${timedLineOf({ line: closingParts.join('; ',), },)}\n`,);
-  return 0;
+  return ((left.length > 0) || (redLanded.length > 0) || (checksNotRunLanded.length > 0)
+    || (settlementFailedLanded.length > 0)) ? 1 : 0;
 }

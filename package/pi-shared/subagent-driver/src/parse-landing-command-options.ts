@@ -261,6 +261,9 @@ export function parseLandingCommandOptions(commandLine: readonly string[],): Lan
   if ((mode === 'land') && (positionals.length > 0)) {
     throw new LandingOptionsError(`a landing reads its settings from standard input and takes no positional words; it was given ${positionals.join(' ',)}.\nUsage: ${LANDING_USAGE}`,);
   }
+  if ((mode === 'line') && (positionals.length === 0)) {
+    throw new LandingOptionsError(`--line needs at least one specification file: --line <spec.json> [<spec.json>]...\nUsage: ${LANDING_USAGE}`,);
+  }
   if ((mode === 'commit') && (positionals.length < 2)) {
     throw new LandingOptionsError(`--commit-on-main needs a subject and at least one path.\nUsage: ${LANDING_USAGE}`,);
   }

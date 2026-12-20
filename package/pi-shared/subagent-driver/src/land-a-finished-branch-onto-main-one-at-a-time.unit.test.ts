@@ -1244,7 +1244,7 @@ await describe({
           args: ['--line', specification,],
           extra: { STAND_IN_FAIL_CHECK: '//package/example:test.unit', },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).toContain('feat/red-line-branch landed on main and a check after the merge is red',);
@@ -1348,7 +1348,7 @@ await describe({
           args: ['--line', specification,],
           extra: { STAND_IN_FAIL_PNPM: '1', },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run`);
         expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
         expect(ran.stdout,).toContain('feat/unrelinked-checks-line landed on main and its checks were not run');
@@ -1653,7 +1653,7 @@ await describe({
             STAND_IN_FILE_ENFORCER_READY: ready,
           },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
@@ -1724,7 +1724,7 @@ await describe({
           ),
           0o755,
         );
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
         /**
@@ -1789,7 +1789,7 @@ await describe({
           ),
           0o755,
         );
-        expect(first.status,).toBe(0,);
+        expect(first.status,).toBe(1,);
         /**
          The records the first landing wrote under the checkout's Git folder.
          */
