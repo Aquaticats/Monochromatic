@@ -17,8 +17,8 @@ and building the parts of the peak cache that `main` still lacks.
 - The cache's design:
    [the design](../planning/music-player-peak-cache-privacy-design.md).
    Its plan for this repository,
-   with where `main` stands for each item,
-   is being written by a run and will be `doc/planning/music-player-peak-cache-repo-plan.md`.
+   with where `main` stands for each item:
+   [the cache's plan](../planning/music-player-peak-cache-repo-plan.md).
 - The collator research:
    the evidence files `doc/audit/evidence-on-*-for-the-shared-search-tie-order-2026-12-20.md`.
 - The two outside bundles are in the owner's Downloads folder
@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:25:00-05:00)
+## State (2026-12-20T10:26:18-05:00)
 
-Fourteen Pi runs are going,
+Thirteen Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -116,10 +116,6 @@ The peak cache:
    Android's locks.
    After it has merged:
    page-at-a-time reads and read-ahead on Android.
-- `music-player-peak-cache-repo-plan-and-what-main-lacks-enter-the-planning-records`
-   (branch `docs/planning-music-player-peak-cache-repo-plan-and-what-main-lacks`):
-   the cache's plan in `doc/planning/`,
-   with where `main` stands for each item.
 
 The decision of which keystore notice shows is on `main`
 (`package/music-player/truepeak-core/src/cache_keystore_notices.rs`);
