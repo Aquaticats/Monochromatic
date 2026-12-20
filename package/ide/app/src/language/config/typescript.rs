@@ -1,12 +1,13 @@
-//! The TypeScript family uses the project's own TypeScript 7 server instead of Helix's default.
+//! The TypeScript family uses the project's own `tsrs` server instead of Helix's default.
 //!
 //! Helix's default,
 //!  `typescript-language-server`,
 //!  needs a `tsserver.js` that TypeScript 7 no longer ships.
-//!  TypeScript 7 has its own server,
-//!  `tsc --lsp --stdio`;
+//!  `tsrs` ships the TypeScript 7 language server,
+//!  `node_modules/tsrs/bin/tsrs --lsp --stdio`;
 //!  a project without it shows the missing-executable state.
-//!  Adopted in `doc/planning/slint-ide-language-intelligence.md`.
+//!  Adopted in `doc/planning/slint-ide-language-intelligence.md`,
+//!  and moved from TypeScript's own `tsc` to `tsrs` in issue 6965.
 
 /// Helix's typed configuration and one server definition.
 use helix_core::syntax::config::{
@@ -49,19 +50,19 @@ use std::{
 ///  which is replaced.
 const DEFAULT_SERVER: &str = "typescript-language-server";
 
-/// Name of the application's definition of the TypeScript 7 server.
+/// Name of the application's definition of the tsrs server.
 pub(super) const SERVER: &str = "typescript-native";
 
 /// Arguments every launch of the server gets:
 ///  the LSP transport over standard input and output.
 pub(super) const LAUNCH_ARGS: [&str; 2] = ["--lsp", "--stdio"];
 
-/// The launcher a project's TypeScript package installs,
+/// The launcher a project's tsrs package installs,
 ///  relative to the project root.
-const LAUNCHER: &str = "node_modules/typescript/bin/tsc";
+const LAUNCHER: &str = "node_modules/tsrs/bin/tsrs";
 
-/// The package manifest that states the project's TypeScript version.
-const MANIFEST: &str = "node_modules/typescript/package.json";
+/// The package manifest that states the project's tsrs version.
+const MANIFEST: &str = "node_modules/tsrs/package.json";
 
 /// What:
 ///  The settings the server needs before it returns inlay hints.
@@ -95,7 +96,7 @@ fn settings() -> Value {
 }
 
 /// What:
-///  Add the TypeScript 7 server definition and point every language that used Helix's default TypeScript server at it.
+///  Add the tsrs server definition and point every language that used Helix's default TypeScript server at it.
 ///  `&mut Configuration` lends the configuration for modification;
 ///  `Option<&Path>` is the launcher `locate` found,
 ///  or nothing.
@@ -163,8 +164,8 @@ pub(super) fn apply(
 ///  ending with the project root.
 ///  `Vec<PathBuf>` is a growable list of owned paths.
 /// Why:
-///  Node and TypeScript find a package by walking up from the importing file,
-///  so a pnpm monorepo keeps one `node_modules/typescript` at its root
+///  Node and `tsrs` find a package by walking up from the importing file,
+///  so a pnpm monorepo keeps one `node_modules/tsrs` at its root
 ///      and the packages below it use that one.
 ///  A document outside the project,
 ///  or none,
@@ -203,7 +204,7 @@ fn searched(
 }
 
 /// What:
-///  The nearest `node_modules/typescript/bin/tsc` above the project root,
+///  The nearest `node_modules/tsrs/bin/tsrs` above the project root,
 ///  or nothing.
 ///  `Option<PathBuf>` is "a path,
 ///  or nothing".
@@ -228,17 +229,17 @@ fn install_above(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-///  Find the TypeScript 7 launcher for a document,
+///  Find the tsrs launcher for a document,
 ///  or explain why there is none.
 ///       `Result<PathBuf, String>` is the absolute launcher path or a user-facing reason.
 /// Why:
 ///  The nearest install wins,
-///  as in Node's and TypeScript's own resolution,
-///  so a package is analyzed with the TypeScript it imports;
+///  as in Node's and tsrs's own resolution,
+///  so a package is analyzed with the tsrs it imports;
 ///  an older install is reported instead of skipped for a farther one.
-///  A project without TypeScript,
+///  A project without `tsrs`,
 ///  or with a version before 7,
-///  has no built-in language server;
+///  has no usable language server;
 ///  both are the missing-executable state,
 ///  with a reason that names the remedy.
 ///
@@ -278,14 +279,14 @@ pub(super) fn locate(
     };
     let above = match install_above(root) {
         Some(launcher) => format!(
-            ". A TypeScript install exists outside the project folder, at {}; open the folder that holds it as the project to use it",
+            ". A tsrs install exists outside the project folder, at {}; open the folder that holds it as the project to use it",
             launcher.display()
         ),
         None => String::new(),
     };
     // `Err(...)` is the failure variant of `Result`.
     return Err(format!(
-        "the project has no TypeScript language server: {range}{above}. Install the project's dependencies; TypeScript 7 or later is required"
+        "the project has no tsrs language server: {range}{above}. Install the project's dependencies; tsrs 7 or later is required"
     ));
 }
 
@@ -293,7 +294,8 @@ pub(super) fn locate(
 ///  Accept the install in `folder` when its package manifest states version 7 or later.
 ///       `Result<PathBuf, String>` is the launcher or the reason it cannot be used.
 /// Why:
-///  Only the major version decides whether the package contains the server.
+///  `tsrs` follows TypeScript's major and minor release numbers,
+///  and only major version 7 or later contains the language server.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,7 +318,7 @@ fn check_version(
         Ok(text) => text,
         Err(error) => {
             return Err(format!(
-                "cannot read the project's TypeScript version from {}: {error}",
+                "cannot read the project's tsrs version from {}: {error}",
                 manifest.display()
             ));
         }
@@ -325,7 +327,7 @@ fn check_version(
         Ok(value) => value,
         Err(error) => {
             return Err(format!(
-                "cannot decode the project's TypeScript version from {}: {error}",
+                "cannot decode the project's tsrs version from {}: {error}",
                 manifest.display()
             ));
         }
@@ -334,7 +336,7 @@ fn check_version(
     let version = decoded["version"].as_str().unwrap_or("");
     // What: `split('.').next()` takes the text before the first dot; `parse::<u64>()` converts it
     //       to a number and returns `Result`. `unwrap_or(0)` treats an unreadable version as too old.
-    // Why: Only the major version decides whether the package contains the server.
+    // Why: Only the major version decides whether the package has the language server.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -348,7 +350,7 @@ fn check_version(
         .unwrap_or(0);
     if major < 7 {
         return Err(format!(
-            "the project's TypeScript {version} in {} has no built-in language server; version 7 or later is required",
+            "the project's tsrs {version} in {} is older than version 7; version 7 or later is required",
             folder.display()
         ));
     }

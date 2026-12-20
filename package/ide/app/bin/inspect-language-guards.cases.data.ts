@@ -228,7 +228,7 @@ export const cases: Guard[] = [
     test: 'requests::request_keeps_the_request_timeout_while_the_start_allowance_is_longer',
     failure: 'a request waited longer than its request timeout'
   },
-  // Finding the project's TypeScript 7 server from the displayed file's folder upward, and saying why hover and hints are missing.
+  // Finding the project's tsrs server from the displayed file's folder upward, and saying why hover and hints are missing.
   {
     name: 'typescript-document-folder',
     file: 'src/language/config/typescript.rs',
@@ -243,7 +243,7 @@ export const cases: Guard[] = [
     before: 'return check_version(folder, launcher);',
     after: 'if let Ok(found) = check_version(folder, launcher) { return Ok(found); } continue;',
     test: 'language::config::tests::the_nearest_typescript_install_decides_and_an_older_one_is_not_skipped',
-    failure: "the package's TypeScript 5 was skipped for the root's TypeScript 7"
+    failure: "the package's tsrs 5 was skipped for the root's tsrs 7"
   },
   {
     name: 'typescript-launcher-moved',
