@@ -2,9 +2,10 @@
  Message, skip and result shapes of the session-transcript conversation layer.
 
  The message kinds follow the record shapes the probe records show reaching the
- worker's context: user and queue-operation records, assistant thinking, text
- and tool calls, tool results joined to their calls, the compaction summary,
- project instructions and other harness attachments.
+ worker's context: user records, assistant thinking, text, tool calls and server
+ tool calls, tool results joined to their calls, the compaction summary, and
+ attachments that carry a rendered form. Each user-facing message carries the
+ provenance its record states rather than being called the owner's from its role.
 
  @module
  */
@@ -12,21 +13,22 @@
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
 /**
- Something the owner typed or queued during a turn.
+ A user-role text message, with the provenance its record states.
  */
-type OwnerMessage = Readonly<{
+type UserMessage = Readonly<{
   /**
    Message kind.
    */
-  readonly kind: 'owner-message';
+  readonly kind: 'user-message';
   /**
-   Owner text, from a `user` record or an enqueued `queue-operation` record.
+   Text held by the `user` record.
    */
   readonly text: string;
   /**
-   Whether the text arrived as the typed prompt or a mid-turn queue entry.
+   Who the text is from: `origin.kind`, `meta` for an `isMeta` record without
+   an origin, or `unknown` when the record states neither.
    */
-  readonly delivery: 'typed' | 'mid-turn';
+  readonly from: string;
   /**
    Whether the source user record carried `isMeta: true`.
    */
@@ -62,6 +64,24 @@ type ModelTextMessage = Readonly<{
 }>;
 
 /**
+ Event envelopes a `poll_events` attachment delivered with a tool result.
+ */
+type PollEventsFromAttachment = Readonly<{
+  /**
+   Where the envelopes came from.
+   */
+  readonly source: 'attachment';
+  /**
+   Record identifier of the `poll_events` attachment when it carried one.
+   */
+  readonly attachmentUuid?: string;
+  /**
+   Event envelopes the attachment carried.
+   */
+  readonly envelopes: readonly string[];
+}>;
+
+/**
  Text of a tool result that stood in the record itself.
  */
 type InlineToolResult = Readonly<{
@@ -73,6 +93,10 @@ type InlineToolResult = Readonly<{
    Result text from the `tool_result` block content.
    */
   readonly text: string;
+  /**
+   Event envelopes a child `poll_events` attachment delivered for this result.
+   */
+  readonly pollEventsFromAttachment?: PollEventsFromAttachment;
 }>;
 
 /**
@@ -112,12 +136,31 @@ type MissingToolResultFile = Readonly<{
 }>;
 
 /**
+ A tool result held encrypted, such as an `advisor_tool_result`.
+ */
+type EncryptedToolResult = Readonly<{
+  /**
+   Result shape.
+   */
+  readonly kind: 'encrypted';
+  /**
+   Statement that the encrypted result cannot be read.
+   */
+  readonly text: string;
+  /**
+   Content type string the result named when it carried one.
+   */
+  readonly contentType?: string;
+}>;
+
+/**
  Result joined to a tool call.
  */
 type ToolResult =
   | InlineToolResult
     | FileToolResult
-    | MissingToolResultFile;
+    | MissingToolResultFile
+    | EncryptedToolResult;
 
 /**
  A tool call with its name, input and joined result when the selected context holds one.
@@ -128,19 +171,19 @@ type ToolCallMessage = Readonly<{
    */
   readonly kind: 'tool-call';
   /**
-   Tool use identifier from the `tool_use` block, when the block carried one.
+   Tool use identifier from the `tool_use` or `server_tool_use` block, when the block carried one.
    */
   readonly toolUseId?: string;
   /**
-   Tool name from the `tool_use` block.
+   Tool name from the call block.
    */
   readonly name: string;
   /**
-   Tool input from the `tool_use` block, kept as the parsed JSON value.
+   Tool input from the call block, kept as the parsed JSON value.
    */
   readonly input: unknown;
   /**
-   Who made the call, such as `model` or `other` for a call made inside a script.
+   Who made the call, such as `model`.
    */
   readonly madeBy?: string;
   /**
@@ -161,6 +204,10 @@ type CompactionSummaryMessage = Readonly<{
    Summary text from the compact summary user record.
    */
   readonly text: string;
+  /**
+   Who the summary is from.
+   */
+  readonly from: 'compaction-summary';
 }>;
 
 /**
@@ -172,9 +219,21 @@ type ProjectInstructionsMessage = Readonly<{
    */
   readonly kind: 'project-instructions';
   /**
-   Instruction text collected from the attachment's files or rendered form.
+   Instruction text from the attachment's `rendered` form.
    */
   readonly text: string;
+  /**
+   Who the message is from: the attachment origin kind, or `attachment`.
+   */
+  readonly from: string;
+  /**
+   Role the attachment's rendered form was sent in, when the record named one.
+   */
+  readonly renderedRole?: string;
+  /**
+   Whether the attachment payload carried `isMeta: true`.
+   */
+  readonly isMeta: boolean;
 }>;
 
 /**
@@ -190,16 +249,28 @@ type AttachmentMessage = Readonly<{
    */
   readonly attachmentType?: string;
   /**
-   Rendered attachment text the probe's rendered shape held, or an empty string.
+   Text from the attachment record's `rendered` form.
    */
   readonly text: string;
+  /**
+   Who the message is from: the attachment origin kind, or `attachment`.
+   */
+  readonly from: string;
+  /**
+   Role the attachment's rendered form was sent in, when the record named one.
+   */
+  readonly renderedRole?: string;
+  /**
+   Whether the attachment payload carried `isMeta: true`.
+   */
+  readonly isMeta: boolean;
 }>;
 
 /**
  One message in the worker's current context, in conversation order.
  */
 type ConversationMessage =
-  | OwnerMessage
+  | UserMessage
     | ModelThinkingMessage
     | ModelTextMessage
     | ToolCallMessage
@@ -298,6 +369,38 @@ type InvalidToolResultFilePathSkip = Readonly<{
 }>;
 
 /**
+ A preserved message identifier the compaction boundary named but the file does not hold.
+ */
+type MissingPreservedRecordSkip = Readonly<{
+  /**
+   Skip reason.
+   */
+  readonly reason: 'missing-preserved-record';
+  /**
+   Preserved record identifier named by `compactMetadata.preservedMessages.uuids`.
+   */
+  readonly preservedUuid: string;
+}>;
+
+/**
+ Assistant records a script made, and their results, left out of the context.
+ */
+type ScriptMadeToolCallSkip = Readonly<{
+  /**
+   Skip reason.
+   */
+  readonly reason: 'script-made-tool-call';
+  /**
+   How many assistant records marked `madeBy: other` were left out.
+   */
+  readonly count: number;
+  /**
+   How many tool result blocks of those calls were left out with them.
+   */
+  readonly resultCount: number;
+}>;
+
+/**
  A parent link that named a record the file does not hold.
  */
 type MissingParentRecordSkip = Readonly<{
@@ -374,6 +477,8 @@ type ConversationSkip =
     | MissingToolResultFileSkip
     | UnreadableToolResultFileSkip
     | InvalidToolResultFilePathSkip
+    | MissingPreservedRecordSkip
+    | ScriptMadeToolCallSkip
     | MissingParentRecordSkip
     | ParentRecordLoopSkip
     | ToolResultWithoutCallSkip
@@ -443,19 +548,22 @@ export type {
   ConversationMessage,
   ConversationReadResult,
   ConversationSkip,
+  EncryptedToolResult,
   FileToolResult,
   FindSessionTranscriptFileWithToolCallOptions,
   InlineToolResult,
   InvalidToolResultFilePathSkip,
+  MissingPreservedRecordSkip,
   MissingParentRecordSkip,
   MissingToolResultFile,
   MissingToolResultFileSkip,
   ModelTextMessage,
   ModelThinkingMessage,
-  OwnerMessage,
   ParentRecordLoopSkip,
+  PollEventsFromAttachment,
   ProjectInstructionsMessage,
   ReadConversationContextOptions,
+  ScriptMadeToolCallSkip,
   ToolCallMessage,
   ToolResult,
   ToolResultWithoutCallSkip,
@@ -463,4 +571,5 @@ export type {
   UnreadableToolResultFileSkip,
   UnreadableLineSkip,
   UnsupportedContentBlockSkip,
+  UserMessage,
 };

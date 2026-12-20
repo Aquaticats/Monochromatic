@@ -78,6 +78,8 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::MergeShape;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// The rule that refuses a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
 /// The clock a side ref's number starts from.
 use std::time::SystemTime;
 
@@ -294,6 +296,17 @@ pub(crate) fn park_a_conflict(
         (None, None) => return Err(Bail::Forward(None)),
     };
     let message: Vec<u8> = clean_message(&session.context, written.as_slice())?;
+    // What: The parked merge's message is refused before its commit is created.
+    // Why:  It is the message the later recoveries carry, and a closing word before an issue reference would close
+    //       that issue when the merge reaches the default branch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = closingKeywordRefusal(message); if (refusal) return Err(refused(2, `${refusal}\n`));
+    // ```
+    if let Some(sentence) = closing_keyword_refusal(message.as_slice()) {
+        return Err(refused(2, format!("{sentence}\n")));
+    }
     let created: GitOutput = session
         .run_with_input(&["commit-tree", tree, "-p", head, "-p", target], message)
         .map_err(Bail::from)?;

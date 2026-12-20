@@ -49,6 +49,8 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::merge_ceiling;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+/// The rule that refuses a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
 use std::path::{
     Path,
     PathBuf,
@@ -294,6 +296,20 @@ pub(crate) async fn commit_merge_awaiting(
                 .unwrap_or_default()
                 .as_str(),
         );
+    }
+    // What: The reconcile merge's final message is refused before its commit is created.
+    // Why:  Every merge commit the wrapper writes is held to the closing-keyword rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = closingKeywordRefusal(full_message); if (refusal) throw new GitError(refusal);
+    // ```
+    if let Some(sentence) = closing_keyword_refusal(full_message.as_bytes()) {
+        return Err(SingleFlightError::Git {
+            arguments: String::from("commit message"),
+            code: Some(1),
+            stderr: format!("{sentence}\n"),
+        });
     }
     let mut commit_tree: Vec<String> = vec![String::from("commit-tree")];
     if signs_commits_awaiting(git).await? {

@@ -66,6 +66,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     Installed,
     MergeRecoveryAction,
     MergeRefusal,
+    untouched,
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::merge_changes_awaiting;
 /// The merge tree made again,
@@ -85,6 +86,10 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// Writing the lines this decision prints.
 use std::io::Write;
+/// The rule that refuses a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
+/// The error a refusal before anything is written carries.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -310,6 +315,17 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```
     if !nothing_of_the_persons_stands(standings.as_slice(), judgements.as_slice()) {
         return no_ending(Ok(None));
+    }
+    // What: The saved message is refused before a new merge commit carries it.
+    // Why:  A closing word before an issue reference would close that issue when the merge reaches the default branch,
+    //       and a saved record from before this rule may still hold one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = closingKeywordRefusal(saved.message); if (refusal) throw untouched(RecoveryError(`${refusal}\n`));
+    // ```
+    if let Some(sentence) = closing_keyword_refusal(saved.message.as_slice()) {
+        return Err(untouched(RecoveryError(format!("{sentence}\n"))));
     }
     // What: the merge commit of the typed branch on the branch as it now stands, or nothing when Git made none.
     // Why:  it carries the saved merge's own message, and it names no ref until the branch moves to it.
