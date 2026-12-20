@@ -613,10 +613,15 @@ a request goes to Ember instead of Neuralwatt's paid overage.
 \" - that's not
 it.
 I'm only talking about parallelizm limits from the providers."
-So the virtual model asks Ember only when its members refuse a request for a provider's concurrency limit,
-too many requests in flight at once;
-a refusal for a spent quota or allowance keeps today's behavior,
-and the earlier reading was withdrawn from that agent's task the same minute.
+The session then read it as Ember answering only concurrency refusals,
+and the owner corrected that too at about 19:00:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+So Ember is the last member of the virtual model's member list,
+which the writer and the reviewer share,
+asked after every other member has refused for any reason,
+with the other members in the expiry order;
+both earlier readings were withdrawn from that agent's task through its `inbox/`.
 The route is Vercel AI Gateway (`vercel-ai-gateway`,
 `meta/muse-ember-1.1`),
 chosen because it was cheaper and faster than Vertex in both trial pairs and met no rate limit where Vertex met 72;
@@ -631,6 +636,60 @@ Where the work then runs follows `AGENTS.md` rule `LXO`,
 local first and elsewhere once a local resource passes 60%,
 so no other number takes the count's place.
 Agent `starter-keeps-no-agent-count` makes that change.
+
+## The advisor's reviewer list, and Pi rebuilds its plugins before loading them
+
+Asked whether Pi's advisor supports an ordered fallback in its config,
+the session found it does not:
+`~/.pi/agent/extensions/pi-advisor.json` takes one `defaultReviewerModel`,
+and fallback after it follows a ranking that tries the highest expected cost first,
+which is how a trial run's advisor call fell from `neuralwatt/mimo-v2.6-pro` to `openai/gpt-6-astra` at USD 0.99.
+Offered an ordered list,
+the owner answered in place of the options:
+"If defaultReviewerModel is an array,
+we use only that array,
+in order;
+else as it is now."
+Agent `advisor-default-reviewer-model-may-be-an-ordered-list` builds it,
+and the owner asked to be notified when it is done.
+
+The owner asked why every Pi start showed "Reloaded keybindings,
+extensions,
+skills,
+prompts,
+themes,
+and context files" and interrupted them.
+18 of the 19 Pi plugins load from a build,
+175 commits touched Pi plugin sources on 2026-12-19,
+and `refresh-before-load` rebuilt a changed plugin after the start and then reloaded Pi,
+whose reload prints that line.
+Offered loading from source (recommended),
+rebuilding before load,
+rebuilding for the next start only,
+or no change,
+the owner chose "Rebuild before load":
+changed plugins are rebuilt before Pi loads extensions,
+holding the start only when something changed,
+and Pi is never reloaded.
+Agent `refresh-before-load-rebuilds-before-pi-loads` builds it,
+first checking from Pi's source that a rebuild in the plugin's factory reaches the later plugins' imports.
+
+## No link for a tool chromapm takes from the distribution
+
+chromapm `0.3.0-alpha.9` was released and installed at about 19:10,
+and with the plan's `node` row naming the system package `nodejs` the install linked `.cache/chromapm-bin/node` to `/usr/bin/node`,
+removed the `npm` and `npx` links,
+and kept its own Node copy while 44 running processes still used it (commit `1ca1f84fe89`).
+The owner asked ".cache/chromapm-bin/node we don't need this at all right?".
+A fresh shell that loads `.cache/path.bash` finds `/usr/bin/node` before that link,
+so only callers naming the link's path use it.
+Offered removing the link for node only or for every tool chromapm takes from the distribution,
+the owner answered "Every distribution tool (Recommended)":
+chromapm makes no link for such a tool,
+removes the ones that exist,
+and every caller naming such a link's path calls the tool by name;
+links stay only for tools chromapm installs itself.
+Agent `chromapm-links-no-tool-it-takes-from-the-distribution` makes the change.
 
 ## Two held issues fixed by mistake stay fixed
 
