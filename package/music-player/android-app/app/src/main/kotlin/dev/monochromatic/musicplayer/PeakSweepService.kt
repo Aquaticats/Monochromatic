@@ -182,6 +182,12 @@ class PeakSweepService : Service() {
             "PeakSweepService indexing ${tracks.size} tracks fresh=${plan.fresh} retried=${plan.retried} " +
                 "of ${library.size}",
         )
+        /** URIs the cache already holds an exact peak for, asked once per page before any decode. */
+        val exactUris: Set<String> = exactPeaksByPage(
+            context = applicationContext,
+            library = library,
+            wanted = tracks.map { track -> track.uri }.toSet(),
+        )
         /** Tracks that were measured or cached, with their signatures; filled from the decode workers. */
         val done = ConcurrentLinkedQueue<Pair<String, Long>>()
         /** Tracks that could not be decoded, with their signatures; filled from the decode workers. */
@@ -199,15 +205,20 @@ class PeakSweepService : Service() {
                 notifyEvery = NOTIFY_EVERY,
                 maxTracks = Int.MAX_VALUE,
                 process = { track ->
-                    measureAndCache(applicationContext, track.uri.toUri(), foregroundSweepDispatcher).also { outcome ->
-                        /** The track with the signature of the file the scan read. */
-                        val entry: Pair<String, Long> = track.uri to (signatures[track.uri] ?: 0L)
-                        if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
-                            failures.add(entry)
-                        } else {
-                            done.add(entry)
-                        }
+                    /** Outcome of this track: already exact from the page lookup, or measured now. */
+                    val outcome: SweepOutcome = if (track.uri in exactUris) {
+                        SweepOutcome.CACHED
+                    } else {
+                        measureAndCache(applicationContext, track.uri.toUri(), foregroundSweepDispatcher)
                     }
+                    /** The track with the signature of the file the scan read. */
+                    val entry: Pair<String, Long> = track.uri to (signatures[track.uri] ?: 0L)
+                    if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
+                        failures.add(entry)
+                    } else {
+                        done.add(entry)
+                    }
+                    outcome
                 },
                 onFlush = { },
                 onProgress = { done, total ->

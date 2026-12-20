@@ -12,6 +12,8 @@ use std::fs::File;
 use std::io;
 /// Import positional reads for the owned descriptor without moving its cursor.
 use std::os::unix::fs::FileExt;
+/// Import the hash map that indexes one view's files by their metadata.
+use std::collections::HashMap;
 /// Import shared ownership for the opener and view metadata called from the actor thread.
 use std::sync::Arc;
 
@@ -65,6 +67,10 @@ pub(crate) struct UnitView {
     pub(crate) listed: Arc<[PrivacyCacheListed]>,
     /// Content URIs paired with `listed`.
     pub(crate) uris: Arc<[String]>,
+    /// Position in `listed` of each file's metadata identity.
+    indices: HashMap<String, usize>,
+    /// Page cluster last computed for each file.
+    clusters: Vec<Option<u64>>,
     /// Whether a lookup did not find a file's size-and-time record yet.
     pub(crate) fresh: Vec<bool>,
     /// Content IDs learned from lookups,
@@ -75,14 +81,29 @@ pub(crate) struct UnitView {
     pub(crate) opener: Option<SharedFileOpener>,
 }
 
+/// Build the metadata identity string used to find one listed file in a view.
+fn listed_identity(listed: &PrivacyCacheListed) -> String {
+    let folder = listed.folder.last().map_or("", String::as_str);
+    return format!(
+        "{folder}\0{}\0{}\0{}\0{:?}",
+        listed.name, listed.size, listed.mtime_ns, listed.btime_ns
+    );
+}
+
 /// State of every file in one registered Android unit view.
 impl UnitView {
     /// Build a view whose files have not been looked up yet.
     pub(crate) fn new(payload: ViewPayload) -> UnitView {
         let count = payload.listed.len();
+        let mut indices: HashMap<String, usize> = HashMap::with_capacity(count);
+        for (index, listed) in payload.listed.iter().enumerate() {
+            indices.insert(listed_identity(listed), index);
+        }
         return UnitView {
             listed: Arc::from(payload.listed),
             uris: Arc::from(payload.uris),
+            indices,
+            clusters: vec![None; count],
             fresh: vec![false; count],
             contents: vec![None; count],
             opener: payload.opener,
@@ -94,17 +115,29 @@ impl UnitView {
         &self,
         listed: &PrivacyCacheListed,
     ) -> Option<usize> {
-        for (index, item) in self.listed.iter().enumerate() {
-            if item.folder == listed.folder
-                && item.name == listed.name
-                && item.size == listed.size
-                && item.mtime_ns == listed.mtime_ns
-                && item.btime_ns == listed.btime_ns
-            {
-                return Some(index);
+        return self.indices.get(&listed_identity(listed)).copied();
+    }
+
+    /// Remember the page cluster computed for every row of a page that belongs to this view.
+    pub(crate) fn note_page_clusters(
+        &mut self,
+        page: &[PrivacyCacheListed],
+        clusters: &[u64],
+    ) {
+        for (listed, cluster) in page.iter().zip(clusters.iter()) {
+            if let Some(index) = self.index_of(listed) {
+                self.clusters[index] = Some(*cluster);
             }
         }
-        return None;
+    }
+
+    /// Return the page cluster last computed for one file.
+    pub(crate) fn cluster_of(
+        &self,
+        listed: &PrivacyCacheListed,
+    ) -> Option<u64> {
+        let index = self.index_of(listed)?;
+        return self.clusters[index];
     }
 
     /// Record what a lookup found for one file,

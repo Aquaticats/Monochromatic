@@ -48,6 +48,11 @@ pub(crate) enum RestoreEvent {
         /// Tracks of the selected page in walk order.
         tracks: Vec<PathBuf>,
     },
+    /// The first album folder of the rest walk has been listed.
+    FirstAlbumListed {
+        /// Restore attempt this listing belongs to.
+        id: u64,
+    },
     /// One batch of the rest walk positioned in the final queue.
     Batch {
         /// Restore attempt this batch belongs to.

@@ -48,6 +48,7 @@ impl Library {
         // ```ts
         // for (const [, cache] of this.gens) cache.setReadSize(bytes);
         // ```
+        self.read_size = bytes;
         for (_number, cache) in &mut self.gens {
             cache.set_read_size(bytes);
         }
@@ -109,6 +110,24 @@ impl Library {
     /// Preload the active working generation's `Stat` records into memory when they fit.
     pub fn preload(&mut self) -> io::Result<bool> {
         return self.cache_mut().preload();
+    }
+
+    /// Prefetch the working generation's page and report whether it fit one read.
+    pub fn prefetch_page(
+        &mut self,
+        clusters: &[u64],
+    ) -> io::Result<bool> {
+        return self.cache_mut().prefetch_page(clusters);
+    }
+
+    /// Reads done by the working generation's lock stores (for measuring).
+    pub fn lock_reads(&self) -> (u64, u64, u64) {
+        return self.cache().lock_reads();
+    }
+
+    /// Reads done by the working generation's size+name store (for measuring).
+    pub fn ids_reads(&self) -> (u64, u64, u64) {
+        return self.cache().ids_reads();
     }
 
     /// Look up one page using precomputed clusters,

@@ -163,6 +163,19 @@ class TrackMeasureTest {
         assertNull(measurePeakFromReply(floatArrayOf(Float.NaN, 1f)))
     }
 
+    /** One row of a page reply decodes its own two slots and leaves a missing row null. */
+    @Test
+    fun decodesOneRowOfAPageReply() {
+        /** Two rows of a page reply: an exact peak and a sampled peak. */
+        val reply: FloatArray = floatArrayOf(-1.5f, 1f, 2.5f, 0f)
+        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = true), measurePeakFromPageReply(reply, 0))
+        assertEquals(MeasurePeakReading(dbtp = 2.5, exact = false), measurePeakFromPageReply(reply, 1))
+        assertNull(measurePeakFromPageReply(floatArrayOf(Float.NaN, 0f), 0))
+        assertNull(measurePeakFromPageReply(reply, 2))
+        assertNull(measurePeakFromPageReply(reply, -1))
+        assertNull(measurePeakFromPageReply(null, 0))
+    }
+
     // What:     `@Test fun rowTextShowsOnlyExactPeak()` checks the row's peak text against the sampled and missing
     //           cases.
     // Why:      A sampled estimate must not appear as the track's peak in a row, while an exact one must.

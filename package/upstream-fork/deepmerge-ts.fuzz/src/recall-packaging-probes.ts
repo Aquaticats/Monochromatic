@@ -9,6 +9,8 @@ import {
   resolve,
 } from 'node:path';
 
+import { WORKSPACE_TSRS, } from './workspace-tsrs-compiler.ts';
+
 /**
  This package's root.
  */
@@ -18,20 +20,9 @@ export const PACKAGE_ROOT: string = resolve(
 );
 
 /**
- Workspace TypeScript 7 compiler.
- */
-export const TSC_7: string = join(
-  PACKAGE_ROOT,
-  '..',
-  '..',
-  '..',
-  'node_modules',
-  '.bin',
-  'tsc',
-);
-
-/**
- The image's TypeScript 6.0.2 compiler, the last major with `node10`.
+ The mutation image's TypeScript 6.0.2 compiler, the last major with `node10`.
+ Kept as a pinned historical fixture for the packaging probe, not the
+ workspace compiler.
  */
 export const TSC_6 = '/upstream/node_modules/.bin/tsc';
 
@@ -84,7 +75,7 @@ export const PROBES: readonly Probe[] = [
         ),
       ];
     },
-    command: TSC_7,
+    command: WORKSPACE_TSRS,
     name: 'tsc7-bundler',
     sidecarWay: true,
   },
@@ -126,7 +117,7 @@ export const PROBES: readonly Probe[] = [
         ),
       ];
     },
-    command: TSC_7,
+    command: WORKSPACE_TSRS,
     name: 'tsc7-nodenext-esm',
     sidecarWay: false,
   },
@@ -141,7 +132,7 @@ export const PROBES: readonly Probe[] = [
         ),
       ];
     },
-    command: TSC_7,
+    command: WORKSPACE_TSRS,
     name: 'tsc7-nodenext-cjs',
     sidecarWay: false,
   },
