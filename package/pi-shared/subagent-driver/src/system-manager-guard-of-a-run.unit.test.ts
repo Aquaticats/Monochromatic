@@ -655,6 +655,7 @@ await describe({
               words: CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,
               extra: {
                 MONOCHROMATIC_TEST_RECORD: record,
+                MONOCHROMATIC_TEST_TOOL_STATUS: '3',
                 [UNIT_PREFIX_VARIABLE]: 'pi-demo-1',
                 [UNITS_STARTED_VARIABLE]: manifest,
               },
