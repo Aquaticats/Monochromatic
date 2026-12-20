@@ -13,7 +13,8 @@
 //! - `rule_commit_only_what_was_named.rs`:
 //!   pure decision of the commit-only transform.
 //! - `commit_message_closing_keyword_reference.rs`:
-//!   the byte readers of the closing-keyword rule, its word boundaries and three reference forms.
+//!   the byte readers of the closing-keyword rule,
+//!   its word boundaries and three reference forms.
 //! - `rule_commit_message_closing_keyword.rs`:
 //!   pure decision that refuses a closing keyword before an issue reference in a commit or merge message.
 //! - `rule_commit_region_git_refuses.rs`:
@@ -37,7 +38,8 @@ pub mod is_the_index_the_same_as_head;
 /// Pure decision of the commit-only transform.
 pub mod rule_commit_only_what_was_named;
 
-/// The byte readers of the closing-keyword rule, its word boundaries and three reference forms.
+/// The byte readers of the closing-keyword rule,
+/// its word boundaries and three reference forms.
 pub mod commit_message_closing_keyword_reference;
 
 /// Pure decision that refuses a closing keyword before an issue reference in a commit or merge message.

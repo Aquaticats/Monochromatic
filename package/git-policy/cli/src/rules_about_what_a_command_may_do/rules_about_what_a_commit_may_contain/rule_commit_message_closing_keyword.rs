@@ -1,10 +1,12 @@
 //! What:
 //!  The rule that refuses a commit or merge message whose closing word stands
-//!  before an issue reference, wherever in the message it stands.
+//!  before an issue reference,
+//!  wherever in the message it stands.
 //! Why:
-//!  GitHub closes an issue when a commit that reaches the default branch says
-//!  `Fixes #1`, and a quotation of an instruction can carry that wording by accident
-//!  (issue 7124). The rule reads the final message in one pass and reports the word,
+//!  GitHub closes an issue when a commit that reaches the default branch says `Fixes #1`,
+//!  and a quotation of an instruction can carry that wording by accident
+//!  (issue 7124).
+//!  The rule reads the final message in one pass and reports the word,
 //!  the reference and the form to write instead.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,7 +36,8 @@ use super::commit_message_closing_keyword_reference::{
 ///  The fixed-transform name a refused commit message reports under.
 ///  `&str` is borrowed text baked into the program.
 /// Why:
-///  The event names the rule that stopped the commit, as the commit-only transform does.
+///  The event names the rule that stopped the commit,
+///  as the commit-only transform does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,12 +58,14 @@ pub(crate) const CLOSING_KEYWORD_CORE: &str = "commit-message";
 pub(crate) const CLOSING_KEYWORD_CODE: &str = "closing-keyword";
 
 /// What:
-///  GitHub's nine closing keywords, longest first so a longer form is tried before its stem.
+///  GitHub's nine closing keywords,
+///  longest first so a longer form is tried before its stem.
 ///  `&[&str]` borrows a fixed slice of text literals.
 /// Why:
 ///  GitHub's "Linking a pull request to an issue" documentation lists exactly these words
-///  and allows uppercase, so matching is case-insensitive; longest first keeps `closes` from
-///  being tried as `close` before its own longer keyword.
+///  and allows uppercase,
+///  so matching is case-insensitive;
+///  longest first keeps `closes` from being tried as `close` before its own longer keyword.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +76,9 @@ const CLOSING_KEYWORDS: &[&str] = &[
 ];
 
 /// What:
-///  One refused closing wording: the word, the reference and the sentence a person reads.
+///  One refused closing wording:
+///  the word,
+///  the reference and the sentence a person reads.
 ///  `String` owns each text because the sentence outlives the message slice it was made from.
 /// Why:
 ///  The caller reports the sentence and tests pin each of its three named parts.
@@ -82,19 +89,23 @@ const CLOSING_KEYWORDS: &[&str] = &[
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ClosingKeywordRefusal {
-    /// The closing word as the message spells it, case included.
+    /// The closing word as the message spells it,
+    /// case included.
     pub(crate) keyword: String,
     /// The issue reference as the message spells it.
     pub(crate) reference: String,
-    /// The digits of the issue number, for the example `Refs #N` sentence.
+    /// The digits of the issue number,
+    /// for the example `Refs #N` sentence.
     pub(crate) number: String,
     /// The sentence a person reads when the commit is refused.
     pub(crate) sentence: String,
 }
 
 /// What:
-///  The sentence that names the closing word, the issue reference and `Refs #N`.
-///  `String` owns the sentence; `&str` borrows the pieces placed into it.
+///  The sentence that names the closing word,
+///  the issue reference and `Refs #N`.
+///  `String` owns the sentence;
+///  `&str` borrows the pieces placed into it.
 /// Why:
 ///  A person who has never read the repository rule still learns what was refused and what to write instead (rule `DGT`).
 ///
@@ -114,14 +125,19 @@ fn sentence_for(
 }
 
 /// What:
-///  The first closing keyword before an issue reference in a commit or merge message, or nothing.
+///  The first closing keyword before an issue reference in a commit or merge message,
+///  or nothing.
 ///  `&[u8]` borrows the message bytes so a merge message that is not UTF-8 is read too;
 ///  `Option<ClosingKeywordRefusal>` is "a refusal or nothing".
 /// Why:
-///  GitHub's documentation lists the keywords, allows case and an optional colon, and gives three
-///  reference forms; it is silent on whether a code span suppresses a keyword, so the stricter
-///  reading refuses one inside backticks or a quotation as well. The loop visits each byte once
-///  and tries a fixed list of keywords and bounded reference shapes, with no backtracking pattern.
+///  GitHub's documentation lists the keywords,
+///  allows case and an optional colon,
+///  and gives three reference forms;
+///  it is silent on whether a code span suppresses a keyword,
+///  so the stricter reading refuses one inside backticks or a quotation as well.
+///  The loop visits each byte once
+///  and tries a fixed list of keywords and bounded reference shapes,
+///  with no backtracking pattern.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,7 +210,8 @@ pub(crate) fn closing_keyword_in_message(message: &[u8]) -> Option<ClosingKeywor
 }
 
 /// What:
-///  The refusal sentence of a message, or nothing when the message is allowed.
+///  The refusal sentence of a message,
+///  or nothing when the message is allowed.
 ///  `Option<String>` is "a sentence or nothing".
 /// Why:
 ///  Every route that checks a message wants the same sentence and nothing else.
@@ -205,8 +222,12 @@ pub(crate) fn closing_keyword_in_message(message: &[u8]) -> Option<ClosingKeywor
 ///   closingKeywordInMessage(message)?.sentence;
 /// ```
 pub(crate) fn closing_keyword_refusal(message: &[u8]) -> Option<String> {
-    // `map` reads the sentence from a match and leaves nothing for no match.
-    return closing_keyword_in_message(message).map(|found| found.sentence);
+    // `if let Some(...)` reads the sentence from a match and leaves nothing for no match.
+    if let Some(found) = closing_keyword_in_message(message) {
+        return Some(found.sentence);
+    }
+    // `None` is the absent variant of `Option`: the message is allowed.
+    return None;
 }
 
 /// Scenario and boundary controls stay out of the release executable.

@@ -1,11 +1,12 @@
 //! What:
-//!  Controls for the closing-keyword rule: every keyword and reference form is refused
-//!  with its sentence, `Refs #N` and an ordinary word before a number are accepted,
-//!  quotations and code spans are refused under the stricter reading, and the scan is one
-//!  linear pass.
+//!  Controls for the closing-keyword rule:
+//!  every keyword and reference form is refused with its sentence,
+//!  `Refs #N` and an ordinary word before a number are accepted,
+//!  quotations and code spans are refused under the stricter reading,
+//!  and the scan is one linear pass.
 //! Why:
-//!  Issue 7124 was a quotation that closed issue 7120 on GitHub, so the rule must name
-//!  the word and reference in a sentence a person understands and must not miss a form.
+//!  Issue 7124 was a quotation that closed issue 7120 on GitHub,
+//!  so the rule must name the word and reference in a sentence a person understands and must not miss a form.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,12 +15,14 @@
 
 use super::*;
 
-/// The message that carries a closing word before a number, through every keyword.
+/// The message that carries a closing word before a number,
+/// through every keyword.
 const KEYWORDS: &[&str] = &[
     "close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves", "resolved",
 ];
 
-/// Every documented keyword is refused and the sentence names the word, the reference and `Refs #N`.
+/// Every documented keyword is refused and the sentence names the word,
+/// the reference and `Refs #N`.
 #[test]
 fn every_closing_keyword_is_refused_with_its_sentence() {
     for keyword in KEYWORDS {
@@ -73,7 +76,9 @@ fn the_sentence_names_the_word_reference_and_valid_form_in_plain_words() {
     );
 }
 
-/// All three documented reference forms, including a pull URL, are refused.
+/// All three documented reference forms,
+/// including a pull URL,
+/// are refused.
 #[test]
 fn each_reference_form_is_refused() {
     // The same-repository number form.
@@ -115,7 +120,8 @@ fn each_reference_form_is_refused() {
     }
 }
 
-/// Uppercase keywords, an optional colon and a line break before the reference are refused.
+/// Uppercase keywords,
+/// an optional colon and a line break before the reference are refused.
 #[test]
 fn case_colon_and_whitespace_are_read_from_the_documentation() {
     // Every spelling of one keyword with a colon, uppercase, or a line break.
@@ -135,7 +141,8 @@ fn case_colon_and_whitespace_are_read_from_the_documentation() {
     }
 }
 
-/// `Refs #N` is accepted, and a word that merely contains a keyword before a number is accepted.
+/// `Refs #N` is accepted,
+/// and a word that merely contains a keyword before a number is accepted.
 #[test]
 fn refs_and_words_that_only_contain_a_keyword_are_accepted() {
     // None of these closes an issue: `Refs` is not a keyword, and `prefix` only contains `fix`.
@@ -159,7 +166,8 @@ fn refs_and_words_that_only_contain_a_keyword_are_accepted() {
     }
 }
 
-/// The stricter reading refuses a keyword inside a quotation or a code span, where the documentation is silent.
+/// The stricter reading refuses a keyword inside a quotation or a code span,
+/// where the documentation is silent.
 #[test]
 fn quotation_and_code_span_are_refused_under_the_stricter_reading() {
     // A quotation and a Markdown code span are both refused.

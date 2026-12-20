@@ -169,8 +169,15 @@ run the real Git unchanged.
   The rule does not look at deletions.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
-  (`close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, `resolved`)
-  stands before an issue reference is refused before the commit lands,
+  (`close`,
+  `closes`,
+  `closed`,
+  `fix`,
+  `fixes`,
+  `fixed`,
+  `resolve`,
+  `resolves`,
+  `resolved`) stands before an issue reference is refused before the commit lands,
   wherever in the message it stands,
   a quotation included.
   GitHub's documentation names the three reference forms:

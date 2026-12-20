@@ -234,8 +234,10 @@ pub async fn build_message_awaiting(
 ///  Refuse a built message that carries a closing word before an issue reference.
 ///  `Option<Built>` is a message when Git made one and nothing when Git alone must give the words.
 /// Why:
-///  Both message faces end here, so a command line, a file, a reused commit and a fixup are checked
-///  once with the same sentence before the commit service builds a commit.
+///  Both message faces end here,
+///  so a command line,
+///  a file,
+///  a reused commit and a fixup are checked once with the same sentence before the commit service builds a commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

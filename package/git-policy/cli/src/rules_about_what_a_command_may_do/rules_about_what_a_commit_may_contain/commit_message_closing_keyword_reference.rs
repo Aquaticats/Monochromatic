@@ -1,6 +1,9 @@
 //! What:
 //!  The small byte readers of the closing-keyword rule:
-//!  word bytes, case-insensitive ASCII prefixes, digit runs, GitHub owner and repository names,
+//!  word bytes,
+//!  case-insensitive ASCII prefixes,
+//!  digit runs,
+//!  GitHub owner and repository names,
 //!  and the three documented reference forms.
 //! Why:
 //!  The main rule stays under the code-line limit and reads one thing per helper,
@@ -15,7 +18,9 @@
 ///  Whether one byte belongs to a word.
 ///  `u8` is one raw byte (siblings `char` and `String`).
 /// Why:
-///  A keyword only counts when no letter, digit or underscore touches it, so `prefix` is not `fix`;
+///  A keyword only counts when no letter,
+///  digit or underscore touches it,
+///  so `prefix` is not `fix`;
 ///  bytes above ASCII are treated as word bytes so a non-ASCII letter beside a keyword is not a boundary.
 ///
 /// In TS you'd write (pseudocode):
@@ -29,9 +34,11 @@ pub(super) fn is_word_byte(byte: u8) -> bool {
 
 /// What:
 ///  Whether `haystack` starts with `needle` when ASCII letters are compared without case.
-///  `&[u8]` borrows raw bytes; `bool` is true or false.
+///  `&[u8]` borrows raw bytes;
+///  `bool` is true or false.
 /// Why:
-///  GitHub accepts uppercase closing keywords, and comparing bytes avoids allocating or regex work.
+///  GitHub accepts uppercase closing keywords,
+///  and comparing bytes avoids allocating or regex work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +55,8 @@ pub(super) fn starts_with_ascii_case_insensitive(
     }
     // Compare each byte of the keyword, folding ASCII case on both sides.
     for index in 0..needle.len() {
-        // `to_ascii_lowercase` maps only A-Z and leaves every other byte as it is.
-        if haystack[index].to_ascii_lowercase() != needle[index].to_ascii_lowercase() {
+        // `eq_ignore_ascii_case` compares two bytes without changing either one.
+        if !haystack[index].eq_ignore_ascii_case(&needle[index]) {
             return false;
         }
     }
@@ -57,10 +64,13 @@ pub(super) fn starts_with_ascii_case_insensitive(
 }
 
 /// What:
-///  How many decimal digits start at `at`, or nothing when none does.
-///  `Option<usize>` is "a count or nothing" (siblings `u32`, `i32`).
+///  How many decimal digits start at `at`,
+///  or nothing when none does.
+///  `Option<usize>` is "a count or nothing" (siblings `u32`,
+///  `i32`).
 /// Why:
-///  An issue reference ends where its digits end, and the caller needs both the count and the number text.
+///  An issue reference ends where its digits end,
+///  and the caller needs both the count and the number text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,10 +100,14 @@ fn digit_count_at(
 
 /// What:
 ///  Whether a byte may appear in a GitHub owner or repository name.
-///  `u8` is one raw byte; `bool` is true or false.
+///  `u8` is one raw byte;
+///  `bool` is true or false.
 /// Why:
-///  GitHub names use letters, digits, hyphen, underscore and dot, and reading them directly
-///  keeps a link or a repository reference matched without a pattern engine.
+///  GitHub names use letters,
+///  digits,
+///  hyphen,
+///  underscore and dot,
+///  and reading them directly keeps a link or a repository reference matched without a pattern engine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +118,8 @@ fn is_name_byte(byte: u8) -> bool {
 }
 
 /// What:
-///  The end of one GitHub owner or repository name starting at `at`, or nothing when empty.
+///  The end of one GitHub owner or repository name starting at `at`,
+///  or nothing when empty.
 ///  `Option<usize>` is "an index or nothing".
 /// Why:
 ///  Both `OWNER/REPOSITORY#N` and a GitHub issue URL share this grammar.
@@ -136,10 +151,13 @@ fn name_end_at(
 }
 
 /// What:
-///  The end of a reference after a closing keyword, as a byte index in `message`, or nothing.
+///  The end of a reference after a closing keyword,
+///  as a byte index in `message`,
+///  or nothing.
 ///  `Option<usize>` is "an index or nothing".
 /// Why:
-///  The three forms GitHub documents are `#N`, `OWNER/REPOSITORY#N` and an issue or pull link;
+///  The three forms GitHub documents are `#N`,
+///  `OWNER/REPOSITORY#N` and an issue or pull link;
 ///  this reads exactly those three at `at` and refuses any trailing word byte.
 ///
 /// In TS you'd write (pseudocode):
@@ -241,10 +259,11 @@ pub(super) fn reference_end_at(
 
 /// What:
 ///  The issue number digits inside a reference whose digits end at `end`.
-///  `&[u8]` borrows the message; `String` owns the digits for the sentence.
+///  `&[u8]` borrows the message;
+///  `String` owns the digits for the sentence.
 /// Why:
-///  The sentence offers `Refs #N` with the same number as an example, and that number is
-///  the trailing run of digits in every reference form.
+///  The sentence offers `Refs #N` with the same number as an example,
+///  and that number is the trailing run of digits in every reference form.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

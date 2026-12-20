@@ -1,6 +1,9 @@
 //! What:
-//!  Binary-level controls for refusing a closing word before an issue reference
-//!  in every message route: command line, file, editor, the commit service,
+//!  Binary-level controls for refusing a closing word before an issue reference in every message route:
+//!  command line,
+//!  file,
+//!  editor,
+//!  the commit service,
 //!  and a merge commit the wrapper itself writes.
 //! Why:
 //!  Issue 7124 closed an issue through a quotation in a landed commit message,
