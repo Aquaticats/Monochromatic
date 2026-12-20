@@ -44,17 +44,23 @@ All in the `Monochromatic` checkout,
 41,834 tracked files,
 with Starship 1.28.0 and runs interleaved.
 
-- Starship renders the whole prompt in 0.078 to 0.086 s.
+- Starship renders the whole prompt in 0.078 to 0.098 s across the batches,
+  and the hook an interactive bash runs before each prompt takes 0.088 to 0.092 s.
+- The check `before-enter` makes when Enter is pressed takes 0.004 to 0.008 s,
+  so the wait before a prompt is the prompt's own.
 - Git's own `git-prompt.sh` with its dirty,
   stash,
   untracked and upstream flags takes 0.68 to 0.83 s through the `git` first on `PATH`,
   the git-policy wrapper,
   and 0.16 s through `/usr/bin/git`.
 - One Starship run took 0.52 s and showed `[$]` while files were deleted and modified.
-  It overlapped a search of the whole checkout,
-  and it did not recur in the runs after it,
-  three of them with that search running again.
-  Its cause is unknown.
+  Starship stops its scan of the working tree at `command_timeout`,
+  500 ms by default,
+  and then shows no status and no warning.
+  A repository of 40,000 files showed the same with the limit set to 5 ms.
+  Why that one scan passed 500 ms is not known:
+  it overlapped a search of the whole checkout,
+  and three later runs with that search running again took 0.09 to 0.12 s.
 - The clock that wraps by one character is Starship's own fill:
   [the troubleshooting record](../troubleshooting/starship-fill-prints-its-symbol-with-no-column-left-and-wraps-an-exact-fit-line.md).
 - Starship's bash integration sets `PS1` from `starship prompt` before every prompt,
@@ -80,12 +86,13 @@ The claims about the others come from their documentation on 2026-12-20.
 - **Flyline.**
   Its prompt widgets run in the background and show their previous output meanwhile.
   It replaces readline,
-  which the owner ruled out.
+  which conflicts with "I'm not changing anything other than the prompt";
+  the owner has not said so of Flyline by name.
 - **Tide,
   Oh My Posh streaming,
   `fish-async-prompt` and powerlevel10k.**
   Each needs fish or zsh,
-  which the owner ruled out.
+  and the owner keeps bash.
   Oh My Posh's documentation says of streaming:
   "For any other shell,
   the setting has no effect".
@@ -95,6 +102,14 @@ The claims about the others come from their documentation on 2026-12-20.
   its `gcp` segment exposes the account,
   and a right-aligned block takes `overflow` with `break` or `hide`.
   In bash it renders synchronously.
+- **Starship's own streaming.**
+  Upstream pull request 7772,
+  open on that day,
+  adds `starship prompt --stream`.
+  Its closed predecessor 7708 says:
+  "Bash streaming requires ble.sh 4.0 or later.
+  Without ble.sh,
+  Starship renders the completed prompt synchronously."
 - **A prompt program of this repository's own.**
   Not designed.
 
@@ -109,10 +124,13 @@ The claims about the others come from their documentation on 2026-12-20.
 - Whether Oh My Posh's `overflow` works for a right-aligned block in bash,
   what its render costs in this checkout,
   and whether one template line gives the mask at the same length.
-- Why one Starship run took 0.52 s and showed a wrong status.
+- Why one Starship scan passed 500 ms.
 
 ## Next step
 
-The owner chooses what to prototype.
-The repaint in plain bash comes first under either remaining candidate,
-because Oh My Posh in bash and a program of our own both need it.
+The selection follows the `choosing-technology` skill,
+so no candidate is recommended before its gates are complete.
+No tool on record renders asynchronously in bash with readline kept,
+so the owner first chooses which requirement gives way,
+or that this repository builds its own.
+Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
