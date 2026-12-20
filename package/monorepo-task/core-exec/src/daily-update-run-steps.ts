@@ -59,6 +59,9 @@ async function readTheHoldRecord({
   readonly effects: DailyUpdateEffects;
   readonly recordPath: string;
 },): Promise<ReturnType<typeof holdRecordOf>> {
+  /**
+   The record file's text, as the effects read it.
+   */
   const text = await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath: recordPath,
