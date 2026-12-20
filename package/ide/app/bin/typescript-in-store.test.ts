@@ -1,6 +1,6 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the store reading a disposable TypeScript project copies its compiler from.
-// What: a global virtual store holding one version, one holding two, and one holding no compiler.
+// What: a global virtual store holding the requested version beside another, one missing the requested version, and one holding no compiler.
 // Why: the workspace's store is a shared tree whose folders carry the version and a content hash, so the reading follows
 //      the store's own shape instead of a layout or a version written into the check.
 import assert from 'node:assert/strict';
@@ -42,6 +42,7 @@ void test(
   async () => {
     // The pair the workspace installs, as its store names them; the version and hash are the store's, not this check's.
     const store = storeHolding([
+      { name: 'tsrs', version: '7.0.2' },
       { name: 'tsrs', version: '7.1.0' },
       { name: '@tsrs/linux-x64-gnu', version: '7.1.0' },
       { name: 'typescript-eslint', version: '8.0.0' },
@@ -55,7 +56,7 @@ void test(
         }
       };
 
-      assert.deepEqual(await typescriptInStore({ store }), {
+      assert.deepEqual(await typescriptInStore({ store, version: '7.1.0' }), {
         compiler: join(store, '@', 'tsrs', '7.1.0', hash, 'node_modules', 'tsrs'),
         platformBinary: join(store, '@tsrs', 'linux-x64-gnu', '7.1.0', hash, 'node_modules', '@tsrs', 'linux-x64-gnu'),
       });
@@ -65,7 +66,7 @@ void test(
 );
 
 void test(
-  'a store holding two compiler versions names both instead of choosing one',
+  'a store without the requested version names the versions it holds',
   async () => {
     const store = storeHolding([
       { name: 'tsrs', version: '7.0.2' },
@@ -81,9 +82,11 @@ void test(
         }
       };
 
-      assert.ok((await saidBy(function readCompiler() {
-        return typescriptInStore({ store }); 
-      })).includes('7.0.2, 7.1.0'), 'both versions are named');
+      const message = await saidBy(function readCompiler() {
+        return typescriptInStore({ store, version: '7.2.0' }); 
+      });
+      assert.ok(message.includes('holds no version 7.2.0 of tsrs'), 'the missing version is named');
+      assert.ok(message.includes('7.0.2, 7.1.0'), 'the held versions are named');
     
     }
   }
@@ -103,7 +106,7 @@ void test(
       };
 
       assert.ok((await saidBy(function readCompiler() {
-        return typescriptInStore({ store }); 
+        return typescriptInStore({ store, version: '7.1.0' }); 
       })).includes('holds no versions of tsrs'), 'the error names what the store lacks');
     
     }

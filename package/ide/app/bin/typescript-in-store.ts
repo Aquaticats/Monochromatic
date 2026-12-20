@@ -3,8 +3,38 @@
 // Why: the workspace keeps one global virtual store whose folders carry the version and a content hash, so a path and a
 //      version written into a check go stale silently: the copy fails or copies nothing, and the check reports the
 //      harness with the same weight as the behaviour it measures.
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+
+/**
+ What: the installed tsrs version the workspace uses.
+ Why: the shared virtual store accumulates one version folder per installation on this account, including other
+      worktrees' releases, so the workspace's installed manifest decides which version its checks copy.
+
+ 
+ @returns the version from the workspace's node_modules/tsrs/package.json
+ 
+ @throws when the manifest is unreadable or names no version
+
+ @internal
+ */
+async function workspaceTsrsVersion(): Promise<string> {
+  const manifest = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    '..',
+    'node_modules',
+    'tsrs',
+    'package.json'
+  );
+  const parsed = JSON.parse(await readFile(manifest, 'utf8')) as { readonly version?: unknown };
+  if (typeof parsed.version !== 'string' || parsed.version === '') {
+    throw new Error(`cannot read the tsrs version from ${manifest}`);
+  }
+  return parsed.version;
+}
 
 /**
  What: the store directories holding tsrs and its platform binary.
@@ -14,24 +44,32 @@ import { join } from 'node:path';
  
  @returns the directory of each package, as the store holds it
  
- @throws when the store holds no such package, or more than one version or content of one
+ @throws when the store holds no such package or requested version, or more than one content of one
  
  @param store - the store directory of the workspace
  
+ @param version - the installed version to copy; absent reads the workspace's installed manifest
+ 
  @internal
  */
-export async function typescriptInStore({ store }: { readonly store: string }): Promise<{
+export async function typescriptInStore({ store, version }: {
+  readonly store: string;
+  readonly version?: string
+}): Promise<{
   readonly compiler: string;
   readonly platformBinary: string
 }> {
+  const wanted = version ?? await workspaceTsrsVersion();
   return {
     compiler: (await packageInStore({
       store,
-      name: 'tsrs'
+      name: 'tsrs',
+      version: wanted
     })),
     platformBinary: (await packageInStore({
       store,
-      name: '@tsrs/linux-x64-gnu'
+      name: '@tsrs/linux-x64-gnu',
+      version: wanted
     })),
   };
 }
@@ -44,24 +82,28 @@ export async function typescriptInStore({ store }: { readonly store: string }): 
  
  @returns the package's own directory inside the store
  
- @throws when a step holds no entry or more than one
+ @throws when the requested version or its content is absent, or more than one content hash exists
 
  @example A store holding one compiler version
 
  ```ts
- packageInStore({ store: '~/.local/share/pnpm/store/v11/links', name: 'tsrs' });
+ packageInStore({ store: '~/.local/share/pnpm/store/v11/links', name: 'tsrs', version: '7.1.0' });
  ```
  
  @param store - the store directory and the package name as a manifest spells it
  
  @param name - The name field of the options.
+ 
+ @param version - The version field of the options.
  */
 async function packageInStore({
   store,
-  name
+  name,
+  version
 }: {
   readonly store: string;
-  readonly name: string
+  readonly name: string;
+  readonly version: string
 }): Promise<string> {
 /**
    An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
@@ -77,19 +119,20 @@ async function packageInStore({
   /**
    The versions value.
    */
-  const versions = (await entriesOf({
-    directory: holder,
-    store,
-    name,
-    step: 'version'
-  }));
+  const versions = (await entries(holder));
+  if (versions.length === 0) {
+    throw new Error(`the store ${store} holds no versions of ${name}`);
+  }
+  if (!versions.includes(version)) {
+    throw new Error(`the store ${store} holds no version ${version} of ${name}; it holds: ${versions.join(', ')}`);
+  }
   /**
    The contents value.
    */
   const contents = (await entriesOf({
     directory: join(
       holder,
-      versions[0] ?? ''
+      version
     ),
     store,
     name,
@@ -97,7 +140,7 @@ async function packageInStore({
   }));
   return join(
     holder,
-    versions[0] ?? '',
+    version,
     contents[0] ?? '',
     'node_modules',
     name
@@ -133,19 +176,7 @@ async function entriesOf({
   readonly name: string;
   readonly step: string
 }): Promise< string[] > {
-  /**
-   The held value.
-   */
-  let held: string[] = [];
-  try {
-    held = (await readdir(directory))
-      .toSorted();
-  } catch (error) {
-    // A missing step is the store not holding the package; anything else is a real failure.
-    if (!((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ENOENT'))) throw error;
-    held = [];
-  }
+  const held = await entries(directory);
   if (held.length !== 1) {
     /**
      The found value.
@@ -158,4 +189,28 @@ async function entriesOf({
     throw new Error(`the store ${store} holds ${found}${step}s of ${name}${shown}`);
   }
   return held;
+}
+
+/**
+ What: the entries a store directory holds, sorted, or none when it does not exist.
+ Why: the shared store holds one version folder per installation on the account, so a version directory is listed
+      before the workspace's version is picked from it; the content hash step still needs exactly one entry.
+
+ 
+ @returns the sorted entries, empty when the directory is missing
+
+ @throws when the directory cannot be read for another reason
+
+ @param directory - the directory to read
+ */
+async function entries(directory: string): Promise< string[] > {
+  try {
+    return (await readdir(directory))
+      .toSorted();
+  } catch (error) {
+    // A missing step is the store not holding the package; anything else is a real failure.
+    if (!((Error.isError(error,)) && ('code' in error)
+      && (error.code === 'ENOENT'))) throw error;
+    return [];
+  }
 }
