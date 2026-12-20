@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T12:02:20-05:00)
+## State (2026-12-20T12:13:37-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -59,15 +59,23 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`
-   (branch `feat/music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`):
-   the core of the shape the owner chose,
-   with tests that keep a search over parts equal to a search over the whole index.
-   Nothing uses it yet.
-   Not in it:
-   the rule for merging parts,
-   a cache for one-character answers,
-   the path swap across parts.
+- `music-player-search-core-scans-its-parts-in-parallel`
+   (branch `feat/music-player-search-core-scans-its-parts-in-parallel`):
+   the core of the shape is on `main` as `SearchIndexParts`,
+   with tests that keep a search over parts equal to the whole index and to the oracle,
+   and nothing uses it yet.
+   As built it walks the parts one after another:
+   at a million generated names in 16 parts under two processors,
+   `ka` took 12.8 ms against 7.1 ms on the whole index.
+   The owner was told longer searches would not differ,
+   so this run makes the parts scan in parallel and measures again.
+- `shared-search-parts-one-character-answers-and-merging-measured`
+   (branch `docs/planning-shared-search-parts-one-character-answers-and-merging`):
+   the choices for holding one-character answers and for merging parts,
+   measured,
+   for the owner to decide.
+   As built a repeated `k` took 12.1 ms against 1.5 ms,
+   because a part has no cache.
 - `icu4x-collator-measured-against-what-ships-with-root-data-and-the-longer-hard-cases`
    (branch `docs/audit-icu4x-collator-measured-against-what-ships`):
    the measurements a reviewer from another model vendor asked for after reading
@@ -144,8 +152,12 @@ The peak cache:
    holding one-character answers without the cache's mutex,
    swapping display paths across parts,
    and what makes the writer one writer.
-   They wait for the parts' core to merge;
-   then each is measured and put to the owner.
+   The first two are being measured and go to the owner with their figures.
+   The path swap,
+   and replacing and clearing a library,
+   are a build round after the parallel scan has merged,
+   because both change `src/search_index_parts.rs`;
+   an append already refuses another track count than it expects.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
 - The desktop's Search service moving onto the parts:
