@@ -453,20 +453,25 @@ every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or
 whitespace-separated zones and regions,
 a region expanding to its zones in gcloud's order.
-`MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default: no external address,
-SSH and file transfer through an IAP tunnel, egress through Cloud NAT)
+`MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
+no external address,
+SSH and file transfer through an IAP tunnel,
+egress through Cloud NAT)
 or `external-ip`.
 `MVM_GCLOUD_MACHINE_TYPE` and `--server-type` name a machine type outright and refuse
 a floor beside them,
 naming both ways.
 
-This build carries the backend's base, records and listing,
+This build carries the backend's base,
+records and listing,
 and what it does rests on the stand-in `gcloud` command and the probe record of
 2026-12-19,
 not on a live create:
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
-prints each `mvm-` machine with its state, size and region,
-and masks every project id, address and provider link.
+prints each `mvm-` machine with its state,
+size and region,
+and masks every project id,
+address and provider link.
 `mvm --backend gcloud destroy <name>` searches every zone,
 deletes each machine of the name,
 and returns only once two listing reads an interval apart find the machine and its
@@ -482,14 +487,18 @@ which are held in `src/backend/gcloud/config.ts` beside that day;
 a machine type with no pinned row falls back to the smallest by vCPUs and then memory,
 and its row says the price was not read.
 The pinned table names each machine type's accepted boot disk type:
-N4, C3, C4 and C4A take `hyperdisk-balanced`,
+N4,
+C3,
+C4 and C4A take `hyperdisk-balanced`,
 and N2 and E2 take `pd-balanced`,
 because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
 (`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
 The standard rate measured by the probe for `n4-highcpu-4` in `northamerica-northeast1`
 is in the table;
 every other standard rate is absent so a standard create would say it is unmeasured.
-Creating, cloning, reaching and updating a Google Cloud machine are refused by this build
+Creating,
+cloning,
+reaching and updating a Google Cloud machine are refused by this build
 until a later round adds them.
 The backend is registered as `gcloud`,
 its stored-credential list is empty,
