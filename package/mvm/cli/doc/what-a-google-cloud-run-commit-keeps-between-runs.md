@@ -17,12 +17,13 @@ What is checked:
 the unit tests in `package/mvm/cli/src/run-commit.unit.test.ts`
 against the Beam and Google Cloud stand-ins,
 the probe record `doc/what-the-google-cloud-probe-measured.md`,
+the live billed run of 2026-12-20 recorded in section `The live run`,
 and the package's build,
 `lint.types` and `lint`.
 What is open:
-no live billed `mvm --backend gcloud run-commit` ran,
-because the owner has not authorized that run;
-no real Compute Engine template disk was created or attached by this change.
+the local libvirt provider has no `run-commit` port yet,
+the live `run-commit` took the default amd64 image,
+and no live run has checked an arm64 image or a named `provision.expensive` size.
 
 ## The template
 
@@ -83,3 +84,28 @@ When a guest lacks `io.weight`,
 the helper returns the unwrapped words and
 writes the one `container-limit-core` absence line to standard error;
 the unit test holds both branches.
+
+## The live run
+
+On 2026-12-20T13:30:56Z a live
+`mvm --backend gcloud run-commit --vcpus 1 --memory 1 -- uname -a`
+ran on a pushed commit and wrote to standard output:
+
+```console
+# node package/mvm/cli/dist/final/node/cli.mjs --backend gcloud run-commit --vcpus 1 --memory 1 -- uname -a
+Linux mvm-wt-ecf985160 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+```
+
+It took `n4-highcpu-2` (2 vCPUs, 4 GiB) in `northamerica-northeast1-a`
+at 0.01482 USD per hour spot,
+waited for the machine to register for IAP SSH,
+ran the command and destroyed the machine in 138176 ms.
+The listings after it showed no instance and one kept template disk
+`mvm-wt-56abd784b4fd` in `northamerica-northeast1-a`
+(20 GiB `hyperdisk-balanced`, labels `mvm=true` and `mvm-template=wt-56abd784b4fd`),
+which `mvm --backend gcloud leftovers` named.
+The live run also showed the refusals recorded in
+`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`,
+`doc/troubleshooting/compute-engine-arm64-machine-types-need-an-arm64-image.md`
+and
+`doc/troubleshooting/compute-engine-iap-ssh-reports-no-instance-until-registration.md`.
