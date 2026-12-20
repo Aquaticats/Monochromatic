@@ -18,6 +18,7 @@ import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
+import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
 import {
   memoryGiBArgument,
   overrideWords,
@@ -35,7 +36,10 @@ import {
 } from './config.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
-import { chooseGcloudCreatePlan, } from './create-size.ts';
+import {
+  chooseGcloudCreatePlan,
+  type GcloudProvisioningModel,
+} from './create-size.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -71,6 +75,9 @@ const l = tagged({ tag: 'mvm', },);
 
  @param overrideFlag - option the calling command parses to name a machine type
 
+ @param provisioningModel - provisioning model to pin when the virtual provider
+ chose one, or omitted to try every priced option
+
  @param quotaWaitSeconds - longest the create waits for Google Cloud's quota, or
  omitted to wait until accepted or a signal; zero refuses at once
 
@@ -96,6 +103,7 @@ export async function gcloudCreate({
   name,
   network,
   overrideFlag,
+  provisioningModel,
   quotaWaitSeconds,
   serverType,
   vcpus,
@@ -106,6 +114,7 @@ export async function gcloudCreate({
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
+  readonly provisioningModel?: GcloudProvisioningModel;
   readonly quotaWaitSeconds?: number;
   readonly serverType?: string;
   readonly vcpus?: number;
@@ -167,11 +176,17 @@ export async function gcloudCreate({
    */
   const publicKey = await readGcloudPublicKey();
   /**
-   Ordered zone attempts and their floors.
+   Google Cloud's own price list read at this create's choice.
+   */
+  const prices = await readGcloudPriceList();
+  /**
+   Ordered priced options and their floors.
    */
   const plan = await chooseGcloudCreatePlan({
     named,
+    ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
     overrideOptions,
+    prices,
     project,
     request,
     zones,

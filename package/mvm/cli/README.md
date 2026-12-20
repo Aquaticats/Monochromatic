@@ -61,13 +61,16 @@ and guest agent.
    local QEMU/KVM virtual machines.
    Linux only.
 - **local-beam-gcloud**:
-   the virtual provider that tries this machine first when the `LXO` threshold admits the work,
-   then Beam with a zero quota wait,
-   then Google Cloud with the caller's quota wait.
+   the virtual provider that tries this machine first while the `LXO` threshold admits the work,
+   then every fitting Beam and Google Cloud machine in every region it can reach,
+   ordered cheapest first by hourly price from each provider's own price list
+   (spot before standard where spot is cheaper).
+   A capacity or quota refusal moves to the next price up;
+   the all-full notification fires only when every offer refused.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
    (moved by `MVM_PROVIDER_RECORDS_DIR`),
-   names the provider in its answer and its listing,
+   names the provider, price, region and price-list read date in its answer and its listing,
    and sweeps all three providers on destroy and cleanup.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
@@ -238,14 +241,16 @@ apart,
 so a ceiling Beam raises or lowers needs no change here.
 The line a create
 prints names the tier it got and what an hour costs at Beam's published per-vCPU
-and per-GiB rates,
+and per-GiB rates in the global region,
 in USD,
 excluding tax,
-with the day those rates were read
-(2026-12-15);
+with the day Beam's price list was read.
 Beam's command prints no VM tier prices,
-so they stay written
-here.
+so the rates come from Beam's own `https://www.beam.cloud/pricing.md` price list,
+read at the choice or from a dated copy refreshed daily under
+`~/.cache/mvm/price-lists/` (moved by `MVM_PRICE_LISTS_DIR`).
+A stale dated copy stays usable and names its old date and refresh failure;
+an unreadable list leaves a named fallback.
 A machine is made at
 the vCPUs and memory asked for,
 with the floors 4 vCPUs and 8 GiB when neither
@@ -505,10 +510,17 @@ and the created line names Google Cloud,
 the machine type,
 the provisioning model,
 the zone and region,
-the pinned rate table's read date and the hourly figure excluding tax.
+the price list's read date and the hourly figure excluding tax.
+Compute Engine prices come from the Cloud Billing Catalog API's Compute Engine SKUs
+(`6F81-5844-456A`) read with the existing `gcloud` login,
+or from a dated copy refreshed daily under
+`~/.cache/mvm/price-lists/` (moved by `MVM_PRICE_LISTS_DIR`);
+all fitting types in all selected zones are ordered cheapest first by the rate
+the list gives, spot before standard where spot is cheaper.
+A stale copy names its old date and refresh failure,
+and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
-a capacity refusal tries standard in the same zone,
-a standard capacity refusal moves to the next zone,
+a capacity refusal moves to the next priced option,
 and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 A failed,
@@ -540,13 +552,10 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 Google Cloud machine is behind.
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
-and marks the cheapest fitting type by the pinned spot rates read on 2026-12-19,
-which are held in `src/backend/gcloud/config.ts` beside that day;
-a machine type with no pinned row falls back to the smallest by vCPUs and then memory,
-and its row says the price was not read.
-The standard rate measured by the probe for `n4-highcpu-4` in `northamerica-northeast1`
-is in the table;
-every other standard rate is absent so a standard create says it is unmeasured.
+and marks the cheapest fitting type by the spot rate from Google Cloud's price list
+read at the choice;
+a machine type with no price row falls back to the smallest by vCPUs and then memory,
+and its row names the price-list read date or the named fallback.
 
 `mvm --backend gcloud exec` and `shell` run through `gcloud compute ssh` as the
 `ubuntu` account,
@@ -562,7 +571,7 @@ and deletes the temporary snapshot on the way out,
 including on failure;
 it refuses `--server-type` and honours the source's size and zone.
 `mvm --backend gcloud update` checks the login and project by a read-only listing
-and reports the current default image and the pinned rate table's read date.
+and reports the current default image and the price list's read date or named fallback.
 `mvm --backend gcloud run` uses the shared ephemeral teardown.
 
 A live,
@@ -583,9 +592,15 @@ and the MCP server lists it among the backends it accepts.
 
 ## The virtual provider
 
-`mvm --backend local-beam-gcloud` tries this machine's `libvirt` first,
-then Beam,
-then Google Cloud,
+`mvm --backend local-beam-gcloud` tries this machine's `libvirt` first while the
+`LXO` probe admits it and its cost is zero by the hour,
+then orders every fitting Beam and Google Cloud machine in every region each
+provider can reach by hourly price from each provider's own price list
+(Beam's `pricing.md` and Google Cloud's Cloud Billing Catalog Compute Engine SKUs),
+spot before standard where spot is cheaper.
+It makes the cheapest offer that answers,
+moves to the next price up on a capacity or quota refusal,
+fires the all-full notification only after every offer refuses,
 and records which provider made each machine in
 `~/.local/share/mvm/provider-records/<name>.json`
 (moved by `MVM_PROVIDER_RECORDS_DIR`).
@@ -638,15 +653,18 @@ missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
 
-Beam is called with `quotaWaitSeconds: 0` under the virtual provider,
+Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
 so a capacity refusal,
 an account vCPU quota refusal,
 an outage,
-a timeout or an unreadable answer overflows to Google Cloud,
-while a shared-size or name-taken refusal does not.
-Google Cloud receives the caller's `--quota-wait-seconds`.
-When local,
-Beam and Google Cloud all refuse for capacity or full quota,
+a timeout or an unreadable answer moves to the next priced offer,
+as does a shared-size refusal;
+a name-taken or malformed-config refusal stops the chain.
+Google Cloud offers receive the caller's `--quota-wait-seconds`.
+Every answer names the chosen offer's price,
+region and price-list read date,
+and a stale or unreadable price list is named as a fallback.
+When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
 the provider sends one desktop notification through `notify-send`
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
@@ -872,8 +890,11 @@ the libvirt backend gives exactly the numbers,
 the Hetzner backend takes the smallest server type that fits,
 the OVHcloud backend takes the cheapest size that fits,
 or the smallest numbers when no hourly price can be read,
-and the Google Cloud backend takes the cheapest type that fits by the pinned spot table,
+and the Google Cloud backend takes the cheapest fitting type and model by the spot or standard rate read from its price list at the choice,
 or the smallest by vCPUs and then memory when no row was priced.
+The virtual provider orders every fitting Beam and Google Cloud offer by hourly price
+from each provider's price list,
+after this workstation while `LXO` admits it.
 
 ### Seeing what a create would take, without creating it
 
@@ -933,12 +954,17 @@ What each backend prints:
 - **Google Cloud**:
   the selected zones,
   how many offered machine types fit both floors,
-  and the cheapest four by the pinned spot rate read on 2026-12-19,
+  and the cheapest four by the spot rate read from Google Cloud's own price list
+  at the choice,
   each naming its region,
   its vCPUs and memory,
   and its accepted boot disk type,
   with the one a create would take marked the same way;
-  a type with no pinned row says the price was not read.
+  a type with no price row names the price-list read date or the named fallback.
+- **local-beam-gcloud**:
+  every priced Beam and Google Cloud offer in hourly price order,
+  each naming its price, region and price-list read date,
+  with any stale or unreadable price-list fallback named.
 - **libvirt**:
   the one guest a create would allocate,
   its virtual CPUs,

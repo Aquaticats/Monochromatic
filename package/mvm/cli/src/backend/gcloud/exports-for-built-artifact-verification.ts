@@ -24,14 +24,11 @@ export {
   GCLOUD_GUEST_ACCOUNT,
   GCLOUD_MACHINE_TYPE_ENV,
   GCLOUD_NETWORK_ENV,
-  GCLOUD_PRICE_ROWS,
   GCLOUD_PROJECT_ENV,
-  GCLOUD_RATES_READ_ON,
   GCLOUD_ZONES_ENV,
   gcloudCommand,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
-  gcloudPriceRowOf,
   gcloudProjectOverride,
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
@@ -43,6 +40,12 @@ export {
   type GcloudNetworkRoute,
   type GcloudPriceRow,
 } from './config.ts';
+export {
+  gcloudPriceListClause,
+  gcloudPriceListInfoOf,
+  gcloudPriceRowOf,
+  type GcloudPriceListInfo,
+} from './price-rows.ts';
 /**
  Google Cloud masking, exposed for built-artifact verification.
 
@@ -198,12 +201,19 @@ export {
   GCLOUD_CUSTOM_MACHINE_PREMIUM,
   GCLOUD_CUSTOM_VM_TYPE,
   GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  gcloudOptionsOfAttempts,
   MODELS_TO_TRY,
   type GcloudCreateAttempt,
+  type GcloudCreateOption,
   type GcloudCreatePlan,
   type GcloudCustomType,
   type GcloudProvisioningModel,
 } from './create-size.ts';
+export {
+  gcloudPricedOffersFromPlan,
+  listGcloudPricedOffers,
+  type GcloudPricedOffer,
+} from './create-offers.ts';
 export {
   customMachineTypeName,
   customNeedsExtensions,
