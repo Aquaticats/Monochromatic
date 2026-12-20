@@ -808,6 +808,22 @@ Prices are read from each provider's own price list,
 at the choice or from a dated copy that is refreshed,
 never typed into the code.
 
+## The coordinating session decides when an alpha skips its gate
+
+The owner wrote,
+before 21:51:07,
+while `0.6.1-alpha.120` was being prepared:
+"This session:
+Use your judgement on whenever to skip the gate for alphas for overall faster movement."
+This loosens the earlier "Gate after release" for alpha releases of this session:
+the coordinating session runs the gate when an alpha carries changes its landing checks did not cover,
+and skips it when the landing's checks covered the change and waiting would hold back other work.
+`0.6.1-alpha.120` is the first alpha released without a gate:
+its one change,
+the staging-claim fix,
+passed the package's unit tests when it landed,
+and the release frees the worktrees made before the reboot.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
