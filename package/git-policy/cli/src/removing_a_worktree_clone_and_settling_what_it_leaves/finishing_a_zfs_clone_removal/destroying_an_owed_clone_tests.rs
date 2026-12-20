@@ -38,10 +38,13 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     ListedChild,
     ReadFailure,
 };
+use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     DeviceError,
+    Error,
     NvList,
+    Operation,
 };
 use std::cell::{
     Cell,
@@ -749,4 +752,175 @@ fn a_missing_parent_in_a_pool_this_process_can_read_still_refuses() {
     assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
     assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
+}
+
+/// The snapshot-destroy failure one answering device returns.
+enum SnapshotFailure {
+    /// The whole call failed with this error number.
+    Call(i32),
+    /// This request failed with a per-name element error.
+    Elements(i32),
+}
+
+/// A device that lists a set, answers snapshot destruction with `failure`, and records the head.
+struct AFailingDevice {
+    /// The snapshot names and creation transaction groups the clone lists.
+    listed: Vec<(String, u64)>,
+    /// The failure `destroy_snaps` answers with.
+    failure: SnapshotFailure,
+    /// Whether a snapshot request reached the device.
+    sent: Cell<bool>,
+    /// Whether a head destroy reached the device.
+    head_destroyed: Cell<bool>,
+}
+
+impl SnapshotDestroyDevice for AFailingDevice {
+    fn destroy_snaps(
+        &self,
+        pool: &str,
+        names: &[&str],
+    ) -> Result<Option<NvList>, DeviceError> {
+        self.sent.set(true);
+        return match self.failure {
+            SnapshotFailure::Call(errno) => Err(DeviceError::Request {
+                source: Error::Call {
+                    operation: Operation::DestroySnaps,
+                    target: pool.to_string(),
+                    errno,
+                },
+            }),
+            SnapshotFailure::Elements(errno) => Err(DeviceError::Request {
+                source: Error::Elements {
+                    operation: Operation::DestroySnaps,
+                    target: pool.to_string(),
+                    errno,
+                    elements: names
+                        .iter()
+                        .map(|name| {
+                            return ElementError {
+                                name: String::from(*name),
+                                errno,
+                            };
+                        })
+                        .collect(),
+                },
+            }),
+        };
+    }
+}
+
+impl OwedCloneDevice for AFailingDevice {
+    fn listed_snapshots(
+        &self,
+        _clone: &str,
+    ) -> Result<Vec<(String, u64)>, DeviceError> {
+        return Ok(self.listed.clone());
+    }
+
+    fn destroy(
+        &self,
+        _name: &str,
+        _defer: bool,
+    ) -> Result<(), DeviceError> {
+        self.head_destroyed.set(true);
+        return Ok(());
+    }
+}
+
+#[test]
+fn a_snapshot_name_over_the_budget_is_refused_before_any_request() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-over-budget");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let budget = the_removals_request_budget();
+    let huge: String = format!("{CLONE}@{}", "x".repeat(budget.input_bytes()));
+    let device: AFailingDevice = AFailingDevice {
+        listed: vec![(huge, CLONE_CREATETXG + 1)],
+        failure: SnapshotFailure::Call(libc::EACCES),
+        sent: Cell::new(false),
+        head_destroyed: Cell::new(false),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::new(Cell::new(false)),
+    };
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("an over-budget name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains("could not be planned"), "the refusal says planning failed: {said}");
+    assert!(!device.sent.get(), "no snapshot request reached the device");
+    assert!(!device.head_destroyed.get(), "no head destroy was sent");
+}
+
+#[test]
+fn a_busy_snapshot_chunk_leaves_the_plan_standing() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-busy-chunk");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let own: String = format!("{CLONE}@autosnap-after");
+    let device: AFailingDevice = AFailingDevice {
+        listed: vec![(own, CLONE_CREATETXG + 1)],
+        failure: SnapshotFailure::Call(libc::EBUSY),
+        sent: Cell::new(false),
+        head_destroyed: Cell::new(false),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::new(Cell::new(false)),
+    };
+    match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::StillBusy) => {}
+        other => panic!("the busy chunk is still busy: {}", outcome_words(other)),
+    }
+    assert!(device.sent.get(), "the snapshot chunk reached the device");
+    assert!(!device.head_destroyed.get(), "no head destroy was sent");
+}
+
+#[test]
+fn a_per_name_snapshot_refusal_is_refused_before_the_head() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-refused-name");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let own: String = format!("{CLONE}@autosnap-after");
+    let device: AFailingDevice = AFailingDevice {
+        listed: vec![(own, CLONE_CREATETXG + 1)],
+        failure: SnapshotFailure::Elements(libc::EACCES),
+        sent: Cell::new(false),
+        head_destroyed: Cell::new(false),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::new(Cell::new(false)),
+    };
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the refused name is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains("was refused with errno"), "the refusal names the refused outcome: {said}");
+    assert!(device.sent.get(), "the snapshot request reached the device");
+    assert!(!device.head_destroyed.get(), "no head destroy was sent");
+}
+
+#[test]
+fn a_whole_snapshot_failure_without_names_is_refused_before_the_head() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-unknown-name");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let own: String = format!("{CLONE}@autosnap-after");
+    let device: AFailingDevice = AFailingDevice {
+        listed: vec![(own, CLONE_CREATETXG + 1)],
+        failure: SnapshotFailure::Call(libc::EPERM),
+        sent: Cell::new(false),
+        head_destroyed: Cell::new(false),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::new(Cell::new(false)),
+    };
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the unknown outcome is refused: {}", outcome_words(other)),
+    };
+    assert!(said.contains("answered unknown"), "the refusal names the unknown outcome: {said}");
+    assert!(device.sent.get(), "the snapshot request reached the device");
+    assert!(!device.head_destroyed.get(), "no head destroy was sent");
 }
