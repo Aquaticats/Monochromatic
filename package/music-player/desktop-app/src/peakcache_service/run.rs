@@ -10,6 +10,7 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
@@ -53,14 +54,14 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_secret: Option<[u8; 32]>,
+    test_answer: Option<KeystoreAnswer>,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_secret, events);
+    let mut actor = ActorState::new(library, test_answer, events);
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
         match next_work(&shared, actor.save_deadline()) {

@@ -124,17 +124,21 @@ export component FeedbackOverlay inherits Rectangle {
                 spacing: 12px;
                 alignment: center;
 
-                // Warning glyph, 24px with 12px gap after it, on errors and keystore warnings.
-                if item.kind == 0 || item.kind == 2 : Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    Path {
-                        width: parent.width;
-                        height: parent.height;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
-                        fill: card.content;
+                // Warning glyph, 24px with 12px gap after it, on errors and keystore warnings. Its column stretches to
+                // the row height and centres the glyph on the text block, as the Settings notice card does.
+                if item.kind == 0 || item.kind == 2 : VerticalLayout {
+                    alignment: center;
+                    warning-glyph := Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
+                            fill: card.content;
+                        }
                     }
                 }
 
@@ -143,7 +147,7 @@ export component FeedbackOverlay inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    if item.kind == 2 : Text {
+                    if item.kind == 2 : warning-text := Text {
                         horizontal-stretch: 1;
                         text: item.text;
                         color: card.content;
@@ -164,10 +168,11 @@ export component FeedbackOverlay inherits Rectangle {
                     }
                 }
 
-                // Action button, 48px target, only when the item carries a label.
+                // Action button, at least one Theme.touch-target square, only when the item carries a label. The label's
+                // 16px horizontal padding sits inside the explicit 48px-minimum-wide and 48px-high hit cell.
                 if item.action-label != "" : action-target := Rectangle {
-                    width: max(48px, action-text.preferred-width + 16px);
-                    height: 48px;
+                    width: max(Theme.touch-target, action-text.preferred-width + 16px);
+                    height: Theme.touch-target;
                     // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
                     // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
                     // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more
@@ -190,6 +195,10 @@ export component FeedbackOverlay inherits Rectangle {
                         vertical-alignment: center;
                     }
                     action-touch := TouchArea {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
                         mouse-cursor: pointer;
                         accessible-role: button;
                         accessible-label: item.action-label;

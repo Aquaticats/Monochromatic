@@ -28,7 +28,6 @@ use truepeak_core::{
     Decision,
     FileReadAt,
     KeystoreAnswer,
-    KeystoreNoticeEvent,
     PrivacyCacheLibrary,
     PrivacyCacheOpened as Opened,
     PrivacyCacheListed,
@@ -37,6 +36,11 @@ use truepeak_core::{
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
+/// Import the event-reporting helpers shared with the keystore-only unlock.
+use super::keystore_events::{
+    report_answer,
+    report_opened,
+};
 
 /// Import the save debounce and maximum wait constants from the service module.
 use super::{
@@ -59,8 +63,8 @@ pub(super) struct ActorState {
     pub(super) first_dirty: Option<Instant>,
     /// When the most recent unsaved write entered the overlay.
     pub(super) last_dirty: Option<Instant>,
-    /// Deterministic secret used by tests instead of the OS keystore.
-    test_secret: Option<[u8; 32]>,
+    /// Deterministic keystore answer used by tests instead of the OS keystore.
+    test_answer: Option<KeystoreAnswer>,
     /// Callback that receives the facts the window's keystore notices read.
     events: KeystoreNoticeSink,
 }
@@ -85,10 +89,10 @@ fn no_opus_content(_index: usize) -> Option<u128> {
 
 /// Read-side actor operations over the shared cache state.
 impl ActorState {
-    /// Create actor state with an opened library and optional test secret.
+    /// Create actor state with an opened library and optional test keystore answer.
     pub(super) fn new(
         library: Option<PrivacyCacheLibrary>,
-        test_secret: Option<[u8; 32]>,
+        test_answer: Option<KeystoreAnswer>,
         events: KeystoreNoticeSink,
     ) -> Self {
         return Self {
@@ -97,7 +101,7 @@ impl ActorState {
             dirty: HashMap::new(),
             first_dirty: None,
             last_dirty: None,
-            test_secret,
+            test_answer,
             events,
         };
     }
@@ -124,11 +128,11 @@ impl ActorState {
         if self.unlocked {
             return true;
         }
-        let answer = match self.test_secret {
-            Some(secret) => KeystoreAnswer::Opened(secret),
+        let answer = match self.test_answer {
+            Some(answer) => answer,
             None => crate::peakcache::keystore::load_quiet(),
         };
-        (self.events)(KeystoreNoticeEvent::KeystoreAnswered(answer));
+        report_answer(&self.events, answer);
         let resolver_paths = Arc::clone(paths);
         let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
             let reader = FileReadAt::open(&resolver_paths[idx]).ok()?;
@@ -137,26 +141,18 @@ impl ActorState {
         });
         match outcome {
             Ok(unlocked) => {
-                if self.test_secret.is_none()
+                if unlocked.opened == Opened::Waiting {
+                    tracing::info!("peak cache waits for the person to unlock the keystore");
+                    return false;
+                }
+                if self.test_answer.is_none()
                     && let Some(secret) = unlocked.reseal
                 {
                     let sealed_ok = crate::peakcache::keystore::seal(secret);
                     tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
                 }
                 tracing::info!(opened = ?unlocked.opened, previous_open = unlocked.previous_open, "peak cache unlocked");
-                match unlocked.opened {
-                    Opened::TimeLock | Opened::OpusLock => {
-                        (self.events)(KeystoreNoticeEvent::LockOpened);
-                    }
-                    Opened::New => {
-                        let older_exists = lib.generations() > 1;
-                        (self.events)(KeystoreNoticeEvent::NewGenerationStarted {
-                            older_exists,
-                        });
-                        (self.events)(KeystoreNoticeEvent::SecretOpened);
-                    }
-                    Opened::Keystore | Opened::Waiting | Opened::Closed => {}
-                }
+                report_opened(&self.events, unlocked.opened, lib.generations() > 1);
                 self.unlocked = true;
                 return true;
             }
@@ -284,10 +280,11 @@ impl ActorState {
         if self.unlocked {
             return true;
         }
-        let answer: KeystoreAnswer = match self.test_secret {
-            Some(secret) => KeystoreAnswer::Opened(secret),
+        let answer: KeystoreAnswer = match self.test_answer {
+            Some(answer) => answer,
             None => crate::peakcache::keystore::load_quiet(),
         };
+        report_answer(&self.events, answer);
         let KeystoreAnswer::Opened(keystore_secret) = answer else {
             return false;
         };
@@ -311,7 +308,7 @@ impl ActorState {
         if outcome.opened != PrivacyCacheOpened::Keystore {
             return false;
         }
-        if self.test_secret.is_none()
+        if self.test_answer.is_none()
             && let Some(reseal_secret) = outcome.reseal
         {
             let sealed_ok: bool = crate::peakcache::keystore::seal(reseal_secret);
@@ -322,6 +319,11 @@ impl ActorState {
             previous_open = outcome.previous_open,
             "peak cache unlocked from the keystore"
         );
+        let older_exists: bool = match self.library.as_ref() {
+            Some(current_lib) => current_lib.generations() > 1,
+            None => false,
+        };
+        report_opened(&self.events, outcome.opened, older_exists);
         self.unlocked = true;
         return true;
     }

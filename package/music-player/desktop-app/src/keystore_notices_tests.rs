@@ -39,10 +39,33 @@ use music_player::track_measure::TrackMeasure;
 use std::time::Duration;
 /// Imports the window and update helpers of the window tests.
 use crate::ui_test_support::{
+    focus_label,
     fresh_window_at,
     load_library,
+    settle,
+    tap,
 };
-use slint::Model;
+/// Imports the software-rendered window and its element box helper for pixel and geometry checks.
+use crate::ui_render_support::{
+    Rendered,
+    box_of,
+};
+/// Imports the testing backend element handle used to find overlay elements by id.
+use i_slint_backend_testing::ElementHandle;
+/// Imports the pointer and window event types the rendered test dispatches.
+use slint::platform::{
+    PointerEventButton,
+    WindowEvent,
+};
+/// Imports the handle and position types the rendered test needs.
+use slint::{
+    ComponentHandle,
+    LogicalPosition,
+    Model,
+};
+/// Imports the shared cell and counted pointer types the action callback records into.
+use std::cell::Cell;
+use std::rc::Rc;
 /// Imports the update message type the window tests apply.
 use music_player::command::Update;
 
@@ -497,6 +520,192 @@ fn the_window_shows_the_settings_line_only_in_settings_and_clears_it_on_an_answe
     assert!(
         app.get_keystore_notice().is_empty(),
         "a keystore answer clears the Settings line"
+    );
+}
+
+/// Returns the warning glyph's centre,
+/// the warning text's centre,
+/// and the text height for one overlay card.
+/// Why:
+/// the alignment check compares the two centres
+/// and proves the one-line and two-line cases differ by text height.
+fn glyph_and_text_centres(app: &crate::AppWindow) -> (f32, f32, f32) {
+    let glyph = ElementHandle::find_by_element_id(app, "FeedbackOverlay::warning-glyph")
+        .next()
+        .expect("the warning glyph should show");
+    let text = ElementHandle::find_by_element_id(app, "FeedbackOverlay::warning-text")
+        .next()
+        .expect("the warning text should show");
+    let (_, glyph_y, _, glyph_height) = box_of(&glyph);
+    let (_, text_y, _, text_height) = box_of(&text);
+    return (
+        glyph_y + glyph_height / 2.0,
+        text_y + text_height / 2.0,
+        text_height,
+    );
+}
+
+#[test]
+fn the_overlay_warning_glyph_is_centred_on_one_line_and_two_line_text_blocks() {
+    let (app, _host) = fresh_window_at(443.0, 900.0);
+    load_library(&app);
+    crate::keystore_notices::set_test_clock(Duration::ZERO);
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::LaunchFolderReopened,
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::FirstAlbumListed,
+        Duration::ZERO,
+    );
+    settle();
+    let (one_glyph, one_text, one_height) = glyph_and_text_centres(&app);
+    assert!(
+        (one_glyph - one_text).abs() <= 0.5,
+        "one-line glyph centre {one_glyph} differs from text centre {one_text}"
+    );
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::TrackPicked,
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::NewGenerationStarted {
+            older_exists: true,
+        },
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &app,
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        Duration::ZERO,
+    );
+    crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
+    settle();
+    let (two_glyph, two_text, two_height) = glyph_and_text_centres(&app);
+    assert!(
+        (two_glyph - two_text).abs() <= 0.5,
+        "two-line glyph centre {two_glyph} differs from text centre {two_text}"
+    );
+    assert!(
+        two_height > one_height,
+        "the two-line notice is taller than the one-line notice"
+    );
+}
+
+#[test]
+fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_focus() {
+    let rendered = Rendered::new(443, 900);
+    crate::keystore_notices::reset_for_test();
+    crate::keystore_notices::set_prompt_record_only();
+    crate::keystore_notices::attach_window(&rendered.app);
+    crate::keystore_notices::observe_event_at(
+        &rendered.app,
+        KeystoreNoticeEvent::FolderOpened,
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &rendered.app,
+        KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou),
+        Duration::ZERO,
+    );
+    crate::keystore_notices::observe_event_at(
+        &rendered.app,
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
+    crate::keystore_notices::refresh_at(&rendered.app, Duration::from_secs(2));
+    rendered.wait(300);
+    let target = ElementHandle::find_by_element_id(&rendered.app, "FeedbackOverlay::action-target")
+        .next()
+        .expect("the Unlock action target should show");
+    let touch = ElementHandle::find_by_element_id(&rendered.app, "FeedbackOverlay::action-touch")
+        .next()
+        .expect("the Unlock touch area should show");
+    let (x, y, width, height) = box_of(&target);
+    let (touch_x, touch_y, touch_width, touch_height) = box_of(&touch);
+    println!("unlock action-target hit area: {width} x {height}");
+    assert!(
+        width >= 48.0 && height >= 48.0,
+        "the Unlock target is {width} x {height}, below 48 x 48"
+    );
+    assert_eq!(
+        (touch_x, touch_y, touch_width, touch_height),
+        (x, y, width, height),
+        "the touch area is the whole action target"
+    );
+    let hits: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let action_hits = Rc::clone(&hits);
+    let window_weak = rendered.app.as_weak();
+    rendered.app.on_feedback_action(move |id| {
+        if id.as_str() == "keystore-waiting" {
+            action_hits.set(action_hits.get() + 1);
+            if let Some(found_window) = window_weak.upgrade() {
+                crate::keystore_notices::unlock_pressed(&found_window);
+            }
+        }
+    });
+    rendered.move_pointer_to(1.0, 1.0);
+    rendered.wait(200);
+    let baseline = rendered.frame();
+    rendered.move_pointer_to(x + width / 2.0, y + height / 2.0);
+    let hovered = rendered.frame();
+    assert!(
+        baseline.differing_box(&hovered).is_some(),
+        "hovering the Unlock button changes its pixels"
+    );
+    let center = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
+    rendered.app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: center,
+        button: PointerEventButton::Left,
+    });
+    rendered.wait(160);
+    let pressed = rendered.frame();
+    assert!(
+        hovered.differing_box(&pressed).is_some(),
+        "pressing the Unlock button changes its hovered pixels"
+    );
+    let prompts_before_click = crate::keystore_notices::prompt_requests();
+    rendered.app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: center,
+        button: PointerEventButton::Left,
+    });
+    rendered.wait(160);
+    assert_eq!(hits.get(), 1, "clicking the Unlock button activates it once");
+    assert_eq!(
+        crate::keystore_notices::prompt_requests(),
+        prompts_before_click + 1,
+        "the Unlock activation asks the prompt once"
+    );
+    rendered.move_pointer_to(1.0, 1.0);
+    rendered.wait(200);
+    hits.set(0);
+    let mut reached = false;
+    for _ in 0..30 {
+        tap(&rendered.app, "Tab");
+        rendered.wait(16);
+        if focus_label(&rendered.app) == "feedback-action" {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "Tab reaches the Unlock button");
+    let (ring_on, ring_off) = rendered.ring_frames();
+    assert!(
+        ring_on.differing_box(&ring_off).is_some(),
+        "keyboard focus draws the visible focus ring on the Unlock button"
+    );
+    let prompts_before_key = crate::keystore_notices::prompt_requests();
+    tap(&rendered.app, "Enter");
+    rendered.wait(50);
+    assert_eq!(hits.get(), 1, "Enter activates the Unlock button once");
+    assert_eq!(
+        crate::keystore_notices::prompt_requests(),
+        prompts_before_key + 1,
+        "keyboard activation asks the prompt once"
     );
 }
 
