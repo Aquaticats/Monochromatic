@@ -79,7 +79,7 @@ impl BytesAfterAFailedMerge<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhyTheMergeIsSaved = { kind: 'the-wait-ended'; waited: Duration } | { kind: 'not-the-commands-to-clear' } | { kind: 'another-program-holds-it'; holder: string } | { kind: 'another-program-took-it' } | { kind: 'the-daily-update-holds-its-run-lock'; pid: number } | { kind: 'the-lock-stopped-the-settle' };
+/// type WhyTheMergeIsSaved = { kind: 'the-wait-ended'; waited: Duration } | { kind: 'not-the-commands-to-clear' } | { kind: 'another-program-holds-it'; holder: string } | { kind: 'another-program-took-it' } | { kind: 'the-lock-stopped-the-settle' };
 /// ```
 #[derive(Clone, Debug)]
 pub(crate) enum WhyTheMergeIsSaved {
@@ -97,10 +97,6 @@ pub(crate) enum WhyTheMergeIsSaved {
     /// Another program took the lock after this merge looked,
     /// and it stopped both Git's own update of the checkout and the putting back of the person's own bytes.
     TheLockStoppedTheSettle,
-    /// The daily update holds its run lock in this checkout,
-    /// with this live process number,
-    /// and the merge did not wait for it.
-    TheDailyUpdateHoldsItsRunLock(u64),
 }
 
 impl WhyTheMergeIsSaved {
@@ -130,10 +126,6 @@ impl WhyTheMergeIsSaved {
             WhyTheMergeIsSaved::TheLockStoppedTheSettle => String::from(
                 "was taken by another program after this merge looked, and it stopped both Git's own update of the checkout and the putting back of your own bytes",
             ),
-            // This variant's line is `a_deferred_save_behind_the_daily_update`, which names the run lock and its holder itself.
-            WhyTheMergeIsSaved::TheDailyUpdateHoldsItsRunLock(_pid) => {
-                String::from("is held by the daily update and this merge does not wait for it")
-            }
         };
     }
 }
@@ -165,40 +157,6 @@ pub(crate) fn a_deferred_save_finding(
          {where} The next git command in this worktree finishes the checkout once that lock is free. If no program is using this \
          repository, the lock was left by a program that was killed, and removing it lets a command run.\n",
         blocked = why.blocked(),
-        where = bytes.where_your_bytes_are(),
-        lock = lock.display()
-    );
-}
-
-/// What:
-///  The line for a merge that is saved on a side ref because the daily update holds its run lock.
-/// Why:
-///   The command exits 0 and the branch has not moved,
-///  so the person must be told that the update,
-///  not the index lock,
-///  held the checkout,
-///  where the merge is,
-///  what finishes it once the update releases the lock,
-///  what the checkout holds meanwhile,
-///  and how a stale update lock is cleared.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `monochromatic-git-policy-cli: git merge ${reference}: the daily update holds this repository's run lock ...`
-/// ```
-pub(crate) fn a_deferred_save_behind_the_daily_update(
-    reference: &str,
-    lock: &Path,
-    side_ref: &str,
-    pid: u64,
-    bytes: &BytesAfterAFailedMerge<'_>,
-) -> String {
-    return format!(
-        "monochromatic-git-policy-cli: git merge {reference}: the daily update holds this repository's run lock ({lock}, process {pid}), and \
-         this merge does not wait for it, so the merge is saved on {side_ref} and this command exits 0. The branch has not moved and \
-         nothing of the merge is in the checkout. {where} The next git command in this worktree finishes the checkout once the daily \
-         update has released that lock; a saved merge is not installed while that lock lives. The daily update removes its lock when \
-         its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run.\n",
         where = bytes.where_your_bytes_are(),
         lock = lock.display()
     );

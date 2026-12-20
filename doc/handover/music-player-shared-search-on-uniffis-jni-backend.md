@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T16:31:25-05:00)
+## State (2026-12-20T17:13:24-05:00)
 
 Steps 1 to 4 of the shared Search plan are on `main`.
 Step 2 is the UniFFI surface over the parts,
@@ -81,13 +81,11 @@ Shared Search:
    which is on `main`;
    and the small parts at the end are merged by a rule built in the crate,
    against the session's recommendation of never merging.
-- `music-player-search-core-parts-merge-the-small-parts-at-the-end`
-   (branch `feat/music-player-search-core-parts-merge-the-small-parts-at-the-end`):
-   that rule.
-   The session chooses the size at which parts merge from its figures,
-   records it,
-   and the owner may veto it.
-   The unmerged branch of the last part that grows is deleted once this lands.
+- Tail merging is on `main`:
+   the small parts at the end of the index merge once they hold 10,000 names,
+   the size the session chose from the run's figures,
+   which the owner may veto.
+   At a million names in Android's appends it holds 169 parts and 134.6 MB where never merging held 7,813 and 180.1 MB.
 - The owner settled the order of names,
    Android's rail,
    matching text and the account of the UniFFI fork the same day
@@ -139,12 +137,11 @@ The peak cache:
 - The tests of `package/monorepo-task/core-exec` read the package's built files:
    on `main` after a merge,
    `:build` runs before `:test`.
-- A Pants build can exit 0 and write nothing,
-   answered from the cache of another checkout that built the same sources
-   (issue 7129,
-   found 2026-12-20).
-   A build whose files a test or a program is about to read takes `--no-local-cache`,
-   and what it built is checked by what the built program does.
+- A plain Pants build writes its files on `main`,
+   so a build needs no `--no-local-cache`
+   (issue 7129).
+   A build that exits 0 within a second or two and writes nothing is a regression,
+   reported on that issue.
 - A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
    The test `repository-document-claims.unit.test.ts` of `core-exec` refuses a pointer by position there,
    and the repository linter does not catch one.
@@ -157,6 +154,13 @@ The peak cache:
    and a batch list says `cpuPercent`.
 - A start can fail when another command holds the main checkout's `index.lock` (issue 7120);
    the same batch list is started again.
+- This machine's firewall,
+   OpenSnitch,
+   asks the person at the desk before a program it has no rule for connects,
+   and an unanswered prompt becomes a deny that leaves the connection waiting.
+   A round that builds a tool and runs it against the network needs an allow rule first;
+   `icu4x-datagen` has one
+   (`doc/troubleshooting/opensnitch-holds-icu4x-datagens-cldr-download-from-github-until-someone-answers.md`).
 - A raw output kept in the repository is a `.txt` file,
    because `.gitignore` ignores `*.log`.
 

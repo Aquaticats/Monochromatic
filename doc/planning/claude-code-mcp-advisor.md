@@ -2412,7 +2412,7 @@ steps 1 to 8 are done;
 step 10 has run but for two calls at the same moment from a real session;
 step 9 has set the deadline and kept the effort,
 with five of the seven runs the owner chose answered;
-step 11 waits for the owner's word and step 12 follows it;
+steps 11 and 12 are done;
 probes still owed are a session id made stale by a resume
 and several scripts at once in Code Mode.
 
@@ -2594,11 +2594,18 @@ and several scripts at once in Code Mode.
     recheck that the built-in advisor is gone and the new tool answers.
     Check:
     a real session lists no built-in advisor and a call to the new tool returns its advice with the last line.
+    Status: done on 2026-12-20,
+    on the owner's word (Q44);
+    a new headless session listed only the new tool and its call was answered
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 12. Finish package documentation and the repository checks.
     Check:
     each new or moved package has its README,
     `//:check.files` passes,
     and the affected docs name the new paths.
+    Status: done on 2026-12-20;
+    five troubleshooting docs record the Claude Code behaviors this work diagnosed
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 
 ## Review findings and how this revision answers them
 
@@ -2737,3 +2744,4 @@ and the probe records cited under "Unknowns and their probes"):
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [probe-record]: ../handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
 [protocol-negotiation]: ../troubleshooting/claude-code-mcp-protocol-negotiation.md
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 10165 bytes after it unfiltered

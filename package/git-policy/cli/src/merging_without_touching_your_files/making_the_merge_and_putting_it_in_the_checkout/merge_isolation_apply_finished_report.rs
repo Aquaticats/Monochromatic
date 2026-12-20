@@ -40,7 +40,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// ```ts
 /// function finishedReport({ session, plan, shape, moved, reportStderr }): IsolatedMerge {
 ///   recordStreams(['merge', '--ff-only', '--no-edit', plan.newOid], moved.stdout, []);
-///   const stdout = shape.quiet ? '' : (plan.fastForward ? 'Fast-forward\n' : "Merge made by the 'ort' strategy.\n") + diffstat;
+///   const stdout = shape.quiet ? '' : "Merge made by the 'ort' strategy.\n" + diffstat;
 ///   return { kind: 'Finished', code: 0, stdout, stderr: moved.stderr + reportStderr };
 /// }
 /// ```
@@ -62,13 +62,9 @@ pub(crate) fn finished_report(
     );
     let mut stdout: String = String::new();
     if !shape.quiet {
-        // What: the summary native Git prints, `Fast-forward` for a saved fast-forward and the merge strategy's line otherwise.
-        // Why:  a fast-forward saved while the daily update ran is applied here without a merge commit, and its line must say so.
-        if plan.fast_forward {
-            stdout.push_str("Fast-forward\n");
-        } else {
-            stdout.push_str("Merge made by the 'ort' strategy.\n");
-        }
+        // What: the summary native Git prints for a merge commit this command made.
+        // Why:  every merge this command applies here makes a merge commit, so the line is the merge strategy's.
+        stdout.push_str("Merge made by the 'ort' strategy.\n");
         if shape.stat.unwrap_or(plan.config.stat)
             && let Ok(stat) =
                 session.run(&["diff", "--stat", "--summary", plan.old_oid, plan.new_oid])

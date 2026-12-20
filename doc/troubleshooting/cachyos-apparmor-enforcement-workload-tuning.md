@@ -262,8 +262,7 @@ with the reason:
 - `zed` (`/dev/tty`):
   the event scripts get no terminal.
   Its ptrace reads of confined processes and its lookups in other mount namespaces are allowed since 2026-12-17,
-  in the sections "The holder scan reads confined processes too"
-  and "The holder scan reads other mount namespaces".
+  in the sections "The holder scan reads confined processes too" and "The holder scan reads other mount namespaces".
 - `lsb-release` creating `monochromatic-shadow-start-names-1000` folders through `find` under `~/.cache`,
   `/tmp` and agent scratch,
   and opening probe homes under agent scratch:
@@ -5104,8 +5103,7 @@ with every enforcing profile still in `enforce` mode and zero unintended AppArmo
   and produced a 12,103-byte PNG (`128 x 72`).
 - Negative controls stayed denied:
   `ffprobe -v error /mnt/encrypted/Archive.sqfs` exited 1 (`Permission denied`,
-  `open` AVC) and
-  `ffmpegthumbnailer` to `~/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
+  `open` AVC) and `ffmpegthumbnailer` to `~/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
 
 ### What it leaves
 
@@ -6080,8 +6078,7 @@ results and undo procedure are under `~/.local/state/monochromatic-dev/shadow-mi
 ## notify-send refused the private notification bus at 2026-12-16T10:00:00-05:00
 
 The installed `notify-send` 0.8.9 profile (`/etc/apparmor.d/notify-send`,
-owned by `apparmor` 5.0.2-2)
-includes `abstractions/dbus-session-strict`,
+owned by `apparmor` 5.0.2-2) includes `abstractions/dbus-session-strict`,
 whose allowed session socket paths are the host bus
 (`owner @{run}/user/@{uid}/bus rw`) and `/tmp/dbus-*`.
 A private `dbus-daemon` started by the repository's notification recorder under an agent runtime directory
@@ -6236,8 +6233,7 @@ This record cites no separate owner acceptance.
 Git reported a `cancelled` response with no errno during ordinary worktree removal.
 The service journal reported `step=unmount` and `Permission denied (os error 13)` for the Gradle test clone.
 At 2026-12-17T13:33:54-05:00,
-record 11762932 in `/var/log/audit/audit.log` identified
-`operation="umount"`,
+record 11762932 in `/var/log/audit/audit.log` identified `operation="umount"`,
 `profile="zed"` and the Music Player HE-AAC clone at its worktree path.
 The scan also saw inaccessible processes.
 The denial named the mount operation.
@@ -6364,8 +6360,7 @@ so the open files of every person's process were refused
 and a removal right after it added no `/proc` refusal.
 That a confined holder is named is still not shown:
 with `ffmpeg` running under its own profile and its working folder in a throwaway worktree,
-the removal cancelled itself after two seconds
-saying only that "a holder in another session" blocked the unmount,
+the removal cancelled itself after two seconds saying only that "a holder in another session" blocked the unmount,
 which names nobody;
 issue 7006 follows that in the wrapper.
 To undo both lines,
@@ -6643,3 +6638,28 @@ and the tradeoffs are in
 [the KeePassXC manifest record](apparmor-denies-keepassxc-native-messaging-manifests-that-profile-sync-daemon-moved.md).
 To reverse it,
 delete the appended lines from both local files and reload both profiles with `apparmor_parser --replace`.
+
+## ssh writes mvm's own Google Cloud `known_hosts`, loaded 2026-12-20T16:06-05:00
+
+`gcloud compute ssh` passes mvm's own host-key file with `-o UserKnownHostsFile`,
+and the stock `ssh` profile lets ssh write `known_hosts` only in the account's `.ssh` folder,
+so every mvm Google Cloud run printed `Failed to add the host to the list of known hosts`.
+Claude Code appended this rule and reloaded the profile with
+`apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/ssh` (exit 0;
+`ssh -V` still starts):
+
+```apparmor
+# /etc/apparmor.d/local/ssh (appended)
+owner @{HOME}/.local/share/mvm/gcloud/known_hosts{,.*} rwl,
+```
+
+The rule has the same permissions as the profile's own `known_hosts` rule.
+No `DENIED` line for that file survives in the audit logs kept,
+so the cause is read from the profile's text;
+the default run from `main` at 2026-12-20T16:48:42-05:00 never reached ssh's host-key step
+(Google Cloud's IAP answered that it could not find the new instance),
+so the rule is loaded and not yet seen working.
+The call chain and the alternatives ruled out are in
+[the mvm known_hosts record](ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md).
+To reverse it,
+delete the appended line and reload the profile with `apparmor_parser --replace`.

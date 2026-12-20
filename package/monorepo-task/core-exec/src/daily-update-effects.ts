@@ -4,7 +4,7 @@
  @module
  */
 
-import spawn from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   readFile,
   rm,
@@ -16,9 +16,15 @@ import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
+import {
+  mergeThreeTexts,
+  readTextAtCommit,
+} from './daily-update-merge-git.ts';
+import type { MERGE_CONFLICT, } from './daily-update-merge-text.ts';
 import type {
   CommandOutcome,
   DailyUpdateEffects,
+  LandedCommit,
 } from './daily-update-run.ts';
 
 /**
@@ -339,6 +345,58 @@ export function logLine(line: string,): void {
 }
 
 /**
+ Lists the commits `HEAD` carries beyond a commit, newest first, through Git's own log.
+
+ @param repository - absolute repository path
+
+ @param startHead - commit the run started at
+
+ @returns one entry per commit with its full object name and subject
+
+ @example
+ ```ts
+ await readCommitsSince({ repository: '/r', startHead: 'abc', },);
+ ```
+ */
+async function readCommitsSince({
+  repository,
+  startHead,
+}: {
+  readonly repository: string;
+  readonly startHead: string;
+},): Promise<readonly LandedCommit[]> {
+  /**
+   Git's log lines, each with the object name, a NUL byte and the subject.
+   */
+  const output = await git({
+    repository,
+    args: [
+      'log',
+      '--format=%H%x00%s',
+      `${startHead}..HEAD`,
+    ],
+  },);
+  if (output === '')
+    return [];
+  return output.split('\n',)
+    .flatMap(function parse(line,) {
+      /**
+       Position of the separator between the object name and the subject.
+       */
+      const separator = line.indexOf('\0',);
+      if (separator === (-1))
+        return [];
+      return [{
+        commit: line.slice(
+          0,
+          separator,
+        ),
+        subject: line.slice(separator + 1,),
+      },];
+    },);
+}
+
+/**
  Builds the real effects for a repository.
 
  @param repository - absolute repository path
@@ -353,6 +411,28 @@ export function logLine(line: string,): void {
 export function realEffects(repository: string,): DailyUpdateEffects {
   return {
     repository,
+    textAtCommit: function textAtCommit({
+      commit,
+      path,
+    },): Promise<FileText> {
+      return readTextAtCommit({
+        repository,
+        commit,
+        path,
+      },);
+    },
+    mergeTexts: function mergeTexts({
+      base,
+      head,
+      work,
+    },): Promise<string | typeof MERGE_CONFLICT> {
+      return mergeThreeTexts({
+        repository,
+        base,
+        head,
+        work,
+      },);
+    },
     runCommand: function runInRepository(command,): Promise<CommandOutcome> {
       return runCommandBounded({
         repository,
@@ -409,6 +489,12 @@ export function realEffects(repository: string,): DailyUpdateEffects {
           'HEAD',
         ],
       },)).trim();
+    },
+    commitsLandedSince: function commitsLandedSince(startHead,): Promise<readonly LandedCommit[]> {
+      return readCommitsSince({
+        repository,
+        startHead,
+      },);
     },
     notify: notifyOwner,
     log: logLine,
