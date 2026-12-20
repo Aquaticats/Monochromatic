@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T13:28:00-05:00)
+## State (2026-12-20T13:34:12-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -77,13 +77,18 @@ Shared Search:
    two of the ways to hold one-character answers rest on a loop that may never return;
    and one way was not measured at all.
    Neither rule has gone to the owner.
-- `music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`
-   (branch `fix/music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`):
-   the crate gives each thread whole parts,
-   cut by their count,
-   so a library replaced as one part and then appended to is scanned mostly on one thread.
-   The run measures that first,
-   then shares the work by the work.
+- The crate now shares a scan of two characters and more among its threads by the work,
+   not by the count of parts.
+   Before that,
+   a million generated names held as one large part and one small one took 2.1 to 2.5 times the whole index
+   on such a search,
+   and four parts falling by a factor of four took 1.6 to 1.9 times;
+   after it both run from 0.92 to 1.07 times,
+   inside the control's spread
+   (that run's report;
+   the session has not run the measurement).
+   With 100 and with 400 equal parts the medians sit 0.5 to 1 ms over the whole index,
+   at the edge of what the control's spread lets the measurement show.
 - `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
    (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`):
    the way the review named,
