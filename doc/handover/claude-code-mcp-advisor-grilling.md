@@ -5,7 +5,7 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-Six rounds were answered on 2026-12-20.
+Seven rounds were answered on 2026-12-20.
 The planning document is written and waits for the later answers to be worked in,
 then for a design review,
 then the owner is asked to confirm.
@@ -230,8 +230,8 @@ after the session first read `claude -p` as the session that hosts the server:
   and the exception is named where the rule lives.
   The owner's answer:
   "Allowed, and name the exception (Recommended)".
-  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence.
-  Whether the deny rules' own text in the owner's settings also carries it is still to ask.
+  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence,
+  and Q31 settled what the owner's settings carry.
 - Q28,
   a review that takes minutes:
   the owner's user settings get `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute,
@@ -244,13 +244,43 @@ after the session first read `claude -p` as the session that hosts the server:
   Claude Code's MCP page says of a lowered threshold that
   "calls from code in Code Mode still wait up to ten minutes",
   and the owner's sessions use Code Mode;
-  the owner has not been told this yet.
+  the owner was told with Q30.
 - Q29,
   several callers at once:
   each call gets its own reviewer run,
   with no queue and no limit of the server's own.
   The owner's answer:
   "Each call gets its own review (Recommended)".
+- Q30,
+  what the guidance says about a review that has moved to the background:
+  nothing.
+  The owner was told that the lowered threshold does not shorten the wait of a call made from a script in Code Mode,
+  and that a review in the background lets the model go on without the advice.
+  The owner's answer:
+  "One minute, no waiting sentence",
+  against the session's recommendation of a sentence telling the model to wait with the decision.
+- Q31,
+  where the Q27 exception stands beside the record:
+  one sentence in `autoMode.allow` of the owner's user settings.
+  The owner's answer:
+  "An allow sentence in autoMode",
+  against the session's recommendation to leave the settings alone.
+  The sentence the owner saw:
+
+  > Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
+  > or a measurement of it that the owner asked for.
+
+- Q32,
+  the folder named `~` in the repository root:
+  it stays.
+  The owner's answer:
+
+  > This is one of Claude Code's auto created sentinel files.
+  > We have no choice but to deal with it.
+
+  Two sessions,
+  this one included,
+  wrote scratch folders into it by pasting the filtered home path back as a path.
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -547,9 +577,7 @@ with these readings of its own:
   The design gains an early check in a real session and names what happens if it fails.
 - Q28 and Q11 pull against each other:
   a review moved to the background lets the model go on without it.
-  The owner chose Q28 with that stated in the question;
-  the guidance has to say what the model may do meanwhile,
-  and the owner is asked to confirm the wording.
+  The owner was asked as Q30 and chose that the guidance says nothing about it.
 - An interactive session's MCP server holds `CLAUDECODE`,
   `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PROJECT_DIR`
   (names read from the environment of this session's own servers,
@@ -598,11 +626,9 @@ and the confirmation puts them to the owner.
 
 ## Still to do before the design is confirmed
 
-- The planning document takes in the independent review,
+- The planning document takes in the independent review and Q30 to Q32,
   as user unit `pi-planning-doc-claude-code-mcp-advisor-after-review`.
-- Telling the owner what Q28's variable does not do in Code Mode,
-  asking the owner to confirm what the guidance says about a review in the background,
-  and asking whether the owner's auto-mode settings name the Q27 exception.
+- The Q31 sentence goes into the owner's user settings.
 
 ## Next step
 
