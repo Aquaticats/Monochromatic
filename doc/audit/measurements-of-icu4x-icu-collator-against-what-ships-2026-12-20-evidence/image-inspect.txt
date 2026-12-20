@@ -1,0 +1,275 @@
+[
+     {
+          "Id": "f38274c51fa776bc178614c5f23063f59969aceefb867e7e2d9a1352e0c14ec6",
+          "Digest": "sha256:936751d7ae4181e46829459a03ccaf3ec5cc02bea95cd192bd0f950ac902f5e2",
+          "RepoTags": [
+               "localhost/icu-collator-against-ships-20261220:latest"
+          ],
+          "RepoDigests": [
+               "localhost/icu-collator-against-ships-20261220@sha256:936751d7ae4181e46829459a03ccaf3ec5cc02bea95cd192bd0f950ac902f5e2"
+          ],
+          "Parent": "af299b7a3a9113b37e003e5caa26a8cfa7b0f58e7c321ba62644775e2520e821",
+          "Comment": "buildkit.dockerfile.v0",
+          "Created": "2026-12-20T17:54:26.48307192Z",
+          "Config": {
+               "Env": [
+                    "RUSTUP_HOME=/rustup",
+                    "CARGO_HOME=/cargo",
+                    "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                    "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+               ],
+               "Cmd": [
+                    "/usr/bin/bash"
+               ],
+               "WorkingDir": "/",
+               "Labels": {
+                    "io.buildah.version": "1.46.0",
+                    "org.opencontainers.image.description": "CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages"
+               },
+               "ArgsEscaped": true
+          },
+          "Version": "",
+          "Author": "",
+          "Architecture": "amd64",
+          "Os": "linux",
+          "Size": 5781840514,
+          "VirtualSize": 5781840514,
+          "GraphDriver": {
+               "Name": "overlay",
+               "Data": {
+                    "LowerDir": "/home/user/.local/share/containers/storage/overlay/e2a16646132f17d78c487bcda1d5f9b49d9b930aa20ed8ae722c3d72cdf29127/diff:/home/user/.local/share/containers/storage/overlay/cd21846e1869a6b46f2354557be303e3a69f7d4db0cc54a7412ae6e026befde6/diff:/home/user/.local/share/containers/storage/overlay/87c743aba3d65e94b963434d7363639d527a47d40487e3ea5d6e13af873b3742/diff:/home/user/.local/share/containers/storage/overlay/8dd58dd52dbe5e59f68e33d068b722f6821c0a2cef83c2665a95562dad52a224/diff:/home/user/.local/share/containers/storage/overlay/4223c7e62cd58b211f3e9772f5609e093cf8573258e4c96c69ab0211115bad13/diff:/home/user/.local/share/containers/storage/overlay/07cae71ac2e405aa062d57e19c619baaa0aa61400300b89a699e895fd588a02f/diff:/home/user/.local/share/containers/storage/overlay/20a3510d1a3a684da4ad3f2665968c429b7f8e08ec57882cb8d8bb0dd31329d7/diff:/home/user/.local/share/containers/storage/overlay/d7c2f680b6c00e1386d20460f84c2a1b298bc91dc0f93b2845b6820ca4ce0cc3/diff:/home/user/.local/share/containers/storage/overlay/04a51dcbcdb64179fda56294dae3d6fa22f4d45c56dd33b193d0a6e895dcf90f/diff:/home/user/.local/share/containers/storage/overlay/0a8f3fe3a0b2bd97c229c5adc8923d17a89e11ec375ea522b3f7690c1a35caa6/diff:/home/user/.local/share/containers/storage/overlay/d8a5bfe24f3c9fac9ecb4df7c81dae8642acf19a9c72c36bfce034457ce4d9e1/diff:/home/user/.local/share/containers/storage/overlay/cb35c4167f38bb9360fb885ea14053bb312cf1361d27b5344da70fbe7acd6a83/diff:/home/user/.local/share/containers/storage/overlay/23916d761bae356e67313fde7243b77922651ca401d80ab847de93733593ae7b/diff:/home/user/.local/share/containers/storage/overlay/c40e46c02de05a1fdc51fe6a388290532eac87dd41a73de63ee24191dc86555e/diff:/home/user/.local/share/containers/storage/overlay/3fe6bd3dd081b832d89a7e3eb43c642afa15c06a123bfea9eecb5472d92fbdaf/diff:/home/user/.local/share/containers/storage/overlay/f3f8778cbe57e5a9965d29ba564ab51b70566eea81b37fb2017639a8723e7e3d/diff:/home/user/.local/share/containers/storage/overlay/0591d0b4b6d864f946df148bf0f625cbffb492c2eee5d5a51206384522d15a36/diff:/home/user/.local/share/containers/storage/overlay/78252419bd2cda09a5280fbc2d3ef21ca7c7a853e2889b6d2105282cc7705af4/diff:/home/user/.local/share/containers/storage/overlay/06514f0da7e4e11017aa49ca92bb3d6bdd330874b9d94ab7afc9a610539fac25/diff",
+                    "UpperDir": "/home/user/.local/share/containers/storage/overlay/8235b0746b5b02aa3ba097fb30beba5f37c0e616a6a36f61560187855192cd74/diff",
+                    "WorkDir": "/home/user/.local/share/containers/storage/overlay/8235b0746b5b02aa3ba097fb30beba5f37c0e616a6a36f61560187855192cd74/work"
+               }
+          },
+          "RootFS": {
+               "Type": "layers",
+               "Layers": [
+                    "sha256:06514f0da7e4e11017aa49ca92bb3d6bdd330874b9d94ab7afc9a610539fac25",
+                    "sha256:286f5f026f8ec5c886186d38981d9c0f82736153ff11671413dc9497415ecb4c",
+                    "sha256:0896fca2ffa3dedb489f5f2a240c33f07d50078da3d074738a1585041cc34b82",
+                    "sha256:98a0d388e81a79650017dde4b5832e55835f8236c70855659cc14389b47c96ae",
+                    "sha256:7f37678bfc0866316a2aa4f14af7e9388b6c64852dc942e7808a4b1cfa67c598",
+                    "sha256:968bbdf4dda33e60e7bf95002de25aa621b4b53ce16da22a79d056df4f4b5033",
+                    "sha256:70053072f223a5a23425ee48410d2f176aa66aea6ca1e464717c72ffa6c343f8",
+                    "sha256:e890a6bdedf69171e1e8cf41d9795c035c7338a2efb560f86b79295fd5a2f399",
+                    "sha256:b16cf0c3a46b9b8249f30710f146b01d2e412bd65059db4a2bc9a715e1122928",
+                    "sha256:adff27b5775efc31a3f7f4e0b742ed02abce70c1fc018090fddc802ac1c4a8e4",
+                    "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                    "sha256:e3dbf5aff7b325a5a39a2f1f1b08e72d2c1a8f2bcda6284c4690a415d1df2f1e",
+                    "sha256:386325bd141a385108b883fceeca035721c7d3df239e1383799f2e821c8edcc7",
+                    "sha256:ea95b747aa309db29e6339d8e9b8cb6a106ca50af59943cf56651d6782b7973f",
+                    "sha256:2fd1c6b7435f1ef8cf8ecbba6fa25589b6e38f9d920be8c82dd1a6eb806a6f79",
+                    "sha256:eb3ee97936dfc08360bd43a78dc307a61970581442dd2f2869a50bcab832c6e0",
+                    "sha256:a5c6c7d784cbd59409b43375a3e6cf0c04052500d93344952fb1f76d5360ee3b",
+                    "sha256:028388ac5b0e941d3cd238387ab79a0f06f64472cdcbfac06943c1aac4882ea4",
+                    "sha256:04c48a6b4163e5806008a2a59044c6997b0991f75c9359a3a3e0a87f6237381b",
+                    "sha256:bce8c4559fc881f41795a16d7e0b06cdfe80a655a3dabcfac4d3342ea3b75e3b"
+               ]
+          },
+          "Labels": {
+               "io.buildah.version": "1.46.0",
+               "org.opencontainers.image.description": "CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages"
+          },
+          "Annotations": {
+               "org.opencontainers.image.base.digest": "sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd",
+               "org.opencontainers.image.base.name": "docker.io/cachyos/cachyos-v4:latest",
+               "org.opencontainers.image.created": "2026-12-20T17:54:26.48307192Z"
+          },
+          "ManifestType": "application/vnd.oci.image.manifest.v1+json",
+          "User": "",
+          "History": [
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "LABEL org.opencontainers.image.description=CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages",
+                    "comment": "buildkit.dockerfile.v0",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "COPY / / # buildkit",
+                    "comment": "buildkit.dockerfile.v0"
+               },
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "CMD [\"/usr/bin/bash\"]",
+                    "comment": "buildkit.dockerfile.v0",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-20T15:31:21.775798427Z",
+                    "created_by": "/bin/sh -c #(nop) SHELL [\"/bin/bash\", \"-c\"]",
+                    "comment": "FROM docker.io/cachyos/cachyos-v4:latest",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-20T17:09:00.31236884Z",
+                    "created_by": "/bin/sh -c pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc curl jdk-openjdk tar diffutils findutils ca-certificates python     && rm --recursive --force /var/cache/pacman/pkg/*"
+               },
+               {
+                    "created": "2026-12-20T17:09:03.141734213Z",
+                    "created_by": "/bin/sh -c #(nop) ENV RUSTUP_HOME=/rustup",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-20T17:09:47.8375432Z",
+                    "created_by": "/bin/sh -c curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20 --target aarch64-linux-android"
+               },
+               {
+                    "created": "2026-12-20T17:10:04.839910694Z",
+                    "created_by": "/bin/sh -c #(nop) ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-20T17:10:19.08434927Z",
+                    "created_by": "/bin/sh -c mkdir --parents /opt/icu4j /opt/java /opt/datagen     && curl --fail --location --show-error --silent          --output /opt/icu4j/icu4j-79.1.jar          https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar     && echo \"28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar\" | sha256sum --check --strict     && curl --fail --location --show-error --silent          --output /opt/datagen/icu4x-datagen-2.4.0.crate          https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate     && echo \"799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate\" | sha256sum --check --strict     && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen"
+               },
+               {
+                    "created": "2026-12-20T17:34:38.978507478Z",
+                    "created_by": "/bin/sh -c #(nop) COPY dir:8d3fb4a4b465ee8a41f2ae4afd5154fc9d8da6a19f6dc7cf947cc35759d18461 in /opt/java      "
+               },
+               {
+                    "created": "2026-12-20T17:35:01.693579728Z",
+                    "created_by": "/bin/sh -c javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version"
+               },
+               {
+                    "created": "2026-12-20T17:37:16.087146712Z",
+                    "created_by": "/bin/sh -c #(nop) COPY dir:52f2319b97f967b1acc4b05c4c9401bab67300751e5c88e7666697a9f765e57e in /opt/android-ndk      "
+               },
+               {
+                    "created": "2026-12-20T17:39:55.935451572Z",
+                    "created_by": "/bin/sh -c cargo build --release --locked       --manifest-path /opt/datagen/icu4x-datagen-2.4.0/Cargo.toml       --target-dir /opt/datagen/target"
+               },
+               {
+                    "created": "2026-12-20T17:45:37.138184722Z",
+                    "created_by": "/bin/sh -c /opt/datagen/target/release/icu4x-datagen       --format baked       --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1         CollationJamoV1 CollationMetadataV1 CollationReorderingV1         CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1         NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1         NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1         LocaleParentsV1       --locales @und       --out /opt/root-data     && ls -l /opt/root-data"
+               },
+               {
+                    "created": "2026-12-20T17:46:01.910661974Z",
+                    "created_by": "/bin/sh -c #(nop) COPY file:b2285e758f476ef41d35f8c795f18e80543e4efba05a967e16237af98d3a53d7 in /opt/root-data/collation_tailoring_v1.rs.data      "
+               },
+               {
+                    "created": "2026-12-20T17:46:30.488394679Z",
+                    "created_by": "/bin/sh -c ls -l /opt/root-data"
+               },
+               {
+                    "created": "2026-12-20T17:46:51.798548998Z",
+                    "created_by": "/bin/sh -c #(nop) COPY dir:240ab5e04ee4755dab9dbf7a4d2f38652f91df0504d8f3758a5aeea331531436 in /var/lib/rust-src      "
+               },
+               {
+                    "created": "2026-12-20T17:47:38.9423353Z",
+                    "created_by": "/bin/sh -c cd /var/lib/rust-src     && cargo fetch --locked     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-full     && mkdir --parents /opt/artifacts /opt/bin     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full"
+               },
+               {
+                    "created": "2026-12-20T17:47:39.991315609Z",
+                    "created_by": "/bin/sh -c #(nop) ENV CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-20T17:48:26.851118214Z",
+                    "created_by": "/bin/sh -c cd /var/lib/rust-src     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without          --target aarch64-linux-android --target-dir /opt/target-full     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-aarch64-linux-android.so     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-aarch64-linux-android.so"
+               },
+               {
+                    "created": "2026-12-20T17:49:03.701826324Z",
+                    "created_by": "/bin/sh -c cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-root     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-root"
+               },
+               {
+                    "created": "2026-12-20T17:49:32.069827863Z",
+                    "created_by": "/bin/sh -c cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with          --target aarch64-linux-android --target-dir /opt/target-root     && cp /opt/target-root/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so"
+               },
+               {
+                    "created": "2026-12-20T17:49:53.572187791Z",
+                    "created_by": "/bin/sh -c #(nop) COPY dir:3a77f6a956499ced94d586bafba8599dd433ddecbb2741a99e8171907bba230c in /data      "
+               },
+               {
+                    "created": "2026-12-20T17:50:16.241882474Z",
+                    "created_by": "/bin/sh -c #(nop) COPY file:bb47ffb0fbc82bd582f459d2a1bb600e61bf4f23608f768278fa474652486c67 in /opt/analyze_pairs.py      "
+               },
+               {
+                    "created": "2026-12-20T17:54:25.984759035Z",
+                    "created_by": "/bin/sh -c #(nop) COPY file:639ac8391cb3cd053e2ac88c6b51ac1125f83e2729ba28473613bb9ec937dc7a in /opt/run-measurements.sh      "
+               },
+               {
+                    "created": "2026-12-20T17:54:52.351346085Z",
+                    "created_by": "/bin/sh -c chmod 755 /opt/run-measurements.sh"
+               }
+          ],
+          "NamesHistory": [
+               "localhost/icu-collator-against-ships-20261220:latest"
+          ]
+     },
+     {
+          "Id": "0ea3e31874ba3bbdb924f792f5bbd4499b315e454b1d05984966fe8b49021c8d",
+          "Digest": "sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd",
+          "RepoTags": [
+               "docker.io/cachyos/cachyos-v4:latest"
+          ],
+          "RepoDigests": [
+               "docker.io/cachyos/cachyos-v4@sha256:101361e58cfcaf120f4901af3da4f60a6fabafe80833c642919909a86c286c69",
+               "docker.io/cachyos/cachyos-v4@sha256:ccfae861f82927ce23c8892dc3f5708b43643437be580b2260236c890e0b47dd"
+          ],
+          "Parent": "",
+          "Comment": "buildkit.dockerfile.v0",
+          "Created": "2026-12-19T17:53:16.435394397Z",
+          "Config": {
+               "Env": [
+                    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+               ],
+               "Cmd": [
+                    "/usr/bin/bash"
+               ],
+               "WorkingDir": "/",
+               "Labels": {
+                    "org.opencontainers.image.description": "CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages"
+               },
+               "ArgsEscaped": true
+          },
+          "Version": "",
+          "Author": "",
+          "Architecture": "amd64",
+          "Os": "linux",
+          "Size": 1261674872,
+          "VirtualSize": 1261674872,
+          "GraphDriver": {
+               "Name": "overlay",
+               "Data": {
+                    "UpperDir": "/home/user/.local/share/containers/storage/overlay/06514f0da7e4e11017aa49ca92bb3d6bdd330874b9d94ab7afc9a610539fac25/diff",
+                    "WorkDir": "/home/user/.local/share/containers/storage/overlay/06514f0da7e4e11017aa49ca92bb3d6bdd330874b9d94ab7afc9a610539fac25/work"
+               }
+          },
+          "RootFS": {
+               "Type": "layers",
+               "Layers": [
+                    "sha256:06514f0da7e4e11017aa49ca92bb3d6bdd330874b9d94ab7afc9a610539fac25"
+               ]
+          },
+          "Labels": {
+               "org.opencontainers.image.description": "CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages"
+          },
+          "Annotations": {},
+          "ManifestType": "application/vnd.oci.image.manifest.v1+json",
+          "User": "",
+          "History": [
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "LABEL org.opencontainers.image.description=CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages",
+                    "comment": "buildkit.dockerfile.v0",
+                    "empty_layer": true
+               },
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "COPY / / # buildkit",
+                    "comment": "buildkit.dockerfile.v0"
+               },
+               {
+                    "created": "2026-12-19T17:53:16.435394397Z",
+                    "created_by": "CMD [\"/usr/bin/bash\"]",
+                    "comment": "buildkit.dockerfile.v0",
+                    "empty_layer": true
+               }
+          ],
+          "NamesHistory": [
+               "docker.io/cachyos/cachyos-v4:latest"
+          ]
+     }
+]
