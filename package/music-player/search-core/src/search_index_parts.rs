@@ -6,6 +6,7 @@
 //! the merged folder table of the snapshot,
 //! and the library number.
 //! Each append builds one part from a prepared batch,
+//! merges the trailing small parts into one exact-size part when they reach the index's merge set size,
 //! publishes a new list of parts that shares every older part atomically with `arc-swap`,
 //! and a search loads one snapshot and never waits for a writer.
 //! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
@@ -63,6 +64,8 @@ use crate::search_index_parts_answers::{
 };
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
+/// Imports the append rule that merges trailing small parts once they reach the set size.
+use crate::search_index_parts_merging::append_next_merging;
 /// Imports the folder record type for the snapshot's merged folder table.
 use crate::search_index_records::FolderRecord;
 /// Imports the result view that ordering and row building read from a snapshot.
@@ -220,7 +223,7 @@ impl IndexSnapshot {
     /// `empty` makes the snapshot of an empty library `generation`.
     /// Why:
     /// a new shared index starts with no parts and no folders.
-    fn empty(generation: u64) -> IndexSnapshot {
+    pub(crate) fn empty(generation: u64) -> IndexSnapshot {
         // An empty snapshot has no parts, no folders and no tracks.
         return IndexSnapshot {
             generation,
@@ -407,22 +410,13 @@ pub struct SearchIndexParts {
     /// The current snapshot pointer;
     /// a writer swaps it atomically and a search loads it once.
     pub(crate) snapshot: ArcSwap<IndexSnapshot>,
+    /// Number of names the trailing small parts must add up to before a write merges them;
+    /// `None` keeps the test-only never-merge control from merging any part.
+    pub(crate) merge_set_size: Option<usize>,
 }
 
 /// Methods of `SearchIndexParts`.
 impl SearchIndexParts {
-    /// What:
-    /// `new` makes an empty shared index for library `generation`.
-    /// Why:
-    /// an empty library has no parts and no tracks.
-    #[must_use]
-    pub fn new(generation: u64) -> SearchIndexParts {
-        // Wrap the empty snapshot in one atomic pointer.
-        return SearchIndexParts {
-            snapshot: ArcSwap::from_pointee(IndexSnapshot::empty(generation)),
-        };
-    }
-
     /// What:
     /// `generation` is the library number of the loaded snapshot.
     /// Why:
@@ -462,10 +456,11 @@ impl SearchIndexParts {
     ) -> bool {
         // Read one snapshot and refuse before building a part when the generation or count differs.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
-        let prepared: Option<IndexSnapshot> = append_next(
+        let prepared: Option<IndexSnapshot> = append_next_merging(
             &read,
             expected_generation,
             expected_tracks,
+            self.merge_set_size,
             batch,
         );
         // A refused precondition publishes nothing and leaves the library exactly as it was.

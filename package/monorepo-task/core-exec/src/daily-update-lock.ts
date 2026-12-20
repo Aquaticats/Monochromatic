@@ -1,6 +1,7 @@
 /**
  The run lock of the daily update: one run at a time, and no run waits for another.
 
+ The lock is kept only for that one-run rule; the Git wrapper does not read it, and a merge lands while an update runs.
  Lock-free is not possible for "one run at a time", so the lock is the smallest one there is: one file created with the
  exclusive flag, so creation succeeds for one process and fails for the others; the file names its holder, and a lock whose
  holder is gone (a killed run) is replaced once.

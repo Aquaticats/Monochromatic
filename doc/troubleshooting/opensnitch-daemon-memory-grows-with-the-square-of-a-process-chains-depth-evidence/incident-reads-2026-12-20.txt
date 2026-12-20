@@ -1,0 +1,81 @@
+# Reads behind doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md, taken 2026-12-20T16:44-05:00 to 16:58-05:00.
+# The host name is replaced by <host>. atop keeps its raw files for 28 days on this machine, so these lines are the lasting copy.
+
+## atop -r /var/log/atop/atop_20261220 -b 16:25 -e 16:45 -Z -P PRM, the opensnitchd process line of each sample (fields: ... pid name state pagesize vsize rsize shrsize ... vswap tgid ...; sizes in KiB)
+PRM <host> 1797802200 2026/12/20 16:30:00 600 145231 opensnitchd S 4096 4062008 201864 7700 0 -43276 471414 362 1896 784840 132 6092 145231 y 0 0 -1 -2 -1 -2
+PRM <host> 1797802800 2026/12/20 16:40:00 600 145231 opensnitchd S 4096 59157220 42116816 7700 55095212 41914952 13818646 12079552 1896 55872076 132 10686252 145231 y 0 0 -1 -2 -1 -2
+
+## atop -r /var/log/atop/atop_20261220 -b 15:50 -e 16:45 -P MEM,SWP,PSI (raw lines; the 16:40:00 sample covers 16:30:00 to 16:40:00)
+MEM <host> 1797799800 2026/12/20 15:50:00 600 4096 16166941 690691 1172622 6 8988865 111 4457447 0 45667 1 0 2097152 0 0 7879785 0 0 1474 3889 59184 1073741824 0 0 5349144 96256
+SWP <host> 1797799800 2026/12/20 15:50:00 600 4096 49721342 47831944 1697 13847147 57804812 1697 0 0
+PSI <host> 1797799800 2026/12/20 15:50:00 600 y 0.0 0.0 0.0 1935261 0.0 0.0 0.0 6012 0.0 0.0 0.0 5675 9.6 8.4 8.2 53844740 8.8 7.7 7.6 50111689
+MEM <host> 1797800400 2026/12/20 16:00:00 600 4096 16166941 720817 1183785 6 8958271 272 4441648 0 45976 1 0 2097152 0 0 7407923 0 0 1377 2864 59914 1073741824 0 0 5374171 96256
+SWP <host> 1797800400 2026/12/20 16:00:00 600 4096 49721342 47849369 1709 13947032 57804812 1709 0 0
+PSI <host> 1797800400 2026/12/20 16:00:00 600 y 0.2 0.1 0.1 2732810 0.0 0.0 0.0 52809 0.0 0.0 0.0 52006 15.9 11.7 9.0 58614814 14.5 10.5 8.2 53596663
+MEM <host> 1797801000 2026/12/20 16:10:00 600 4096 16166941 957780 702495 5 6900975 10412 3327678 0 109488 1 0 2097152 0 0 3166149 0 0 3373 3354 88588 1073741824 0 0 3952608 96768
+SWP <host> 1797801000 2026/12/20 16:10:00 600 4096 49721342 47824099 4215 17308938 57804812 4215 0 0
+PSI <host> 1797801000 2026/12/20 16:10:00 600 y 20.8 14.2 6.9 31395169 2.0 1.9 0.7 3536819 1.9 1.7 0.6 3011561 17.6 22.5 22.3 129355227 9.9 14.2 16.2 100182597
+MEM <host> 1797801600 2026/12/20 16:20:00 600 4096 16166941 1470302 905907 3 6605020 287 2980279 0 75091 1 0 2097152 0 0 4623618 0 0 2248 3934 106111 1073741824 0 0 4355485 96768
+SWP <host> 1797801600 2026/12/20 16:20:00 600 4096 49721342 47914594 2739 18373573 57804812 2739 0 0
+PSI <host> 1797801600 2026/12/20 16:20:00 600 y 25.8 20.9 15.8 117808587 0.0 0.2 0.2 1962794 0.0 0.2 0.2 1736627 12.2 13.1 15.3 101591813 5.9 8.6 9.6 55882913
+MEM <host> 1797802200 2026/12/20 16:30:00 600 4096 16166941 1769321 832062 3 6415328 393 2970442 0 49342 1 0 2097152 0 0 3578336 0 0 1359 4198 93281 1073741824 0 0 4596538 95232
+SWP <host> 1797802200 2026/12/20 16:30:00 600 4096 49721342 47551964 5507 17609506 57804812 5507 0 0
+PSI <host> 1797802200 2026/12/20 16:30:00 600 y 2.8 5.9 9.1 67545808 0.2 0.3 0.3 3026577 0.2 0.3 0.3 2888157 12.0 8.1 8.0 43664682 9.5 6.2 5.8 32491949
+MEM <host> 1797802800 2026/12/20 16:40:00 600 4096 16166941 321052 65693 0 2000493 167 746457 0 29546 1 0 2097152 0 0 528219 0 0 136 3030 197380 1073741824 0 0 379495 22016
+SWP <host> 1797802800 2026/12/20 16:40:00 600 4096 49721342 42956388 2589 31952990 57804812 2589 0 0
+PSI <host> 1797802800 2026/12/20 16:40:00 600 y 13.6 22.6 21.8 141049024 77.5 86.6 68.7 424679858 76.4 85.3 66.4 406875652 88.9 87.0 72.1 450316517 18.6 9.8 11.9 82652353
+
+## atop -r /var/log/atop/atop_20261220 -b 16:25 -e 16:45 -P CGR, the scope the chain ran in (fields: C path nprocs nprocs-below cpu-usr-us cpu-sys-us cpu-weight cpu-max mem-pages anon-pages file-pages kernel-pages shmem-pages mem-max swap-max ...)
+CGR <host> 1797802800 2026/12/20 16:40:00 600 C /user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p2193381-i31560542.scope 5825 0 21982470 180183388 100 -1 466501 318615 135 146848 0 -1 -1 8716288 0 793 0 100 37884009 37417616 49942505 49908779 171303339 170922506
+
+## Parent links of the 5826 processes atop listed in that scope at 16:40:00 (count of processes whose parent is also in the scope)
+5825 in scope; 5824 have a parent also in scope
+
+## systemctl show opensnitchd.service --property=MemoryCurrent,MemoryPeak,MemorySwapCurrent,MemorySwapPeak,MemoryMax,Restart,OOMScoreAdjust (read 2026-12-20T16:48-05:00)
+Restart=always
+MemoryCurrent=1775181824
+MemoryPeak=45370269696
+MemorySwapCurrent=502300672
+MemorySwapPeak=12916379648
+MemoryMax=infinity
+OOMScoreAdjust=0
+
+## journalctl --since 2026-12-20T16:00 --until 2026-12-20T16:45, the lines that show the freeze and the scope
+2026-12-20T16:08:16.583553-05:00 <host> node[2723]: [warn] [2026-12-20T21:08:16.557Z] [main] [watchSessionsAndMemory] ALERT session 7849 session-resident-mib=13801 (limit 8192); 221 descendants, 13801 MiB resident, 10 of them outside the tool cgroup, no hook run open
+2026-12-20T16:10:01.025548-05:00 <host> node[2723]: [warn] [2026-12-20T21:10:00.977Z] [main] [watchSessionsAndMemory] ALERT session 7849 session-resident-mib=12321 (limit 8192); 94 descendants, 12321 MiB resident, 5 of them outside the tool cgroup, oldest hook run 0 s (node)
+2026-12-20T16:10:39.169242-05:00 <host> node[2723]: [warn] [2026-12-20T21:10:39.149Z] [main] [watchSessionsAndMemory] ALERT session 7849 session-resident-mib=11747 (limit 8192); 38 descendants, 11747 MiB resident, 3 of them outside the tool cgroup, no hook run open
+2026-12-20T16:11:31.324088-05:00 <host> node[2723]: [warn] [2026-12-20T21:11:31.321Z] [main] [watchSessionsAndMemory] ALERT session 7849 session-resident-mib=8668 (limit 8192); 36 descendants, 8668 MiB resident, 3 of them outside the tool cgroup, no hook run open
+2026-12-20T16:12:19.825466-05:00 <host> node[2723]: [warn] [2026-12-20T21:12:19.815Z] [main] [watchSessionsAndMemory] ALERT session 7849 session-resident-mib=13996 (limit 8192); 224 descendants, 13996 MiB resident, 39 of them outside the tool cgroup, oldest hook run 1 s (node-MainThread)
+2026-12-20T16:31:18.372233-05:00 <host> node[2723]: [warn] [2026-12-20T21:31:18.367Z] [main] [watchSessionsAndMemory] ALERT memory-taken-percent=88.9 (limit 85), 6.9 GiB of room in 61.7 GiB, MemAvailable 6.4 GiB plus 0.4 GiB of ZFS ARC above its minimum
+2026-12-20T16:32:57.867087-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:33:17.951021-05:00 <host> rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+2026-12-20T16:34:00.632068-05:00 <host> kernel: INFO: task monochromatic-g:2218201 blocked in I/O wait for more than 122 seconds.
+2026-12-20T16:34:13.473167-05:00 <host> kernel: INFO: task monochromatic-g:2218209 blocked in I/O wait for more than 122 seconds.
+2026-12-20T16:34:20.650966-05:00 <host> rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+2026-12-20T16:34:22.698312-05:00 <host> systemd[1]: user@1000.service: The kernel OOM killer killed some processes in this unit.
+2026-12-20T16:34:22.705011-05:00 <host> systemd[2607]: app-org.chromium.Chromium-6325.scope: The kernel OOM killer killed some processes in this unit.
+2026-12-20T16:34:45.459262-05:00 <host> rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+2026-12-20T16:35:17.092437-05:00 <host> node[2723]: [warn] [2026-12-20T21:35:16.465Z] [main] [watchSessionsAndMemory] ALERT session 3330150 session-hook-run-age-s=214.9 (limit 30); 10 descendants, 39 MiB resident, 4 of them outside the tool cgroup, oldest hook run 215 s (node-MainThread)
+2026-12-20T16:35:27.775376-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:35:35.698487-05:00 <host> kernel: oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=opensnitchd.service,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.chromium.Chromium-6325.scope,task=helium,pid=1686194,uid=1000
+2026-12-20T16:35:35.698498-05:00 <host> kernel: Out of memory: Killed process 1686194 (helium) total-vm:1521379164kB, anon-rss:13908kB, file-rss:2704kB, shmem-rss:4kB, UID:1000 pgtables:4436kB oom_score_adj:300
+2026-12-20T16:35:35.698520-05:00 <host> systemd-journald[1012]: /dev/kmsg buffer overrun, some messages lost.
+2026-12-20T16:35:43.597267-05:00 <host> kernel: INFO: task commit_message_:2215456 blocked for more than 122 seconds.
+2026-12-20T16:35:43.599802-05:00 <host> kernel: INFO: task commit_message_:2215456 <writer> blocked on an rw-semaphore likely owned by task monochromatic-g:2218209 <writer>
+2026-12-20T16:35:43.599860-05:00 <host> kernel: INFO: task commit_message_:2215457 blocked for more than 122 seconds.
+2026-12-20T16:35:43.600727-05:00 <host> kernel: INFO: task commit_message_:2215457 <writer> blocked on an rw-semaphore likely owned by task monochromatic-g:2218201 <reader>
+2026-12-20T16:35:43.600744-05:00 <host> kernel: INFO: task commit_message_:2219532 blocked for more than 122 seconds.
+2026-12-20T16:35:43.602270-05:00 <host> kernel: INFO: task commit_message_:2219532 <writer> blocked on an rw-semaphore likely owned by task monochromatic-g:2219748 <reader>
+2026-12-20T16:35:43.602310-05:00 <host> kernel: INFO: task commit_message_:2219651 blocked for more than 122 seconds.
+2026-12-20T16:35:43.602916-05:00 <host> kernel: INFO: task commit_message_:2219651 <writer> blocked on an rw-semaphore likely owned by task monochromatic-g:2219718 <reader>
+2026-12-20T16:35:43.602972-05:00 <host> kernel: INFO: task monochromatic-g:2218201 blocked in I/O wait for more than 245 seconds.
+2026-12-20T16:35:43.603652-05:00 <host> kernel: INFO: task monochromatic-g:2218209 blocked in I/O wait for more than 245 seconds.
+2026-12-20T16:37:31.238525-05:00 <host> rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+2026-12-20T16:37:49.919917-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:37:49.919918-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:39:49.358986-05:00 <host> rtkit-daemon[6408]: The canary thread is apparently starving. Taking action.
+2026-12-20T16:40:52.482241-05:00 <host> node[2723]: [warn] [2026-12-20T21:40:52.455Z] [main] [watchSessionsAndMemory] ALERT memory-taken-percent=94.8 (limit 85), 3.2 GiB of room in 61.7 GiB, MemAvailable 3.2 GiB plus 0.0 GiB of ZFS ARC above its minimum
+2026-12-20T16:41:51.586144-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:42:00.462157-05:00 <host> kwin_wayland[5531]: The main thread was hanging temporarily!
+2026-12-20T16:42:29.446873-05:00 <host> systemd[2607]: run-p2193381-i31560542.scope: Consumed 5min 3.219s CPU time over 11min 47.113s wall clock time, 15.3G memory peak, 16G memory swap peak.
+2026-12-20T16:43:08.279142-05:00 <host> systemd[2607]: app.slice: The kernel OOM killer killed some processes in this unit.

@@ -118,15 +118,6 @@ pub enum TransactionStop {
     ///  Carrying the failure rather than the words it rendered is what lets the timing record say which one it was,
     ///  where a `Message` of the wrapper's own still needs a separate answer (`commit_stop_reason.rs`).
     Client(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure),
-    /// A fixed rule refused the commit with one core-finding event and status 1.
-    CoreFinding {
-        /// The rule's fixed name.
-        core_id: &'static str,
-        /// The rule's own code for the refusal.
-        code: &'static str,
-        /// The sentence the person reads.
-        message: String,
-    },
     /// A transaction failure reported as an engine failure event with status 2.
     Failed {
         /// The failure's stable code.

@@ -17,8 +17,8 @@ import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   GCLOUD_GUEST_ACCOUNT,
 } from './config.ts';
+import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { maskGcloudText, } from './masking.ts';
-import { runGcloud, } from './runner.ts';
 import { runGcloudInteractive, } from './ssh-interactive.ts';
 import {
   resolveGcloudTarget,
@@ -94,7 +94,7 @@ export async function gcloudExec({
   /**
    What the ssh command answered.
    */
-  const answer = await runGcloud({
+  const answer = await runGcloudWaitingForIap({
     args: [
       'compute',
       'ssh',
@@ -105,6 +105,8 @@ export async function gcloudExec({
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
     forwardStdin: standardInput === 'forward',
+    name,
+    project: target.project,
   },);
   if (answer.timedOut) {
     throw new Error(

@@ -1,27 +1,14 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:14:00-05:00.
+State on 2026-12-20T17:31:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## The design is accepted
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-When one ends,
-read `summary.json` in its run folder and the case results of the file it committed,
-and check that the images it built are removed.
-
-- `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
-  and ends the writer at Enter through `PS0`.
-  It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-3` is the author of the PowerShell on Linux record,
-  resumed to find a route that paints every late result while nothing is typed.
-- `pi-record-how-google-clouds-active-account-and-region-are-resolved-1` records how Google Cloud's active account and region are resolved,
-  in `doc/planning/bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md`.
-  Check that no value of the owner's configuration is in it.
-- `pi-record-what-starship-prints-for-each-tool-version-and-from-what-1` records what Starship prints for each tool version and from what,
-  in `doc/planning/bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md`.
+The owner accepted the design on 2026-12-20.
+Its section `How it is built` lists the pieces in order.
 
 
 ## The PowerShell prototypes are in
@@ -115,13 +102,31 @@ the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
+## Runs still going
+
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+
+- `pi-build-async-prompt-cli-package-1` builds piece 1,
+  the package,
+  in the worktree `.claude/worktrees/async-prompt-cli-the-package-and-its-version` on the branch `feat/async-prompt-cli-the-package-and-its-version`.
+  When it ends:
+  merge `main` into the branch,
+  run the type check,
+  merge,
+  remove the worktree,
+  and start the pieces of step 2.
+- `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`,
+  `pi-vet-termwiz-for-reading-a-shells-screen-in-tests-1` and `pi-vet-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` vet the terminal emulator library the screen tests use,
+  one candidate each;
+  the first writes the vet report under `doc/audit/`.
+
 ## Next
 
-- The design of `async-prompt` is being written in `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
-  Its bash section and its PowerShell on Linux section wait for the two runs.
-  It then goes to a review at its gate and to the owner for acceptance;
-  nothing is built before that.
-- The owner chose to leave the commit that named two home folders as it is.
+- With the package merged,
+  start the pieces of step 2 of the design's section `How it is built`,
+  each in its own worktree.
+- With the three vets read,
+  put the choice of library to the owner.
 
 ## Not started
 

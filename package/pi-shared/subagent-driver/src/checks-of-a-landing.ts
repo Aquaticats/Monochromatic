@@ -27,6 +27,10 @@ import {
   type PantsInvocation,
   pantsInvocationWavesOf,
 } from './pants-invocations-of-a-landings-checks.ts';
+import {
+  outcomesOfARedPantsCall,
+  wordsOfOneChecksPantsCall,
+} from './which-checks-a-red-pants-call-failed.ts';
 import { removeChecksWorktreesOfEndedLandings, } from './the-checks-worktrees-a-failed-removal-left.ts';
 import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
@@ -46,27 +50,8 @@ const LOG_NAME_CHARACTERS = 140;
 const FILE_ENFORCER_IDLE_SECONDS = '1';
 
 /**
- How many details of a failed check the line carries.
- */
-const FAILURE_DETAIL_LINES = 5;
-
-/**
- How long one detail line may be.
- */
-const FAILURE_DETAIL_CHARACTERS = 230;
-
-/**
  The code the operating system gives a path that is not there.
  */
-/**
- The character code of `0`.
- */
-const DIGIT_ZERO_CODE = 0x30;
-
-/**
- The character code of `9`.
- */
-const DIGIT_NINE_CODE = 0x39;
 
 /**
  Says whether a character may stand in a log file's name.
@@ -131,56 +116,6 @@ function logStemOf(what: string,): string {
 }
 
 /**
- Says whether a character code is a digit.
- 
- @param code - the character code
- 
- @returns whether it is `0` through `9`
- */
-function isDigitCode(code: number,): boolean {
-  return (code >= DIGIT_ZERO_CODE) && (code <= DIGIT_NINE_CODE);
-}
-
-/**
- Says whether a line names a failed check's detail, as the scratch script selected them.
-
- @param line - one line of a check's output
-
- @returns whether the line is quoted in the check's own line
-
- @example
- ```ts
- const detail = namesAFailureDetail('Found 0 warnings and 0 errors.',);
- ```
- */
-function namesAFailureDetail(line: string,): boolean {
-  if (line.startsWith('error',) || line.includes('Error:')
-    || line.includes('[FAIL]')
-    || line.includes(' FAIL ')) {
-    return true;
-  }
-  /**
-   Where `Found ` appears in the line.
-   */
-  const found = line.indexOf('Found ',);
-  if (found === (-1)) {
-    return false;
-  }
-  for (let index = found + 'Found '.length; index < line.length; index += 1) {
-    if (!isDigitCode((line.codePointAt(index,) ?? (-1)),)) {
-      break;
-    }
-    if (line.startsWith(
-      ' w',
-      index,
-    )) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
  Adds a command that never ran to what it printed, so its failure line names why.
 
  @param problem - why the command never reached an exit
@@ -209,7 +144,7 @@ function accountedProblem(problem: string,): string {
  
  @param run - one of the fields the request names.
 
- @returns the invocation's line, whether it failed, its order and the checks it ran
+ @returns the lines the invocation prints, the checks that failed, its order and the checks it ran
 
  @example
  ```ts
@@ -229,8 +164,8 @@ async function runPantsInvocation({
   readonly timeoutMilliseconds: number;
   readonly run: RunCommand;
 },): Promise<{
-  readonly line: string;
-  readonly failed: boolean;
+  readonly lines: readonly string[];
+  readonly failed: readonly string[];
   readonly order: number;
   readonly checks: readonly string[];
 }> {
@@ -270,24 +205,6 @@ async function runPantsInvocation({
    What the command printed, without terminal colour codes.
    */
   const output = withoutTerminalColors(`${answered.stdout}${answered.stderr}${(answered.problem === undefined) ? '' : accountedProblem(answered.problem,)}`,);
-  /**
-   The lines a failed invocation's own line quotes.
-   */
-  const details = (answered.status === 0)
-    ? []
-    : output.split('\n',)
-      .filter(namesAFailureDetail,)
-      .slice(
-      0,
-      FAILURE_DETAIL_LINES,
-      )
-      .map(function trimmed(line,) {
-        return line.trim()
-          .slice(
-          0,
-          FAILURE_DETAIL_CHARACTERS,
-          );
-      },);
   await Promise.all(checks.map(async function writeOneLog(what,) {
     await writeFile(
       join(
@@ -298,11 +215,104 @@ async function runPantsInvocation({
       { encoding: 'utf8', },
     );
   },),);
+  if (answered.status === 0) {
+    return {
+      lines: [timedLineOf({ line: `${named} exit 0 after ${secondsTextOf(elapsed,)} s`, },),],
+      failed: [],
+      order: invocation.checks[0]
+        ?.order
+        ?? 0,
+      checks,
+    };
+  }
+  /**
+   Which check of the failed call failed and which passed, each check run alone when the wave's output cannot tell them apart.
+   */
+  const read = await outcomesOfARedPantsCall({
+    invocation,
+    output,
+    runOne: async function runOneCheck(check,) {
+      /**
+       The words of this check's own Pants call.
+       */
+      const words = wordsOfOneChecksPantsCall({
+        invocation,
+        check,
+      },);
+      /**
+       What this check's own Pants call answered.
+       */
+      const answeredAlone = await run({
+        command: 'pants',
+        words,
+        folder: checkoutFolder,
+        environment: {
+          NODE_OPTIONS: '',
+          FILE_ENFORCER_IDLE_SECONDS,
+        },
+        timeoutMilliseconds,
+      },);
+      /**
+       What the check's own call printed, without terminal colour codes.
+       */
+      const aloneOutput = withoutTerminalColors(`${answeredAlone.stdout}${answeredAlone.stderr}${(answeredAlone.problem === undefined) ? '' : accountedProblem(answeredAlone.problem,)}`,);
+      await writeFile(
+        join(
+          stateFolder,
+          `land-${logStemOf(check.what,)}.log`,
+        ),
+        aloneOutput,
+        { encoding: 'utf8', },
+      );
+      return {
+        ...answeredAlone,
+        stdout: withoutTerminalColors(answeredAlone.stdout,),
+        stderr: withoutTerminalColors(answeredAlone.stderr,),
+        ...((answeredAlone.problem === undefined) ? {} : { problem: withoutTerminalColors(answeredAlone.problem,), }),
+      };
+    },
+  },);
+  /**
+   The lines this failed call prints: its own line, the notice when each check was run again, and each check's outcome.
+   */
+  const lines: string[] = [
+    timedLineOf({ line: `${named} exit ${String(answered.status,)} after ${secondsTextOf(elapsed,)} s`, },),
+  ];
+  if (read.reranIndividually) {
+    /**
+     The targets Pants' own failure sentences named in the wave output.
+     */
+    const namedFailures = [...read.namedFailures].join(', ',);
+    lines.push(timedLineOf({
+      line: `Pants output could not tell the checks of that call apart${(namedFailures === '') ? '' : ` (it named ${namedFailures} failed)`}, so each check was run again on its own`,
+    },),);
+  }
+  for (const outcome of read.outcomes) {
+    /**
+     This check's own line: its name and whether it passed, and the bounded failing lines when it failed.
+     */
+    const detail = (outcome.detailLines
+      .length
+      === 0)
+      ? ''
+      : ` ${JSON.stringify(outcome.detailLines,)}`;
+    lines.push(timedLineOf({ line: `${outcome.what} ${outcome.passed ? 'passed' : 'FAILED'}${detail}`, },),);
+  }
+  /**
+   The checks that failed when each was run alone.
+   */
+  const failedAlone = read.outcomes
+    .filter(function failed(outcome,) {
+      return !outcome.passed;
+    },)
+    .map(function whatOf(outcome,) {
+      return outcome.what;
+    },);
   return {
-    line: timedLineOf({
-      line: `${named} exit ${String(answered.status,)} after ${secondsTextOf(elapsed,)} s${(details.length === 0) ? '' : ` ${JSON.stringify(details,)}`}`,
-    },),
-    failed: answered.status !== 0,
+    lines,
+    failed: (failedAlone.length > 0)
+      ? failedAlone
+      : [`${named} (the Pants call exited ${String(answered.status,)} and no check failed when run again on its own)`],
     order: invocation.checks[0]
       ?.order
       ?? 0,
@@ -431,10 +441,10 @@ export async function runChecksOfALanding({
       return left.order - right.order;
     },);
     for (const ended of ran) {
-      report(`${ended.line}\n`,);
-      if (ended.failed) {
-        red.push(...ended.checks,);
+      for (const line of ended.lines) {
+        report(`${line}\n`,);
       }
+      red.push(...ended.failed,);
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */

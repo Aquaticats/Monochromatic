@@ -2573,6 +2573,10 @@ await describe({
             { type: 'data-flow-records', v: 1, records: [], },
             { type: 'queue-operation', operation: 'enqueue', sessionId: 'session-fixture', },
             { type: 'cost-state', sessionId: 'session-fixture', totalCostUSD: 0.2, },
+            { type: 'frame-link', artifactCount: 1, sessionId: 'session-fixture', },
+            { type: 'agent-name', agentName: 'agent-name-fixture', sessionId: 'session-fixture', },
+            { type: 'worktree-state', worktreeSession: null, sessionId: 'session-fixture', },
+            { type: 'relocated', relocatedCwd: '/fixture/relocated-project', sessionId: 'session-fixture', },
             {
               type: 'assistant',
               uuid: 'drop-a-1',
@@ -2591,6 +2595,10 @@ await describe({
         expect(read.nonConversationKindCounts.get('data-flow-records',),).toBe(1,);
         expect(read.nonConversationKindCounts.get('queue-operation',),).toBe(1,);
         expect(read.nonConversationKindCounts.get('cost-state',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('frame-link',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('agent-name',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('worktree-state',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('relocated',),).toBe(1,);
       },
     },),
   ],

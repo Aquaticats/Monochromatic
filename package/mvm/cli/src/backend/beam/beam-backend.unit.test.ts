@@ -14,6 +14,10 @@
 import { spawn as startProcess, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
+  existsSync,
+  watch,
+} from 'node:fs';
+import {
   access,
   mkdir,
   readFile,
@@ -22,7 +26,6 @@ import {
 import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -79,6 +82,12 @@ const REAL_ACCOUNT_QUOTA_REFUSAL = 'Error: concurrency_limit_reached: cpu quota 
  captured line so the scenario's error-state record carries the same words.
  */
 const REAL_ACCOUNT_QUOTA_MESSAGE = REAL_ACCOUNT_QUOTA_REFUSAL.slice('Error: '.length,).trim();
+
+/**
+ Longest one case of the create suite may take; above the slowest measured case,
+ so the former 10 s and 30 s bounds do not cut a loaded machine's own work.
+ */
+const BEAM_CASE_TIMEOUT_MS = 120_000;
 
 /**
  A shared-tier size refusal with a lower ceiling the case makes up, built from
@@ -278,47 +287,95 @@ async function startInterruptedCreate({
     'close',
   );
   if (readyText !== undefined) {
-    /**
-     When the bounded wait for the child's text ends.
-     */
-    const textDeadline = Date.now() + 10_000;
-    for (;;) {
+    await new Promise<void>(function waitForReadyText(resolve, reject,) {
       /**
-       Both streams collected so far.
+       Both streams seen so far and whether the wait already ended.
        */
-      const seen = `${Buffer.concat(stdout,).toString('utf8',)}${
-        Buffer.concat(stderr,).toString('utf8',)
-      }`;
-      if (seen.includes(readyText,))
-        break;
-      if ((child.exitCode !== null) || (child.signalCode !== null))
-        throw new Error(`the create ended before it said "${readyText}": ${seen}`,);
-      if (Date.now() >= textDeadline)
-        throw new Error(`the create never said "${readyText}": ${seen}`,);
-      // oxlint-disable-next-line no-await-in-loop -- deliberate short poll for the child's output
-      await wait(20,);
-    }
+      const waitState = {
+        finished: false,
+        seen: '',
+      };
+      const cleanup = (): void => {
+        child.stdout?.off('data', onData,);
+        child.stderr?.off('data', onData,);
+        child.off('close', onClose,);
+      };
+      const onData = (chunk: Buffer,): void => {
+        waitState.seen += chunk.toString('utf8',);
+        if ((!waitState.finished) && waitState.seen.includes(readyText,)) {
+          waitState.finished = true;
+          cleanup();
+          resolve();
+        }
+      };
+      const onClose = (): void => {
+        if (waitState.finished)
+          return;
+        waitState.finished = true;
+        cleanup();
+        reject(new Error(`the create ended before it said "${readyText}": ${waitState.seen}`,),);
+      };
+      child.stdout?.on('data', onData,);
+      child.stderr?.on('data', onData,);
+      child.once('close', onClose,);
+    },);
   }
   else {
     /**
-     Waits for the stand-in to report that the create made its machine.
+     File the stand-in writes when the create reached its hanging point.
      */
-    const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline) {
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- a bounded wait for the child to reach the marker
-        await access(join(
-          state,
-          'new-started',
-        ),);
-        break;
-      }
-      catch (error: unknown) {
-        if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
-          throw error;
-        // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
-        await wait(20,);
-      }
+    const marker = join(
+      state,
+      'new-started',
+    );
+    if (!existsSync(marker,)) {
+      await new Promise<void>(function waitForMarker(resolve, reject,) {
+        /**
+         Whether this wait already finished.
+         */
+        const stateObject = { finished: false, };
+        /**
+         Directory watcher for the marker file.
+         */
+        const watcher = watch(state,);
+        watcher.unref();
+        /**
+         Closes the watcher and child listener once the outcome is known.
+         */
+        const cleanup = (): void => {
+          watcher.close();
+          child.off('close', onClose,);
+        };
+        const finish = (): void => {
+          if (stateObject.finished)
+            return;
+          stateObject.finished = true;
+          cleanup();
+          resolve();
+        };
+        const fail = (error: Error,): void => {
+          if (stateObject.finished)
+            return;
+          stateObject.finished = true;
+          cleanup();
+          reject(error,);
+        };
+        const onClose = (): void => {
+          fail(new Error('the create ended before the stand-in reported one started',),);
+        };
+        watcher.on('error', fail,);
+        watcher.on('change', function checkMarker(): void {
+          if (existsSync(marker,))
+            finish();
+        },);
+        watcher.on('rename', function checkRenamedMarker(): void {
+          if (existsSync(marker,))
+            finish();
+        },);
+        child.once('close', onClose,);
+        if (existsSync(marker,))
+          finish();
+      },);
     }
   }
   /**
@@ -1133,7 +1190,7 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(world.machines['mvm-dev-quota-deadline'],).toBeUndefined();
       },
-      timeout: 10_000,
+      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends a wait for quota room on SIGTERM',
@@ -1180,7 +1237,7 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(world.machines['mvm-dev-quota-sigterm'],).toBeUndefined();
       },
-      timeout: 10_000,
+      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'passes --quota-wait-seconds through a run that creates an ephemeral Beam machine',
@@ -1227,7 +1284,7 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
       },
-      timeout: 30_000,
+      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes the error-state machine a generic refused create left and says when that removal failed',

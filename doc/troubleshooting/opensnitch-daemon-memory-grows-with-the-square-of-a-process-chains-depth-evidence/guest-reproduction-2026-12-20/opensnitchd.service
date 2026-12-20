@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenSnitch daemon reproduction (exact commit a1353848)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/root/opensnitchd --debug --config-file /etc/opensnitchd/default-config.json --log-file /var/log/opensnitchd.log
+Restart=no
+KillMode=control-group
+TimeoutStopSec=10s
+
+[Install]
+WantedBy=multi-user.target

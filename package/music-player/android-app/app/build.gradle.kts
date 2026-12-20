@@ -1,4 +1,6 @@
 import java.util.zip.ZipFile
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -205,6 +207,67 @@ val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobol
 // Keep the test binary outside jniLibs so APK packaging can only see the two Android ABIs.
 val headingNativeDir = rootProject.layout.projectDirectory.dir("rust")
 val headingHostDir = layout.buildDirectory.dir("heading-host")
+
+/**
+ * Runs UniFFI's Kotlin JNI generator from the Android Rust crate and writes the generated Kotlin
+ * into [outputDir]. Its inputs are the Rust sources and manifests the generator parses; the
+ * generated directory is registered as a Kotlin source directory for every variant.
+ */
+abstract class GenerateUniffiKotlinTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Files and directories the generated Kotlin is derived from. */
+    @get:InputFiles
+    abstract val sources: ConfigurableFileCollection
+
+    /** Directory of the Android Rust crate, which the generator's `cargo metadata` call reads. */
+    @get:Internal
+    abstract val rustDirectory: DirectoryProperty
+
+    /** Directory that receives the generated Kotlin package. */
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    /** Deletes the previous output and regenerates it from the current Rust sources. */
+    @TaskAction
+    fun generate() {
+        val output = outputDir.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        execOperations.exec {
+            workingDir = rustDirectory.get().asFile
+            commandLine(
+                "cargo",
+                "run",
+                "--locked",
+                "--release",
+                "--manifest-path",
+                "../uniffi-bindgen/Cargo.toml",
+                "--",
+                "bindings",
+                "src:musicplayer-native",
+                output.absolutePath,
+            )
+        }
+    }
+}
+
+// Generates the shared Search Kotlin bindings from search-core's UniFFI surface. The generated
+// files are never rewritten; the generator's own settings come from search-core/uniffi.toml.
+val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
+    rustDirectory.set(headingNativeDir)
+    sources.from(
+        headingNativeDir.dir("src"),
+        headingNativeDir.file("Cargo.toml"),
+        headingNativeDir.file("Cargo.lock"),
+        headingNativeDir.file("build.rs"),
+        rootProject.layout.projectDirectory.dir("../search-core/src"),
+        rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"),
+        rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"),
+    )
+    outputDir.set(layout.buildDirectory.dir("generated/uniffi/kotlin"))
+}
+
 val buildHeadingHost by tasks.registering(Exec::class) {
     workingDir(headingNativeDir)
     inputs.files(headingNativeDir.files("Cargo.toml", "Cargo.lock", "build.rs"))
@@ -429,6 +492,7 @@ val thirdPartyLicensesAsset = tasks.register<ThirdPartyLicensesAssetTask>("third
 // MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true (the release workflow) fails on a missing file.
 androidComponents {
     onVariants { variant ->
+        variant.sources.kotlin?.addGeneratedSourceDirectory(generateUniffiKotlin, GenerateUniffiKotlinTask::outputDir)
         val release = variant.buildType == "release"
         for (output in variant.outputs) {
             val universal = output.filters.isEmpty()

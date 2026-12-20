@@ -116,6 +116,7 @@ export {
 export {
   AGENT_WATCH_DEADLINE_LINE,
   type AgentWatchLook,
+  type AgentWatchWaitEnding,
   type AgentWatchWaitRequest,
   waitForAgentFindings,
 } from './wait-for-agent-findings.ts';

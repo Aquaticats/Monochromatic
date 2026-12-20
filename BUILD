@@ -1860,10 +1860,11 @@ adhoc_tool(
 
 # task //:check:files
 # Workspace: root task runs in the checkout
+# Checks tracked generated outputs only: local outputs are gitignored per-checkout state.
 adhoc_tool(
     name="check.files",
     runnable="//:file-enforcer",
-    args=["check"],
+    args=["check", "--outputs", "committed"],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
