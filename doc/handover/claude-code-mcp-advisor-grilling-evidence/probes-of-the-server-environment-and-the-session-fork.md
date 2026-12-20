@@ -611,6 +611,30 @@ whose `nonce` attribute is stamped at each delivery and kept by no record.
 It now compares events without that attribute
 (`git log --grep="compares events without their delivery nonce"` finds the commit).
 
+## The finder on the real session folder after its mend, 2026-12-20T13:23:56-05:00
+
+The finder now looks at each file's metadata,
+opens only files changed in the two minutes before the call or named by the environment's id,
+and reads their ends.
+Run from the interview's live session against this repository's session folder,
+170 files and 17,941,732,306 bytes:
+
+- For the newest call the model had made,
+  given by that call's own id,
+  it answered in 14 ms:
+  the interview's session file,
+  found by the call's record,
+  ending at the record that holds the call.
+- For an id that starts `repl_` and that no record holds,
+  as a script's call has,
+  it answered in 11 ms:
+  the same file,
+  found by the newest started call,
+  ending at the model's record that holds the running script.
+
+The process held about 150 MB.
+Before the mend the same run ended out of memory after 24 seconds.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

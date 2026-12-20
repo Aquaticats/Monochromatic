@@ -869,11 +869,15 @@ Started 2026-12-20.
   The settings keys are `enabled` and `reviewerModels` and the ledger file is `calls.jsonl`,
   names the run chose.
   On the interview's own session the writer produced 736 items and about 1.7 million characters.
-- The finder is wrong on the owner's machine as merged:
-  it reads session files whole,
-  and on this repository's session folder it ran out of memory.
-  The probe record's section "The sizes of real session files, and what reading them whole costs" holds the figures,
-  and "Running" names the two runs that mend it and the parser.
+- The finder as first merged read session files whole and ran out of memory on this repository's session folder
+  (the probe record,
+  "The sizes of real session files, and what reading them whole costs").
+  Its mend opens only files changed in the two minutes before the call and reads their ends
+  (`git log --grep="read only recent session file ends"` finds the commit),
+  and on the same folder it finds the interview's session file and the right end record in 11 to 14 ms,
+  for a call given by its own id and for a script's call
+  (the probe record,
+  "The finder on the real session folder after its mend").
 - Step five's last parts:
   the cost-dismissal reader reads through the parser,
   its pinned tests unchanged
@@ -898,13 +902,9 @@ Started 2026-12-20.
   (`git log --grep="compares events without their delivery nonce"` finds the commit).
 ### Running
 
-Two Pi runs,
-each a user unit with its own branch and worktree:
+One Pi run,
+a user unit with its own branch and worktree:
 
-- `pi-advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`,
-  on branch `fix/advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`:
-  the finder opens only files changed in the moments before the call,
-  and reads their ends.
 - `pi-advisor-claude-code-mcp-the-server-and-its-tool`,
   on branch `feat/advisor-claude-code-mcp-the-server-and-its-tool`:
   the last piece of step seven,
@@ -928,9 +928,6 @@ and merge again from the main checkout.
 
 A run is accepted on what its piece does when called,
 not on its tests alone.
-The finder's mend is accepted on the owner's real session folder:
-on its time and memory there,
-and on choosing this session's file and the right end record.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
