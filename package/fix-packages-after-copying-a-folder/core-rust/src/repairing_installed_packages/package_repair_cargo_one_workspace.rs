@@ -344,6 +344,7 @@ fn workspace_failed(
             reason,
             run_instead: manual.to_owned(),
         },
+        note: None,
     });
 }
 

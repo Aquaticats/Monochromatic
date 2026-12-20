@@ -13,6 +13,7 @@
 //! ```
 
 use super::words_for;
+use crate::repairing_installed_packages::package_repair_pnpm::online_manual_command;
 use crate::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
@@ -141,6 +142,50 @@ fn the_words_of_a_record_with_no_kept_answer_point_at_the_journal() {
     assert!(
         !words.contains("no tool's answer was ever recorded"),
         "the words claim something no file can show: {words}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A missing metadata failure names the package and the online command that fetches it,
+///  not the offline command that refused.
+/// Why:
+///  The worktree's next command must tell the person what to run,
+///  and `ERR_PNPM_NO_OFFLINE_META` names a package only an online install can fetch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = wordsFor(worktree, ['pnpm'], 3, bothFailures);
+/// assert(words.includes('@napi-rs/tar-freebsd-x64') && words.includes(onlineManualCommand(worktree)) && !words.includes('install --offline --frozen-lockfile'));
+/// ```
+#[test]
+fn the_words_name_missing_package_and_the_online_command_that_fetches_it() {
+    let root: PathBuf = fixture("relink-notice-missing-metadata");
+    let worktree: PathBuf = root.join("the worktree");
+    let both_failures: &str = "the offline install failed: pnpm: exit status 1: ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror /cache/pnpm/v12/metadata/https%3A+registry.npmjs.org/@napi-rs/tar-freebsd-x64.jsonl; the install with the network failed: pnpm: exit status 1: ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR: getaddrinfo ENOTFOUND registry.npmjs.org";
+    let words: String = words_for(
+        worktree.as_path(),
+        &[RelinkTool::Pnpm],
+        3,
+        Some(both_failures),
+    );
+    assert!(
+        words.contains("@napi-rs/tar-freebsd-x64"),
+        "the words name no package: {words}"
+    );
+    let online: String = online_manual_command(worktree.as_path());
+    assert!(
+        words.contains(online.as_str()),
+        "the words omit the online command {online}: {words}"
+    );
+    assert!(
+        !words.contains("install --offline --frozen-lockfile"),
+        "the words still offer the offline command: {words}"
+    );
+    assert!(
+        words.contains("the offline install failed")
+            && words.contains("the install with the network failed"),
+        "the words omit one of the two failures: {words}"
     );
     remove(root.as_path());
 }

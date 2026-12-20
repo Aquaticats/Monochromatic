@@ -91,7 +91,7 @@ pub enum Outcome {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Finding = { tool: Tool; outcome: Outcome };
+/// type Finding = { tool: Tool; outcome: Outcome; note?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Finding {
@@ -99,6 +99,12 @@ pub struct Finding {
     pub tool: Tool,
     /// How its repair ended.
     pub outcome: Outcome,
+    /// Extra fact the relink record must keep when the repair succeeded,
+    /// or nothing for a failure and for the other tools.
+    /// Why:
+    ///   A failed record carries its reason in `lastFailure`,
+    ///   while a successful record has nowhere else to say that an online install ran and for which package.
+    pub note: Option<String>,
 }
 
 /// What:
@@ -168,6 +174,7 @@ pub fn finding_from(
     return Finding {
         tool,
         outcome,
+        note: None,
     };
 }
 
@@ -225,6 +232,7 @@ pub fn missing_tool(
             reason: format!("{program} was not found on the search path"),
             run_instead: run_instead.to_owned(),
         },
+        note: None,
     };
 }
 
