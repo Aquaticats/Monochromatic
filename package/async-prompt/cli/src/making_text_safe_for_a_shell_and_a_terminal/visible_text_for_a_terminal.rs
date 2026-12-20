@@ -16,6 +16,23 @@
 //! ```
 
 /// What:
+/// `CARET_NAME_OFFSET` is the code point of `@`,
+/// the number added to an ASCII control's code point to reach its caret name.
+/// `u32` is the unsigned 32-bit integer type `char::from_u32` takes (siblings:
+/// `u8`,
+/// `usize`);
+/// it matches the code point arithmetic so no cast is needed in the loop.
+/// Why:
+/// The caret name of a control character at code `n` is the character at code `n + CARET_NAME_OFFSET`,
+/// so the relation lives in one named constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CARET_NAME_OFFSET = '@'.codePointAt(0)!;
+/// ```
+const CARET_NAME_OFFSET: u32 = '@' as u32;
+
+/// What:
 /// `fn visible(text: &str) -> String` returns a copy of `text`
 /// where every character a terminal would obey,
 /// hide or draw like another one is replaced by a visible name.
@@ -89,7 +106,7 @@ pub fn visible(text: &str) -> String {
             // What:
             // `'\u{0}'..='\u{1f}'` matches every ASCII control character from NUL to Unit Separator.
             // `out.push('^')` appends a caret,
-            // `code + 64` moves the code to the capital letter 64 places later,
+            // `code + CARET_NAME_OFFSET` moves the code to the capital letter at that offset,
             // and `out.extend(char::from_u32(...))` appends that character, skipping the `Option`'s absent case.
             // Why:
             // A terminal names a control key with a caret and the letter 64 places on
@@ -103,9 +120,9 @@ pub fn visible(text: &str) -> String {
                 // What: appends the caret that starts a named control key.
                 // Why: every control name in this arm starts with it.
                 out.push('^');
-                // What: appends the character 64 code points after the control's code.
+                // What: appends the character `CARET_NAME_OFFSET` code points after the control's code.
                 // Why: that letter is the terminal's own name for the key.
-                out.extend(char::from_u32(code + 64));
+                out.extend(char::from_u32(code + CARET_NAME_OFFSET));
             }
             // What:
             // `'\u{7f}'` is the single ASCII delete character.
