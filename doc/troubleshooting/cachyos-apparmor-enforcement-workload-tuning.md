@@ -6634,7 +6634,7 @@ owner @{run}/user/@{uid}/psd/*-google-chrome/NativeMessagingHosts/org.keepassxc.
 ```
 
 Both profiles stayed in enforce mode.
-After the owner saved KeePassXC's browser-integration settings,
+At the next save of KeePassXC's browser-integration settings,
 both psd manifests were rewritten with no denial,
 and Helium started `keepassxc-proxy`.
 The call chain,
