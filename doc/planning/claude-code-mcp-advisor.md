@@ -455,12 +455,16 @@ Probe seven).
 The file written after `/clear` holds a `derived-from` record whose `sessions` list holds the old id,
 and its records carry the old id as `session_id` beside their own `sessionId` (record fact,
 Probe seven).
+After a second `/clear` the newest file's `derived-from` record names only the file before it,
+while the records of every file of that process still carry the environment's id as `session_id`
+(record fact,
+Probe eight).
 So the finder takes the environment's id as the name of the calling process,
-and looks in the project folder for the file that id names and for files whose `derived-from` record
-or whose records' `session_id` name it,
+looks in the project folder for the files whose records carry it as `session_id`,
+the file that id names among them,
 and reads the one written last (proposal).
-A second `/clear` in one process and a resume inside one process are not probed (record fact,
-Probe seven).
+A resume inside one process is not probed (record fact,
+Probe eight).
 
 ### A call from a script in Code Mode, which was measured on 2026-12-20
 
@@ -2313,17 +2317,17 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   "What the session's own request log shows").
   Whether the serialized text takes them from that attachment or the server reads project files
   itself remains open (proposal).
-- A session id made stale by a resume inside one process,
-  or by a second `/clear`:
-  probe seven measured one `/clear`,
-  after which the environment's id names the cleared conversation and the new file names the old id
+- A session id made stale by a resume inside one process:
+  probes seven and eight measured `/clear`,
+  once and twice,
+  after which the environment's id names a cleared conversation and each newer file carries that id as `session_id`
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
-  Probe seven).
+  Probes seven and eight).
   Probe:
-  a throwaway interactive session that clears twice and resumes,
-  calls the tool after each,
-  and records which file holds the call and what that file says of the earlier ones.
+  a throwaway interactive session in a profile of its own that resumes another conversation,
+  calls the tool,
+  and records which file holds the call and what that file says of the process.
 - A deeper subagent or several subagents,
   and whether a subagent's own conversation file always contains the whole conversation the owner
   chose to review:
@@ -2375,7 +2379,7 @@ the record layer and the conversation layer of step 5 have landed,
 and a run mends the conversation layer against a real interactive session;
 step 7 has begun with the piece that starts the reviewer;
 steps 8 to 12 have not started;
-probes still owed are a session id made stale by a resume or a second `/clear`,
+probes still owed are a session id made stale by a resume,
 several scripts at once in Code Mode,
 and a refusal for a plan limit.
 

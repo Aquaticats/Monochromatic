@@ -1,0 +1,168 @@
+The conversation layer of package/claude-code-plugin/session-transcript, after its mend, compared with what the
+interview session's own request log says the model was sent. Counts only; no text of the session.
+Compared at three requests whose every message has its blob in the file:
+early (the last request before the first missing blob), the first request after the compaction, and the latest.
+For each request the layer was asked for the conversation up to the newest record written before that request.
+
+Before the mend, at the first request after the compaction, the layer returned none of the 119 tool calls,
+none of the 57 thinking blocks and none of the 11 model texts of that request.
+
+{
+ "early": {
+  "requestLine": 126,
+  "requestMessages": 8,
+  "parserMessages": 25,
+  "toolCalls": {
+   "inRequest": 6,
+   "inParser": 5,
+   "inRequestMissingFromParser": 1,
+   "inParserNotInRequest": 0,
+   "parserCallsMadeByAScript": 0,
+   "sameOrder": false
+  },
+  "harnessAdded": {
+   "calls": 1,
+   "textHeldByTheParser": 0
+  },
+  "toolResults": {
+   "equal": 5,
+   "parserHoldsTheRequestText": 0,
+   "requestTextIsTheEventsAndNoticesTheParserHolds": 0,
+   "different": 0,
+   "callMissing": 1,
+   "examplesOfDifferent": []
+  },
+  "thinking": {
+   "inRequest": 2,
+   "inParser": 2
+  },
+  "modelText": {
+   "inRequest": 0,
+   "exactInParser": 0,
+   "inParser": 0
+  },
+  "texts": {
+   "inRequest": 9,
+   "equalToAParserText": 5,
+   "assembledFromParserTexts": 4,
+   "insideAParserText": 0,
+   "notFound": []
+  },
+  "extra": {},
+  "who": {
+   "inContext": 1,
+   "named": 1
+  },
+  "skipped": {
+   "script-made-tool-call": 1
+  }
+ },
+ "first-after-the-boundary": {
+  "requestLine": 7442,
+  "requestMessages": 158,
+  "parserMessages": 254,
+  "toolCalls": {
+   "inRequest": 119,
+   "inParser": 119,
+   "inRequestMissingFromParser": 0,
+   "inParserNotInRequest": 0,
+   "parserCallsMadeByAScript": 0,
+   "sameOrder": true
+  },
+  "harnessAdded": {
+   "calls": 0,
+   "textHeldByTheParser": 0
+  },
+  "toolResults": {
+   "equal": 97,
+   "parserHoldsTheRequestText": 0,
+   "requestTextIsTheEventsAndNoticesTheParserHolds": 22,
+   "different": 0,
+   "callMissing": 0,
+   "examplesOfDifferent": []
+  },
+  "thinking": {
+   "inRequest": 57,
+   "inParser": 57
+  },
+  "modelText": {
+   "inRequest": 11,
+   "exactInParser": 11,
+   "inParser": 11
+  },
+  "texts": {
+   "inRequest": 30,
+   "equalToAParserText": 24,
+   "assembledFromParserTexts": 6,
+   "insideAParserText": 0,
+   "notFound": []
+  },
+  "extra": {},
+  "who": {
+   "inContext": 0,
+   "named": 0
+  },
+  "skipped": {}
+ },
+ "latest": {
+  "requestLine": 7566,
+  "requestMessages": 168,
+  "parserMessages": 271,
+  "toolCalls": {
+   "inRequest": 126,
+   "inParser": 126,
+   "inRequestMissingFromParser": 0,
+   "inParserNotInRequest": 0,
+   "parserCallsMadeByAScript": 0,
+   "sameOrder": true
+  },
+  "harnessAdded": {
+   "calls": 0,
+   "textHeldByTheParser": 0
+  },
+  "toolResults": {
+   "equal": 101,
+   "parserHoldsTheRequestText": 0,
+   "requestTextIsTheEventsAndNoticesTheParserHolds": 25,
+   "different": 0,
+   "callMissing": 0,
+   "examplesOfDifferent": []
+  },
+  "thinking": {
+   "inRequest": 62,
+   "inParser": 62
+  },
+  "modelText": {
+   "inRequest": 11,
+   "exactInParser": 11,
+   "inParser": 11
+  },
+  "texts": {
+   "inRequest": 32,
+   "equalToAParserText": 26,
+   "assembledFromParserTexts": 6,
+   "insideAParserText": 0,
+   "notFound": []
+  },
+  "extra": {},
+  "who": {
+   "inContext": 0,
+   "named": 0
+  },
+  "skipped": {
+   "script-made-tool-call": 1
+  }
+ }
+}
+
+How to read it:
+- toolCalls: the tool calls of the request against the tool calls the layer returns, by id and order.
+- harnessAdded: a Poll call the harness added to the model's reply has no record in the file; its events are
+  returned on the result of the script call they belong to.
+- toolResults.requestTextIsTheEventsAndNoticesTheParserHolds: Poll results whose record says no events while the
+  request sent event text; every line of that text of thirty characters or more is in a text the layer returns
+  (an attached event or a queued notice).
+- texts: the texts the request sent in the user and system roles; assembled means one request text is several
+  layer texts joined.
+- extra: texts the layer returns that the request does not hold.
+- who: records in the context of that request that say a human wrote them, against messages the layer names so.
