@@ -1,0 +1,340 @@
+Running as unit: run-p1109902-i26232916.scope; invocation ID: 2c67f266b3184ec6b969e96c1d142f2a
+=== environment ===
+Linux 7e04a499f8a5 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux
+rustc 1.103.0-nightly (1e69bab43 2026-12-19)
+cargo 1.103.0-nightly (27b02cce6 2026-12-18)
+openjdk version "27.0.1.1" 2026-11-17
+OpenJDK Runtime Environment (build 27.0.1.1)
+OpenJDK 64-Bit Server VM (build 27.0.1.1, mixed mode, sharing)
+=== ICU4J version and Android shortcut ===
+ICU4J_FIELD UNICODE_1_0 1.0.0.0
+ICU4J_FIELD UNICODE_1_0_1 1.0.1.0
+ICU4J_FIELD UNICODE_1_1_0 1.1.0.0
+ICU4J_FIELD UNICODE_1_1_5 1.1.5.0
+ICU4J_FIELD UNICODE_2_0 2.0.0.0
+ICU4J_FIELD UNICODE_2_1_2 2.1.2.0
+ICU4J_FIELD UNICODE_2_1_5 2.1.5.0
+ICU4J_FIELD UNICODE_2_1_8 2.1.8.0
+ICU4J_FIELD UNICODE_2_1_9 2.1.9.0
+ICU4J_FIELD UNICODE_3_0 3.0.0.0
+ICU4J_FIELD UNICODE_3_0_1 3.0.1.0
+ICU4J_FIELD UNICODE_3_1_0 3.1.0.0
+ICU4J_FIELD UNICODE_3_1_1 3.1.1.0
+ICU4J_FIELD UNICODE_3_2 3.2.0.0
+ICU4J_FIELD UNICODE_4_0 4.0.0.0
+ICU4J_FIELD UNICODE_4_0_1 4.0.1.0
+ICU4J_FIELD UNICODE_4_1 4.1.0.0
+ICU4J_FIELD UNICODE_5_0 5.0.0.0
+ICU4J_FIELD UNICODE_5_1 5.1.0.0
+ICU4J_FIELD UNICODE_5_2 5.2.0.0
+ICU4J_FIELD UNICODE_6_0 6.0.0.0
+ICU4J_FIELD UNICODE_6_1 6.1.0.0
+ICU4J_FIELD UNICODE_6_2 6.2.0.0
+ICU4J_FIELD UNICODE_6_3 6.3.0.0
+ICU4J_FIELD UNICODE_7_0 7.0.0.0
+ICU4J_FIELD UNICODE_8_0 8.0.0.0
+ICU4J_FIELD UNICODE_9_0 9.0.0.0
+ICU4J_FIELD UNICODE_10_0 10.0.0.0
+ICU4J_FIELD UNICODE_11_0 11.0.0.0
+ICU4J_FIELD UNICODE_12_0 12.0.0.0
+ICU4J_FIELD UNICODE_12_1 12.1.0.0
+ICU4J_FIELD UNICODE_13_0 13.0.0.0
+ICU4J_FIELD UNICODE_14_0 14.0.0.0
+ICU4J_FIELD UNICODE_15_0 15.0.0.0
+ICU4J_FIELD UNICODE_15_1 15.1.0.0
+ICU4J_FIELD UNICODE_16_0 16.0.0.0
+ICU4J_FIELD UNICODE_17_0 17.0.0.0
+ICU4J_FIELD UNICODE_18_0 18.0.0.0
+ICU4J_FIELD ICU_VERSION 79.1.0.0
+ICU4J_FIELD ICU_DATA_VERSION_PATH 79b
+ICU4J_FIELD ICU_DATA_VERSION 79.1.0.0
+ICU4J_FIELD UCOL_RUNTIME_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_BUILDER_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_TAILORINGS_VERSION 1.0.0.0
+ICU4J_UNICODE 18.0.0.0
+SHORTCUT arm=android usable=true ascii_non_ignored=100 ascii_count=128
+=== artifacts ===
+28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar
+/opt/artifacts/search_tie_key_with-aarch64-linux-android.so 1484016
+/opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so 1488440
+/opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so 548264
+/opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so 552240
+/opt/artifacts/search_tie_key_without-aarch64-linux-android.so 277936
+/opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so 271048
+d8dc9d5e3fd9f6441a51e353c95d0c6d2612909d970cc0c8eee584740320a817  /opt/artifacts/search_tie_key_with-aarch64-linux-android.so
+7216db9e719abccea3eb719047ccf5bbfe84a020cec7a48225ef75e000f8ec7f  /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so
+a0fbcc7e886ad16c0ef14707f2479d917d266d394b7528818ac17025b223b7dd  /opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so
+47102d0e584bcf79a8ba50499a0ae6d3c9518c9d216ec433bff0ed187a86bed1  /opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so
+1a7b3b5ae62415dbdb2bd042d418af453afab1e77e178625ddc1faa6f4ec2eda  /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+af37ccd9cf679236ea5413983f7daf85656da357511caa5a98f9fe33935e1650  /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so
+=== root data ===
+collation_diacritics_v1.rs.data 3547
+collation_jamo_v1.rs.data 6651
+collation_metadata_v1.rs.data 5748
+collation_reordering_v1.rs.data 5805
+collation_root_v1.rs.data 403486
+collation_special_primaries_v1.rs.data 4318
+collation_tailoring_v1.rs.data 2843
+locale_likely_subtags_language_v1.rs.data 7839
+locale_parents_v1.rs.data 8989
+mod.rs 2620
+normalizer_nfc_v1.rs.data 19283
+normalizer_nfd_data_v1.rs.data 86408
+normalizer_nfd_supplement_v1.rs.data 15448
+normalizer_nfd_tables_v1.rs.data 10946
+normalizer_nfkd_data_v1.rs.data 122625
+normalizer_nfkd_tables_v1.rs.data 18416
+normalizer_uts46_data_v1.rs.data 139916
+ROOT_DATA files=17 bytes=864888
+ROOT_DATA_MACROS count=15 names=impl_collation_diacritics_v1,impl_collation_jamo_v1,impl_collation_metadata_v1,impl_collation_reordering_v1,impl_collation_root_v1,impl_collation_special_primaries_v1,impl_locale_likely_subtags_language_v1,impl_locale_parents_v1,impl_normalizer_nfc_v1,impl_normalizer_nfd_data_v1,impl_normalizer_nfd_supplement_v1,impl_normalizer_nfd_tables_v1,impl_normalizer_nfkd_data_v1,impl_normalizer_nfkd_tables_v1,impl_normalizer_uts46_data_v1
+=== resolved Rust dependency versions ===
+harness v0.0.0 (/var/lib/rust-src/harness)
+├── icu_collator v2.4.1
+│   ├── icu_collator_data v2.4.0
+│   ├── icu_collections v2.4.0
+│   ├── icu_locale_core v2.4.0
+│   ├── icu_locale_fallback v2.4.0
+│   ├── icu_normalizer v2.4.0
+│   ├── icu_properties v2.4.0
+│   ├── icu_provider v2.4.0
+│   ├── smallvec v1.16.7
+│   ├── utf16_iter v1.1.0
+│   ├── utf8_iter v1.1.0
+│   └── zerovec v0.11.9
+└── unicode-normalization v0.1.26
+    └── tinyvec v1.13.3
+=== names and hard cases ===
+TITLES count=1000000 out=/tmp/titles.txt
+1000000 /tmp/titles.txt
+9bc4bc244354f2c625381ba8b5964cc9cecedec1bb70e7a6498f0b5d656a4351  /tmp/titles.txt
+SAMPLE count=500 total=1000000 out=/tmp/titles-500.txt
+500 /tmp/titles-500.txt
+a7f1ea2a26fc9aa268a08fa674d9b348617b4f9ecd1d14fb4c0cf419e0f300d2  /tmp/titles-500.txt
+FIRST count=100000 total=1000000 out=/tmp/titles-100k.txt
+100000 /tmp/titles-100k.txt
+c77a78878042f5529fff1c262ba9385f0717076ab1ad568a77c3cfffb1e91a1b  /tmp/titles-100k.txt
+HARD_CASES_EXTRACTED count=101 out=/tmp/hard101.txt
+101 /tmp/hard101.txt
+cca0384c72b70cd9d32e2453eeda1990e6441515fd88932eeea90b75a08cae17  /tmp/hard101.txt
+331 /tmp/hard331.txt
+61f14fb2661cf1393bdf63b4b3889c721cf7bb43cd0751beddaa5bd8623d8cba  /tmp/hard331.txt
+=== timing ===
+TIMING arm=icu task=keygen names=1000000 round=1 elapsed_ns=536101596 value=11519431623942498870
+TIMING arm=icu task=sort names=500 round=1 elapsed_ns=278068 total_ns=139034236 repeats=500 value=10690215001080013529
+TIMING arm=icu task=sort names=100000 round=1 elapsed_ns=60788971 total_ns=121577942 repeats=2 value=516146855707473363
+TIMING arm=desktop task=keygen names=1000000 round=1 elapsed_ns=201289808 value=3405922904467799558
+TIMING arm=desktop task=sort names=500 round=1 elapsed_ns=104724 total_ns=52362219 repeats=500 value=13569398151910237587
+TIMING arm=desktop task=sort names=100000 round=1 elapsed_ns=30297708 total_ns=60595416 repeats=2 value=5447983675954191607
+TIMING arm=android task=keygen names=1000000 round=1 elapsed_ns=251353993 value=-9119554277503005453
+TIMING arm=android task=sort names=500 round=1 elapsed_ns=353919 total_ns=176959613 repeats=500 value=-7756529072629538087
+TIMING arm=android task=sort names=100000 round=1 elapsed_ns=86840161 total_ns=173680322 repeats=2 value=516146855707473363
+TIMING arm=desktop task=keygen names=1000000 round=2 elapsed_ns=214115373 value=3405922904467799558
+TIMING arm=desktop task=sort names=500 round=2 elapsed_ns=110371 total_ns=55185841 repeats=500 value=13569398151910237587
+TIMING arm=desktop task=sort names=100000 round=2 elapsed_ns=29190931 total_ns=58381863 repeats=2 value=5447983675954191607
+TIMING arm=android task=keygen names=1000000 round=2 elapsed_ns=255100663 value=-9119554277503005453
+TIMING arm=android task=sort names=500 round=2 elapsed_ns=334130 total_ns=167065000 repeats=500 value=-7756529072629538087
+TIMING arm=android task=sort names=100000 round=2 elapsed_ns=110005304 total_ns=220010608 repeats=2 value=516146855707473363
+TIMING arm=icu task=keygen names=1000000 round=2 elapsed_ns=523903210 value=11519431623942498870
+TIMING arm=icu task=sort names=500 round=2 elapsed_ns=253987 total_ns=126993908 repeats=500 value=10690215001080013529
+TIMING arm=icu task=sort names=100000 round=2 elapsed_ns=73190758 total_ns=146381516 repeats=2 value=516146855707473363
+TIMING arm=android task=keygen names=1000000 round=3 elapsed_ns=238441038 value=-9119554277503005453
+TIMING arm=android task=sort names=500 round=3 elapsed_ns=436417 total_ns=218208874 repeats=500 value=-7756529072629538087
+TIMING arm=android task=sort names=100000 round=3 elapsed_ns=78347774 total_ns=156695549 repeats=2 value=516146855707473363
+TIMING arm=icu task=keygen names=1000000 round=3 elapsed_ns=513129860 value=11519431623942498870
+TIMING arm=icu task=sort names=500 round=3 elapsed_ns=268088 total_ns=134044179 repeats=500 value=10690215001080013529
+TIMING arm=icu task=sort names=100000 round=3 elapsed_ns=60635901 total_ns=121271803 repeats=2 value=516146855707473363
+TIMING arm=desktop task=keygen names=1000000 round=3 elapsed_ns=203276563 value=3405922904467799558
+TIMING arm=desktop task=sort names=500 round=3 elapsed_ns=113704 total_ns=56852477 repeats=500 value=13569398151910237587
+TIMING arm=desktop task=sort names=100000 round=3 elapsed_ns=29847959 total_ns=59695919 repeats=2 value=5447983675954191607
+TIMING arm=icu task=keygen names=1000000 round=4 elapsed_ns=496051366 value=11519431623942498870
+TIMING arm=icu task=sort names=500 round=4 elapsed_ns=250240 total_ns=125120013 repeats=500 value=10690215001080013529
+TIMING arm=icu task=sort names=100000 round=4 elapsed_ns=57818944 total_ns=115637889 repeats=2 value=516146855707473363
+TIMING arm=desktop task=keygen names=1000000 round=4 elapsed_ns=189184702 value=3405922904467799558
+TIMING arm=desktop task=sort names=500 round=4 elapsed_ns=101723 total_ns=50861523 repeats=500 value=13569398151910237587
+TIMING arm=desktop task=sort names=100000 round=4 elapsed_ns=27843220 total_ns=55686441 repeats=2 value=5447983675954191607
+TIMING arm=android task=keygen names=1000000 round=4 elapsed_ns=223822828 value=-9119554277503005453
+TIMING arm=android task=sort names=500 round=4 elapsed_ns=314557 total_ns=157278987 repeats=500 value=-7756529072629538087
+TIMING arm=android task=sort names=100000 round=4 elapsed_ns=118583461 total_ns=237166923 repeats=2 value=516146855707473363
+TIMING arm=desktop task=keygen names=1000000 round=5 elapsed_ns=194034949 value=3405922904467799558
+TIMING arm=desktop task=sort names=500 round=5 elapsed_ns=105247 total_ns=52623709 repeats=500 value=13569398151910237587
+TIMING arm=desktop task=sort names=100000 round=5 elapsed_ns=28529588 total_ns=57059176 repeats=2 value=5447983675954191607
+TIMING arm=android task=keygen names=1000000 round=5 elapsed_ns=229283464 value=-9119554277503005453
+TIMING arm=android task=sort names=500 round=5 elapsed_ns=357747 total_ns=178873600 repeats=500 value=-7756529072629538087
+TIMING arm=android task=sort names=100000 round=5 elapsed_ns=88662842 total_ns=177325684 repeats=2 value=516146855707473363
+TIMING arm=icu task=keygen names=1000000 round=5 elapsed_ns=543009242 value=11519431623942498870
+TIMING arm=icu task=sort names=500 round=5 elapsed_ns=279892 total_ns=139946214 repeats=500 value=10690215001080013529
+TIMING arm=icu task=sort names=100000 round=5 elapsed_ns=76429789 total_ns=152859579 repeats=2 value=516146855707473363
+=== order ===
+ORDER_LIST list=titles
+ORDER arm=icu names=1000000 elapsed_ns=651988099 value=1109088386423767259 out=/tmp/orders/titles-icu.idx
+ORDER arm=desktop names=1000000 elapsed_ns=364795731 value=2629300088596475055 out=/tmp/orders/titles-desktop.idx
+ORDER arm=android names=1000000 elapsed_ns=1633124936 value=1109088386423767259 out=/tmp/orders/titles-android.idx
+ORDER_LIST list=titles-500
+ORDER arm=icu names=500 elapsed_ns=265229 value=10690215001080013529 out=/tmp/orders/titles-500-icu.idx
+ORDER arm=desktop names=500 elapsed_ns=129340 value=13569398151910237587 out=/tmp/orders/titles-500-desktop.idx
+ORDER arm=android names=500 elapsed_ns=8843206 value=-7756529072629538087 out=/tmp/orders/titles-500-android.idx
+ORDER_LIST list=titles-100k
+ORDER arm=icu names=100000 elapsed_ns=76979114 value=516146855707473363 out=/tmp/orders/titles-100k-icu.idx
+ORDER arm=desktop names=100000 elapsed_ns=36264773 value=5447983675954191607 out=/tmp/orders/titles-100k-desktop.idx
+ORDER arm=android names=100000 elapsed_ns=137017662 value=516146855707473363 out=/tmp/orders/titles-100k-android.idx
+ORDER_LIST list=hard101
+ORDER arm=icu names=101 elapsed_ns=45769 value=16558304693257488965 out=/tmp/orders/hard101-icu.idx
+ORDER arm=desktop names=101 elapsed_ns=33930 value=13902659489007128163 out=/tmp/orders/hard101-desktop.idx
+ORDER arm=android names=101 elapsed_ns=8036018 value=-1888439380452062651 out=/tmp/orders/hard101-android.idx
+ORDER_LIST list=hard331
+ORDER arm=icu names=331 elapsed_ns=85950 value=12273072567010588248 out=/tmp/orders/hard331-icu.idx
+ORDER arm=desktop names=331 elapsed_ns=73550 value=4775495672027689858 out=/tmp/orders/hard331-desktop.idx
+ORDER arm=android names=331 elapsed_ns=6533032 value=-6173671506698963368 out=/tmp/orders/hard331-android.idx
+ORDER_LIST_ROOT list=titles
+ORDER arm=icu-root names=1000000 elapsed_ns=699526063 value=1109088386423767259 out=/tmp/orders/titles-icu-root.idx
+ORDER_LIST_ROOT list=hard101
+ORDER arm=icu-root names=101 elapsed_ns=65809 value=16558304693257488965 out=/tmp/orders/hard101-icu-root.idx
+ORDER_LIST_ROOT list=hard331
+ORDER arm=icu-root names=331 elapsed_ns=73010 value=12273072567010588248 out=/tmp/orders/hard331-icu-root.idx
+ORDER_LIST_ICU4J list=hard101
+ORDER arm=icu4j names=101 elapsed_ns=3925359 value=-1888439380452062651 out=/tmp/orders/hard101-icu4j.idx
+ORDER_LIST_ICU4J list=hard331
+ORDER arm=icu4j names=331 elapsed_ns=5487575 value=-6173671506698963368 out=/tmp/orders/hard331-icu4j.idx
+=== narrowing invariance ===
+KEY_HASH tag=full names=1000000 value=11519431623942498870
+KEY_HASH tag=root names=1000000 value=11519431623942498870
+ORDER_EQUAL a=icu-full b=icu-root names=1000000 equal=true
+KEY_HASH tag=full names=101 value=6524465789725790178
+KEY_HASH tag=root names=101 value=6524465789725790178
+ORDER_EQUAL a=icu-full b=icu-root names=101 equal=true
+KEY_HASH tag=full names=331 value=5787562602858210955
+KEY_HASH tag=root names=331 value=5787562602858210955
+ORDER_EQUAL a=icu-full b=icu-root names=331 equal=true
+=== pair counts ===
+PAIR_COUNTS list=titles
+INVERSIONS a=icu b=desktop names=1000000 total_pairs=499999500000 different_pairs=2970878
+INVERSIONS a=icu b=android names=1000000 total_pairs=499999500000 different_pairs=0
+INVERSIONS a=desktop b=android names=1000000 total_pairs=499999500000 different_pairs=2970878
+PAIR_COUNTS list=titles-500
+INVERSIONS a=icu b=desktop names=500 total_pairs=124750 different_pairs=4
+INVERSIONS a=icu b=android names=500 total_pairs=124750 different_pairs=0
+INVERSIONS a=desktop b=android names=500 total_pairs=124750 different_pairs=4
+PAIR_COUNTS list=titles-100k
+INVERSIONS a=icu b=desktop names=100000 total_pairs=4999950000 different_pairs=15484
+INVERSIONS a=icu b=android names=100000 total_pairs=4999950000 different_pairs=0
+INVERSIONS a=desktop b=android names=100000 total_pairs=4999950000 different_pairs=15484
+PAIR_COUNTS list=hard101
+INVERSIONS a=icu b=desktop names=101 total_pairs=5050 different_pairs=639
+INVERSIONS a=icu b=android names=101 total_pairs=5050 different_pairs=0
+INVERSIONS a=desktop b=android names=101 total_pairs=5050 different_pairs=639
+PAIR_COUNTS list=hard331
+INVERSIONS a=icu b=desktop names=331 total_pairs=54615 different_pairs=6894
+INVERSIONS a=icu b=android names=331 total_pairs=54615 different_pairs=0
+INVERSIONS a=desktop b=android names=331 total_pairs=54615 different_pairs=6894
+PAIR_COUNTS_ICU4J list=hard101
+INVERSIONS a=icu b=icu4j names=101 total_pairs=5050 different_pairs=0
+INVERSIONS a=android b=icu4j names=101 total_pairs=5050 different_pairs=0
+PAIR_COUNTS_ICU4J list=hard331
+INVERSIONS a=icu b=icu4j names=331 total_pairs=54615 different_pairs=0
+INVERSIONS a=android b=icu4j names=331 total_pairs=54615 different_pairs=0
+=== kinds of moving names ===
+LIST_DIFF list=titles-500 a=icu b=desktop names=500 total_pairs=124750 different_pairs=4
+MOVE list=titles-500 a=icu b=desktop kind=han left=131\u{20}\u{30A2}\u{30B5}\u{6D77}\u{20}Zuquin\u{20}Tekyrquin right=131\u{20}\u{305F}\u{30B5}\u{20}Quinquin\u{20}Quinvenmo a_first=131\u{20}\u{30A2}\u{30B5}\u{6D77}\u{20}Zuquin\u{20}Tekyrquin b_first=131\u{20}\u{305F}\u{30B5}\u{20}Quinquin\u{20}Quinvenmo
+LIST_DIFF list=titles-500 a=icu b=android names=500 total_pairs=124750 different_pairs=0
+LIST_DIFF list=titles-500 a=desktop b=android names=500 total_pairs=124750 different_pairs=4
+MOVE list=titles-500 a=desktop b=android kind=han left=131\u{20}\u{30A2}\u{30B5}\u{6D77}\u{20}Zuquin\u{20}Tekyrquin right=131\u{20}\u{305F}\u{30B5}\u{20}Quinquin\u{20}Quinvenmo a_first=131\u{20}\u{305F}\u{30B5}\u{20}Quinquin\u{20}Quinvenmo b_first=131\u{20}\u{30A2}\u{30B5}\u{6D77}\u{20}Zuquin\u{20}Tekyrquin
+LIST_DIFF list=hard101 a=icu b=desktop names=101 total_pairs=5050 different_pairs=639
+MOVE list=hard101 a=icu b=desktop kind=leading_ascii_punctuation left=\u{C9} right=~Name a_first=~Name b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=punctuation_before_same_name left=Name right=~Name a_first=~Name b_first=Name
+MOVE list=hard101 a=icu b=desktop kind=fullwidth_latin_or_digit left=\u{C9} right=\u{FF21} a_first=\u{FF21} b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=fullwidth_punctuation left=\u{C9} right=\u{FF01} a_first=\u{FF01} b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=fullwidth_space left=\u{C9} right=\u{3000}Name a_first=\u{3000}Name b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=halfwidth_katakana left=\u{304B} right=\u{FF71} a_first=\u{FF71} b_first=\u{304B}
+MOVE list=hard101 a=icu b=desktop kind=kana left=\u{C9} right=\u{30FC} a_first=\u{30FC} b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=hangul left=\u{30FC} right=\u{AC00} a_first=\u{30FC} b_first=\u{AC00}
+MOVE list=hard101 a=icu b=desktop kind=han left=\u{FF71} right=\u{591C} a_first=\u{FF71} b_first=\u{591C}
+MOVE list=hard101 a=icu b=desktop kind=cyrillic left=\u{430} right=\u{30FC} a_first=\u{30FC} b_first=\u{430}
+MOVE list=hard101 a=icu b=desktop kind=non_decomposing_letter left=\u{C9} right=\u{E6} a_first=\u{E6} b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=accent_or_mark left=\u{C9} right=\u{E6} a_first=\u{E6} b_first=\u{C9}
+MOVE list=hard101 a=icu b=desktop kind=digit left=\u{C9} right=\u{FF11} a_first=\u{FF11} b_first=\u{C9}
+LIST_DIFF list=hard101 a=icu b=android names=101 total_pairs=5050 different_pairs=0
+LIST_DIFF list=hard101 a=icu b=icu4j names=101 total_pairs=5050 different_pairs=0
+LIST_DIFF list=hard101 a=desktop b=android names=101 total_pairs=5050 different_pairs=639
+MOVE list=hard101 a=desktop b=android kind=leading_ascii_punctuation left=\u{C9} right=~Name a_first=\u{C9} b_first=~Name
+MOVE list=hard101 a=desktop b=android kind=punctuation_before_same_name left=Name right=~Name a_first=Name b_first=~Name
+MOVE list=hard101 a=desktop b=android kind=fullwidth_latin_or_digit left=\u{C9} right=\u{FF21} a_first=\u{C9} b_first=\u{FF21}
+MOVE list=hard101 a=desktop b=android kind=fullwidth_punctuation left=\u{C9} right=\u{FF01} a_first=\u{C9} b_first=\u{FF01}
+MOVE list=hard101 a=desktop b=android kind=fullwidth_space left=\u{C9} right=\u{3000}Name a_first=\u{C9} b_first=\u{3000}Name
+MOVE list=hard101 a=desktop b=android kind=halfwidth_katakana left=\u{304B} right=\u{FF71} a_first=\u{304B} b_first=\u{FF71}
+MOVE list=hard101 a=desktop b=android kind=kana left=\u{C9} right=\u{30FC} a_first=\u{C9} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=android kind=hangul left=\u{30FC} right=\u{AC00} a_first=\u{AC00} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=android kind=han left=\u{FF71} right=\u{591C} a_first=\u{591C} b_first=\u{FF71}
+MOVE list=hard101 a=desktop b=android kind=cyrillic left=\u{430} right=\u{30FC} a_first=\u{430} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=android kind=non_decomposing_letter left=\u{C9} right=\u{E6} a_first=\u{C9} b_first=\u{E6}
+MOVE list=hard101 a=desktop b=android kind=accent_or_mark left=\u{C9} right=\u{E6} a_first=\u{C9} b_first=\u{E6}
+MOVE list=hard101 a=desktop b=android kind=digit left=\u{C9} right=\u{FF11} a_first=\u{C9} b_first=\u{FF11}
+LIST_DIFF list=hard101 a=desktop b=icu4j names=101 total_pairs=5050 different_pairs=639
+MOVE list=hard101 a=desktop b=icu4j kind=leading_ascii_punctuation left=\u{C9} right=~Name a_first=\u{C9} b_first=~Name
+MOVE list=hard101 a=desktop b=icu4j kind=punctuation_before_same_name left=Name right=~Name a_first=Name b_first=~Name
+MOVE list=hard101 a=desktop b=icu4j kind=fullwidth_latin_or_digit left=\u{C9} right=\u{FF21} a_first=\u{C9} b_first=\u{FF21}
+MOVE list=hard101 a=desktop b=icu4j kind=fullwidth_punctuation left=\u{C9} right=\u{FF01} a_first=\u{C9} b_first=\u{FF01}
+MOVE list=hard101 a=desktop b=icu4j kind=fullwidth_space left=\u{C9} right=\u{3000}Name a_first=\u{C9} b_first=\u{3000}Name
+MOVE list=hard101 a=desktop b=icu4j kind=halfwidth_katakana left=\u{304B} right=\u{FF71} a_first=\u{304B} b_first=\u{FF71}
+MOVE list=hard101 a=desktop b=icu4j kind=kana left=\u{C9} right=\u{30FC} a_first=\u{C9} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=icu4j kind=hangul left=\u{30FC} right=\u{AC00} a_first=\u{AC00} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=icu4j kind=han left=\u{FF71} right=\u{591C} a_first=\u{591C} b_first=\u{FF71}
+MOVE list=hard101 a=desktop b=icu4j kind=cyrillic left=\u{430} right=\u{30FC} a_first=\u{430} b_first=\u{30FC}
+MOVE list=hard101 a=desktop b=icu4j kind=non_decomposing_letter left=\u{C9} right=\u{E6} a_first=\u{C9} b_first=\u{E6}
+MOVE list=hard101 a=desktop b=icu4j kind=accent_or_mark left=\u{C9} right=\u{E6} a_first=\u{C9} b_first=\u{E6}
+MOVE list=hard101 a=desktop b=icu4j kind=digit left=\u{C9} right=\u{FF11} a_first=\u{C9} b_first=\u{FF11}
+LIST_DIFF list=hard101 a=android b=icu4j names=101 total_pairs=5050 different_pairs=0
+LIST_DIFF list=hard331 a=icu b=desktop names=331 total_pairs=54615 different_pairs=6894
+MOVE list=hard331 a=icu b=desktop kind=trailing_space left=\u{F8} right=song\u{20} a_first=\u{F8} b_first=song\u{20}
+MOVE list=hard331 a=icu b=desktop kind=leading_ascii_punctuation left=a right={song a_first={song b_first=a
+MOVE list=hard331 a=icu b=desktop kind=punctuation_before_same_name left=song right={song a_first={song b_first=song
+MOVE list=hard331 a=icu b=desktop kind=typographic_punctuation left=a right=\u{2018}song a_first=\u{2018}song b_first=a
+MOVE list=hard331 a=icu b=desktop kind=emoji left=a right=\u{1F600}\u{20}song a_first=\u{1F600}\u{20}song b_first=a
+MOVE list=hard331 a=icu b=desktop kind=fullwidth_latin_or_digit left=a right=\u{FF11} a_first=\u{FF11} b_first=a
+MOVE list=hard331 a=icu b=desktop kind=fullwidth_punctuation left=a right=\u{FF01} a_first=\u{FF01} b_first=a
+MOVE list=hard331 a=icu b=desktop kind=fullwidth_space left=a right=\u{3000}Song a_first=\u{3000}Song b_first=a
+MOVE list=hard331 a=icu b=desktop kind=halfwidth_katakana left=\u{3042}\u{3044} right=\u{FF71} a_first=\u{FF71} b_first=\u{3042}\u{3044}
+MOVE list=hard331 a=icu b=desktop kind=kana left=a right=\u{30FC} a_first=\u{30FC} b_first=a
+MOVE list=hard331 a=icu b=desktop kind=hangul left=\u{E6} right=A\u{AC00} a_first=\u{E6} b_first=A\u{AC00}
+MOVE list=hard331 a=icu b=desktop kind=han left=\u{E6} right=A\u{6D77} a_first=\u{E6} b_first=A\u{6D77}
+MOVE list=hard331 a=icu b=desktop kind=cyrillic left=\u{E6} right=A\u{44F} a_first=\u{E6} b_first=A\u{44F}
+MOVE list=hard331 a=icu b=desktop kind=non_decomposing_letter left=alpha right=\u{E6} a_first=\u{E6} b_first=alpha
+MOVE list=hard331 a=icu b=desktop kind=accent_or_mark left=Song right=\u{141}\u{F3}d\u{17A} a_first=\u{141}\u{F3}d\u{17A} b_first=Song
+MOVE list=hard331 a=icu b=desktop kind=digit left=a right=\u{FF11} a_first=\u{FF11} b_first=a
+LIST_DIFF list=hard331 a=icu b=android names=331 total_pairs=54615 different_pairs=0
+LIST_DIFF list=hard331 a=icu b=icu4j names=331 total_pairs=54615 different_pairs=0
+LIST_DIFF list=hard331 a=desktop b=android names=331 total_pairs=54615 different_pairs=6894
+MOVE list=hard331 a=desktop b=android kind=trailing_space left=\u{F8} right=song\u{20} a_first=song\u{20} b_first=\u{F8}
+MOVE list=hard331 a=desktop b=android kind=leading_ascii_punctuation left=a right={song a_first=a b_first={song
+MOVE list=hard331 a=desktop b=android kind=punctuation_before_same_name left=song right={song a_first=song b_first={song
+MOVE list=hard331 a=desktop b=android kind=typographic_punctuation left=a right=\u{2018}song a_first=a b_first=\u{2018}song
+MOVE list=hard331 a=desktop b=android kind=emoji left=a right=\u{1F600}\u{20}song a_first=a b_first=\u{1F600}\u{20}song
+MOVE list=hard331 a=desktop b=android kind=fullwidth_latin_or_digit left=a right=\u{FF11} a_first=a b_first=\u{FF11}
+MOVE list=hard331 a=desktop b=android kind=fullwidth_punctuation left=a right=\u{FF01} a_first=a b_first=\u{FF01}
+MOVE list=hard331 a=desktop b=android kind=fullwidth_space left=a right=\u{3000}Song a_first=a b_first=\u{3000}Song
+MOVE list=hard331 a=desktop b=android kind=halfwidth_katakana left=\u{3042}\u{3044} right=\u{FF71} a_first=\u{3042}\u{3044} b_first=\u{FF71}
+MOVE list=hard331 a=desktop b=android kind=kana left=a right=\u{30FC} a_first=a b_first=\u{30FC}
+MOVE list=hard331 a=desktop b=android kind=hangul left=\u{E6} right=A\u{AC00} a_first=A\u{AC00} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=android kind=han left=\u{E6} right=A\u{6D77} a_first=A\u{6D77} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=android kind=cyrillic left=\u{E6} right=A\u{44F} a_first=A\u{44F} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=android kind=non_decomposing_letter left=alpha right=\u{E6} a_first=alpha b_first=\u{E6}
+MOVE list=hard331 a=desktop b=android kind=accent_or_mark left=Song right=\u{141}\u{F3}d\u{17A} a_first=Song b_first=\u{141}\u{F3}d\u{17A}
+MOVE list=hard331 a=desktop b=android kind=digit left=a right=\u{FF11} a_first=a b_first=\u{FF11}
+LIST_DIFF list=hard331 a=desktop b=icu4j names=331 total_pairs=54615 different_pairs=6894
+MOVE list=hard331 a=desktop b=icu4j kind=trailing_space left=\u{F8} right=song\u{20} a_first=song\u{20} b_first=\u{F8}
+MOVE list=hard331 a=desktop b=icu4j kind=leading_ascii_punctuation left=a right={song a_first=a b_first={song
+MOVE list=hard331 a=desktop b=icu4j kind=punctuation_before_same_name left=song right={song a_first=song b_first={song
+MOVE list=hard331 a=desktop b=icu4j kind=typographic_punctuation left=a right=\u{2018}song a_first=a b_first=\u{2018}song
+MOVE list=hard331 a=desktop b=icu4j kind=emoji left=a right=\u{1F600}\u{20}song a_first=a b_first=\u{1F600}\u{20}song
+MOVE list=hard331 a=desktop b=icu4j kind=fullwidth_latin_or_digit left=a right=\u{FF11} a_first=a b_first=\u{FF11}
+MOVE list=hard331 a=desktop b=icu4j kind=fullwidth_punctuation left=a right=\u{FF01} a_first=a b_first=\u{FF01}
+MOVE list=hard331 a=desktop b=icu4j kind=fullwidth_space left=a right=\u{3000}Song a_first=a b_first=\u{3000}Song
+MOVE list=hard331 a=desktop b=icu4j kind=halfwidth_katakana left=\u{3042}\u{3044} right=\u{FF71} a_first=\u{3042}\u{3044} b_first=\u{FF71}
+MOVE list=hard331 a=desktop b=icu4j kind=kana left=a right=\u{30FC} a_first=a b_first=\u{30FC}
+MOVE list=hard331 a=desktop b=icu4j kind=hangul left=\u{E6} right=A\u{AC00} a_first=A\u{AC00} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=icu4j kind=han left=\u{E6} right=A\u{6D77} a_first=A\u{6D77} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=icu4j kind=cyrillic left=\u{E6} right=A\u{44F} a_first=A\u{44F} b_first=\u{E6}
+MOVE list=hard331 a=desktop b=icu4j kind=non_decomposing_letter left=alpha right=\u{E6} a_first=alpha b_first=\u{E6}
+MOVE list=hard331 a=desktop b=icu4j kind=accent_or_mark left=Song right=\u{141}\u{F3}d\u{17A} a_first=Song b_first=\u{141}\u{F3}d\u{17A}
+MOVE list=hard331 a=desktop b=icu4j kind=digit left=a right=\u{FF11} a_first=a b_first=\u{FF11}
+LIST_DIFF list=hard331 a=android b=icu4j names=331 total_pairs=54615 different_pairs=0
+=== done ===

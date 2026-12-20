@@ -1,0 +1,8 @@
+[workspace]
+members = ["size_with", "size_without", "harness"]
+resolver = "3"
+
+[profile.release]
+strip = "symbols"
+lto = "fat"
+codegen-units = 1

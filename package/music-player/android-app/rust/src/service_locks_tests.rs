@@ -229,6 +229,7 @@ fn open_actor(
         dirty: HashMap::new(),
         first_dirty: None,
         last_dirty: None,
+        pending_read_ahead: None,
         track_lookups: 0,
     };
 }

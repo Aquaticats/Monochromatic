@@ -326,9 +326,37 @@ the file that id names,
 or a file whose `derived-from` record or whose records' `session_id` name that id,
 and of those the one written last.
 
+Probe eight measured a second `/clear`.
 Not probed:
-a second `/clear` in one process,
-and a resume inside one process.
+a resume inside one process.
+
+## Probe eight, the session id after a second `/clear`, 2026-12-20T12:46:47-05:00
+
+The session of probe seven was driven again with two clears:
+a call,
+`/clear`,
+a call,
+`/clear`,
+a call,
+all reaching one server process.
+The server's source is `probe-eight-server-source.txt`,
+and what it recorded is `probe-eight-what-the-server-recorded.txt`,
+both in this folder.
+
+- Each call landed in a file of its own,
+  and after each `/clear` the file the environment's id names stayed as it was.
+- A `derived-from` record names only the conversation just cleared.
+  The file written after the second `/clear` has one such record listing one session,
+  and that session is not the one the environment names.
+- In all three files the `assistant`,
+  `user` and `attachment` records carry the environment's id as `session_id`,
+  and no other value.
+
+So `session_id` on the records is what ties a session file to the calling process,
+however often the conversation was cleared;
+the `derived-from` record ties a file only to the one before it.
+A resume inside one process is still not probed:
+driving the session picker could open one of the owner's real sessions and write into it.
 
 ## The record shapes of an interactive Code Mode session, 2026-12-20T12:03:12-05:00
 
@@ -525,9 +553,9 @@ Each fork took the calling session's task and words for its own.
   or one that Claude Code has compacted.
 - A calling session on Fable,
   and a Fable reviewer.
-- Whether the id in the server's environment still names the conversation after a resume inside one process,
-  or after a second `/clear`.
-  Probe seven measured one `/clear`.
+- Whether the id in the server's environment still names the conversation after a resume inside one process.
+  Probes seven and eight measured `/clear`,
+  once and twice.
 - A subagent that calls the tool.
 - A calling session started with `--no-session-persistence`.
 - More than one run of each probe.

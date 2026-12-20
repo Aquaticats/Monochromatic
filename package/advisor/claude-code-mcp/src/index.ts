@@ -42,6 +42,17 @@ export {
 } from './reviewer-environment.ts';
 export { AdvisorReviewerError, } from './reviewer-error.ts';
 export { runReviewer, } from './reviewer-run.ts';
+export {
+  CALLING_CONVERSATION_POLL_INTERVAL_MS,
+  CALLING_CONVERSATION_WAIT_LIMIT_MS,
+  CallingConversationFinderError,
+  findCallingConversation,
+  type CallingConversationFinderErrorKind,
+  type CallingConversationFoundBy,
+  type CallingConversationFoundIn,
+  type FindCallingConversationOptions,
+  type FoundCallingConversation,
+} from './find-calling-conversation.ts';
 export type {
   AdvisorReviewerErrorKind,
   ReviewerAnswered,

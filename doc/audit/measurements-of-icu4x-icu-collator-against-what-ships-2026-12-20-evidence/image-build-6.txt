@@ -1,0 +1,74 @@
+Running as unit: run-p982202-i26134690.scope; invocation ID: 03e76b14eab8444ea02e6fc955fea3a7
+STEP 1/24: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/24: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/24: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc curl jdk-openjdk tar diffutils findutils ca-certificates python     && rm --recursive --force /var/cache/pacman/pkg/*
+--> Using cache 5a48471be88afc31f6a7490053d42de05c1770bf1d737d4333701ecdd8c3a036
+--> 5a48471be88a
+STEP 4/24: ENV RUSTUP_HOME=/rustup
+--> Using cache 3c7cac919383ff7839141a731749647527ee1b711229a966b2dbad26f9fe76a8
+--> 3c7cac919383
+STEP 5/24: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+--> Using cache a8f0bc50caa946a850f8a582dfdc4f8efed6da084b7e4e57d568c04d1bcf8f62
+--> a8f0bc50caa9
+STEP 6/24: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+--> Using cache a8699eb5b61ad6c0352e294b2e52399071b3d78daaab31ac11fb44e25e7e646a
+--> a8699eb5b61a
+STEP 7/24: RUN mkdir --parents /opt/icu4j /opt/java /opt/datagen     && curl --fail --location --show-error --silent          --output /opt/icu4j/icu4j-79.1.jar          https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar     && echo "28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar" | sha256sum --check --strict     && curl --fail --location --show-error --silent          --output /opt/datagen/icu4x-datagen-2.4.0.crate          https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate     && echo "799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate" | sha256sum --check --strict     && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen
+--> Using cache dadd7a9c0b43a28cd76aa25fd6f4ca48b1e3773864d99ac5eefc23ce6089914c
+--> dadd7a9c0b43
+STEP 8/24: COPY java /opt/java
+--> Using cache 47adbd8b07a9cbbaab326a04792a3ca0cbc8595d0ea5e380fd6b07a95d26580d
+--> 47adbd8b07a9
+STEP 9/24: RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+--> Using cache 4510a0a749335d5d517fdc958e66b6367c6b5f53bd1e1caab015f8ca1d05ef60
+--> 4510a0a74933
+STEP 10/24: COPY ndk /opt/android-ndk
+--> Using cache aecaed8def08e6fef30696a51665af892567ecac970ea12402373c41eb6f50b1
+--> aecaed8def08
+STEP 11/24: RUN cargo build --release --locked       --manifest-path /opt/datagen/icu4x-datagen-2.4.0/Cargo.toml       --target-dir /opt/datagen/target
+--> Using cache 906d33329ec4e69eff87a754359ed365e1ef9f43bca8924c90f69b1c477cb6d6
+--> 906d33329ec4
+STEP 12/24: RUN /opt/datagen/target/release/icu4x-datagen       --format baked       --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1         CollationJamoV1 CollationMetadataV1 CollationReorderingV1         CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1         NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1         NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1         LocaleParentsV1       --locales @und       --out /opt/root-data     && ls -l /opt/root-data
+--> Using cache 22db9e59b24297d9b0bc6d2465dccbcf1d4292816e413d17bb5eff5d38cf9742
+--> 22db9e59b242
+STEP 13/24: COPY empty-collation-tailoring.rs.data /opt/root-data/collation_tailoring_v1.rs.data
+--> Using cache 935ed4e8a24bcd50963d7e0e3a4a88394c7585ca28ae6b590f99d8f14f14f4cb
+--> 935ed4e8a24b
+STEP 14/24: RUN ls -l /opt/root-data
+--> Using cache d374a2b2a7654f1e790639c474976231763725f5a29a9f4c9440a723bada1f1d
+--> d374a2b2a765
+STEP 15/24: COPY rust /var/lib/rust-src
+--> Using cache 63518a08753be104d28c51ade6b4c0616e5c7505b23b2c07290b82f614c4142f
+--> 63518a08753b
+STEP 16/24: RUN cd /var/lib/rust-src     && cargo fetch --locked     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-full     && mkdir --parents /opt/artifacts /opt/bin     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full
+--> Using cache 8c95cdf6f6c538ca09cfe849aaa0d0d962bb558f12cff893b2cd08223f17305d
+--> 8c95cdf6f6c5
+STEP 17/24: ENV CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+--> Using cache f2ab29557910ac336c97137ea8662f2419247f8bfe3f1c384833713be9079773
+--> f2ab29557910
+STEP 18/24: RUN cd /var/lib/rust-src     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without          --target aarch64-linux-android --target-dir /opt/target-full     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-aarch64-linux-android.so     && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+--> Using cache 2df6108a28b7d147229ddaa3f58539dd55fe90a4d734dd2d0238058cd3576336
+--> 2df6108a28b7
+STEP 19/24: RUN cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-root     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so     && cp /opt/target-root/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-root
+--> Using cache dc6e669038b224c2a16f0befbb7154d6d6e267ffd2e2ed92afeac628a46f8b57
+--> dc6e669038b2
+STEP 20/24: RUN cd /var/lib/rust-src     && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked          --package search_tie_key_with          --target aarch64-linux-android --target-dir /opt/target-root     && cp /opt/target-root/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so
+--> Using cache 175d9e77ce4960afe3a6c70ebbea7f142f75574bf9bc40c604f746eefeacc1ae
+--> 175d9e77ce49
+STEP 21/24: COPY data /data
+--> Using cache aec50a054ca66b3319650c382c24d6bf3a608ca4f8e20f7d2b03be4b4d2310a1
+--> aec50a054ca6
+STEP 22/24: COPY analyze_pairs.py /opt/analyze_pairs.py
+--> Using cache 2fe4c5aa55462918c3885ebf2d11275dab123ec1caada269e044d81d46d7e4a2
+--> 2fe4c5aa5546
+STEP 23/24: COPY run-measurements.sh /opt/run-measurements.sh
+time="2026-12-20T12:53:57-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> af299b7a3a91
+STEP 24/24: RUN chmod 755 /opt/run-measurements.sh
+COMMIT localhost/icu-collator-against-ships-20261220
+time="2026-12-20T12:54:26-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> f38274c51fa7
+Successfully tagged localhost/icu-collator-against-ships-20261220:latest
+f38274c51fa776bc178614c5f23063f59969aceefb867e7e2d9a1352e0c14ec6

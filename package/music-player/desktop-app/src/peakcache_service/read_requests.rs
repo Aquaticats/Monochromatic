@@ -1,0 +1,124 @@
+//! Read requests served by the peak-cache actor.
+//!
+//! What:
+//! `Read` lists every request that reads the cache or its listing catalog,
+//! including the listing lock reports and the resume unlock wait.
+//! Why:
+//! the actor serves these strictly ahead of writes,
+//! and keeping the request list in its own file keeps the service module within the line budget.
+
+/// Imports the set of exact cached paths returned by the known-paths request.
+use std::collections::HashSet;
+/// Imports the owned path type used by request payloads.
+use std::path::PathBuf;
+/// Imports the bounded one-shot reply channel sender.
+use std::sync::mpsc::SyncSender;
+
+/// Imports the cached decision type carried by requests and replies.
+use truepeak_core::Decision;
+/// Imports the quiet keystore answer type carried by the unlock request.
+use truepeak_core::KeystoreAnswer;
+
+/// Imports the page lookup result type that page requests reply with.
+use super::PageLookup;
+/// Imports the test snapshot type that the stats request replies with.
+#[cfg(test)]
+use super::CacheReadStats;
+
+/// Read requests served strictly ahead of writes.
+pub(crate) enum Read {
+    /// Look up one track's cached decision by path.
+    GetPath {
+        /// Path whose cached decision is requested.
+        path: PathBuf,
+        /// One-shot channel carrying the answer.
+        reply: SyncSender<Option<Decision>>,
+    },
+    /// Check which of `paths` already carry an exact cached decision.
+    KnownPaths {
+        /// Paths checked against the saved cache and dirty overlay.
+        paths: Vec<PathBuf>,
+        /// One-shot channel carrying the exact cached paths.
+        reply: SyncSender<HashSet<PathBuf>>,
+    },
+    /// Start a fresh listing whose finished folders may try time locks.
+    BeginListing,
+    /// Try the time locks of one finished folder subtree.
+    TryFolderLocks {
+        /// Relative folder components of the finished folder (`[]` for the unit root).
+        folder: Vec<String>,
+    },
+    /// End the listing and run the keystore answer,
+    /// Opus-lock and generation fallback.
+    FinishListing {
+        /// One-shot channel answered after the fallback has run.
+        reply: SyncSender<()>,
+    },
+    /// Wait until a keystore or lock secret opens a retained generation.
+    WaitUnlocked {
+        /// One-shot channel carrying whether a secret (not a new generation) opened the store.
+        reply: SyncSender<bool>,
+    },
+    /// Append completed-folder listing chunks to their pages.
+    AddPageListing {
+        /// Per-page row chunks from one completed folder.
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    },
+    /// Refresh the catalog's listing for paths that a watcher reported changed.
+    RefreshListings {
+        /// Paths whose current metadata should replace their catalog listing.
+        paths: Vec<PathBuf>,
+    },
+    /// Look up a page's rows as one view using its full-listing clusters.
+    LookupPage {
+        /// Paths whose cached decisions are requested,
+        /// in the caller's order.
+        paths: Vec<PathBuf>,
+        /// One-shot channel carrying the decisions and page-fit flag.
+        reply: SyncSender<PageLookup>,
+    },
+    /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
+    #[cfg(test)]
+    Stats {
+        /// One-shot channel carrying the cumulative counters.
+        reply: SyncSender<CacheReadStats>,
+    },
+    /// Force an immediate flush of all unsaved writes and reply once persisted.
+    #[cfg(test)]
+    Flush {
+        /// One-shot channel signalling that the flush finished.
+        reply: SyncSender<()>,
+    },
+    /// Seal a selected track path under the working generation's secret.
+    SealSelected {
+        /// Plain relative path bytes to seal.
+        plaintext: Vec<u8>,
+        /// One-shot channel carrying the sealed bytes.
+        reply: SyncSender<Option<Vec<u8>>>,
+    },
+    /// Open a sealed selected track path under any unlocked generation's secret.
+    OpenSelected {
+        /// Sealed bytes to open.
+        sealed: Vec<u8>,
+        /// One-shot channel carrying the plaintext bytes.
+        reply: SyncSender<Option<Vec<u8>>>,
+    },
+    /// Try to unlock the library from the OS keystore answer alone.
+    /// This does not create a generation,
+    /// and the platform call already ran off the actor thread.
+    UnlockKeystore {
+        /// Quiet keystore answer read on the caller thread.
+        answer: KeystoreAnswer,
+        /// One-shot channel carrying whether a retained generation opened from the keystore.
+        reply: SyncSender<bool>,
+    },
+    /// Compute a keyed opaque 16-byte reference for a file's content.
+    OpaqueRef {
+        /// Path whose content reference is requested.
+        path: PathBuf,
+        /// One-shot channel carrying the keyed reference.
+        reply: SyncSender<Option<[u8; 16]>>,
+    },
+    /// Try the keystore again after a system unlock prompt finished.
+    RetryUnlock,
+}

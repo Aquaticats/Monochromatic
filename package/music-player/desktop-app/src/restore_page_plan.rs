@@ -6,11 +6,14 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the cache handle whose actor receives finished-folder reports.
+use crate::peakcache::CacheHandle;
 /// Imports the folder listing tools.
 use super::folder_walk::{
     FolderListing,
     RestWalk,
     collect_tree,
+    report_folder_subtree,
     walk_subtree_batched,
 };
 
@@ -47,6 +50,7 @@ pub(super) fn plan_page(
     root: &Path,
     selected: &Path,
     root_listing: &FolderListing,
+    cache: &CacheHandle,
 ) -> PagePlan {
     let relative: &Path = match selected.strip_prefix(root) {
         Ok(relative) => relative,
@@ -60,7 +64,7 @@ pub(super) fn plan_page(
     if components.next().is_some() {
         let top: PathBuf = root.join(first);
         let mut tracks: Vec<PathBuf> = Vec::new();
-        collect_tree(&top, &mut tracks);
+        collect_tree(&top, &mut tracks, cache, root);
         return PagePlan::Folder {
             top,
             tracks,
@@ -118,5 +122,14 @@ pub(super) fn walk_root_batched(
     {
         return false;
     }
+    // What:     Report the opened folder's own time locks now that every subfolder is listed.
+    // Why:      The design tries the unit root's locks only when the whole unit is listed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reportFolderSubtree(sink.cache, sink.root, sink.root);
+    // ```
+    let root: PathBuf = sink.root.clone();
+    report_folder_subtree(&sink.cache, &root, &root);
     return true;
 }

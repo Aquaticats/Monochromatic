@@ -114,11 +114,17 @@ impl Controller {
         self.finish_restore_from_full_queue(run.position, effective_selected);
     }
 
-    /// Resolves the saved sealed track after the full walk unlocked any time locks.
+    /// Resolves the saved sealed track using the secret the listing unlock already found.
     fn resolve_sealed_selection(&mut self) -> Option<PathBuf> {
         let stored = crate::session::Session::load();
         let sealed_hex = stored.selected_sealed.as_ref()?;
-        let _ = self.peaks.known_paths(self.queue.tracks());
+        // What:     Open the sealed path with whichever generation the listing already unlocked.
+        // Why:      The whole-queue unlock was removed: the listing tried every folder's locks and fallback.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const relative = this.peaks.openSelected(sealedHex) ?? return null;
+        // ```
         let relative: PathBuf = self.peaks.open_selected(sealed_hex)?;
         if relative.is_relative()
             && let Some(root) = self.source_root.as_ref()

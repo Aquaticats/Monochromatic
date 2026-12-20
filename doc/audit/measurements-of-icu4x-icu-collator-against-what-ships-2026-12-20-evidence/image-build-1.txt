@@ -1,0 +1,201 @@
+Running as unit: run-p942899-i21930422.scope; invocation ID: 337c18a067cc428bbe43816d69e7d141
+STEP 1/21: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/21: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/21: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc curl jdk-openjdk tar diffutils findutils ca-certificates python     && rm --recursive --force /var/cache/pacman/pkg/*
+:: Synchronizing package databases...
+ cachyos-v4 downloading...
+ cachyos-core-v4 downloading...
+ cachyos-extra-v4 downloading...
+ cachyos downloading...
+ core downloading...
+ extra downloading...
+ multilib downloading...
+warning: gcc-16.2.1+r501+g4c5507b1d4e9-1 is up to date -- skipping
+resolving dependencies...
+warning: curl-8.24.0-1 is up to date -- skipping
+warning: tar-1.35-5.1 is up to date -- skipping
+warning: diffutils-3.12-2.1 is up to date -- skipping
+warning: findutils-4.11.0-1.1 is up to date -- skipping
+warning: ca-certificates-20240618-1 is up to date -- skipping
+warning: python-3.14.10-4 is up to date -- skipping
+:: There are 2 providers available for libgif.so=7-64:
+:: Repository cachyos-extra-v4
+   1) giflib
+:: Repository extra
+   2) giflib
+
+Enter a number (default=1): 
+looking for conflicting packages...
+
+Package (18)                   New Version    Net Change  Download Size
+
+cachyos-extra-v4/freetype2     2.15.0-1.1       2.08 MiB       0.71 MiB
+cachyos-extra-v4/giflib        6.1.3-2.1        0.34 MiB       0.10 MiB
+extra/graphite                 1:1.3.15-1       0.20 MiB       0.08 MiB
+cachyos-extra-v4/harfbuzz      15.2.0-1.1       6.19 MiB       1.76 MiB
+extra/hicolor-icon-theme       0.18-1           0.05 MiB       0.01 MiB
+extra/java-environment-common  3-6              0.00 MiB       0.00 MiB
+extra/java-runtime-common      3-6              0.01 MiB       0.00 MiB
+cachyos-extra-v4/jbigkit       2.2-1.1          0.18 MiB       0.06 MiB
+cachyos-extra-v4/lcms2         2.20-1.1         0.85 MiB       0.29 MiB
+cachyos-extra-v4/libdeflate    1.26-1.1         0.16 MiB       0.06 MiB
+extra/libjpeg-turbo            3.2.1-1          2.66 MiB       0.59 MiB
+cachyos-extra-v4/libnet        2:1.3-2.1        1.47 MiB       0.28 MiB
+cachyos-extra-v4/libpng        1.6.59-1.1       0.69 MiB       0.30 MiB
+cachyos-extra-v4/libtiff       4.7.2-2.1        1.66 MiB       0.53 MiB
+cachyos-extra-v4/libwebp       1.6.0-2.1        1.49 MiB       0.46 MiB
+cachyos-core-v4/nspr           4.41-1.1         0.73 MiB       0.20 MiB
+core/nss                       3.135-1          5.48 MiB       1.74 MiB
+cachyos-v4/jdk-openjdk         27.0.1.1.u4-1  606.84 MiB     407.70 MiB
+
+Total Download Size:   414.89 MiB
+Total Installed Size:  631.08 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ jdk-openjdk-27.0.1.1.u4-1-x86_64_v4 downloading...
+ harfbuzz-15.2.0-1.1-x86_64_v4 downloading...
+ nss-3.135-1-x86_64 downloading...
+ freetype2-2.15.0-1.1-x86_64_v4 downloading...
+ libjpeg-turbo-3.2.1-1-x86_64 downloading...
+ libtiff-4.7.2-2.1-x86_64_v4 downloading...
+ libwebp-1.6.0-2.1-x86_64_v4 downloading...
+ libpng-1.6.59-1.1-x86_64_v4 downloading...
+ lcms2-2.20-1.1-x86_64_v4 downloading...
+ libnet-2:1.3-2.1-x86_64_v4 downloading...
+ nspr-4.41-1.1-x86_64_v4 downloading...
+ giflib-6.1.3-2.1-x86_64_v4 downloading...
+ graphite-1:1.3.15-1-x86_64 downloading...
+ libdeflate-1.26-1.1-x86_64_v4 downloading...
+ jbigkit-2.2-1.1-x86_64_v4 downloading...
+ hicolor-icon-theme-0.18-1-any downloading...
+ java-runtime-common-3-6-any downloading...
+ java-environment-common-3-6-any downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+installing java-runtime-common...
+For the complete set of Java binaries to be available in your PATH,
+you need to re-login or source /etc/profile
+Please note that this package does not support forcing JAVA_HOME as former package java-common did
+installing libpng...
+installing freetype2...
+Optional dependencies for freetype2
+    harfbuzz: Improved autohinting [pending]
+installing graphite...
+Optional dependencies for graphite
+    graphite-docs: Documentation
+installing harfbuzz...
+Optional dependencies for harfbuzz
+    harfbuzz-utils: utilities
+installing libjpeg-turbo...
+installing jbigkit...
+installing libdeflate...
+installing libwebp...
+Optional dependencies for libwebp
+    libwebp-utils: WebP conversion and inspection tools
+installing libtiff...
+Optional dependencies for libtiff
+    freeglut: for using tiffgt
+installing lcms2...
+installing libnet...
+installing nspr...
+installing nss...
+installing java-environment-common...
+installing hicolor-icon-theme...
+installing giflib...
+installing jdk-openjdk...
+Optional dependencies for jdk-openjdk
+    java-rhino: for some JavaScript support
+    alsa-lib: for basic sound support
+    gtk3: for the Gtk+ 3 look and feel - desktop usage
+:: Running post-transaction hooks...
+(1/1) Arming ConditionNeedsUpdate...
+time="2026-12-20T12:08:47-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 5a48471be88a
+STEP 4/21: ENV RUSTUP_HOME=/rustup
+time="2026-12-20T12:09:03-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 3c7cac919383
+STEP 5/21: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+info: downloading installer
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+info: syncing channel updates for nightly-2026-12-20-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-20 for version 1.103.0-nightly (1e69bab43 2026-12-19)
+info: downloading 4 components
+info: default toolchain set to nightly-2026-12-20-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-20-x86_64-unknown-linux-gnu installed - rustc 1.103.0-nightly (1e69bab43 2026-12-19)
+
+
+Rust is installed now. Great!
+
+To get started you need Cargo's bin directory (/usr/local/bin) in your PATH
+environment variable. This has not been done automatically.
+
+To configure your current shell, you need to source
+the corresponding env file under /usr/local.
+
+Consider running the right command for your shell (note the leading DOT):
+. "/usr/local/env" # For sh/ash/dash/pdksh
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CPPFLAGS
+CPPFLAGS = None
+cargo:rerun-if-env-changed=HOST_CPPFLAGS
+HOST_CPPFLAGS = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64_unknown_linux_gnu
+CPPFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64-unknown-linux-gnu
+CPPFLAGS_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+time="2026-12-20T12:09:18-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> a8f0bc50caa9
+STEP 6/21: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+time="2026-12-20T12:10:04-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> a8699eb5b61a
+STEP 7/21: RUN mkdir --parents /opt/icu4j /opt/java /opt/datagen     && curl --fail --location --show-error --silent          --output /opt/icu4j/icu4j-79.1.jar          https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar     && echo "28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar" | sha256sum --check --strict     && curl --fail --location --show-error --silent          --output /opt/datagen/icu4x-datagen-2.4.0.crate          https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate     && echo "799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate" | sha256sum --check --strict     && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen
+/opt/icu4j/icu4j-79.1.jar: OK
+/opt/datagen/icu4x-datagen-2.4.0.crate: OK
+time="2026-12-20T12:10:06-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> dadd7a9c0b43
+STEP 8/21: COPY java /opt/java
+time="2026-12-20T12:10:27-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 12f31e6f76e3
+STEP 9/21: RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+/opt/java/IcuHarness.java:122: error: incompatible types: Integer cannot be converted to char
+                String.valueOf((char) left), String.valueOf((char) right)));
+                                      ^
+/opt/java/IcuHarness.java:122: error: incompatible types: Integer cannot be converted to char
+                String.valueOf((char) left), String.valueOf((char) right)));
+                                                                   ^
+2 errors
+Error: building at STEP "RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version": while running runtime: exit status 1

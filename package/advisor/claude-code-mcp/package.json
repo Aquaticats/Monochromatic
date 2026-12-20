@@ -4,7 +4,7 @@
   "description": "Starts a Claude Code reviewer run and falls back across an ordered model list",
   "type": "module",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -24,7 +24,9 @@
   "sideEffects": false,
   "dependencies": {
     "@monochromatic-dev/advisor-reviewer-prompt": "workspace:*",
+    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
     "@monochromatic-dev/jsonc-edit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
@@ -32,7 +34,6 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

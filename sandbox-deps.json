@@ -179,6 +179,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -1222,6 +1226,10 @@
       "@monochromatic-dev/claude-code-plugin-hook-type": {
         "kind": "workspace",
         "path": "package/claude-code-plugin/hook-type"
+      },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
       },
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
