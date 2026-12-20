@@ -416,6 +416,73 @@ Each record's section `Case results` holds the screens these lines are read from
   it is cut,
   or wrapped inside the segment.
 
+## A draft of the configuration, not agreed
+
+Status:
+a draft by the session on 2026-12-20 for the owner to react to.
+Nothing in it is chosen beyond what section `What the owner requires` holds,
+and no code reads it.
+
+```jsonc
+// ~/.config/monochromatic-dev/async-prompt/prompt.jsonc
+{
+  // A line holds segments by name.
+  // "start" fills from the left in order, and "end" sits at the right edge.
+  // Segments that do not fit start a new row and are never split.
+  "lines": [
+    {
+      "start": ["folder", "git-branch", "git-status", "git-operation", "bun", "rust", "zig", "gcloud", "duration"],
+      "end": ["clock"],
+    },
+    { "start": ["shell", "character"] },
+  ],
+  "segments": {
+    // A built-in segment needs an entry only to change it.
+    "gcloud": {
+      "rewrite": {
+        "value": "account",
+        "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
+        "with": "${first}*${last}",
+      },
+    },
+    // Which end goes when the segment alone is wider than the window.
+    "git-branch": { "cut": "start" },
+    // A segment the configuration declares: when to show it, what to run, what to keep of the output.
+    "zig": {
+      "when-folder-has": ["build.zig"],
+      "run": ["zig", "version"],
+      "rewrite": { "replace": "^(\\S+)[\\s\\S]*$", "with": "zig $1" },
+    },
+  },
+}
+```
+
+What the draft takes from decisions already made:
+the folder and the `.jsonc` form,
+whole segments flowing onto more rows with one group at the right edge,
+`rewrite` with `replace` and `with` as `before-enter` writes it,
+which end of an over-wide segment is cut,
+and a declared segment that names its files,
+its command and a regular expression for the output.
+
+What the draft adds that nobody chose:
+
+- The names `lines`,
+  `start`,
+  `end`,
+  `segments`,
+  `cut`,
+  `when-folder-has` and `run`.
+- A `value` beside `replace` and `with`,
+  because the Google Cloud segment has an account and a region and the mask is for one of them.
+- That a segment shows only when a line names it.
+
+What the draft leaves out:
+colours,
+symbols,
+the text between a segment's values,
+and the gap between segments.
+
 ## What is still to choose
 
 None of these is chosen,
