@@ -161,6 +161,8 @@ struct ScanBatchAnnouncer<'controller> {
     /// The pause after each batch,
     /// which tests lengthen to imitate a slow scan.
     pause: std::time::Duration,
+    /// Whether this walk has already cleared the cache actor's previous page listing.
+    scan_started: bool,
 }
 
 /// The announcer receives the batches of the walk.
@@ -180,6 +182,59 @@ impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
         self.next_index += batch.len();
         if !self.pause.is_zero() {
             std::thread::sleep(self.pause);
+        }
+    }
+
+    /// What:
+    ///     `on_folder_complete` forwards one completed folder's listing rows to the peak-cache actor.
+    /// Why:
+    ///     The cache computes each page's clusters from its folder listing as folders complete,
+    ///     before its subfolders,
+    ///     and the first callback clears the previous scan's pages.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// onFolderComplete(folder, entries) {
+    ///   if (!this.scanStarted) { this.controller.peaks.resetPageCatalog(); this.scanStarted = true; }
+    ///   const chunks = pageListingChunksForFolder(this.root, folder, entries);
+    ///   if (chunks.length > 0) this.controller.peaks.addPageListing(chunks);
+    /// }
+    /// ```
+    fn on_folder_complete(
+        &mut self,
+        folder: &std::path::Path,
+        entries: &[crate::scan_stream::FolderEntry],
+    ) {
+        // What:     Clear the actor's old page catalog once at the walk's first completed folder.
+        // Why:      A fresh open must not append its rows onto the previous root's pages.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.scanStarted) { this.controller.peaks.resetPageCatalog(); this.scanStarted = true; }
+        // ```
+        if !self.scan_started {
+            self.controller.peaks.reset_page_catalog();
+            self.scan_started = true;
+        }
+        // What:     Turn this folder's sorted files into per-page listing chunks.
+        // Why:      Loose root files split across letter pages while a subfolder's files belong to its top folder page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const chunks = pageListingChunksForFolder(this.root, folder, entries);
+        // ```
+        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(
+            self.root, folder, entries,
+        );
+        // What:     Queue the chunks when the folder held any audio file.
+        // Why:      An empty folder has no rows to append, but its callback still reset the catalog above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (chunks.length > 0) this.controller.peaks.addPageListing(chunks);
+        // ```
+        if !chunks.is_empty() {
+            self.controller.peaks.add_page_listing(chunks);
         }
     }
 }

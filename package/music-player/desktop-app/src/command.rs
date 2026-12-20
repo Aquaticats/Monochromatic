@@ -111,6 +111,7 @@ pub enum PlaybackMode {
 ///   | { kind: "setVolume"; volume: number }
 ///   | { kind: "setPlaybackMode"; mode: PlaybackMode }
 ///   | { kind: "setPageScope"; indices: number[] }
+///   | { kind: "setVisibleTracks"; indices: number[] }
 ///   | { kind: "quit" };
 /// ```
 pub enum Command {
@@ -342,6 +343,21 @@ pub enum Command {
     /// Updates the displayed page's load-order indices without moving audio.
     SetPageScope(
         /// Owned page indices computed by the UI from its displayed pagination.
+        Vec<usize>,
+    ),
+    /// What:
+    ///     `SetVisibleTracks(Vec<usize>)` carries the queue indices of the track rows currently built on screen.
+    /// Why:
+    ///     A page wider than one cache read looks up only its on-screen rows and stops there;
+    ///     the UI reports the built visible row window as the pane scrolls or the page changes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "setVisibleTracks"; indices: number[] }
+    /// ```
+    SetVisibleTracks(
+        /// Queue indices of the visible track rows,
+        /// in screen order.
         Vec<usize>,
     ),
     /// What:

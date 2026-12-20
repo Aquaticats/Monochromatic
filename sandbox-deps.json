@@ -1050,6 +1050,40 @@
         "version": "26.6.12"
       }
     },
+    "package/claude-code-plugin/session-transcript": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
     "package/claude-code-plugin/source": {
       "@monochromatic-dev/agent-harness-shared-current-time-context": {
         "kind": "workspace",

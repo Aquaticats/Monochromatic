@@ -4,8 +4,7 @@
 //! What:
 //! `SweepReport` carries measures,
 //! progress,
-//! unreadable files and refresh completion tagged with the
-//! generation of the queue load that started them,
+//! unreadable files and refresh completion tagged with the generation of the queue load that started them,
 //! and `SweepJob` describes one sweep over a queue.
 //! Why:
 //! sweeps are never cancelled,
@@ -145,7 +144,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, refresh_id }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, pages, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -153,7 +152,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; refreshId: number | null };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,
@@ -180,14 +179,16 @@ pub(crate) struct SweepJob {
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.
     pub(crate) quiet: bool,
-    /// True when `tracks` holds only the files that changed:
-    /// whether a file is already measured is then asked of the cache one file at a time,
-    /// because a snapshot of every measured fingerprint costs as much as the library is large.
+    /// True when `tracks` holds only the files that changed in a refresh;
+    /// the sweep still asks the cache per page for exact rows and logs this flag for diagnostics.
     pub(crate) listed: bool,
     /// The tracks a quiet sweep announces by peek:
     /// new rows get their length and any cached peak at once.
     /// A loading sweep announces all of `tracks` instead.
     pub(crate) announce: Vec<PathBuf>,
+    /// Queue indices of every page in display order for a loading sweep.
+    /// An empty list means the job's `tracks` are one page.
+    pub(crate) pages: Vec<Vec<usize>>,
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.
     pub(crate) refresh_id: Option<u64>,
