@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T13:55:43-05:00)
+## State (2026-12-20T14:20:44-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -75,19 +75,26 @@ Shared Search:
    and what three runs on the crate measured afterwards.
    Neither rule has gone to the owner.
    Holding one-character answers on the snapshot is built and measured on an unmerged branch:
-   the first such search takes about 0.9 ms at any number of parts where it takes about 8 ms without,
-   and writers pay,
-   about 12 ms for an append of 10,000 names and about 1.5 s over a load of a million.
+   the first such search takes about 1 ms at any number of parts where it takes 8 to 16 ms without,
+   and writers pay;
+   how much is being lowered and measured again.
    The rule for merging is not ready:
    the apps append 5,000 names at a time on the desktop and 128 tracks at a time on Android,
    so never merging would hold thousands of parts,
    which nobody had measured.
 - `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
    (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`),
-   resumed:
-   it merges `main`,
-   keeps the answers right on the writer the desktop's move added,
-   and measures loads in appends of 128 and of 5,000 names.
+   resumed a second time,
+   to answer a review of the candidate itself.
+   Its second run measured the sizes the apps append with:
+   an append cost 4 to 8 ms more with the answers whatever its size,
+   so a million names in Android's appends of 128 took 35 to 53 s where they took about 1 s.
+   The reviewer read that cost as belonging to how the map is made,
+   not to holding one,
+   and named a small change that should remove most of it;
+   the run makes it and measures again.
+   It also carries the answers over where the desktop replaces a library,
+   which recomputed them.
    A candidate:
    its branch is merged only if the owner chooses it.
 - `music-player-search-core-parts-fed-by-small-appends`
@@ -132,33 +139,40 @@ Shared Search:
 
 The peak cache:
 
-- The desktop retries an unreachable keystore quietly for about five seconds before it starts a new store
+- The desktop retries an unreachable keystore quietly for five seconds before it starts a new store
    (the design's section 8a,
    step 4);
-   that is merged.
-   The same on Android follows,
+   that is on `main`.
+- `music-player-android-app-retries-an-unreachable-keystore-quietly`
+   (branch `feat/music-player-android-app-retries-an-unreachable-keystore-quietly`):
+   the same on Android,
    where the platform's errors for a keystore that is away are read as a lost key today,
    so the settings line can never show on a device and a new store starts at once.
+   It moves the schedule of the retries into `truepeak-core` for both apps,
+   and shows the settings line on the emulator.
+   Step 4 of shared Search waits for it,
+   because both edit Android's Rust crate.
 - The desktop's notices were used in the running app,
    in a nested compositor with a session bus of the run's own and a stand-in for the keyring,
    and the session looked at the captures:
    all four show whole in light and dark,
    and the Unlock button answers hover,
    press and the keyboard.
-   What that run found and nobody has fixed:
-   - The line "The last track couldn't be reopened" never shows when the walk of the reopened folder ends
-      before the keystore answers,
+   Two defects it found are being fixed:
+   - `music-player-desktop-app-restore-notice-does-not-depend-on-which-answer-comes-first`
+      (branch `fix/music-player-desktop-app-restore-notice-does-not-depend-on-which-answer-comes-first`):
+      the line "The last track couldn't be reopened" never showed when the walk of the reopened folder ended
+      before the keystore answered,
       which a folder of a few short files does.
       A restore test failed once in a full run of the suite and passed alone;
-      it may be the same race.
-   - Nothing asks a keystore again in a running launch unless a folder is opened,
-      so the settings line stays when a keyring comes up later.
-      The design does not say that anything should;
-      this is written nowhere a person meets it.
-   - A lookup after a listing can still read the keystore on the cache's own thread.
-   These follow the Android round,
-   one at a time,
-   since all of them edit the same restore and keystore files.
+      the run finds out whether it is the same race.
+   - `music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`
+      (branch `fix/music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`):
+      a lookup after a listing can still read the keystore on the cache's own thread.
+   What else it showed is written into the design's notice table
+   (`doc/planning/music-player-peak-cache-privacy-design.md`,
+   "Where the build filled this table in"):
+   nothing asks a keystore again in a running launch unless a folder is opened.
 
 ## What a brief for these rounds says that the frame does not
 

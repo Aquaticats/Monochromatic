@@ -1,0 +1,5 @@
+# package/music-player/search-core/uniffi.toml
+[bindings.kotlin]
+package_name = "dev.monochromatic.musicplayer.search"
+android = true
+java_8_compatible = true
