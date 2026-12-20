@@ -456,6 +456,10 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     },
     // Owned by the `ubuntu` account every SSH-backed provider of the chain pushes as, and harmless on libvirt.
     makesTheSharedFolder: MAKES_SHARED_FOLDER,
+    // The launcher runs through `sudo` as root whichever provider the chain chose (libvirt and Beam already run as root
+    // and the SSH-backed providers let `ubuntu` sudo without a password), so only the action script drops to the account:
+    // an extra `sudo` inside the launcher as `ubuntu`, which Beam's image refuses without a password, started no step.
+    commandsRunAsRoot: true,
   },
 };
 

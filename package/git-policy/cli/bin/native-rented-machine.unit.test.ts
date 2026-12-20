@@ -2269,5 +2269,26 @@ await describe({
         expect(account.actionWords,).toBeUndefined();
       },
     },),
+    it({
+      name: 'runs the virtual provider\'s launcher through sudo as root and drops only the action to the account',
+      fn: async () => {
+        /** The virtual provider, which may land on a root backend or on an SSH account one. */
+        const account = asTheAccount({ backend: GUEST_BACKENDS['local-beam-gcloud'], },);
+        expect(account.rootWords,).toEqual([
+          'sudo',
+          '--non-interactive',
+          '--',
+        ],);
+        expect(account.actionWords,).toEqual([
+          'sudo',
+          '--non-interactive',
+          '--',
+          'runuser',
+          '--user',
+          'ubuntu',
+          '--',
+        ],);
+      },
+    },),
   ],
 },);
