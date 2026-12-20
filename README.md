@@ -252,12 +252,13 @@ run one program with the checkout's computed `PATH` and variables through it:
 ```
 
 A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
-A systemd user unit uses absolute paths and names the checkout in `WorkingDirectory`:
+A systemd user unit names the checkout in `WorkingDirectory` and starts the launcher with `node` by name,
+which systemd resolves in its fixed search path:
 
 ```ini
 [Service]
 WorkingDirectory=/path/to/Monochromatic
-ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+ExecStart=node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
 ```
 
 [The launcher README](package/environment/launcher/README.md) explains each form.

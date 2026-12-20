@@ -42,6 +42,13 @@ const CLI = fileURLToPath(
  */
 const NODE_DIRECTORY = join(process.execPath, '..',);
 
+/**
+ Fixture PATH entries after the launcher removes duplicates.
+ */
+const INHERITED_PATH_ENTRIES: readonly string[] = Array.from(
+  new Set([NODE_DIRECTORY, '/usr/bin', '/bin',],),
+);
+
 //endregion Constants
 
 //region Helpers
@@ -175,9 +182,7 @@ await describe({
             expect(observed.path.split(':',),).toEqual([
               join(dir.path, '.cache/chromapm-bin',),
               join(dir.path, 'package/a/b/node_modules/.bin',),
-              NODE_DIRECTORY,
-              '/usr/bin',
-              '/bin',
+              ...INHERITED_PATH_ENTRIES,
             ],);
             expect(observed.fromRoot,).toBe('root-value',);
             expect(observed.homeValue,).toBe(`${join(dir.path, 'home',)}/x`,);
@@ -210,7 +215,7 @@ await describe({
             },);
             expect(bash.status,).toBe(0,);
             expect(bash.stdout,).toBe(
-              `export PATH='${join(dir.path, '.cache/chromapm-bin',)}:${NODE_DIRECTORY}:/usr/bin:/bin'\n`
+              `export PATH='${join(dir.path, '.cache/chromapm-bin',)}:${INHERITED_PATH_ENTRIES.join(':',)}'\n`
                 + "export SLINT_EMIT_DEBUG_INFO='1'\n",
             );
             const fish = runCli({

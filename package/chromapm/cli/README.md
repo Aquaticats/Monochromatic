@@ -55,14 +55,20 @@ Use `chromapm prune --dry-run` to preview removals by package managers.
 ## Using installed Linux packages
 
 On a writable Linux system,
-`chromapm install` links a tool you already have in `/usr/bin`.
+`chromapm install` uses a tool you already have in `/usr/bin`
+without putting an exposure link for it in the scope's exposure folder.
+Commands call it by name,
+which reaches the distribution program on `PATH`,
+and links stay only for tools `chromapm` installs itself.
+An install also removes an exposure link an earlier release made for a distribution-supplied tool.
 It reads the local package records on Arch and CachyOS,
 Debian and Ubuntu,
 and Alpine.
 
 For example,
 if the lock pins ripgrep 16.0.0 and Arch lists `ripgrep 16.0.0-2` as the owner of `/usr/bin/rg`,
-the checkout's `.cache/chromapm-bin/rg` points there.
+`chromapm install` downloads nothing and leaves no `.cache/chromapm-bin/rg` link,
+and `rg` runs the distribution's `/usr/bin/rg`.
 The distribution revision can differ.
 Every primary command of a tool must belong to the same matching package.
 If one of `uv` and `uvx` is missing,
@@ -82,7 +88,8 @@ else it prints the exact command to copy and stops.
 The desktop prompt is skipped inside an agent run or without a desktop session.
 Every command is named in the output before it runs.
 A missing system command never falls back to the locked archive on a mutable Linux.
-The install removes the managed copies of a row the distribution supplies.
+The install removes the managed copies of a row the distribution supplies
+and every link that resolved to one of those copies.
 A managed copy a running process of this account still executes or maps is kept instead,
 with one warning line naming the copy and how many processes hold it,
 and a later install removes it once no process executes or maps it.
@@ -90,14 +97,18 @@ A process whose record this run cannot read is skipped and named in one warning 
 The repository's `node` row declares `systemPackage: "nodejs"`
 and lists `node` alone because this repository installs package tools with `pnpm`.
 
-`chromapm list` reports matching packages and checks the links.
+`chromapm list` reports matching packages and checks the links:
+a distribution-supplied tool has no link,
+and an existing link for one of its commands,
+or a missing link for a tool `chromapm` manages,
+is drift.
 After a system upgrade,
 run `chromapm install --frozen-lockfile` to repair drift.
 For account tools,
 use `chromapm list -g` and `chromapm install -g --frozen-lockfile`.
 If a pnpm or uv command earlier on `PATH` still wins,
 the warning names the existing command and the preferred path.
-You can run that path directly.
+You can run that path directly or put its directory earlier on `PATH`.
 The install leaves your shell configuration and the other manager's command alone.
 
 Read-only and OSTree installations,
@@ -1504,7 +1515,9 @@ in that tree.
 After the installers,
 the postinstall links and the exposure rebuild,
 `install` reads every bin the selected rows of the lock declare
-and names each one the exposure folder holds no link for:
+and names each one the exposure folder holds no link for.
+A bin of a tool the distribution supplies is left out,
+because no link is expected for it:
 
 ```text
 chromapm install: unresolved bins: uvx
@@ -3075,9 +3088,11 @@ every `install` removes the older managed copies of this repository's tools:
 ### What the exposure folder holds
 
 The scope's exposure folder is the directory its `PATH` puts first,
-and it holds one link per declared bin
+and it holds one link per declared bin of a tool `chromapm` installs itself
 (`.cache/chromapm-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
+A tool the distribution supplies has no link there;
+its commands are called by name.
 
 A program a toolchain command starts reads a `PATH` built here,
 which holds the scope's exposure,
@@ -3102,10 +3117,13 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
   so a run killed while the folder is rebuilt leaves no half-written name:
   the new link is written under a dotted temporary name beside the real one and renamed over it,
   and a kill between those two steps leaves that temporary name behind.
-- Every rebuild also removes what the lock no longer declares:
+- Every rebuild also removes what the lock no longer declares
+  and every link for a tool the distribution supplies:
   a symbolic link whose name no row of the lock declares is removed,
+  a symbolic link whose name only distribution-supplied rows declare is removed,
   and the install's report names each one as it removes it and says where it pointed
-  (`removed the exposure link rustup (it pointed at ...), which no row of the lock declares`).
+  (`removed the exposure link rustup (it pointed at ...), which no row of the lock declares`,
+  `removed the exposure link node (it pointed at ...), because the distribution supplies node`).
   When that target sits in a package manager's own folder and no record of this tool names it,
   the report also says what the program is and which command removes it
   (see "What was installed before this record existed").
