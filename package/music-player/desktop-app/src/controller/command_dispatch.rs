@@ -561,6 +561,7 @@ impl Controller {
             // What:     `Command::NoLibrary => self.emit_source_root()`. Say that no folder is open.
             // Why:      The launch found neither a saved folder nor a music folder; the window then offers to open one.
             Command::NoLibrary => self.emit_source_root(),
+            Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
         }
     }

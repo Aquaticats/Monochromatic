@@ -13,6 +13,8 @@ use truepeak_core::{
     PrivacyCacheLibrary,
     cache_budget,
 };
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
@@ -53,11 +55,12 @@ pub(super) fn run(
     cleanup_legacy: bool,
     test_secret: Option<[u8; 32]>,
     shared: Arc<SharedQueues>,
+    events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_secret);
+    let mut actor = ActorState::new(library, test_secret, events);
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
         match next_work(&shared, actor.save_deadline()) {
@@ -98,6 +101,9 @@ pub(super) fn run(
                     reply,
                 } => {
                     let _ = reply.send(actor.opaque_ref(&path));
+                }
+                Read::RetryUnlock => {
+                    actor.retry_unlock();
                 }
             },
             NextWork::WriteBatch(batch) => actor.put_batch(batch),

@@ -345,6 +345,7 @@ fn shuffle_from_here(
     host: &dyn Host,
     index: usize,
 ) {
+    crate::keystore_notices::note_track_picked();
     let scope = read_state(selected_page_scope);
     host.send(Command::SetPageScope(scope));
     host.send(Command::SetPlaybackMode(

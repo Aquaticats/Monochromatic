@@ -34,9 +34,17 @@ pub(crate) struct CacheHandle {
 
 /// Synchronous cache operations forwarding to the actor thread.
 impl CacheHandle {
-    /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
-    pub(crate) fn open() -> CacheHandle {
-        let (read_tx, write_tx) = service::spawn(super::cache_root(), true, None);
+    /// Start the production actor and report its keystore notice events through `events`.
+    /// What:
+    ///     `open_with_events` is production `open` with the callback the actor calls on keystore facts.
+    /// Why:
+    ///     the window needs those facts to decide its keystore notices,
+    ///     and tests keep using `open` with a sink that drops them.
+    ///
+    pub(crate) fn open_with_events(
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -167,6 +175,11 @@ impl CacheHandle {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// Try the keystore again after the system unlock prompt finished.
+    pub(crate) fn retry_unlock(&self) {
+        let _ = self.read_tx.send(Read::RetryUnlock);
     }
 
     /// Flush all queued and unsaved writes to disk before returning.

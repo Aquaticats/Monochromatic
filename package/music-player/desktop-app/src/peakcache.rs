@@ -44,7 +44,7 @@ mod handle;
 /// macOS Keychain,
 /// Windows DPAPI).
 #[path = "peakcache_keystore.rs"]
-pub(crate) mod keystore;
+pub mod keystore;
 
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;

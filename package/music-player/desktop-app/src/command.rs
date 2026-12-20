@@ -25,6 +25,17 @@ use std::path::PathBuf;
 use crate::sweep_report::SweepReport;
 /// Imports the measure that an update carries for one track.
 use crate::track_measure::TrackMeasure;
+/// Imports the shared keystore notice event type the peak-cache actor reports to the window.
+/// What:
+///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one keystore or folder fact.
+/// Why:
+///     one update variant carries every such event to the UI thread unmodified.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreNoticeEvent } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreNoticeEvent;
 
 /// What:
 ///      `use serde::{Deserialize, Serialize};` imports two DERIVE MACROS.
@@ -483,6 +494,18 @@ pub enum Command {
         /// The report from the sweep thread.
         SweepReport,
     ),
+    /// What:
+    ///      `RetryKeystoreUnlock` asks the peak-cache actor to try the keystore again after a prompt.
+    /// Why:
+    ///       the system prompt runs off both the window and the engine threads,
+    /// and the actor owns the unlocked library,
+    /// so the window asks the engine to pass the retry to the actor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "retryKeystoreUnlock" }
+    /// ```
+    RetryKeystoreUnlock,
 }
 
 /// What:
@@ -932,5 +955,19 @@ pub enum Update {
     Duration(
         /// The new file's length in seconds.
         f64,
+    ),
+    /// What:
+    ///      `KeystoreEvent(KeystoreNoticeEvent)` carries one keystore or folder fact to the notice decider.
+    /// Why:
+    ///       the shared decider runs on the window thread,
+    /// and the cache actor and the folder walk report facts from other threads as these values.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "keystoreEvent"; event: KeystoreNoticeEvent }
+    /// ```
+    KeystoreEvent(
+        /// The fact the notice decider observes.
+        KeystoreNoticeEvent,
     ),
 }

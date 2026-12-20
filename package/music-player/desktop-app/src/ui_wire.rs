@@ -98,6 +98,7 @@ pub(crate) fn wire(
     crate::ui_menu::wire(app, engine);
     crate::ui_settings::wire(app);
     crate::ui_search::wire(app, engine);
+    crate::keystore_notices::wire(app, engine);
 }
 
 /// What:
@@ -150,11 +151,13 @@ fn wire_transport(
     let prev_host = Rc::clone(host);
     app.on_prev(move || {
         mark_user_acted();
+        crate::keystore_notices::note_track_picked();
         prev_host.send(Command::Prev);
     });
     let next_host = Rc::clone(host);
     app.on_next(move || {
         mark_user_acted();
+        crate::keystore_notices::note_track_picked();
         next_host.send(Command::Next);
     });
     let seek_host = Rc::clone(host);
@@ -396,6 +399,7 @@ fn send_row_activation(
     index: usize,
     activation: RowActivation,
 ) {
+    crate::keystore_notices::note_track_picked();
     match activation {
         RowActivation::TogglePlay => engine.send(Command::TogglePlay),
         RowActivation::SelectOnly => engine.send(Command::SelectIndex(index)),
@@ -430,6 +434,7 @@ pub(crate) fn select_folder(
 /// the engine knows no shown page until it is told one,
 /// and Play with nothing selected must start the first row of the page the user is looking at (EM2).
 pub(crate) fn toggle_play(engine: &dyn Host) {
+    crate::keystore_notices::note_track_picked();
     let nothing_selected: bool = {
         let state = read_screen();
         state.current_index.is_none() && !state.names.is_empty()

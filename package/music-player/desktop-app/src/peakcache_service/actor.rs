@@ -28,10 +28,14 @@ use truepeak_core::{
     Decision,
     FileReadAt,
     KeystoreAnswer,
+    KeystoreNoticeEvent,
     PrivacyCacheLibrary,
+    PrivacyCacheOpened as Opened,
     PrivacyCacheListed,
     content_id,
 };
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 
 /// Import the save debounce and maximum wait constants from the service module.
 use super::{
@@ -56,6 +60,8 @@ pub(super) struct ActorState {
     pub(super) last_dirty: Option<Instant>,
     /// Deterministic secret used by tests instead of the OS keystore.
     test_secret: Option<[u8; 32]>,
+    /// Callback that receives the facts the window's keystore notices read.
+    events: KeystoreNoticeSink,
 }
 
 /// Unlock the library with a resolver the callee keeps for the whole call.
@@ -77,6 +83,7 @@ impl ActorState {
     pub(super) fn new(
         library: Option<PrivacyCacheLibrary>,
         test_secret: Option<[u8; 32]>,
+        events: KeystoreNoticeSink,
     ) -> Self {
         return Self {
             library,
@@ -85,6 +92,7 @@ impl ActorState {
             first_dirty: None,
             last_dirty: None,
             test_secret,
+            events,
         };
     }
 
@@ -114,6 +122,7 @@ impl ActorState {
             Some(secret) => KeystoreAnswer::Opened(secret),
             None => crate::peakcache::keystore::load_quiet(),
         };
+        (self.events)(KeystoreNoticeEvent::KeystoreAnswered(answer));
         let resolver_paths = Arc::clone(paths);
         let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
             let reader = FileReadAt::open(&resolver_paths[idx]).ok()?;
@@ -129,6 +138,19 @@ impl ActorState {
                     tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
                 }
                 tracing::info!(opened = ?unlocked.opened, previous_open = unlocked.previous_open, "peak cache unlocked");
+                match unlocked.opened {
+                    Opened::TimeLock | Opened::OpusLock => {
+                        (self.events)(KeystoreNoticeEvent::LockOpened);
+                    }
+                    Opened::New => {
+                        let older_exists = lib.generations() > 1;
+                        (self.events)(KeystoreNoticeEvent::NewGenerationStarted {
+                            older_exists,
+                        });
+                        (self.events)(KeystoreNoticeEvent::SecretOpened);
+                    }
+                    Opened::Keystore | Opened::Waiting | Opened::Closed => {}
+                }
                 self.unlocked = true;
                 return true;
             }
@@ -137,6 +159,14 @@ impl ActorState {
                 return false;
             }
         }
+    }
+
+    /// Try the keystore again after a prompt,
+    /// releasing any earlier unlock mark so the attempt really runs.
+    pub(super) fn retry_unlock(&mut self) {
+        self.unlocked = false;
+        let paths: Arc<[PathBuf]> = Arc::from(Vec::<PathBuf>::new());
+        let _ = self.ensure_unlocked(&paths, &[]);
     }
 
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.

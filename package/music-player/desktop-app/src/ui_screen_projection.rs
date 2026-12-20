@@ -227,6 +227,7 @@ pub(crate) fn project(app: &AppWindow) {
         .set_disabled(read_state(ScreenState::deck_disabled));
     app.set_picker_open(read_screen().picker_open);
     app.set_route(read_screen().route.to_int());
+    crate::keystore_notices::refresh(app);
     crate::ui_overlays::project(app);
     crate::ui_settings::project_pages(app);
     tracing::debug!(

@@ -710,47 +710,30 @@ impl Engine {
     where
         F: Fn(Update) + Send + 'static,
     {
-        // What:     `Engine::spawn_with_cache(on_update, CacheHandle::open())`. Open the
-        //           PRODUCTION peak cache here, then delegate to the cache-injecting body.
-        // Why:      Keep the public entry point cache-free; tests call `spawn_with_cache` with
-        //           a degraded handle so they never open or create the real peaks.db.
+        // What:     Build the update relay first so the peak cache actor can report notice events through it.
+        // Why:      The actor runs on another thread and must reach the window's event loop as `Update`s.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return Engine.spawnWithCache(onUpdate, CacheHandle.open());
+        // const updates = new UpdateRelay(onUpdate);
+        // const cache = CacheHandle.openWithEvents((event) => updates.send({ kind: "keystoreEvent", event }));
+        // return Engine.spawnWithRelay(cache, updates);
         // ```
-        return Engine::spawn_with_cache(on_update, CacheHandle::open());
-    }
-
-    /// What:
-    ///      `pub(crate) fn spawn_with_cache<F>(on_update: F, cache: CacheHandle) -> Engine where F: Fn(Update) + Send + 'static`.
-    ///           Start the worker around an INJECTED cache handle (the public `spawn` body,
-    ///           minus opening the cache).
-    /// Why:
-    ///       Production `spawn` passes `CacheHandle::open()`;
-    ///  the engine tests pass a degraded handle,
-    ///  so the worker never touches the real config dir.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static spawnWithCache(onUpdate, cache): Engine { ... }
-    /// ```
-    pub(crate) fn spawn_with_cache<F>(
-        on_update: F,
-        cache: CacheHandle,
-    ) -> Engine
-    where
-        F: Fn(Update) + Send + 'static,
-    {
-        // What:     `return Engine::spawn_with_cache_and_audio(on_update, cache, initialize_audio);`.
-        //           Delegate to the body that also accepts the audio setup step.
-        // Why:      Production keeps the real rtkit and output startup; tests pass a held-back one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Engine.spawnWithCacheAndAudio(onUpdate, cache, initializeAudio);
-        // ```
-        return Engine::spawn_with_cache_and_audio(on_update, cache, initialize_audio);
+        let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
+        // What:     Share the relay with the cache event callback.
+        // Why:      The callback sends `Update`s through the same guarded callback as the engine worker.
+        let event_updates: Arc<UpdateRelay> = Arc::clone(&updates);
+        // What:     Wrap the shared event callback for the cache handle.
+        // Why:      The handle takes one plain `KeystoreNoticeSink` value.
+        let events: crate::peakcache_events::KeystoreNoticeSink =
+            crate::peakcache_events::keystore_notice_sink_from(move |event| {
+                event_updates.send(Update::KeystoreEvent(event));
+            });
+        // What:     Open the production peak cache with the event callback and start the worker.
+        // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
+        let cache: CacheHandle = CacheHandle::open_with_events(events);
+        let setup_audio: AudioSetup = Box::new(initialize_audio);
+        return Engine::spawn_with_relay(cache, setup_audio, updates);
     }
 
     /// What:
@@ -768,6 +751,7 @@ impl Engine {
     /// ```ts
     /// static spawnWithCacheAndAudio(onUpdate, cache, audioSetup): Engine { ... }
     /// ```
+    #[cfg(test)]
     pub(crate) fn spawn_with_cache_and_audio<F, A>(
         on_update: F,
         cache: CacheHandle,
@@ -777,17 +761,26 @@ impl Engine {
         F: Fn(Update) + Send + 'static,
         A: FnOnce(Thread) -> Result<Output, PlayerError> + Send + 'static,
     {
-        // What:     `let setup_audio: AudioSetup = Box::new(audio_setup);`. Box the concrete
-        //           callable into one trait object; its siblings `Rc` and a generic parameter
-        //           are rejected because the value moves to another thread and has one owner.
-        // Why:      The worker takes one fixed type whatever callable the caller supplied.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const setupAudio = audioSetup;
-        // ```
         let setup_audio: AudioSetup = Box::new(audio_setup);
+        let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
+        return Engine::spawn_with_relay(cache, setup_audio, updates);
+    }
 
+    /// Start the worker around an already built cache,
+    /// audio setup and update relay.
+    /// What:
+    ///     `spawn_with_relay` creates the command channel and worker thread,
+    ///     shares the given relay with the controller and the senders,
+    ///     and returns the public engine handle.
+    /// Why:
+    ///     `Engine::spawn` needs the relay before the cache actor opens so the actor can send notice events,
+    ///     while test constructors build the relay from their own callback.
+    ///
+    fn spawn_with_relay(
+        cache: CacheHandle,
+        setup_audio: AudioSetup,
+        updates: Arc<UpdateRelay>,
+    ) -> Engine {
         // What:     `let (tx, rx) = mpsc::channel::<Command>();`. Create the channel;
         //           destructure into sender `tx` and receiver `rx`. `::<Command>` is the
         //           turbofish pinning the element type.
@@ -798,17 +791,6 @@ impl Engine {
         // const { tx, rx } = makeChannel<Command>();
         // ```
         let (tx, rx) = mpsc::channel::<Command>();
-
-        // What:     `let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));`.
-        //           `Box::new(on_update)` erases `F` into one trait object, `Mutex` inside the relay keeps
-        //           one call at a time, and `Arc` lets the engine, worker and senders share it.
-        // Why:      The callback must outlive the worker thread so a failed send can still tell the window playback stopped.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const updates = makeRelay(onUpdate);
-        // ```
-        let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
 
         // What:     `let run_updates: Arc<UpdateRelay> = Arc::clone(&updates);`.
         //           A second handle moved into the worker for its `Controller` and its `CommandSender`.

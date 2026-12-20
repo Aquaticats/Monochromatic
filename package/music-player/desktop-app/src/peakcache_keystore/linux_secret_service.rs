@@ -5,14 +5,26 @@
 
 /// Import the map type for item attributes and returned secrets.
 use std::collections::HashMap;
+/// Import the non-zero queue bound type used when subscribing to the prompt's completion signal.
+use std::num::NonZeroUsize;
+/// Import the stream extension that reads one signal message at a time.
+use futures_util::StreamExt;
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
+/// Import the D-Bus match-rule builder and message-kind constant used to follow the prompt signal.
+use zbus::match_rule::MatchRule;
+/// Import the D-Bus message kind constant that selects signals.
+use zbus::message::Type;
+/// Import the D-Bus signal stream that carries the prompt's completion.
+use zbus::MessageStream;
 /// Import the D-Bus object path and variant types from `zbus`.
 use zbus::{
     OwnedObjectPath,
     OwnedVariant,
     Variant,
 };
+/// Import the prompt result type the platform adapter answers.
+use super::KeystorePromptResult;
 
 /// Well-known D-Bus service name of the Secret Service.
 const SERVICE: &str = "org.freedesktop.secrets";
@@ -20,6 +32,8 @@ const SERVICE: &str = "org.freedesktop.secrets";
 const ROOT_PATH: &str = "/org/freedesktop/secrets";
 /// Interface name of the Secret Service.
 const SERVICE_IFACE: &str = "org.freedesktop.Secret.Service";
+/// Interface name of the Secret Service prompt object.
+const PROMPT_IFACE: &str = "org.freedesktop.Secret.Prompt";
 /// D-Bus property name for the item label.
 const PROP_LABEL: &str = "org.freedesktop.Secret.Item.Label";
 /// D-Bus property name for the item attributes.
@@ -127,6 +141,128 @@ pub(super) fn load_quiet() -> KeystoreAnswer {
         }
     }
     return KeystoreAnswer::Lost;
+}
+
+/// Wait for the Secret Service prompt object at `stream` to report completion.
+/// What:
+///     `await_prompt_completion` reads the prompt's `Completed` signal and returns whether it was dismissed.
+/// Why:
+///     `Prompt.Prompt` returns before the person answers,
+///     so the adapter follows the signal to learn whether an unlock happened or the dialog was dismissed.
+///
+async fn await_prompt_completion(
+    mut stream: MessageStream,
+) -> Option<bool> {
+    while let Some(received) = stream.next().await {
+        let message = match received {
+            Ok(message) => message,
+            Err(error) => {
+                tracing::debug!(%error, "secret service prompt signal stream ended with an error");
+                return None;
+            }
+        };
+        if message.header().member().map(ToString::to_string).as_deref() != Some("Completed") {
+            continue;
+        }
+        let (dismissed,) = match message.body().deserialize::<(bool,)>() {
+            Ok(parsed) => parsed,
+            Err(_) => return None,
+        };
+        return Some(dismissed);
+    }
+    return None;
+}
+
+/// Ask the Secret Service to unlock the matching locked item,
+/// letting its own prompt appear,
+/// and report what the keystore answered afterward.
+pub(super) fn prompt_unlock() -> KeystorePromptResult {
+    let Some(conn) = open_session() else {
+        return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+    };
+    let search = crate::dbus_step_bound::step(conn.call_method(
+        Some(SERVICE),
+        ROOT_PATH,
+        Some(SERVICE_IFACE),
+        "SearchItems",
+        &(attrs(),),
+    ));
+    let Ok(search_msg) = search else {
+        return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+    };
+    let Ok((unlocked, locked)): Result<(Vec<OwnedObjectPath>, Vec<OwnedObjectPath>), _> =
+        search_msg.body().deserialize()
+    else {
+        return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+    };
+    if !unlocked.is_empty() {
+        return KeystorePromptResult::Answered(load_quiet());
+    }
+    if locked.is_empty() {
+        return KeystorePromptResult::Answered(load_quiet());
+    }
+    let unlock_call = crate::dbus_step_bound::step(conn.call_method(
+        Some(SERVICE),
+        ROOT_PATH,
+        Some(SERVICE_IFACE),
+        "Unlock",
+        &(&locked,),
+    ));
+    let Ok(unlock_msg) = unlock_call else {
+        return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+    };
+    let Ok((unlocked_now, prompt_path)): Result<(Vec<OwnedObjectPath>, OwnedObjectPath), _> =
+        unlock_msg.body().deserialize()
+    else {
+        return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+    };
+    if prompt_path.as_str() == "/" || unlocked_now.len() >= locked.len() {
+        return KeystorePromptResult::Answered(load_quiet());
+    }
+    let rule = match MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(PROMPT_IFACE)
+        .member("Completed")
+        .path(prompt_path.as_str())
+        .build()
+    {
+        Ok(rule) => rule,
+        Err(error) => {
+            tracing::debug!(%error, "secret service prompt match rule failed");
+            return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+        }
+    };
+    let queue = NonZeroUsize::new(4);
+    let stream = match crate::dbus_step_bound::step(MessageStream::for_match_rule(
+        rule, &conn, queue,
+    )) {
+        Ok(stream) => stream,
+        Err(error) => {
+            tracing::debug!(%error, "secret service prompt subscription failed");
+            return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+        }
+    };
+    let prompt_call = crate::dbus_step_bound::step(conn.call_method(
+        Some(SERVICE),
+        prompt_path.as_str(),
+        Some(PROMPT_IFACE),
+        "Prompt",
+        &("",),
+    ));
+    if let Err(error) = prompt_call {
+        tracing::debug!(%error, "secret service Prompt call failed");
+        return KeystorePromptResult::Answered(load_quiet());
+    }
+    match zbus::block_on(await_prompt_completion(stream)) {
+        Some(false) => {
+            let answer = load_quiet();
+            if answer == KeystoreAnswer::NeedsYou {
+                return KeystorePromptResult::Dismissed;
+            }
+            return KeystorePromptResult::Answered(answer);
+        }
+        Some(true) | None => return KeystorePromptResult::Dismissed,
+    }
 }
 
 /// Create the secret item with the plain session's sealed secret value.

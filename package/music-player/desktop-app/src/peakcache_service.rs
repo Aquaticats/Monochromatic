@@ -87,6 +87,8 @@ pub(super) enum Read {
         /// One-shot channel carrying the keyed reference.
         reply: SyncSender<Option<[u8; 16]>>,
     },
+    /// Try the keystore again after a system unlock prompt finished.
+    RetryUnlock,
 }
 
 /// Fire-and-forget write request storing one track's decision.
@@ -255,11 +257,34 @@ enum NextWork {
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
+    #[cfg(test)]
     pub(super) fn spawn(
         root: Option<PathBuf>,
         cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
     ) -> (ReadSender, WriteSender) {
+        return spawn_with_events(
+            root,
+            cleanup_legacy,
+            test_secret,
+            crate::peakcache_events::noop_keystore_notice_sink(),
+        );
+    }
+
+/// Spawn the actor thread and report its keystore notice events through `events`.
+/// What:
+///     `spawn_with_events` is `spawn` with the callback the actor calls on keystore answers and opens.
+/// Why:
+///     the window shows its notices from those facts,
+///     while tests and degraded handles use `spawn` and drop them.
+///
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn spawn_with_events(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    test_secret: Option<[u8; 32]>,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> (ReadSender, WriteSender) {
         let shared = Arc::new(SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
@@ -280,7 +305,7 @@ enum NextWork {
             }),
         };
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, test_secret, shared);
+            run::run(root, cleanup_legacy, test_secret, shared, events);
         });
         return (read_tx, write_tx);
     }
