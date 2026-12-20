@@ -8,6 +8,7 @@ Written and checked by one Pi run, with no independent review.
 The record shapes come from the probe records and shape records named under "Known record kinds".
 The unit tests use hand-written fixtures built from those shapes and hold no text from a real session.
 The package's build, type check, lint and unit tests passed on 2026-12-20.
+The request-log check command and its tests were added on 2026-12-20 over hand-written fixtures.
 No real Claude Code session was invoked for this work;
 behavior claims below rest on the probe records, the shape records, and unit tests over hand-written fixtures,
 which are stand-ins for real session files.
@@ -15,7 +16,7 @@ What is open is listed under "What the conversation layer leaves open".
 
 ## What it does
 
-The package has two layers over the same Claude Code session JSONL file.
+The package has two layers over the same Claude Code session JSONL file, and a command that checks them.
 
 The record layer reads the file, or a tail window of one, as complete lines:
 
@@ -171,7 +172,7 @@ so the layer does not claim them:
 - Whether an `isMeta: true` user record is owner text.
   The layer returns its record-derived `from` and keeps `isMeta: true` so a caller can decide.
 - Whether the worker's last request can be rebuilt from `api-request` and `api-request-blob` records.
-  The layer does not use them.
+  The layer does not use them; the request-log check command reads them only as a check.
 - How several scripts running at once or duplicate tool-call ids are ordered.
   When the same `toolUseId` appears twice in selected assistant records, the first record is kept.
 - Branch order inside a conversation.
@@ -254,6 +255,84 @@ const file = await findSessionTranscriptFileWithToolCall({
 `parseTranscriptLine` classifies one complete line without touching the filesystem.
 `readCompleteTranscriptLines` yields complete lines alone for a caller that reads
 them for another purpose.
+
+## Checking the layer against the session's own request log
+
+The command `session-transcript-check-against-request-log` compares what
+`readConversationContext` returns for a session file against one request of that
+file's own `api-request` and `api-request-blob` log.
+It prints a JSON report of counts, kinds, booleans and a verdict only.
+It never prints session text.
+
+```sh
+# package/claude-code-plugin/session-transcript/README.md
+session-transcript-check-against-request-log --request latest /path/to/session.jsonl
+session-transcript-check-against-request-log --session-file /path/to/session.jsonl --request early
+```
+
+The command takes the session file as the first positional argument or through
+`--session-file`.
+`--request` chooses one logged request:
+
+- `early`: the last complete request before the first request with a missing blob,
+  or the first complete request when every request is complete.
+- `first-after-latest-compaction`: the first complete request after the latest
+  `compact_boundary` record, or the first complete request when no boundary
+  exists.
+- `latest`: the last complete request in the file (the default).
+
+The comparison replays `keep` and `tail` across the file's `api-request` records
+and compares only a request whose every message hash has an `api-request-blob`
+record.
+The report says plainly when the file has no request log or no comparable
+request:
+
+- status `no-request-log` when the file holds no `api-request` records;
+- status `no-comparable-request` when every replayed request names a missing
+  blob, or the selected request is not comparable.
+
+Exit status is `0` for agreement, `1` for disagreement and `2` when no request
+can be compared or the arguments are wrong.
+The command reads the conversation layer up to the newest conversation record
+written before the compared request and reports:
+
+- `toolCalls`: request calls against returned calls by identifier and order,
+  missing and extra counts, and returned calls a script made (`madeBy: other`
+  or a `repl_` identifier).
+- `harnessAdded`: missing `Poll` calls whose identifier starts with `poll_` and
+  whose result text returned event or notice text holds.
+- `toolResults`: results equal to the request, held beside the result in
+  attached poll events or queued notices, held inside the returned result
+  payload, different, or whose call is missing; `unexpectedCallMissing` leaves
+  out harness-added `poll_` calls.
+- `thinking` and `modelText`: request counts against returned counts and exact
+  text matches.
+- `texts`: texts sent in the user and system roles, found exactly, found inside
+  a longer returned text, assembled from several returned texts, or missing by
+  role.
+- `extraTexts`: returned non-thinking texts the request does not hold, counted
+  by message kind.
+- `who`: records in the request's context that say a human wrote them against
+  returned messages whose provenance names the owner or human.
+- `layerSkips`: conversation-layer skips counted by reason.
+- `disagreementKinds`: the kinds that made the verdict a disagreement.
+
+A `Poll` result whose record text differs from the request is compared line by
+line with returned event and notice text; lines of thirty or more characters
+are checked first, with shorter lines checked when no longer line exists.
+A text sent in the system role may be assembled from returned texts; pieces of
+at least twenty characters are removed from it and only whitespace may remain.
+These are the matching rules the comparison keeps from the evidence recorded in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`.
+
+The library exports `compareSessionTranscriptAgainstRequestLog` with the same
+report for callers that do not run the command.
+
+The command and library are outside the conversation layer:
+the layer still does not use request-log records as a source.
+Its tests use hand-written fixtures built from the record shapes and cover
+agreement, each disagreement kind, a file with no comparable request and a file
+with no request log.
 
 ## Validation
 
