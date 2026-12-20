@@ -1,10 +1,10 @@
-// The Search service: the index behind a read-write lock, a worker thread that answers queries, a warm-up thread, and
-// the refresh signal. A scan that adds tracks appends batches while the open Search page keeps answering keystrokes
-// (D111, D112). The write lock is taken only for the push; batch preparation and growth run before it; the writer polls
-// with `tryLock` so it never queues ahead of readers; and queries are coalesced so a burst of keystrokes costs one
-// ranking. The service has no Android types, so the JVM tests run it with real threads.
+// The Search service: the shared index, a worker thread that answers queries, and the refresh signal. A scan that
+// adds tracks appends batches while the open Search page keeps answering keystrokes (D111, D112). The shared index
+// publishes immutable snapshots itself, so the service holds no lock around it: searches read one snapshot while
+// writers publish new ones atomically. Queries are coalesced so a burst of keystrokes costs one ranking. The service
+// has no Android types, so the JVM tests run it with real threads.
 
-// What:     `package dev.monochromatic.musicplayer.core` places the service beside the index it owns.
+// What:     `package dev.monochromatic.musicplayer.core` places the service beside the Search types it wraps.
 // Why:      The tests drive it with plain threads and latches, and the app wraps it for the main thread.
 //
 // In TS you'd write (pseudocode):
@@ -13,25 +13,67 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     `import dev.monochromatic.musicplayer.search.SearchAnswer as SharedSearchAnswer` aliases the generated
+//           answer type, which the service converts into today's `core.SearchState`.
+// Why:      This file already defines `SearchAnswer` as the answer delivered to the page, so the generated name needs
+//           an alias to stay distinct.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SearchAnswer as SharedSearchAnswer } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SearchAnswer as SharedSearchAnswer
+// What:     `import dev.monochromatic.musicplayer.search.SharedSearchIndex` brings in the UniFFI-backed index object.
+// Why:      The service keeps the shared index across threads without a lock of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SharedSearchIndex } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SharedSearchIndex
+// What:     `import java.util.concurrent.LinkedBlockingQueue` carries worker requests and answers between threads.
+// Why:      It is the one queue the worker blocks on, so the worker needs no polling loop of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Channel } from "node:worker_threads";
+// ```
 import java.util.concurrent.LinkedBlockingQueue
+// What:     `import java.util.concurrent.TimeUnit` names the unit of the worker's timed poll.
+// Why:      The worker's idle wait and refresh deadline are expressed in nanoseconds and converted through a unit.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // A millisecond count is passed directly in Node.
+// ```
 import java.util.concurrent.TimeUnit
+// What:     `import java.util.concurrent.atomic.AtomicBoolean` holds the scan's complete flag without a lock.
+// Why:      The worker reads it while the scan thread writes it, and a single boolean needs no mutex.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let complete = false;
+// ```
 import java.util.concurrent.atomic.AtomicBoolean
+// What:     `import java.util.concurrent.atomic.AtomicLong` holds counters and sequence numbers without a lock.
+// Why:      Sequence numbers, generations, track URIs' timings and library numbers change from several threads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let sequence = 0;
+// ```
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.locks.LockSupport
-import java.util.concurrent.locks.ReentrantLock
-import java.util.concurrent.locks.ReentrantReadWriteLock
-
-/** How long the appender sleeps between attempts to take the write lock, so readers keep entering meanwhile. */
-private const val WRITE_POLL_NANOS: Long = 200_000L
-
-/** How long the appender polls before it waits for the lock, so a stream of readers cannot starve it. */
-private const val WRITE_PATIENCE_NANOS: Long = 50_000_000L
+// What:     `import java.util.concurrent.atomic.AtomicReference` swaps the immutable URI list in one step.
+// Why:      The shared index holds display paths only, so the service publishes its matching URI snapshot after writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let uris: { generation: number; values: (string | null)[] } = { generation: 0, values: [] };
+// ```
+import java.util.concurrent.atomic.AtomicReference
 
 /** The fewest time between two refresh answers: a scan appends many batches a second and one repaint is enough. */
 const val SEARCH_REFRESH_INTERVAL_MILLIS: Long = 120L
-
-/** How long the worker sits idle before it refreshes single-character answers, which holds the read lock. */
-const val SEARCH_WARM_DELAY_MILLIS: Long = 250L
 
 /** Nanoseconds in a millisecond, for reporting latencies. */
 private const val NANOS_PER_MILLI: Double = 1_000_000.0
@@ -39,7 +81,7 @@ private const val NANOS_PER_MILLI: Double = 1_000_000.0
 /** Wait of an idle worker with no refresh due, which is effectively forever. */
 private const val IDLE_WAIT_NANOS: Long = 3_600L * 1_000_000_000L
 
-/** Append holds of the write lock above this many nanoseconds are logged as slow. */
+/** Boundary calls above this many nanoseconds are logged as slow. */
 private const val SLOW_PUSH_NANOS: Long = 5_000_000L
 
 // What:     `class SearchAnswer(...)` is one answer delivered to the page.
@@ -72,6 +114,13 @@ class SearchAnswer(
     val elapsedMillis: Double,
 )
 
+// What:     `private sealed interface Request` lists the messages the query worker receives.
+// Why:      The worker coalesces queued queries, refreshes after writes and stops on a stop message.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Request = { kind: "query"; sequence: number; text: string } | { kind: "refresh" } | { kind: "stop" };
+// ```
 /** A message to the query worker. */
 private sealed interface Request {
     /** A new query with its sequence number. */
@@ -84,17 +133,32 @@ private sealed interface Request {
     data object Stop : Request
 }
 
-// What:     `class SearchService(...)` owns the index and the threads that read and extend it.
+// What:     `private class LibraryUris(...)` pairs one library generation with its track URIs.
+// Why:      The shared index holds display paths only, so the service keeps the URIs aligned with the generation
+//           whose answer rows use them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type LibraryUris = { generation: number; uris: (string | null)[] };
+// ```
+private class LibraryUris(
+    /** Library generation these URIs belong to. */
+    val generation: Long,
+    /** URI of each track by library index, or null where the caller gave none. */
+    val uris: List<String?>,
+)
+
+// What:     `class SearchService(...)` owns the shared index and the threads that read and extend it.
 // Why:      The window thread must not wait for ranking, and a scan that adds tracks must not make a keystroke wait.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const search = new SearchService((answer) => render(answer));
 // search.query("cam");                  // answered on a worker, delivered to the callback
-// search.append(generation, paths, uris) // push under a short lock, then re-answer the latest query
+// search.append(generation, paths, uris) // publish an immutable snapshot, then re-answer the latest query
 // ```
 /**
- * The shared index, its worker threads and the refresh signal.
+ * The shared index, its worker thread and the refresh signal.
  *
  * @param deliver Receives each answer on the worker thread; the app forwards it to the main thread.
  * @param logger Receives one line per answer, per slow push and per failure.
@@ -103,18 +167,14 @@ class SearchService(
     private val deliver: (SearchAnswer) -> Unit,
     private val logger: (String) -> Unit = {},
     private val refreshIntervalMillis: Long = SEARCH_REFRESH_INTERVAL_MILLIS,
-    private val warmDelayMillis: Long = SEARCH_WARM_DELAY_MILLIS,
 ) : AutoCloseable {
-    /** The index and the lock around it: searches read, pushes write. */
-    private val lock = ReentrantReadWriteLock()
+    /** The shared index: it publishes immutable snapshots itself, so no lock guards it here. */
+    private val index: SharedSearchIndex = SharedSearchIndex(0UL)
 
-    /** The index; replaced under the write lock when a new library starts. */
-    private var index: SearchIndex = SearchIndex(0L)
+    /** Track URIs aligned with the shared index's current generation, swapped atomically after writes. */
+    private val libraryUris = AtomicReference(LibraryUris(0L, emptyList()))
 
-    /** Serializes appenders, so batch positions stay contiguous and their pre-grown storage stays valid. */
-    private val appendOrder = ReentrantLock()
-
-    /** Number of the current library. */
+    /** Source of library numbers, which increments for each replacement attempt. */
     private val libraryNumber = AtomicLong(0L)
 
     /** Source of query sequence numbers. */
@@ -123,20 +183,17 @@ class SearchService(
     /** Whether the scan that feeds the index has finished. */
     private val complete = AtomicBoolean(false)
 
-    /** Longest time an append held the write lock, in nanoseconds, since the service started. */
+    /** Longest boundary call in nanoseconds since the service started. */
     private val longestPush = AtomicLong(0L)
 
-    /** Total time appends held the write lock, in nanoseconds. */
+    /** Total time boundary calls took, in nanoseconds. */
     private val totalPush = AtomicLong(0L)
 
-    /** Number of appends that held the write lock. */
+    /** Number of boundary calls timed. */
     private val pushCount = AtomicLong(0L)
 
     /** Queue to the query worker. */
     private val requests = LinkedBlockingQueue<Request>()
-
-    /** Queue to the warm-up thread; any message restarts its quiet wait. */
-    private val warmSignals = LinkedBlockingQueue<Request>()
 
     /** The query worker thread. */
     private val worker: Thread = Thread({ work() }, "search-worker").also { thread ->
@@ -144,26 +201,20 @@ class SearchService(
         thread.start()
     }
 
-    /** The warm-up thread. */
-    private val warmer: Thread = Thread({ warm() }, "search-warmer").also { thread ->
-        thread.isDaemon = true
-        thread.start()
-    }
+    /** Number of the library the shared index describes now; a new library starts a new number. */
+    val generation: Long get() = index.generation().toLong()
 
-    /** Number of the library the service describes now; a new library starts a new number. */
-    val generation: Long get() = libraryNumber.get()
-
-    /** Longest write-lock hold of an append in milliseconds, which D111 bounds. */
+    /** Longest boundary call in milliseconds, which D111 bounds. */
     val longestPushMillis: Double get() = longestPush.get() / NANOS_PER_MILLI
 
     /** Sequence number the next query will get. */
     val nextSequence: Long get() = sequence.get() + 1
 
-    /** Mean write-lock hold of an append in milliseconds. */
+    /** Mean boundary call time in milliseconds. */
     val meanPushMillis: Double get() = totalPush.get() / NANOS_PER_MILLI / maxOf(1L, pushCount.get())
 
     /** Number of tracks the index holds now. */
-    val trackCount: Int get() = readIndex { current -> current.trackCount }
+    val trackCount: Int get() = index.trackCount().toInt()
 
     // What:     `fun query(text: String): Long` asks for an answer to a query on the worker thread.
     // Why:      Ranking never runs on the caller's thread, and only the newest query matters.
@@ -181,8 +232,8 @@ class SearchService(
     }
 
     // What:     `fun append(expectedGeneration: Long, paths: List<String>, uris: List<String>?): Boolean` adds tracks.
-    // Why:      This is the scan's push: normalize and key outside the lock, enlarge storage outside it, then hold the
-    //           write lock only for the copy. A feeder of a replaced library is refused.
+    // Why:      The shared index prepares and publishes the batch as one immutable snapshot; a feeder of a replaced
+    //           library is refused, and the service records the matching URIs only when the batch lands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -190,34 +241,37 @@ class SearchService(
     // ```
     /** Appends tracks to library [expectedGeneration], or returns false when that library was replaced. */
     fun append(expectedGeneration: Long, paths: List<String>, uris: List<String>?): Boolean {
-        appendOrder.lock()
-        try {
-            if (libraryNumber.get() != expectedGeneration) {
-                logger("search append refused: library $expectedGeneration was replaced by ${libraryNumber.get()}")
-                return false
-            }
-            /** Start of the chunk being appended. */
-            var from = 0
-            while (from < paths.size) {
-                /** End of this chunk. */
-                val to: Int = minOf(paths.size, from + MAX_BATCH_TRACKS)
-                /** Batch prepared without any lock. */
-                val batch: PreparedBatch = prepareBatch(paths.subList(from, to), uris?.subList(from, to))
-                /** Enlarged storage made without any lock; the appender is the only writer. */
-                val room: AppendRoom = readIndex { current -> current.prepareRoom(batch) }
-                pushUnderWriteLock { current -> current.append(batch, room) }
-                from = to
-            }
-            signalGrew()
-            return true
-        } finally {
-            appendOrder.unlock()
+        /** Generation the shared index reports before the call. */
+        val currentGeneration: Long = index.generation().toLong()
+        if (currentGeneration != expectedGeneration) {
+            logger("search append refused: library $expectedGeneration was replaced by $currentGeneration")
+            return false
         }
+        /** Whether the shared index accepted the batch. */
+        val accepted: Boolean = timedPush { index.append(expectedGeneration.toULong(), paths) }
+        if (!accepted) {
+            logger(
+                "search append refused: library $expectedGeneration was replaced by ${index.generation().toLong()}",
+            )
+            return false
+        }
+        /** URIs to append to the matching generation, with null slots where the caller gave none. */
+        val added: List<String?> = List(paths.size) { position -> uris?.getOrNull(position) }
+        libraryUris.updateAndGet { current ->
+            if (current.generation != expectedGeneration) {
+                current
+            } else {
+                LibraryUris(expectedGeneration, current.uris + added)
+            }
+        }
+        signalGrew()
+        return true
     }
 
     // What:     `fun replaceLibrary(paths: List<String>, uris: List<String>?): Long` starts a new library.
-    // Why:      A library that cannot be expressed as an append (tracks were removed, another folder was picked) is
-    //           indexed on the side and swapped in, so the old one keeps answering until the new one is ready.
+    // Why:      The shared index builds a fresh library beside the old one and swaps it in atomically, so the old
+    //           library keeps answering until the new one is ready; a publication another writer preceded is retried
+    //           under the next generation number.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -225,32 +279,29 @@ class SearchService(
     // ```
     /** Indexes [paths] as a new library, swaps it in and returns its number. */
     fun replaceLibrary(paths: List<String>, uris: List<String>?): Long {
-        appendOrder.lock()
-        try {
-            /** Number of the library being built. */
-            val number: Long = libraryNumber.get() + 1
-            /** The new index, built on the side. */
-            val fresh = SearchIndex(number)
-            fresh.appendPaths(paths, uris)
-            lock.writeLock().lock()
-            try {
-                index = fresh
-                libraryNumber.set(number)
-            } finally {
-                lock.writeLock().unlock()
+        while (true) {
+            /** Number of the library being published. */
+            val number: Long = libraryNumber.incrementAndGet()
+            /** Whether this publication won against other writers. */
+            val published: Boolean = timedPush { index.replaceLibrary(number.toULong(), paths) }
+            if (published) {
+                /** URIs of the new library in track order. */
+                val freshUris: List<String?> = List(paths.size) { position -> uris?.getOrNull(position) }
+                libraryUris.updateAndGet { current ->
+                    if (current.generation > number) current else LibraryUris(number, freshUris)
+                }
+                complete.set(false)
+                logger("search library replaced generation=$number tracks=${paths.size}")
+                signalGrew()
+                return number
             }
-            complete.set(false)
-            logger("search library replaced generation=$number tracks=${paths.size}")
-            signalGrew()
-            return number
-        } finally {
-            appendOrder.unlock()
+            logger("search library replacement refused; retrying under a newer generation")
         }
     }
 
     // What:     `fun replacePaths(expectedGeneration: Long, newPaths: List<String>): Boolean` swaps display paths.
     // Why:      A scan can shrink the prefix every path shares, which changes the paths the pages show and the folder
-    //           table, not the titles, so the buckets and their cached answers need no rebuild.
+    //           table, not the titles; a changed title cannot be swapped, so the service rebuilds the library instead.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -258,29 +309,34 @@ class SearchService(
     // ```
     /** Replaces the display path of every track in library [expectedGeneration]; false when it was replaced. */
     fun replacePaths(expectedGeneration: Long, newPaths: List<String>): Boolean {
-        appendOrder.lock()
-        try {
-            if (libraryNumber.get() != expectedGeneration) {
-                return false
-            }
-            /** New table prepared without any lock, or null when a title would change. */
-            val replacement: PathReplacement? = readIndex { current -> current.prepareReplacement(newPaths) }
-            if (replacement == null) {
-                logger("search paths changed a title; indexing the library again")
-                /** URIs of the tracks the index holds, to index them again under the new paths. */
-                val held: List<String> = readIndex { current ->
-                    current.uris.take(current.trackCount).map { uri -> uri.orEmpty() }
-                }
-                replaceLibrary(newPaths, held)
-                complete.set(false)
-                return true
-            }
-            pushUnderWriteLock { current -> current.applyReplacement(replacement) }
+        /** Generation the shared index reports before the swap. */
+        val currentGeneration: Long = index.generation().toLong()
+        if (currentGeneration != expectedGeneration) {
+            return false
+        }
+        /** Whether the shared index swapped the paths. */
+        val swapped: Boolean = timedPush { index.replacePaths(expectedGeneration.toULong(), newPaths) }
+        if (swapped) {
             signalGrew()
             return true
-        } finally {
-            appendOrder.unlock()
         }
+        /** Generation after the refused swap. */
+        val afterGeneration: Long = index.generation().toLong()
+        if (afterGeneration != expectedGeneration) {
+            return false
+        }
+        /** Tracks the shared index holds after the refused swap. */
+        val heldTracks: Int = index.trackCount().toInt()
+        if (heldTracks != newPaths.size) {
+            logger("search path replacement refused: ${newPaths.size} paths for $heldTracks tracks")
+            return false
+        }
+        logger("search paths changed a title; indexing the library again")
+        /** URIs of the tracks the index holds, to index them again under the new paths. */
+        val held: List<String> = libraryUris.get().uris.take(heldTracks).map { uri -> uri.orEmpty() }
+        replaceLibrary(newPaths, held)
+        complete.set(false)
+        return true
     }
 
     /** Records whether the scan that feeds the index has finished, and re-answers the open query. */
@@ -289,87 +345,100 @@ class SearchService(
         signalGrew()
     }
 
-    /** Stops both threads and waits for them. */
+    /** Stops the worker and waits for it. */
     override fun close() {
         requests.put(Request.Stop)
-        warmSignals.put(Request.Stop)
         worker.join()
-        warmer.join()
     }
 
-    /** Runs [action] on the index under the read lock. */
-    private fun <T> readIndex(action: (SearchIndex) -> T): T {
-        lock.readLock().lock()
-        try {
-            return action(index)
-        } finally {
-            lock.readLock().unlock()
-        }
-    }
-
-    /** Tells the worker to re-answer and the warmer to start its quiet wait. */
+    /** Tells the worker to re-answer the current query after tracks or paths change. */
     private fun signalGrew() {
         requests.put(Request.Refresh)
-        warmSignals.put(Request.Refresh)
     }
 
-    /** Takes the write lock without queueing ahead of readers for long, runs [action], and records the hold. */
-    private fun pushUnderWriteLock(action: (SearchIndex) -> Unit) {
-        /** When the wait for the lock began. */
-        val waitStart: Long = System.nanoTime()
-        while (!lock.writeLock().tryLock()) {
-            if (System.nanoTime() - waitStart > WRITE_PATIENCE_NANOS) {
-                lock.writeLock().lock()
-                break
-            }
-            LockSupport.parkNanos(WRITE_POLL_NANOS)
-        }
-        /** When the hold began. */
+    // What:     `private fun <T> timedPush(action: () -> T): T` times one boundary call and records it.
+    // Why:      The read-write lock is gone, so the slow-push log now times the shared-index call itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const result = timeBoundary(() => index.append(generation, paths));
+    // ```
+    /** Runs [action], records how long it took, and logs a call above the slow threshold. */
+    private fun <T> timedPush(action: () -> T): T {
+        /** When the call began. */
         val held: Long = System.nanoTime()
         try {
-            action(index)
+            return action()
         } finally {
-            lock.writeLock().unlock()
-        }
-        /** How long the lock was held. */
-        val holdNanos: Long = System.nanoTime() - held
-        longestPush.accumulateAndGet(holdNanos) { current, candidate -> maxOf(current, candidate) }
-        totalPush.addAndGet(holdNanos)
-        pushCount.incrementAndGet()
-        if (holdNanos > SLOW_PUSH_NANOS) {
-            logger("search push held the write lock ${holdNanos / NANOS_PER_MILLI} ms")
+            /** How long the call took. */
+            val holdNanos: Long = System.nanoTime() - held
+            longestPush.accumulateAndGet(holdNanos) { current, candidate -> maxOf(current, candidate) }
+            totalPush.addAndGet(holdNanos)
+            pushCount.incrementAndGet()
+            if (holdNanos > SLOW_PUSH_NANOS) {
+                logger("search push took ${holdNanos / NANOS_PER_MILLI} ms")
+            }
         }
     }
 
-    /** Ranks one query under the read lock and packages the answer. */
+    // What:     `private fun answerFor(...)` ranks one query on the shared index and packages the answer.
+    // Why:      The shared index answers from immutable snapshots, so the worker reads one answer without a lock and
+    //           retries only when a library replacement changed the generation, or the URI snapshot caught up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function answerFor(number, text, refresh) { /* search, convert, measure, log */ }
+    // ```
+    /** Ranks one query on the shared index and packages the answer. */
     private fun answerFor(number: Long, text: String, refresh: Boolean): SearchAnswer {
         /** When ranking began. */
         val started: Long = System.nanoTime()
-        lock.readLock().lock()
-        try {
-            /** The index this answer reads. */
-            val current: SearchIndex = index
-            /** The ranked state. */
-            val state: SearchState = current.search(text)
-            /** The answer with its timing. */
-            val answer = SearchAnswer(
-                sequence = number,
-                query = text,
-                state = state,
-                knownTracks = current.trackCount,
-                complete = complete.get(),
-                refresh = refresh,
-                generation = current.generation,
-                elapsedMillis = (System.nanoTime() - started) / NANOS_PER_MILLI,
-            )
-            logger(
-                "search answered seq=$number refresh=$refresh known=${answer.knownTracks} " +
-                    "complete=${answer.complete} ms=${answer.elapsedMillis}",
-            )
-            return answer
-        } finally {
-            lock.readLock().unlock()
+        /** Shared answer, track URIs and snapshot facts of one consistent read. */
+        var shared: SharedSearchAnswer
+        /** URIs that belong to the snapshot's generation. */
+        var uris: List<String?>
+        /** Number of tracks in the snapshot. */
+        var knownTracks: Int
+        /** Generation of the snapshot. */
+        var currentGeneration: Long
+        while (true) {
+            /** Generation before searching. */
+            val beforeGeneration: Long = index.generation().toLong()
+            shared = index.search(text)
+            /** URI snapshot read after the search. */
+            val uriSnapshot = libraryUris.get()
+            /** Generation after searching. */
+            val afterGeneration: Long = index.generation().toLong()
+            /** Number of tracks after searching. */
+            val afterTracks: Int = index.trackCount().toInt()
+            if (beforeGeneration == afterGeneration &&
+                uriSnapshot.generation == afterGeneration &&
+                uriSnapshot.uris.size == afterTracks
+            ) {
+                uris = uriSnapshot.uris
+                knownTracks = afterTracks
+                currentGeneration = afterGeneration
+                break
+            }
         }
+        /** The ranked state converted to today's core types. */
+        val state: SearchState = sharedAnswerState(shared, uris)
+        /** The answer with its timing. */
+        val answer = SearchAnswer(
+            sequence = number,
+            query = text,
+            state = state,
+            knownTracks = knownTracks,
+            complete = complete.get(),
+            refresh = refresh,
+            generation = currentGeneration,
+            elapsedMillis = (System.nanoTime() - started) / NANOS_PER_MILLI,
+        )
+        logger(
+            "search answered seq=$number refresh=$refresh known=${answer.knownTracks} " +
+                "complete=${answer.complete} ms=${answer.elapsedMillis}",
+        )
+        return answer
     }
 
     /** Ranks a query and delivers the answer, delivering the unavailable state when ranking fails. */
@@ -429,66 +498,6 @@ class SearchService(
                 refreshDue = null
                 current?.let { open -> answerAndDeliver(open.sequence, open.text, refresh = true) }
                 lastAnswer = System.nanoTime()
-            }
-        }
-    }
-
-    /** Refreshes the cached answer of the largest first-character bucket that is behind; false when none is. */
-    private fun warmOne(): Boolean {
-        return readIndex { current ->
-            /** First characters whose cached answer is behind. */
-            val behind: List<Char> = current.unitsBehind()
-            if (behind.isEmpty()) {
-                false
-            } else {
-                current.warm(behind.first())
-                true
-            }
-        }
-    }
-
-    // What:     `private fun warm()` is the warm-up thread's loop.
-    // Why:      After the library has been quiet it refreshes every stale single-character answer, one character per
-    //           read-lock hold, so the first keystroke of a common letter is a cache read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (true) { await quiet(250); while (await warmOne()) { if (signalled()) break; } }
-    // ```
-    /** Waits for a quiet period, then warms stale characters until the library changes again. */
-    private fun warm() {
-        // Validating the ASCII collation shortcut costs about a tenth of a second the first time it is read, so
-        // it is paid here and not on the first keystroke.
-        logger("search ascii collation shortcut in use: ${AsciiCollation.prepare()}")
-        /** Whether a signal arrived since the last warm-up. */
-        var pending = false
-        while (true) {
-            if (!pending) {
-                if (warmSignals.take() == Request.Stop) {
-                    return
-                }
-                pending = true
-            }
-            /** A message that arrived during the quiet wait, which restarts it. */
-            val interrupted: Request? = warmSignals.poll(warmDelayMillis, TimeUnit.MILLISECONDS)
-            if (interrupted == Request.Stop) {
-                return
-            }
-            if (interrupted != null) {
-                continue
-            }
-            pending = false
-            while (!pending) {
-                /** A message that arrived while warming. */
-                val signal: Request? = warmSignals.poll()
-                if (signal == Request.Stop) {
-                    return
-                }
-                if (signal != null) {
-                    pending = true
-                } else if (!warmOne()) {
-                    break
-                }
             }
         }
     }

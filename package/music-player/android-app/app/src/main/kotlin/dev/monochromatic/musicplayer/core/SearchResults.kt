@@ -19,6 +19,40 @@ package dev.monochromatic.musicplayer.core
 // import type { Track } from "dev.monochromatic.musicplayer/Track";
 // ```
 import dev.monochromatic.musicplayer.Track
+// What:     `import dev.monochromatic.musicplayer.search.SearchAnswer as SharedSearchAnswer` aliases the generated
+//           answer type that the service and the one-shot search convert.
+// Why:      This package already has a `SearchAnswer` class delivered to the page, so the generated name stays aliased.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SearchAnswer as SharedSearchAnswer } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SearchAnswer as SharedSearchAnswer
+// What:     `import dev.monochromatic.musicplayer.search.SearchResultKind as SharedSearchResultKind` aliases the
+//           generated result kind.
+// Why:      The core `SearchResultKind` enum stays the page's type, and the conversion maps one to the other.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SearchResultKind as SharedSearchResultKind } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SearchResultKind as SharedSearchResultKind
+// What:     `import dev.monochromatic.musicplayer.search.SearchRow as SharedSearchRow` aliases the generated row type.
+// Why:      The conversion reads the generated row and builds the core `SearchResult` the pages draw.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SearchRow as SharedSearchRow } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SearchRow as SharedSearchRow
+// What:     `import dev.monochromatic.musicplayer.search.SharedSearchIndex` brings in the shared index object.
+// Why:      The one-shot `searchLibrary` owns one such object for the duration of its call.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SharedSearchIndex } from "dev.monochromatic.musicplayer.search";
+// ```
+import dev.monochromatic.musicplayer.search.SharedSearchIndex
 
 // What:     `const val SEARCH_RESULT_LIMIT: Int = 500` caps how many results one search returns.
 // Why:      A huge library must not build an unbounded list, and the result reports when the cap cut it short.
@@ -60,6 +94,22 @@ enum class SearchResultKind {
     /** A track whose own title, from its file name without the extension, matched the query. */
     TRACK,
 }
+
+// What:     `data class SearchHighlight(val start: Int, val end: Int)` is one highlighted character range.
+// Why:      The UI paints the range in the original text, so offsets must refer to that text,
+//           not the normalized form.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SearchHighlight = { start: number; end: number };
+// ```
+/** One range of the original text to emphasize, with an inclusive start and an exclusive end. */
+data class SearchHighlight(
+    /** Index of the first highlighted UTF-16 unit in the original text. */
+    val start: Int,
+    /** Index just past the last highlighted UTF-16 unit in the original text. */
+    val end: Int,
+)
 
 // What:     `data class SearchResult(...)` is one matched folder or track, ready to draw.
 // Why:      The row needs the title, the context line, the highlights for both, and the action target in one value.
@@ -170,11 +220,76 @@ sealed interface SearchState {
     ) : SearchState
 }
 
+// What:     `fun sharedAnswerState(answer: SharedSearchAnswer, trackUris: List<String?>): SearchState` converts the
+//           generated answer into today's core state.
+// Why:      The shared index returns generated records with UTF-16 highlight offsets, and the page keeps its own
+//           `SearchState` and `SearchResult` types.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sharedAnswerState(answer: SharedSearchAnswer, trackUris: (string | null)[]): SearchState { /* convert */ }
+// ```
+/** Converts one generated answer into the core state, filling each track row's URI by its library index. */
+internal fun sharedAnswerState(answer: SharedSearchAnswer, trackUris: List<String?>): SearchState =
+    when (answer) {
+        SharedSearchAnswer.EmptyQuery -> SearchState.EmptyQuery
+        SharedSearchAnswer.EmptyInventory -> SearchState.EmptyInventory
+        SharedSearchAnswer.Unavailable -> SearchState.Unavailable
+        is SharedSearchAnswer.NoMatch -> SearchState.NoMatch(answer.query)
+        is SharedSearchAnswer.Results -> SearchState.Results(
+            items = answer.items.map { row -> sharedRowResult(row, trackUris) },
+            truncated = answer.truncated,
+        )
+    }
+
+// What:     `private fun sharedRowResult(row: SharedSearchRow, trackUris: List<String?>): SearchResult` maps one row.
+// Why:      Each generated row carries character-level UTF-16 offsets and a nullable library index, which the core
+//           result type also uses, plus the URI resolved from the service's matching list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const sharedRowResult = (row, uris) => ({ kind: row.kind, name: row.name, /* ... */ });
+// ```
+/** Converts one generated result row into a core result, looking up its URI by library index. */
+private fun sharedRowResult(row: SharedSearchRow, trackUris: List<String?>): SearchResult {
+    /** Kind mapped from the generated enum into the page's enum. */
+    val kind: SearchResultKind = when (row.kind) {
+        SharedSearchResultKind.FOLDER -> SearchResultKind.FOLDER
+        SharedSearchResultKind.TRACK -> SearchResultKind.TRACK
+    }
+    /** Library position of a track row, or null for a folder row. */
+    val libraryIndex: Int? = row.indexInLibrary
+    /** URI of a track row, or null for a folder or a missing URI. */
+    val trackUri: String? = if (kind == SearchResultKind.TRACK && libraryIndex != null) {
+        trackUris.getOrNull(libraryIndex)
+    } else {
+        null
+    }
+    /** Owning folder: for a root-level track Android's picker letter folds accents (D28), while the shared crate
+     *  labels it `#`; the later rail round moves both onto one rule. */
+    val folderName: String = if (kind == SearchResultKind.TRACK && row.parentContext == null) {
+        looseFolderLabel(row.name)
+    } else {
+        row.folderName
+    }
+    return SearchResult(
+        kind = kind,
+        name = row.name,
+        parentContext = row.parentContext,
+        indexInLibrary = libraryIndex,
+        folderName = folderName,
+        tier = row.tier,
+        nameHighlights = row.nameHighlights.map { range -> SearchHighlight(range.start, range.end) },
+        parentHighlights = row.parentHighlights.map { range -> SearchHighlight(range.start, range.end) },
+        trackUri = trackUri,
+    )
+}
+
 // What:     `fun searchLibrary(query: String, tracks: List<Track>, available: Boolean): SearchState` answers one
 //           Search query against a list of tracks by indexing them once.
 // Why:      The page must know which of the five states applies, and a source failure must win over the query state.
-//           The running app keeps one `SearchIndex` alive instead (D112); this one-shot form serves callers that hold a
-//           plain list, and it builds the same index, so both give the same answers.
+//           The running app keeps one shared index alive instead (D112); this one-shot form serves callers that hold a
+//           plain list, and it builds the same shared index, so both give the same answers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -192,8 +307,16 @@ fun searchLibrary(query: String, tracks: List<Track>, available: Boolean): Searc
     if (!available) {
         return SearchState.Unavailable
     }
-    /** Index of the given tracks, in list order so a track's number is its position in the list. */
-    val index = SearchIndex()
-    index.appendPaths(tracks.map { track -> track.displayPath }, tracks.map { track -> track.uri })
-    return index.search(query)
+    /** Shared index of the given tracks, in list order so a track's number is its position in the list. */
+    val index = SharedSearchIndex(0UL)
+    try {
+        if (tracks.isNotEmpty()) {
+            /** Whether the generated paths landed in the fresh index. */
+            val accepted: Boolean = index.append(0UL, tracks.map { track -> track.displayPath })
+            check(accepted) { "the fresh shared index refused its first append" }
+        }
+        return sharedAnswerState(index.search(query), tracks.map { track -> track.uri })
+    } finally {
+        index.close()
+    }
 }
