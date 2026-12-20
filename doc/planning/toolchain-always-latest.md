@@ -316,8 +316,9 @@ None does now.
 - The service is `Type=oneshot` with no `[Install]` section:
   only the timer starts it,
   never a login or a boot.
-- Caps from the measured run (see `Measured run`):
-  `CPUQuota=200%`,
+- Caps, from the measured runs (see `Measured run` and issue 7117):
+  `CPUQuota` is rendered from the installing machine's thread count less four (`2600%` on the 30-thread host of the
+  2026-12-20 run), replacing the 2026-11-07 `200%`,
   `MemoryMax=8G`,
   `TasksMax=2048`,
   `IOWeight=10`,
@@ -1769,6 +1770,13 @@ from 2026-11-07T06:39:09-05:00.
   The per-command bounds in `daily-update-plan.ts` (15 min for a resolution,
   45 min for everything else) are chosen ceilings that stop a hung registry or download;
   the measured longest single command was the global install at 14 min.
+- Replaced on 2026-12-20:
+  issue 7117 measured a real run at `CPUQuota=200%` throttled in 17,935 of 18,313 periods while the host was 90% idle
+  of 30 threads,
+  and no period throttled after its cap was raised to the machine's threads less four;
+  the timer install now renders `CPUQuota` from the installing machine's thread count less four
+  (`CPU_QUOTA_SPARE_THREADS` in `package/monorepo-task/core-exec/src/daily-update-cpu-quota.ts`).
+  `MemoryMax`, `TasksMax` and `TimeoutStartSec` keep the figures above.
 
 ## First run
 

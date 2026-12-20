@@ -80,6 +80,12 @@ export {
   wishes,
 } from './daily-update-peer-conflict.ts';
 export {
+  CPU_QUOTA_PERCENT_PER_THREAD,
+  CPU_QUOTA_SPARE_THREADS,
+  cpuQuota,
+  MINIMUM_CPU_QUOTA_THREADS,
+} from './daily-update-cpu-quota.ts';
+export {
   findOnPath,
   type InstallCommandRunner,
   installFailureReport,
