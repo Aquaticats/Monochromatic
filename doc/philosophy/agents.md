@@ -1275,6 +1275,15 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Measure-vs-ask: why a question blocks the work (ASK)
+
+On 2026-12-19 an agent was briefed on an issue the project's model made invalid,
+and remote builds kept going to virtual machines where containers would do;
+each time a question to the owner would have cost one answer,
+and the guess cost runs and money.
+The owner wrote:
+"Update the rule about asking me to say it's almost always better to block on me rather than going down a wrong rabbit hole."
+
 #### Measure-vs-ask: why waste is cut without being asked (BG1)
 
 On 2026-12-19 the owner asked again and again that no money or compute be wasted,

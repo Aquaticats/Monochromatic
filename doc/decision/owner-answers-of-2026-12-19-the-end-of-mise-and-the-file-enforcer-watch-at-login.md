@@ -902,6 +902,15 @@ the owner wrote "BG4 is redundant and obviously so.",
 since `BG1` and `BG3` already say it,
 and it was removed the same evening.
 
+## Blocking on the owner beats a wrong path
+
+After two runs that went down wrong paths the same evening
+(issue 1658's agent and remote work kept on virtual machines),
+the owner wrote,
+before 22:46:11:
+"Update the rule about asking me to say it's almost always better to block on me rather than going down a wrong rabbit hole."
+So rule `ASK` in `AGENTS.md` now says to block on the answer to a choice no measurement or record settles.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
