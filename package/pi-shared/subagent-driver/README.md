@@ -8427,26 +8427,29 @@ so the suite exercises the built artifact and not the sources.
 Two of the 81 unit test files import no built copy
 (counted over the import statements on 2026-11-28):
 they run `.ts` stand-ins and the environment launcher itself.
-The tasks that read that copy are held by the one guard test in
-`package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
-which keeps this package and the 22 others that had the same guard copy checked
-without starting a task runner (since 2026-12-17).
-
-The task therefore depends on `:build` in its committed Pants target,
-so Pants builds the package before the first test file starts,
-so no test reads a copy older than the sources it was built from.
-A worktree with no built copy and a worktree whose copy is older than a source file now run the same way:
-the build runs first,
-and the suite printed 229 `[PASS]` lines and no `[FAIL]` line in both states on 2026-11-27.
-
-The cost is one build in every run of the task,
+Until 2026-12-19 the one guard test in
+`package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
+held this package and the 22 others to declaring a build step on tasks that read that copy.
+The owner's answer of 2026-12-19 called that premise "invalid under our model"
+and chose "Remove guard and build steps (Recommended)";
+the guard and those build steps are removed
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Unit tests read the build,
+and a test task builds nothing").
+A test task builds nothing:
+`test.unit` declares no build step in its committed Pants target,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
+Until 2026-12-19 the task depended on `:build`,
+which built the package before the first test file started;
+the cost was one build in every run of the task,
 measured at 5.053 s alone in the same control group and cap as the suite.
 The suite itself took 107.0 s before the declaration and 109.4 s after it,
-one run each on a host whose load average was 28.66 and 22.30 at the minute each started,
-so the build's own 5 s is what the declaration adds rather than the difference of those two runs.
+one run each on a host whose load average was 28.66 and 22.30 at the minute each started.
 `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:buildAndTest` still builds before it calls this task,
-so it builds twice;
-the second build rewrites the same artifact and costs the same 5 s.
+and this task builds nothing.
 
 The reader tasks that lint the same copy carry the build that writes it:
 `lint.oxlint` and `format.oxlint` depend on `build.js.node`,

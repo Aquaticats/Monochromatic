@@ -1591,9 +1591,9 @@ failed-run disk cleanup,
 template lock and orphan reporting,
 `io.weight` support from the probe's answer,
 and the virtual provider's `run-commit` preflight and ordering
-(local when available and admitted,
-then Beam,
-then Google Cloud),
+(the cheapest-first order of round 4a,
+a container wherever round 4b gives the job one,
+this workstation first while it is admitted),
 with the provider named in the answer and the machine recorded.
 The `run-commit` CLI help and README stop saying the command runs only on
 Beam and say which provider each chain step uses.
@@ -1645,8 +1645,8 @@ pulls a named result,
 updates its template,
 and destroys its ephemeral machine,
 and the virtual `run-commit` picks local first when the local probe admits it,
-Beam second on local refusal or Beam capacity/outage,
-and Google Cloud third on Beam capacity/outage or Google quota room.
+then the cheapest offer of the kind the job needs (container or virtual machine),
+moving to the next price up on a refusal.
 No test in this round makes a cloud machine.
 
 Checks:

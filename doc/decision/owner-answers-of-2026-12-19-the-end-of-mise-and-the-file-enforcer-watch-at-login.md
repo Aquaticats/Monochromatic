@@ -902,6 +902,34 @@ the owner wrote "BG4 is redundant and obviously so.",
 since `BG1` and `BG3` already say it,
 and it was removed the same evening.
 
+## Blocking on the owner beats a wrong path
+
+After two runs that went down wrong paths the same evening
+(issue 1658's agent and remote work kept on virtual machines),
+the owner wrote,
+before 22:46:11:
+"Update the rule about asking me to say it's almost always better to block on me rather than going down a wrong rabbit hole."
+So rule `ASK` in `AGENTS.md` now says to block on the answer to a choice no measurement or record settles,
+because waiting almost always beats a rabbit hole.
+The first wording said "a wrong path";
+the owner corrected it,
+before 22:47:43:
+"There is a reason I used 'rabbit hole' instead of path:
+You're supposed to make the wording imply only long paths are included."
+
+## Each word the owner chooses may carry meaning
+
+After the session rewrote the owner's "rabbit hole" as "a wrong path" in rule `ASK`,
+losing that only long paths were meant,
+the owner wrote,
+before 22:49:00:
+"Add an AGENTS.md rule to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+That became rule `OWC` in `AGENTS.md`.
+(Renamed `OWV` on 2026-12-19,
+after the owner wrote "Hey,
+OWC is Other World Computing.":
+a code must not read first as a company.)
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
