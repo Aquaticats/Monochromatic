@@ -18,16 +18,26 @@ which also numbers the plan's steps.
    `package/music-player/PROPOSAL.shared-core.md`,
    not yet revised for this plan.
 
-## State (2026-12-20T09:43:25-05:00)
+## State (2026-12-20T10:01:26-05:00)
 
 Nothing is merged yet.
-Eight Pi runs were started on 2026-12-20,
+Nine Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
-with its run folder `<name>-1` in the runs folder `pi-runs` under the account's agent scratch folder.
+with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
 the session reads its report,
 checks its branch,
 merges it into `main` and removes its worktree.
+
+The first start of the first eight ended without a run at about 09:45 (-05:00):
+their batch lists said `"cpu": 2`,
+which the launcher reads as a quota of 2 percent of one processor,
+and Pi could not answer inside the driver's start-up waits.
+They were started again with `"cpu": 200` at 09:55 and each took its prompt,
+so their run folders end in `-2`
+(`-3` for the feruca vet,
+whose second start was a probe under the same quota).
+The ninth run mends the launcher so that such a quota is refused.
 
 - `music-player-search-core-holds-the-desktops-search`
    (branch `feat/music-player-search-core-holds-the-desktops-search`):
@@ -40,6 +50,8 @@ merges it into `main` and removes its worktree.
    (branch `feat/music-player-android-app-kotlin-generator-crate-for-uniffis-jni-backend`):
    step 3.
    Its report says what the catalog's trust policy made of the UniFFI crates.
+   It adds a crate as step 1 does,
+   so step 1 merges first and this branch takes `main` and regenerates what a tool writes.
 - `uniffi-jni-backend-findings-of-the-shared-search-prototype-get-troubleshooting-records`
    (branch `docs/troubleshooting-uniffi-jni-backend-findings-of-the-shared-search-prototype`):
    one record per UniFFI finding.
@@ -58,6 +70,46 @@ merges it into `main` and removes its worktree.
    (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
    pairs against triples on the real library,
    for the owner's decision on Android's triple buckets.
+   Before a note from the session reached it,
+   this run printed the first line of the library's path list,
+   so one track's path went to the writer pool's provider;
+   the owner was told at 10:01 (-05:00).
+- `pi-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`
+   (branch `fix/pi-shared-subagent-driver-the-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`):
+   the launcher refuses such a quota,
+   a throttled start says it was throttled,
+   and `doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md` gets the eight starts.
+   The session "CLI git rust implementation handover" agreed that this session makes the change.
+
+## The peak-cache parts the owner added (2026-12-20)
+
+The owner,
+at about 09:51 (-05:00):
+"Still missing from the cache plan:
+page-at-a-time reads,
+read-ahead while scrolling,
+keystore notices,
+Android's locks,
+and resuming the saved track before the whole folder is walked.
+Do them."
+The message came with a review of `main` against the cache plan,
+written by a session that built and ran neither app.
+The plan is the bundle `cache-privacy-bundle (1).zip` in the owner's Downloads folder
+(`DESIGN.md`,
+`REPO_PLAN.md` and a reference crate);
+none of it is in the repository's documents yet.
+
+That review lists more that `main` lacks and the owner did not name:
+holding the cache in memory at idle (`preload`),
+trying a folder's locks as it is listed,
+a new unit at a mount point,
+the reference crate's tests,
+overwriting the old `decisions.db` before deleting it,
+and comments that still name `DecisionCache`.
+They are not started.
+
+Android's cache rounds edit `android-app/rust/src/lib.rs` and `android-app/rust/Cargo.toml`,
+so step 4 of the shared Search plan takes `main` after them.
 
 Not started,
 and what each waits for:
