@@ -511,7 +511,7 @@ stale when a second deciding hook arrives and because it would not carry the hoo
 
 ## Idle Pants daemons
 
-Pants 2.33.2 has no idle exit:
+Pants 2.34.0 has no idle exit:
 `pantsd` stays until its pidfile changes,
 its memory bound passes,
 or it is killed.

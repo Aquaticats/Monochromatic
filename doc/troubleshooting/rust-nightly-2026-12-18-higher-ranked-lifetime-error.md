@@ -468,20 +468,27 @@ Tradeoffs:
 
 ### Explicit lifetime bounds in vendored `jni` 0.22.5
 
-The Android native crate carries the patched source at `package/music-player/android-app/rust/vendor/jni-0.22.5/`,
+The Android native crate carried the patched source at `package/music-player/android-app/rust/vendor/jni-0.22.5/`,
 with the complete difference from the published crate in
-`package/music-player/android-app/rust/vendor/jni-0.22.5-lifetime-bounds.patch`,
-and maps crates.io `jni` to it with `[patch.crates-io]` in `package/music-player/android-app/rust/Cargo.toml`.
+`package/music-player/android-app/rust/vendor/jni-0.22.5-lifetime-bounds.patch`
+(adding the three bounds listed in `The jni 0.22.5 surface`),
+and mapped crates.io `jni` to it with `[patch.crates-io]` in `package/music-player/android-app/rust/Cargo.toml`.
 With the patch,
-`mise run //package/music-player/android-app:lint:clippy` exits 0 for both ABIs.
+`mise run //package/music-player/android-app:lint:clippy` exited 0 for both ABIs on `nightly-2026-12-18`.
 
-Tradeoffs:
+Removed on 2026-12-20:
+`rust-lang/rust#167808` (commit `50ef560131c90bef7c03ca5b59908d5bea6a1cfb`,
+merged 2026-12-18T15:50:29Z in rollup `#167810`) reverted `#166951`.
+On `nightly-2026-12-19` (`rustc 1.103.0-nightly (f80689d74 2026-12-18)`),
+published crates.io `jni` 0.22.5 compiles without the three explicit lifetime bounds,
+so `package/music-player/android-app/rust/vendor/` and `[patch.crates-io]` were deleted.
 
-- The repository carries a copy of `jni` 0.22.5 until a published release carries the bounds;
-  its daily update no longer moves `jni` while the patch table stands,
-  so remove both together.
-- The three bounds add no runtime requirement beyond the well-formedness of the reference types;
-  the compiled code and JNI behavior stay unchanged.
+Tradeoffs while the workaround stood:
+
+- The repository carried a copy of `jni` 0.22.5 until the nightly revert landed;
+  its daily update no longer moved `jni` while the patch table stood.
+- The three bounds added no runtime requirement beyond the well-formedness of the reference types;
+  the compiled code and JNI behavior stayed unchanged.
 
 ## What does not work
 
@@ -507,10 +514,9 @@ Tradeoffs:
   The project keeps the newer nightly and fixes the code forward.
 - **Pinning `jni` back or waiting for a newer release.**
   `jni` 0.22.5 was already the latest release on 2026-12-18;
-  pinning the toolchain back conflicts with the owner's recorded direction above,
-  so the package maps `jni` to the patched vendored copy.
-  No release or `master` commit on `jni-rs/jni-rs` added the bounds by 2026-12-18,
-  so the patch stays until one does.
+  pinning the toolchain back conflicts with the owner's recorded direction in `What does not work`,
+  so the package mapped `jni` to the patched vendored copy on `nightly-2026-12-18`.
+  The revert in `rust-lang/rust#167808` removed the need for the vendored copy on `nightly-2026-12-19`.
 - **No compiler fix was prototyped.**
   A compiler change would touch the inferred-outlives code
   named in Root cause,
@@ -839,7 +845,9 @@ On 781473635, adding `S: Send` to the unboxed helper does not fix it.
 ## One line for each issue
 
 - rust-lang/rust#167796:
-  open regression report for nightly-2026-12-18;
+  regression report for nightly-2026-12-18;
+  `rust-lang/rust#167808` reverted `#166951` for `nightly-2026-12-19`,
+  while `#167796` remains open awaiting a regression test;
   no owner decision or
   hold for it was found in `doc/decision`,
   `doc/handover/questions-for-the-owner.md`,

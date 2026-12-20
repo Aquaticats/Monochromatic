@@ -5,6 +5,9 @@ unapproved and non-final.
 The Pants source trace and the probe measurements were checked on 2026-12-19.
 The fix was applied to the two fuzz packages' build steps,
 and both full instrumented builds were rerun and passed.
+The repository moved to Pants 2.34.0 on 2026-12-20;
+`adhoc_tool.py` at `release_2.34.0` still passes `timeout=None` at line 127,
+so the behavior holds and the BUILD comments now name 2.34.0.
 Open work is named at the end.
 
 ## Symptom

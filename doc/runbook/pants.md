@@ -9,19 +9,25 @@ this page covers the locked program and its settings.
 ## Where Pants is installed and described
 
 The tool is the `pants` row of `chromapm.plan.jsonc` and the `tools.pants` entry of `chromapm.lock.json`.
-The plan pins `github:pantsbuild/pants@2.33.2`,
+The plan pins `github:pantsbuild/pants@2.34.0`,
 route `archive`,
-with the `release_` tag prefix and the asset glob `pants.*-linux_*64`.
-The lock records version `2.33.2` and one asset for each of `linux-x64` and `linux-arm64`,
-both built for glibc Linux.
-No macOS,
-Windows or musl row is recorded;
+with the `release_` tag prefix and the asset glob `pants.*-cp314t-*_*64`.
+Since release 2.34 names each asset with its full ABI tag and Pants runs on free-threaded CPython by default,
+the glob picks the free-threaded `cp314t` asset on purpose and leaves out the GIL `cp314` asset and the `.pex`
+siblings.
+The lock records version `2.34.0` and one asset for each of `linux-x64`,
+`linux-arm64` and `macos-arm64`;
+the two Linux assets are built for glibc Linux.
+No Windows or musl row is recorded;
 issue 1797 closed macOS provisioning rows as not planned under the owner's standing instruction to ignore Windows and
 macOS.
 
-The locked asset (`pants.2.33.2-cp314-linux_x86_64` or `pants.2.33.2-cp314-linux_aarch64`) is the whole program:
-it embeds CPython 3.14,
+The locked asset (`pants.2.34.0-cp314t-linux_x86_64` or `pants.2.34.0-cp314t-linux_aarch64`) is the whole program:
+it embeds free-threaded CPython 3.14t,
 the Pants PEX and the native engine.
+Pants 2.34 also enables the `sandboxer` sidecar program by default;
+`[GLOBAL].sandboxer = false` turns it off,
+and this repository keeps the default.
 This repository installs no `scie-pants` launcher,
 so first start downloads no program.
 A fresh-home run in a container with no network extracted its embedded interpreter under `~/.cache/nce` and its PEX
@@ -33,9 +39,9 @@ loopback TCP connections to `127.0.0.1` (the client to `pantsd`'s pailgun listen
 there were no external hosts on first start or later.
 The only download is the GitHub release asset that `chromapm install` fetches and checks against the lock.
 
-`chromapm` installs the asset at `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/pants/2.33.2/pants`.
+`chromapm` installs the asset at `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain/pants/2.34.0/pants`.
 The version directory carries `.chromapm-installed` and `.chromapm-programs`;
-the verified download stays at `<toolchain root>/downloads/pants/2.33.2/`.
+the verified download stays at `<toolchain root>/downloads/pants/2.34.0/`.
 Each checkout's exposure directory `.cache/chromapm-bin` holds a link named `pants` to that installed program.
 The Pants interpreter and PEX caches are in `~/.cache/nce` and `~/.cache/pex`;
 the local results store is `~/.cache/pants/lmdb_store`,
@@ -91,7 +97,7 @@ replaces a missing or damaged version directory and rebuilds the `.cache/chromap
 ## When Pants does not start
 
 See `doc/troubleshooting/pants-does-not-start.md`.
-The first checks are that `chromapm:list` finds `pants` at `2.33.2`,
+The first checks are that `chromapm:list` finds `pants` at `2.34.0`,
 that the machine is glibc Linux on x86-64 or arm64,
 that the checkout is writable for `.pants.d`,
 and that `pants.toml` names a version matching the lock.

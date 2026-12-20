@@ -6,7 +6,6 @@
   "$schema": "https://dprint.dev/schemas/v0.json",
   "excludes": [
     "**/node_modules/**/*.*",
-    "package/music-player/android-app/rust/vendor/**/*.*",
     "**/dist/**/*.*",
     "**/.dist/**/*.*",
     "**/bak/**/*.*",

@@ -50,19 +50,6 @@ Run the tasks from `package/music-player/android-app`:
 Run `prepare:android` once on a new machine to provision the NDK that `build:native` derives `ANDROID_NDK_HOME` from.
 `opus` bundles libopus and builds it from source with cmake.
 
-## Vendored `jni` 0.22.5
-
-Unapproved and non-final:
-this note records a workaround for a compiler regression,
-and it stands open until a published `jni` release carries the fix.
-
-`[patch.crates-io]` in `Cargo.toml` points crates.io `jni` 0.22.5 at `vendor/jni-0.22.5`,
-which adds three explicit lifetime bounds so the crate compiles on `nightly-2026-12-18`
-(`vendor/README.md` and `vendor/jni-0.22.5-lifetime-bounds.patch` hold the details and the reason).
-Remove the patch and the folder once a newer `jni` release compiles without the bounds.
-The compiler regression is recorded in
-[`rust-nightly-2026-12-18-higher-ranked-lifetime-error.md`](../../../../doc/troubleshooting/rust-nightly-2026-12-18-higher-ranked-lifetime-error.md).
-
 ## Lint and test
 
 - `pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` runs Clippy over every Android-native target for both ABIs;
