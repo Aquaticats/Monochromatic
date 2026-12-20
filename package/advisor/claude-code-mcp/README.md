@@ -187,7 +187,17 @@ as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 - an answer cut at the output limit: `api_error: max_output_tokens` or `stop_reason: max_tokens` (real run, probe record question five);
 - an empty answer: a blank `result` string (a stand-in boundary fixture);
 - output that is not the expected JSON: malformed stdout or a JSON result missing its required fields (stand-in fixtures);
-- an error result: `is_error: true` after the two cases above (rate-limit fields copied from the probe's local-endpoint stand-in in question six);
+- a plan-limit refusal: `is_error: true`, `terminal_reason: api_error`,
+  `api_error: usage_limit_reached`, `api_error_status: 429` and `api_error_type: rate_limit_error`
+  (real capture in "The plan-limit refusal" of
+  [`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md));
+  it becomes `plan-limit-reached` with a reason saying the plan's usage limit
+  for that model is reached and naming no reset time,
+  because the reset times the harness gives are unreliable,
+  and the server still asks the next model;
+- an error result: `is_error: true` after the cases above,
+  including a `usage_limit_reached` refusal missing any of the recorded fields
+  (other rate-limit fields copied from the probe's local-endpoint stand-in in question six);
 - a failed start: the process never spawned (Node spawn error);
 - a run that outlived the shared deadline, or a cancelled call: the runner sends `SIGKILL` to the detached reviewer process group and waits for the process to close.
 
@@ -448,6 +458,7 @@ a conversation that cannot be found,
 a missing tool-call id,
 a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts, including the API `prompt_too_long` shape that states its request size and limit,
 a first model failing and the second answering with reasons in the last line,
+a first model refusing for its plan usage limit with no reset time in the last line or ledger,
 every model failing,
 a deadline,
 passing the configured effort to the first attempt, the attempt after a size refusal and the second model,
