@@ -39,13 +39,14 @@ export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 launcher exec -- node --version
 ```
 
-A systemd user unit uses absolute paths and needs no shell `PATH` or `node_modules/.bin` entry:
-set `WorkingDirectory` to the checkout and start the checkout's locked Node on the source entry.
+A systemd user unit needs no shell `PATH` or `node_modules/.bin` entry:
+set `WorkingDirectory` to the checkout and start the source entry with `node` by name,
+which systemd resolves in its fixed search path.
 
 ```ini
 [Service]
 WorkingDirectory=/path/to/Monochromatic
-ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+ExecStart=node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
 ```
 
 `launcher exec -- node --version` from a shell in the checkout root works when `node_modules/.bin` is on `PATH`;
