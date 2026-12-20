@@ -12,13 +12,15 @@ refined 2026-07-03 with the slopo drift measurements,
 and revised 2026-12-20 for the binding choice and the first shared piece.
 Only part is implemented:
 `truepeak-core` exists,
-and of [the shared Search plan][shared-search-plan] three steps are on `main`:
+and of [the shared Search plan][shared-search-plan] four steps are on `main`:
 step 1,
 the crate `package/music-player/search-core` that the desktop imports,
 step 2,
 that crate's UniFFI surface behind its `uniffi` feature,
-and step 3,
-the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`.
+step 3,
+the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`,
+and step 4,
+the JNI scaffolding in `package/music-player/android-app/rust`.
 No other step of that plan is.
 
 The 2026-12-20 revision records the owner's decisions:
