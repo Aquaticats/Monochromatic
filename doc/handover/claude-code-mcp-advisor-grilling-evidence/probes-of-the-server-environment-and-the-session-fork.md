@@ -339,7 +339,8 @@ a call,
 `/clear`,
 a call,
 all reaching one server process.
-The server's source is `probe-eight-server-source.txt` and what it recorded is `probe-eight-what-the-server-recorded.txt`,
+The server's source is `probe-eight-server-source.txt`,
+and what it recorded is `probe-eight-what-the-server-recorded.txt`,
 both in this folder.
 
 - Each call landed in a file of its own,
