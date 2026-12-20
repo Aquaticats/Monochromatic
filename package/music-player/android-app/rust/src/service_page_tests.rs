@@ -103,7 +103,8 @@ fn page_listing() -> Vec<PrivacyCacheListed> {
     return listed;
 }
 
-/// Build one folder of `tracks` synthetic tracks, wide enough that the folder does not fit one read.
+/// Build one folder of `tracks` synthetic tracks.
+/// The folder is wide enough that it does not fit one read.
 fn wide_folder_listing(tracks: usize) -> Vec<PrivacyCacheListed> {
     let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(tracks);
     for track in 0..tracks {
@@ -292,7 +293,8 @@ fn a_page_too_wide_for_one_read_looks_up_only_the_screen_rows() {
     assert_eq!(actor.track_lookups, 0, "the wide page path makes no per-track lookup");
 }
 
-/// A page too wide for one read reads around its screen rows, so scrolling into them reads nothing more.
+/// A page too wide for one read reads around its screen rows.
+/// Scrolling into those rows then reads nothing more.
 #[test]
 fn a_wide_page_reads_two_screens_ahead_and_one_behind_then_further_scrolling_reads_again() {
     let scratch = Scratch::new("ahead");

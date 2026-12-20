@@ -10,13 +10,18 @@
 use super::{
     ActorState,
     dirty_key,
-    read_ahead::PendingReadAhead,
+    read_ahead_window::PendingReadAhead,
     track_measured,
 };
 /// Import the shared cache's listed row type.
 use truepeak_core::PrivacyCacheListed;
 /// Import the page answer sent over the service handle.
 use crate::service::PageReply;
+
+/// Report whether a screen window holds at least one row.
+fn screen_has_rows(screen: &(usize, usize)) -> bool {
+    return screen.1 > 0;
+}
 
 /// Page lookups performed on the actor thread.
 impl ActorState {
@@ -135,7 +140,7 @@ impl ActorState {
         if fits {
             // A page that came in whole reads nothing further.
             self.pending_read_ahead = None;
-        } else if let Some((screen_start, screen_count)) = screen.filter(|(_, rows)| return *rows > 0) {
+        } else if let Some((screen_start, screen_count)) = screen.filter(screen_has_rows) {
             let page_key = dirty_key(&listed[0]);
             let down = match self.views.get_mut(unit) {
                 Some(view) => view.note_screen_window(&page_key, screen_start),

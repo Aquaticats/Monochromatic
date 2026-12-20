@@ -43,6 +43,9 @@ mod views;
 /// Page lookups for the actor.
 #[path = "service_actor_pages.rs"]
 mod pages;
+/// The read-ahead window around one screen.
+#[path = "service_actor_read_ahead_window.rs"]
+mod read_ahead_window;
 /// Read-ahead window work for the actor.
 #[path = "service_actor_read_ahead.rs"]
 mod read_ahead;
@@ -95,7 +98,7 @@ pub(crate) struct ActorState {
     /// or `None` when the overlay is clean.
     pub(crate) last_dirty: Option<Instant>,
     /// Read-ahead work waiting for the actor thread to be idle.
-    pub(crate) pending_read_ahead: Option<read_ahead::PendingReadAhead>,
+    pub(crate) pending_read_ahead: Option<read_ahead_window::PendingReadAhead>,
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,

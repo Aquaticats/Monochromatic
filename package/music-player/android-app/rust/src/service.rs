@@ -42,8 +42,13 @@ use crate::service_views::ViewPayload;
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
 mod handle;
+/// Handle methods that queue page reads for the actor.
+#[path = "service_handle_pages.rs"]
+mod handle_pages;
 
-/// One page answer: the per-row cached decisions and whether the page fit one read.
+/// One page answer:
+/// the per-row cached decisions
+/// and whether the page fit one read.
 pub(crate) struct PageReply {
     /// Cached decisions in page order,
     /// empty when the caller gets no rows.

@@ -28,7 +28,6 @@ use crate::service_views::ViewPayload;
 use super::{
     Forget,
     Mutation,
-    PageReply,
     QueueState,
     Read,
     SharedQueues,
@@ -132,83 +131,6 @@ impl TruePeakService {
             self.shared.wake.notify_one();
         }
         return reply_rx.recv().ok().flatten();
-    }
-
-    /// Look up a page's cached decisions and report whether the page fit one read.
-    pub(crate) fn get_page_reply(
-        &self,
-        unit: String,
-        listed: Vec<PrivacyCacheListed>,
-        screen: Option<(usize, usize)>,
-    ) -> PageReply {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return PageReply {
-                    decisions: Vec::new(),
-                    whole_page: false,
-                };
-            }
-            let count = listed.len();
-            guard.reads.push_back(Read::GetPage {
-                unit,
-                listed,
-                screen,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-            drop(guard);
-            return match reply_rx.recv() {
-                Ok(found) => found,
-                Err(_) => PageReply {
-                    decisions: vec![None; count],
-                    whole_page: false,
-                },
-            };
-        }
-    }
-
-    /// Queue a read-ahead window lookup and wait for its answer.
-    pub(crate) fn get_page_ahead(
-        &self,
-        unit: String,
-        listed: Vec<PrivacyCacheListed>,
-        screen: Option<(usize, usize)>,
-    ) -> PageReply {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return PageReply {
-                    decisions: Vec::new(),
-                    whole_page: false,
-                };
-            }
-            guard.reads.push_back(Read::PageAhead {
-                unit,
-                listed,
-                screen,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-            drop(guard);
-            return match reply_rx.recv() {
-                Ok(answer) => answer,
-                Err(_) => PageReply {
-                    decisions: Vec::new(),
-                    whole_page: false,
-                },
-            };
-        }
     }
 
     /// Queue a decision write (fire-and-forget when `wait` is false).

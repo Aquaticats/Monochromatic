@@ -281,19 +281,25 @@ The wiring cases add about 13 s to the full unit run (measured from the result f
 ## Peak cache reads on a wide page
 
 `NativeBridge.nativePeekPeaks` sends one page to the native service.
-When the page's records fit `Cache::prefetch_page`'s one read, every row comes back at once and no further read happens.
-When the page is wider than one read, `ActorState::get_page_reply` in
-[`rust/src/service_actor_pages.rs`](rust/src/service_actor_pages.rs) looks up the visible rows first and queues the
-read-ahead window around them in [`rust/src/service_actor_read_ahead.rs`](rust/src/service_actor_read_ahead.rs).
-The window holds two screens ahead in the scroll direction and one screen behind, clipped to the page.
-The service actor answers queued screen requests before it runs one slice of the read-ahead, and a newer screen window
-replaces pending read-ahead work.
+When the page's records fit `Cache::prefetch_page`'s one read,
+every row comes back at once and no further read happens.
+When the page is wider than one read,
+`ActorState::get_page_reply` in
+[`rust/src/service_actor_pages.rs`](rust/src/service_actor_pages.rs) looks up the visible rows first
+and queues the read-ahead window around them in
+[`rust/src/service_actor_read_ahead.rs`](rust/src/service_actor_read_ahead.rs).
+The window holds two screens ahead in the scroll direction
+and one screen behind,
+clipped to the page.
+The service actor answers queued screen requests before it runs one slice of the read-ahead,
+and a newer screen window replaces pending read-ahead work.
 
 [`core/PageScrollReads.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PageScrollReads.kt) reads the
-screen rows of each visible window first, then asks for the rows around them through
-`NativeBridge.nativePeekPeaksAhead`.
+screen rows of each visible window first,
+then asks for the rows around them through `NativeBridge.nativePeekPeaksAhead`.
 A newer position cancels a running read ahead and replaces one that has not started.
-The page request carries one unit taken from its first row, so a read ahead whose rows span more than one unit is
+The page request carries one unit taken from its first row,
+so a read ahead whose rows span more than one unit is
 refused and logged instead of reading under that first row's unit.
 
 Unapproved and non-final:

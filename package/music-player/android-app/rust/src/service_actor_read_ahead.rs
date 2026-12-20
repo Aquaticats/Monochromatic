@@ -9,8 +9,6 @@
 use truepeak_core::Decision;
 /// Import the listed row type carried across the JNI boundary.
 use truepeak_core::PrivacyCacheListed;
-/// Import the looked-up track type that carries one row's content ID and decision.
-use truepeak_core::cache_flow::Track;
 
 /// Import the bounded reply channel used by a read-ahead request.
 use std::sync::mpsc::SyncSender;
@@ -20,41 +18,16 @@ use super::{
     ActorState,
     dirty_key,
 };
+/// Import the read-ahead window building helpers.
+use super::read_ahead_window::{
+    PendingReadAhead,
+    build_pending,
+    read_ahead_ranges,
+};
+/// Import the unit view's scroll direction reader.
+use crate::service_views::UnitView;
 /// Import the page answer type sent over the reply channel.
 use crate::service::PageReply;
-
-/// Screens read ahead in the scroll direction.
-const AHEAD_SCREENS: usize = 2;
-/// Screens read behind the scroll direction.
-const BEHIND_SCREENS: usize = 1;
-
-/// Work waiting for the actor thread to be idle.
-pub(crate) struct PendingReadAhead {
-    /// Unit view the page belongs to.
-    pub(crate) unit: String,
-    /// Screen window the read-ahead was planned for.
-    pub(crate) anchor: Option<(usize, usize)>,
-    /// Read-ahead rows in lookup order.
-    pub(crate) rows: Vec<PrivacyCacheListed>,
-    /// Cluster keys paired with `rows`.
-    pub(crate) clusters: Vec<u64>,
-    /// Original page positions paired with `rows`.
-    pub(crate) indices: Vec<usize>,
-    /// Offset of the next row to look up.
-    pub(crate) next: usize,
-    /// Rows looked up in one actor step.
-    pub(crate) step_rows: usize,
-    /// Total rows of the page the reply maps onto.
-    pub(crate) page_len: usize,
-    /// Decisions found for the rows looked up so far.
-    pub(crate) found: Vec<Option<Decision>>,
-    /// Reply channel waiting for the read-ahead answer,
-    /// or `None` when this work only warms the cache.
-    pub(crate) reply: Option<SyncSender<PageReply>>,
-    /// Whether the page fit one read,
-    /// in which case no read-ahead rows exist.
-    pub(crate) whole_page: bool,
-}
 
 /// Build an empty page answer that only carries whether the page fit one read.
 fn empty_page_reply(whole_page: bool) -> PageReply {
@@ -64,85 +37,9 @@ fn empty_page_reply(whole_page: bool) -> PageReply {
     };
 }
 
-/// Ranges of page rows to read ahead around one screen window.
-pub(super) fn read_ahead_ranges(
-    track_count: usize,
-    screen_start: usize,
-    screen_count: usize,
-    down: bool,
-) -> Vec<(usize, usize)> {
-    if track_count == 0 || screen_count == 0 {
-        return Vec::new();
-    }
-    let start = screen_start.min(track_count);
-    let end = start.saturating_add(screen_count).min(track_count);
-    let behind_rows = screen_count.saturating_mul(BEHIND_SCREENS);
-    let ahead_rows = screen_count.saturating_mul(AHEAD_SCREENS);
-    let mut ranges: Vec<(usize, usize)> = Vec::new();
-    if down {
-        let ahead_end = end.saturating_add(ahead_rows).min(track_count);
-        if end < ahead_end {
-            ranges.push((end, ahead_end));
-        }
-        let behind_start = start.saturating_sub(behind_rows);
-        if behind_start < start {
-            ranges.push((behind_start, start));
-        }
-    } else {
-        let ahead_start = start.saturating_sub(ahead_rows);
-        if ahead_start < start {
-            ranges.push((ahead_start, start));
-        }
-        let behind_end = end.saturating_add(behind_rows).min(track_count);
-        if end < behind_end {
-            ranges.push((end, behind_end));
-        }
-    }
-    return ranges;
-}
-
-/// Build one pending read-ahead from the page rows in `ranges`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn build_pending(
-    unit: &str,
-    listed: &[PrivacyCacheListed],
-    clusters: &[u64],
-    ranges: &[(usize, usize)],
-    step_rows: usize,
-    page_len: usize,
-    anchor: Option<(usize, usize)>,
-    reply: Option<SyncSender<PageReply>>,
-) -> Option<PendingReadAhead> {
-    let mut rows: Vec<PrivacyCacheListed> = Vec::new();
-    let mut picked_clusters: Vec<u64> = Vec::new();
-    let mut indices: Vec<usize> = Vec::new();
-    for &(lo, hi) in ranges {
-        for index in lo..hi {
-            if index >= listed.len() || index >= clusters.len() {
-                continue;
-            }
-            indices.push(index);
-            rows.push(listed[index].clone());
-            picked_clusters.push(clusters[index]);
-        }
-    }
-    if rows.is_empty() {
-        return None;
-    }
-    let count = rows.len();
-    return Some(PendingReadAhead {
-        unit: unit.to_owned(),
-        anchor,
-        rows,
-        clusters: picked_clusters,
-        indices,
-        next: 0,
-        step_rows: step_rows.max(1),
-        page_len,
-        found: vec![None; count],
-        reply,
-        whole_page: false,
-    });
+/// Return the offset of the next row a pending read-ahead looks up.
+fn pending_next(pending: &PendingReadAhead) -> usize {
+    return pending.next;
 }
 
 /// Read-ahead scheduling and stepping performed on the actor thread.
@@ -218,7 +115,10 @@ impl ActorState {
             let _ = reply.send(empty_page_reply(fits));
             return;
         }
-        let down = self.views.get(unit).is_none_or(|view| return view.scroll_down());
+        let down = self
+            .views
+            .get(unit)
+            .is_none_or(UnitView::scroll_down);
         let ranges = read_ahead_ranges(listed.len(), screen_start, screen_count, down);
         if ranges.is_empty() {
             let _ = reply.send(empty_page_reply(false));
@@ -250,12 +150,12 @@ impl ActorState {
             let before = self
                 .pending_read_ahead
                 .as_ref()
-                .map(|pending| return pending.next);
+                .map(pending_next);
             self.run_read_ahead_step();
             let after = self
                 .pending_read_ahead
                 .as_ref()
-                .map(|pending| return pending.next);
+                .map(pending_next);
             if before == after {
                 break;
             }
@@ -301,21 +201,13 @@ impl ActorState {
             };
             let decision = match dirty_value {
                 Some(value) => {
-                    let observed = found.map(|track| return Track {
-                        content: track.content,
-                        measured: track.measured,
-                    });
-                    self.observe_lookup(&unit, item, observed);
+                    self.observe_lookup(&unit, item, found);
                     value
                 }
                 None => match found {
                     Some(track) => {
                         let value = track.measured;
-                        let observed = Track {
-                            content: track.content,
-                            measured: track.measured,
-                        };
-                        self.observe_lookup(&unit, item, Some(observed));
+                        self.observe_lookup(&unit, item, Some(track));
                         value
                     }
                     None => {
@@ -334,7 +226,7 @@ impl ActorState {
         }
     }
 
-    /// Send the finished read-ahead answer to its waiter, when there is one.
+    /// Send the finished read-ahead answer to its waiter when there is one.
     fn finish_read_ahead(
         &mut self,
         pending: PendingReadAhead,
