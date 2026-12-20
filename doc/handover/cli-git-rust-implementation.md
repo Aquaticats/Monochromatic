@@ -167,6 +167,34 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
   The live run's kept template disk had no `mvm` command that removes it and was deleted with `gcloud`;
   issue 7115 asks for that command.
+- **A daily update takes over an hour,
+  and the owner expects about a minute (at 2026-12-20T09:18:32-05:00)**:
+  the decision record of 2026-12-19 has the owner's words and answer in its section
+  "A daily update finishes within a minute",
+  and issue 7117 has the measurements.
+  A run type-checks or lints every package twice,
+  and its unit was capped at two CPU threads,
+  under which it stood throttled in 98% of its periods while the host was 90% idle.
+  Two rounds were queued at 09:18 on 2026-12-20:
+  `proposal-for-a-daily-update-that-finishes-within-a-minute` writes
+  `doc/planning/a-daily-update-that-finishes-within-a-minute.md` and builds nothing;
+  when it ends,
+  read it,
+  have another vendor's reviewer read the design,
+  land the page and put its questions to the owner,
+  whose yes comes before anything of it is built.
+  `daily-update-cpu-cap-follows-the-machines-threads` makes the cap follow the machine in the source.
+  Installing the rendered unit needs a reload of the service manager,
+  which the coordinating session does not run:
+  ask the owner when that round has landed.
+  Until then a setting made by hand covers runs up to the next reboot:
+  `systemctl --user set-property --runtime toolchain-daily-update.service CPUQuota=2600%`,
+  made at 09:12:16 on 2026-12-20,
+  the machine's threads less four;
+  it is in no source file,
+  and `systemctl --user show --property=CPUQuotaPerSecUSec toolchain-daily-update.service` reads it.
+  The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
+  for twelve hours from 09:18.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,

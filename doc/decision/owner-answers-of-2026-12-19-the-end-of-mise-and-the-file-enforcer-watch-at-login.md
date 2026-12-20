@@ -953,6 +953,45 @@ before this answer.
 So the live `mvm --backend gcloud run-commit` that round 6's done-when names may run,
 and so may every later Google Cloud run inside those bounds.
 
+## A daily update finishes within a minute
+
+Recorded at 2026-12-20T09:16:35-05:00.
+Told on 2026-12-20 that a run of the daily update takes over an hour,
+the owner wrote "Why so slow?",
+and then:
+"What work is the daily update doing such that is would run for AN HOUR?
+I'm expecting each to finish within a minute?"
+
+Asked which "each" is meant,
+beside the measured facts
+(a run type-checks or lints all 274 packages twice,
+the complete runs of 2026-12-17 and 2026-12-18 took 1 h 34 min and 1 h 15 min,
+and of the single checks 206 took under 10 s,
+49 took 10 to 60 s and 16 took over a minute under a CPU cap of two threads),
+the owner chose "Each whole run (Recommended)".
+That option's text was:
+"One daily update,
+start to end,
+finishes in about a minute.
+Checking every package twice cannot do that,
+so the run would check only what the update moved and take "already failing" from results recorded earlier;
+that is a redesign I would write up for your yes before building.
+Gives up:
+a full re-check of untouched packages on every run."
+
+What this settles:
+the requirement is the whole run,
+start to end,
+in about a minute;
+and the redesign is written up under `doc/planning/` and waits for the owner's yes before anything of it is built.
+What it leaves open:
+how "what the update moved" is found and where "already failing" is recorded were named by label alone,
+so each is explained in that write-up and needs its own yes.
+The measurements are in issue 7117.
+
+The two options not chosen were "Both" (the run in about a minute and no single check over a minute)
+and "Each single check" (each check within a minute while the run may take longer).
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
