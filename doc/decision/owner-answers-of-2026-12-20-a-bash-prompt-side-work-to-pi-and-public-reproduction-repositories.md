@@ -463,6 +463,66 @@ it merged on 2026-12-20.
 The run made 4,697 paid judge calls;
 its brief set no ceiling.
 
+## The async-prompt design is accepted, with three choices of what the person sees
+
+Put to the owner on 2026-12-20 after two reviews and the prototypes they asked for,
+the owner chose "Accept (Recommended)" for
+`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
+The option's text:
+"The design,
+with its proposals as written and your answers here,
+becomes the plan,
+and building starts.
+Pros:
+work moves on a reviewed design.
+Cons:
+anything you would change later is a change to an accepted plan."
+The question named the proposals it covered:
+"one worker per prompt that ends with its child processes when a command starts or a new prompt appears;
+a plain prompt if async-prompt is missing or fails;
+one state file per folder,
+readable by you alone;
+bash's prompt holding the values known at once;
+bash and PowerShell cutting what does not fit their reserved rows instead of overwriting the prompt row;
+Google Cloud read exactly the way gcloud reads it."
+
+Told that in bash and PowerShell on Linux the worker paints over the start of a wrapped or multi-line typed command,
+which goes beyond the earlier option's "the first line is wrong",
+the owner chose "Stop on continuation (Recommended)".
+The option's text:
+"The worker ends when bash shows a continuation line (PS2),
+as the PowerShell on Linux Enter handler already does at the first Enter of a multi-line command.
+Pros:
+multi-line commands are never painted over.
+Cons:
+results not yet arrived are not shown for that prompt;
+a single long line that wraps can still be painted over;
+not yet tested in bash."
+
+Asked whether a tool-version entry can switch on by extension,
+folder and environment variable as well as by file name,
+the owner chose "Yes (Recommended)".
+The option's text:
+"Entries switch on by file names,
+extensions,
+folder names or environment variables,
+and can be switched off by a name's presence.
+Pros:
+what Starship shows you today keeps showing.
+Cons:
+a richer config entry to read and write."
+
+Asked what the account shows when its mask cannot run,
+the owner chose "Stars,
+same length (Recommended)".
+The option's text:
+"Show * repeated to the address's length,
+plus a notice naming the config file and rule.
+Pros:
+the length is kept and you see the mask did not run.
+Cons:
+the first and last letters are not shown until the rule is fixed."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

@@ -9,14 +9,16 @@ and a gate review by Claude Sonnet,
 which is a second pass because a Claude model wrote the draft,
 each read the first draft;
 this text answers their findings.
-The owner has accepted none of it as a design.
+The owner accepted it as the plan to build from on 2026-12-20
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `The async-prompt design is accepted, with three choices of what the person sees`),
+with its proposals as written.
 Each choice it rests on is the owner's and is quoted in
 [owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md);
-everything else this page adds starts with "Proposal".
+what this page added starts with "Proposal",
+and the owner's acceptance covers those as written.
 Nothing is built.
 The prototypes the reviews asked for are in.
-Left to do:
-the owner's acceptance.
 
 ## What it is for
 
@@ -67,9 +69,9 @@ This page says how the pieces fit.
   In bash and PowerShell on Linux,
   the start of a typed line can be painted over on the screen,
   while what the shell runs is unchanged.
-  That goes beyond the option the owner chose,
-  which said "the first line is wrong",
-  and the owner has not been asked about it.
+  The owner chose that the worker ends when a continuation line appears,
+  so a command of several lines is not painted over;
+  a single long line that wraps still can be.
 
 ## The parts
 
@@ -291,9 +293,8 @@ from a child process or a file:
   what switches it on,
   the command,
   and a pattern for its output.
-  Proposal,
-  beyond the owner's option text,
-  which named files:
+  As the owner chose,
+  "Yes":
   what switches an entry on can be file names,
   file name extensions,
   folder names,
@@ -441,7 +442,10 @@ its value is unknown,
 or the configuration does not parse,
 the account shows as `*` repeated to its length,
 and a notice names the file and the rule,
-never the address.
+never the address,
+as the owner chose:
+"Stars,
+same length".
 Here `async-prompt` fails closed,
 where `before-enter` fails open:
 the address in screenshots is one of the reasons the owner is leaving Starship.
@@ -702,10 +706,12 @@ vi mode,
 `BEFORE_ENTER=off`,
 a question taller than the window,
 and Enter pressed before the writer had started.
-Proposal,
-not tested:
-ending the worker when `PS2` is shown too,
-since a command of several lines is where the writer paints over typed text.
+The worker is also ended when `PS2` is shown,
+as the owner chose,
+"Stop on continuation":
+results not yet arrived are not shown for that prompt,
+and a command of several lines is never painted over.
+This is not yet tested in bash.
 
 ## What stays wrong
 
@@ -730,10 +736,11 @@ with a worker that ends when a command starts:
   once the worker has every result,
   they stay so until the next prompt.
 - In bash,
-  with a wrapped typed line or a command of several lines,
+  with a wrapped typed line,
   the writer paints over the start of the typed text on the screen,
   while what the shell runs is unchanged.
-  A command of several lines is still being typed or checked when `PS0` has not yet ended the worker.
+  A command of several lines is not painted over:
+  the worker ends when `PS2` is shown.
 - In bash,
   after a change of window size,
   and with the prompt on the bottom row,
@@ -773,9 +780,75 @@ PowerShell on Windows is tested in a Windows guest under `mvm`,
 as its prototype was.
 Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
+## How it is built
+
+Each piece is one task for one agent,
+in its own worktree,
+and merges when its own tests and the package's lint pass.
+
+1.  The package:
+    `package/async-prompt/cli`,
+    shaped like `package/before-enter/cli`,
+    with its manifest,
+    Pants targets,
+    README,
+    licences and folder layout,
+    and `async-prompt --version`.
+    Every other piece builds on it.
+2.  Once the package is in,
+    these have no order among them:
+    -   the layout,
+        with tests over many window sizes;
+    -   the text a shell or terminal receives:
+        visible names for control characters,
+        and the encoding for each shell,
+        with hostile cases;
+    -   the configuration:
+        its schema,
+        the shipped default with the account mask,
+        `rewrite` with `value`,
+        the failed mask as stars,
+        and what switches a tool-version entry on;
+    -   the segments known at once:
+        the folder,
+        finding Git's folder,
+        `HEAD`,
+        an operation in progress,
+        and a repository that keeps its references in reftable;
+    -   the Google Cloud account and region,
+        with folders of test files for each case the record lists;
+    -   the state files.
+3.  The worker:
+    its process group,
+    ending when its pipe closes,
+    the `git status` call and its parser,
+    tool versions from entries and from code,
+    the results folder,
+    and painting the reserved rows for bash and PowerShell on Linux.
+4.  The hook for each shell:
+    bash,
+    zsh,
+    fish,
+    and PowerShell on Linux and on Windows.
+5.  Tests that read the screen in each shell,
+    and in a Windows guest for PowerShell on Windows.
+6.  Installing it as `before-enter` is installed,
+    and a check by hand in OdyTTY.
+    Changing the owner's own shell startup files is the owner's step,
+    or done when the owner asks.
+
+Dependencies still to choose:
+the terminal emulator library the tests of piece 5 read the screen with,
+and,
+for piece 3 on Windows,
+whether the job object is made by the PowerShell hook,
+as the prototype made it,
+or by the program through a Windows library.
+Linux process groups use `rustix`,
+already in this repository's Rust catalog.
+
 ## Not decided
 
-- Every paragraph marked "Proposal".
 - Colours,
   symbols,
   the text between a segment's values,
@@ -786,4 +859,5 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 - On Windows:
   where the configuration and the state file live,
   and how the program reaches `PATH`.
-- The terminal emulator library the tests use.
+- The terminal emulator library the tests use,
+  and who makes the job object on Windows.

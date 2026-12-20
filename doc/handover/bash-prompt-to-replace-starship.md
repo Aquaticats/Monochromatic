@@ -1,15 +1,14 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T17:21:00-05:00.
+State on 2026-12-20T17:31:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## No run is going
+## The design is accepted
 
-Both reviews of the design are in,
-and every prototype they asked for has been written into it.
-The design waits for the owner's acceptance.
+The owner accepted the design on 2026-12-20.
+Its section `How it is built` lists the pieces in order.
 
 
 ## The PowerShell prototypes are in
@@ -103,10 +102,31 @@ the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
+## Runs still going
+
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+
+- `pi-build-async-prompt-cli-package-1` builds piece 1,
+  the package,
+  in the worktree `.claude/worktrees/async-prompt-cli-the-package-and-its-version` on the branch `feat/async-prompt-cli-the-package-and-its-version`.
+  When it ends:
+  merge `main` into the branch,
+  run the type check,
+  merge,
+  remove the worktree,
+  and start the pieces of step 2.
+- `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`,
+  `pi-vet-termwiz-for-reading-a-shells-screen-in-tests-1` and `pi-vet-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` vet the terminal emulator library the screen tests use,
+  one candidate each;
+  the first writes the vet report under `doc/audit/`.
+
 ## Next
 
-- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` was put to the owner for acceptance on 2026-12-20.
-  Nothing is built before that.
+- With the package merged,
+  start the pieces of step 2 of the design's section `How it is built`,
+  each in its own worktree.
+- With the three vets read,
+  put the choice of library to the owner.
 
 ## Not started
 

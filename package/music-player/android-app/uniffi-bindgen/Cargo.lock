@@ -673,8 +673,7 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 [[package]]
 name = "uniffi-bindgen-kotlin-jni"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95671fc65a85af066c1dd2401c17b3918197dd3b112340c2692fb6de92fe6672"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "askama 0.14.0",
@@ -693,8 +692,7 @@ dependencies = [
 [[package]]
 name = "uniffi_bindgen"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce7d75a679688cd81f926e032fd5240319157193bbae971376cb3136e2a799f7"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "askama 0.16.1",
@@ -720,8 +718,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a13da6d52fb64a98183c1b6ce8b37ad01acda03c352236ee57955f2284009bc"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -733,8 +730,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e8f2f688292e9fe840229d24141e0413df248a86dd6866063c8216721b37d86"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -745,8 +741,7 @@ dependencies = [
 [[package]]
 name = "uniffi_parse_rs"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ac58f04ed5f6bbdc54fa6ad8e6baf6efb0fbfdd6b247536c8d2f5eab3007dc9"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "camino",
@@ -764,8 +759,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "368c2ee526938c4bf06dedd486713506c5453ef9fde3b66c56d9426faa6e6886"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "heck",
@@ -777,8 +771,7 @@ dependencies = [
 [[package]]
 name = "uniffi_udl"
 version = "0.33.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c5e85827544ffa991a8c39a6d1a5d4b915cd04b3fc550ad977ddd80e44768f7"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "anyhow",
  "textwrap",
@@ -789,8 +782,7 @@ dependencies = [
 [[package]]
 name = "weedle2"
 version = "5.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "998d2c24ec099a87daf9467808859f9d82b61f1d9c9701251aea037f514eae0e"
+source = "git+https://github.com/Aquaticat/uniffi-rs?rev=5e58bb004d0b8bf822142bc5d42d85568d8e268d#5e58bb004d0b8bf822142bc5d42d85568d8e268d"
 dependencies = [
  "nom",
 ]

@@ -6657,8 +6657,12 @@ The rule has the same permissions as the profile's own `known_hosts` rule.
 No `DENIED` line for that file survives in the audit logs kept,
 so the cause is read from the profile's text;
 the default run from `main` at 2026-12-20T16:48:42-05:00 never reached ssh's host-key step
-(Google Cloud's IAP answered that it could not find the new instance),
-so the rule is loaded and not yet seen working.
+(Google Cloud's IAP answered that it could not find the new instance).
+It is seen working since 2026-12-20T17:01-05:00:
+a default run from the mvm round's branch then wrote mvm's own `known_hosts` and printed
+`Permanently added ... to the list of known hosts`,
+and the default run from `main` at 17:22 printed the same line and no `Failed to add the host`;
+the audit log holds no `DENIED` line for the `ssh` profile.
 The call chain and the alternatives ruled out are in
 [the mvm known_hosts record](ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md).
 To reverse it,

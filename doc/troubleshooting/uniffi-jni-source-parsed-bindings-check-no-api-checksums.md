@@ -2,17 +2,19 @@
 
 Status:
 unapproved and non-final.
-Written on 2026-12-20 by the round that recorded the shared Search prototype's UniFFI JNI findings;
-no reviewer has checked it and the owner has not accepted it.
+Written on 2026-12-20 by the round that recorded the shared Search prototype's UniFFI JNI findings,
+and updated on 2026-12-20T14:54:23-05:00 by the step 5 round that generated the Kotlin in Gradle.
+No reviewer has checked it and the owner has not accepted it.
 The prototype outside this repository did not hit this item;
 it came from the prototype's note about upstream issue #2932 and is recorded because later
 stages of the music player's shared core may ship generated Kotlin separately from the library.
-This round read UniFFI's source at tag `v0.33.0` (commit `39baae76c21fc47603f890d702072254592f7dd8`)
+The opening round read UniFFI's source at tag `v0.33.0` (commit `39baae76c21fc47603f890d702072254592f7dd8`)
 and at the head of `main` (commit `b413da26ec0966111c2634413b450719f5c2cf9b`).
-This round ran no reproduction.
+No round has run a mismatched binding against a newer library.
 Open:
 upstream issue #2932 remains open;
-the plan generates Kotlin and the library in the same Gradle build,
+the step 5 Gradle task `:app:generateUniffiKotlin` now generates Kotlin and the host library
+from the same sources in the same build,
 so it does not expect a stale pair.
 
 ## Symptom
@@ -101,16 +103,28 @@ the JNI generator does not share that template.
 - What the prototype observed:
   the prototype outside this repository did not hit this item;
   its notes point to the parser README and issue #2932.
-- What this round confirmed:
+- What the opening round confirmed:
   confirmed from UniFFI's source at tag `v0.33.0` and at `main`;
-  not reproduced this round.
+  not reproduced in that round.
   No generated binding was loaded against a mismatched library.
+- What the step 5 round ran and observed:
+  the Gradle task `:app:generateUniffiKotlin` generated `uniffi/Uniffi.kt`,
+  `dev/monochromatic/musicplayer/search/Uniffi.kt` and
+  `dev/monochromatic/musicplayer/search/uniffi/Uniffi.kt` from `src:musicplayer-native`,
+  and `:app:compileDebugKotlin` and `:app:assembleDebug` compiled them.
+  An `rg --ignore-case 'checksum|contract'` search over the generated directory matched nothing.
+  The host test failed at library load before any call could compare a binding with a library,
+  so no stale-pair runtime check was run.
 
 ### Working patterns
 
 - Generating the Kotlin and building the native library in the same Gradle build from the same sources,
-  as the music player plan does;
-  source-derived from the build plan and the code search.
+  as the step 5 task `:app:generateUniffiKotlin` and `:app:buildHeadingHost` now do:
+  the task's inputs are the Android Rust crate's `src`,
+  `Cargo.toml`,
+  `Cargo.lock` and `build.rs`
+  and `search-core`'s `src`,
+  `Cargo.toml` and `uniffi.toml`.
 - Keeping the three UniFFI crates on one version or one fork revision,
   so the parser and generator do not disagree about metadata;
   source-derived from the package README and catalog plan.

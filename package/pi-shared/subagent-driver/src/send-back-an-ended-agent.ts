@@ -44,8 +44,10 @@ import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { sendBackLaunchCommandOf, } from './send-back-launch-command.ts';
 import { branchOfAnAgent, } from './branch-of-an-ended-agent.ts';
+import { gitRunnerOf, } from './git-command.ts';
 import { ensureWorktreeOfAnEndedAgent, } from './worktree-of-an-ended-agent.ts';
 import {
+  type ChosenSession,
   keyOfRunName,
   removeKeyFromWordFile,
   sentBackLineOf,
@@ -165,12 +167,82 @@ await writeWholeFile({
 },);
 
 /**
+ Reads the session file of the newest attempt that has one, or the one-line refusal when no attempt has one.
+
+ @returns the newest attempt's session, or the refusal as one line
+
+ @example
+ ```ts
+ const read = await sessionChoiceOrFailure();
+ ```
+ */
+async function sessionChoiceOrFailure(): Promise<{
+  readonly chosen?: ChosenSession;
+
+  /**
+   The refusal as one line, when no attempt had a session.
+   */
+  readonly failure?: string;
+}> {
+  try {
+    return {
+      chosen: await sessionFileOfNewestRun({
+        runsFolder: options.runsFolder,
+        name: options.name,
+      },),
+    };
+  }
+  catch (error) {
+    return {
+      failure: caughtValueText(error,)
+        .replaceAll(
+        '\n',
+        ' ',
+        )
+        .trim(),
+    };
+  }
+}
+
+/**
+ Reads the session file the new attempt resumes, or prints one plain line and exits when no attempt of the name has one.
+
+ @returns the session file
+
+ @example
+ ```ts
+ const sessionFile = await sessionFileOrRefusal();
+ ```
+ */
+async function sessionFileOrRefusal(): Promise<string> {
+  /**
+   The newest attempt that has a session, or the refusal as one line.
+   */
+  const read = await sessionChoiceOrFailure();
+  /**
+   The newest attempt with a session, or the refusal as one line.
+   */
+  const {
+    chosen,
+    failure,
+  } = read;
+  if (chosen === undefined) {
+    process.stderr
+      .write(`${failure ?? 'no session'}\n`,);
+    process.exit(1,);
+    return '';
+  }
+  for (const line of chosen.skipped) {
+    process.stderr
+      .write(`${line}\n`,);
+  }
+  return chosen.sessionFile;
+}
+
+/**
  The session file the new attempt resumes.
  */
-const sessionFile = await sessionFileOfNewestRun({
-  runsFolder: options.runsFolder,
-  name: options.name,
-},);
+const sessionFile = await sessionFileOrRefusal();
 
 /**
  Reads the branch of the ended run, or the branch the caller named, and makes its missing worktree, reporting a refusal as one
@@ -209,7 +281,7 @@ async function branchOrRefusal({
       checkoutFolder: checkout,
       name: commandOptions.name,
       branch,
-      run: runCommandWithChildProcess,
+      git: gitRunnerOf({ run: runCommandWithChildProcess, },),
     },);
     return branch;
   }

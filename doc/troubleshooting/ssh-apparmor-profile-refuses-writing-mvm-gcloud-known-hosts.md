@@ -82,9 +82,13 @@ owner @{HOME}/.local/share/mvm/gcloud/known_hosts{,.*} rwl,
 Reloading the `ssh` profile after adding that line lets the backend's own policy file record a machine's host key;
 the rule is logged in
 [`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md).
-It is loaded and not yet seen working:
-the default run of 2026-12-20T16:48:42-05:00 ended before ssh reached the host-key step,
-because Google Cloud's IAP answered `4047: 'Failed to lookup instance'` for the new machine.
+The default run of 2026-12-20T16:48:42-05:00 ended before ssh reached the host-key step,
+because Google Cloud's IAP answered `4047: 'Failed to lookup instance'` for the new machine;
+mvm now tries again while IAP answers that.
+The rule is seen working since 2026-12-20T17:01-05:00:
+real default runs at 17:00 and 17:22 printed `Permanently added ... to the list of known hosts`,
+wrote mvm's own `known_hosts`,
+and left no `DENIED` line for the `ssh` profile in the audit log.
 
 ## What does not work
 

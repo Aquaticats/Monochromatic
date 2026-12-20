@@ -12,9 +12,10 @@
  state moves bytes and prints nothing but the clock's notice.
 
  Two things this runner does not do. It puts no clock on the whole command: the deciding sentence is that "the add's bound is
- progress and no longer a clock", so a command that goes on showing work is waited for however long it takes. And it kills the
- command alone: the signal reaches it as the bound it replaces did, so a killed add leaves the Git it started to end with the pipe it
- writes to, which is the state the launcher's clearing already answers.
+ progress and no longer a clock", so a command that goes on showing work is waited for however long it takes. And it never ends,
+ kills or abandons an add that is still running: when the silence window passes it stops waiting, says so, hands the add's pipes
+ to detached keepers that drain them, and leaves the add running to its end. A killed add once left a clone's copied Git
+ administration standing in place of Git's pointer.
 
  @module
  */
@@ -25,6 +26,7 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { leaveTheAddRunning, } from './leaving-the-add-running.ts';
 import {
   aTreeNoLookHasSeen,
   lookAtTheTreeOfAnAdd,
@@ -161,7 +163,7 @@ type Watch = {
   quietEnding?: QuietEnding;
 
   /**
-   Whether the signal was sent, so the close that follows is read as the bound's rather than the command's own.
+   Whether the runner stopped waiting for the add while it was still running.
    */
   stoppedForSilence: boolean;
 };
@@ -315,7 +317,7 @@ async function watchTheAdd({
           .stepWords, }),
     };
     watch.stoppedForSilence = true;
-    child.kill('SIGKILL',);
+    return;
   }
 }
 
@@ -441,10 +443,6 @@ export async function runWatchedCommand(request: WatchedCommandRequest,): Promis
     endingOfTheCommand,
   },);
   /**
-   What ended the wait, which is known by now.
-   */
-  const ending = await endingOfTheCommand;
-  /**
    The last piece of a line, which the command never ended with a break: a notice whose break never came still says what the add
    was doing when it stopped.
    */
@@ -457,6 +455,29 @@ export async function runWatchedCommand(request: WatchedCommandRequest,): Promis
       ...(request.onLine === undefined ? {} : { onLine: request.onLine, }),
     },);
   }
+  if (watch.quietEnding !== undefined) {
+    // The command is still running and is left running to its end: its pipes are handed to keepers, this process does not wait
+    // for it, and the answer says the runner stopped waiting without ending it.
+    leaveTheAddRunning({ child, },);
+    return {
+      output: {
+        status: (-1),
+        stdout: watch.output
+          .stdout
+          .text,
+        stderr: watch.output
+          .stderr
+          .text,
+        problem: theQuietEndingLine({ ending: watch.quietEnding, },),
+        leftRunning: true,
+      },
+      quietEnding: watch.quietEnding,
+    };
+  }
+  /**
+   What ended the wait, which is known by now.
+   */
+  const ending = await endingOfTheCommand;
   if (ending === 'not-started') {
     // A program that never started has no status of its own, and the operating system's answer is the whole of what a caller
     // reads: the close it would have answered never comes, so nothing waits for it.
@@ -490,11 +511,8 @@ export async function runWatchedCommand(request: WatchedCommandRequest,): Promis
       stderr: watch.output
         .stderr
         .text,
-      ...((watch.quietEnding === undefined) ? {} : { problem: theQuietEndingLine({ ending: watch.quietEnding, },) }),
-      ...(watch.stoppedForSilence ? { killedByItsOwnBound: true, } : {}),
       ...((typeof signal) === 'string' ? { signal, } : {}),
     },
-    ...((watch.quietEnding === undefined) ? {} : { quietEnding: watch.quietEnding, }),
   };
 }
 

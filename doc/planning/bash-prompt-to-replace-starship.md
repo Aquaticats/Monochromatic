@@ -117,6 +117,12 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - The segment for an operation in progress reads Git's marker files in the folder found for `HEAD`,
   with no `git` call of its own:
   the owner chose "Reuse the folder".
+- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` is the plan to build from:
+  the owner chose "Accept" on 2026-12-20.
+  With it the owner chose that the worker ends when a continuation line appears,
+  that a tool-version entry can switch on by extension,
+  folder and environment variable,
+  and that a failed account mask shows stars of the address's length.
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
