@@ -354,3 +354,10 @@ and the merge-time scan before merging is the step that decides it.
 The exit statuses of every recorded command were collected in the run's log;
 the full attempt logs, the failed attempts' outputs and the final inventory
 are named in the run's report.
+
+`pants --no-pantsd export-codegen //:check.files` passed before the last push
+and printed `check: every generated file is up to date`.
+An earlier run in this worktree named drift in `.cache/path.bash` and
+`.cache/path.fish`;
+`pants --no-pantsd export-codegen //:sync.files` regenerated those two ignored
+files before the passing run.
