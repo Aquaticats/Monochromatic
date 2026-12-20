@@ -22,6 +22,7 @@ import {
   gcloudLeftovers,
   gcloudList,
 } from './destroy-and-list.ts';
+import { gcloudRemoveCommitTemplate, } from './remove-template.ts';
 import { gcloudRun, } from './run.ts';
 import { gcloudRunCommit, } from './run-commit.ts';
 import {
@@ -54,6 +55,7 @@ export const gcloudBackend: Backend = {
   list: gcloudList,
   pullFile: gcloudPull,
   pushFile: gcloudPush,
+  removeTemplate: gcloudRemoveCommitTemplate,
   run: gcloudRun,
   runCommit: gcloudRunCommit,
   shell: gcloudShell,

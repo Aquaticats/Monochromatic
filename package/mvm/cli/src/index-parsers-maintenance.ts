@@ -1,9 +1,10 @@
 /**
- The subcommands that make, change and remove nothing: `leftovers` names folders
- a machine left behind, and `update` refreshes the image templates.
+ The maintenance subcommands: `leftovers` names what a machine or template left
+ behind, `remove-template` removes one kept run-commit template, and `update`
+ refreshes the image templates.
 
  They live beside the subcommands that make a machine because one file of them all
- is past the length this repository allows a file, and these two share no option
+ is past the length this repository allows a file, and these share no option
  parser with the rest: a split there would have to export parsers whose optique
  types cannot be written out.
 
@@ -19,7 +20,12 @@ import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
 import { map, } from '@optique/core/modifiers';
 // TODO: deprecate Optique
-import { command, } from '@optique/core/primitives';
+import {
+  argument,
+  command,
+} from '@optique/core/primitives';
+// TODO: deprecate Optique
+import { string, } from '@optique/core/valueparser';
 
 import type {
   MvmArgs,
@@ -43,7 +49,29 @@ export const leftoversCmd: SubcommandParser = command(
   ),
   {
     brief:
-      message`Name the folders under the account's vms directory that no machine of this backend is behind, and remove nothing; \`mvm destroy <name>\` ends one name's remains`,
+      message`Name the folders under the account's vms directory that no machine of this backend is behind and any kept run-commit templates, each with the command that removes it, and remove nothing`,
+  },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `remove-template <name>` -- removes one kept run-commit template
+ that no machine uses
+ */
+export const removeTemplateCmd: SubcommandParser = command(
+  'remove-template',
+  map(
+    object({ name: argument(string({ metavar: 'NAME', },),), },),
+    function toRemoveTemplateArgs(v,): MvmArgs {
+      return {
+        cmd: 'removeTemplate',
+        name: v.name,
+      };
+    },
+  ),
+  {
+    brief:
+      message`Remove one kept run-commit template that no machine uses, naming what was removed and exiting nonzero when it removed nothing`,
   },
 );
 

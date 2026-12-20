@@ -1091,6 +1091,28 @@ The daily update's run lock,
 under which the Git wrapper parks merges (issues 7054 and 7116),
 is the first to weigh against the rule.
 
+## A worktree add goes through while another command holds the index lock
+
+Recorded at 2026-12-20T10:32:21-05:00.
+Issue 7120 reports a `git worktree add` in the main checkout that the Git wrapper ended with a failure,
+"the main checkout cannot be the source of a clone:
+index.lock exists",
+while another session's commit was landing there;
+the same command made the worktree three seconds later.
+On 2026-12-20 the owner wrote:
+"Resolve #7120 - the git wrapper should handle this smoothly and not reject."
+
+What holds:
+an add that meets another command's `index.lock` in its source ends with the worktree made,
+and its caller neither repeats the command nor reads a refusal.
+The repository's rule on locks bounds how:
+the add takes no lock of its own for it,
+and a way that needs no wait comes before one that waits.
+
+Not decided by these words:
+what a removal does when it meets a held `index.lock`,
+which the package's README lists among the states a removal still refuses.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

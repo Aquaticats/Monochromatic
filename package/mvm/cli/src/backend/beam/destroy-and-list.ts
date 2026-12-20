@@ -15,13 +15,20 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import {
+  machineFolderLeftover,
+  runCommitTemplateLeftover,
+} from '../../leftover-removal.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
   cloudLeftoverNames,
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
-import type { DestroyTarget, } from '../types.ts';
+import type {
+  DestroyTarget,
+  Leftover,
+} from '../types.ts';
 import { validateBeamName, } from './config.ts';
 import {
   destroyNotConfirmedMessage,
@@ -30,6 +37,9 @@ import {
   waitUntilBeamGone,
 } from './machine-presence.ts';
 import type { BeamMachine, } from './records.ts';
+import {
+  listBeamTemplates,
+} from './run-commit-template.ts';
 import {
   maskBeamText,
   runBeam,
@@ -144,6 +154,16 @@ export async function beamDestroy({
    Machines Beam's listing holds now.
    */
   const machines = await listBeamMachines();
+  /**
+   Beam templates the account holds now, so a template name is answered as a
+   template instead of as a missing machine.
+   */
+  const templates = await listBeamTemplates();
+  if (templates.includes(word,)) {
+    throw new Error(
+      `the name ${word} is a kept Beam run-commit template, not a machine: remove it with \`mvm --backend beam remove-template ${word}\``,
+    );
+  }
   /**
    Machines the listing holds under this name.
    */
@@ -362,12 +382,34 @@ export async function beamList(): Promise<readonly VmInfo[]> {
  const leftovers = await beamLeftovers();
  ```
  */
-export async function beamLeftovers(): Promise<readonly string[]> {
-  return cloudLeftoverNames({
+export async function beamLeftovers(): Promise<readonly Leftover[]> {
+  /**
+   Folders this host kept under names no Beam machine carries.
+   */
+  const folders = await cloudLeftoverNames({
     machines: (await listBeamMachines()).map(function unprefixed(machine,) {
       return unprefixedName(machine,);
     },),
   },);
+  /**
+   Kept Beam templates this account holds.
+   */
+  const templates = await listBeamTemplates();
+  return [
+    ...folders.map(function folderEntry(name,) {
+      return machineFolderLeftover({
+        backend: 'beam',
+        name,
+      },);
+    },),
+    ...templates.map(function templateEntry(name,) {
+      return runCommitTemplateLeftover({
+        backend: 'beam',
+        display: `run-commit template ${name} (a Beam template, a warm cache and not a machine)`,
+        name,
+      },);
+    },),
+  ];
 }
 
 //endregion Destroy and list

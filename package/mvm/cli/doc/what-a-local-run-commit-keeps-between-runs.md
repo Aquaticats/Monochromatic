@@ -12,12 +12,20 @@ to that template on later runs,
 replaces the template atomically after stopping the guest,
 and reports the kept templates in `leftovers` and `destroy --all` without
 deleting a warm cache.
+`mvm --backend libvirt remove-template <name>` removes one kept template that
+no machine still uses,
+refuses a name that is not a kept template in that folder or a template a
+machine's disk or hidden backing link still uses,
+says what it removed,
+and exits nonzero when it removed nothing.
 What is checked:
 the stand-in controls in
 `src/backend/libvirt/run-commit.unit.test.ts` and
 `src/run-commit.unit.test.ts`,
 the `leftovers` and `destroy --all` cases in
 `src/destroy-leaves-no-folder.unit.test.ts`,
+the removal and refusal cases in
+`src/remove-run-commit-template.unit.test.ts`,
 the package's build,
 `lint.types` and `lint`,
 and the real local runs of a small command in a local guest recorded in the
@@ -29,7 +37,7 @@ replacing its template and destroying its ephemeral machine.
 What is open:
 no other host's local guest is measured;
 the template grows with whatever ignored files a run leaves in the checkout,
-and a person removes one by the file path the `leftovers` line names.
+and a person removes one with `mvm --backend libvirt remove-template <name>`.
 
 ## The template
 
@@ -99,7 +107,13 @@ A destroy that fails leaves the link in place and reports the may-still-stand
 sentence naming `mvm --backend libvirt destroy <name>`.
 
 `mvm --backend libvirt leftovers` names every kept template with its path and
-says the file can be removed when the template is no longer needed.
+ends the line with `mvm --backend libvirt remove-template <name>`.
 `mvm --backend libvirt destroy --all` reports each kept template as `keeping`
 and deletes none of them,
 because a template is a warm cache and not a machine.
+`mvm --backend libvirt remove-template <name>` removes one kept template that
+no machine still uses,
+naming the machines that use it and refusing when a disk still names it as its
+backing file or a hidden backing link still stands;
+`mvm --backend libvirt destroy <name>` given a template's name says it is a
+template and names that remove-template command.
