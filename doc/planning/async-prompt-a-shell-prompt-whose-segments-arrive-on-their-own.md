@@ -220,8 +220,7 @@ from a child process or a file:
   `gradle` (a file read,
   no command),
   `terraform` (the workspace,
-  and `tofu` when `terraform` is missing)
-  and `package` (a manifest reader for each ecosystem).
+  and `tofu` when `terraform` is missing) and `package` (a manifest reader for each ecosystem).
 - Any segment the configuration declares.
 
 ### Layout
