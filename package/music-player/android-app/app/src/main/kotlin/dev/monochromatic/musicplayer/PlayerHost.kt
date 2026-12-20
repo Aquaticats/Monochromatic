@@ -1058,6 +1058,7 @@ fun playerHost(
     suspend fun reconcile() {
         /** Tracks read from the current library after the change. */
         val tracks: List<Track> = withContext(Dispatchers.IO) { LibrarySource.load(context) }
+        TruePeakGain.registerViews(context, tracks)
         controller.reconcileFromScan(tracks)
         Log.i(LOG_TAG, "player host library reconciled tracks=${tracks.size}")
     }

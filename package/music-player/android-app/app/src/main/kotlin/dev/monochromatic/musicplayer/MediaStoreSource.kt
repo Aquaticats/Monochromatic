@@ -208,6 +208,12 @@ object MediaStoreSource {
     /** Milliseconds in one second, because MediaStore reports the modification time in seconds. */
     private const val MILLIS_PER_SECOND: Long = 1000L
 
+    /** Nanoseconds in one second, because MediaStore reports DATE_MODIFIED in whole seconds. */
+    private const val NANOS_PER_SECOND: Long = 1_000_000_000L
+
+    /** Unit name for the single external volume on Android releases before VOLUME_NAME exists. */
+    private const val LEGACY_VOLUME_NAME: String = "external"
+
     // What:     `@Suppress("DEPRECATION")` is an annotation (metadata attached to the next
     //           declaration), not a comment. It tells the Kotlin compiler "do not warn me
     //           about using deprecated APIs inside `query`."
@@ -494,6 +500,12 @@ object MediaStoreSource {
                 // ```
                 cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             }
+            /** Column of the owning storage volume, or -1 on releases before VOLUME_NAME. */
+            val volumeColumn: Int = if (hasRelativePath) {
+                cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.VOLUME_NAME)
+            } else {
+                -1
+            }
             // What:     `while (cursor.moveToNext()) { ... }`. `moveToNext()` advances the cursor to
             //           the next row and returns `true` while a row exists, `false` once exhausted.
             //           The loop body reads the current row.
@@ -588,6 +600,22 @@ object MediaStoreSource {
                  * its source and use.
                  */
                 val uri: String = ContentUris.withAppendedId(collection, id).toString()
+                /** File size in bytes reported by the media store row. */
+                val sizeBytes: Long = cursor.getLong(sizeColumn)
+                /** Whole-second modification time reported by the media store row. */
+                val modifiedSeconds: Long = cursor.getLong(modifiedColumn)
+                /** Storage volume owning this row, or the legacy external volume name. */
+                val volume: String = if (volumeColumn >= 0) {
+                    cursor.getString(volumeColumn) ?: LEGACY_VOLUME_NAME
+                } else {
+                    LEGACY_VOLUME_NAME
+                }
+                /** Parent folder name shared with the folder picker's view of the same file. */
+                val parentFolder: String = parentFolderNameOf(
+                    rawPath = rawPath,
+                    name = name,
+                    isRelative = hasRelativePath,
+                )
                 // What:     `tracks.add(Track(uri = uri, displayPath = displayPath))`. `Track(...)`
                 //           constructs a `Track` value (Kotlin calls the constructor WITHOUT a `new`
                 //           keyword); `uri = ...` / `displayPath = ...` are named constructor
@@ -604,8 +632,18 @@ object MediaStoreSource {
                 TrackSignatures.record(
                     uri,
                     TrackSignatures.signatureOf(
-                        sizeBytes = cursor.getLong(sizeColumn),
-                        modifiedMs = cursor.getLong(modifiedColumn) * MILLIS_PER_SECOND,
+                        sizeBytes = sizeBytes,
+                        modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
+                    ),
+                )
+                TrackCacheMetadata.record(
+                    uri,
+                    TrackFingerprint.CacheMeta(
+                        folder = parentFolder,
+                        name = name,
+                        size = sizeBytes,
+                        mtimeNs = modifiedSeconds * NANOS_PER_SECOND,
+                        unit = volume,
                     ),
                 )
                 // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
@@ -684,10 +722,34 @@ object MediaStoreSource {
         add(MediaStore.Audio.Media.DATE_MODIFIED)
         if (hasRelativePath) {
             add(MediaStore.Audio.Media.RELATIVE_PATH)
+            add(MediaStore.MediaColumns.VOLUME_NAME)
         } else {
             add(MediaStore.Audio.Media.DATA)
         }
     }.toTypedArray()
+
+    /**
+     * Parent folder name of a media store row, matching the folder picker's parent folder name for the same file.
+     *
+     * @param rawPath RELATIVE_PATH on API 29+ or the legacy absolute DATA path
+     * @param name file name used when a legacy path has no directory part
+     * @param isRelative whether [rawPath] is a RELATIVE_PATH value
+     */
+    internal fun parentFolderNameOf(rawPath: String?, name: String, isRelative: Boolean): String {
+        if (rawPath.isNullOrEmpty()) {
+            return ""
+        }
+        /** Folder path without the file name. */
+        val folderPath: String = if (isRelative) {
+            rawPath.removeSuffix("/")
+        } else {
+            legacyDisplayPath(rawPath = rawPath, name = name).substringBeforeLast('/', "")
+        }
+        if (folderPath.isEmpty()) {
+            return ""
+        }
+        return folderPath.substringAfterLast('/')
+    }
 
     // What:     `internal fun mediaStoreTrackName(rawName: String?): String?` declares a
     //           module-visible helper. `String?` means a `String` or null; the return is also
