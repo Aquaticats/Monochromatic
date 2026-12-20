@@ -118,17 +118,6 @@ run `task-run //package/config/pnpr:build` in it,
 and add the result to that page,
 or find the reason if it fails.
 
-## The chromapm folder names take effect
-
-The three user unit files name the chromapm folders,
-written without a manager reload on 2026-12-18
-(copies of the old files are under `~/temp/agent/unit-files-before-the-chromapm-names-2026-12-18`,
-which may have expired).
-After the boot,
-run the runbook checks of issue 7025,
-remove the old AppArmor lines,
-and release the chromapm that drops the old links.
-
 ## The GitHub refusal watcher runs again
 
 The unit `github-refusal-watch`,

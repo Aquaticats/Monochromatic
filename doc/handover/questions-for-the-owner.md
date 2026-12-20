@@ -52,12 +52,13 @@ by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
 On 2026-12-19 this file was sorted again,
-after the owner's hold of 2026-12-18
-covered every issue filed before 2026-12-18T22:51:20-05:00.
+after the owner's hold of 2026-12-18 covered every issue filed before 2026-12-18T22:51:20-05:00.
 Entries about those held issues stay,
 marked `Held`.
+The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
+so an entry marked `Held` is open to work.
 
-### What the coordinating session did with the live entries outside the hold (2026-12-19T16:50:15-05:00)
+## What the coordinating session did with the live entries outside the hold (2026-12-19T16:50:15-05:00)
 
 The sorting run drafted the live entries outside the hold as eighteen questions.
 The owner put all open work outside the held issues first that day,
