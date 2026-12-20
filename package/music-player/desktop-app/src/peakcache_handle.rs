@@ -208,6 +208,75 @@ impl CacheHandle {
         return self.lookup_page_with_fit(paths).decisions;
     }
 
+    /// What:
+    ///     `pub(crate) fn pause_read_ahead(&self)` holds the actor's queued screen read ahead until the test drains it.
+    /// Why:
+    ///     A test must observe the screen lookup before read ahead begins and replace an unstarted read ahead without a
+    ///     race with the actor thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pauseReadAhead(): void {}
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn pause_read_ahead(&self) {
+        // What:     Create the one-shot reply channel for the hold change.
+        // Why:      Waiting for it orders the hold before later queued lookups.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the hold request and wait for the actor's reply.
+        // Why:      The actor may serve later reads only after this request was applied.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.send({ kind: "setReadAheadPaused", paused: true, reply: replyTx })) replyRx.receive();
+        // ```
+        if self.read_tx.send(Read::SetReadAheadPaused {
+            paused: true,
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn drain_read_ahead(&self)` waits until the actor finishes every queued read ahead row.
+    /// Why:
+    ///     The read count after the screen lookup and its read ahead is a stable measurement only after the queued rows
+    ///     were read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// drainReadAhead(): void {}
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn drain_read_ahead(&self) {
+        // What:     Create the one-shot reply channel for the drain request.
+        // Why:      Waiting for it proves every pending read-ahead row was resolved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the drain request and wait for the actor's reply.
+        // Why:      The test reads store counters after this barrier.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.send({ kind: "drainReadAhead", reply: replyTx })) replyRx.receive();
+        // ```
+        if self.read_tx.send(Read::DrainReadAhead {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
     /// Return the subset of `paths` that already carry an exact cached decision.
     pub(crate) fn known_paths(
         &self,

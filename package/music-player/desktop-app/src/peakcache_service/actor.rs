@@ -33,6 +33,8 @@ use truepeak_core::{
 
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
+/// Import the wide-page read-ahead state owned by this actor state.
+use super::read_ahead::ReadAheadState;
 /// Import the save debounce and maximum wait constants from the service module.
 use super::{
     SAVE_DEBOUNCE,
@@ -58,6 +60,8 @@ pub(super) struct ActorState {
     test_secret: Option<[u8; 32]>,
     /// Page listing rows and cached page clusters built from the current folder scan.
     pub(super) pages: PageCatalog,
+    /// Wide-page read-ahead rows waiting for the actor's next turn.
+    pub(super) read_ahead: ReadAheadState,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
@@ -97,6 +101,7 @@ impl ActorState {
             last_dirty: None,
             test_secret,
             pages: PageCatalog::new(),
+            read_ahead: ReadAheadState::new(),
             #[cfg(test)]
             path_lookups: 0,
         };
@@ -139,6 +144,7 @@ impl ActorState {
         return super::CacheReadStats {
             store_reads: reads,
             path_lookups: self.path_lookups,
+            read_ahead_pending: self.read_ahead_pending_len(),
         };
     }
 
@@ -249,7 +255,7 @@ impl ActorState {
         // ```ts
         // return this.lookupPage([path]).decisions[0];
         // ```
-        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()));
+        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()), false);
         return result.decisions.first_mut().and_then(Option::take);
     }
 
