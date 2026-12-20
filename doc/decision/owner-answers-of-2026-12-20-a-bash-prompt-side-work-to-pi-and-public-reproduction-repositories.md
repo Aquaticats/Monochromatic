@@ -82,6 +82,49 @@ after A1T:
 Each candidate of a vet is its own task and its own agent,
 even when the candidates share one report.""
 
+## Whether wrapping a whole segment binds the line editor
+
+Told that Flyline wraps a right-aligned part character by character,
+and asked whether "wrap the entire clock" binds the line editor as shipped or the finished prompt,
+the owner typed:
+"Finished prompt,
+but surely we can do more declaratively?
+flexbox does this perfectly on web."
+
+The option it answers was "Finished prompt (Recommended)",
+whose text was:
+"Flyline stays a candidate,
+and the wrap is met by changing it:
+a fix sent upstream,
+or a patched build carried here until it merges.
+Pros:
+keeps per-segment async that exists today;
+the change sits in one function.
+Cons:
+depends on upstream accepting it or on carrying a patch to code that runs inside your shell;
+nothing is built yet."
+
+Asked next which features of flexbox the layout should leave out,
+the owner wrote:
+"I was saying flexbox only as an inspiration..."
+So flexbox is not the model to copy,
+and no list of its features was settled.
+
+## Whether `before-enter` must keep working under a replaced readline
+
+The owner chose "In full (Recommended)".
+The option's text:
+"Rewrite,
+warn,
+ask and refuse must all work.
+Pros:
+the guard stays what it is.
+Cons:
+Flyline qualifies only if refusing can be made to work there,
+which needs a test;
+if it cannot,
+Flyline is out."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

@@ -1,22 +1,48 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T09:39:00-05:00.
+State on 2026-12-20T09:58:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## A run still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-When one ends,
+Pi unit `pi-prototype-repaint-of-a-prompts-first-line-under-readline-1`,
+with its run folder under `~/temp/agent/pi-runs/`,
+prototypes the repaint of a prompt's first line under plain readline in a throwaway
+and writes what it showed to
+`doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md`.
+When it ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-vet-bash-line-editors-for-independent-prompt-segments-1` writes the vet report under `doc/audit/` and vets Flyline.
-  It was started with three candidates and narrowed to this one.
-- `pi-vet-ble-sh-for-independent-prompt-segments-1` vets ble.sh into
-  `doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`.
-- `pi-vet-readline-kept-for-independent-prompt-segments-1` vets readline kept with a repaint of our own into
-  `doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`.
+## The Flyline vet is in
+
+[The vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) took Flyline out at one hard constraint:
+its right-aligned prompt part is cut or wrapped by character when it does not fit,
+never moved as a whole.
+On independent segments it passed with caveats the report lists.
+Whether that constraint binds the line editor,
+or the prompt as a whole,
+is the owner's to say.
+
+## The ble.sh vet is in
+
+[Its evidence file](../audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md) takes ble.sh out at screening.
+It has prompt regions and no segments:
+an update traces the whole `PS1` again and redraws the whole text area,
+and its idle tasks run inside the shell,
+where one can hold up another and the input.
+A right prompt that does not fit is hidden whole.
+
+## The readline vet is in
+
+[Its evidence file](../audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md) finds no failure proven from source and none ruled out:
+readline as shipped has no independent segments,
+and the repaint of our own is untested.
+A change of window size redraws the last prompt line alone;
+other forced displays print the cached first line again.
+The installed bash links the system readline,
+not its bundled copy.
 
 ## Next
 

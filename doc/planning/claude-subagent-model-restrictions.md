@@ -12,6 +12,15 @@ subagent skills,
 and teammates are outside the selected scope.
 The accepted general-purpose default and explicit model deny rules were installed on 2026-10-15.
 
+Note 2026-12-20T09:53:01-05:00:
+Claude Code's built-in advisor is deprecated,
+and an MCP server replaces it whose reviewer is a `claude -p` run on Fable with an Opus fallback
+([the planning document](claude-code-mcp-advisor.md)).
+That reviewer is the advisor this record says must remain,
+not a subagent:
+the server starts it outside the Agent tool,
+and the owner allowed it on 2026-12-20 with the answer "Allowed, and name the exception (Recommended)".
+
 The user corrected the ordering of the discussion:
 enumerate supported mechanisms before asking which delegation paths to include.
 The inventory distinguishes documented behavior from verified local behavior.
