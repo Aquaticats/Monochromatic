@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:21:20-05:00)
+## State (2026-12-20T10:25:00-05:00)
 
-Ten Pi runs are going,
+Fourteen Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -79,6 +79,25 @@ The Pi launcher:
    The round makes the launcher refuse such a value and makes a throttled start say so.
    The session "CLI git rust implementation handover" agreed that this session makes the change.
 
+Started at 10:23 (-05:00),
+on files other runs are also changing,
+so each was told which files are whose:
+
+- `music-player-proposal-shared-core-is-revised-for-shared-search-on-uniffis-jni-backend`
+   (branch `docs/music-player-proposal-shared-core-revised-for-shared-search`):
+   the revision of `package/music-player/PROPOSAL.shared-core.md`.
+- `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
+   (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
+   release selection and cache pruning name the new crate.
+   It was told to stop and say so if a check needs the crate's folder,
+   which is not on `main` until step 1 lands.
+- `music-player-desktop-app-shows-the-keystore-notices`
+   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`)
+   and `music-player-android-app-shows-the-keystore-notices`
+   (branch `feat/music-player-android-app-shows-the-keystore-notices`):
+   the keystore notices on each app's screen.
+   The session looks at each notice in light and dark after the merge.
+
 The peak cache:
 
 - `music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`
@@ -86,10 +105,9 @@ The peak cache:
    page-at-a-time reads on the desktop.
    After it has merged:
    read-ahead while scrolling,
-   locks tried as each folder is listed
+   and locks tried as each folder is listed
    (the owner's choice,
-   in [the answers on the cache][cache-answers]),
-   and the keystore notices on the desktop's screen.
+   in [the answers on the cache][cache-answers]).
 - `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
    (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
    resume on the desktop where the keystore gives the secret.
@@ -97,8 +115,7 @@ The peak cache:
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
    Android's locks.
    After it has merged:
-   page-at-a-time reads and read-ahead on Android,
-   and the keystore notices on Android's screen.
+   page-at-a-time reads and read-ahead on Android.
 - `music-player-peak-cache-repo-plan-and-what-main-lacks-enter-the-planning-records`
    (branch `docs/planning-music-player-peak-cache-repo-plan-and-what-main-lacks`):
    the cache's plan in `doc/planning/`,
@@ -141,10 +158,7 @@ the screen rounds call it.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
-- The revision of `package/music-player/PROPOSAL.shared-core.md`,
-   the decision's entry in `doc/decision/music-player-android-port.md`
-   and the cleanup of `doc/handover/music-player-android-port.md`:
-   not started.
+
 
 ## Owed once the rounds have landed
 
@@ -153,9 +167,6 @@ the screen rounds call it.
    and the version is still 0.2.0.
    One bump after the cache rounds have landed,
    so the apps' manifests change once.
-- `cargo-shadow` ends a lockfile sync by naming `mise run catalog:tighten` as the next command,
-   and Mise left the repository on 2026-12-19.
-   Not reported to anyone yet.
 - The review of `main` that came with the owner's cache instruction lists more that `main` lacks:
    holding the cache in memory at idle,
    a new unit at a mount point,
