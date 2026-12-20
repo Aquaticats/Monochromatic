@@ -223,7 +223,7 @@ RLM per rule plus `mise run //package/llm/token-count:count -- --model claude-op
    RT3.
    User kept RT1 (`rg` is misuse-prone) and RT4 (not every harness injects `gh` guidance).
    JEV moves to `doc/troubleshooting/rtw89-wifi-disconnects.md`,
-   FLK to `package/pi-plugin/advisor/README.md`.
+   FLK to `package/advisor/pi-plugin/README.md`.
    Approved,
    including compressed RT1 (gains `--hidden`/`--no-ignore`) and RT4.
 - Batch 8 (git cleanup):
@@ -2325,7 +2325,7 @@ checked 2026-09-29):
 - Create `.agents/skills/visual-design-review/SKILL.md` with an imperative description.
 - Add moved rules to their homes:
    JEV to `doc/troubleshooting/rtw89-wifi-disconnects.md`,
-   FLK to `package/pi-plugin/advisor/README.md`,
+   FLK to `package/advisor/pi-plugin/README.md`,
    GCW and WXG to `package/git-policy/cli/README.md`,
    MXR and RDC to `package/rust-linter-plugin/builtin/README.md`,
    RCO to the `choosing-technology` skill's "Replacement parity overlay",

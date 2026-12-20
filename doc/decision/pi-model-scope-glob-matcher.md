@@ -8,7 +8,7 @@
 
 `package/pi-shared/model-selection/src/scope-patterns.ts` resolves pi model-scope glob patterns against in-memory
 model slugs and bare model ids.
-Advisor consumes that shared package through `package/pi-plugin/advisor/package.json`,
+Advisor consumes that shared package through `package/advisor/pi-plugin/package.json`,
 which previously also declared an unused direct matcher dependency.
 
 The matcher must handle string matching only.
@@ -97,7 +97,7 @@ An in-repo matcher beats `tiny-readdir-glob` because it would at least keep mode
 ## Consequences
 
 - `package/pi-shared/model-selection/package.json` declares `zeptomatch` from the pnpm catalog.
-- `package/pi-plugin/advisor/package.json` no longer declares a matcher dependency directly.
+- `package/advisor/pi-plugin/package.json` no longer declares a matcher dependency directly.
 - Scope-pattern tests cover case-insensitive canonical-slug and bare-id glob matching.
 - Scope-pattern tests cover brace,
    character-class,

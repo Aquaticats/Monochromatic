@@ -1,7 +1,15 @@
 # DSH Advisor 2026-10-29: configured reviewer not tried, first-ranked route 400s, review truncated
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Note 2026-11-09T16:56:27-05:00:
-`package/agent-harness-shared/advisor/src/output-eligibility.ts` left the tree on 2026-10-29 in `91edd0b719`.
+`package/advisor/core/src/output-eligibility.ts` left the tree on 2026-10-29 in `91edd0b719`.
 
 ## Symptom
 
@@ -38,7 +46,7 @@ The scoped kimi seats are `synthetic/hf:moonshotai/Kimi-K3`,
 and `neuralwatt/kimi-k3-flex`.
 Resolution needs an exact scoped match under the accepted explicit-model forms,
 so the configured key cannot resolve
-(`package/agent-harness-shared/advisor/src/advisor-selection.ts:100-113`).
+(`package/advisor/core/src/advisor-selection.ts:100-113`).
 A re-probe after the harness restarted onto 0.2.1-rc.4
 (2026-10-29 04:22 America/New_York) still listed the same scoped slugs without `opencode-go/kimi-k3.1-pro`;
 the `@earendil-works/pi-ai` 1.4.0 built-in `opencode-go` catalog holds `kimi-k3`,
@@ -48,10 +56,10 @@ so the restart does not add the id.
 ### The resolution miss falls through silently
 
 `resolveConfiguredDefaultReviewer` catches the resolution error and returns no entry
-(`package/agent-harness-shared/advisor/src/advisor-selection.ts:115-120`).
+(`package/advisor/core/src/advisor-selection.ts:115-120`).
 `applyConfiguredInitialReviewer` then rewrites the selection reason to
 `defaultReviewerModel "..." did not resolve among output-eligible scoped models, so the default ranking applies`
-(`package/agent-harness-shared/advisor/src/advisor-selection.ts:210-213`;
+(`package/advisor/core/src/advisor-selection.ts:210-213`;
 the wording at incident time;
 the sentence now reads `among scoped models`).
 That reason lives only in the operation ledger field `reason`
@@ -60,7 +68,7 @@ The rendered summary carries attempts,
 reviews,
 and a progress tail,
 never the reason
-(`package/agent-harness-shared/advisor/src/run-advisor.ts:240-260`),
+(`package/advisor/core/src/run-advisor.ts:240-260`),
 so the operator sees a reviewer they never chose with no explanation.
 
 Resolved on 2026-10-29:
@@ -72,8 +80,8 @@ so the fallthrough names itself in the tool output.
 Default ranking orders candidates by largest `contextWindow`,
 then name,
 then slug
-(`package/dsh-plugin/advisor/README.md`,
-`package/dsh-plugin/advisor/src/ranking-policy.ts`).
+(`package/advisor/dsh-plugin/README.md`,
+`package/advisor/dsh-plugin/src/ranking-policy.ts`).
 `opencode-go/mimo-v2.6-pro` advertises 1,048,576
 and `neuralwatt/deepseek-v4-flash` advertises 1,048,560,
 which matches the observed attempt order.
@@ -93,9 +101,9 @@ The Advisor request path sets `maxTokens`,
 `reasoning`,
 and auth fields
 but never `sessionId`
-(zero matches in `package/agent-harness-shared/advisor/src/advisor-client.ts`,
-`package/dsh-plugin/advisor/src/request-map.ts`,
-`package/dsh-plugin/advisor/src/provider.ts`),
+(zero matches in `package/advisor/core/src/advisor-client.ts`,
+`package/advisor/dsh-plugin/src/request-map.ts`,
+`package/advisor/dsh-plugin/src/provider.ts`),
 so every `opencode-go` dispatch under Advisor fails at the endpoint.
 Main-agent calls carry the harness session id and succeed on the same route.
 
@@ -103,7 +111,7 @@ Resolved on 2026-10-29:
 the agent session id now rides every Advisor request through `DshAdvisorAgentSurface.sessionId`,
 the catalog and provider shims,
 into `GenerateOptions.sessionId`
-(`package/dsh-plugin/advisor/src/request-map.ts`),
+(`package/advisor/dsh-plugin/src/request-map.ts`),
 so pi-ai attaches `x-opencode-session`.
 
 ### The response budget is shared with reasoning at a pinned effort
@@ -112,17 +120,17 @@ At incident time,
 the request set `maxTokens: options.config.maxAdvisorOutputTokens`,
 32,000 in the live config.
 The 2026-10-29 resolution now clamps it as `requestMaxTokens` in
-`package/agent-harness-shared/advisor/src/advisor-client.ts:285-292`,
+`package/advisor/core/src/advisor-client.ts:285-292`,
 and the request carries that value as `maxTokens` at line 386.
 pi-ai folds reasoning tokens into output usage,
 and the endpoint counts thinking and answer in one pool.
 The advisor always dispatches the greatest reasoning effort below `max`
-(`package/agent-harness-shared/advisor/src/advisor-client.ts:310-330`),
+(`package/advisor/core/src/advisor-client.ts:310-330`),
 so both attempts ran `reasoning=high` with no tool-level knob to lower it
 (`model` and `question` are the only tool arguments).
 A provider `stopReason: "length"` marks the review truncated
-(`package/agent-harness-shared/advisor/src/operation-attempt.ts:204`) and renders the `(output limit reached)` marker
-(`package/agent-harness-shared/advisor/src/run-advisor.ts:249`).
+(`package/advisor/core/src/operation-attempt.ts:204`) and renders the `(output limit reached)` marker
+(`package/advisor/core/src/run-advisor.ts:249`).
 The truncated review body measured 2,060 characters,
 while a focused follow-up operation on the same model,
 effort,
@@ -135,7 +143,7 @@ where `output: 16384, reasoning: 15664, textChars: 3362`.
 
 `filterAdvisorScopeByOutputCapacity` kept only entries whose `model.maxTokens >= maxAdvisorOutputTokens`.
 The catalog fills that field from `resolved.defaultMaxTokens`
-(`package/dsh-plugin/advisor/src/catalog.ts:117-124`),
+(`package/advisor/dsh-plugin/src/catalog.ts:117-124`),
 which the pi-ai adapter populates from the profile's per-model `maxTokens`
 (the web UI value the discovery listing pre-fills from `max_output_tokens`),
 substituting the configured budget when a route declares none.
@@ -152,10 +160,10 @@ while `neuralwatt/kimi-k3` declares none
 making the gate vacuous for it and its request unclamped).
 
 Resolved on 2026-10-29:
-`package/agent-harness-shared/advisor/src/output-eligibility.ts` is retired.
+`package/advisor/core/src/output-eligibility.ts` is retired.
 Every scoped model stays selectable,
 and the request clamps to `min(budget, advertised capacity)`
-(`package/agent-harness-shared/advisor/src/advisor-client.ts`);
+(`package/advisor/core/src/advisor-client.ts`);
 routes declaring a non-positive capacity receive the configured budget unclamped.
 
 ### Non-current avoidance compares route slugs, not model identity
@@ -166,12 +174,12 @@ The session default model is `provider: neuralwatt`,
 entry `agent-default-model`),
 and the tool description promises the largest-context-window "eligible non-current model".
 `scopeAvoidingCurrentMainModel` compares the slug `${provider}/${id}`
-(`package/agent-harness-shared/advisor/src/advisor-selection.ts:424-431`),
+(`package/advisor/core/src/advisor-selection.ts:424-431`),
 so `opencode-go/mimo-v2.6-pro` counts as non-current
 while being the same model the session runs.
 Avoidance is skipped when `agent.options.provider` is absent
-(`package/dsh-plugin/advisor/src/run-review.ts:171-175`) and is a no-op when the current slug is not in scope
-(`package/agent-harness-shared/advisor/src/advisor-selection.ts:454-456`).
+(`package/advisor/dsh-plugin/src/run-review.ts:171-175`) and is a no-op when the current slug is not in scope
+(`package/advisor/core/src/advisor-selection.ts:454-456`).
 
 Resolved on 2026-10-29:
 exclusion now also matches provider-independent identity
@@ -228,14 +236,14 @@ so identity matching without a display name stays route-exact.
 
 ## Resolution
 
-Landed on 2026-10-29 across `package/agent-harness-shared/advisor` and `package/dsh-plugin/advisor`:
+Landed on 2026-10-29 across `package/advisor/core` and `package/advisor/dsh-plugin`:
 
-- `fix(dsh-plugin-advisor): stamp the session identity onto every Advisor request`,
+- `fix(advisor-dsh-plugin): stamp the session identity onto every Advisor request`,
   so `opencode-go` routes attach `x-opencode-session`.
 - `fix(*): clamp the advisor request output budget instead of gating scope on it`;
   `output-eligibility.ts` is retired.
-- `fix(agent-harness-shared-advisor): surface the selection reason in the operation summary`.
-- `fix(dsh-plugin-advisor): persist the operation ledger for completed operations`.
+- `fix(advisor-core): surface the selection reason in the operation summary`.
+- `fix(advisor-dsh-plugin): persist the operation ledger for completed operations`.
 - `fix(*): avoid the current main model by identity across provider routes`.
 
 Remaining work:

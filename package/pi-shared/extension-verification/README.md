@@ -122,7 +122,7 @@ and the thinking level a host reports before an extension sets one:
   `advisor` states `'accepted'`,
   and the reason it allows one sits beside that value,
   in its own verification file,
-  naming the case in `package/pi-plugin/advisor/src/extension.unit.test.ts`
+  naming the case in `package/advisor/pi-plugin/src/extension.unit.test.ts`
   that compares the recorded tools,
   commands,
   renderers and events exactly,
@@ -142,7 +142,7 @@ so a round that moves one of them reads its answer off that file.
 ## How a plugin's verification calls it
 
 ```ts
-// package/pi-plugin/advisor/src/mise.verify-extension.ts
+// package/advisor/pi-plugin/src/mise.verify-extension.ts
 import { verifyBuiltExtension } from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 const { message } = await verifyBuiltExtension({
