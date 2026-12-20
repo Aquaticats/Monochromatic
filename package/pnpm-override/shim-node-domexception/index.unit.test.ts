@@ -52,11 +52,11 @@ const MANIFEST = JSON.parse(
 /** Directory the package's own files live in, used as the fixture's installed copy of the shim. */
 const PACKAGE_DIRECTORY = import.meta.dirname;
 
-/** Workspace compiler, so a fixture consumer type-checks through the version the package declares. */
+/** Workspace `tsrs` compiler, so a fixture consumer type-checks through the version the package declares. */
 const COMPILER_PATH = join(
-  dirname(createRequire(import.meta.url,).resolve('typescript/package.json',),),
+  dirname(createRequire(import.meta.url,).resolve('tsrs/package.json',),),
   'bin',
-  'tsc',
+  'tsrs',
 );
 
 /** Node's type declarations, linked beside the fixture so `types: ["node"]` resolves there. */
@@ -188,6 +188,22 @@ await describe({
             expect(stderr.trim(),).toBe('',);
           },
           timeout: CHILD_DEADLINE_MS,
+        },),
+      ],
+    },),
+    describe({
+      name: 'workspace compiler',
+      children: [
+        it({
+          name: 'resolves to the workspace tsrs compiler',
+          fn: async () => {
+            const { stdout, } = await execFileAsync(
+              process.execPath,
+              [COMPILER_PATH, '--version',],
+              { encoding: 'utf8', },
+            );
+            expect(stdout,).toContain('tsrs ',);
+          },
         },),
       ],
     },),
