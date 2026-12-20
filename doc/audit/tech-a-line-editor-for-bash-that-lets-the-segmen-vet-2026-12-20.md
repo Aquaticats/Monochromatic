@@ -7,16 +7,31 @@ Only the project declares work complete (rule `SGO`).
 ## Status and lifecycle phase
 
 - Status:
-  report updated after the owner answers of 2026-12-20;
+  report updated after the H6 `before-enter` test evidence of 2026-12-20;
   not final and not approved.
 - Lifecycle phase in this revision:
   serious alternative,
-  refrozen and re-screened under the owner answers.
-  Flyline cannot reach hard-gate confirmed from source reading alone:
-  H6 requires a test showing that refusing a line works under Flyline,
-  and no candidate code may be executed in this evaluation.
-  The terminal outcome for this report is no validated finalist;
-  Flyline remains unexited on H3 and unconfirmed on H6.
+  with the H6 hard-gate test outcome recorded.
+  Flyline as shipped at `v1.11.0` fails H6:
+  `before-enter` works in part,
+  refusal is only an empty-submission approximation,
+  the Tab edit answer runs the edited line,
+  and Ctrl+C while a check runs left the shell unusable.
+  With the small Flyline change documented in the H6 evidence record,
+  refusing and the Tab edit answer keep the line in the editor,
+  and every required case tested gave the same command,
+  file and history outcomes as readline;
+  screen differences from `runBashCommand`'s cooked-mode transition and Ctrl+C-during-check corruption remain open,
+  and the evidence file leaves the owner's decision on whether a patched Flyline build is acceptable for H6 open.
+  Flyline therefore does not qualify on unmodified `v1.11.0`;
+  it qualifies only if the owner accepts that change,
+  or an equivalent change in Flyline,
+  and the remaining screen differences and Ctrl+C fault are left open
+  for the owner's decision.
+  It is not hard-gate confirmed,
+  not validated,
+  and not scored;
+  the terminal outcome for this report is no validated finalist.
   No candidate is recommended and no score is assigned
   (score:
   not applicable).
@@ -29,7 +44,7 @@ Only the project declares work complete (rule `SGO`).
   Score:
   not applicable.
   This report stops before hard-gate confirmation,
-  held there by the H6 refusal test,
+  with H6 failed as shipped and made workable only by a change the owner must accept,
   and before finalist validation and scoring.
 - What was done and checked:
   read the owner requirement record,
@@ -51,11 +66,17 @@ Only the project declares work complete (rule `SGO`).
   audited its tests,
   CI and maintenance sample;
   wrote its execution manifest;
-  and re-screened Flyline under the answers for H3 and H6,
-  recording what Flyline must change and what tests must show.
-  No candidate code was executed.
+  re-screened Flyline under the answers for H3 and H6,
+  and read the H6 `before-enter` test evidence at
+  `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`
+  at commit `478975b0186`,
+  recording Flyline's H6 outcome as shipped and with its documented change.
+  No candidate code was executed by this report.
 - What is open:
-  the required H6 refusal test under Flyline;
+  the owner's acceptance of a patched Flyline build,
+  or an equivalent change in Flyline,
+  under H6,
+  and the owner's decision on the remaining screen differences and the Ctrl+C fault;
   the H3 upstream fix or patched build carried here;
   the segment-computation language and declarative layout design;
   terminal feature confirmation on OdyTTY 0.17.5;
@@ -73,6 +94,8 @@ Only the project declares work complete (rule `SGO`).
   this report vets Flyline and keeps the candidate ledger for all three named candidates.
   The context was refrozen on 2026-12-20 from the owner answers in
   [`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md).
+  H6 `before-enter` test evidence:
+  [`doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`](../planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md).
   ble.sh evidence:
   [`doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`](evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md).
   Readline kept with a repaint of our own evidence:
@@ -80,9 +103,8 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T09:08:29-05:00.
 - Last updated:
-  2026-12-20T10:06:37-05:00,
-  the fifth revision,
-  after the owner answers of 2026-12-20.
+  2026-12-20T10:45:40-05:00,
+  the revision after the H6 `before-enter` test evidence of 2026-12-20.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -288,7 +310,10 @@ Hard gates are outside arithmetic and cannot be offset by points.
 No rating or score is assigned in this report because scoring comes after finalist validation,
 which has not run;
 Flyline's hard-gate outcomes are recorded from targeted evidence,
-and H6 is unconfirmed pending a required refusal test.
+and H6 has now been tested,
+with its outcome recorded in section "Evidence record:
+`before-enter` in full under Flyline,
+tested (H6)".
 The criteria were refrozen with the context on 2026-12-20;
 C2 now covers the finished prompt's layout and C6 includes `before-enter`.
 
@@ -360,6 +385,17 @@ declarative layout) on 2026-12-20;
 both are now frozen constraints in section "Context and hard constraints".
 Questions that remain open and are not scored here:
 
+- Whether the owner accepts a patched Flyline build,
+  or waits for an equivalent change in Flyline,
+  to meet H6,
+  and whether the remaining screen differences and the Ctrl+C-during-check
+  fault are acceptable under `before-enter` in full or must be fixed:
+  the H6 test evidence file,
+  section "Verdict",
+  leaves the owner's decision on
+  whether a patched Flyline build is acceptable open;
+  its section "Patched Flyline experiment" records screen differences and the
+  Ctrl+C fault as still present with the action-chain patch.
 - What computes each prompt segment and in what language:
   the planning record's "Next step" section lists this as a separate dependency to put to the owner.
   Flyline's custom prompt widget launches an executable command,
@@ -474,8 +510,11 @@ overlays and screening result.
 - Screening result:
   passed the first screening and became a serious alternative;
   re-screened and passed under the refrozen context of 2026-12-20;
-  H3 is met by a required change to Flyline,
-  and H6 is unconfirmed pending a refusal test that could not be run;
+  H3 is met by a required change to Flyline;
+  H6 was tested in the evidence file at commit `478975b0186`:
+  as shipped `v1.11.0` fails H6 for refusal in full,
+  and with the small documented change refusal and the Tab edit answer keep the line in the editor while screen differences and the Ctrl+C-during-check fault remain open;
+  Flyline qualifies only if the owner accepts that change or an equivalent one;
   not hard-gate confirmed,
   not validated,
   not scored and not recommended.
@@ -726,86 +765,81 @@ Re-screening outcomes:
   pass for Linux x86-64 by metadata;
   OdyTTY support remains unconfirmed.
 - H6 `before-enter` in full:
-  unconfirmed hard constraint;
-  passes screening only as an inspectable path,
-  and must be proven by a test before Flyline can be called working.
-  The evidence record for `before-enter` in the targeted evidence section
-  records that Flyline replaces readline and has no same-chain refusal action;
-  re-read source adds the following.
-  What is needed for refusing a line:
-  - The existing repository hook uses readline `bind -x` and a two-key macro
-    (`package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash`);
-    Flyline replaces readline's input stream
-    (`src/bash_builtin.rs:291-370`),
-    so an adapted Flyline key binding must be written and tested.
-  - Flyline actions are a static ordered list.
-    `KeyEventAction::run` returns `()` (`src/app/actions/keyboard.rs:315-316`);
-    `handle_key_event` runs every action in the list while the app mode allows
-    (`src/app/actions/keyboard.rs:3596-3605`);
-    `run_bash_command` in `src/app/mod.rs:1316-1381` returns `()`,
-    ignores the shell command's exit status except for logging `evaluate_shell_string` errors (lines 1334-1338),
-    and does not change app mode.
-    Default Enter binds to `submitOrNewline`
-    (`src/app/actions/keyboard.rs:2500-2514`).
-    Therefore a function run by `runBashCommand` cannot stop a later
-    `submitOrNewline` in the same binding by returning a status.
-  - Existing actions that could end or empty a line are unconditional:
-    `Cancel` exits with `ExitState::WithoutCommand`
-    (`src/app/actions/keyboard.rs:667-676`),
-    `ClearBuffer` replaces the buffer with `""`
-    (`src/app/actions/keyboard.rs:704-706`),
-    and `SubmitOrNewline` calls `try_submit_current_buffer`
-    (`src/app/actions/keyboard.rs:630-636`).
-    A binding chain `runBashCommand(fn)+submitOrNewline` can rewrite the line;
-    if `fn` clears or rewrites `READLINE_LINE`,
-    `submitOrNewline` will submit the resulting buffer.
-    Submitting an empty buffer is accepted by Flyline's bash-acceptance test
-    (`src/grammar/command_acceptance.rs:4-45`),
-    so an empty submission would end the editor session without running a command and bash would print a new prompt;
-    whether that is a sufficient refusal/drop for `before-enter` and whether
-    it leaves history and screen clean has not been tested.
-  - A true conditional refusal without that empty-line approximation needs a change in `src/app/actions/keyboard.rs`:
-    make action execution return a flow-control value (continue or stop)
-    or add an action that runs a bash command and cancels the line when the command decides so,
-    with `run_bash_command` in `src/app/mod.rs` exposing that decision.
-    That change is in the same files as the existing action loop and run command.
-  What must be shown before `before-enter` can be called working in full under Flyline:
-  - A test in a disposable HOME and pseudo-terminal,
-    with real bash 5.3.20 and the built `libflyline.so` loaded,
-    driving Flyline's adapted Enter binding must show all four outcomes:
-    rewrite,
-    warn,
-    ask and refuse.
-  - Rewrite replaces the typed line and runs it exactly once,
-    with the rewritten line in history.
-  - Warn prints the message and the typed line still runs.
-  - Ask holds the line and shows the question on the terminal with keys typed ahead answering nothing,
-    and each choice runs,
-    edits or drops the line as before-enter documents.
-  - Refuse/drop does not run the command,
-    leaves the prompt usable,
-    does not corrupt history,
-    and does not use the empty-command submission as a substitute unless the
-    test shows the observable result equals `before-enter`'s drop.
-  - Other submit paths in Flyline's keymap,
-    unfinished multi-line commands,
-    a `read` prompt,
-    a broken rule file,
-    a missing or failing `before-enter` program,
-    and Ctrl+C while the check runs must be covered;
-    the line runs as typed when the check cannot run,
-    and no submit path bypasses the check when a rule holds or refuses.
-  - If the test cannot make refusing work even with a documented patch,
-    Flyline is out by H6.
-  Until that test runs and passes,
-  H6 is unconfirmed and Flyline is not qualified;
-  it is also not yet out on H6.
+  the required test has now run,
+  recorded by the prototype evidence in
+  [`doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`](../planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md)
+  at commit `478975b0186`;
+  the full evidence record is in section "Evidence record:
+  `before-enter` in full under Flyline,
+  tested (H6)".
+  Outcome as shipped at `v1.11.0`:
+  fail H6.
+  The evidence file's section "Verdict" records that `before-enter` works in part:
+  rewrite,
+  warn,
+  ask yes/no and Ctrl+C at the question,
+  multiline checking,
+  completion-list coexistence,
+  and missing-program and failing-program fallbacks work for the command,
+  file and history outcomes with recorded differences;
+  refusal has no direct action,
+  and the empty-submission approximation does not run the line and leaves
+  history clean but leaves an extra prompt row and is not the same observable drop as readline;
+  the Tab edit answer runs the edited line instead of keeping it at the prompt;
+  and Ctrl+C while the check runs left the shell unusable.
+  Outcome with the documented small change:
+  the evidence file's section "Patched Flyline experiment" records that refusal
+  and the Tab edit answer keep the line in the editor without submitting,
+  and every required case tested produced the same command,
+  file and history outcomes as readline;
+  rewrite,
+  warn,
+  ask,
+  multiline,
+  completion list,
+  missing and failing kept the same outcomes.
+  Still open with that change:
+  screen differences from `runBashCommand`'s cooked-mode transition
+  (no-rule blank row,
+  original typed row on screen before submitted or question rows,
+  failing stderr overlap) and Ctrl+C-during-check corruption,
+  which the evidence file records as still present,
+  not fixed.
+  The source reading agrees:
+  Flyline replaces readline's input stream (`src/bash_builtin.rs`),
+  `KeyEventAction::run` returns `()` and `handle_key_event` runs every action
+  in the ordered list while the app mode allows,
+  `run_bash_command` in `src/app/mod.rs` returns `()` and ignores the shell command's result except for logging,
+  and default Enter binds to `submitOrNewline`.
+  The tested patch adds a `stop_action_chain` flag to `App`,
+  lets `run_bash_command` set it from `FLYLINE_BASH_COMMAND_STOP=1`,
+  and makes `handle_key_event` break after an action when it is set;
+  the patched hook sets the variable for `edit`,
+  `drop` and an unanswered ask,
+  and leaves it unset for `run`.
+  Qualification:
+  unmodified `v1.11.0` does not satisfy refusal in full;
+  the evidence file's section "Verdict" says Flyline qualifies only if that
+  patch or an equivalent change in Flyline is accepted and carried.
+  The evidence file leaves the owner's decision on whether a patched Flyline build is acceptable for H6 open,
+  and the evidence file's section "What could not be done" records that OdyTTY was not run,
+  there was no second-vendor review,
+  and `BEFORE_ENTER=off`,
+  Up-arrow history recall,
+  aliases and `read -e` prompts under Flyline were not tested.
+  H6 as shipped is a hard-gate failure;
+  Flyline is not out only because refusing can be made to work in Flyline by the documented change,
+  which the owner must accept.
 
 Re-screening result:
 Flyline remains a serious alternative,
 passes H3 as a change to make,
-and is held at H6 pending the refusal test in section "Re-screening after the owner answers of 2026-12-20".
-No hard-gate failure is recorded in this revision.
+fails H6 as shipped,
+and is not hard-gate confirmed;
+its H6 outcome with the documented change and the decision the owner would have to make are recorded in section "Evidence record:
+`before-enter` in full under Flyline,
+tested (H6)".
+No candidate is recommended and no score is assigned.
 
 ## Targeted evidence for Flyline
 
@@ -1036,8 +1070,10 @@ or script was run.
   if it cannot be made to work in Flyline,
   Flyline is out.
 - Gate and status:
-  H6 targeted evidence;
-  unconfirmed pending the refusal test required by the owner answer.
+  H6 source-reading evidence;
+  the required test has run and its outcome is in section "Evidence record:
+  `before-enter` in full under Flyline,
+  tested (H6)".
 - Primary URL and section:
   `README.md` sections "Keybindings" and "Launching third party apps";
   cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
@@ -1089,11 +1125,181 @@ or script was run.
   survive as the active keymap because Flyline replaces readline.
   A possible refusal approximation without a source change is a binding chain
   that clears `READLINE_LINE` before `submitOrNewline` submits an empty buffer;
-  whether that matches `before-enter`'s drop and what test must show it are
-  recorded in "Re-screening after the owner answers of 2026-12-20".
-  Until that test runs and passes,
-  H6 is unconfirmed;
-  Flyline is neither qualified nor yet out on H6.
+  the H6 test evidence measured that approximation as not equal to `before-enter`'s drop:
+  it does not run the line and leaves history clean,
+  but it leaves an extra prompt row and does not keep the editor session.
+  The test evidence also measured that the Tab edit answer runs the edited line,
+  that Ctrl+C while the check runs left the shell unusable in the prototype hook,
+  and that a small change in `src/app/mod.rs` and `src/app/actions/keyboard.rs`
+  makes refusal and Tab edit keep the line in the editor.
+  See section "Evidence record:
+  `before-enter` in full under Flyline,
+  tested (H6)".
+
+### Evidence record: `before-enter` in full under Flyline, tested (H6)
+
+- Candidate and version:
+  Flyline `v1.11.0`,
+  commit `bc658cff3919d6917986253be02ba1588a6843a3`,
+  built from the tagged source in a container as unmodified and patched `libflyline.so`;
+  the repository's `before-enter` `0.1.0-alpha.10`.
+- Claim and decision relevance:
+  whether `before-enter` works in full under Flyline:
+  rewriting,
+  warning,
+  asking and refusing a line all work,
+  with a test showing that refusing works;
+  this is hard constraint H6 and criterion C6.
+- Primary source:
+  [`doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`](../planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md)
+  at commit `478975b01861dd01ad701b71886a3dafb1c8b17b`,
+  read whole on 2026-12-20;
+  all facts in this record are from that file's named sections.
+  This report did not run the test.
+- Gate and status:
+  H6 targeted evidence;
+  as shipped at `v1.11.0`:
+  **fail H6**,
+  because unmodified Flyline does not satisfy refusal in full;
+  with the documented small change to Flyline:
+  refusal and the Tab edit answer keep the line in the editor,
+  and every required case tested produced the same command,
+  file and history outcomes as readline;
+  screen differences from `runBashCommand`'s cooked-mode transition and Ctrl+C-during-check corruption remain open;
+  qualification depends on the owner accepting the change or an equivalent one
+  and on the remaining open behavior;
+  no rating or score is added.
+- Test setup and bounds (from sections "What was run and its bounds",
+  "Container image and build",
+  and "Prototype hook and test harness"):
+  - container image `localhost/flyline-prototype-env:2026-12-20`,
+    image ID `d0152fb6f74b09bf47baaa3893a630614e5abac405c6d9cb6fc38d531e75603b`,
+    digest `sha256:00db0e129bae7005064101506811441180f2082b9f5ecae0e1362346f8a90427`,
+    from base `docker.io/cachyos/cachyos-v4@sha256:101361e58cfcaf120f4901af3da4f60a6fabafe80833c642919909a86c286c69`;
+    bash 5.3.20,
+    Rust and cargo 1.100.1,
+    tmux 3.8a;
+  - unmodified `libflyline.so` SHA-256 `8add72e297af75e2ddc21994530c938980e4e3dae3e160a417d43647ada73dea`;
+    patched `libflyline.so` SHA-256 `e8515ce6ebe4684fb76e7db0232c2d4362cef175b9229b1e3f917129c7d44232`;
+    real `before-enter 0.1.0-alpha.10` SHA-256 `17c4ec63b01b74df910f535049d81a3c2fd08a2c4392bc416cc9d06293dc0aee`;
+  - each case ran in its own container and fresh 80x24 detached tmux session with real key input;
+    captures are tmux pane cells,
+    not OdyTTY rendering;
+    no OdyTTY was run;
+  - containers had network disabled after the image build,
+    2 CPUs,
+    2 GiB memory,
+    512 processes,
+    read-only root,
+    writable `/work` only,
+    no credentials,
+    no real home directory and no repository mount;
+    the image build installed rust and tmux with pacman over the network,
+    and 512 processes was chosen as headroom over the report's proposed 256.
+- Evidence as shipped (sections "Question and summary",
+  "Required cases" and "Other things found that break or differ"):
+  - Rewrite,
+    warn,
+    ask yes,
+    ask no,
+    Ctrl+C at the question,
+    multiline checking,
+    missing-program fallback,
+    failing-program fallback and completion-list coexistence produced the right command,
+    file and history outcomes,
+    with screen differences recorded in the file.
+  - Refusal has no direct action in Flyline `v1.11.0`:
+    the chain `runBashCommand(...)+submitOrNewline` always continues;
+    emptying `READLINE_LINE` makes `submitOrNewline` submit an empty command,
+    which does not run the line and leaves history clean,
+    but leaves an extra prompt row and is not the same observable drop as readline.
+  - The Tab edit answer cannot stay at the prompt:
+    the chain submits the edited line and runs it immediately.
+  - Ctrl+C while the check runs left the shell unusable in the prototype hook;
+    neither the typed command nor the next attempted command ran and history did not record.
+  - Warning and child stderr can overwrite the typed prompt row unless cleared;
+    the hook clears its own messages,
+    but stderr from a failing program still overlapped the typed row.
+  - Extra blank rows and duplicated typed rows come from `runBashCommand`'s cooked-mode transition;
+    no-rule,
+    multiline,
+    ask yes/no and question-return cases showed them.
+  - The file's section "Verdict" states that under Flyline `v1.11.0` as tagged
+    and built there,
+    `before-enter` works in part,
+    and that unmodified Flyline `v1.11.0` does not satisfy refusal in full.
+- Evidence with the documented small change (section "Patched Flyline experiment") and its limits:
+  - The change adds a `stop_action_chain` field to `App` in `src/app/mod.rs`,
+    lets `run_bash_command` set it from `FLYLINE_BASH_COMMAND_STOP=1`,
+    unsets that variable after reading it,
+    and makes `handle_key_event` in `src/app/actions/keyboard.rs` reset the flag
+    before actions and break the action loop after an action when it is set.
+  - The patched hook sets the variable on `edit`,
+    `drop` and an unanswered ask,
+    leaving the buffer as before-enter returned it,
+    and leaves it unset for `run`.
+  - With that patch,
+    Tab edit left `touch changed` at the prompt and created the file only on the next Enter,
+    refusal Escape left one empty prompt and created no file with clean history,
+    and asked-no-answer kept the typed line at the prompt;
+    every required case tested produced the same command,
+    file and history outcomes as readline.
+  - The file's section "Patched Flyline experiment" records these as unchanged:
+    the no-rule blank row,
+    the original typed row on screen before submitted or question rows,
+    the failing-stderr overlap,
+    and Ctrl+C-during-check corruption,
+    because they come from `runBashCommand`'s cooked-mode transition and
+    terminal handling rather than from the action chain.
+  - The file's section "What could not be done" records:
+    no OdyTTY run (tmux cells only,
+    screen behavior in OdyTTY could differ in cursor,
+    row clearing and question drawing),
+    no second-vendor review of the prototype,
+    and no test of `BEFORE_ENTER=off`,
+    Up-arrow history recall,
+    aliases or `read -e` prompts under Flyline.
+- What the owner would have to accept for Flyline to qualify:
+  the owner's answer in the decision record's section
+  "Whether `before-enter` must keep working under a replaced readline" is:
+  "Rewrite,
+  warn,
+  ask and refuse must all work.
+  Pros:
+  the guard stays what it is.
+  Cons:
+  Flyline qualifies only if refusing can be made to work there,
+  which needs a test;
+  if it cannot,
+  Flyline is out."
+  The evidence file's section "Verdict" records that unmodified `v1.11.0` does not satisfy refusal in full,
+  and that Flyline qualifies only if the documented patch,
+  or an equivalent change in Flyline,
+  is accepted and carried;
+  the file also records that the decision on whether a patched Flyline build is acceptable for H6 is open.
+  The owner would therefore have to accept a patched Flyline build or an equivalent change in Flyline,
+  and decide whether the remaining screen differences and the
+  Ctrl+C-during-check corruption are acceptable under `before-enter` in full
+  or must be fixed;
+  the file does not show those fixed and records them as open even with the action-chain patch.
+  No rating or score is given beyond what the file shows.
+- Evidence fields not supplied by the file:
+  exact harness command line,
+  per-case process exit status,
+  elapsed times and a log path are not given in the evidence file;
+  none is assumed here.
+- Outcome and reason:
+  H6 fails for Flyline as shipped at `v1.11.0`,
+  and the lifecycle phase remains serious alternative,
+  not hard-gate confirmed,
+  with terminal outcome no validated finalist.
+  The file shows refusing can be made to work in Flyline only with the documented small change or an equivalent change,
+  that change makes refusal and Tab edit work and every required case tested match readline's command,
+  file and history outcomes,
+  and screen differences and Ctrl+C-during-check corruption remain open;
+  qualification therefore depends on the owner's acceptance of that change
+  and decision on the open behavior,
+  and no recommendation or score is given here.
 
 ### Evidence record: terminal features needed
 
@@ -1459,7 +1665,8 @@ or script was run.
   CI runs on push and pull request;
   gaps are absent coverage/fuzz/property/mutation evidence,
   no test for whole-segment right-prompt move or hide (the H3 change),
-  no test that an adapted `before-enter` can refuse a line under Flyline (H6),
+  no test in Flyline's own suite for an adapted `before-enter` refusing a line under Flyline (H6),
+  though the separate prototype evidence in the H6 record tested that path,
   and the integration tests require Docker buildx and network access to build images and bash sources.
   Test duration and pass rate were not measured because the execution gate was not passed.
 
@@ -1621,10 +1828,15 @@ Inventory of consumed line-editor responsibilities and Flyline parity:
   (`package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash:8-16,153-159`);
   readline is replaced by Flyline,
   and Flyline's `runBashCommand` action rewrites the line but has no conditional same-chain refusal action.
-  Under H6 parity is required in full and needs the refusal test and possibly the action-contract change recorded in
-  "Re-screening after the owner answers of 2026-12-20".
-  Until that test passes,
-  parity is unproven and Flyline is not qualified.
+  Under H6 parity is required in full;
+  the H6 test evidence records that as shipped `v1.11.0` fails refusal in full,
+  and that with the documented small change refusal and the Tab edit answer work
+  and every required case tested matches readline's command,
+  file and history outcomes,
+  while screen differences and Ctrl+C-during-check corruption remain open.
+  Parity is not present as shipped,
+  and qualification needs the owner's acceptance of the change or equivalent
+  and a decision on the remaining open behavior.
 - History and completion:
   Flyline provides its own history backend and completion integration
   (`README.md:452-591`,
@@ -1644,7 +1856,10 @@ Inventory of consumed line-editor responsibilities and Flyline parity:
 
 Removal of the incumbent is not recommended here:
 this report makes no recommendation,
-and replacement parity for H3 and H6 is unproven pending the changes and test recorded in section "Re-screening after the owner answers of 2026-12-20".
+and replacement parity for H3 and H6 is unproven:
+H3 needs the source change recorded in section "Re-screening after the owner answers of 2026-12-20",
+and H6 fails as shipped and works only with the documented change,
+subject to owner acceptance and the remaining open differences.
 
 ### Human-auditability overlay
 
@@ -1919,10 +2134,13 @@ so that running it is a separate approved step.
   cleanup and stop conditions:
   success would require the build to complete and `cargo test --release --lib` to pass with the expected test names;
   for H6 qualification an additional disposable-HOME pseudo-terminal test of
-  adapted `before-enter` under Flyline must run and pass the rewrite,
+  adapted `before-enter` under Flyline must cover the rewrite,
   warn,
-  ask and refuse cases described in "Re-screening after the owner answers of 2026-12-20";
-  that test harness does not exist yet and its exact command is not defined here;
+  ask and refuse cases;
+  the prototype evidence in section "Evidence record:
+  `before-enter` in full under Flyline,
+  tested (H6)" ran such a test and recorded its outcomes,
+  but a validation run for the owner-accepted build and the remaining open cases is not defined here;
   failure stops the run and keeps the complete output once under its own log path outside the repository;
   any undeclared command,
   write,
@@ -1974,17 +2192,32 @@ so that running it is a separate approved step.
   pass for Linux x86-64 by metadata;
   OdyTTY terminal feature support remains unconfirmed because no terminal probe or candidate run happened.
 - H6 `before-enter` in full:
-  unconfirmed.
-  Flyline replaces readline and its key action contract has no conditional refusal after `runBashCommand`;
-  an empty-buffer submission approximation and a conditional-action source change are both recorded,
-  and the owner requires a test showing refusing works.
-  No test was run because candidate execution is forbidden in this evaluation.
-  If no change or patched build makes refusing work,
-  Flyline is out by H6.
+  fail as shipped at `v1.11.0`.
+  The H6 test evidence records that `before-enter` works in part:
+  rewrite,
+  warn,
+  ask yes/no and Ctrl+C at the question,
+  multiline checking,
+  completion-list coexistence,
+  and missing and failing fallbacks work for command,
+  file and history outcomes with recorded differences;
+  refusal is only an empty-submission approximation,
+  the Tab edit answer runs the edited line,
+  and Ctrl+C while the check runs left the shell unusable.
+  With the documented small change,
+  refusal and the Tab edit answer keep the line in the editor,
+  and every required case tested produced the same command,
+  file and history outcomes as readline;
+  screen differences from `runBashCommand`'s cooked-mode transition and Ctrl+C-during-check corruption remain open,
+  and the evidence file leaves the owner's decision on a patched Flyline build open.
+  The test shows refusing can be made to work in Flyline by that change or an equivalent one,
+  so Flyline is not out on H6 only if the owner accepts it;
+  unmodified `v1.11.0` does not qualify under H6.
 
 Flyline remains a serious alternative;
-no hard-gate failure is recorded in this revision,
-and H6 holds hard-gate confirmation pending a refusal test.
+H6 is a hard-gate failure as shipped,
+with the documented change making refusal and Tab edit work subject to owner
+acceptance and the remaining open behavior.
 It is not hard-gate confirmed,
 not validated,
 not scored,
@@ -2013,8 +2246,11 @@ Cons:
   no whole-segment overflow mode exists,
   and the declarative flexbox-like layout is not present for prompt lines.
 - Existing `before-enter` bash key bindings rely on readline `bind -x` and macros and would stop working;
-  Flyline has `runBashCommand` but no conditional same-action refusal;
-  H6 qualification needs a test and possibly a patched action contract.
+  as shipped Flyline has `runBashCommand` but no conditional same-action refusal,
+  so H6 fails as shipped;
+  the documented small change makes refusal and Tab edit work in the tested cases,
+  but screen differences and Ctrl+C-during-check corruption remain open,
+  and the owner must accept a patched build or equivalent change for qualification.
 - Very large dependency and unsafe FFI surface inside the interactive shell:
   279 locked packages,
   12 git entries from five same-author repositories,
@@ -2070,6 +2306,19 @@ Cons:
   confirms the ble.sh streaming integration.
   No disagreement with the brief;
   the Starship integration is not a Flyline feature and was not counted as one.
+- H6 test evidence reading:
+  the evidence file at commit `478975b0186` confirms the report's source reading that
+  unmodified `v1.11.0` has no direct action to refuse a line in the same action chain,
+  and corrects the untested assumption about emptying the buffer:
+  the empty-submission approximation does not run the line and leaves history clean,
+  but adds a prompt row and is not the same observable drop as readline.
+  It adds that the Tab edit answer runs the edited line (the report had not noted that case),
+  and that a small stop-flag change in `run_bash_command` and `handle_key_event`
+  is enough for refusal and edit in every tested required case,
+  while screen differences and Ctrl+C-during-check corruption remain.
+  Its own section "Disagreements with readings in the brief and audit"
+  records no disagreement with this report's H6 source reading beyond those points;
+  the report accepts the test evidence as the source for H6 and adds no rating beyond what the file shows.
 - Readline repaint reading:
   the untested idea that readline owns the second line and a background
   writer could repaint the first was checked in upstream readline source:
@@ -2094,18 +2343,28 @@ Cons:
 
 ## Evidence limits and what was not done
 
-- No candidate's code was executed:
+- No candidate's code was executed by this report:
   no installer,
   build,
   test,
   binary,
   script or `source` of Flyline or ble.sh;
   no bash or terminal probe.
-  In particular the H6 refusal test and any H3 layout-change test were not run.
+  The H6 `before-enter` prototype test was run by a separate run and is read from its committed evidence file;
+  no H3 layout-change test was run.
 - The external execution manifest is written but not approved or run;
   finalist validation and scoring are not reached.
-  The H6 refusal test must be added and executed before Flyline can qualify,
-  and the H3 change must be built before the finished-prompt layout can be tested.
+  The H6 test has now run:
+  Flyline fails H6 as shipped,
+  and qualifies only if the owner accepts the documented change or an equivalent one;
+  the remaining screen differences and the Ctrl+C-during-check corruption stay
+  recorded as open for the owner's decision;
+  the H3 change must be built before the finished-prompt layout can be tested.
+- The H6 evidence file's section "What could not be done" records that no OdyTTY terminal was run,
+  there was no second-vendor review,
+  and `BEFORE_ENTER=off`,
+  Up-arrow history recall,
+  aliases and `read -e` prompts were not tested under Flyline.
 - No compile or test result confirms bash 5.3.20 compatibility,
   loading via `enable -f`,
   OdyTTY 0.17.5 behavior,
@@ -2132,9 +2391,14 @@ Cons:
   Flyline passed discovery and screening,
   became a serious alternative,
   and was re-screened under the owner answers;
-  H3 is met by a required change to Flyline,
-  and H6 holds hard-gate confirmation pending a refusal test that could not be run.
-  Flyline is neither qualified nor yet out on H6.
+  H3 is met by a required change to Flyline;
+  the H6 test evidence records a fail as shipped at `v1.11.0`,
+  with refusal and Tab edit work only with the documented small change or an equivalent change,
+  remaining screen differences and Ctrl+C-during-check corruption open,
+  and the owner's decision on a patched Flyline build for H6 open.
+  Flyline is not qualified on unmodified `v1.11.0`;
+  it qualifies only if the owner accepts that change or an equivalent one,
+  and the remaining screen differences and Ctrl+C fault are left open for the owner's decision.
 - Recommendation:
   none.
 - Score:

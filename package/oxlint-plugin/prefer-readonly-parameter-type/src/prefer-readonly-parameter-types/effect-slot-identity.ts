@@ -17,7 +17,7 @@
  @module
  */
 
-import type { PropertyName, } from 'typescript/ast';
+import type { PropertyName, } from 'tsrs/ast';
 import {
   isComputedPropertyName,
   isIdentifier,
@@ -25,7 +25,7 @@ import {
   isNumericLiteral,
   isPrivateIdentifier,
   isStringLiteral,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 /**
  Declared position of one formal parameter.

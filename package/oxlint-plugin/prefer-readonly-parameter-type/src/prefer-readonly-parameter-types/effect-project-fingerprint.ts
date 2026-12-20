@@ -8,8 +8,8 @@ import { createHash, } from 'node:crypto';
 import { readFileSync, } from 'node:fs';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import type { Project, } from 'typescript/sync';
-import type { SourceFile, } from 'typescript/ast';
+import type { Project, } from 'tsrs/sync';
+import type { SourceFile, } from 'tsrs/ast';
 
 import { isDeclarationFileName, } from './declaration-file-name.ts';
 import {

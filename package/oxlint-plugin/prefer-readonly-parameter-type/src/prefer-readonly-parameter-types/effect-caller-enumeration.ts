@@ -4,11 +4,11 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   type Project,
   SymbolFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 

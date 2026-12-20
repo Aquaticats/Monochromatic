@@ -12,12 +12,12 @@
 import {
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isClassDeclaration,
   isClassExpression,
   isMethodDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 /**
  Modifiers that stop a method from being reached through a subclass instance.

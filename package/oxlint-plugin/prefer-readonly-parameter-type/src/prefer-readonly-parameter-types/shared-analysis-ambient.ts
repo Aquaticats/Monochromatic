@@ -4,7 +4,7 @@
  @module
  */
 
-import type { SourceFile, } from 'typescript/ast';
+import type { SourceFile, } from 'tsrs/ast';
 
 /**
  Tests whether a program file can change what a source sees without that source importing it.

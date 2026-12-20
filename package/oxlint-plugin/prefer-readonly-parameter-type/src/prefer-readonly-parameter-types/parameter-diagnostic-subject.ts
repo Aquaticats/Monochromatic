@@ -1,5 +1,5 @@
-import type { ParameterDeclaration, } from 'typescript/ast';
-import { isIdentifier, } from 'typescript/ast/is';
+import type { ParameterDeclaration, } from 'tsrs/ast';
+import { isIdentifier, } from 'tsrs/ast/is';
 
 import type { ParameterIndex, } from './effect-slot-identity.ts';
 

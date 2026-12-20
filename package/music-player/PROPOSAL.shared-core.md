@@ -8,8 +8,36 @@ reusable Rust package that builds one UI codebase into both a Slint desktop app 
 
 Proposal and design document,
 dated 2026-06-21,
-refined 2026-07-03 with the slopo drift measurements.
-Not yet implemented.
+refined 2026-07-03 with the slopo drift measurements,
+and revised 2026-12-20 for the binding choice and the first shared piece.
+Only part is implemented:
+`truepeak-core` exists,
+and of [the shared Search plan][shared-search-plan] two steps are on `main`:
+step 1,
+the crate `package/music-player/search-core` that the desktop imports,
+and step 3,
+the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`.
+No other step of that plan is.
+
+The 2026-12-20 revision records the owner's decisions:
+bind Kotlin to Rust with UniFFI's JNI backend (`uniffi-bindgen-kotlin-jni`),
+not the JNA-based Kotlin backend,
+and share Search first,
+ahead of the staged plan.
+The generated Kotlin is never rewritten.
+If a Robolectric run confirms that the generated Kotlin's by-name library load breaks the tests,
+the fix is one commit on the project's fork of `mozilla/uniffi-rs`
+that adds a `uniffi.toml` setting naming the loader function,
+also offered upstream,
+with the catalog's UniFFI entries pinned by `git` and `rev` until a release has it
+([owner answers, "How the generated Kotlin loads the native library"][owner-answers-loading],
+[the library-loading record](../../doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md)).
+No account holds a fork yet,
+and which account does and the text of any pull request are open.
+A throwaway prototype backs the revision
+(the desktop Search index exported through the JNI backend,
+measured against hand-written JNI on a million paths);
+see [Prototype evidence](#prototype-evidence-2026-12-20) and [prototype results of 2026-12-20][prototype-results].
 
 Written to be passed around inside and outside the team.
 It assumes familiarity with Rust and mobile or desktop app structure,
@@ -178,11 +206,19 @@ which is why those clusters stay visible in the report rather than being dismiss
 ```text
 package/music-player/
   core/                         shared library: all platform-agnostic logic, published over time
+  search-core/                  shared Search index and matcher (first shared piece, proposed)
+  truepeak-core/                shared true-peak meter and peak cache (exists today)
   desktop-app/                  thin adapter: Slint UI + PipeWire/cpal output + filesystem source
   android-app/
-    rust/                       thin adapter: UniFFI facade + AAudio output, depends on the core
+    rust/                       thin adapter: UniFFI JNI scaffolding + AAudio output, depends on the core
     app/                        thin adapter: Compose UI + MediaSession + SAF/MediaStore
 ```
+
+The core may stay several crates rather than one.
+UniFFI's JNI backend is built for that shape:
+each crate exports its own interface,
+and the one top-level crate that builds the Android library
+(`android-app/rust`) depends on all of them and generates the JNI scaffolding for every one.
 
 Within the music player,
 the core holds the behavior.
@@ -193,7 +229,7 @@ and platform integration,
 and otherwise defers to the core.
 These two adapters are also the raw material the "slint-or-jetpack" package is later factored out of.
 
-What the core owns (moves out of both apps):
+What the core owns (existing or moved out of both apps):
 
 - Audio:
    `decode` (the `Source` trait plus the symphonia and opus implementations and the shared `open_media_source` tail),
@@ -217,7 +253,9 @@ What the core owns (moves out of both apps):
    and the command channel,
    all behind an `Output` trait.
 - Persistence:
-   a Turso-backed peak cache and session store,
+   the encrypted peak cache in `truepeak-core`,
+   designed in [peak cache privacy design][peak-cache-privacy-design],
+   and the session record whose selected track is sealed under the cache's library secret,
    plus the snapshot type the UI reads.
 
 What stays in each app (the thin adapter):
@@ -243,8 +281,8 @@ What stays in each app (the thin adapter):
 
 ## Key decisions
 
-- **Move the pure UI-driving logic into Rust.
-  ** Queue,
+- **Move the pure UI-driving logic into Rust.**
+  Queue,
    pagination,
    relpath,
    session,
@@ -253,54 +291,123 @@ What stays in each app (the thin adapter):
    the Kotlin re-implementations are deleted.
    This is the single source of truth that ends the drift.
 
-- **Bind Kotlin to Rust with UniFFI.
-  ** Generated,
+- **Bind Kotlin to Rust with UniFFI's JNI backend.**
+  Generated,
    type-safe Kotlin bindings carry the structured snapshots (page lists,
    track lists,
    enums,
    session) across the boundary,
    replacing hand-written JNI marshaling.
    This was the original port plan and is the foundation of the generation endgame.
+   The backend is `uniffi-bindgen-kotlin-jni`
+  (UniFFI 0.33.0,
+   tag committed 2026-11-25),
+   which generates JNI on both sides,
+   so there is no JNA:
+   the GrapheneOS unknown that made the port choose raw JNI on 2026-06-12 does not arise
+  ([the Android port decision][android-port-decision]).
+   Its README calls the backend experimental.
+   The owner's decision (2026-12-20) is to use it and fix any bug in a fork of UniFFI;
+   no fork exists yet,
+   and which account holds it and the text of any pull request are open.
+   On the host JVM the prototype measured the UniFFI `List<String>` append at 1,086 ms
+   against 972 ms through hand JNI for a million paths,
+   and typed UniFFI records added 0.5 to 0.8 ms to a 500-row search
+  (see [Prototype evidence](#prototype-evidence-2026-12-20)).
 
-- **Unify the playback engine behind an `Output` trait.
-  ** The decode-to-output worker becomes shared;
+- **Unify the playback engine behind an `Output` trait.**
+  The decode-to-output worker becomes shared;
    each platform implements only the output backend.
 
-- **Move both apps' persistence to Turso.
-  ** One storage layer in the core,
-   synchronous
-  (`turso_core`,
-   which also lets the desktop drop its async runtime),
-   replaces the desktop's JSON session plus Turso cache and Android's SharedPreferences plus JSON cache.
+- **Share the encrypted peak cache in `truepeak-core`.**
+  Both apps already use `truepeak_core::PrivacyCacheLibrary`,
+   the encrypted segment store designed in [peak cache privacy design][peak-cache-privacy-design],
+   which replaced the earlier Turso-backed plan;
+   the session record keeps its plain fields and seals the selected track under the cache's library secret.
 
 ## Design seams
 
-- **decode opener split.
-  ** `core::decode::open_media_source(Box<dyn MediaSource>, Hint)` is the shared tail (Android already factored this).
+- **decode opener split.**
+  `core::decode::open_media_source(Box<dyn MediaSource>, Hint)` is the shared tail (Android already factored this).
    Each app keeps a thin opener:
    desktop from a path,
   Android from a borrowed file descriptor opened off a `content://` URI.
 
-- **Output trait.
-  ** `trait Output { fn reconfigure(&mut self, spec, playing) -> producer; fn set_playing(&mut self, playing); }`.
+- **Output trait.**
+  `trait Output { fn reconfigure(&mut self, spec, playing) -> producer; fn set_playing(&mut self, playing); }`.
    Desktop's PipeWire and cpal output and Android's AAudio stream each implement it;
    the shared worker drives it.
    Today neither side abstracts output.
 
 - **UniFFI across the crate boundary,
-   confirmed before relied upon.
-  ** UniFFI generally needs a type's own crate to carry its record and enum derives,
-   so the core carries feature-gated derives
-  (off for desktop,
-   on for Android) and the Android facade is generated in library mode,
-   which collects exported types across every crate linked into the Android shared object.
-   This is a known multi-crate rough edge and is the first thing the build proves with a small spike;
-   the fallback is thin wrapper types in the facade,
-   which reintroduces some duplication.
+   confirmed by the 2026-12-20 prototype.**
+  Each shared crate carries feature-gated UniFFI derives and exports
+  (`#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]`,
+   off for desktop,
+   on for Android).
+   The JNI backend does not use library mode:
+   it parses the Rust sources of the top-level crate and its dependencies
+  (`uniffi_parse_rs`),
+   honoring the features Cargo enabled,
+   and `android-app/rust`'s `build.rs` generates the JNI scaffolding for all of them.
+   The prototype confirmed this with the Search crate:
+   a feature-gated derive in the dependency and an exported object,
+   with 98 moved desktop tests still passing in the new crate
+  ([prototype results][prototype-results]).
+   A feature turned off removes the export from both the scaffolding and the Kotlin.
+
+- **Generated code in the repo's builds.**
+  The scaffolding is `include!`d from `OUT_DIR` inside one module that holds only generated code,
+   with the approved allow beside its reason
+  ([owner answers, "The lint allow on the generated scaffolding"][owner-answers-lint],
+   [the scaffolding record](../../doc/troubleshooting/uniffi-jni-scaffolding-unsafe-op-in-unsafe-fn-in-edition-2024.md)):
+  `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`.
+   The generated code trips edition 2024's `unsafe_op_in_unsafe_fn` 37 times,
+   and the repo runs clippy with `--deny warnings`.
+   The Kotlin is generated by the in-repo binary `musicplayer-kotlin-bindgen`
+  (`package/music-player/android-app/uniffi-bindgen`),
+   which calls `uniffi_bindgen_kotlin_jni::main()`;
+   step 3 of the shared Search plan is on `main`.
+   It is generated from the same sources the library is built from,
+   because UniFFI's checksum check is off for source-parsed bindings
+  (upstream issue 2932,
+   [the checksum record](../../doc/troubleshooting/uniffi-jni-source-parsed-bindings-check-no-api-checksums.md)),
+   so a stale binding would not be caught at load.
+   Release builds keep the generated classes from R8:
+   the scaffolding calls Kotlin lift functions by class,
+   name and descriptor,
+   and a shrunk build without keep rules fails on the first call
+  ([the R8 record](../../doc/troubleshooting/uniffi-jni-bindings-ship-no-r8-keep-rules.md)).
+   Settings for minSdk 26:
+   `java_8_compatible = true`
+  (no `java.lang.ref.Cleaner`,
+   no `reachabilityFence`,
+   both newer than API 26).
+
+- **The UniFFI fork.**
+  No fork exists yet.
+   The generated Kotlin is never rewritten.
+   If a Robolectric run of the unmodified generated Kotlin confirms that its by-name library load breaks the tests,
+   one commit on a fork of `mozilla/uniffi-rs` under the owner's account
+   adds a `uniffi.toml` setting that names the loader function,
+   also offered upstream,
+   and the catalog's UniFFI entries move to `git` and `rev` pins until a release contains it
+  ([owner answers, "How the generated Kotlin loads the native library"][owner-answers-loading]).
+   Which GitHub account holds the fork and the text of any pull request are open.
+   When a fork fix is needed,
+   the repository's crates take UniFFI's direct dependencies
+  (`uniffi`,
+   `uniffi-bindgen-kotlin-jni`,
+   `uniffi-bindgen-kotlin-jni-runtime`) from one catalog entry each,
+   either the exact crates.io release (`=0.33.0`) or the fork as a `git` and `rev` pair.
+   Cargo then takes UniFFI's internal crates from the same revision,
+   so no `[patch]` table is needed;
+   the prototype checked that with a pin to upstream `main`.
+   The pins return to a crates.io release once one contains every fix the project uses.
 
 - **The UI reads snapshots per action,
-   not per frame.
-  ** The controller rebuilds an immutable UI snapshot only on a user action or an engine event,
+   not per frame.**
+  The controller rebuilds an immutable UI snapshot only on a user action or an engine event,
    and Compose observes it.
    So the core returns one snapshot per action across the boundary,
    which is the bounded cost that makes moving the state into Rust sound rather than a per-frame tax.
@@ -311,8 +418,8 @@ These are correctness contracts,
 not preferences.
 Breaking one breaks both apps.
 
-- **Fingerprint bit-parity.
-  ** Both apps call the one `track_fingerprint` function in `truepeak-core`
+- **Fingerprint bit-parity.**
+  Both apps call the one `track_fingerprint` function in `truepeak-core`
   (XXH3-64 from `twox-hash` with the default seed 0,
    over a domain tag,
    the length-prefixed path,
@@ -326,14 +433,14 @@ Breaking one breaks both apps.
   Any change to the tag,
    the seed,
    the layout,
-   or the hash re-keys both peak caches and needs a `SCHEMA_VERSION` bump.
+   or the hash changes the shared fingerprint both apps compute.
   (Until 2026-10-14 this contract was `gxhash` major 3 plus an AES target feature in both `.cargo/config.toml` files;
    see `doc/decision/music-player-fingerprint-hash.md`.)
 
 - **True-peak normalization:
    both apps are wrong today;
-   replace them with one adaptive algorithm.
-  ** Neither implementation is correct.
+   replace them with one adaptive algorithm.**
+  Neither implementation is correct.
    Desktop scans every track in full,
    wasteful for long content.
   Android samples a few windows and multiplies by a magic 1.26 factor,
@@ -397,15 +504,15 @@ Breaking one breaks both apps.
       That is 2.9% while keeping exact gain whenever it applies gain.
 
 - **The audio-extension allowlist is shared,
-   the filesystem walk is not.
-  ** Share the extension set
+   the filesystem walk is not.**
+  Share the extension set
   and the predicate;
    the desktop keeps its recursive filesystem expansion,
    and Android keeps its SAF and MediaStore enumeration,
    both filtering through the shared allowlist.
 
-- **The SAF permission grant stays in Kotlin.
-  ** The chosen library root identity moves into the shared session,
+- **The SAF permission grant stays in Kotlin.**
+  The chosen library root identity moves into the shared session,
    but the Android persistable-permission token management is a platform concern and stays in the adapter.
 
 ## Staged plan
@@ -413,8 +520,32 @@ Breaking one breaks both apps.
 Each stage ends with both apps building and their tests green,
 committed before the next.
 
-1.  Scaffold the core crate and prove the UniFFI multi-crate path with a throwaway spike before any
-    binding design rests on it.
+1.  Share Search first,
+     on UniFFI's JNI backend
+    (decided 2026-12-20).
+     The order is [the shared Search plan][shared-search-plan].
+     The desktop's Search index,
+     matcher,
+     ranking and their tests move into `search-core`;
+     the desktop imports it,
+     and Android drops its Kotlin index and matcher for the generated bindings.
+     Threads stay in each app:
+     the desktop keeps `search_service.rs` and its workers,
+     Android keeps `SearchService.kt` and its worker and warm-up threads,
+     and both call the shared index.
+     How Android's threads share the index is open until the owner has seen a design without concurrency locks
+    ([owner answers, "Concurrency locks"][owner-answers-locks]).
+     This stage also stands up the binding machinery every later stage uses:
+     the scaffolding in `android-app/rust`,
+     the Kotlin codegen step in the Android build,
+     the catalog entries,
+     and the R8 keep rules.
+     The 2026-12-20 prototype was the throwaway multi-crate spike this stage used to be;
+     steps 1 and 3 of the shared Search plan,
+     the `search-core` crate and the Kotlin generator crate,
+     are already on `main`;
+     no other step is.
+     The 37 hand-written JNI exports of today's bridge stay until the stages that move their code.
 2.  Migrate the audio DSP core (decode,
      opus,
      error,
@@ -435,14 +566,18 @@ committed before the next.
      audio extensions).
      The desktop Rust is the canonical source;
      its tests come along.
-4.  Stand up the UniFFI facade,
-     add the codegen step to the Android build,
+4.  Export the pure logic through UniFFI
+    (the codegen step exists since stage 1),
      and delete the Kotlin re-implementations;
      Compose consumes the generated bindings and the snapshot type.
+     The hand-written JNI exports move to UniFFI as their code moves,
+     and the `jni` crate leaves the Android library when the last one does.
 5.  Unify the engine behind the `Output` trait;
      each app provides only its output backend.
      This is the largest reconciliation and may itself be split into sub-steps.
-6.  Move persistence to Turso in the core;
+6.  Move the rest of persistence onto the shared encrypted peak cache in `truepeak-core`
+    ([peak cache privacy design][peak-cache-privacy-design]),
+     which replaced the earlier Turso plan;
      delete the per-app stores.
 7.  Documentation,
      linting,
@@ -486,33 +621,144 @@ not just compile.
    and run unit and on-device tests including real audio,
    background playback,
    and lockscreen controls.
+   Host JVM tests load the host build of the native library
+  (as the heading tests do today),
+   so generated bindings are tested without a device.
+   A release build runs on the device at least once per binding change,
+   because only it applies the R8 keep rules.
 - Persistence:
-   confirm peak-cache rows survive a hard process kill on both platforms and that a cache miss self-heals.
+   confirm peak-cache records survive a hard process kill on both platforms and that a cache miss self-heals.
 
 ## Open questions and risks
 
-- **UniFFI multi-crate generation.
-  ** Library mode collecting types across the core and the facade
-  is the load-bearing assumption for the thin Android adapter.
-   Proven by spike in stage 1;
-   the fallback adds some duplication.
-- **The true-peak algorithm change.
-  ** Ratified by the benchmarked classifier above,
+Only real items belong here;
+an empty list is a valid state.
+
+- **Concurrency locks.**
+  How Android's threads share the index is open until the owner has seen a design without concurrency locks,
+   and step 2 waits for that design and the owner's word
+  ([owner answers, "Concurrency locks"][owner-answers-locks]).
+   The owner's instruction is "Use as few of them as possible,
+   preferably none."
+   The outside prototype's concurrency design is not adopted.
+
+- **The order of tied Search results on Android.**
+  Results that tie on everything else are ordered on Android by its ICU collator
+  (`railCollator()` in `SearchIndexRank.kt`),
+   and the desktop orders them by its own key:
+   lowercased,
+   accents dropped,
+   then code point.
+   The owner chose to research a shared collator first,
+   and step 7 waits for that result and the owner's decision
+  ([owner answers, "The order of tied Search results on Android"][owner-answers-ties]).
+   Adopting the desktop's key on Android is not decided.
+
+- **Android's triple buckets.**
+  Android's index has triple buckets;
+   the desktop's does not.
+   The proposal is to drop them:
+   on the prototype's synthetic library they cost 40% more append time and 24 MB at a million tracks,
+   and sped up `kafe` by about 2.3 ms and `アアタ` by about 0.4 ms;
+   the other queries of three or more characters stayed within noise.
+   See [prototype results, Triple buckets][prototype-results-triples].
+   This is not decided:
+   a measurement on the owner's real library comes first
+  ([owner answers, "What these answers leave open"][owner-answers-open]).
+
+- **Rust's Unicode tables on Android.**
+  Whether Android may match with Rust's Unicode tables instead of its ICU is open.
+   If adopted,
+   code points newer than one of the two tables can match differently
+  ([owner answers, "What these answers leave open"][owner-answers-open]).
+
+- **UniFFI multi-crate generation.**
+  Resolved 2026-12-20 by the prototype:
+   the JNI backend generates scaffolding for every UniFFI crate the top-level crate depends on,
+   feature-gated derives included.
+
+- **UniFFI's JNI backend is experimental.**
+  Its README opens with "This is an experimental crate for generating JNI-based Kotlin bindings."
+  ([the Android port decision][android-port-decision]).
+   The prototype hit one bug
+  (object methods taking `&[u8]` generate Kotlin that does not compile in 0.33.0;
+   fixed on upstream `main` on 2026-12-17,
+   unreleased) that Search does not need
+  ([the `&[u8]` record](../../doc/troubleshooting/uniffi-jni-object-method-taking-byte-slice-generates-uncompilable-kotlin.md)).
+   Numeric vectors cross as boxed Kotlin lists
+  ([the numeric-vector record](../../doc/troubleshooting/uniffi-jni-numeric-vectors-cross-as-boxed-kotlin-lists.md)),
+   and Search sends `List<String>`.
+   Known open upstream issue 3116 breaks callbacks from Rust-owned threads on Android
+  (`FindClass` there cannot see app classes);
+   Search makes no such call,
+   but the engine stages will if they push events from Rust threads
+  ([the `FindClass` record](../../doc/troubleshooting/uniffi-jni-findclass-from-rust-thread-misses-android-app-classes.md)).
+   Bugs are fixed in the owner's fork once one exists,
+   and which account holds it and the text of any pull request are open.
+
+- **The true-peak algorithm change.**
+  Ratified by the benchmarked classifier above,
    but it still alters playback levels on both platforms and only modestly reduces decoded audio,
    because the local library is mostly already hot.
 - **One UI description,
-   two native UIs.
-  ** This is the "slint-or-jetpack" package's central bet and its hardest part.
+   two native UIs.**
+  This is the "slint-or-jetpack" package's central bet and its hardest part.
    Slint and Jetpack Compose are different rendering models,
    so a shared UI description that produces idiomatic results on both is real research,
    and may land as a shared view-model plus per-platform view templates rather than full UI generation.
    The music-player refactor is scoped to reach a clean shared core and thin adapters first;
    extracting and publishing the UI package is the follow-on it is designed to enable.
-- **Publishing.
-  ** Choosing a registry,
+- **Publishing.**
+  Choosing a registry,
    an API stability policy,
    and a versioning cadence for the
   published UI package once a second Rust app depends on it alongside the music player.
+
+## Prototype evidence (2026-12-20)
+
+The measurements are recorded in [prototype results of 2026-12-20][prototype-results],
+with raw output beside them.
+A throwaway prototype outside the repository,
+built against `main` at `ab3a93b3` with `nightly-2026-12-19`,
+ran on a host JVM (OpenJDK 21.0.13.1) and no Android device.
+
+- **Shape:**
+   the desktop's Search files moved into a crate with their 98 tests passing,
+   a UniFFI object exported through the generated bindings,
+   and a hand-written JNI path through the same index for comparison.
+   Answers matched row for row.
+- **Append,
+   one million synthetic paths in one call
+  (the desktop scale tests' generator):**
+   Rust alone 773 ms,
+   UniFFI with `List<String>` 1,086 ms,
+   hand JNI with a `CharArray` 972 ms.
+   Byte-packed and zero-copy UniFFI variants were no faster end to end and were culled.
+- **Search,
+   500 rows:**
+   most of it is ranking in Rust.
+   Returning the rows alone cost 0.5 to 0.8 ms as typed UniFFI records,
+   0.22 to 0.40 ms packed into one string and one array,
+   and 0.16 to 0.31 ms through hand JNI.
+- **Against today's Kotlin index on the same JVM:**
+   appending took 844 ms,
+   and Latin queries of two to eight characters took 10 to 17 ms where the shared index through UniFFI took 6 to 8 ms.
+- **Memory,
+   one million tracks:**
+   the shared Rust index took 132.8 MB,
+   with triple buckets 156.8 MB,
+   and today's Kotlin index about 154.5 MB.
+- **Release builds shrinking:**
+   R8 could not be downloaded in the sandbox,
+   so ProGuard 7.10.0 stood in for it;
+   with no keep rules the first call failed with `UnsatisfiedLinkError`,
+   with only native methods kept Rust panicked with
+   `Class not found: dev/monochromatic/musicplayer/search/uniffi/UniffiKt`,
+   and with the keep rules the run finished and answers matched hand JNI.
+- **Not checked:**
+   linking for Android and anything on a device or on ART:
+   the NDK download was not reachable from the prototype's sandbox.
+   The Rust code compiled for `aarch64-linux-android` and `x86_64-linux-android`.
 
 ## Supersedes
 
@@ -522,3 +768,14 @@ That document represented one team member's opinion,
 favoring simplicity;
 the team's direction is that maintainability beats simplicity.
 See that file's superseded banner for the history.
+
+[android-port-decision]: ../../doc/decision/music-player-android-port.md
+[owner-answers-lint]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-lint-allow-on-the-generated-scaffolding
+[owner-answers-loading]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#how-the-generated-kotlin-loads-the-native-library
+[owner-answers-locks]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#concurrency-locks
+[owner-answers-open]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#what-these-answers-leave-open
+[owner-answers-ties]: ../../doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#the-order-of-tied-search-results-on-android
+[peak-cache-privacy-design]: ../../doc/planning/music-player-peak-cache-privacy-design.md
+[prototype-results]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md
+[prototype-results-triples]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#triple-buckets
+[shared-search-plan]: ../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md

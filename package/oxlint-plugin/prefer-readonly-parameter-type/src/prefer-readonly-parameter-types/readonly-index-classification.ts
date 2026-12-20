@@ -14,7 +14,7 @@ import type {
   IndexInfo,
   Project,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   mutableReadonlyClassification,

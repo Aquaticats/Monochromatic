@@ -1091,6 +1091,135 @@ The daily update's run lock,
 under which the Git wrapper parks merges (issues 7054 and 7116),
 is the first to weigh against the rule.
 
+## A worktree add goes through while another command holds the index lock
+
+Recorded at 2026-12-20T10:32:21-05:00.
+Issue 7120 reports a `git worktree add` in the main checkout that the Git wrapper ended with a failure,
+"the main checkout cannot be the source of a clone:
+index.lock exists",
+while another session's commit was landing there;
+the same command made the worktree three seconds later.
+On 2026-12-20 the owner wrote:
+"Resolve #7120 - the git wrapper should handle this smoothly and not reject."
+
+What holds:
+an add that meets another command's `index.lock` in its source ends with the worktree made,
+and its caller neither repeats the command nor reads a refusal.
+The repository's rule on locks bounds how:
+the add takes no lock of its own for it,
+and a way that needs no wait comes before one that waits.
+
+Not decided by these words:
+what a removal does when it meets a held `index.lock`,
+which the package's README lists among the states a removal still refuses.
+
+## Merges land while the daily update runs
+
+Recorded at 2026-12-20T10:45:11-05:00.
+While the daily update runs,
+the Git wrapper parks every merge to `main` on a side ref and promises to land it afterwards.
+On 2026-12-20 the update ran 43 minutes,
+another commit moved `main` meanwhile,
+and one parked merge could not land by itself,
+because commits here are signed and the wrapper does not sign a merge it makes again (issue 7116).
+Asked through the question tool what should happen to merges during the daily update,
+the owner chose "A:
+Land during update (Recommended)".
+The option's text:
+"How:
+the wrapper stops parking merges while the update runs.
+Instead the update reads the dependency catalog again just before it writes it and never writes over an entry a merge added,
+which is the loss the parking was built to prevent (issue 7054 named this way;
+it is not built or measured).
+Pros:
+no parked merges,
+no lock,
+nothing to sign.
+Cons:
+needs an agent to first prove that guard,
+and I come back to you if it cannot be made sound;
+a check that fails because a merge landed mid-run could be blamed on the update.
+Ranks first because it removes the cause."
+The three options not chosen were "B:
+Keep parking,
+wrapper signs",
+"C:
+Keep parking,
+tell its session" and "D:
+Drop it once main moved".
+
+The answer covers merges during the daily update.
+A merge saved for another cause,
+such as another program's live `index.lock`,
+is not decided by it.
+
+## A daily update in which a step failed ends with a failing status
+
+Recorded at 2026-12-20T10:45:11-05:00.
+A failed step of the daily update left the run a success,
+and only the journal and one desktop notification said otherwise (issue 7118).
+Asked whether such a run should also end with a failing status,
+the owner chose "A:
+Failing status too (Recommended)".
+The option's text:
+"How:
+the run still does its other steps and lands what it can,
+then exits 1,
+so `systemctl --user status toolchain-daily-update` shows failed;
+one issue is opened or updated for the step.
+Pros:
+nothing reads a failed step as success.
+Cons:
+a night that landed everything else is shown as failed.
+Ranks first because the status tells the truth."
+The option not chosen was "B:
+Issue only,
+status success".
+
+## `mvm --memory` keeps its name
+
+Recorded at 2026-12-20T10:45:11-05:00.
+`mvm --memory 8` means 8 GiB and its name does not say so;
+no real run has gone wrong on it.
+Asked whether the option should carry its unit,
+as the launcher's `--cpu` does since the owner's answer of the same day
+(`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`),
+the owner chose "D:
+Keep --memory".
+The option's text:
+"How:
+nothing changes;
+the help text goes on saying GiB.
+Pros:
+no work,
+no broken call.
+Cons:
+the name still omits its unit.
+Ranks last."
+The recommendation had been to rename it to `--memory-gib`;
+the owner gave no reason and none was asked,
+because the choice builds nothing.
+The three options not chosen were "A:
+Rename to --memory-gib (Recommended)",
+"B:
+Unit in the value" and "C:
+Add new name,
+keep old".
+
+## Adopted without asking, open to the owner's veto: the landing tool's status
+
+Recorded at 2026-12-20T10:45:11-05:00.
+`land-a-finished-branch-onto-main-one-at-a-time --line` printed `DID NOT LAND` and exited 0
+(`doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`,
+finding six).
+The coordinating session adopted that page's first option without asking:
+the command exits non-zero when a specification did not land,
+was red or had checks that did not run,
+and refuses `--line` with no specification.
+Its ground is the owner's word on misuse of the same day,
+under which how a program exits after a failure is part of what is hardened.
+Only agent sessions call the command.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

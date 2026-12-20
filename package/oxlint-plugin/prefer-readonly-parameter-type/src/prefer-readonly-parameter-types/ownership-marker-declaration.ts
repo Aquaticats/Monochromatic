@@ -11,7 +11,7 @@
 import type {
   Project,
   Symbol as TypeScriptSymbol,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 //region Marker declaration identity
 // The normalized marker-module suffix and the declaration check both identity tests use.

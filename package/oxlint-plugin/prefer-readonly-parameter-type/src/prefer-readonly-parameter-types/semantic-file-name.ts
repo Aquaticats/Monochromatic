@@ -9,7 +9,7 @@ import {
   resolve,
 } from 'node:path';
 
-import type { Project, } from 'typescript/sync';
+import type { Project, } from 'tsrs/sync';
 
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
 

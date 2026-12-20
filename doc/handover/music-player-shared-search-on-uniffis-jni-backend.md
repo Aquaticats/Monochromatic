@@ -17,8 +17,8 @@ and building the parts of the peak cache that `main` still lacks.
 - The cache's design:
    [the design](../planning/music-player-peak-cache-privacy-design.md).
    Its plan for this repository,
-   with where `main` stands for each item,
-   is being written by a run and will be `doc/planning/music-player-peak-cache-repo-plan.md`.
+   with where `main` stands for each item:
+   [the cache's plan](../planning/music-player-peak-cache-repo-plan.md).
 - The collator research:
    the evidence files `doc/audit/evidence-on-*-for-the-shared-search-tie-order-2026-12-20.md`.
 - The two outside bundles are in the owner's Downloads folder
@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:18:35-05:00)
+## State (2026-12-20T10:50:18-05:00)
 
-Nine Pi runs are going,
+Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -39,44 +39,60 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-holds-the-desktops-search`
-   (branch `feat/music-player-search-core-holds-the-desktops-search`):
-   step 1.
-   It was told to take `main` and to add the crate to the root `BUILD`'s lists.
-   Step 2 and the listing of `search-core` for releases and caches follow it.
-- `uniffi-jni-backend-findings-of-the-shared-search-prototype-get-troubleshooting-records`
-   (branch `docs/troubleshooting-uniffi-jni-backend-findings-of-the-shared-search-prototype`):
-   one record per UniFFI finding.
-   Its report says whether UniFFI offers any way to name the library loader,
-   which decides whether the fork needs a commit of ours.
-- `vet-rust-icu-ucol-for-the-shared-search-tie-order`
-   (branch `docs/audit-vet-rust-icu-ucol-for-the-shared-search-tie-order`):
-   the last of three collator vets.
-   After it:
-   a round that measures the candidates that passed
-   (size,
-   speed,
-   and how their order compares with Android's and the desktop's),
-   then the vet report with its ranking,
+- `music-player-search-core-swaps-display-paths-in-place`
+   (branch `feat/music-player-search-core-swaps-display-paths-in-place`):
+   the path swap Android needs,
+   the part of step 1 still missing.
+   Step 1 itself is on `main`:
+   the crate `package/music-player/search-core`,
+   which the desktop imports.
+- `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
+   (branches `docs/audit-<name>`):
+   size,
+   speed and order of the two collators that passed their gates,
+   by one protocol.
+   `rust_icu` left at a hard gate:
+   it needs an ICU C library that Android does not offer at minSdk 26.
+   After both:
+   the vet report with its ranking,
    which goes to the owner before step 7.
-- `triple-buckets-measured-on-the-real-music-library`
-   (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
-   pairs against triples on the real library,
-   for the owner's decision on Android's triple buckets.
-   Before a note from the session reached it,
-   this run printed the first line of the library's path list,
-   so one track's path went to the writer pool's provider;
-   the owner was told.
-   Its later output held counts and timings only.
+- `shared-search-index-without-concurrency-locks-shapes-measured`
+   (branch `docs/planning-shared-search-index-without-concurrency-locks`,
+   kept while the round goes on):
+   its proposal is on `main`,
+   `doc/planning/music-player-shared-search-index-without-concurrency-locks.md`.
+   Its first ranking rests on a comparison that mixes two things
+   (parts scanned one after another against a whole index scanned on four threads),
+   so the round was resumed for four more measurements and a second look at the ranking.
+   The owner sees it after that,
+   before step 2 starts.
 
 The Pi launcher:
 
-- `pi-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`
-   (branch `fix/pi-shared-subagent-driver-the-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`):
-   eight starts of this session died on 2026-12-20 because their batch lists said `"cpu": 2`,
-   which the launcher reads as 2 percent of one processor.
-   The round makes the launcher refuse such a value and makes a throttled start say so.
-   The session "CLI git rust implementation handover" agreed that this session makes the change.
+- `pi-launcher-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`
+   (branch `feat/pi-shared-subagent-driver-the-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`):
+   the owner chose to rename `--cpu` to `--cpu-percent` and the batch field to `cpuPercent`
+   (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
+   Lists already written with `cpu` are refused once it lands,
+   so the session "CLI git rust implementation handover" was told and asked what of its queue carries the option;
+   the round also builds a command that rewrites queued lists.
+   The refusal of a quota under 25 is already on `main`.
+
+Started at 10:23 (-05:00),
+on files other runs are also changing,
+so each was told which files are whose:
+
+- `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
+   (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
+   release selection and cache pruning name the new crate.
+   It was told to stop and say so if a check needs the crate's folder,
+   which is not on `main` until step 1 lands.
+- `music-player-desktop-app-shows-the-keystore-notices`
+   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`)
+   and `music-player-android-app-shows-the-keystore-notices`
+   (branch `feat/music-player-android-app-shows-the-keystore-notices`):
+   the keystore notices on each app's screen.
+   The session looks at each notice in light and dark after the merge.
 
 The peak cache:
 
@@ -85,23 +101,21 @@ The peak cache:
    page-at-a-time reads on the desktop.
    After it has merged:
    read-ahead while scrolling,
-   locks tried as each folder is listed
+   and locks tried as each folder is listed
    (the owner's choice,
-   in [the answers on the cache][cache-answers]),
-   and the keystore notices on the desktop's screen.
+   in [the answers on the cache][cache-answers]).
 - `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
    (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
    resume on the desktop where the keystore gives the secret.
+   Its first run ended with its tests passing on a tree without step 1,
+   so it was sent back to take `main` and check the combined tree;
+   it merges after that.
+   It adds `PrivacyCacheLibrary::accepts_secret` to `truepeak-core`.
 - `music-player-android-app-writes-and-tries-time-and-opus-locks`
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
    Android's locks.
    After it has merged:
-   page-at-a-time reads and read-ahead on Android,
-   and the keystore notices on Android's screen.
-- `music-player-peak-cache-repo-plan-and-what-main-lacks-enter-the-planning-records`
-   (branch `docs/planning-music-player-peak-cache-repo-plan-and-what-main-lacks`):
-   the cache's plan in `doc/planning/`,
-   with where `main` stands for each item.
+   page-at-a-time reads and read-ahead on Android.
 
 The decision of which keystore notice shows is on `main`
 (`package/music-player/truepeak-core/src/cache_keystore_notices.rs`);
@@ -110,7 +124,7 @@ the screen rounds call it.
 ## What waits, and for what
 
 - Step 2 of shared Search:
-   step 1 merged,
+   the path swap merged,
    and a design of the index's Android surface with no concurrency lock,
    which the owner sees first
    ([the answers' section "Concurrency locks"][shared-search-answers]).
@@ -128,17 +142,30 @@ the screen rounds call it.
    step 4 merged.
    Step 5 is the generator crate's first check inside the repository.
    Its fix for library loading waits for a Robolectric run of the unmodified generated Kotlin.
+   UniFFI offers no way to name the loader,
+   at its 0.33.0 tag or on its main branch
+   (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`),
+   so a confirmed break means a commit of ours on the fork,
+   and the owner is asked which account holds it.
 - Step 7:
    the collator decision,
    the triple-bucket decision,
    and the owner's word on Rust's Unicode tables on Android.
+   The triple-bucket measurement is in
+   `doc/planning/music-player-shared-search-on-uniffis-jni-backend/triple-buckets-on-the-real-library-2026-12-20.md`:
+   on the real library of 4,114 tracks no query differed beyond the run-to-run spread,
+   while an append took 1.72 times as long and the index was 21.5 percent larger;
+   on a million synthetic paths triples made one query about 2 ms faster.
+   The owner is asked about triples together with the collator,
+   once the collator measurements are in.
+   The measuring run printed one track's path and two file names with their folder
+   to the writer pool's provider before a note from the session reached it,
+   and the library's root folder about five seconds after the note was delivered;
+   the owner was told of all three.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
-- The revision of `package/music-player/PROPOSAL.shared-core.md`,
-   the decision's entry in `doc/decision/music-player-android-port.md`
-   and the cleanup of `doc/handover/music-player-android-port.md`:
-   not started.
+
 
 ## Owed once the rounds have landed
 
@@ -147,9 +174,6 @@ the screen rounds call it.
    and the version is still 0.2.0.
    One bump after the cache rounds have landed,
    so the apps' manifests change once.
-- `cargo-shadow` ends a lockfile sync by naming `mise run catalog:tighten` as the next command,
-   and Mise left the repository on 2026-12-19.
-   Not reported to anyone yet.
 - The review of `main` that came with the owner's cache instruction lists more that `main` lacks:
    holding the cache in memory at idle,
    a new unit at a mount point,

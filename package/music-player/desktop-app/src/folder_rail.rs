@@ -11,10 +11,17 @@
 /// Hash map used to group rail entries by key.
 use std::collections::HashMap;
 
-/// Adds the Unicode normalization iterators to strings.
-use unicode_normalization::UnicodeNormalization;
-/// Tests whether a character is a combining mark.
-use unicode_normalization::char::is_combining_mark;
+/// What:
+///      `use search_core::folder_rail::collation_key;` brings the shared collation key.
+/// Why:
+///      The folder rail sorts cell labels with the same key Search uses,
+///  so both call the crate's one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collationKey } from "search_core/folder_rail";
+/// ```
+use search_core::folder_rail::collation_key;
 
 /// What:
 ///      `const KANJI_LABEL: &str = "漢";`.
@@ -201,32 +208,6 @@ pub struct RailSection {
     /// Cells of this section,
     ///  sorted by collation key of their label.
     pub cells: Vec<RailCell>,
-}
-
-/// What:
-///      `pub fn collation_key(text: &str) -> String`.
-///  Lowercases,
-///  decomposes to NFD,
-///  then drops the combining marks.
-/// Why:
-///       Stands in for the Kotlin `Collator` at PRIMARY strength with canonical decomposition.
-///  Accented letters then compare equal to their base letters,
-///  so `Ё` sorts with `Е`.
-///  Lowercasing runs first so that a character such as `İ` loses its mark too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const collationKey = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-/// ```
-pub fn collation_key(text: &str) -> String {
-    let lowered = text.to_lowercase();
-    let mut stripped = String::new();
-    for character in lowered.nfd() {
-        if !is_combining_mark(character) {
-            stripped.push(character);
-        }
-    }
-    return stripped;
 }
 
 /// What:
