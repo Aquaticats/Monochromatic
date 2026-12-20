@@ -37,7 +37,9 @@ import {
 import {
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
+  oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
+import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { wordCountOf, } from './words-of-a-text.ts';
 
@@ -45,7 +47,7 @@ import { wordCountOf, } from './words-of-a-text.ts';
  The command's command line, for the error message.
  */
 const USAGE =
-  `write-a-prompt-and-its-batch-entry-from-a-frame --frame=<${ROUND_FRAME_NAMES.join('|')}> --title=<text> --name=<text> --branch=<branch> --body=<file> --report=<file> [--runs-folder=<folder>] [--batch-file=<file>] [--cpu=<n>] [--memory=<size>] [--tasks=<n>] [--wall=<seconds>] [--provider=<name>] [--model=<name>]`;
+  `write-a-prompt-and-its-batch-entry-from-a-frame --frame=<${ROUND_FRAME_NAMES.join('|')}> --title=<text> --name=<text> --branch=<branch> --body=<file> --report=<file> [--runs-folder=<folder>] [--batch-file=<file>] [--cpu-percent=<n>] [--memory=<size>] [--tasks=<n>] [--wall=<seconds>] [--provider=<name>] [--model=<name>]`;
 
 /**
  The option that names the frame the round belongs to.
@@ -90,7 +92,7 @@ const BATCH_FILE_OPTION = '--batch-file=';
 /**
  The option that names the processor share the run's unit gets.
  */
-const CPU_OPTION = '--cpu=';
+const CPU_OPTION = '--cpu-percent=';
 
 /**
  The option that names the memory the run's unit may hold.
@@ -160,6 +162,14 @@ if (usageWasAsked({
 const words = argv.slice(2,);
 
 /**
+ The value the old `--cpu` option was given, when the command line names it at all, refused before any file is written.
+ */
+const oldCpu = oldCpuOptionIn({ commandLine: words, },);
+if (oldCpu.value !== undefined) {
+  throw promptFrameOptionsErrorOf(`${oldCpuOptionRefusalOf({ value: oldCpu.value, },)}\nUsage: ${USAGE}`,);
+}
+
+/**
  The frame the round belongs to.
  */
 const frameGiven = requiredText({
@@ -217,23 +227,23 @@ const branch = requiredText({
  The CPU share the caller named, checked before a prompt or a batch list is written so a list that can only fail is never left in
  the runs folder.
  */
-const cpuNamed = optionIn({
+const cpuPercentNamed = optionIn({
   commandLine: words,
   option: CPU_OPTION,
 },);
 /**
  The CPU share the caller named as a number, or nothing when the caller named none.
  */
-const cpu = (cpuNamed === '')
+const cpuPercent = (cpuPercentNamed === '')
   ? undefined
   : requiredPositiveNumber({
-    value: cpuNamed,
-    name: 'cpu',
+    value: cpuPercentNamed,
+    name: 'cpu-percent',
     usage: USAGE,
     errorOf: promptFrameOptionsErrorOf,
   },);
-if ((cpu !== undefined) && cpuPercentIsTooSmall({ value: cpu, },)) {
-  throw promptFrameOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpu, },)}\nUsage: ${USAGE}`);
+if ((cpuPercent !== undefined) && cpuPercentIsTooSmall({ value: cpuPercent, },)) {
+  throw promptFrameOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpuPercent, },)}\nUsage: ${USAGE}`);
 }
 
 /**
@@ -349,7 +359,7 @@ const entry = entryOfARound({
     commandLine: words,
     option: MODEL_OPTION,
   },),
-  ...((cpu === undefined) ? {} : { cpu, }),
+  ...((cpuPercent === undefined) ? {} : { cpuPercent, }),
   ...((numbers.tasks === '') ? {} : {
     tasks: requiredPositiveNumber({
       value: numbers.tasks,
