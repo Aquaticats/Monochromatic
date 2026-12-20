@@ -746,13 +746,22 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
         // Summarize each query's ratios and paired difference against the spread the repeated whole-index control shows.
         for (query_index, query) in queries.iter().enumerate() {
             let pairs: &Vec<(f64, f64, f64)> = &pairs_by_query[query_index];
-            let ratios: Vec<f64> = pairs.iter().map(|&(whole_ms, _, parts_ms)| parts_ms / whole_ms).collect();
+            let ratios: Vec<f64> = pairs
+                .iter()
+                .map(|&(whole_ms, _, parts_ms)| return parts_ms / whole_ms)
+                .collect();
             let ratio_min: f64 = ratios.iter().copied().fold(f64::INFINITY, f64::min);
             let ratio_max: f64 = ratios.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let ratio_median: f64 = median_f64(ratios);
-            let differences: Vec<f64> = pairs.iter().map(|&(whole_ms, _, parts_ms)| parts_ms - whole_ms).collect();
+            let differences: Vec<f64> = pairs
+                .iter()
+                .map(|&(whole_ms, _, parts_ms)| return parts_ms - whole_ms)
+                .collect();
             let difference_median: f64 = median_f64(differences);
-            let control_differences: Vec<f64> = pairs.iter().map(|&(whole_ms, control_ms, _)| control_ms - whole_ms).collect();
+            let control_differences: Vec<f64> = pairs
+                .iter()
+                .map(|&(whole_ms, control_ms, _)| return control_ms - whole_ms)
+                .collect();
             let control_min: f64 = control_differences.iter().copied().fold(f64::INFINITY, f64::min);
             let control_max: f64 = control_differences.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let control_spread: f64 = control_max - control_min;

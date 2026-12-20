@@ -89,8 +89,8 @@ fn plan_scan_shares(work_per_part: &[usize]) -> Vec<Vec<ScanSlice>> {
             // Close a full share unless this is already the last share, which takes all remaining work.
             let is_last_share: bool = shares.len() + 1 == share_count;
             if !is_last_share && current_work == share_target {
-                shares.push(current_share);
-                current_share = Vec::new();
+                // Move the full share out and leave an empty share for the work that follows.
+                shares.push(std::mem::take(&mut current_share));
                 current_work = 0;
             }
             // Take up to the remaining budget, or the rest of the work when this is the last share.
