@@ -118,6 +118,14 @@ impl Machine {
     ) -> PathBuf {
         return fs::read_link(self.rig.scope.exposure_dir.join(name)).expect("exposed command");
     }
+
+    fn has_link(
+        &self,
+        name: &str,
+    ) -> bool {
+        return fs::symlink_metadata(self.rig.scope.exposure_dir.join(name))
+            .is_ok_and(|metadata| return metadata.file_type().is_symlink());
+    }
 }
 
 fn write_system_package(
@@ -229,8 +237,8 @@ fn a_matching_system_install_wins_without_overwriting_the_managed_copy() {
     machine.system_package("uv", "1:1.2.3-2.1", &["uv", "uvx"]);
     let report = machine.install();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("uv"), machine.root.join("usr/bin/uv"));
-    assert_eq!(machine.linked("uvx"), machine.root.join("usr/bin/uvx"));
+    assert!(!machine.has_link("uv"), "{report:?}");
+    assert!(!machine.has_link("uvx"), "{report:?}");
     assert_eq!(fs::read(&managed).expect("managed tool retained"), before);
     assert!(machine.rig.http.requests().is_empty());
 }
@@ -269,7 +277,7 @@ fn a_later_system_upgrade_relinks_to_the_competing_managed_version() {
     machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
     let first = machine.install();
     assert!(first.failed.is_empty(), "{first:?}");
-    assert_eq!(machine.linked("uv"), machine.root.join("usr/bin/uv"));
+    assert!(!machine.has_link("uv"), "{first:?}");
     fs::remove_dir_all(machine.root.join("var/lib/pacman/local/uv-1.2.3-1"))
         .expect("remove the older package registration");
     machine.system_package("uv", "1.2.4-1", &["uv", "uvx"]);
@@ -286,7 +294,7 @@ fn an_exact_package_needs_no_competing_install_or_registry_download() {
     let outcome = machine.install();
     assert!(outcome.failed.is_empty(), "{outcome:?}");
     assert_eq!(outcome.unchanged, ["uv"]);
-    assert_eq!(machine.linked("uv"), machine.root.join("usr/bin/uv"));
+    assert!(!machine.has_link("uv"), "{outcome:?}");
     assert!(machine.rig.http.requests().is_empty());
 }
 
@@ -302,8 +310,8 @@ fn aliases_resolve_to_the_same_distribution_program() {
     machine.system_package("pnpm", "1.2.3-2", &["pnpm"]);
     let outcome = machine.install();
     assert!(outcome.failed.is_empty(), "{outcome:?}");
-    assert_eq!(machine.linked("pn"), machine.root.join("usr/bin/pnpm"));
-    assert_eq!(machine.linked("pnpm"), machine.linked("pn"));
+    assert!(!machine.has_link("pn"), "{outcome:?}");
+    assert!(!machine.has_link("pnpm"), "{outcome:?}");
     assert!(machine.rig.http.requests().is_empty());
 }
 
@@ -332,10 +340,7 @@ fn links_a_manager_owns_are_left_intact_as_the_exposure_directory_uses_the_syste
         machine.system_package(command, "1.2.3-3", &[command]);
         let outcome = machine.install();
         assert!(outcome.failed.is_empty(), "{outcome:?}");
-        assert_eq!(
-            machine.linked(command),
-            machine.root.join("usr/bin").join(command)
-        );
+        assert!(!machine.has_link(command), "{outcome:?}");
         assert_eq!(
             fs::read(&prior).expect("the native manager's file remains"),
             previous
@@ -451,12 +456,11 @@ impl Machine {
         let managed = self.managed();
         let out = self.install();
         assert!(out.failed.is_empty(), "{out:?}");
-        let expected = if prefer {
-            self.root.join("usr/bin/uv")
+        if prefer {
+            assert!(!self.has_link("uv"), "{out:?}");
         } else {
-            managed
-        };
-        assert_eq!(self.linked("uv"), expected);
+            assert_eq!(self.linked("uv"), managed);
+        }
     }
 }
 
@@ -534,6 +538,7 @@ fn inventory_reports_the_system_selection_and_stale_links_without_repairing_them
     let ok = status();
     assert!(ok.text.contains("system packages for uv"), "{}", ok.text);
     assert!(ok.text.contains("ok      uv  1.2.3"), "{}", ok.text);
+    assert!(!machine.has_link("uv"), "{}", ok.text);
     fs::remove_file(machine.root.join("usr/bin/uvx")).expect("the package was changed");
     let drift = status();
     assert!(
@@ -543,11 +548,7 @@ fn inventory_reports_the_system_selection_and_stale_links_without_repairing_them
         "{}",
         drift.text
     );
-    assert_eq!(
-        machine.linked("uvx"),
-        machine.root.join("usr/bin/uvx"),
-        "list must be read-only"
-    );
+    assert!(!machine.has_link("uvx"), "list must be read-only");
     let after = machine.install();
     assert!(after.failed.is_empty(), "{after:?}");
     assert_eq!(machine.linked("uv"), managed);
@@ -587,7 +588,7 @@ fn a_manager_command_before_the_preferred_program_on_path_is_reported_and_preser
                     && note.contains(&program.display().to_string())),
             "{report:?}"
         );
-        assert_eq!(machine.linked(command), system.join(command));
+        assert!(!machine.has_link(command), "{report:?}");
         assert!(!program.is_symlink() && program.is_file());
         let preferred = std::env::join_paths([&system, &native]).expect("system first");
         machine.rig.env = machine
@@ -642,11 +643,11 @@ fn inventory_needs_all_the_links_to_a_selected_package_and_preserves_drift() {
         .expect("inventory");
     };
     let first = inventory();
-    assert!(first.text.contains("drift   uv  "), "{}", first.text);
+    assert!(first.text.contains("ok      uv  1.2.3"), "{}", first.text);
     let installed = machine.install();
     assert!(installed.failed.is_empty(), "{installed:?}");
     let link = machine.rig.scope.exposure_dir.join("uvx");
-    fs::remove_file(&link).expect("remove the second command");
+    fs::create_dir_all(&machine.rig.scope.exposure_dir).expect("make the farm");
     std::os::unix::fs::symlink(&old, &link).expect("leave an old managed link");
     let changed = inventory();
     assert!(
@@ -656,6 +657,7 @@ fn inventory_needs_all_the_links_to_a_selected_package_and_preserves_drift() {
     );
     assert_eq!(machine.linked("uvx"), old);
     assert!(machine.install().failed.is_empty());
+    assert!(!machine.has_link("uvx"));
     assert!(inventory().text.contains("ok      uv  1.2.3"));
 }
 
@@ -687,7 +689,7 @@ fn global_inventory_names_the_account_install_in_its_repair() {
 }
 
 #[test]
-fn a_first_install_predicts_the_path_after_linking_the_farm() {
+fn a_first_install_checks_a_manager_command_before_the_system_program_on_path() {
     let mut machine = Machine::new();
     machine.rig.lock = super::fixtures::sample_lock();
     machine
@@ -699,11 +701,12 @@ fn a_first_install_predicts_the_path_after_linking_the_farm() {
     write_executable(&existing.join("slopo"));
     machine.system_package("slopo", "1.2.3-1", &["slopo"]);
     let preferred = &machine.rig.scope.exposure_dir;
-    let first = std::env::join_paths([preferred, &existing]).expect("exposure first");
+    let system = machine.root.join("usr/bin");
+    let clean = std::env::join_paths([preferred, &system, &existing]).expect("system first");
     machine.rig.env = machine
         .rig
         .env
-        .with("PATH", first.to_str().expect("text paths"));
+        .with("PATH", clean.to_str().expect("text paths"));
     let report = machine.install();
     assert!(report.failed.is_empty(), "{report:?}");
     assert!(
@@ -713,15 +716,19 @@ fn a_first_install_predicts_the_path_after_linking_the_farm() {
             .all(|note| return !note.contains("PATH")),
         "{report:?}"
     );
+    let conflict_path =
+        std::env::join_paths([preferred, &existing, &system]).expect("existing first");
     machine.rig.env = machine
         .rig
         .env
-        .with("PATH", existing.to_str().expect("text path"));
+        .with("PATH", conflict_path.to_str().expect("text paths"));
     let conflict = machine.install();
     assert!(
-        conflict.warnings.iter().any(
-            |note| return note.contains(&preferred.display().to_string()) && note.contains("PATH")
-        ),
+        conflict.warnings.iter().any(|note| {
+            return note.contains(&existing.join("slopo").display().to_string())
+                && note.contains(&system.display().to_string())
+                && note.contains("PATH");
+        }),
         "{conflict:?}"
     );
 }
@@ -799,7 +806,7 @@ fn the_node_row_takes_node_from_one_package_while_npm_is_in_another() {
     machine.system_package("npm", "26.15.1-2", &["npm", "npx"]);
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     assert!(!machine.rig.scope.exposure_dir.join("npm").exists());
     assert!(!machine.rig.scope.exposure_dir.join("npx").exists());
     assert!(machine.rig.http.requests().is_empty());
@@ -812,11 +819,7 @@ fn the_node_row_takes_a_distribution_version_older_or_newer_than_the_lock() {
         machine.system_package("nodejs", version, &["node"]);
         let report = machine.install_with_cleanup();
         assert!(report.failed.is_empty(), "{version}: {report:?}");
-        assert_eq!(
-            machine.linked("node"),
-            machine.root.join("usr/bin/node"),
-            "{version}"
-        );
+        assert!(!machine.has_link("node"), "{version}: {report:?}");
         assert!(machine.rig.http.requests().is_empty(), "{version}");
         assert!(
             machine
@@ -843,7 +846,7 @@ fn the_node_row_without_a_system_node_installs_the_package_with_passwordless_sud
     );
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     let lines = machine.rig.runner.lines();
     assert!(
         lines
@@ -876,7 +879,7 @@ fn the_node_row_without_a_system_node_asks_the_desktop_when_sudo_needs_a_passwor
     );
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     let lines = machine.rig.runner.lines();
     assert!(
         lines
@@ -977,7 +980,7 @@ fn a_sudo_launched_install_runs_the_package_manager_directly_and_leaves_no_root_
     );
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     let lines = machine.rig.runner.lines();
     assert!(
         lines
@@ -1082,7 +1085,7 @@ fn a_managed_copy_a_running_process_executes_or_maps_is_kept_and_a_later_install
 
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     assert!(
         held_dir.is_dir(),
         "the copy a process executes or maps stays"
@@ -1115,7 +1118,7 @@ fn a_managed_copy_a_running_process_executes_or_maps_is_kept_and_a_later_install
         "a later install removes it once nothing runs from it: {later:?}"
     );
     assert!(!downloads.exists(), "its downloads go with it");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{later:?}");
 }
 
 #[test]
@@ -1208,7 +1211,7 @@ fn a_debian_package_supplies_the_node_row_at_another_version() {
     .expect("file list");
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     assert!(machine.rig.http.requests().is_empty());
 }
 
@@ -1228,7 +1231,7 @@ fn an_alpine_package_supplies_the_node_row_at_another_version() {
     .expect("nodejs record");
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(!machine.has_link("node"), "{report:?}");
     assert!(machine.rig.http.requests().is_empty());
 }
 
@@ -1330,8 +1333,8 @@ fn inventory_accepts_a_system_tool_with_no_exposure_link() {
         &machine.rig.host,
     )
     .expect("inventory");
-    assert!(!status.drifted, "{}", status.text);
     assert!(status.text.contains("ok      uv  1.2.3"), "{}", status.text);
+    assert!(!status.text.contains("drift   uv  "), "{}", status.text);
 }
 
 #[test]

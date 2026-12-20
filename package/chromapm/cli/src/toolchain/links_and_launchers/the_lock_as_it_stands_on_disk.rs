@@ -36,11 +36,8 @@ use std::path::{
 use super::super::a_record_read_with_a_bound::the_text;
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
-/// Use the same command and alias rules on the published lock as on the original plan.
-use super::super::exposure::{
-    declares_bin,
-    link_directory,
-};
+/// Use the same alias rule on the published lock as on the original plan.
+use super::super::exposure::link_directory;
 /// Imports what the lock's rows are decoded into.
 use super::super::lock::{
     Lock,
@@ -162,7 +159,10 @@ pub(in super::super) fn the_lock_keeps_link(
     // Test the command at this path independently of the launcher it reaches.
     if path.parent() == Some(ctx.scope.exposure_dir.as_path())
         && let Some(bin) = path.file_name().and_then(std::ffi::OsStr::to_str)
-        && declares_bin(&lock.tools, bin)
+        && lock.tools.iter().any(|tool| {
+            return !ctx.scope.system_tools.contains_key(&tool.declaration.id)
+                && tool.declaration.bins.iter().any(|declared| return declared == bin);
+        })
     {
         return Ok(true);
     }

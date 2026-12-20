@@ -1,6 +1,7 @@
 //! What:
 //! The symbolic links a rebuild of the exposure directory removes:
 //! one link per name no row of the lock declares,
+//! one link for a name only tools the distribution supplies declare,
 //! and nothing else in that directory.
 //! Why:
 //! A name an earlier row declared and this lock does not would go on standing first on `PATH`,
@@ -76,8 +77,6 @@ use super::a_control_plants_a_removal::{
 /// Imports the order a control can give the folder's entries,
 /// which a shipped build answers with the directory's own.
 use super::a_control_plants_the_order_the_folder_is_read_in::in_the_order_it_is_read;
-/// Imports `declares_bin` from the module that links the farm.
-use super::declares_bin;
 /// Imports the question whether a link is the farm's own link to an installed program.
 use super::the_link_the_farm_keeps;
 
@@ -113,15 +112,17 @@ pub(super) struct Removals {
 
 /// What:
 /// One link the pass took out of the folder,
-/// with where it pointed and whether the name was a held link's the run could show an ended install had left.
+/// with where it pointed,
+/// whether the name was a held link's the run could show an ended install had left,
+/// and which distribution-supplied tool declares it.
 /// Why:
-/// The sentence says which of the two a name was,
-/// and both are read before the removal,
+/// The sentence says which of the three a name was,
+/// and all are read before the removal,
 /// when the link still answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ARemoval = { name: string; target: string; temporary: boolean };
+/// type ARemoval = { name: string; target: string; temporary: boolean; suppliedBy?: string };
 /// ```
 struct ARemoval {
     /// The name the link had in the folder.
@@ -130,6 +131,8 @@ struct ARemoval {
     target: PathBuf,
     /// Whether the name was a temporary link's.
     temporary: bool,
+    /// The tool id the distribution supplies, when a system-supplied row declares the name.
+    supplied_by: Option<String>,
 }
 
 /// What:
@@ -253,9 +256,21 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
         // const name = entry.name;
         // ```
         let name: String = entry.file_name().to_string_lossy().to_string();
-        if declares_bin(ctx.tools, &name) {
+        let declared_by_a_self_installed_tool: bool = ctx.tools.iter().any(|tool| {
+            return !ctx.scope.system_tools.contains_key(&tool.declaration.id)
+                && tool.declaration.bins.iter().any(|bin| return bin == &name);
+        });
+        if declared_by_a_self_installed_tool {
             continue;
         }
+        let supplied_by: Option<String> = ctx
+            .tools
+            .iter()
+            .find(|tool| {
+                return ctx.scope.system_tools.contains_key(&tool.declaration.id)
+                    && tool.declaration.bins.iter().any(|bin| return bin == &name);
+            })
+            .map(|tool| return tool.declaration.id.clone());
         // What:
         // the step a control plants where the kernel's own `lstat` answers,
         // or nothing in a shipped build.
@@ -402,6 +417,7 @@ pub(super) fn remove_the_links_no_row_declares(ctx: &Context) -> Removals {
                 name,
                 target,
                 temporary: installer == Some(Liveness::Gone),
+                supplied_by,
             }),
             // What: the name is gone already, which another run's removal did in the instant before this one.
             // Why: the link left the folder, which is what this run wanted,
@@ -478,6 +494,13 @@ fn the_sentence_of(one: &ARemoval) -> String {
     if one.temporary {
         return format!(
             "removed the temporary link {} (it pointed at {}), a name of the shape an install writes while it holds a link, and the process that name records is not running",
+            one.name,
+            shown_in_a_sentence(&one.target)
+        );
+    }
+    if let Some(id) = &one.supplied_by {
+        return format!(
+            "removed the exposure link {} (it pointed at {}), because the distribution supplies {id}",
             one.name,
             shown_in_a_sentence(&one.target)
         );

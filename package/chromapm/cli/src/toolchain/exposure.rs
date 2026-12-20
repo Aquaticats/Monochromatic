@@ -268,6 +268,9 @@ fn link_the_farm(
         )));
     }
     for tool in tools {
+        if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
+            continue;
+        }
         // What:
         // the toolchain `rustup` says this row's channel is, asked once for the whole row.
         // Why:
@@ -501,6 +504,9 @@ pub fn unresolvable_bins(
 ) -> Vec<String> {
     let mut unresolved: Vec<String> = Vec::new();
     for tool in tools {
+        if scope.system_tools.contains_key(&tool.declaration.id) {
+            continue;
+        }
         for name in &tool.declaration.bins {
             if !scope.exposure_dir.join(name).exists() {
                 unresolved.push(name.clone());
