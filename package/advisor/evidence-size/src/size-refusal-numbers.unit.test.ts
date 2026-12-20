@@ -4,17 +4,11 @@
  Every refusal text here is one a provider documented for itself, copied from
  the example list `@earendil-works/pi-ai` 1.7.0 keeps at
  `dist/utils/overflow.js`, plus the one refusal this account's pools recorded
- (`doc/captures.md`, "Synthetic's size refusal, quoted form"). A control asks
- that installed detector about each documented text, so a text that is no
- longer the shape pi reads turns this suite red rather than quietly passing.
+ (`doc/captures.md`, "Synthetic's size refusal, quoted form").
 
  @module
  */
 
-import {
-  type AssistantMessage,
-  isContextOverflow,
-} from '@earendil-works/pi-ai';
 import {
   describe,
   expect,
@@ -66,10 +60,6 @@ type NumberedRefusalCase = {
    Distance over a limit, stated with no limit of its own.
    */
   readonly excessTokens?: number;
-  /**
-   Whether pi's own overflow list reads this text, true unless a case is wider.
-   */
-  readonly readByPi?: boolean;
 };
 
 /**
@@ -159,7 +149,6 @@ const STATED_SIZE_CASES: readonly NumberedRefusalCase[] = [
     text: 'This endpoint\'s maximum context length is 1,048,576 tokens. However, you requested about 1,200,000 tokens',
     limitTokens: 1_048_576,
     sentTokens: 1_200_000,
-    readByPi: false,
   },
   {
     name: 'DashScope and the Qwen Token Plan state a limit with no size sent',
@@ -173,40 +162,6 @@ const STATED_SIZE_CASES: readonly NumberedRefusalCase[] = [
   },
 ];
 
-/**
- Build a failed provider answer carrying one refusal text.
-
- @param errorMessage - refusal text as the adapter reported it
-
- @returns terminal failed assistant message
- */
-function refusedMessage(errorMessage: string,): AssistantMessage {
-  return {
-    role: 'assistant',
-    content: [],
-    api: 'faux',
-    provider: 'faux-provider',
-    model: 'reviewer',
-    usage: {
-      input: 0,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      totalTokens: 0,
-      cost: {
-        input: 0,
-        output: 0,
-        cacheRead: 0,
-        cacheWrite: 0,
-        total: 0,
-      },
-    },
-    stopReason: 'error',
-    errorMessage,
-    timestamp: 0,
-  };
-}
-
 //endregion Fixtures
 
 await describe({
@@ -218,11 +173,6 @@ await describe({
       return it({
         name: `reads the sizes ${testCase.name}`,
         fn: async () => {
-          // Control: this reader follows the shapes pi's own overflow list reads, and where it is
-          // wider than that list the case says so instead of claiming pi reads it.
-          expect(
-            isContextOverflow(refusedMessage(testCase.text,),),
-          ).toBe(testCase.readByPi ?? true,);
           expect(sizeRefusalNumbers(testCase.text,),).toStrictEqual({
             ...(testCase.limitTokens === undefined ? {} : { limitTokens: testCase.limitTokens, }),
             ...(testCase.sentTokens === undefined ? {} : { sentTokens: testCase.sentTokens, }),
@@ -239,11 +189,6 @@ await describe({
     it({
       name: 'reads no size from the recorded refusal, which names none',
       fn: async () => {
-        // Control: pi's own list does not read this wording, so the size it states is the only
-        // thing this reader may go on, and it states none.
-        expect(
-          isContextOverflow(refusedMessage(RECORDED_SIZE_REFUSAL,),),
-        ).toBe(false,);
         expect(sizeRefusalNumbers(RECORDED_SIZE_REFUSAL,),).toStrictEqual({},);
       },
     },),

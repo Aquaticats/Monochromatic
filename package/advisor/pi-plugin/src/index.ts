@@ -26,10 +26,10 @@ import {
   buildAdvisorSystemPrompt,
   createAdvisorProjectContextState,
   loadMergedConfig,
-  MAIN_MODEL_GUIDANCE_PREFIX,
   selectAdvisorModel,
 } from '@monochromatic-dev/advisor-core/ts';
 import { resolveEffectiveScope, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
+import { MAIN_MODEL_GUIDANCE_PREFIX, } from './main-model-guidance-prefix.ts';
 import {
   createAdvisorSessionState,
   registerAdvisorCommands,
@@ -380,8 +380,8 @@ export {
 export {
   buildAdvisorContext,
   maxContextCharsForAdvisorModel,
-  truncateContext,
 } from '@monochromatic-dev/advisor-core/ts';
+export { truncateContext, } from '@monochromatic-dev/advisor-evidence-size/ts';
 
 /**
  Internal rendering helper exported for built-artifact verification.
