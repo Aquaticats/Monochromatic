@@ -12,6 +12,8 @@
  `answered` carries a usable review,
  `input-too-large` goes back to the caller at once without asking another
  model,
+ `plan-limit-reached` records a refusal for the model's plan usage limit with
+ a reason that names no reset time,
  and the other failures let the call ask the next model in the ordered list
  unless the whole call was cancelled or ran out of deadline.
  */
@@ -19,6 +21,7 @@ export type ReviewerAttemptOutcome =
   | 'answered'
     | 'input-too-large'
     | 'cut-at-output-limit'
+    | 'plan-limit-reached'
     | 'empty-answer'
     | 'invalid-json'
     | 'failed-start'

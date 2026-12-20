@@ -440,7 +440,84 @@ type FileHistoryDeltaRecord = {
   readonly timestamp?: string;
 };
 
+/**
+ Record of a frame link.
+ */
+type FrameLinkRecord = {
+  /**
+   Record kind.
+   */
+  readonly type: 'frame-link';
+  /**
+   Artifact count the link names.
+   */
+  readonly artifactCount?: number;
+  /**
+   Session identifier.
+   */
+  readonly sessionId?: string;
+  /**
+   Timestamp written by the harness.
+   */
+  readonly timestamp?: string;
+};
+
+/**
+ Record of an agent name.
+ */
+type AgentNameRecord = {
+  /**
+   Record kind.
+   */
+  readonly type: 'agent-name';
+  /**
+   Agent name.
+   */
+  readonly agentName?: string;
+  /**
+   Session identifier.
+   */
+  readonly sessionId?: string;
+};
+
+/**
+ Record of worktree state.
+ */
+type WorktreeStateRecord = {
+  /**
+   Record kind.
+   */
+  readonly type: 'worktree-state';
+  /**
+   Worktree session descriptor; the recorded record held `null`.
+   */
+  readonly worktreeSession?: unknown;
+  /**
+   Session identifier.
+   */
+  readonly sessionId?: string;
+};
+
+/**
+ Record of a relocated working folder.
+ */
+type RelocatedRecord = {
+  /**
+   Record kind.
+   */
+  readonly type: 'relocated';
+  /**
+   Working folder the session was relocated to.
+   */
+  readonly relocatedCwd?: string;
+  /**
+   Session identifier.
+   */
+  readonly sessionId?: string;
+};
+
 export type {
+  AgentNameRecord,
   AiTitleRecord,
   ApiRequestRouteRecord,
   ApiRequestShapeRecord,
@@ -452,11 +529,14 @@ export type {
   DerivedFromSession,
   FileHistoryDeltaRecord,
   FileHistorySnapshotRecord,
+  FrameLinkRecord,
   LastPromptRecord,
   ModeRecord,
   PermissionModeRecord,
   QueueOperationRecord,
+  RelocatedRecord,
   ReplModeRecord,
   SessionOwnerRecord,
   ToolsUsedRecord,
+  WorktreeStateRecord,
 };

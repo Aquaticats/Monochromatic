@@ -8,10 +8,7 @@
  @module
  */
 
-import {
-  FILE_NOT_THERE,
-  type FileText,
-} from './daily-update-file-absence.ts';
+import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import { runStep, } from './daily-update-run-one-step.ts';
 import { runSteps, } from './daily-update-run-steps.ts';
@@ -21,11 +18,12 @@ import {
 } from './daily-update-plan.ts';
 import {
   absoluteOf,
-  changedOwnedPaths,
   relativeOf,
   restoreFiles,
-  snapshotGroup,
 } from './daily-update-restore-files.ts';
+import { snapshotAtOneHead, } from './daily-update-merge-guard.ts';
+import { groupThrew, } from './daily-update-group-throw.ts';
+import { landGroup, } from './daily-update-land-group.ts';
 import type {
   CommandOutcome,
   DailyUpdateEffects,
@@ -38,6 +36,7 @@ export type {
   DailyUpdateEffects,
   GroupReport,
   HeldTools,
+  LandedCommit,
 } from './daily-update-run-types.ts';
 export {
   absoluteOf,
@@ -123,9 +122,12 @@ export async function runGroup({
   }
 
   /**
-   Tracked files the group may change, and the files outside the repository, with the state each has now.
+   Tracked files the group may change, the files outside the repository, and the head the snapshot was taken at.
    */
-  const snapshot = await snapshotGroup({
+  const {
+    snapshot,
+    head: baseHead,
+  } = await snapshotAtOneHead({
     effects,
     group,
   },);
@@ -134,6 +136,7 @@ export async function runGroup({
       effects,
       group,
       snapshot,
+      baseHead,
       dirtyBefore,
     },);
   }
@@ -142,204 +145,10 @@ export async function runGroup({
       effects,
       group,
       snapshot,
+      baseHead,
       error,
     },);
   }
-}
-
-/**
- Runs a group's steps and commits what they changed.
-
- @param effects - the outside world
-
- @param group - the group
-
- @param snapshot - the state each of the group's files had before it began
-
- @param dirtyBefore - repository-relative paths of the files that were already dirty
-
- @returns what happened, including every problem the owner should read
-
- @example
- ```ts
- const report = await landGroup({ effects, group, snapshot, dirtyBefore, },);
- ```
- */
-async function landGroup({
-  effects,
-  group,
-  snapshot,
-  dirtyBefore,
-}: {
-  readonly effects: DailyUpdateEffects;
-  readonly group: UpdateGroup;
-  readonly snapshot: ReadonlyMap<string, FileText>;
-  readonly dirtyBefore: readonly string[];
-},): Promise<GroupReport> {
-  /**
-  /**
-   Problems found by the steps, and whether a hard step ended the group.
-   */
-  const stepResult = await runSteps({
-    effects,
-    group,
-    snapshot,
-  },);
-  /**
-   Problems so far, to which later findings are added.
-   */
-  const problems: string[] = [...stepResult.problems,];
-  if (stepResult.ended) {
-    return {
-      name: group.name,
-      outcome: 'failed',
-      committed: [],
-      commit: '',
-      problems,
-      heldTools: stepResult.heldTools,
-      failedSteps: stepResult.failedSteps,
-    };
-  }
-
-  /**
-   Owned files whose text changed during the run.
-   */
-  const changed = await changedOwnedPaths({
-    effects,
-    snapshot,
-  },);
-
-  /**
-   Files changed outside the group's ownership, which the update does not commit.
-   */
-  const dirtyAfter = await effects.dirtyPaths();
-  /**
-   Files that changed during the run but are not part of the group.
-   */
-  const unexpected = dirtyAfter.filter(function isNewAndForeign(repositoryPath,) {
-    return (!dirtyBefore.includes(repositoryPath,)) && (!selects({
-      selector: group.owns,
-      repositoryPath,
-    },));
-  },);
-  if (unexpected.length > 0) {
-    problems.push(
-      `${group.name}: these files changed but are not part of the group, so they were left uncommitted: ${
-        unexpected.join(', ',)
-      }`,
-    );
-  }
-
-  if ((changed.length === 0) || (group.commitSubject === '')) {
-    return {
-      name: group.name,
-      outcome: 'unchanged',
-      committed: [],
-      commit: '',
-      problems,
-      heldTools: stepResult.heldTools,
-      failedSteps: stepResult.failedSteps,
-    };
-  }
-
-  /**
-   Commit message: the subject, then what moved and what went wrong.
-   */
-  const message = [
-    group.commitSubject,
-    '',
-    `Changed files: ${changed.length}.`,
-    ...problems,
-  ].join('\n',);
-  try {
-    await effects.commit({
-      message,
-      paths: changed,
-    },);
-  }
-  catch (error) {
-    problems.push(
-      `${group.name}: the commit failed (${String(error,)}); the changed files stay in the working tree: ${
-        changed.join(', ',)
-      }`,
-    );
-    return {
-      name: group.name,
-      outcome: 'failed',
-      committed: [],
-      commit: '',
-      problems,
-      heldTools: stepResult.heldTools,
-      failedSteps: stepResult.failedSteps,
-    };
-  }
-  return {
-    name: group.name,
-    outcome: 'landed',
-    committed: changed,
-    commit: await effects.headCommit(),
-    problems,
-    heldTools: stepResult.heldTools,
-    failedSteps: stepResult.failedSteps,
-  };
-}
-
-/**
- Turns a throw from a group's steps into that group's failure: nothing is landed, and the group's files go back to the
- state they had before it began.
-
- @param effects - the outside world
-
- @param group - the group
-
- @param snapshot - the state each of the group's files had before it began
-
- @param error - what was thrown
-
- @returns the failure report, naming the group and what was thrown
-
- @example
- ```ts
- const report = await groupThrew({ effects, group, snapshot, error, },);
- ```
- */
-async function groupThrew({
-  effects,
-  group,
-  snapshot,
-  error,
-}: {
-  readonly effects: DailyUpdateEffects;
-  readonly group: UpdateGroup;
-  readonly snapshot: ReadonlyMap<string, FileText>;
-  readonly error: unknown;
-},): Promise<GroupReport> {
-  /**
-   What the owner is told: the throw, and a second line when putting the files back failed too.
-   */
-  const problems: string[] = [
-    `${group.name}: the group threw, so nothing from it was landed and its files were put back: ${String(error,)}`,
-  ];
-  try {
-    await restoreFiles({
-      effects,
-      snapshot,
-    },);
-  }
-  catch (restoreError) {
-    problems.push(
-      `${group.name}: putting its files back failed too, so they are as the group left them: ${String(restoreError,)}`,
-    );
-  }
-  return {
-    name: group.name,
-    outcome: 'failed',
-    committed: [],
-    commit: '',
-    problems,
-    heldTools: [],
-    failedSteps: [],
-  };
 }
 
 /**

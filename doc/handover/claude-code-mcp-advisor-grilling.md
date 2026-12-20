@@ -354,6 +354,16 @@ after the session first read `claude -p` as the session that hosts the server:
   The deadline is a call's only bound and the ledger records what each call used.
   The owner's answer:
   "No cap (Recommended)".
+- Q44,
+  step eleven,
+  the change to the owner's user settings:
+  apply all four.
+  The server is registered at user scope,
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` is `1`,
+  `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` is `60000`,
+  and `mcp__advisor__*` is allowed.
+  The owner's answer:
+  "Apply all four (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -988,17 +998,38 @@ Started 2026-12-20.
 - The refusal for a plan limit,
   the last probe of that kind owed,
   is recorded in the same file.
+- Step eleven is done,
+  as the owner chose in Q44,
+  on 2026-12-20T16:42-05:00.
+  `claude mcp add --scope user advisor` registered the built entry in `~/.claude.json`,
+  and `~/.claude/settings.json` gained the two environment variables and the permission rule;
+  the session kept copies of both files from before the change in its scratch.
+  A new headless session then listed `mcp__advisor__advisor` and no other tool named advisor,
+  called it with nothing passed on its command line,
+  and got a review from Opus,
+  because Fable was at its limit,
+  with the reason in the last line;
+  the owner's ledger holds that call.
+  This session's own harness announced that the built-in advisor tool was gone when the setting landed.
+  The server runs from the built file in the main checkout,
+  so a build of `package/advisor/claude-code-mcp` there changes the advisor of every session started after it.
+- A refusal for a plan's limit is an outcome of its own whose reason names no reset time,
+  and four record kinds of older session files are known
+  (`git log --grep="classify plan-limit refusals apart"`).
+- Step twelve is done:
+  every new or moved package has its README,
+  `//:check.files` passes,
+  and five troubleshooting docs under `doc/troubleshooting/` record the Claude Code behaviors this work diagnosed:
+  `claude-code-print-json-refusal-shapes.md`,
+  `claude-code-mcp-session-id-stays-on-the-cleared-conversation-after-clear.md`,
+  `claude-code-compaction-preserved-messages-are-off-the-parent-chain.md`,
+  `claude-code-code-mode-session-records-differ-from-what-reaches-the-model.md`
+  and `claude-code-session-request-log-cannot-rebuild-a-request.md`.
+  Every step of "Order of work" is done.
+
 ### Running
 
-One Pi run,
-`pi-advisor-plan-limit-refusal-and-four-bookkeeping-kinds`,
-on branch `fix/advisor-plan-limit-refusal-and-four-bookkeeping-kinds`:
-a plan-limit refusal becomes an outcome of its own whose reason names no reset time,
-and four record kinds of older session files become known.
-
-Until the defect of `gh issue view 7129` is mended,
-a Pants build can exit zero and write no files when another checkout built the same sources:
-pass `--no-local-cache` to a build whose files a check or a program reads next.
+Nothing.
 When a merge collides,
 the Git wrapper parks it and leaves `main` as it was:
 merge `main` into the branch in the branch's own worktree,
@@ -1006,18 +1037,8 @@ settle it there,
 regenerate the lockfile with `pnpm install --lockfile-only --offline`,
 commit,
 and merge again from the main checkout.
-
 ### Not started
 
-- Step eleven,
-  the owner's settings,
-  on the owner's word:
-  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` set to `1`,
-  the server registered at user scope,
-  the permission rule `mcp__advisor__*`,
-  and `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute.
-- Step twelve,
-  the last documentation and checks.
 - The two repeats of step nine that the plan limit refused,
   which would measure the spread between runs;
   try them again at the next measurement,
@@ -1030,9 +1051,7 @@ and merge again from the main checkout.
 
 ### Waiting for the owner
 
-- Step eleven:
-  the change to the owner's user settings,
-  put to the owner through the question tool.
+Nothing.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

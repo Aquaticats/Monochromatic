@@ -41,6 +41,7 @@ export type {
 } from './read-session-transcript.ts';
 export { KNOWN_SESSION_RECORD_TYPES, } from './record-types.ts';
 export type {
+  AgentNameRecord,
   AiTitleRecord,
   ApiRequestRouteRecord,
   ApiRequestShapeRecord,
@@ -52,13 +53,16 @@ export type {
   DerivedFromSession,
   FileHistoryDeltaRecord,
   FileHistorySnapshotRecord,
+  FrameLinkRecord,
   LastPromptRecord,
   ModeRecord,
   PermissionModeRecord,
   QueueOperationRecord,
+  RelocatedRecord,
   ReplModeRecord,
   SessionOwnerRecord,
   ToolsUsedRecord,
+  WorktreeStateRecord,
 } from './bookkeeping-record-types.ts';
 export type {
   ApiRequestBlobRecord,
