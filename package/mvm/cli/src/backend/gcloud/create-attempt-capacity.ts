@@ -39,11 +39,9 @@ import type { GcloudLog, } from './machine-presence.ts';
 
  @param zones - ordered selected zones
 
- @returns whether the next zone is tried
-
  @example
  ```ts
- const nextZone = await handleGcloudCapacityRefusal({ answer, attempt, fullName: 'mvm-dev', model: 'STANDARD', name: 'dev', project, refusals, rl, zones });
+ await handleGcloudCapacityRefusal({ answer, attempt, fullName: 'mvm-dev', model: 'STANDARD', name: 'dev', project, refusals, rl, zones });
  ```
  */
 export async function handleGcloudCapacityRefusal({
@@ -66,7 +64,7 @@ export async function handleGcloudCapacityRefusal({
   readonly refusals: string[];
   readonly rl: GcloudLog;
   readonly zones: readonly string[];
-},): Promise<boolean> {
+},): Promise<void> {
   /**
    What discarding any machine this refusal left came to.
    */
@@ -87,11 +85,6 @@ export async function handleGcloudCapacityRefusal({
     },)}`,
   );
   rl.info(
-    `${attempt.machineType} in ${attempt.zone} on ${model} was refused for capacity; ${
-      (model === 'SPOT')
-        ? 'trying standard in the same zone'
-        : 'trying the next zone'
-    }`,
+    `${attempt.machineType} in ${attempt.zone} on ${model} was refused for capacity; trying the next priced option`,
   );
-  return model === 'STANDARD';
 }

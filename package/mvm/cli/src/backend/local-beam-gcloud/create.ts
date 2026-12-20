@@ -1,7 +1,12 @@
 /**
  The virtual provider's create chain: validate the name, refuse a name already
- held, try this machine when the `LXO` probe admits it, then Beam with a zero
- quota wait, then Google Cloud with the caller's quota wait.
+ held, try this machine when the `LXO` probe admits it, and otherwise order every
+ fitting Beam and Google Cloud machine offer by hourly price and make the
+ cheapest that answers.
+
+ A capacity or quota refusal moves to the next price up; the all-full
+ notification fires only when every cloud offer refused for capacity or quota
+ while this workstation also had no room.
 
  @module
  */
@@ -15,18 +20,26 @@ import {
   kindOfBeamCreateFailure,
   type BeamCreateFailureKind,
 } from '../beam/failure.ts';
+import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import {
   kindOfGcloudCreateFailure,
+  type GcloudCreateFailureKind,
 } from '../gcloud/failure.ts';
 import {
   NO_PROVIDER_RECORD,
   type ProviderRecord,
 } from '../provider-records.ts';
+import { localDateString, } from '../price-lists/price-list-types.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
 } from './create-all-full.ts';
 import { runLocalStep, } from './create-local-step.ts';
+import {
+  localPriceLine,
+  offerPriceLine,
+  planCloudOffers,
+} from './create-offers.ts';
 import {
   tryProvider,
   type VirtualCreateRequest,
@@ -34,14 +47,12 @@ import {
 import {
   attemptMayStandSentence,
   discardFailedAttempt,
-  isLocalCapacityFailure,
   listAllProviders,
   listProvider,
   localOnlyReason,
   markReady,
   matchesOfName,
   providerLabel,
-  thresholdRefusalReason,
   validateNameAcrossChain,
 } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
@@ -56,19 +67,66 @@ export type {
   VirtualCreateRequest,
 } from './create-attempt.ts';
 
+//region Failure kinds
+
+/**
+ What kind of failure one cloud offer ended with.
+ */
+type OfferFailureKind = BeamCreateFailureKind | GcloudCreateFailureKind;
+
+/**
+ Whether one cloud offer's refusal says the provider had no room for it.
+
+ @param kind - failure kind of one offer
+
+ @returns whether the refusal is a capacity or full-quota refusal
+
+ @example
+ ```ts
+ isCapacityKind('capacity'); // true
+ isCapacityKind('name-taken'); // false
+ ```
+ */
+function isCapacityKind(kind: OfferFailureKind,): boolean {
+  return (kind === 'capacity') || (kind === 'account-quota')
+    || (kind === 'quota');
+}
+
+/**
+ Whether one cloud offer's refusal may move the create to the next price up.
+
+ @param kind - failure kind of one offer
+
+ @returns whether the next priced offer is tried
+
+ @example
+ ```ts
+ movesToNextOffer('quota'); // true
+ movesToNextOffer('name-taken'); // false
+ ```
+ */
+function movesToNextOffer(kind: OfferFailureKind,): boolean {
+  return isCapacityKind(kind,) || (kind === 'outage')
+    || (kind === 'shared-size');
+}
+
+//endregion Failure kinds
+
 //region Create over the chain
 
 /**
- Creates a machine through the chain this machine, then Beam, then Google Cloud.
+ Creates a machine through the chain: this workstation first while the `LXO`
+ threshold admits it, then every fitting Beam and Google Cloud machine offer in
+ hourly price order.
 
  @param ctx - virtual context
 
  @param args - create request
 
- @returns the created machine, naming the provider that made it
+ @returns the created machine, naming the provider, price, region and read date
 
  @throws Error when the name is invalid or held, a local-only request cannot run
- locally, or every provider that could take it refused
+ locally, or every machine offer refused
 
  @example
  ```ts
@@ -213,7 +271,7 @@ export async function createOverChain({
       .remove(name,);
   }
   /**
-   Sentences naming why each provider refused, in the order tried.
+   Sentences naming why each offer refused, in the order tried.
    */
   const refusals: string[] = [];
   /**
@@ -227,134 +285,166 @@ export async function createOverChain({
     refusals,
     rl,
   },);
-  if (local.kind === 'made')
-    return local.made;
-  /**
-   What the Beam create answered, with a zero quota wait so an account quota
-   refusal overflows at once.
-   */
-  const beamAttempt = await tryProvider({
-    args: {
-      ...args,
-      quotaWaitSeconds: 0,
-    },
-    ctx,
-    name,
-    provider: 'beam',
-    rl,
-  },);
-  if (beamAttempt.kind === 'created')
-    return beamAttempt.made;
-  /**
-   Why Beam refused.
-   */
-  const beamReason = caughtValueText(beamAttempt.error,);
-  /**
-   Kind of Beam refusal.
-   */
-  const beamKind: BeamCreateFailureKind = kindOfBeamCreateFailure(beamAttempt.error,);
-  /**
-   Whether Beam said another caller holds the name.
-   */
-  const beamNameTaken = beamKind === 'name-taken';
-  /**
-   The listing check after the failed Beam create.
-   */
-  const beamCleanup = await discardFailedAttempt({
-    ctx,
-    name,
-    nameTaken: beamNameTaken,
-    provider: 'beam',
-  },);
-  if (!beamCleanup.gone) {
-    throw new Error(
-      `creating ${name} failed on ${providerLabel('beam',)}: ${beamReason}. ${
-        attemptMayStandSentence({
-          failure: beamCleanup.failure,
-          name,
-          provider: 'beam',
-        },)
-      }`,
+  if (local.kind === 'made') {
+    /**
+     The line naming this workstation's zero hourly charge.
+     */
+    const line = localPriceLine(
+      localDateString(ctx.now(),),
     );
-  }
-  if (beamNameTaken) {
-    throw new Error(
-      `creating ${name} failed on ${providerLabel('beam',)}: ${beamReason}; no machine was removed because the name belongs to another caller`,
-    );
+    rl.info(line,);
+    return {
+      ...local.made,
+      notes: [
+        ...(local.made
+          .notes
+          ?? []),
+        line,
+      ],
+    };
   }
   /**
-   Whether this Beam failure is a capacity, account-quota or outage refusal.
+   Beam's published tier prices read at this choice.
    */
-  const beamOverflow = (beamKind === 'capacity')
-    || (beamKind === 'account-quota')
-    || (beamKind === 'outage');
-  if (!beamOverflow) {
-    throw new Error(
-      `creating ${name} failed on ${providerLabel('beam',)}: ${beamReason}; this ${beamKind} refusal is not a capacity, account-quota or outage refusal, so it was not moved to Google Cloud`,
-    );
-  }
-  refusals.push(`Beam: ${beamReason}`,);
-  rl.info(`Beam did not take ${VM_PREFIX}${name} (${beamKind}); trying Google Cloud next`,);
+  const beamPrices = await ctx.readBeamPriceList();
   /**
-   What the Google Cloud create answered.
+   Google Cloud's Compute Engine prices read at this choice.
    */
-  const gcloudAttempt = await tryProvider({
+  const gcloudPrices = await ctx.readGcloudPriceList();
+  /**
+   Google Cloud offers built from its catalogue and price list.
+   */
+  const gcloudOffers: readonly GcloudPricedOffer[] = await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
+    try {
+      return await ctx.listGcloudOffers({
+        args,
+        prices: gcloudPrices,
+      },);
+    }
+    catch (error: unknown) {
+      refusals.push(`Google Cloud offer listing failed: ${caughtValueText(error,)}`,);
+      return [];
+    }
+  })();
+  /**
+   Every cloud offer in hourly price order and the named fallback notes.
+   */
+  const plan = planCloudOffers({
     args,
-    ctx,
-    name,
-    provider: 'gcloud',
-    rl,
+    beamPrices,
+    gcloudOffers,
+    gcloudPrices,
   },);
-  if (gcloudAttempt.kind === 'created')
-    return gcloudAttempt.made;
-  /**
-   Why Google Cloud refused.
-   */
-  const gcloudReason = caughtValueText(gcloudAttempt.error,);
-  /**
-   Kind of Google Cloud refusal.
-   */
-  const gcloudKind = kindOfGcloudCreateFailure(gcloudAttempt.error,);
-  /**
-   Whether Google Cloud said another caller holds the name.
-   */
-  const gcloudNameTaken = gcloudKind === 'name-taken';
-  /**
-   The listing check after the failed Google Cloud create.
-   */
-  const gcloudCleanup = await discardFailedAttempt({
-    ctx,
-    name,
-    nameTaken: gcloudNameTaken,
-    provider: 'gcloud',
-  },);
-  if (!gcloudCleanup.gone) {
-    throw new Error(
-      `creating ${name} failed on ${providerLabel('gcloud',)}: ${gcloudReason}. ${
-        attemptMayStandSentence({
-          failure: gcloudCleanup.failure,
-          name,
-          provider: 'gcloud',
-        },)
-      }`,
-    );
-  }
-  refusals.push(`Google Cloud: ${gcloudReason}`,);
-  if (gcloudNameTaken) {
-    throw new Error(
-      `creating ${name} failed on ${providerLabel('gcloud',)}: ${gcloudReason}; no machine was removed because the name belongs to another caller`,
-    );
+  for (const note of plan.notes) {
+    rl.info(note,);
   }
   /**
-   Whether local, Beam and Google Cloud all refused for want of room.
+   Failure kinds collected per provider, so the all-full notification fires only
+   when every offer of every provider refused for capacity or full quota.
+   */
+  const kinds: {
+    readonly beam: OfferFailureKind[];
+    readonly gcloud: OfferFailureKind[];
+  } = {
+    beam: [],
+    gcloud: [],
+  };
+  for (const offer of plan.offers) {
+    /**
+     Provider this offer would make the machine on.
+     */
+    const provider: 'beam' | 'gcloud' = offer.provider;
+    /**
+     What this priced offer's provider attempt answered.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- offers are tried one price at a time, stopping at the first that answers
+    const attempt = await tryProvider({
+      args: offer.args,
+      ctx,
+      name,
+      provider,
+      rl,
+    },);
+    if (attempt.kind === 'created') {
+      /**
+       The line naming the price, region and read date of the chosen offer.
+       */
+      const line = offerPriceLine(offer,);
+      rl.info(line,);
+      return {
+        ...attempt.made,
+        notes: [
+          ...(attempt.made
+            .notes
+            ?? []),
+          ...plan.notes,
+          line,
+        ],
+      };
+    }
+    /**
+     What the provider refused with, in words a person reads.
+     */
+    const reason = caughtValueText(attempt.error,);
+    /**
+     Kind of refusal this offer ended with.
+     */
+    const kind: OfferFailureKind = (provider === 'beam')
+      ? kindOfBeamCreateFailure(attempt.error,)
+      : kindOfGcloudCreateFailure(attempt.error,);
+    /**
+     Whether the refusal said another caller holds the name.
+     */
+    const nameTaken = kind === 'name-taken';
+    /**
+     The listing check after the failed offer.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup before trying the next price or reporting
+    const cleanup = await discardFailedAttempt({
+      ctx,
+      name,
+      nameTaken,
+      provider,
+    },);
+    if (!cleanup.gone) {
+      throw new Error(
+        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}. ${
+          attemptMayStandSentence({
+            failure: cleanup.failure,
+            name,
+            provider,
+          },)
+        }`,
+      );
+    }
+    if (nameTaken) {
+      throw new Error(
+        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; no machine was removed because the name belongs to another caller`,
+      );
+    }
+    refusals.push(`${provider === 'beam' ? 'Beam' : 'Google Cloud'} ${offer.description}: ${reason}`,);
+    kinds[provider]
+      .push(kind,);
+    if (!movesToNextOffer(kind,)) {
+      throw new Error(
+        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${kind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
+      );
+    }
+    rl.info(
+      `${offer.description} was refused (${kind}); trying the next price up`,
+    );
+  }
+  /**
+   Whether every cloud offer refused for capacity or full quota while this
+   workstation also had no room.
    */
   const allFull = allProvidersFull({
-    beamKind,
-    gcloudKind,
+    beamKinds: kinds.beam,
+    gcloudKinds: kinds.gcloud,
     localCapacityRefusal: local.capacityRefusal,
   },);
   /**
-   The line written for the owner, empty unless all three were full.
+   The line written for the owner, empty unless every provider was full.
    */
   const noteLine = allFull
     ? await tellOwnerAllFull({
@@ -363,8 +453,15 @@ export async function createOverChain({
       refusals,
     },)
     : '';
+  /**
+   Joined named fallback notes, empty when both price lists were current.
+   */
+  const fallbackNote = (plan.notes
+    .length
+    === 0) ? '' : ` ${plan.notes
+      .join(' ')}`;
   throw new Error(
-    `creating ${name} failed: every provider that could run it refused: ${refusals.join('; ',)}${
+    `creating ${name} failed: every machine offer refused: ${refusals.length === 0 ? 'no machine offer was available' : refusals.join('; ',)}${fallbackNote}${
       (noteLine === '') ? '' : ` ${noteLine}`
     }`,
   );

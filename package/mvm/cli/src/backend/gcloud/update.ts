@@ -13,12 +13,16 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
 import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
-  GCLOUD_RATES_READ_ON,
   LIST_TIMEOUT_MS,
 } from './config.ts';
+import {
+  gcloudPriceListClause,
+  gcloudPriceListInfoOf,
+} from './price-rows.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
 import { isRecord, } from './record-fields.ts';
 import { parseGcloudJson, } from './records.ts';
@@ -132,8 +136,12 @@ export async function gcloudUpdate(): Promise<void> {
   rl.info(
     `current image for ${GCLOUD_DEFAULT_IMAGE_FAMILY} in ${GCLOUD_DEFAULT_IMAGE_PROJECT}: ${imageName}`,
   );
+  /**
+   Google Cloud's own price list read at this update's choice.
+   */
+  const prices = await readGcloudPriceList();
   rl.info(
-    `pinned Google Cloud rates were read on ${GCLOUD_RATES_READ_ON}; every create line names that date and its hourly figure excluding tax.`,
+    `${gcloudPriceListClause(gcloudPriceListInfoOf(prices,),)}; every create line names that list's read date, its region and its hourly figure excluding tax.`,
   );
 }
 

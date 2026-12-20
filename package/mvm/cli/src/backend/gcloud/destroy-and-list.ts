@@ -24,13 +24,12 @@ import {
 import type { DestroyTarget, } from '../types.ts';
 import {
   DELETE_TIMEOUT_MS,
-  gcloudPriceRowOf,
-  NO_PRICE_ROW,
   validateGcloudName,
 } from './config.ts';
 import {
   destroyNotConfirmedMessage,
   listGcloudMachines,
+  listGcloudMachineTypes,
   waitUntilGcloudGone,
 } from './machine-presence.ts';
 import { maskGcloudText, } from './masking.ts';
@@ -455,7 +454,7 @@ export async function gcloudDestroyAll(): Promise<void> {
 
  @returns VM entries with the unprefixed name, the state Compute Engine reports
  lower-cased, the region the machine stands in, and the vCPUs and memory the
- pinned table states for its machine type when the table knows it
+ offered machine type states when the listing offers it
 
  @example
  ```ts
@@ -471,25 +470,51 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
    Ordered zones searched for machines.
    */
   const zones = await resolveGcloudZones({ project, },);
-  return (await listGcloudMachines({
+  /**
+   Machines the project lists in those zones.
+   */
+  const machines = await listGcloudMachines({
     project,
     zones,
-  },)).map(function toVmInfo(machine,) {
+  },);
+  /**
+   Machine types offered in those zones, read best effort to show each machine's size.
+   */
+  const offered: Awaited<ReturnType<typeof listGcloudMachineTypes>> = await (async function readTypes(): Promise<Awaited<ReturnType<typeof listGcloudMachineTypes>>> {
+    try {
+      return await listGcloudMachineTypes({
+        project,
+        zones,
+      },);
+    }
+    catch (error: unknown) {
+      // A type listing this display read could not answer leaves the sizes unstated, not the listing failed.
+      if (!(Error.isError(error,)))
+        throw error;
+      return [];
+    }
+  })();
+  /**
+   Offered type records by zone and name, so a listed machine names its size.
+   */
+  const typeByNameAndZone = new Map(offered.map(function pair(type,) {
+    return [
+      `${type.zone}\u0000${type.name}`,
+      type,
+    ] as const;
+  },),);
+  return machines.map(function toVmInfo(machine,) {
     /**
-     Pinned price row for this machine type in this region, when the table knows
-     it.
+     Offered type record of this machine's zone and type, when one was offered.
      */
-    const priceRow = gcloudPriceRowOf({
-      machineType: machine.machineType,
-      region: machine.region,
-    },);
+    const type = typeByNameAndZone.get(`${machine.zone}\u0000${machine.machineType}`,);
     return {
       name: unprefixedName(machine,),
       region: machine.region,
       state: machine.status,
-      ...((priceRow === NO_PRICE_ROW) ? {} : {
-        memoryGiB: priceRow.memoryGiB,
-        vcpus: priceRow.vcpus,
+      ...((type === undefined) ? {} : {
+        memoryGiB: type.memoryGiB,
+        vcpus: type.vcpus,
       }),
     };
   },);

@@ -167,6 +167,13 @@ export {
   type VirtualCreateRequest,
 } from './create.ts';
 export {
+  localPriceLine,
+  offerPriceLine,
+  planCloudOffers,
+  type CloudOffer,
+  type CloudOfferPlan,
+} from './create-offers.ts';
+export {
   allProvidersFullBody,
   notifyOwnerAllFull,
   OWNER_NOTIFICATION_COMMAND,

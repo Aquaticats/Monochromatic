@@ -19,7 +19,19 @@ import { IMAGES, } from '../../registry.ts';
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { ExecutableNotFoundError, } from '../../spawn-errors.ts';
 import { beamBackend, } from '../beam/index.ts';
+import {
+  listGcloudPricedOffers,
+  type GcloudPricedOffer,
+} from '../gcloud/create-offers.ts';
 import { gcloudBackend, } from '../gcloud/index.ts';
+import {
+  readBeamPriceList,
+  type BeamPriceListRead,
+} from '../price-lists/beam-price-list.ts';
+import {
+  readGcloudPriceList,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
 import {
   checkLocalToolchain,
   logLocalResourceReadings,
@@ -40,6 +52,7 @@ import type {
   OwnerNotice,
   VirtualContext,
 } from './chain-types.ts';
+import type { VirtualCreateRequest, } from './create-offers.ts';
 
 //region Local-only requests
 
@@ -278,6 +291,62 @@ function defaultToolchain(): Promise<LocalToolchainCheck> {
 }
 
 /**
+ Reads Beam's published tier prices from its dated copy or pricing list.
+
+ @returns Beam price list answer
+
+ @example
+ ```ts
+ await defaultReadBeamPriceList();
+ ```
+ */
+function defaultReadBeamPriceList(): Promise<BeamPriceListRead> {
+  return readBeamPriceList();
+}
+
+/**
+ Reads Google Cloud's Compute Engine prices from its dated copy or the Cloud
+ Billing Catalog.
+
+ @returns Google Cloud price list answer
+
+ @example
+ ```ts
+ await defaultReadGcloudPriceList();
+ ```
+ */
+function defaultReadGcloudPriceList(): Promise<GcloudPriceListRead> {
+  return readGcloudPriceList();
+}
+
+/**
+ Lists Google Cloud's priced offers for one virtual create request.
+
+ @param args - create request the offers answer
+
+ @param prices - price list read at the choice
+
+ @returns ordered Google Cloud offers
+
+ @example
+ ```ts
+ await defaultListGcloudOffers({ args: { name: 'dev-01' }, prices });
+ ```
+ */
+function defaultListGcloudOffers({
+  args,
+  prices,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly prices: GcloudPriceListRead;
+},): Promise<readonly GcloudPricedOffer[]> {
+  return listGcloudPricedOffers({
+    args,
+    prices,
+  },);
+}
+
+/**
  Resolves the factory's dependencies into one context.
 
  @param deps - overrides handed by a test or the default composition
@@ -292,6 +361,7 @@ function defaultToolchain(): Promise<LocalToolchainCheck> {
 export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
   return {
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
+    listGcloudOffers: deps.listGcloudOffers ?? defaultListGcloudOffers,
     logReadings: deps.logReadings ?? logLocalResourceReadings,
     newAttemptId: deps.newAttemptId ?? attemptId,
     notifyOwner: deps.notifyOwner ?? notifyOwner,
@@ -299,6 +369,8 @@ export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
     platform: deps.platform ?? process.platform,
     probeResources: deps.probeResources ?? defaultProbe,
     providers: deps.providers ?? defaultProviders(),
+    readBeamPriceList: deps.readBeamPriceList ?? defaultReadBeamPriceList,
+    readGcloudPriceList: deps.readGcloudPriceList ?? defaultReadGcloudPriceList,
     records: deps.records ?? createProviderRecordStore(),
     toolchain: deps.toolchain ?? defaultToolchain,
   };

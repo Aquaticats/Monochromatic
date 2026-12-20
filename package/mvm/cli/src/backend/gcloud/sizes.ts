@@ -33,207 +33,33 @@ import type {
   SizesRequest,
 } from '../types.ts';
 import {
+  readGcloudPriceList,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
+import {
   bootDiskTypeForMachineType,
   GCLOUD_MACHINE_TYPE_ENV,
-  GCLOUD_RATES_READ_ON,
   gcloudMachineTypeOverride,
-  gcloudPriceRowOf,
-  NO_PRICE_ROW,
-  type GcloudPriceRow,
 } from './config.ts';
 import { listGcloudMachineTypes, } from './machine-presence.ts';
+import {
+  gcloudPriceListClause,
+  gcloudPriceListInfoOf,
+} from './price-rows.ts';
 import { resolveGcloudProject, } from './runner.ts';
-import type { GcloudMachineType, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
+import {
+  byPinnedPrice,
+  candidateOf,
+  meetsFloors,
+  namedCandidate,
+  NO_CANDIDATE,
+  typesByZone,
+  type GcloudCandidate,
+} from './sizes-candidates.ts';
 
 //region Candidates
 
-/**
- Sentinel returned when no selected zone offers a named machine type.
- */
-const NO_CANDIDATE: unique symbol = Symbol('returned for a named machine type no selected zone offers');
-
-/**
- One machine type offered in one zone, with the pinned price row for its region
- when the table has one.
-
- @example
- ```ts
- const candidate: GcloudCandidate = {
-   machineType: 'n4-highcpu-4',
-   memoryGiB: 8,
-   priceRow: GCLOUD_PRICE_ROWS[0],
-   region: 'northamerica-northeast1',
-   vcpus: 4,
-   zone: 'northamerica-northeast1-a',
- };
- ```
- */
-type GcloudCandidate = {
-  /**
-   Machine type name.
-   */
-  readonly machineType: string;
-  /**
-   Virtual CPUs the type has.
-   */
-  readonly vcpus: number;
-  /**
-   Memory the type has, in gibibytes.
-   */
-  readonly memoryGiB: number;
-  /**
-   Zone the type is offered in.
-   */
-  readonly zone: string;
-  /**
-   Region the zone belongs to.
-   */
-  readonly region: string;
-  /**
-   Pinned price row for this machine type in this region, or absent when the
-   table has none.
-   */
-  readonly priceRow?: GcloudPriceRow;
-};
-
-/**
- Builds one candidate from a machine type record and the pinned price table.
-
- @param type - machine type read from the listing
-
- @returns the candidate
-
- @example
- ```ts
- const candidate = candidateOf(type);
- ```
- */
-function candidateOf(type: GcloudMachineType,): GcloudCandidate {
-  /**
-   Pinned price row for this type in this zone's region, when the table has one.
-   */
-  const priceRow = gcloudPriceRowOf({
-    machineType: type.name,
-    region: type.region,
-  },);
-  return {
-    machineType: type.name,
-    memoryGiB: type.memoryGiB,
-    ...((priceRow === NO_PRICE_ROW) ? {} : { priceRow, }),
-    region: type.region,
-    vcpus: type.vcpus,
-    zone: type.zone,
-  };
-}
-
-/**
- Whether a machine type meets the floors in effect.
-
- @param type - machine type to test
-
- @param request - floors in effect; an absent floor constrains nothing
-
- @returns whether both present floors are met
-
- @example
- ```ts
- meetsFloors(type, { memoryGiB: 8, vcpus: 4 });
- ```
- */
-function meetsFloors({
-  request,
-  type,
-}: {
-  readonly request: SizeRequest;
-  readonly type: GcloudMachineType;
-},): boolean {
-  if ((request.vcpus !== undefined) && (type.vcpus < request.vcpus))
-    return false;
-  if ((request.memoryGiB !== undefined) && (type.memoryGiB < request.memoryGiB))
-    return false;
-  return true;
-}
-
-/**
- Orders two candidates by size: vCPUs, then memory, then machine type name, then
- zone.
-
- @param left - first candidate
-
- @param right - second candidate
-
- @returns a negative value, zero or a positive value in ascending size order
-
- @example
- ```ts
- compareBySize({ left: bigger, right: smaller });
- ```
- */
-function compareBySize({
-  left,
-  right,
-}: {
-  readonly left: GcloudCandidate;
-  readonly right: GcloudCandidate;
-},): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
-  if (left.machineType !== right.machineType)
-    return left.machineType
-      .localeCompare(right.machineType,);
-  return left.zone
-    .localeCompare(right.zone,);
-}
-
-/**
- Orders candidates cheapest first by the pinned spot rate, with unpriced
- candidates after every priced one and sorted by size.
-
- @returns a comparator for `toSorted`
-
- @example
- ```ts
- candidates.toSorted(byPinnedPrice());
- ```
- */
-function byPinnedPrice(): (
-  left: GcloudCandidate,
-  right: GcloudCandidate,
-) => number {
-  return function compare(
-    left,
-    right,
-  ) {
-    if ((left.priceRow !== undefined) && (right.priceRow !== undefined)) {
-      if (left.priceRow
-        .spotUsdPerHour
-        !== right.priceRow
-          .spotUsdPerHour) {
-        return left.priceRow
-          .spotUsdPerHour
-          - right.priceRow
-            .spotUsdPerHour;
-      }
-      return compareBySize({
-        left,
-        right,
-      },);
-    }
-    if (left.priceRow !== undefined)
-      return -1;
-    if (right.priceRow !== undefined)
-      return 1;
-    return compareBySize({
-      left,
-      right,
-    },);
-  };
-}
-
-//endregion Candidates
 
 //region Listing
 
@@ -272,86 +98,28 @@ function sizesRow({
   /**
    What the row says about price.
    */
-  const price = (candidate.priceRow === undefined)
-    ? 'the price was not read for this machine type in this region'
-    : `${String(candidate.priceRow
-      .spotUsdPerHour,)} USD per hour spot at the pinned rates read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
-  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${(taken) ? TAKEN_MARK : ''}`;
-}
-
-/**
- Groups the machine types the listing answered by their zone, keeping gcloud's
- order inside each zone.
-
- @param types - machine types read from the listing
-
- @returns each zone's types in the order gcloud listed them
-
- @example
- ```ts
- const byZone = typesByZone(types);
- ```
- */
-function typesByZone(types: readonly GcloudMachineType[],): Map<string, GcloudMachineType[]> {
+  const listClause = gcloudPriceListClause(candidate.priceList,);
   /**
-   Types per zone, built once.
+   Stale-list clause, empty when the row came from a current list.
    */
-  const grouped = new Map<string, GcloudMachineType[]>();
-  for (const type of types) {
-    /**
-     Types already collected for this zone.
-     */
-    const forZone = grouped.get(type.zone,);
-    if (forZone === undefined) {
-      grouped.set(
-        type.zone,
-        [type,],
-      );
-    }
-    else {
-      forZone.push(type,);
-    }
-  }
-  return grouped;
-}
-
-/**
- The candidate a named machine type makes in the first selected zone that
- offers it, or `undefined` when no selected zone offers it.
-
- @param named - machine type name the caller chose
-
- @param zones - ordered selected zones
-
- @param grouped - machine types grouped by zone
-
- @returns the candidate, or `undefined`
-
- @example
- ```ts
- const named = namedCandidate({ grouped, named: 'n4-highcpu-4', zones });
- ```
- */
-function namedCandidate({
-  grouped,
-  named,
-  zones,
-}: {
-  readonly grouped: ReadonlyMap<string, readonly GcloudMachineType[]>;
-  readonly named: string;
-  readonly zones: readonly string[];
-},): GcloudCandidate | typeof NO_CANDIDATE {
-  for (const zone of zones) {
-    /**
-     Types offered in this zone.
-     */
-    const offered = grouped.get(zone,) ?? [];
-    for (const type of offered) {
-      if (type.name === named)
-        return candidateOf(type,);
-    }
-  }
-  return NO_CANDIDATE;
+  const staleClause = (candidate.priceRow
+    ?.priceStatus
+    === 'stale')
+    ? ` (stale copy used: ${candidate.priceRow
+      .priceReason
+      ?? 'refresh failed'})`
+    : '';
+  /**
+   The price clause of this row.
+   */
+  const price = (candidate.priceRow
+    ?.spotUsdPerHour
+    === undefined)
+    ? `the spot price was not read for this machine type in this region in the ${listClause}`
+    : `${String(candidate.priceRow
+      .spotUsdPerHour,)} USD per hour spot at the rate read on ${candidate.priceRow
+        .readOn} from the ${listClause}${staleClause}, excluding tax`;
+  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${(taken) ? TAKEN_MARK : ''}`;
 }
 
 /**
@@ -424,6 +192,10 @@ export async function gcloudSizes({
     project,
   },);
   /**
+   Google Cloud's own price list read at this listing's choice.
+   */
+  const prices = await readGcloudPriceList();
+  /**
    Every machine type offered in those zones.
    */
   const types = await listGcloudMachineTypes({
@@ -441,6 +213,7 @@ export async function gcloudSizes({
     const candidate = namedCandidate({
       grouped,
       named,
+      prices,
       zones,
     },);
     if (candidate === NO_CANDIDATE) {
@@ -490,7 +263,10 @@ export async function gcloudSizes({
       if (seen.has(key,))
         continue;
       seen.add(key,);
-      candidates.push(candidateOf(type,),);
+      candidates.push(candidateOf({
+        prices,
+        type,
+      },),);
     }
   }
   if (candidates.length === 0) {
@@ -523,7 +299,7 @@ export async function gcloudSizes({
     lines: [
       `on Google Cloud in ${zones.join(', ',)}, ${String(candidates.length,)} machine ${
         (candidates.length === 1) ? 'type fits' : 'types fit'
-      } ${describeFloors(floors,)}, ordered cheapest first by the pinned spot rate read on ${GCLOUD_RATES_READ_ON}; the first ${String(rows.length,)}:`,
+      } ${describeFloors(floors,)}, ordered cheapest first by the spot rate from the ${gcloudPriceListClause(gcloudPriceListInfoOf(prices,),)}; the first ${String(rows.length,)}:`,
       ...rows.map(function oneRow(candidate,) {
         return sizesRow({
           candidate,

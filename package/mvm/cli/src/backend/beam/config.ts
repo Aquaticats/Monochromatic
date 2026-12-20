@@ -76,53 +76,31 @@ export type BeamTier = 'spot' | 'shared' | 'performance';
 export const PREFERRED_TIER: BeamTier = 'spot';
 
 /**
- The day the published hourly rates in {@link BEAM_TIER_RATES_USD} were read.
+ One tier's hourly rates read from Beam's own price list.
 
- Beam's command prints no hourly VM tier price, checked on 2026-12-16 against
- `beam-client` 0.2.245 (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`), so the
- rates stay written here and every line mvm prints names the day they were read.
+ @example
+ ```ts
+ const rates: BeamTierRates = { cpuPerHour: 0.0063, memoryGiBHour: 0.00135 };
+ ```
  */
-export const BEAM_RATES_READ_ON = '2026-12-15';
-
-/**
- The hourly price of one vCPU and one GiB of memory on each tier, in USD,
- excluding tax, as Beam's price page published them on {@link BEAM_RATES_READ_ON}
- (issue 6977).
-
- Beam's command prints no hourly VM tier price, checked on 2026-12-16 against
- `beam-client` 0.2.245 (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`), so
- these published rates stay with the day they were read.
-
- A figure mvm prints is these rates times the machine's own vCPUs and GiB; Beam
- bills by the millisecond, and an hour of the machine is the whole bill stated in
- one figure. The rates are published prices, not a billed total.
- */
-export const BEAM_TIER_RATES_USD: Readonly<Record<
-  BeamTier,
-  {
-    readonly cpuPerHour: number;
-    readonly memoryGiBHour: number;
-  }
-  >> = {
-    performance: {
-      cpuPerHour: 0.05,
-      memoryGiBHour: 0.01,
-    },
-    shared: {
-      cpuPerHour: 0.011,
-      memoryGiBHour: 0.0055,
-    },
-    spot: {
-      cpuPerHour: 0.0063,
-      memoryGiBHour: 0.00135,
-    },
-  };
+export type BeamTierRatesShape = {
+  /**
+   USD per vCPU-hour, excluding tax.
+   */
+  readonly cpuPerHour: number;
+  /**
+   USD per GiB-hour, excluding tax.
+   */
+  readonly memoryGiBHour: number;
+};
 
 /**
  What an hour of a machine of this size on this tier costs, in USD, at the
- published rates.
+ published rates read from Beam's price list.
 
  @param memoryGiB - memory the machine has, in gibibytes
+
+ @param rates - published rates of this tier
 
  @param tier - tier the machine runs on, or asks for
 
@@ -132,23 +110,25 @@ export const BEAM_TIER_RATES_USD: Readonly<Record<
 
  @example
  ```ts
- beamHourUsd({ memoryGiB: 4, tier: 'spot', vcpus: 2 }); // 0.018
+ beamHourUsd({ memoryGiB: 4, rates: { cpuPerHour: 0.0063, memoryGiBHour: 0.00135 }, tier: 'spot', vcpus: 2 }); // 0.018
  ```
  */
 export function beamHourUsd({
   memoryGiB,
+  rates,
   tier,
   vcpus,
 }: {
   readonly memoryGiB: number;
+  readonly rates: Readonly<Record<BeamTier, BeamTierRatesShape>>;
   readonly tier: BeamTier;
   readonly vcpus: number;
 },): number {
   /**
    Rates the tier is billed at.
    */
-  const rates = BEAM_TIER_RATES_USD[tier];
-  return (vcpus * rates.cpuPerHour) + (memoryGiB * rates.memoryGiBHour);
+  const tierRates = rates[tier];
+  return (vcpus * tierRates.cpuPerHour) + (memoryGiB * tierRates.memoryGiBHour);
 }
 
 /**
