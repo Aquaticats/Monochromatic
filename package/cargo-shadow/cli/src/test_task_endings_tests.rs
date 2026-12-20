@@ -162,7 +162,8 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`), named by `BUILD`.
+/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`),
+/// named by `BUILD`.
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -253,11 +254,23 @@ struct Ran {
     /// Why:
     /// Every ending of this task is printed on standard error.
     stderr: String,
+    /// What:
+    /// `calls: String` is the stand-in cargo's record,
+    /// including the runtime directory and bus address it was given.
+    /// Why:
+    /// A control reads the environment the host cargo run received without depending on this process's environment.
+    calls: String,
+    /// What:
+    /// `podman_calls: String` is the stand-in podman's record.
+    /// Why:
+    /// A control proves the task asked podman for a container when its own runtime marker is set.
+    podman_calls: String,
 }
 
 /// What:
 /// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` and
-/// `test:push-check` tasks run, whether the target carries the script inline or names `bin/test-suite.ts`.
+/// `test:push-check` tasks run,
+/// whether the target carries the script inline or names `bin/test-suite.ts`.
 /// Why:
 /// The controls must drive the words a person's run runs,
 /// and a copy of the script here would pass after the target had changed.
@@ -350,12 +363,18 @@ fn the_standin_for_cargo() -> String {
     return format!(
         "#!/bin/sh\n\
 printf '%s\\n' \"$*\" >> \"$CARGO_SHADOW_TEST_TASK_CALLS\"\n\
+printf 'XDG=%s DBUS=%s\\n' \"$XDG_RUNTIME_DIR\" \"$DBUS_SESSION_BUS_ADDRESS\" >> \"$CARGO_SHADOW_TEST_TASK_CALLS\"\n\
 case \" $* \" in\n\
+  *\" nextest list \"*) kind=list ;;\n\
   *\" --failure-output=final -E \"*) kind=report ;;\n\
   *\" --failure-output=final \"*) kind=learned ;;\n\
   *\" -E \"*) kind=question ;;\n\
   *) kind=whole ;;\n\
 esac\n\
+if [ \"$kind\" = list ]; then\n\
+  printf '{{\"rust-build-meta\":{{\"target-directory\":\"%s\",\"non-test-binaries\":{{}}}},\"rust-suites\":{{\"fake\":{{\"testcases\":{{\"{question}\":{{}},\"{other}\":{{}}}},\"binary-path\":\"/tmp/fake-test-binary\"}}}}}}\\n' \"$PWD\"\n\
+  exit 0\n\
+fi\n\
 if [ \"$kind\" = question ]; then\n\
   if [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = delegated ]; then\n\
     printf 'Summary [   0.010s] 1 test run: 1 passed, 0 failed, 0 skipped\\n'\n\
@@ -388,6 +407,21 @@ exit 0\n",
         reason = THE_STANDINS_REASON,
         failed = FAILED_TEST_STATUS,
     );
+}
+
+/// What:
+/// `fn the_standin_for_podman() -> String` builds a stand-in for `podman` that records the call and answers 127,
+/// which no podman run answers.
+/// Why:
+/// A control of the own-runtime marker must not start a real container,
+/// and the record shows that the task asked for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStandinForPodman(): string
+/// ```
+fn the_standin_for_podman() -> String {
+    return "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CARGO_SHADOW_TEST_TASK_PODMAN_CALLS\"\nexit 127\n".to_string();
 }
 
 /// What:
@@ -463,7 +497,7 @@ fn write_a_program(
 /// function runTheTask(state: string): Ran  // runTheTaskFor(TEST_TASK, state)
 /// ```
 fn run_the_task(state: &str) -> Ran {
-    return run_the_task_for("//package/cargo-shadow/cli:test", state);
+    return run_the_task_for("//package/cargo-shadow/cli:test", state, false);
 }
 
 /// `fn run_the_task_for(task: &str, state: &str) -> Ran` makes a folder of its own,
@@ -481,6 +515,7 @@ fn run_the_task(state: &str) -> Ran {
 fn run_the_task_for(
     task: &str,
     state: &str,
+    own_runtime: bool,
 ) -> Ran {
     // What:     `scratch()` is the empty folder this control owns, removed when the guard drops.
     // Why:      The stand-ins, a `HOME` and the task's kept output all live in it, and none of them outlives the run.
@@ -517,6 +552,7 @@ fn run_the_task_for(
     // ```
     let home: PathBuf = folder.path().join("home");
     let runtime: PathBuf = folder.path().join("runtime");
+    let account_runtime: PathBuf = folder.path().join("account-runtime");
     // What:     Two more `create_dir_all` calls make those two folders.
     // Why:      A program handed a directory that does not exist answers differently from one handed a real one.
     //
@@ -527,6 +563,7 @@ fn run_the_task_for(
     // ```
     fs::create_dir_all(&home).expect("make the run's home directory");
     fs::create_dir_all(&runtime).expect("make the run's runtime directory");
+    fs::create_dir_all(&account_runtime).expect("make the account runtime sentinel");
     // What:     The two record files are named once and read afterwards.
     // Why:      The control proves the task asked no manager, and that proof is a file that stays empty.
     //
@@ -537,6 +574,7 @@ fn run_the_task_for(
     // ```
     let calls: PathBuf = folder.path().join("cargo-calls.log");
     let manager_calls: PathBuf = folder.path().join("manager-calls.log");
+    let podman_calls: PathBuf = folder.path().join("podman-calls.log");
     // What:     `write_a_program` is called for `cargo` and for each of the two manager programs.
     // Why:      All three are first on `PATH`, so nothing the task starts reaches the real one.
     //
@@ -547,6 +585,7 @@ fn run_the_task_for(
     // writeAProgram(path.join(programs, 'systemd-run'), theStandinForAManager('systemd-run'));
     // ```
     write_a_program(&programs.join("cargo"), &the_standin_for_cargo());
+    write_a_program(&programs.join("podman"), &the_standin_for_podman());
     write_a_program(
         &programs.join("systemctl"),
         &the_standin_for_a_manager("systemctl"),
@@ -609,7 +648,18 @@ fn run_the_task_for(
     //   .env('CARGO_SHADOW_TEST_TASK_MANAGER_CALLS', managerCalls).envDelete('DBUS_SESSION_BUS_ADDRESS');
     // ```
     command.env("HOME", &home);
-    command.env("XDG_RUNTIME_DIR", &runtime);
+    if own_runtime {
+        command.env("XDG_RUNTIME_DIR", &account_runtime);
+        command.env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            "unix:path=/sentinel/account-bus",
+        );
+        command.env("CARGO_SHADOW_TESTS_OWN_RUNTIME", "1");
+    } else {
+        command.env("XDG_RUNTIME_DIR", &runtime);
+        command.env_remove("DBUS_SESSION_BUS_ADDRESS");
+        command.env_remove("CARGO_SHADOW_TESTS_OWN_RUNTIME");
+    }
     command.env(
         "CARGO_SHADOW_PUSH_CHECK",
         if task == "//package/cargo-shadow/cli:test:push-check" {
@@ -622,7 +672,7 @@ fn run_the_task_for(
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);
     command.env("CARGO_SHADOW_TEST_TASK_MANAGER_CALLS", &manager_calls);
-    command.env_remove("DBUS_SESSION_BUS_ADDRESS");
+    command.env("CARGO_SHADOW_TEST_TASK_PODMAN_CALLS", &podman_calls);
     // What:     `run_once` runs it under the bound in the containment it is handed, and `expect` panics with our message where
     //           the program could not be started or outlived its bound; `.output` is the streams and the end it left.
     // Why:      A run that hung would hold the suite, and the process group keeps this machine's service manager out of the
@@ -691,10 +741,14 @@ fn run_the_task_for(
     // ```ts
     // return { status, stdout, stderr };
     // ```
+    let recorded_calls: String = fs::read_to_string(&calls).unwrap_or_default();
+    let recorded_podman_calls: String = fs::read_to_string(&podman_calls).unwrap_or_default();
     return Ran {
         status,
         stdout,
         stderr,
+        calls: recorded_calls,
+        podman_calls: recorded_podman_calls,
     };
 }
 //endregion
@@ -934,7 +988,11 @@ fn a_run_that_failed_keeps_the_failure_status() {
 /// ```
 #[test]
 fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
-    let ran: Ran = run_the_task_for("//package/cargo-shadow/cli:test:push-check", "left-out");
+    let ran: Ran = run_the_task_for(
+        "//package/cargo-shadow/cli:test:push-check",
+        "left-out",
+        false,
+    );
     assert_the_ending(&ran, 0);
     assert!(
         ran.stderr.contains("2 tests will not run here")
@@ -958,6 +1016,7 @@ fn the_push_check_task_keeps_a_failed_test_status() {
     let ran: Ran = run_the_task_for(
         "//package/cargo-shadow/cli:test:push-check",
         "left-out-and-failed",
+        false,
     );
     assert_the_ending(&ran, FAILED_TEST_STATUS);
 }
@@ -995,6 +1054,58 @@ fn the_task_refuses_arguments_after_a_double_dash() {
             && stderr.contains("none of its body ran"),
         "the task refusal did not name the word or say its body did not run; it wrote:\n{stderr}"
     );
+}
+
+/// What:
+/// `fn the_test_task_gives_host_tests_a_disposable_runtime_and_asks_no_session_bus()` drives the arm where the `test`
+/// target carries its own runtime marker beside a sentinel account runtime and a sentinel session bus.
+/// Why:
+/// The task must pass the host cargo run a runtime directory under its own `target/test-runs` and no session bus,
+/// and must ask podman for a container for the tests that need a user manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('gives host tests a disposable runtime and asks no session bus', () => { ... });
+/// ```
+#[test]
+fn the_test_task_gives_host_tests_a_disposable_runtime_and_asks_no_session_bus() {
+    let ran: Ran = run_the_task_for("//package/cargo-shadow/cli:test", "left-out", true);
+    assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
+    assert!(
+        !ran.podman_calls.is_empty(),
+        "the task did not ask podman for a container:\n{}",
+        ran.stderr
+    );
+    let runtime_lines: Vec<&str> = ran
+        .calls
+        .lines()
+        .filter(|line: &&str| return line.starts_with("XDG="))
+        .collect();
+    assert!(
+        !runtime_lines.is_empty(),
+        "the task ran no cargo command whose environment was recorded:\n{}",
+        ran.stderr
+    );
+    for line in runtime_lines {
+        let rest: &str = line
+            .strip_prefix("XDG=")
+            .expect("a recorded environment line starts with XDG=");
+        let (runtime, bus) = rest
+            .split_once(" DBUS=")
+            .expect("a recorded environment line names both variables");
+        assert_eq!(
+            bus, "",
+            "the host cargo run was given a session bus address: {line}"
+        );
+        assert!(
+            runtime.contains("/target/test-runs/cargo-shadow-tests-runtime-"),
+            "the host cargo run did not receive the disposable runtime directory: {line}"
+        );
+        assert!(
+            !runtime.contains("account-runtime"),
+            "the host cargo run received the account's runtime directory: {line}"
+        );
+    }
 }
 
 /// What:
