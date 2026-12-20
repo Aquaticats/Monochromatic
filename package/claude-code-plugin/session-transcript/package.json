@@ -7,6 +7,14 @@
   "private": true,
   "sideEffects": false,
   "module": "dist/final/node/index.mjs",
+  "bin": {
+    "session-transcript-check-against-request-log": "src/cli.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "session-transcript-check-against-request-log": "dist/final/node/cli.published.mjs"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/final/node/index.d.mts",
