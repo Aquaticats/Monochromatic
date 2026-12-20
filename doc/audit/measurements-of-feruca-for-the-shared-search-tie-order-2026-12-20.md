@@ -1746,3 +1746,6 @@ and `icu-version.sh`.
 - No host service,
   package,
   or configuration was changed by this run.
+- No process,
+  container,
+  or `systemd-run` unit started by this run is left.
