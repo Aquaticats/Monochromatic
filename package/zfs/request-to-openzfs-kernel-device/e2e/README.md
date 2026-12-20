@@ -88,6 +88,8 @@ The run's own log names are `step7-pool.log`,
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
+  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit`
+  runs its stand-in check, `e2e/prepare-the-ubuntu-guest.check.ts`.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
   Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
