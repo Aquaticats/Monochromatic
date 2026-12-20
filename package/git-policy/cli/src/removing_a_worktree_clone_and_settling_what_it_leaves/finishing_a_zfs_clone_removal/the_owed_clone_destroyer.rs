@@ -40,12 +40,17 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///  What one owed destruction came to.
 /// Why:
 ///  A still-busy pool leaves the record unchanged,
+///  a process that cannot see the pool leaves it to the commit service,
 ///  a destroyed clone carries what happened to its origin snapshot,
 ///  and a refusal is one line for a person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwedDestruction = 'still-busy' | { kind: 'destroyed'; origin } | { kind: 'refused'; said };
+/// type OwedDestruction =
+///   | 'still-busy'
+///   | 'clone-not-visible'
+///   | { kind: 'destroyed'; origin }
+///   | { kind: 'refused'; said };
 /// ```
 pub(crate) enum OwedDestruction {
     /// The pool still says the dataset is busy,
