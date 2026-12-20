@@ -54,9 +54,7 @@ Only the project declares work complete (rule `SGO`).
   reference,
   configuration,
   build and test source;
-  read Starship 1.28.0 at commit
-  `ba231256ab937d08262f9081103eae88081d343f`
-  to check the brief's readings;
+  read Starship 1.28.0 at commit `ba231256ab937d08262f9081103eae88081d343f` to check the brief's readings;
   read repository issue,
   pull-request,
   release and commit metadata with `gh`;
@@ -92,8 +90,7 @@ Only the project declares work complete (rule `SGO`).
   SHA-256 `2ef488429a6e61b3f714e3298532c70a847d4f9fed780f19b3059adabb36c0df`.
 - Compatibility fingerprint:
   `02f8eeb38ad94fbe11bd4fc51e0f27489fa039460e2568c4c627975294fafa0a`.
-  It is the SHA-256 of the RFC 8785 canonical JSON of the input printed in
-  section `Fingerprint input`.
+  It is the SHA-256 of the RFC 8785 canonical JSON of the input printed in section `Fingerprint input`.
   All strings are ASCII;
   set-valued arrays are sorted by raw UTF-16 code-unit order;
   object keys are sorted recursively;
@@ -185,8 +182,7 @@ Its owner quotes and adopted precedent that bind this subject are:
   and a slow segment must not hold the prompt.
 - The repository license is `LGPL-3.0-or-later`.
 
-Measured context supplied by the brief or asked by name from plain `git`
-on 2026-12-20:
+Measured context supplied by the brief or asked by name from plain `git` on 2026-12-20:
 
 - Linux x86-64 (CachyOS),
   one user at a workstation.
@@ -206,11 +202,9 @@ The incident to keep in view is
 [`doc/troubleshooting/starship-git-status-drops-status-without-warning-past-command-timeout.md`](../troubleshooting/starship-git-status-drops-status-without-warning-past-command-timeout.md).
 Starship 1.28.0,
 which reads status through `gix`,
-showed a clean status for a changed tree when its scan was cut off by
-`command_timeout`.
+showed a clean status for a changed tree when its scan was cut off by `command_timeout`.
 That record diagnoses Starship's handling of the cut-off
-and the source it cites in `gix` is checked in section
-`Readings checked and disagreements`.
+and the source it cites in `gix` is checked in section `Readings checked and disagreements`.
 
 Hard constraints:
 
@@ -371,34 +365,28 @@ with working directory `~/Monochromatic` unless noted:
   and a wrong size for a reftable replace ref.
   It is counterevidence on this candidate for dependency surface and native code;
   it did not evaluate status reads.
-- `rg -l -i '\bgit2\b|libgit2' doc`
-  listed planning and decision files that mention libgit2 or `git2`,
+- `rg -l -i '\bgit2\b|libgit2' doc` listed planning and decision files that mention libgit2 or `git2`,
   including `doc/decision/cli-git-policies-platform.md`,
   `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`,
   `doc/planning/file-manager.md`,
   `doc/planning/git-wrong-repository-identity-defense.md`
   and `doc/handover/bash-prompt-to-replace-starship.md`.
   None is a prior vet report for reading Git status in a prompt.
-- `ls doc/audit | grep -F 'tech-a-way-for-a-rust-program'`
-  returned nothing,
+- `ls doc/audit | grep -F 'tech-a-way-for-a-rust-program'` returned nothing,
   so no report with this subject slug existed.
 - `gh release view --repo GitoxideLabs/gitoxide --json tagName,name,publishedAt,targetCommitish`
   returned `tagName` `v0.62.0`,
   `publishedAt` `2026-11-22T21:12:12Z`,
   `targetCommitish` `main`.
-- `gh release list --repo GitoxideLabs/gitoxide --limit 15 --json ...`
-  returned 15 releases,
-  with `v0.62.0` latest and `gix v0.91.0` published at
-  `2026-11-22T21:12:11Z`;
+- `gh release list --repo GitoxideLabs/gitoxide --limit 15 --json ...` returned 15 releases,
+  with `v0.62.0` latest and `gix v0.91.0` published at `2026-11-22T21:12:11Z`;
   the `--limit 15` request reached its provider limit and is not a saturation proof.
-- `gh api repos/GitoxideLabs/gitoxide`
-  returned `license` `Apache-2.0` from GitHub's license detector,
+- `gh api repos/GitoxideLabs/gitoxide` returned `license` `Apache-2.0` from GitHub's license detector,
   `archived` false,
   `default_branch` `main`,
   `pushed_at` `2026-12-20T15:59:14Z`.
   The package manifest itself declares `MIT OR Apache-2.0`,
-  which is checked in section
-  `Evidence record: license, dependency surface, native code and build provenance`.
+  which is checked in section `Evidence record: license, dependency surface, native code and build provenance`.
 
 Discovery result:
 covered by the brief's three named candidates and repository precedent,
@@ -418,8 +406,7 @@ overlays and screening result.
 - Candidate:
   `gix` (the GitoxideLabs gitoxide workspace),
   `https://github.com/GitoxideLabs/gitoxide`,
-  release tag `v0.62.0` at peeled commit
-  `541b4db0a59644b617a8b706b83af23e0b17f7f3`,
+  release tag `v0.62.0` at peeled commit `541b4db0a59644b617a8b706b83af23e0b17f7f3`,
   crate version `gix` `0.91.0`,
   published 2026-11-22T21:12:12Z.
   The tag object is `079535dabb094cc64763b8d30216c832b27ab6ac`;
@@ -437,8 +424,7 @@ overlays and screening result.
   native and generated-code boundary.
 - Screening result:
   no screening hard gate failed.
-  It became a serious alternative and received targeted source evidence in
-  section `Targeted source evidence for gix`.
+  It became a serious alternative and received targeted source evidence in section `Targeted source evidence for gix`.
   It is not hard-gate confirmed,
   not validated,
   not scored and not recommended.
@@ -512,8 +498,7 @@ no candidate code was executed.
   section `Evidence record: what a status read costs in its design`.
 - H2 state coverage:
   pending targeted evidence at screening;
-  source evidence is recorded in
-  section `Evidence record: states reported and the work each takes`.
+  source evidence is recorded in section `Evidence record: states reported and the work each takes`.
 - H3 asynchronous segments:
   pending targeted evidence at screening;
   the library is blocking and the caller must schedule it,
@@ -547,21 +532,18 @@ no candidate code was executed.
   a checked-in `Cargo.lock`,
   and no prebuilt binary;
   the pure-Rust status path has no C compiler step,
-  as recorded in section
-  `Evidence record: license, dependency surface, native code and build provenance`.
+  as recorded in section `Evidence record: license, dependency surface, native code and build provenance`.
 - Reproducible validation has an inspectable path:
   pass at screening.
   The source has `Cargo.toml`,
   `Cargo.lock`,
   unit and integration tests,
   and fixture scripts;
-  no validation ran yet and the execution gate is recorded in
-  section `External execution manifest for gix`.
+  no validation ran yet and the execution gate is recorded in section `External execution manifest for gix`.
 - Security boundary inspectable:
   pass at screening.
   Source is readable and the status path's filesystem,
-  process and configuration boundaries are audited in
-  section `Evidence record: what a status read costs in its design`
+  process and configuration boundaries are audited in section `Evidence record: what a status read costs in its design`
   and
   section `Evidence record: linked worktrees, submodules, sparse checkout, split index, reference backends, configuration`.
 
@@ -609,10 +591,8 @@ peeled commit `541b4db0a59644b617a8b706b83af23e0b17f7f3`,
 commit date 2026-11-22T22:04:58+01:00.
 That clone path is in the run's scratch folder and expires;
 the upstream repository URL and commit identify every citation.
-The `Cargo.lock` in that clone hashes to
-`ca902f88ca3c52fad54a0790afec1b680d1546f63b0fd36e76631201f3df6212`,
-and `gix/Cargo.toml` hashes to
-`80c31ce97b36f9618d9738ac665972c1bbad5ff3133d2d20079959db9d239d9c`.
+The `Cargo.lock` in that clone hashes to `ca902f88ca3c52fad54a0790afec1b680d1546f63b0fd36e76631201f3df6212`,
+and `gix/Cargo.toml` hashes to `80c31ce97b36f9618d9738ac665972c1bbad5ff3133d2d20079959db9d239d9c`.
 
 Commands run in this phase were reads only:
 `gh release view`,
@@ -651,7 +631,7 @@ and nothing was timed.
   C3 and C4 and hard constraint H2.
 - Gate and status:
   H2 targeted source evidence;
-  recorded below without a score.
+  recorded in this evidence record without a score.
 - Primary URL and section:
   `https://github.com/GitoxideLabs/gitoxide/tree/v0.62.0`,
   `gix/src/status`,
@@ -663,8 +643,7 @@ and nothing was timed.
   accessed 2026-12-20.
 - Status entry point:
   `Repository::status` builds a `Platform`.
-  Its documentation says the default is most similar to
-  `git status --ignored=no`,
+  Its documentation says the default is most similar to `git status --ignored=no`,
   respects `status.showUntrackedFiles`,
   and implies submodule information is provided by default
   (`gix/src/status/mod.rs:68-119`):
@@ -741,9 +720,7 @@ and nothing was timed.
   `IntentToAdd` and `Conflict`
   (`gix-status/src/index_as_worktree_with_renames/types.rs:124-174`).
 - Conflicts:
-  an index entry with a nonzero stage is reported as
-  `EntryStatus::Conflict` with one of
-  `BothDeleted`,
+  an index entry with a nonzero stage is reported as `EntryStatus::Conflict` with one of `BothDeleted`,
   `AddedByUs`,
   `DeletedByThem`,
   `AddedByThem`,
@@ -755,8 +732,7 @@ and nothing was timed.
   (`gix-status/src/index_as_worktree/function.rs:304-328`,
   `gix-status/src/index_as_worktree/types.rs:214-234`).
 - Untracked files:
-  they come from the `gix-dir` walk as
-  `Item::DirectoryContents` with status `Untracked`
+  they come from the `gix-dir` walk as `Item::DirectoryContents` with status `Untracked`
   (`gix/src/status/index_worktree.rs:403-414`,
   `gix/src/status/index_worktree.rs:555-560`).
   The default `status.showUntrackedFiles` selects collapsed directories,
@@ -801,20 +777,17 @@ and nothing was timed.
   The stash is therefore not part of a `gix` status read;
   it is a separate reference and reflog read the caller must add.
 - Ahead and behind:
-  `Repository::ahead_behind_counts(tip, base)` computes
-  `git rev-list --left-right --count tip...base` style counts
+  `Repository::ahead_behind_counts(tip, base)` computes `git rev-list --left-right --count tip...base` style counts
   over commits,
   with a graph-reuse variant
   (`gix/src/repository/revision.rs:204-243`).
   It is not part of `Repository::status`.
-  Resolving the branch's upstream uses
-  `branch_remote_ref_name` and `branch_remote_tracking_ref_name`,
+  Resolving the branch's upstream uses `branch_remote_ref_name` and `branch_remote_tracking_ref_name`,
   which read `branch.<name>.merge`,
   `branch.<name>.remote`
   and remote fetch refspecs from trusted configuration
   (`gix/src/repository/config/branch.rs:35-140`).
-  Starship's `ahead_behind` implements that lookup and calls
-  `ahead_behind_counts` separately from the status scan
+  Starship's `ahead_behind` implements that lookup and calls `ahead_behind_counts` separately from the status scan
   (`src/modules/git_status.rs:581-620` at commit `ba231256`).
 - Branch and detached head:
   `Head::Kind` has `Symbolic(Reference)`,
@@ -893,8 +866,7 @@ and nothing was timed.
 - Opening the repository and configuration:
   `Repository` discovery resolves `commondir`,
   worktree and private Git directory,
-  then loads configuration from the git installation source only when
-  `Config::git_binary` is enabled (default false),
+  then loads configuration from the git installation source only when `Config::git_binary` is enabled (default false),
   the system source,
   the XDG/global source,
   `~/.gitconfig`,
@@ -922,9 +894,7 @@ and nothing was timed.
   `into_iter` uses `self.repo.index_or_empty()`
   (`gix/src/status/iter/mod.rs:43-46`).
   `open_index` passes `index.threads`,
-  `index.skipHash` and
-  `min_extension_block_in_bytes_for_threading: 0`
-  to `gix_index::File::at`
+  `index.skipHash` and `min_extension_block_in_bytes_for_threading: 0` to `gix_index::File::at`
   (`gix/src/repository/index.rs:29-59`).
   `File::at` memory maps the index with `memmap2::MmapOptions::map_copy_read_only`,
   verifies the index checksum by reading the file and hashing all bytes except the
@@ -942,8 +912,7 @@ and nothing was timed.
   (`gix-index/src/decode/mod.rs:77-145`).
   The index parse therefore may start threads even before the status iterator starts.
 - Tracked-file modification check:
-  `index_as_worktree` iterates the index in chunks and runs
-  `in_parallel_if(|| true, ..., thread_limit, ...)`
+  `index_as_worktree` iterates the index in chunks and runs `in_parallel_if(|| true, ..., thread_limit, ...)`
   (`gix-status/src/index_as_worktree/function.rs:147-158`).
   `thread_limit` defaults to `None` except on macOS where it defaults to `Some(3)`;
   `None` and `Some(0)` use the available logical cores
@@ -951,8 +920,7 @@ and nothing was timed.
   With the `parallel` feature,
   `in_parallel` spawns one worker thread per thread limit
   plus a feed thread,
-  for example `gitoxide.in_parallel.produce.<n>` and
-  `gitoxide.in_parallel.feed`
+  for example `gitoxide.in_parallel.produce.<n>` and `gitoxide.in_parallel.feed`
   (`gix-parallel/src/in_parallel.rs:49-98`).
   Starship sets `opts.thread_limit` explicitly to its configured rayon thread count
   on macOS and `Some(num_rayon_threads())` elsewhere
@@ -965,10 +933,8 @@ and nothing was timed.
   (`gix-status/src/index_as_worktree/function.rs:277-285`).
   For every remaining entry the code reads `lstat` metadata,
   compares type and executable bit,
-  and compares the new stat with the index entry's stat using
-  `new_stat.matches(&entry.stat, self.options.stat)`;
-  when the stat matches and the entry is not racy-clean it returns clean without
-  opening or hashing the file
+  and compares the new stat with the index entry's stat using `new_stat.matches(&entry.stat, self.options.stat)`;
+  when the stat matches and the entry is not racy-clean it returns clean without opening or hashing the file
   (`gix-status/src/index_as_worktree/function.rs:451-473`).
   When stat differs,
   or the entry is racy-clean,
@@ -978,31 +944,26 @@ and nothing was timed.
   and hashes the stream to compare with the index blob id
   (`gix-status/src/index_as_worktree/function.rs:509-524`,
   `gix-status/src/index_as_worktree/traits.rs:130-157`).
-  `FastEq` returns changed without reading when the file size differs from the
-  index stat size for a non-empty blob
+  `FastEq` returns changed without reading when the file size differs from the index stat size for a non-empty blob
   (`gix-status/src/index_as_worktree/traits.rs:149-151`).
   The `UPTODATE` flag is an in-memory flag not stored in the on-disk index
   (`gix-index/src/entry/flags.rs:21-25`,
   `gix-worktree/tests/worktree/sparse.rs:87-88`);
-  `gix::status` opens the index from disk and does not set `UPTODATE` before
-  passing it to the status operations,
+  `gix::status` opens the index from disk and does not set `UPTODATE` before passing it to the status operations,
   while `gix-dir`'s documentation says the index must have been validated so
   entries considered up-to-date carry `UPTODATE` or a disk access may occur
   (`gix-dir/src/walk/mod.rs:219-225`).
   The status outcome reports `NeedsUpdate(new_stat)` and `entries_to_update`,
-  and `gix::status` collects them but writes them only if the caller calls
-  `Outcome::write_changes()`
+  and `gix::status` collects them but writes them only if the caller calls `Outcome::write_changes()`
   (`gix/src/status/iter/mod.rs:292-308`,
   `gix/src/status/iter/types.rs:78-116`).
 - Directory walk for untracked files:
   when `dirwalk_options` is present,
-  `index_as_worktree_with_renames` spawns a scoped thread named
-  `gix_status::dirwalk` that runs `gix_dir::walk`
+  `index_as_worktree_with_renames` spawns a scoped thread named `gix_status::dirwalk` that runs `gix_dir::walk`
   (`gix-status/src/index_as_worktree_with_renames/mod.rs:86-129`).
   `gix-dir` walks directories recursively and its source says
   "Parallel traversal is abandoned as it's not worth managing a thread-pool over this,
-  also given that traversal is rare in typical Git usage"
-  (`gix-dir/src/walk/function.rs:36-49`).
+  also given that traversal is rare in typical Git usage" (`gix-dir/src/walk/function.rs:36-49`).
   The walk reads directory entries,
   consults the index for tracked paths and exclusion,
   reads `.gitignore` and `.gitattributes` state through the attribute and exclude stacks
@@ -1023,15 +984,13 @@ and nothing was timed.
   `objects` and other walk state,
   not an untracked cache
   (`gix-dir/src/walk/mod.rs:203-266`).
-  The release's `crate-status.md` lists
-  "big-repo accelerators (`commit-graph`,
+  The release's `crate-status.md` lists "big-repo accelerators (`commit-graph`,
   bitmaps,
   split-index,
   sparse-index,
   fsmonitor,
   untracked-cache)" as unchecked
-  (`crate-status.md:58`)
-  and "sparse-index and split-index aware status acceleration" as unchecked
+  (`crate-status.md:58`) and "sparse-index and split-index aware status acceleration" as unchecked
   (`crate-status.md:824`).
   Open pull request `#3153`,
   `gix status performance`,
@@ -1045,8 +1004,7 @@ and nothing was timed.
   `gix-index` decodes the Git `FSMN` extension into `State::fs_monitor`,
   and its `Token` enum is marked `dead_code` with the comment
   "for the time when we actually support the git status daemon,
-  this just models its data"
-  (`gix-index/src/extension/fs_monitor.rs:8-20`).
+  this just models its data" (`gix-index/src/extension/fs_monitor.rs:8-20`).
   `gix-status` skips an entry whose flags include `FSMONITOR_VALID`
   (`gix-status/src/index_as_worktree/function.rs:277-285`),
   but nothing in the status path queries a file-system monitor,
@@ -1060,24 +1018,20 @@ and nothing was timed.
   In this checkout `core.fsmonitor` is `false`.
 - Threads and processes:
   with `gix`'s `parallel` feature,
-  `into_iter` starts two producer threads named
-  `gix::status::tree_index::producer` and
+  `into_iter` starts two producer threads named `gix::status::tree_index::producer` and
   `gix::status::index_worktree::producer`
   when there is a `HEAD` tree to compare
   (`gix/src/status/iter/mod.rs:70-151`).
-  The index-worktree producer then runs
-  `gix_parallel::threads` with a `gix_status::dirwalk` scoped thread
+  The index-worktree producer then runs `gix_parallel::threads` with a `gix_status::dirwalk` scoped thread
   and a `gix_status::index_as_worktree` scoped thread
   (`gix-status/src/index_as_worktree_with_renames/mod.rs:86-182`).
-  The tracked-file worker starts the `in_parallel` worker threads described in
-  the tracked-file modification paragraph.
+  The tracked-file worker starts the `in_parallel` worker threads described in the tracked-file modification paragraph.
   A status read therefore starts several threads even for one repository:
   at least the two iterator producers,
   the dirwalk thread,
   one tracked-file worker coordinator thread,
   and one feed thread plus the worker threads sized to `thread_limit`,
-  plus any optional index-decode threads and any threads started recursively by
-  submodule status checks.
+  plus any optional index-decode threads and any threads started recursively by submodule status checks.
   `submodule::Status::with_worktree_status` calls `repo.status(...).into_iter(None)`
   for each submodule it checks
   (`gix/src/submodule/mod.rs:578-610`).
@@ -1086,12 +1040,10 @@ and nothing was timed.
   (`gix/src/status/iter/types.rs:23-33`,
   `gix/src/status/iter/mod.rs:157-225`).
 - Processes:
-  the status path itself starts no child process except configured worktree filter
-  drivers.
+  the status path itself starts no child process except configured worktree filter drivers.
   When a file must be converted to Git form,
   `gix-filter` may spawn `filter.<driver>.process`
-  or single-file clean/smudge commands through `std::process::Command` and
-  `gix_command::prepare`
+  or single-file clean/smudge commands through `std::process::Command` and `gix_command::prepare`
   (`gix-filter/src/driver/init.rs:77-94`,
   `gix-filter/src/pipeline/convert.rs:100-116`),
   which `stream_worktree_file` calls for a changed file
@@ -1104,8 +1056,7 @@ and nothing was timed.
   the index (possibly a shared index),
   the full `HEAD` tree into an in-memory index,
   and the worktree directory tree;
-  it `lstat`s every tracked index entry not skipped by flags and hashes files whose stat
-  differs or is racy;
+  it `lstat`s every tracked index entry not skipped by flags and hashes files whose stat differs or is racy;
   it uses index stat data on the fast path,
   does not use the untracked cache,
   does not query a file-system monitor,
@@ -1137,8 +1088,7 @@ and nothing was timed.
   `should_interrupt_shared(&'static AtomicBool)`
   or `should_interrupt_owned(Arc<AtomicBool>)`;
   documentation says "If it is `true`,
-  the iteration will stop immediately"
-  (`gix/src/status/platform.rs:44-62`).
+  the iteration will stop immediately" (`gix/src/status/platform.rs:44-62`).
 - Where the flag is checked:
   - the tree-index producer checks it in its callback after each change
     (`gix/src/status/iter/mod.rs:100-108`);
@@ -1148,18 +1098,15 @@ and nothing was timed.
   - the tracked-file check wraps its chunk iterator in `gix_utils::interrupt::Iter`
     and breaks out of a chunk when the flag is set
     (`gix-status/src/index_as_worktree/function.rs:147-170`);
-  - the directory walk checks it before entering a directory and bails with
-    `cancelled("Interrupted")`
+  - the directory walk checks it before entering a directory and bails with `cancelled("Interrupted")`
     (`gix-dir/src/walk/readdir.rs:43-46`),
-    and its status delegate returns `ControlFlow::Break` after emitting an entry when
-    the flag is set
+    and its status delegate returns `ControlFlow::Break` after emitting an entry when the flag is set
     (`gix-status/src/index_as_worktree_with_renames/mod.rs:421-434`).
 - What the caller receives:
   there is no `Item::Interrupted` and no `Error` variant dedicated to a stopped read.
   The item stream is `Iterator<Item = Result<Item>>`;
   when the 25 ms timeout path sees the flag,
-  `Iter::next` returns `None`
-  without joining either producer
+  `Iter::next` returns `None` without joining either producer
   (`gix/src/status/iter/mod.rs:246-250`).
   A caller that collects `Result<Item>` therefore receives the items produced before the
   stop and an ordinary end of iteration.
@@ -1171,19 +1118,15 @@ and nothing was timed.
   the disconnected branch yields `Some(Err(err))`
   after joining the handles
   (`gix/src/status/iter/mod.rs:251-269`).
-  The directory walk can produce either `Ok` with a partial walk outcome when its
-  delegate breaks,
+  The directory walk can produce either `Ok` with a partial walk outcome when its delegate breaks,
   or `Err(cancelled("Interrupted"))` when the flag is seen at the start of a directory
   (`gix-dir/src/walk/readdir.rs:43-46,125-131`,
   `gix-dir/src/walk/function.rs:113-128`),
   so the error is path-dependent.
-  The only explicit partial-progress signal in the outcome is
-  `entries_processed` versus `entries_to_process`,
+  The only explicit partial-progress signal in the outcome is `entries_processed` versus `entries_to_process`,
   whose documentation says "If this isn't the entire set,
-  the operation was interrupted"
-  (`gix-status/src/index_as_worktree/types.rs:62-66`).
-  `gix::status::Outcome` contains that outcome under
-  `index_worktree.tracked_file_modification`
+  the operation was interrupted" (`gix-status/src/index_as_worktree/types.rs:62-66`).
+  `gix::status::Outcome` contains that outcome under `index_worktree.tracked_file_modification`
   (`gix/src/status/iter/types.rs:64-75`),
   but it is only available when the iterator completed enough for `self.out` to be filled.
 - Limits of stopping:
@@ -1195,8 +1138,7 @@ and nothing was timed.
     (`gix/src/status/iter/mod.rs:243-246`),
     and `tree_index_status` calls `index_from_tree` without passing the flag
     (`gix/src/status/tree_index.rs:53-54`);
-  - worktree file hashing passes `&AtomicBool::default()` to
-    `compute_stream_hash`,
+  - worktree file hashing passes `&AtomicBool::default()` to `compute_stream_hash`,
     so reading and hashing a file is not stopped by the caller's flag
     (`gix-status/src/index_as_worktree/traits.rs:104-111`);
   - the directory walk is not parallel;
@@ -1212,9 +1154,7 @@ and nothing was timed.
     A caller that drops an iterator early without its own flag state can therefore leave
     worker threads running and can restore the flag to false before a worker observes it.
 - Related released-source defect:
-  in `v0.62.0` the status reducer does
-  `let (entry, entry_index, path, status) = item?;`
-  inside its feed loop
+  in `v0.62.0` the status reducer does `let (entry, entry_index, path, status) = item?;` inside its feed loop
   (`gix-status/src/index_as_worktree/function.rs:544-550`),
   so one entry error aborts the rest of the tracked-file comparison.
   Issue `#3333` reports that on `gix` 0.91.0 an unreadable tracked file ends the whole
@@ -1224,15 +1164,13 @@ and nothing was timed.
   after the `v0.62.0` tag change the error handling.
   The released tag inspected here still has the `item?` propagation.
 - Outcome and reason:
-  a stop can be requested and the iterator will usually end promptly once the flag is
-  seen,
+  a stop can be requested and the iterator will usually end promptly once the flag is seen,
   but the result is not self-describing:
   the item stream ends like a finished one,
   the caller must keep the flag or inspect an outcome that may be `None`,
   and the `HEAD`-tree traversal,
   file hashing and directory reads are not fully interruptible.
-  An interrupted read is distinguishable from a finished clean read only if the caller
-  keeps the flag,
+  An interrupted read is distinguishable from a finished clean read only if the caller keeps the flag,
   checks `into_outcome() == None`
   or `entries_processed < entries_to_process`,
   or treats an `Err` item as failure.
@@ -1262,22 +1200,18 @@ and nothing was timed.
 - Linked worktrees:
   opening reads `commondir` from the private Git directory and resolves the common
   directory (`gix/src/open/repository.rs:269-275`),
-  builds the reference store with
-  `RefStore::for_linked_worktree_opts(git_dir, common_dir, ...)`
+  builds the reference store with `RefStore::for_linked_worktree_opts(git_dir, common_dir, ...)`
   (`gix/src/open/repository.rs:329-345`),
   resolves configuration against the common directory
   (`gix/src/open/repository.rs:351-366`),
   and resolves the index path from the private Git directory's `index`
   (`gix/src/open/repository.rs:522-537`).
-  `Repository::worktrees()` lists linked worktrees by reading
-  `<common-dir>/worktrees`,
+  `Repository::worktrees()` lists linked worktrees by reading `<common-dir>/worktrees`,
   and `worktrees_including_main()` yields the main repository and linked ones
   (`gix/src/repository/worktree.rs:52-93`).
-  This matches Git's linked-worktree split between common and private Git dirs
-  at source level.
+  This matches Git's linked-worktree split between common and private Git dirs at source level.
 - Submodules:
-  submodule status is described in section
-  `Evidence record: states reported and the work each takes`.
+  submodule status is described in section `Evidence record: states reported and the work each takes`.
   It opens each submodule's repository,
   computes its HEAD and worktree status recursively,
   honors `diff.ignoreSubmodules` and the submodule's ignore setting,
@@ -1298,8 +1232,7 @@ and nothing was timed.
   `gix-index/src/access/mod.rs:437-442`).
   The tracked-file check skips entries with `SKIP_WORKTREE`
   (`gix-status/src/index_as_worktree/function.rs:277-285`),
-  and the directory walk treats a path inside an excluded directory or a sparse
-  directory as tracked-excluded
+  and the directory walk treats a path inside an excluded directory or a sparse directory as tracked-excluded
   (`gix-dir/src/walk/classify.rs:437-490`).
   A sparse checkout with a full index is tested as clean against Git in
   `gix/tests/gix/repository/worktree.rs:1028-1083`,
@@ -1307,9 +1240,7 @@ and nothing was timed.
   and the comment "sparse checkout can retain a full index while we can't do better".
   A sparse index itself is rejected by the tree-index diff:
   `gix_diff::index::diff` says "sparse indices aren't supported,
-  they must be
-  unsparsed before" and bails with
-  `validation("Cannot diff indices that contain sparse entries")`
+  they must be unsparsed before" and bails with `validation("Cannot diff indices that contain sparse entries")`
   when either index is sparse
   (`gix-diff/src/index/function.rs:31-45`).
   `tree_index_status` calls that diff with the worktree index unchanged
@@ -1320,8 +1251,7 @@ and nothing was timed.
   from the tree-index side at source level.
   This checkout has `core.sparseCheckout` and `index.sparse` unset,
   so that path is not triggered here.
-  The repository list also records "sparse-index and split-index aware status
-  acceleration" as unchecked
+  The repository list also records "sparse-index and split-index aware status acceleration" as unchecked
   (`crate-status.md:824`).
 - Split index:
   `File::at` reads the index,
@@ -1340,8 +1270,7 @@ and nothing was timed.
 - Reference backend:
   the reference store is the file store,
   using loose reference files and `packed-refs`;
-  `gix-ref`'s loose reference decoder raises
-  `"This reference uses an unsupported storage backend, such as reftable"`
+  `gix-ref`'s loose reference decoder raises `"This reference uses an unsupported storage backend, such as reftable"`
   for the Git reftable sentinel
   (`gix-ref/src/store/file/loose/reference/decode.rs:24-30`).
   `crate-status.md` lists Git 3.0 compatibility (`SHA-256`,
@@ -1351,18 +1280,15 @@ and nothing was timed.
   version-1 extension but no backend selection code in the store setup
   (`gix/src/repository/mod.rs:40-48`,
   `gix/src/open/repository.rs:329-345`).
-  Starship 1.28.0 has an explicit `uses_reftables()` branch that skips the
-  `gix` status path for reftable repositories
+  Starship 1.28.0 has an explicit `uses_reftables()` branch that skips the `gix` status path for reftable repositories
   (`src/modules/git_status.rs:366-371` at commit `ba231256`),
   saying in its comment "Gitoxide cannot read reftable refs".
   In this checkout `extensions.refStorage` is unset,
   so the configured backend is the files backend at source level.
-  SHA-256 object repositories are gated by the `sha256` feature and read by
-  `gix-hash`/`gix-object`;
+  SHA-256 object repositories are gated by the `sha256` feature and read by `gix-hash`/`gix-object`;
   the `sha256` feature is part of the feature set Starship uses.
 - Configuration files Git honors:
-  `gix-config` source locations are
-  `GitInstallation` (`$(prefix)/etc/gitconfig` or similar),
+  `gix-config` source locations are `GitInstallation` (`$(prefix)/etc/gitconfig` or similar),
   `System`,
   `Git` (`$GIT_CONFIG_GLOBAL` or XDG `git/config`),
   `User` (`~/.gitconfig`),
@@ -1373,11 +1299,9 @@ and nothing was timed.
   `GIT_CONFIG_NOSYSTEM` suppresses installation and system sources;
   `GIT_CONFIG_SYSTEM` overrides the system path;
   `GIT_CONFIG_GLOBAL` overrides the global path.
-  `GIT_CONFIG_COUNT` with `GIT_CONFIG_KEY_<i>` and `GIT_CONFIG_VALUE_<i>`
-  is read as environment configuration
+  `GIT_CONFIG_COUNT` with `GIT_CONFIG_KEY_<i>` and `GIT_CONFIG_VALUE_<i>` is read as environment configuration
   (`gix-config/src/file/init/from_env.rs:8-68`).
-  `include` and `includeIf` are followed with conditional context for
-  `gitdir` and `onbranch`
+  `include` and `includeIf` are followed with conditional context for `gitdir` and `onbranch`
   (`gix/src/config/cache/init.rs:342-352`,
   `gix-config/src/file/init/comfort.rs:120-152`).
   Worktree configuration is loaded when `extensions.worktreeConfig` is true
@@ -1391,8 +1315,7 @@ and nothing was timed.
   `env` and `includes`,
   but set `git_binary` to false,
   so the git installation config is not loaded by default as it "may involve executing
-  the git binary once per execution of the application"
-  (`gix/src/open/permissions.rs:10-46`).
+  the git binary once per execution of the application" (`gix/src/open/permissions.rs:10-46`).
   `gix` therefore reads system,
   XDG global,
   user,
@@ -1407,8 +1330,7 @@ and nothing was timed.
   submodules,
   split-index decoding,
   files-backend refs,
-  and system/XDG/user/local/worktree/environment configuration with includes are
-  supported at source level.
+  and system/XDG/user/local/worktree/environment configuration with includes are supported at source level.
   Sparse-index status returns a validation error from the tree-index diff;
   reftable refs are unsupported;
   installation configuration is off by default;
@@ -1465,17 +1387,14 @@ and nothing was timed.
   Zlib,
   MPL-2.0 and Unicode-3.0
   (`deny.toml:23-39`).
-  This repository's decision record says
-  `MIT`,
+  This repository's decision record says `MIT`,
   `Apache-2.0`,
   `Zlib`,
   `BSD-3-Clause`,
-  `MPL-2.0` and the other permissive licenses in that list
-  are compatible with `LGPL-3.0-or-later`
+  `MPL-2.0` and the other permissive licenses in that list are compatible with `LGPL-3.0-or-later`
   (`doc/decision/music-player-third-party-licenses.md:573-598`,
   read in `~/Monochromatic`).
-  The prior repository evaluation of `gix` 0.90 recorded
-  47 added packages and licenses including MPL-2.0,
+  The prior repository evaluation of `gix` 0.90 recorded 47 added packages and licenses including MPL-2.0,
   Zlib and BSD-3-Clause
   (`doc/decision/cli-git-fence-size-read-keeps-git-ls-tree.md:47-59`).
   The exact transitive license closure of `gix` 0.91.0 was not resolved in this report,
@@ -1513,13 +1432,10 @@ and nothing was timed.
   43 of them same-author workspace crates.
   The full transitive external closure was not resolved because dependency resolution
   and building were not run;
-  the clone's `Cargo.lock` closure over all workspace features is not a minimal
-  `gix` surface.
+  the clone's `Cargo.lock` closure over all workspace features is not a minimal `gix` surface.
   `gix` has no `build.rs`;
-  the only `build.rs` in the `gix-*` workspace crates is
-  `gix-encoding/build.rs`,
-  which reads compressed encoding tables and writes compressed tables with
-  `gix_zlib` using only Rust
+  the only `build.rs` in the `gix-*` workspace crates is `gix-encoding/build.rs`,
+  which reads compressed encoding tables and writes compressed tables with `gix_zlib` using only Rust
   (`gix-encoding/build.rs:1-47`).
 - Native code and build provenance:
   the `gix` crate and its status stack have no C compiler dependency on the pure path.
@@ -1531,12 +1447,10 @@ and nothing was timed.
   `cmake`,
   `pkg-config`,
   `openssl-sys`,
-  `curl-sys` or `libz-sys` dependency appears in the `gix-*` manifests used by the
-  status path.
+  `curl-sys` or `libz-sys` dependency appears in the `gix-*` manifests used by the status path.
   The optional network features can pull `curl` and OpenSSL
   (`gix/Cargo.toml:274-318`),
-  but `gix`'s default features and the features Starship uses do not enable a network
-  client or HTTP transport.
+  but `gix`'s default features and the features Starship uses do not enable a network client or HTTP transport.
   The source has no prebuilt binary requirement:
   the release workflow builds binaries for the `gitoxide` CLI,
   while `gix` is a library crate built from source;
@@ -1544,16 +1458,14 @@ and nothing was timed.
   (`.github/workflows/release.yml:92-109`),
   and the `gix v0.91.0` release is tagged.
   Unsafe code is restricted:
-  `gix` and `gix-status` and `gix-index` and `gix-ref` deny `unsafe_code` at crate
-  level
+  `gix` and `gix-status` and `gix-index` and `gix-ref` deny `unsafe_code` at crate level
   (`gix/src/lib.rs:128`,
   `gix-status/src/lib.rs:29`,
   `gix-index/src/lib.rs:7`,
   `gix-ref/src/lib.rs:36`),
   `gix-dir` forbids it
   (`gix-dir/src/lib.rs:2-3`),
-  and the inspected occurrences are private memory mapping in
-  `gix-index/src/file/init.rs:79-82`,
+  and the inspected occurrences are private memory mapping in `gix-index/src/file/init.rs:79-82`,
   unsafe `Send`/`Sync` wrapper implementations in
   `gix-parallel/src/serial.rs:26-27` and `gix-parallel/src/in_parallel.rs:274-303`,
   signal handling in `gix/src/interrupt.rs:53-152`,
@@ -1561,14 +1473,12 @@ and nothing was timed.
   (`gix-ref/src/store/packed/buffer.rs:85-86`,
   `gix-ref/src/name.rs:52-63`).
   The prior repository evaluation of `gix` 0.90 noted `unsafe` in its pack reader;
-  the status code inspected here is `unsafe`-free except for the shared index
-  memory mapping and parallel primitives.
+  the status code inspected here is `unsafe`-free except for the shared index memory mapping and parallel primitives.
 - Outcome and reason:
   `MIT OR Apache-2.0` is compatible with `LGPL-3.0-or-later`,
   the status stack is inspectable pure Rust with no C build step on the features used,
   and no prebuilt artifact is needed.
-  The build adds a large same-author dependency surface and
-  the exact 0.91.0 transitive license list is unmeasured.
+  The build adds a large same-author dependency surface and the exact 0.91.0 transitive license list is unmeasured.
 
 ### Evidence record: tests, CI, fuzzing and mutation
 
@@ -1591,8 +1501,7 @@ and nothing was timed.
   `.github/workflows/cron.yml`;
   accessed 2026-12-20.
 - Unit and integration tests:
-  `gix-status` has 1,934 lines in
-  `gix-status/tests/status/index_as_worktree.rs`,
+  `gix-status` has 1,934 lines in `gix-status/tests/status/index_as_worktree.rs`,
   573 lines in `index_as_worktree_with_renames.rs`,
   and test names covering removed,
   modified,
@@ -1603,8 +1512,7 @@ and nothing was timed.
   submodule,
   symlink and non-file cases
   (`gix-status/tests/status/index_as_worktree.rs:353-1763`).
-  `gix/tests/gix/status.rs` has 1,119 lines with
-  conflict paths reported once like Git,
+  `gix/tests/gix/status.rs` has 1,119 lines with conflict paths reported once like Git,
   submodule tree-index and worktree cases,
   rename tracking,
   racy git,
@@ -1615,13 +1523,10 @@ and nothing was timed.
   (`gix/tests/gix/status.rs:21-1105`).
   `gix-status/tests/status/main.rs:9-13` declares the test modules,
   with `worktree-rewrites` gated.
-  Fixtures are shell scripts with generated tar archives under
-  `gix-status/tests/fixtures` and `gix/tests/fixtures`.
+  Fixtures are shell scripts with generated tar archives under `gix-status/tests/fixtures` and `gix/tests/fixtures`.
 - Gaps in status tests:
-  I found no end-to-end status test that sets `should_interrupt` and asserts the
-  interrupted outcome;
-  the only interruption-named test is
-  `hash_errors_preserve_io_kinds`,
+  I found no end-to-end status test that sets `should_interrupt` and asserts the interrupted outcome;
+  the only interruption-named test is `hash_errors_preserve_io_kinds`,
   which tests `gix_object::compute_stream_hash` directly with an `AtomicBool`
   (`gix-status/tests/status/index_as_worktree.rs:301-333`).
   I found no status test for a sparse index
@@ -1634,8 +1539,7 @@ and nothing was timed.
   then a matrix over platforms,
   with `continue-on-error` for non-blocking jobs
   (`.github/workflows/ci.yml:51-75`).
-  The platform list is
-  linux-x86_64,
+  The platform list is linux-x86_64,
   linux-aarch64,
   linux-x86,
   linux-arm,
@@ -1701,8 +1605,7 @@ and nothing was timed.
 - Mutation:
   I found no cargo-mutants,
   mutation campaign or mutation harness in the tree;
-  searches for `mutant` and `mutation` matched only ordinary code comments and
-  "mutation" APIs,
+  searches for `mutant` and `mutation` matched only ordinary code comments and "mutation" APIs,
   not mutation testing.
 - Outcome and reason:
   status has substantial unit and integration tests and a broad CI platform matrix,
@@ -1733,8 +1636,7 @@ and nothing was timed.
   releases and commits API;
   accessed 2026-12-20.
 - Release cadence:
-  `gh release list --repo GitoxideLabs/gitoxide --limit 15`
-  lists monthly releases from `v0.50.0` on 2026-01-22 through
+  `gh release list --repo GitoxideLabs/gitoxide --limit 15` lists monthly releases from `v0.50.0` on 2026-01-22 through
   `v0.62.0` on 2026-11-22,
   with `v0.61.0` on 2026-10-22 and `v0.60.0` on 2026-10-08.
   `gix v0.91.0` was published at the same time as `v0.62.0`.
@@ -1753,8 +1655,7 @@ and nothing was timed.
   `#3286` (closed by its author),
   `#3201` (closed by Byron),
   `#3063` (closed by Byron),
-  `#2878` (closed by Byron)
-  and `#3273` (closed by oss-fuzz-robot).
+  `#2878` (closed by Byron) and `#3273` (closed by oss-fuzz-robot).
   Comments were mostly one from the reporter or Byron;
   issue `#3333` had one reporter comment and a maintainer commit reference,
   and issue `#3290` had two reporter comments and no maintainer reply.
@@ -1790,8 +1691,7 @@ and nothing was timed.
   Recent external PRs received bot review and maintainer review;
   the sample's large open branches are by Byron.
   The body of `#3153` says it is generated by `Codex` on behalf of Byron and
-  describes status honoring trusted `core.fsmonitor` and reusing Git's warmed
-  `UNTR` directory cache,
+  describes status honoring trusted `core.fsmonitor` and reusing Git's warmed `UNTR` directory cache,
   with query selection,
   invalidation and writeback;
   it is open and not in `v0.62.0`.
@@ -1809,8 +1709,7 @@ and nothing was timed.
   Codex GPT-6 24,
   Mark Blum 22,
   with the rest smaller.
-  Byron and Sebastian Thiel are the same maintainer identity in this project's
-  metadata,
+  Byron and Sebastian Thiel are the same maintainer identity in this project's metadata,
   so a large majority of commits come from one maintainer.
   Release notes and `gix/Cargo.toml` name Sebastian Thiel as author.
 - Merges reaching releases:
@@ -1818,16 +1717,14 @@ and nothing was timed.
   many PRs merged on 2026-12-20 are not in that release,
   including `#3212` and the status-performance work in `#3153`.
   The next release is not present at access date,
-  so "merges reach releases" is normal monthly cadence but recent December merges
-  are unreleased.
+  so "merges reach releases" is normal monthly cadence but recent December merges are unreleased.
 - Defects and fixes relevant to the subject:
   issue `#3333` reported a `gix-status` 0.91.0 failure on an unreadable tracked file
   that ends the whole status and loses other entries,
   matching the `item?` in the released source;
   it was fixed by commit `3a37e63921bb` on `main` on 2026-12-14,
   after the `v0.62.0` tag,
-  and a later breaking change `9587580afc91` on 2026-12-18
-  records worktree entry errors alongside changes.
+  and a later breaking change `9587580afc91` on 2026-12-18 records worktree entry errors alongside changes.
   The released version inspected here does not contain that fix.
 - Outcome and reason:
   active monthly releases,
@@ -1893,8 +1790,7 @@ Limits shown by source:
 - Sparse-index status returns a validation error;
   reftable refs are unsupported;
   installation configuration is off by default.
-- The release tag has an entry-error propagation defect fixed only on `main` after the
-  tag.
+- The release tag has an entry-error propagation defect fixed only on `main` after the tag.
 - No end-to-end interrupt test,
   sparse-index status test,
   split-index status test or status/dir fuzz target was found,
@@ -1926,8 +1822,7 @@ Limits shown by source:
   The stash,
   ahead and behind,
   branch or detached head,
-  and in-progress operation are separate `gix` calls or a separate reference/reflog
-  read.
+  and in-progress operation are separate `gix` calls or a separate reference/reflog read.
 - H3 asynchronous segments:
   not a library failure;
   `gix` is synchronous and the caller must schedule it.
@@ -1960,13 +1855,11 @@ Limits shown by source:
   an interrupted iterator returns `None` like a completed one,
   has no interrupted item,
   and its outcome is `None` unless the iteration filled it,
-  while a caller that keeps the flag or checks
-  `entries_processed < entries_to_process` can tell.
+  while a caller that keeps the flag or checks `entries_processed < entries_to_process` can tell.
   `HEAD`-tree construction and file hashing are not interruptible,
   and dropping an iterator detaches handles and restores the flag.
 - Overall:
-  no screening hard gate failed and no hard-gate exit is proven by the source
-  evidence recorded in this report.
+  no screening hard gate failed and no hard-gate exit is proven by the source evidence recorded in this report.
   It is not hard-gate confirmed,
   not validated,
   not scored and not recommended,
@@ -1986,12 +1879,9 @@ so that running it is a separate approved step.
 - Artifact checksums:
   no release artifact was downloaded.
   Source files used for pinning:
-  `Cargo.lock` SHA-256
-  `ca902f88ca3c52fad54a0790afec1b680d1546f63b0fd36e76631201f3df6212`,
-  `Cargo.toml` SHA-256
-  `6ba4da733b9f3aaa5d30d7f6b4bff840867a78eb50cb8061ba5e0071a36a701a`,
-  `gix/Cargo.toml` SHA-256
-  `80c31ce97b36f9618d9738ac665972c1bbad5ff3133d2d20079959db9d239d9c`.
+  `Cargo.lock` SHA-256 `ca902f88ca3c52fad54a0790afec1b680d1546f63b0fd36e76631201f3df6212`,
+  `Cargo.toml` SHA-256 `6ba4da733b9f3aaa5d30d7f6b4bff840867a78eb50cb8061ba5e0071a36a701a`,
+  `gix/Cargo.toml` SHA-256 `80c31ce97b36f9618d9738ac665972c1bbad5ff3133d2d20079959db9d239d9c`.
 - Top-level command that would be proposed:
   a resource-bounded container from a pinned base image,
   mounting the clone read-only and a private write scratch volume,
@@ -2000,18 +1890,15 @@ so that running it is a separate approved step.
   after an inspected dependency-fetch phase.
   Exact proposed form:
   `podman run --rm --memory=2g --cpus=2 --pids-limit=256 --blkio-weight 10
-  --network=none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m
-  -v <clone>:/src:ro -v <scratch-target>:/target:rw
-  -w /src <pinned-image-and-digest>
-  cargo test --locked --release -p gix-status`.
+  --network=none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m -v <clone>:/src:ro -v <scratch-target>:/target:rw
+  -w /src <pinned-image-and-digest> cargo test --locked --release -p gix-status`.
   A separate dependency-fetch phase would run `cargo fetch --locked` with network
   enabled and a pinned registry source before that command;
   the exact image and digest were not resolved because no execution ran.
 - Statically discovered commands reachable from the candidate tree:
   - normal Rust build commands `cargo`,
     `rustc` and the linker;
-  - `gix-encoding/build.rs` reads `src/tables/*.bin` and compresses them with pure-Rust
-    `gix_zlib`;
+  - `gix-encoding/build.rs` reads `src/tables/*.bin` and compresses them with pure-Rust `gix_zlib`;
     `gix` has no `build.rs`
     (`gix-encoding/build.rs:8-47`);
   - test fixture scripts under `gix-status/tests/fixtures` and
@@ -2019,8 +1906,7 @@ so that running it is a separate approved step.
   - test binaries use `gix-testtools`,
     which invokes `git` for fixtures;
   - CIFuzz and `.github/workflows/ci.yml` are upstream CI paths,
-    not part of a local
-    validation command;
+    not part of a local validation command;
   - the runtime status path can spawn configured worktree filter commands through
     `gix-filter` (`gix-filter/src/driver/init.rs:77-94`);
   - submodule status opens submodule repositories in process;
@@ -2069,10 +1955,8 @@ so that running it is a separate approved step.
     submodule repositories and worktree metadata;
     source fixtures invoke `git` and shell utilities in temporary repositories;
   - writes:
-    a test container writes only the build target volume and test temporary
-    directories;
-    a production status read writes the index only if the caller calls
-    `Outcome::write_changes()`;
+    a test container writes only the build target volume and test temporary directories;
+    a production status read writes the index only if the caller calls `Outcome::write_changes()`;
     filter drivers may write whatever those configured commands write;
   - subprocesses:
     compiler/linker and test helpers;
@@ -2088,8 +1972,7 @@ so that running it is a separate approved step.
     test temporary repositories.
 - Container or VM image and digest:
   none used in this evaluation.
-  For a future validation run the upstream CI images are not digest-pinned in this
-  report;
+  For a future validation run the upstream CI images are not digest-pinned in this report;
   an approved run must resolve and record an immutable image digest first.
 - Resource ceilings:
   2 GiB memory,
@@ -2115,14 +1998,11 @@ so that running it is a separate approved step.
 - Success,
   failure,
   cleanup and stop conditions:
-  success requires the build to complete and the named test suites to pass with the
-  expected test names;
-  a focused status validation should also run with a disposable `HOME` and an
-  explicit `should_interrupt` case,
+  success requires the build to complete and the named test suites to pass with the expected test names;
+  a focused status validation should also run with a disposable `HOME` and an explicit `should_interrupt` case,
   a sparse-index fixture,
   a split-index fixture and a submodule fixture;
-  failure stops the run and keeps the complete output once under its own log path
-  outside the repository;
+  failure stops the run and keeps the complete output once under its own log path outside the repository;
   any undeclared command,
   write,
   network endpoint or native boundary stops execution,
@@ -2133,20 +2013,16 @@ so that running it is a separate approved step.
   none yet because no command ran;
   a dependency-fetch phase with network enabled is the only planned deviation from
   the skill's network-disabled default and needs its own inspected step;
-  container base images are not digest-pinned in this report and must be pinned by the
-  execution step.
+  container base images are not digest-pinned in this report and must be pinned by the execution step.
 
 ## Readings checked and disagreements
 
 - Starship 1.28.0 status reading:
-  the brief's line numbers match
-  `src/modules/git_status.rs` at commit
-  `ba231256ab937d08262f9081103eae88081d343f`:
+  the brief's line numbers match `src/modules/git_status.rs` at commit `ba231256ab937d08262f9081103eae88081d343f`:
   the timer thread is at lines 375 to 388,
   `should_interrupt_owned` is at line 433,
   and the reset block is at lines 538 to 544.
-  Starship uses `gix` `0.91.0` with `default-features = false` and features
-  `max-performance`,
+  Starship uses `gix` `0.91.0` with `default-features = false` and features `max-performance`,
   `revision`,
   `status`,
   `sha1`,
@@ -2162,10 +2038,8 @@ so that running it is a separate approved step.
   so a `gix` error item is discarded without a warning too.
   The brief's reading is accurate about the timer,
   flag and reset;
-  the `gix` source shows that the stop is cooperative and not a guaranteed immediate
-  end of work,
-  as recorded in section
-  `Evidence record: stopping a read early and what the caller receives`.
+  the `gix` source shows that the stop is cooperative and not a guaranteed immediate end of work,
+  as recorded in section `Evidence record: stopping a read early and what the caller receives`.
 - Starship stash reading:
   the brief says Starship counts the stash apart from that scan.
   That is confirmed:
@@ -2187,11 +2061,9 @@ so that running it is a separate approved step.
   No disagreement with the brief's statements remains on this point.
 - Prior repository `gix` reading:
   the prior decision record for `gix` 0.90
-  (`doc/decision/cli-git-fence-size-read-keeps-git-ls-tree.md:47-59`)
-  weighed object-size reading,
+  (`doc/decision/cli-git-fence-size-read-keeps-git-ls-tree.md:47-59`) weighed object-size reading,
   not status reading;
-  its statement of 47 added packages and license names is counterevidence on
-  dependency surface and native code,
+  its statement of 47 added packages and license names is counterevidence on dependency surface and native code,
   not a status verdict.
 - Other candidates:
   this report treats `git2` and running the `git` program as linked candidates only.
@@ -2224,16 +2096,14 @@ so that running it is a separate approved step.
   This checkout has no sparse checkout and no reftable ref storage,
   so those paths are not triggered in the measured repository.
 - The exact transitive dependency closure and transitive license list of a minimal
-  `gix` 0.91.0 build were not resolved because dependency resolution and building
-  were not run.
+  `gix` 0.91.0 build were not resolved because dependency resolution and building were not run.
   The 45 direct enabled dependencies were counted from the manifest,
   not from a resolved build.
 - The maintenance audit samples the 10 most recently updated issues and the
   10 most recently updated pull requests in the 12-month search,
   plus a 30-day commit-author sample;
   it does not inspect all 320 issues or all 843 pull requests.
-- The Starship source was fetched and read at the cited commit to check the brief's
-  readings;
+- The Starship source was fetched and read at the cited commit to check the brief's readings;
   no Starship binary was run.
 - No second-vendor or second-agent reviewer checked this report.
   The report is unapproved and non-final.
