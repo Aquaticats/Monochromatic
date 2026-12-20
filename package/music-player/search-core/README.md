@@ -114,8 +114,7 @@ with the tailoring file replaced by the empty macro described below.
 ### Making the files again with icu4x-datagen
 
 `icu4x-datagen` 2.4.0 generates the data set.
-It downloads Unicode's CLDR release from `github.com` and ICU's export data from GitHub's
-release host,
+It downloads Unicode's CLDR release from `github.com` and ICU's export data from GitHub's release host,
 so it needs a network connection that allows both.
 
 ```sh
