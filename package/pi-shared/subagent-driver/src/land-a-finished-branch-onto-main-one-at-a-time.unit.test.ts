@@ -290,6 +290,19 @@ async function makeFixture(): Promise<Fixture> {
     name: 'pants',
     body: [
       String.raw`printf 'pants %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_RED_WAVE_TARGET" ]; then',
+      '  shift 2',
+      '  targets=0',
+      '  hasred=0',
+      '  for word in "$@"; do',
+      '    case "$word" in --) break ;; esac',
+      '    targets=$((targets + 1))',
+      '    case "$word" in *"$STAND_IN_RED_WAVE_TARGET"*) hasred=1 ;; esac',
+      '  done',
+      '  if [ "$targets" -gt 1 ]; then cat "$STAND_IN_WAVE_OUTPUT"; exit 1; fi',
+      '  if [ "$hasred" = 1 ]; then cat "$STAND_IN_RED_OUTPUT"; exit 1; fi',
+      '  exit 0',
+      'fi',
       'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
       String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
       'fi',
@@ -2652,6 +2665,145 @@ await describe({
           'pants --no-pantsd export-codegen //package/beta:build',
           'pants --no-pantsd export-codegen //package/alpha:test.unit //package/beta:test.unit //:check.files',
         ],);
+      },
+    },),
+    it({
+      name: 'names each check a red Pants wave failed and each that passed, and quotes only the failing check\'s own failing lines',
+      timeout: 60_000,
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await Promise.all([
+          'alpha',
+          'beta',
+        ].map(async function writePackage(name,) {
+          await mkdir(
+            join(
+              fixture.repo,
+              'package',
+              name,
+            ),
+            { recursive: true, },
+          );
+          await writeFile(
+            join(
+              fixture.repo,
+              'package',
+              name,
+              'BUILD',
+            ),
+            'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", ""],\n    workdir=".",\n)\n',
+          );
+        },),);
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add two packages for a red wave',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/red-wave',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The wave's output, copied from the shape of a real Pants 2.34 export-codegen wave (this run's scratch capture
+         `keep/probe-pants-failure-capture-three.log`): a passing check's info line that holds `Error:` comes first, then the
+         target lines and Pants' one ProcessExecutionFailure naming the failing target.
+         */
+        const waveOutput = join(fixture.path, 'pants-wave-output.txt',);
+        await writeFile(
+          waveOutput,
+          [
+            '16:23:48.28 [INFO] Using sandboxer socket path /run/user/1000/pants/x/sandboxer-1.sock',
+            '16:23:48.28 [INFO] Starting: Running the `adhoc_tool` at package/alpha:test.unit',
+            '16:23:48.28 [INFO] Starting: Running the `adhoc_tool` at package/beta:test.unit',
+            '16:23:48.28 [INFO] Starting: Running the `adhoc_tool` at //:check.files',
+            '16:23:48.29 [INFO] Completed: Running the `adhoc_tool` at package/beta:test.unit (0.1s)',
+            '16:23:48.29 [INFO] Completed: Running the `adhoc_tool` at //:check.files (0.1s)',
+            '16:23:48.29 [INFO] Completed: Running the `adhoc_tool` at package/alpha:test.unit (0.1s)',
+            '16:23:48.29 [INFO] [info] [2026-12-20T21:09:25.182Z] [a passing suite] [PASS] a passing test whose log held an error: could not be read, so every file is kept: Error: an info line of a check that passed',
+            '16:23:48.29 [ERROR] 1 Exception encountered:',
+            '',
+            'Engine traceback:',
+            '  in `export-codegen` goal',
+            '',
+            "ProcessExecutionFailure: Process 'the `adhoc_tool` at package/alpha:test.unit' failed with exit code 1.",
+            'stdout:',
+            '[info] [2026-12-20T21:09:25.182Z] [a passing suite] [PASS] a passing test whose log held an error: could not be read, so every file is kept: Error: an info line of a check that passed',
+            'stderr:',
+            '[error] [2026-12-20T21:11:31.667Z] [the failing suite] [the failing test] [FAIL] (1.6s) AssertionError: the failing check\'s own detail',
+            'Caused by: AssertionError: the failing check\'s own detail',
+            'Error: test files failed: the failing summary',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The failing check's own output when Pants runs it alone, with the same passing info line before its failure.
+         */
+        const redOutput = join(fixture.path, 'pants-red-output.txt',);
+        await writeFile(
+          redOutput,
+          [
+            '16:24:48.28 [INFO] Starting: Running the `adhoc_tool` at package/alpha:test.unit',
+            '16:24:48.29 [INFO] Completed: Running the `adhoc_tool` at package/alpha:test.unit (0.1s)',
+            '16:24:48.29 [INFO] [info] [2026-12-20T21:09:25.182Z] [a passing suite] [PASS] a passing test whose log held an error: could not be read, so every file is kept: Error: an info line of a check that passed',
+            '16:24:48.29 [ERROR] 1 Exception encountered:',
+            '',
+            'Engine traceback:',
+            '  in `export-codegen` goal',
+            '',
+            "ProcessExecutionFailure: Process 'the `adhoc_tool` at package/alpha:test.unit' failed with exit code 1.",
+            'stdout:',
+            '[info] [2026-12-20T21:09:25.182Z] [a passing suite] [PASS] a passing test whose log held an error: could not be read, so every file is kept: Error: an info line of a check that passed',
+            'stderr:',
+            '[error] [2026-12-20T21:11:31.667Z] [the failing suite] [the failing test] [FAIL] (1.6s) AssertionError: the failing check\'s own detail',
+            'Caused by: AssertionError: the failing check\'s own detail',
+            'Error: test files failed: the failing summary',
+            '',
+          ].join('\n',),
+        );
+        /**
+         What the landing answered with a red wave beating over three checks.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'red-wave',
+            subject: 'feat(example): merge a branch whose wave is red',
+            body: 'One check of the wave failed and the others passed.',
+            checks: ['alpha:test:unit', 'beta:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_RED_WAVE_TARGET: 'package/alpha:test.unit',
+            STAND_IN_WAVE_OUTPUT: waveOutput,
+            STAND_IN_RED_OUTPUT: redOutput,
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('RED, no issue touched:',);
+        expect(ran.stdout,).toContain('alpha:test:unit',);
+        expect(ran.stdout,).toContain('beta:test:unit passed',);
+        expect(ran.stdout,).toContain('//:check:files passed',);
+        expect(ran.stdout,).toContain('alpha:test:unit FAILED',);
+        expect(ran.stdout,).toContain('the failing check\'s own detail',);
+        expect(ran.stdout,).not.toContain('an info line of a check that passed',);
+        expect(ran.stdout,).toContain('run again on its own',);
+        /**
+         What the stand-in Pants logged, one line per call.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/alpha:test.unit //package/beta:test.unit //:check.files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/alpha:test.unit\n',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/beta:test.unit\n',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files\n',);
       },
     },),
     it({
