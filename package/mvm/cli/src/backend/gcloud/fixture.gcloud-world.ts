@@ -86,6 +86,9 @@ export type GcloudWorld = {
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
+  readonly diskCreateFails?: string;
+  readonly diskUpdateFails?: string;
+  readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -104,6 +107,7 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  readonly sshDelayMs?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };

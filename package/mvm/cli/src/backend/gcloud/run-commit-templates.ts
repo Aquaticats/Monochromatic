@@ -1,0 +1,385 @@
+/**
+ The kept worktree templates of Google Cloud `run-commit`: one Compute Engine
+ boot disk per worktree template, labelled `mvm=true` and
+ `mvm-template=<template name>`, created from the Ubuntu image on the first run
+ and attached to a fresh ephemeral instance on later runs.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import { LIST_TIMEOUT_MS, } from './config.ts';
+import { listGcloudDisks, } from './machine-presence.ts';
+import { maskGcloudText, } from './masking.ts';
+import {
+  runGcloud,
+  type GcloudProject,
+} from './runner.ts';
+import type { GcloudDisk, } from './types.ts';
+
+//region Constants
+
+/**
+ Label key marking a disk as a kept `run-commit` worktree template.
+ */
+export const RUN_COMMIT_TEMPLATE_LABEL = 'mvm-template';
+
+/**
+ Sentinel returned when no disk holds a named worktree template.
+ */
+export const NO_RUN_COMMIT_TEMPLATE_DISK: unique symbol = Symbol('NO_RUN_COMMIT_TEMPLATE_DISK: no disk holds the named worktree template',);
+
+//endregion Constants
+
+//region Names
+
+/**
+ Full Compute Engine disk name of one worktree template.
+
+ @param templateName - template name derived from the worktree hash
+
+ @returns full disk name under mvm's prefix
+
+ @example
+ ```ts
+ templateDiskNameOf('wt-0123456789ab'); // 'mvm-wt-0123456789ab'
+ ```
+ */
+export function templateDiskNameOf(templateName: string,): string {
+  return `${VM_PREFIX}${templateName}`;
+}
+
+//endregion Names
+
+//region Listing
+
+/**
+ Every disk labelled as a kept `run-commit` worktree template, in the selected
+ zones.
+
+ @param project - project the commands run in
+
+ @param zones - zones searched
+
+ @returns the template disks, in the listing's order
+
+ @throws Error when the disk listing cannot be read
+
+ @example
+ ```ts
+ const disks = await listRunCommitTemplateDisks({ project, zones });
+ ```
+ */
+export async function listRunCommitTemplateDisks({
+  project,
+  zones,
+}: {
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<readonly GcloudDisk[]> {
+  return (await listGcloudDisks({
+    project,
+    zones,
+  },)).filter(function isTemplate(disk,) {
+    return (disk.labels
+      .mvm
+      === 'true')
+      && ((disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '') !== '');
+  },);
+}
+
+/**
+ Every worktree template name Google Cloud holds, read from its labelled template
+ disks.
+
+ @param project - project the commands run in
+
+ @param zones - zones searched
+
+ @returns unique template names in listing order
+
+ @throws Error when the disk listing cannot be read
+
+ @example
+ ```ts
+ const names = await listGcloudRunCommitTemplates({ project, zones });
+ ```
+ */
+export async function listGcloudRunCommitTemplates({
+  project,
+  zones,
+}: {
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<readonly string[]> {
+  /**
+   Template names collected so far.
+   */
+  const names: string[] = [];
+  for (const disk of await listRunCommitTemplateDisks({
+    project,
+    zones,
+  },)) {
+    /**
+     Label value naming the template.
+     */
+    const name = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
+    if (!names.includes(name,))
+      names.push(name,);
+  }
+  return names;
+}
+
+/**
+ Finds one named worktree template disk among the selected zones.
+
+ @param templateName - template name to find
+
+ @param project - project the commands run in
+
+ @param zones - ordered zones searched
+
+ @returns the disk, or {@link NO_RUN_COMMIT_TEMPLATE_DISK} when none holds the name
+
+ @example
+ ```ts
+ const disk = await findGcloudRunCommitTemplateDisk({ project, templateName: 'wt-0123456789ab', zones });
+ ```
+ */
+export async function findGcloudRunCommitTemplateDisk({
+  project,
+  templateName,
+  zones,
+}: {
+  readonly project: GcloudProject;
+  readonly templateName: string;
+  readonly zones: readonly string[];
+},): Promise<GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK> {
+  /**
+   Matching disks, in the zone order the caller gave.
+   */
+  const matches = (await listRunCommitTemplateDisks({
+    project,
+    zones,
+  },)).filter(function sameName(disk,) {
+    return disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName;
+  },);
+  for (const zone of zones) {
+    for (const disk of matches) {
+      if (disk.zone === zone)
+        return disk;
+    }
+  }
+  return matches[0] ?? NO_RUN_COMMIT_TEMPLATE_DISK;
+}
+
+/**
+ Names the orphan and kept template disks so a person sees what still bills.
+
+ @param project - project the commands run in
+
+ @param zones - zones searched
+
+ @returns one line per template disk, naming its name, zone and label
+
+ @throws Error when the disk listing cannot be read
+
+ @example
+ ```ts
+ const lines = await gcloudRunCommitTemplateLines({ project, zones });
+ ```
+ */
+export async function gcloudRunCommitTemplateLines({
+  project,
+  zones,
+}: {
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<readonly string[]> {
+  return (await listRunCommitTemplateDisks({
+    project,
+    zones,
+  },)).map(function lineOf(disk,) {
+    return `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? ''})`;
+  },);
+}
+
+//endregion Listing
+
+//region Writing
+
+/**
+ Marks one boot disk as the kept template of a worktree.
+
+ @param disk - disk to label
+
+ @param project - project the commands run in
+
+ @param templateName - worktree template name
+
+ @throws Error when `gcloud compute disks update` fails
+
+ @example
+ ```ts
+ await markGcloudRunCommitTemplateDisk({ disk, project, templateName: 'wt-0123456789ab' });
+ ```
+ */
+export async function markGcloudRunCommitTemplateDisk({
+  disk,
+  project,
+  templateName,
+}: {
+  readonly disk: {
+    readonly name: string;
+    readonly zone: string;
+  };
+  readonly project: GcloudProject;
+  readonly templateName: string;
+},): Promise<void> {
+  /**
+   What `gcloud compute disks update` answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'disks',
+      'update',
+      disk.name,
+      `--zone=${disk.zone}`,
+      `--update-labels=${RUN_COMMIT_TEMPLATE_LABEL}=${templateName}`,
+      ...project.projectArgs,
+    ],
+    deadlineMs: LIST_TIMEOUT_MS,
+  },);
+  if (answer.timedOut || (answer.status !== 0)) {
+    /**
+     Masked command words.
+     */
+    const said = maskGcloudText({
+      project: project.id,
+      text: `${answer.stderr}${answer.stdout}`.trim(),
+    },);
+    throw new Error(
+      `labeling the run-commit template disk ${disk.name} in ${disk.zone} failed: ${
+        answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
+      }${(said === '') ? '' : `: ${said}`}`,
+    );
+  }
+}
+
+/**
+ Deletes one disk by name and zone, naming the command that failed when it does.
+
+ @param diskName - disk name to delete
+
+ @param zone - zone the disk stands in
+
+ @param project - project the commands run in
+
+ @throws Error when the delete command fails
+
+ @example
+ ```ts
+ await deleteGcloudRunCommitDisk({ diskName: 'mvm-wt-0123456789ab', project, zone });
+ ```
+ */
+export async function deleteGcloudRunCommitDisk({
+  diskName,
+  project,
+  zone,
+}: {
+  readonly diskName: string;
+  readonly project: GcloudProject;
+  readonly zone: string;
+},): Promise<void> {
+  /**
+   What `gcloud compute disks delete` answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'disks',
+      'delete',
+      diskName,
+      `--zone=${zone}`,
+      '--quiet',
+      ...project.projectArgs,
+    ],
+    deadlineMs: LIST_TIMEOUT_MS,
+  },);
+  if (answer.timedOut || (answer.status !== 0)) {
+    /**
+     Masked command words.
+     */
+    const said = maskGcloudText({
+      project: project.id,
+      text: `${answer.stderr}${answer.stdout}`.trim(),
+    },);
+    throw new Error(
+      `deleting the Google Cloud disk ${diskName} in ${zone} failed: ${
+        answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
+      }${(said === '') ? '' : `: ${said}`}`,
+    );
+  }
+}
+
+/**
+ Removes template disks of one name in every zone other than the one kept, so a
+ worktree has one kept disk and no abandoned one keeps billing.
+
+ @param keepZone - zone whose disk stays
+
+ @param project - project the commands run in
+
+ @param templateName - worktree template name
+
+ @param zones - zones searched
+
+ @param rl - logger the removal reports through
+
+ @throws Error when a listing fails; a disk delete that fails is logged
+
+ @example
+ ```ts
+ await removeOtherGcloudRunCommitTemplateDisks({ keepZone, project, rl, templateName, zones });
+ ```
+ */
+export async function removeOtherGcloudRunCommitTemplateDisks({
+  keepZone,
+  project,
+  rl,
+  templateName,
+  zones,
+}: {
+  readonly keepZone: string;
+  readonly project: GcloudProject;
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly templateName: string;
+  readonly zones: readonly string[];
+},): Promise<void> {
+  for (const disk of await listRunCommitTemplateDisks({
+    project,
+    zones,
+  },)) {
+    if (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] !== templateName)
+      continue;
+    if (disk.zone === keepZone)
+      continue;
+    rl.info(`removing the older run-commit template disk ${disk.name} in ${disk.zone}`,);
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one older template disk at a time
+      await deleteGcloudRunCommitDisk({
+        diskName: disk.name,
+        project,
+        zone: disk.zone,
+      },);
+    }
+    catch (error: unknown) {
+      rl.info(`could not remove the older template disk in ${disk.zone}: ${caughtValueText(error,)}`,);
+    }
+  }
+}
+
+//endregion Writing

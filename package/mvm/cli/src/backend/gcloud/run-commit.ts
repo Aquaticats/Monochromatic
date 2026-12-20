@@ -1,0 +1,106 @@
+/**
+ Running one command line on an ephemeral Google Cloud machine in a checkout of
+ the caller's pushed commit, keeping the worktree's kept boot disk between runs.
+
+ The preflight, guest script, lock, teardown and exit status rules live in the
+ provider-neutral core under `../run-commit/`; this module supplies the Google
+ Cloud port.
+
+ @module
+ */
+
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import {
+  runCommitWithPorts,
+} from '../run-commit/run-commit-core.ts';
+import {
+  gcloudRunCommitAttempt,
+} from './run-commit-port.ts';
+import { validateGcloudName, } from './config.ts';
+
+//region Operations
+
+/**
+ Runs one command line on an ephemeral Google Cloud machine in a checkout of the
+ caller's pushed commit, keeping the worktree's kept disk between runs.
+
+ @param name - name of the worktree's kept disk, or omitted for the name derived from the worktree path
+
+ @param prefix - two-letter prefix for the ephemeral machine and derived template name
+
+ @param vcpus - least virtual CPUs a fresh machine may have
+
+ @param memoryGiB - least memory a fresh machine may have, in gibibytes
+
+ @param needs - needs only a virtual machine meets; accepted for the shared argument shape
+
+ @param quotaWaitSeconds - longest a quota wait may last, in seconds, or omitted for no deadline
+
+ @param pull - guest file paths to bring back to the caller's working folder
+
+ @param words - command line words after `--`
+
+ @returns the command's exit code and whether its machine is confirmed gone
+
+ @throws Error when the worktree cannot run, the machine cannot be made, the command cannot start, the template is busy, or a teardown failed
+
+ @example
+ ```ts
+ const result = await gcloudRunCommit({ words: ['uname', '-a'] });
+ ```
+ */
+export async function gcloudRunCommit({
+  memoryGiB,
+  name,
+  needs,
+  prefix,
+  pull = [],
+  quotaWaitSeconds,
+  vcpus,
+  words,
+}: {
+  readonly memoryGiB?: number;
+  readonly name?: string;
+  readonly needs?: readonly VirtualMachineNeed[];
+  readonly prefix?: string;
+  readonly pull?: readonly string[];
+  readonly quotaWaitSeconds?: number;
+  readonly vcpus?: number;
+  readonly words: readonly string[];
+},): Promise<{
+  readonly exitCode: number;
+  readonly machineGone: boolean;
+}> {
+  /**
+   The core's answer, naming Google Cloud.
+   */
+  const outcome = await runCommitWithPorts({
+    args: {
+      ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+      ...(name === undefined ? {} : { name, }),
+      ...(needs === undefined ? {} : { needs, }),
+      ...(prefix === undefined ? {} : { prefix, }),
+      pull,
+      ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
+      ...(vcpus === undefined ? {} : { vcpus, }),
+      words,
+    },
+    attemptsFor: function gcloudAttempts() {
+      return [
+        gcloudRunCommitAttempt({
+          ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+          ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
+          ...(vcpus === undefined ? {} : { vcpus, }),
+        },),
+      ];
+    },
+    logName: 'gcloudRunCommit',
+    validateName: validateGcloudName,
+  },);
+  return {
+    exitCode: outcome.exitCode,
+    machineGone: outcome.machineGone,
+  };
+}
+
+//endregion Operations

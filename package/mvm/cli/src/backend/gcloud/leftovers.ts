@@ -1,0 +1,87 @@
+/**
+ Leftover folders and kept `run-commit` template disks reported by the Google
+ Cloud backend without removing anything.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
+import { listGcloudMachines, } from './machine-presence.ts';
+import {
+  gcloudRunCommitTemplateLines,
+} from './run-commit-templates.ts';
+import { resolveGcloudProject, } from './runner.ts';
+import type { GcloudMachine, } from './types.ts';
+import { resolveGcloudZones, } from './zones.ts';
+
+//region Helpers
+
+/**
+ The unprefixed name of one Google Cloud machine whose full name carries mvm's
+ prefix.
+
+ @param machine - machine read from Google Cloud's listing
+
+ @returns the name without the mvm- prefix
+
+ @example
+ ```ts
+ unprefixedLeftoverName(machine); // 'dev-01'
+ ```
+ */
+function unprefixedLeftoverName(machine: GcloudMachine,): string {
+  return machine.fullName
+    .startsWith(VM_PREFIX,)
+    ? machine.fullName
+      .slice(VM_PREFIX.length,)
+    : machine.fullName;
+}
+
+//endregion Helpers
+
+//region Listing
+
+/**
+ Names the folders under this host's `vms` directory that no Google Cloud machine
+ is behind, and the kept `run-commit` template disks, removing nothing.
+
+ @returns the folder names and template disk lines, in listing order
+
+ @example
+ ```ts
+ const leftovers = await gcloudLeftovers();
+ ```
+ */
+export async function gcloudLeftovers(): Promise<readonly string[]> {
+  /**
+   The project the commands run in.
+   */
+  const project = await resolveGcloudProject();
+  /**
+   Ordered zones searched for machines.
+   */
+  const zones = await resolveGcloudZones({ project, },);
+  /**
+   Folders this host kept under names no machine still carries.
+   */
+  const folders = await cloudLeftoverNames({
+    machines: (await listGcloudMachines({
+      project,
+      zones,
+    },)).map(unprefixedLeftoverName,),
+  },);
+  /**
+   Kept `run-commit` template disks, named with their zone and label.
+   */
+  const templates = await gcloudRunCommitTemplateLines({
+    project,
+    zones,
+  },);
+  return [
+    ...folders,
+    ...templates,
+  ];
+}
+
+//endregion Listing

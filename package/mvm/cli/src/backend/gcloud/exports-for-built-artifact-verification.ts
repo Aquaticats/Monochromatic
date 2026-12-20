@@ -274,6 +274,27 @@ export {
   gcloudPush,
 } from './scp.ts';
 export { gcloudRun, } from './run.ts';
+export { gcloudRunCommit, } from './run-commit.ts';
+export {
+  GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
+  gcloudGuestCommandWords,
+  RUN_COMMIT_DISK_WEIGHT,
+} from './run-commit-disk-weight.ts';
+export {
+  createGcloudRunCommitPort,
+  gcloudRunCommitAttempt,
+  gcloudRunCommitPort,
+} from './run-commit-port.ts';
+export {
+  templateDiskNameOf,
+  RUN_COMMIT_TEMPLATE_LABEL,
+  listGcloudRunCommitTemplates,
+} from './run-commit-templates.ts';
+export {
+  GcloudRunCommitFailureError,
+  kindOfGcloudRunCommitFailure,
+  type GcloudRunCommitFailureKind,
+} from './run-commit-failure.ts';
 export { gcloudClone, } from './clone.ts';
 export {
   assertCreateSucceeded,

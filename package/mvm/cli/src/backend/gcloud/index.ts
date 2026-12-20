@@ -23,6 +23,7 @@ import {
   gcloudList,
 } from './destroy-and-list.ts';
 import { gcloudRun, } from './run.ts';
+import { gcloudRunCommit, } from './run-commit.ts';
 import {
   gcloudPull,
   gcloudPush,
@@ -54,6 +55,7 @@ export const gcloudBackend: Backend = {
   pullFile: gcloudPull,
   pushFile: gcloudPush,
   run: gcloudRun,
+  runCommit: gcloudRunCommit,
   shell: gcloudShell,
   sizes: gcloudSizes,
   update: gcloudUpdate,

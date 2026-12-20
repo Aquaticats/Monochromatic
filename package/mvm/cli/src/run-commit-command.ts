@@ -1,7 +1,9 @@
 /**
  What `mvm run-commit` does with the arguments it parsed: hands the command line
- to the Beam backend, which streams the command's output, and ends the process
- with the command's own exit status.
+ to the selected backend (Beam, Google Cloud or the virtual provider, which
+ orders the cheapest offer of the kind the job needs after this workstation
+ while admitted), which streams the command's output, and ends the process with
+ the command's own exit status.
 
  When the command succeeded and the destroy did not confirm the ephemeral machine
  gone, the status is the run's own, because the machine may still stand and bill.
@@ -41,7 +43,7 @@ export async function runCommitInAMachine({
 },): Promise<void> {
   if (backend.runCommit === undefined) {
     throw new Error(
-      'mvm run-commit runs only on the beam backend: select it with --backend beam or MVM_BACKEND=beam',
+      'mvm run-commit runs on the beam, gcloud and local-beam-gcloud backends: select one with --backend beam, --backend gcloud, --backend local-beam-gcloud or MVM_BACKEND naming one of them',
     );
   }
   /**
@@ -49,6 +51,7 @@ export async function runCommitInAMachine({
    */
   const outcome = await backend.runCommit({
     ...(args.name === undefined ? {} : { name: args.name, }),
+    ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),

@@ -111,6 +111,13 @@ and guest agent.
    price,
    region and price-list read date in its answer and its listing,
    and sweeps every provider of both kinds on destroy and cleanup.
+   Its `run-commit` runs the shared preflight once and then tries the same
+   kind-filtered order:
+   this workstation's Podman first while `LXO` admits it for a container job,
+   then the cheapest Beam and Google Cloud offer of the declared kind;
+   it records the provider that ran the ephemeral machine and names it in the
+   answer.
+   `--needs-vm` keeps a `run-commit` job on virtual machines.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -476,15 +483,18 @@ address,
 provider identifier or account name
 reaches mvm's output.
 
-### Running any command on Beam in a checkout of a pushed commit
+### Running any command in a checkout of a pushed commit
 
-`mvm --backend beam run-commit` runs one command line in a checkout of the current worktree's commit on a fresh Beam machine and returns that command's output and exit code.
+`mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
 so any shell command line works:
 
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template
 mvm --backend beam run-commit -- uname -a
+
+# Keep the job on a virtual machine when a virtual-machine need is declared
+mvm --backend local-beam-gcloud run-commit --needs-vm kernel-modules -- uname -a
 
 # Give the worktree's template and fresh machine a round's two-letter prefix
 mvm --backend beam run-commit --prefix qd -- pnpm test
@@ -496,6 +506,26 @@ mvm --backend beam run-commit --name build-box -- pnpm test
 mvm --backend beam run-commit --pull logs/report.txt -- \
   pants --no-pantsd export-codegen //package/logger/core:test.unit
 ```
+
+The command runs on `beam`, `gcloud` and `local-beam-gcloud`.
+The Beam backend boots from a saved Beam template;
+Google Cloud attaches the worktree's kept boot disk,
+or creates a fresh one from the Ubuntu image on the first run;
+the virtual provider runs the same preflight once,
+then tries the cheapest offer of the kind the job's declared `--needs-vm`
+needs select,
+this workstation first while `LXO` admits it,
+then Beam and Google Cloud in hourly price order.
+A container job with no declared virtual-machine need runs on this
+workstation's Podman when its toolchain and the `LXO` probe admit it;
+the Beam container and Cloud Run routes have no kept template or standing
+filesystem a prepared Ubuntu checkout can use, so no run-commit offer uses
+them.
+A virtual-machine job with no local libvirt run-commit port uses the cheapest
+Beam or Google Cloud virtual-machine offer,
+and round 7 adds the local libvirt port.
+The virtual provider records the provider that ran the ephemeral machine and
+names it in the answer.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -581,6 +611,30 @@ Each `--pull PATH` names a guest file to copy to the caller's working folder und
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
+
+On Google Cloud the worktree template is one Compute Engine boot disk named
+from the worktree template under mvm's prefix,
+labelled `mvm=true` and `mvm-template=<template name>`.
+The first run creates it from the Ubuntu image and the machine's boot disk;
+later runs attach the kept disk with `auto-delete=no`, so deleting the
+ephemeral instance leaves the template disk.
+The kept disk's zone is tried first,
+then the standard model in that zone on a capacity refusal,
+then another zone preparing from the start.
+A failed command still saves the template disk;
+interrupting or refusing the first run before the template existed removes the
+unclaimed candidate disk.
+A second machine attaching the same disk is refused by Compute Engine's
+single-writer attachment and reported as a busy template,
+leaving the disk untouched.
+The guest command runs under
+`sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 --`,
+the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
+a guest without `io.weight` runs without the weight and prints one line saying why.
+`mvm --backend gcloud leftovers` names kept template disks,
+and `mvm --backend gcloud destroy --all` reports them as kept templates.
+[What a Google Cloud run-commit keeps between runs](doc/what-a-google-cloud-run-commit-keeps-between-runs.md)
+records the template disk, lock and disk weight.
 
 ## The Google Cloud backend
 
@@ -676,7 +730,8 @@ boot disk gone;
 a destroy that cannot confirm it says so and names `mvm --backend gcloud list` and
 `mvm --backend gcloud destroy <name>`.
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
-Google Cloud machine is behind.
+Google Cloud machine is behind,
+and any kept `run-commit` template disk with its zone and label.
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list

@@ -1,5 +1,5 @@
 /**
- The `run-commit` subcommand parser: run a command line on a Beam machine in a
+ The `run-commit` subcommand parser: run a command line on a fresh machine in a
  checkout of the caller's pushed commit.
 
  It lives apart from the other subcommands so neither file grows past what one
@@ -22,10 +22,14 @@ import {
   option,
 } from '@optique/core/primitives';
 import {
+  choice,
   integer,
   string,
 } from '@optique/core/valueparser';
 
+import {
+  VIRTUAL_MACHINE_NEEDS,
+} from './backend/machine-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -43,7 +47,7 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
- Option parser for `--vcpus COUNT`, the fewest virtual CPUs a fresh Beam machine may have.
+ Option parser for `--vcpus COUNT`, the fewest virtual CPUs a fresh machine may have.
  */
 const vcpusOption = optional(
   option(
@@ -52,7 +56,7 @@ const vcpusOption = optional(
       metavar: 'COUNT',
       min: MINIMUM_VCPUS,
     },),
-    { description: message`Fewest virtual CPUs a fresh Beam machine may have`, },
+    { description: message`Fewest virtual CPUs a fresh machine may have`, },
   ),
 );
 
@@ -67,7 +71,7 @@ const memoryOption = optional(
       metavar: 'GIB',
       min: MINIMUM_MEMORY_GIB,
     },),
-    { description: message`Least memory a fresh Beam machine may have, in gibibytes`, },
+    { description: message`Least memory a fresh machine may have, in gibibytes`, },
   ),
 );
 
@@ -92,6 +96,25 @@ const quotaWaitSecondsOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for repeatable `--needs-vm NEED`: the needs only a virtual machine
+ meets, which keep the job on virtual machines instead of containers.
+ */
+const needsVmOption = multiple(
+  option(
+    '--needs-vm',
+    choice(
+      VIRTUAL_MACHINE_NEEDS,
+      { metavar: 'NEED', },
+    ),
+    {
+      description:
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--pull PATH`: guest files to copy to the
  caller's working folder before the machine is destroyed.
  */
@@ -108,8 +131,8 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--pull PATH]... -- <words...>`:
- run a command line on a Beam machine in a checkout of the caller's pushed commit.
+ Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
   'run-commit',
@@ -121,7 +144,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent Beam template that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent template (Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
           },
         ),
       ),
@@ -135,6 +158,7 @@ export const runCommitCmd: SubcommandParser = command(
           },
         ),
       ),
+      needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       vcpus: vcpusOption,
       memory: memoryOption,
@@ -145,6 +169,7 @@ export const runCommitCmd: SubcommandParser = command(
       return {
         cmd: 'runCommit',
         words: v.args,
+        needs: v.needs,
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
@@ -154,5 +179,5 @@ export const runCommitCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Run a command line on a Beam machine in a checkout of the caller's pushed commit`, },
+  { brief: message`Run a command line on a fresh machine in a checkout of the caller's pushed commit`, },
 );

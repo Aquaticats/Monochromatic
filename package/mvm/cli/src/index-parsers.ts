@@ -109,6 +109,7 @@ export type MvmArgs =
     | {
       cmd: 'runCommit';
       name?: string;
+      needs?: readonly VirtualMachineNeed[];
       prefix?: string;
       quotaWaitSeconds?: number;
       vcpus?: number;

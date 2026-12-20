@@ -389,9 +389,9 @@ export type Backend = {
   },) => Promise<ExecResult>;
 
   /**
-   Runs one command line on a Beam machine in a checkout of the caller's pushed
-   commit, streaming its output and returning its exit code. Only the Beam
-   backend implements it.
+   Runs one command line on an ephemeral machine in a checkout of the caller's
+   pushed commit, streaming its output and returning its exit code. The Beam,
+   Google Cloud and virtual backends implement it.
    */
   readonly runCommit?: (args: {
     readonly name?: string;
@@ -399,6 +399,7 @@ export type Backend = {
     readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
+    readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
     readonly words: readonly string[];
   },) => Promise<{
