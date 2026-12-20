@@ -43,7 +43,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::ffi::OsStr;
 use std::path::PathBuf;
 
-/// The opening of every warning sentence, counted to check the warning count.
+/// The opening of every warning sentence,
+/// counted to check the warning count.
 const SENTENCE_OPENING: &str = "The closing word";
 
 /// How many warning sentences a command printed on standard error.
@@ -292,7 +293,8 @@ fn a_wrapper_made_merge_editor_message_with_a_closing_word_warns_and_the_merge_l
     remove_settled(&fixture);
 }
 
-/// A merge conflict the wrapper parks prints the warning for its merge message, as the command's exit status stays 1.
+/// A merge conflict the wrapper parks prints the warning for its merge message,
+/// as the command's exit status stays 1.
 #[test]
 fn a_parked_merge_message_with_a_closing_word_warns() {
     let fixture: Fixture = fixture("merge-closing-parked");

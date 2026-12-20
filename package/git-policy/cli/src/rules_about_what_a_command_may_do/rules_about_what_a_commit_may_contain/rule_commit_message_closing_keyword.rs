@@ -224,10 +224,11 @@ pub(crate) fn closing_keyword_warnings_in_message(
 ///   closingKeywordWarningsInMessage(message).map((found) => found.sentence);
 /// ```
 pub(crate) fn closing_keyword_warning_sentences(message: &[u8]) -> Vec<String> {
-    return closing_keyword_warnings_in_message(message)
-        .into_iter()
-        .map(|found| return found.sentence)
-        .collect();
+    let mut sentences: Vec<String> = Vec::new();
+    for found in closing_keyword_warnings_in_message(message) {
+        sentences.push(found.sentence);
+    }
+    return sentences;
 }
 
 /// Scenario and boundary controls stay out of the release executable.

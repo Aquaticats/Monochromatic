@@ -275,12 +275,12 @@ pub(crate) fn service_commit<F: RepositoryFacts>(
         // What: The closing-keyword warnings of the message this attempt made are part of its result events.
         // Why:  The wrapper prints the result's events on standard error after the service answers,
         //       which is where the person and an agent read them, and the commit goes through with its exit status unchanged.
-        ready.events.extend(warnings.into_iter().map(|message| {
-            return PolicyEvent::Warning {
+        for message in warnings {
+            ready.events.push(PolicyEvent::Warning {
                 code: CLOSING_KEYWORD_WARNING_CODE,
                 message,
-            };
-        }));
+            });
+        }
         // What an amend carries into the commit a moved branch makes of it, kept once from the attempt that prepared it.
         if the.amended.is_none() && sent.amend {
             clock.next("amend fields");

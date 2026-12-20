@@ -1009,8 +1009,9 @@ fn unrelated_histories_are_merged() {
 /// A reconcile merge whose wrapper-written message holds a closing word is published and prints the warning.
 ///
 /// Why:
-///  The merge message `Fixes#1` comes from the destination branch name, so the wrapper's own merge commit
-///  carries a closing word before an issue reference; the warning reaches the push's words and the merge is published.
+///  The merge message `Fixes#1` comes from the destination branch name,
+///  so the wrapper's own merge commit carries a closing word before an issue reference;
+///  the warning reaches the push's words and the merge is published.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
