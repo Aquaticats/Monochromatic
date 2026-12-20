@@ -423,7 +423,8 @@ through `prepare-the-ubuntu-guest-install.ts`,
 `expose-the-zfs-device-to-the-delegated-account.ts`,
 and shares the kernel.org download and preparation lines with the btrfs rented-machine preparation
 (`package/git-policy/cli/bin/linux-kernel-source-modules-for-a-running-release.ts`).
-The preparation installs `bc`, `kmod` and `xz-utils`,
+The preparation installs `bc`,
+`kmod` and `xz-utils`,
 installs Ubuntu's headers package only where the guest's archive carries it,
 builds the running release's source from kernel.org when it carries none or the kernel exposes no BTF,
 checks the tarball against the release's digest line,

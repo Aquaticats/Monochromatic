@@ -89,7 +89,8 @@ The run's own log names are `step7-pool.log`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
   `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit`
-  runs its stand-in check, `e2e/prepare-the-ubuntu-guest.check.ts`.
+  runs its stand-in check,
+  `e2e/prepare-the-ubuntu-guest.check.ts`.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
   Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
@@ -648,7 +649,8 @@ not a recipe detail.
   Where the kernel exposes `/sys/kernel/btf/vmlinux`,
   `prepare` copies that file into the kernel build directory before the build,
   so the module carries `.BTF` and the kernel exposes it at `/sys/kernel/btf/zfs`.
-  Where it exposes no BTF, as Beam's image of 2026-12-18 did not,
+  Where it exposes no BTF,
+  as Beam's image of 2026-12-18 did not,
   `prepare` builds the module with DWARF,
   encodes its type information with `pahole --btf_encode_detached` against an empty 33-byte base,
   mounts a tmpfs over `/sys/kernel`,
