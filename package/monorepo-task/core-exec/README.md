@@ -497,7 +497,10 @@ The timer install renders the service's `CPUQuota` from the installing machine's
 (`CPU_QUOTA_SPARE_THREADS` in `src/daily-update-cpu-quota.ts`),
 so the cap follows the machine instead of the typed `200%` that issue 7117 measured throttled while the host was mostly
 idle;
-`MemoryMax`, `TasksMax`, `TimeoutStartSec`, `IOWeight` and `Nice` keep their measured values.
+`MemoryMax`,
+`TasksMax`,
+`TimeoutStartSec`,
+`IOWeight` and `Nice` keep their measured values.
 
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
