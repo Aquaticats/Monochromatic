@@ -2245,7 +2245,15 @@ learning each holder's end from a pidfd of the processes it saw in a thread that
 and a later wrapper command takes the record up when the service is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
-because hourly snapshots can rotate while the clone waits.
+because hourly snapshots can rotate while the clone waits,
+and it sends them in requests split by the same 64 KiB budget the removal uses.
+It acts on the name that carries the plan's GUID.
+Before listing the clone's snapshots and before each snapshot request and the head destroy,
+it checks that the name still answers the plan's GUID,
+and refuses with both names and both GUIDs when they differ.
+A process that cannot read the clone's pool says nothing about the owed clone,
+and leaves the plan to the commit service.
+A missing parent in a pool the process can read still refuses.
 If the pool answers `dataset is busy` once more,
 the plan stays as it is.
 `doctor` lists each owed destruction by name,
