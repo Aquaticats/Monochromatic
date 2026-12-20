@@ -797,6 +797,78 @@ await describe({
       },
     },),
     it({
+      name: 'resumes the newest attempt that has a session and says which newer attempt it skipped and why',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/older.jsonl', },
+          },
+        },);
+        /**
+         The newer attempt whose start was refused before it ever wrote a summary.
+         */
+        const refused = join(fixture.runs, 'copy-route-2',);
+        await mkdir(refused, { recursive: true, },);
+        await writeFile(join(refused, 'refused-start.json',), '{"reason":"the worktree was refused"}\n',);
+        /**
+         What the command answered.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=3',
+            '--turn-cap-continue',
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stderr,).toContain('copy-route-2',);
+        expect(ran.stderr,).toContain('refused-start.json',);
+        expect(ran.stderr.trim(),).not.toContain('\n',);
+        /**
+         The launch unit the manager was asked for.
+         */
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0],).toContain('--session=/sessions/older.jsonl',);
+      },
+    },),
+    it({
+      name: 'ends with one plain line and no stack trace when no attempt of the name has a session',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The only attempt of the name, which was refused before it started.
+         */
+        const refused = join(fixture.runs, 'copy-route-1',);
+        await mkdir(refused, { recursive: true, },);
+        await writeFile(join(refused, 'refused-start.json',), '{"reason":"the worktree was refused"}\n',);
+        /**
+         What the command answered.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr.trim(),).not.toContain('\n',);
+        expect(ran.stderr,).toContain('copy-route');
+        expect(ran.stderr,).toContain('copy-route-1');
+        expect(ran.stderr,).not.toContain('Node.js',);
+        expect(ran.stderr,).not.toContain('at file://',);
+        expect(ran.stderr,).not.toContain('ENOENT',);
+      },
+    },),
+    it({
       name: 'prints one plain line naming what it looked for and --branch when no branch can be found',
       fn: async () => {
         await using fixture = await makeFixture();
