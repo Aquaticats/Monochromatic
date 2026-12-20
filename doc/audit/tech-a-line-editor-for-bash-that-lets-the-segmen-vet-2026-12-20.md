@@ -110,7 +110,7 @@ Only the project declares work complete (rule `SGO`).
   no prior Flyline vet report exists.
   This is the same report updated in place for the owner answers,
   as the continuing task directed,
-  with the compatibility fingerprint refrozen above.
+  with the compatibility fingerprint refrozen in section "Report metadata".
 - Report lock:
   `~/temp/agent/technology-vet-locks/47abb485fd6bef92002525fa43e0e61ea692bd6de8ffeeacc949e4e18064171d.lock`,
   a create-new lock directory keyed by the SHA-256 of the absolute report path,
@@ -282,7 +282,7 @@ in its section on the Slint license.
 
 ## Frozen criteria and weights
 
-The criteria below were frozen before any candidate-specific rating.
+The criteria in section "Frozen criteria and weights" were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
 No rating or score is assigned in this report because scoring comes after finalist validation,
@@ -435,7 +435,7 @@ The literal schedule that was run:
     the release lists were capped at 10 by `--limit 10` and each returned 10 entries,
     which is recorded as a provider limit and not as saturation of a discovery class.
 
-No query returned new candidates beyond the three below.
+No query returned new candidates beyond the three in section "Candidate ledger".
 The general-knowledge source added no candidate because the owner concluded no
 ready-made tool fits and named bash line editors only.
 
@@ -804,7 +804,7 @@ Re-screening outcomes:
 Re-screening result:
 Flyline remains a serious alternative,
 passes H3 as a change to make,
-and is held at H6 pending the refusal test above.
+and is held at H6 pending the refusal test in section "Re-screening after the owner answers of 2026-12-20".
 No hard-gate failure is recorded in this revision.
 
 ## Targeted evidence for Flyline
@@ -849,10 +849,11 @@ or script was run.
   this is hard constraint H2 and criterion C1.
 - Gate and status:
   H2 targeted evidence;
-  pass with caveats recorded below.
+  pass with caveats recorded in "Evidence record:
+  segment computation and asynchronous display (H2)".
 - Primary URL and section:
   `https://github.com/HalFrgrd/flyline` `README.md` sections "Rich prompts" and "Custom command widget",
-  and the cloned source at the commit above;
+  and the cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `src/bash_builtin.rs:104-180` and `291-310`:
@@ -956,11 +957,11 @@ or script was run.
 - Gate and status:
   H3 targeted evidence;
   refrozen after the owner answers:
-  the shipped behavior is below the finished-prompt requirement and is recorded as the required change,
+  the shipped behavior does not meet the finished-prompt requirement and is recorded as the required change,
   not as a hard failure of the candidate.
 - Primary URL and section:
   `https://github.com/HalFrgrd/flyline` `README.md` sections "RPS1 / RPROMPT" and "PS1_FILL",
-  and cloned source at the commit above;
+  and cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `README.md:164-171` documents `RPS1`/`RPROMPT` as the right prompt;
@@ -1039,7 +1040,7 @@ or script was run.
   unconfirmed pending the refusal test required by the owner answer.
 - Primary URL and section:
   `README.md` sections "Keybindings" and "Launching third party apps";
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `src/bash_builtin.rs:291-310, 352-370`:
@@ -1109,7 +1110,7 @@ or script was run.
   pass for Linux x86-64,
   pending confirmation of terminal support on OdyTTY 0.17.5.
 - Primary URL and section:
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   GitHub README of `ghreprimand/odytty` at `https://github.com/ghreprimand/odytty`,
   lines 133-154 of the README as read on 2026-12-20;
   accessed 2026-12-20.
@@ -1194,7 +1195,7 @@ or script was run.
   H4 targeted evidence;
   pass with serious risks recorded for C3 and C4.
 - Primary URL and section:
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   `https://github.com/HalFrgrd/flyline/releases/tag/v1.11.0`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
@@ -1477,11 +1478,11 @@ or script was run.
   low-signal strong activity with sparse public support.
 - Primary URL and access date:
   GitHub REST and search API for `HalFrgrd/flyline` accessed 2026-12-20;
-  the sampled items and counts are restated below.
+  the sampled items and counts are restated in the Measurements list of this evidence record.
 - Measurements:
   - Search `repo:HalFrgrd/flyline updated:>=2025-12-20 is:issue` returned 344 total;
     `is:pr` returned 740 total;
-    the sampled numbers and their states are restated below.
+    the sampled numbers and their states are restated in the Measurements list of this evidence record.
   - Top 10 most recently updated issues:
     1096 (open,
     0 comments,
@@ -1643,7 +1644,7 @@ Inventory of consumed line-editor responsibilities and Flyline parity:
 
 Removal of the incumbent is not recommended here:
 this report makes no recommendation,
-and replacement parity for H3 and H6 is unproven pending the changes and test recorded above.
+and replacement parity for H3 and H6 is unproven pending the changes and test recorded in section "Re-screening after the owner answers of 2026-12-20".
 
 ### Human-auditability overlay
 
@@ -1681,7 +1682,8 @@ Measured in this run:
   prompt widgets,
   agent mode,
   `runBashCommand`,
-  completion subshells and diagnostic commands listed above;
+  completion subshells and diagnostic commands listed in "Evidence record:
+  production source and source quality";
   filesystem writes for optional history,
   completion scripts and logs;
 - UI and rendering surface:
@@ -1732,7 +1734,9 @@ unused features receive no positive weight.
   the cdylib exports `flyline_struct` and C callbacks
   (`src/bash_builtin.rs:35-85,220-233`).
 - Build scripts:
-  `build.rs:1-60` documented above.
+  `build.rs:1-60` documented in "Evidence record:
+  license,
+  dependency surface and build provenance (H4)".
 - Source archive and checksum:
   archive and sidecar published at the v1.11.0 release;
   sidecar text `40b30c88aabc8baf23e547af9ffd3388cbfa4b044df1ab53f2ba997a66bf436a`.
@@ -1754,7 +1758,9 @@ unused features receive no positive weight.
   `SOURCE_DATE_EPOCH` is honored by `build.rs` for embedded time strings.
 - Outcome and reason:
   source-to-artifact mapping is present and the published checksum matches the asset listing;
-  this gate passes with the reproducibility limits above.
+  this gate passes with the reproducibility limits recorded in "Evidence record:
+  license,
+  dependency surface and build provenance (H4)".
 
 ## External execution manifest for Flyline
 
@@ -1870,7 +1876,8 @@ so that running it is a separate approved step.
     `docker buildx bake` in integration tests,
     `python3` pty script,
     `sleep` in tests,
-    and the runtime subprocesses listed above;
+    and the runtime subprocesses listed in "Evidence record:
+    production source and source quality";
   - network endpoints:
     crates.io and GitHub git dependencies during dependency fetch;
     Docker image registries (`ghcr.io`,

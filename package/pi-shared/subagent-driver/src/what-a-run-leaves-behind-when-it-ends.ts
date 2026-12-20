@@ -8,7 +8,10 @@
  @module
  */
 
-import { writeAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import {
+  startWithThrottlingOfItsUnit,
+  writeAStartThatEndedWithoutARun,
+} from './a-start-that-ended-without-a-run.ts';
 import {
   reportedSessionFile,
   sessionFileToMaskAtRest,
@@ -84,8 +87,14 @@ export async function whatARunLeavesBehindWhenItEnds(
   const {
     startFailures,
     startStoppedBy,
-    startThatEndedWithoutARun,
+    startThatEndedWithoutARun: startNote,
   } = starts;
+  /**
+   The start's throttling facts when its unit was throttled, which the line and the summary both carry.
+   */
+  const startThatEndedWithoutARun = (startNote === undefined)
+    ? undefined
+    : await startWithThrottlingOfItsUnit({ start: startNote, },);
   /**
    The session file the run leaves behind, which Pi reports in its own statistics or its own state, and which is only ever this run's
    own file: the copy it made, or the one its Pi created. The session the run was given to resume belongs to another run and is refused

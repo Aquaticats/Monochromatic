@@ -111,6 +111,10 @@ pub mod cache_flow;
 #[cfg(feature = "service")]
 pub mod cache_library;
 
+/// Broken-keystore notice and ask-once decisions (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_keystore_notices;
+
 /// Unit and integration tests for the encrypted peak cache (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
@@ -220,6 +224,18 @@ pub use crate::cache_library::{
     Answer as KeystoreAnswer,
     Library as PrivacyCacheLibrary,
     Unlocked as PrivacyCacheUnlocked,
+};
+
+/// Re-exports the broken-keystore notice decision types,
+/// behind the `service` feature.
+#[cfg(feature = "service")]
+pub use crate::cache_keystore_notices::{
+    KEYSTORE_NOTICE_DELAY,
+    KeystoreNotice,
+    KeystoreNoticeDecider,
+    KeystoreNoticeDecision,
+    KeystoreNoticeEvent,
+    KeystoreScreenRows,
 };
 
 /// Re-exports single-generation encrypted cache types,
