@@ -7,7 +7,7 @@
 import {
   serverFS,
   type FileSystemCallbacks,
-} from 'typescript/fs';
+} from 'tsrs/fs';
 
 import { normalizeSemanticFileName, } from './semantic-file-name.ts';
 

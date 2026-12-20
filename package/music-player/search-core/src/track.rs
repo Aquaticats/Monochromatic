@@ -1,4 +1,4 @@
-//! Library track value,
+//! Shared library track value,
 //!  the input every folder model groups.
 //!
 //! Ported from `core/Track.kt` in the Android app (`dev.monochromatic.musicplayer.Track`).

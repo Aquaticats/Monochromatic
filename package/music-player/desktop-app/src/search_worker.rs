@@ -50,11 +50,11 @@ use std::time::{
 };
 
 /// Imports the index that the workers query.
-use crate::search_index::SearchIndex;
+use search_core::search_index::SearchIndex;
 /// Imports the warm-up of the single-character answers.
-use crate::search_index_top::warm_characters;
+use search_core::search_index_top::warm_characters;
 /// Imports the search state that an answer carries.
-use crate::search_results::SearchState;
+use search_core::search_results::SearchState;
 
 /// What:
 ///      `pub const WRITE_POLL: Duration`.

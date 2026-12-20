@@ -1,4 +1,4 @@
-// What:     Unit tests for the ordering and limit cases of `search_results.rs`, pulled in by
+// What:     Unit tests for the ordering and limit cases of the shared crate's `search_results.rs`, pulled in by
 //           `#[cfg(test)] #[path = "search_results_order_tests.rs"] mod order_tests;` at the bottom of
 //           `search_results.rs`. Mirrors the mixed-order, tie-break, and limit cases of `SearchResultsTest.kt`.
 // Why:      Split from `search_results_tests.rs` to keep each file under the line budget. Reaches the module items

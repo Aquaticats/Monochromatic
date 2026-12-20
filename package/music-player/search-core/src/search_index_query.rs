@@ -1,4 +1,4 @@
-//! Answering a Search query from the index.
+//! Answering a Search query from the shared index.
 //!
 //! What:
 //! `SearchIndex::search` turns a query into the same `SearchState` the replaced `search_library` produced:

@@ -12,8 +12,8 @@
 import type {
   Node,
   SourceFile,
-} from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 //region Default-library predicate
 // The one positive test every default-library ownership question delegates to.

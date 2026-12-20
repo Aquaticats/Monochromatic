@@ -1,4 +1,4 @@
-//! In-memory Search index (D112):
+//! In-memory Search index (D112) shared by the music players:
 //! normalized names with first-character and two-character buckets.
 //!
 //! What:
@@ -260,7 +260,7 @@ impl SearchIndex {
     /// Why:
     /// results show the title and the folder path of a track,
     /// which derive from this path.
-    pub(crate) fn path(
+    pub fn path(
         &self,
         position: usize,
     ) -> &str {
@@ -374,7 +374,7 @@ impl SearchIndex {
     /// # Panics
     /// When a library passes four billion tracks,
     /// which is far above the supported size.
-    pub(crate) fn append(
+    pub fn append(
         &mut self,
         batch: PreparedBatch,
     ) {

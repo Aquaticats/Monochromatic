@@ -13,7 +13,7 @@
 /// Highlight type,
 ///  whitespace test,
 ///  and UTF-16 offset helper from the matcher.
-use crate::search_matcher::{
+use search_core::search_matcher::{
     SearchHighlight,
     is_kotlin_whitespace,
     to_offset,
@@ -21,7 +21,7 @@ use crate::search_matcher::{
 /// Result rows,
 ///  their kinds,
 ///  and the search state the page shows.
-use crate::search_results::{
+use search_core::search_results::{
     SearchResult,
     SearchResultKind,
     SearchState,
