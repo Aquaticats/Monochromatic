@@ -159,7 +159,7 @@ pub(crate) fn the_staging_facts(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const names = theStagingNames('/home/someone/.cache'); // ['monochromatic-git-policy-cli-staging-1234']
+/// const names = theStagingNames('~/.cache'); // ['monochromatic-git-policy-cli-staging-1234']
 /// ```
 fn the_staging_names(cache: &std::path::Path) -> Result<Vec<String>, String> {
     let entries: std::fs::ReadDir = match std::fs::read_dir(cache) {
@@ -311,7 +311,7 @@ fn the_staged_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const empty = holdsNoEntry('/home/someone/.cache/monochromatic-git-policy-cli-staging-1234');
+/// const empty = holdsNoEntry('~/.cache/monochromatic-git-policy-cli-staging-1234');
 /// ```
 fn holds_no_entry(path: &std::path::Path) -> bool {
     let listed: std::fs::ReadDir = match std::fs::read_dir(path) {

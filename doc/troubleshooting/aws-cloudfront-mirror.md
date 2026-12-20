@@ -1275,7 +1275,7 @@ not a demonstrated technical remedy.
 
 ### Verification on 2026-09-07
 
-Read-only probes ran from `/var/home/user/Monochromatic`.
+Read-only probes ran from `~/Monochromatic`.
 CloudFront is an unversioned managed service;
 the deployed Caddy version was not obtained.
 DNS returned `135.181.104.96` and `2a01:4f9:c012:34ed::1`.

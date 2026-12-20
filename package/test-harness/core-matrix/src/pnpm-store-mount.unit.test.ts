@@ -16,7 +16,7 @@ import {
   posix,
 } from 'node:path';
 
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { scratchRoot, usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -33,7 +33,7 @@ import {
 /**
  Home directory the cases name, so no case depends on the machine's own.
  */
-const HOME = '/home/fixture';
+const HOME = join(scratchRoot(), 'pnpm-store-mount-home',);
 
 /**
  Store directory the cases expect under {@link HOME}.
@@ -190,7 +190,7 @@ await describe({
         /**
          Physical store spelling on a host whose home is a symbolic link.
          */
-        const physical = '/var/home/fixture/.local/share/pnpm/store';
+        const physical = join(scratchRoot(), 'pnpm-store-mount-physical-home', STORE_DIRECTORY_FROM_HOME,);
         expect(
           mountsOf(pnpmStoreMountArguments({
             home: HOME,
@@ -205,7 +205,7 @@ await describe({
         /**
          Physical store spelling on a host whose home is a symbolic link.
          */
-        const physical = '/var/home/fixture/.local/share/pnpm/store';
+        const physical = join(scratchRoot(), 'pnpm-store-mount-physical-home', STORE_DIRECTORY_FROM_HOME,);
         expect(
           mountsOf(pnpmStoreMountArguments({
             home: HOME,

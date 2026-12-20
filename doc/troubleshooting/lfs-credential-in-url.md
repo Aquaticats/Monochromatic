@@ -191,7 +191,7 @@ Scanned 2026-11-07.
 
 ### Backups
 
-kopia (repository `/mnt/pcloud/rclone`) holds 53 snapshots of `/home/user/Monochromatic`,
+kopia (repository `/mnt/pcloud/rclone`) holds 53 snapshots of `~/Monochromatic`,
 listed with `kopia snapshot list`.
 Each snapshot contains `.git/config`;
 streaming that file into memory for a yes or no check (nothing restored,

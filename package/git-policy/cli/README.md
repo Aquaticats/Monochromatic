@@ -2243,6 +2243,9 @@ and such a removal cannot be cancelled;
 The commit service destroys the clone when the last copy is gone,
 learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
 and a later wrapper command takes the record up when the service is gone.
+It destroys the clone's live snapshots newer than its own creation transaction group,
+not the snapshot names the plan recorded,
+because hourly snapshots can rotate while the clone waits.
 If the pool answers `dataset is busy` once more,
 the plan stays as it is.
 `doctor` lists each owed destruction by name,
@@ -11690,9 +11693,9 @@ its cases run the step's own program against a name resolution and a registry of
 network,
 one case giving a name addresses that never answer before the one that serves the file
 and another giving it no address that answers at all.
-One verified copy under `/home/tester/.cache/browserslist` serves both users this repository's runners give an image
+One verified copy under `/opt/tester-home/.cache/browserslist` serves both users this repository's runners give an image
 built on this base:
-the wrapper's gate image as user 1000 with `HOME=/home/tester`,
+the wrapper's gate image as user 1000 with `HOME=/opt/tester-home`,
 and an image built on the base without that switch as root,
 whose `/root/.cache/browserslist` is a symlink to it.
 Those tarballs are data,

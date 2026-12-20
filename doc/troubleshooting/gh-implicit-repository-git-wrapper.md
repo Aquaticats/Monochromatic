@@ -10,7 +10,7 @@ failed to run git: node:internal/modules/cjs/loader:1573
   throw err;
   ^
 
-Error: Cannot find module '/var/home/user/Monochromatic/node_modules/@monochromatic-dev/git-policy-cli/dist/final/node/index.mjs'
+Error: Cannot find module '~/Monochromatic/node_modules/@monochromatic-dev/git-policy-cli/dist/final/node/index.mjs'
 ```
 
 The surprising part is that an issue command invokes Git at all.

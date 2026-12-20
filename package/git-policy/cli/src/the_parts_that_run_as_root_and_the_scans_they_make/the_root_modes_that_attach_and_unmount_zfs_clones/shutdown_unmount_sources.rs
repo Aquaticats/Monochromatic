@@ -88,7 +88,7 @@ pub trait SlotLookups {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fresh = new LiveSlotLookups().freshLookup('/home/user/Mono', 'topic');
+/// const fresh = new LiveSlotLookups().freshLookup('~/Mono', 'topic');
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct LiveSlotLookups;
@@ -225,7 +225,7 @@ pub trait SlotUnmounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// new LiveSlotUnmounts().unmountTheSlot('/home/user/Mono', 'one'); // umount2('/proc/self/fd/N/one', 0)
+/// new LiveSlotUnmounts().unmountTheSlot('~/Mono', 'one'); // umount2('/proc/self/fd/N/one', 0)
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub struct LiveSlotUnmounts;

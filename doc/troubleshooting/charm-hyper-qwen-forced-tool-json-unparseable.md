@@ -159,7 +159,7 @@ Read the metadata-only reproduction without redispatching the spent prompt:
 ```bash
 node --input-type=module - <<'NODE'
 import { readFile } from 'node:fs/promises';
-const root = '/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901';
+const root = '~/temp/agent/prototype-Carena-K-review-unit-20260901';
 const exchange = JSON.parse(await readFile(`${root}/network-exchanges/01.json`, 'utf8'));
 const node = JSON.parse(await readFile(`${root}/node-review-unit-author-0.json`, 'utf8'));
 console.log(JSON.stringify({

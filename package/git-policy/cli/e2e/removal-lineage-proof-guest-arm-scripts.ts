@@ -45,7 +45,7 @@ const POOL = 'zfsstep14';
 /**
  The folder step 14's pool image and fixture repository live under.
  */
-const FIXTURE_ROOT = '/home/zfs-step-14-fixture';
+const FIXTURE_ROOT = '/var/lib/zfs-step-14-fixture';
 
 /**
  The environment the resume's arm reads, so it never opens the host's device.
@@ -60,7 +60,7 @@ const RESUME_POOL = 'zfsstep14resume';
 /**
  The folder the resume's pool image and fixture repository live under.
  */
-const RESUME_ROOT = '/home/zfs-step-14-resume-fixture';
+const RESUME_ROOT = '/var/lib/zfs-step-14-resume-fixture';
 
 /**
  The environment step 15's destruction arm reads, so it never opens the host's device.
@@ -75,7 +75,7 @@ const DESTRUCTION_POOL = 'zfsstep15destruction';
 /**
  The folder step 15's pool image and fixture repository live under.
  */
-const DESTRUCTION_ROOT = '/home/zfs-step-15-destruction-fixture';
+const DESTRUCTION_ROOT = '/var/lib/zfs-step-15-destruction-fixture';
 
 /**
  The environment step 16's whole-removal arm reads, so it never opens the host's device.
@@ -90,7 +90,7 @@ const COMPLETION_POOL = 'zfsstep16completion';
 /**
  The folder step 16's pool image and fixture repository live under.
  */
-const COMPLETION_ROOT = '/home/zfs-step-16-completion-fixture';
+const COMPLETION_ROOT = '/var/lib/zfs-step-16-completion-fixture';
 
 /**
  The environment step 17's cancel arm reads, so it never opens the host's device.
@@ -105,7 +105,7 @@ const CANCEL_POOL = 'zfsstep17cancel';
 /**
  The folder step 17's pool image and fixture repository live under.
  */
-const CANCEL_ROOT = '/home/zfs-step-17-cancel-fixture';
+const CANCEL_ROOT = '/var/lib/zfs-step-17-cancel-fixture';
 
 /**
  The environment the finish pass's arm reads, so it never opens the host's device.
@@ -120,7 +120,7 @@ const FINISH_POOL = 'zfsstep16finish';
 /**
  The folder the finish pass's pool image and fixture repository live under.
  */
-const FINISH_ROOT = '/home/zfs-step-16-finish-fixture';
+const FINISH_ROOT = '/var/lib/zfs-step-16-finish-fixture';
 
 /**
  The environment the refusal arm reads, which drives the built wrapper's `git worktree remove`.
@@ -135,7 +135,7 @@ const REFUSAL_POOL = 'removal-refusal';
 /**
  The folder the refusal arm's file-backed pool image lives in.
  */
-const REFUSAL_ROOT = '/home/removal-refusal-fixture';
+const REFUSAL_ROOT = '/var/lib/removal-refusal-fixture';
 
 /**
  The checkout the refusal arm registers a real worktree in.

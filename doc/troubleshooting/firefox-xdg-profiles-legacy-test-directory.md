@@ -22,7 +22,7 @@ extensions,
 settings,
 and sessions were not visible.
 
-The new profile root was `/home/user/.mozilla/firefox`.
+The new profile root was `~/.mozilla/firefox`.
 It contained newly created profiles with timestamps around 01:55 to 01:57 on 2026-11-26:
 
 - `4n9kn1ri.default`
@@ -30,7 +30,7 @@ It contained newly created profiles with timestamps around 01:55 to 01:57 on 202
 - `d36y734g.default-esr`
 - `rw5e2u5a.default-release`
 
-The previous profiles were still intact under `/home/user/.config/mozilla/firefox`:
+The previous profiles were still intact under `~/.config/mozilla/firefox`:
 
 - `47ezuqf1.default-release`
 - `oty15h01.dev-edition-default`
@@ -81,7 +81,7 @@ Source:
 Mozilla tracks the intended XDG behavior in [Bug 259356](https://bugzilla.mozilla.org/show_bug.cgi?id=259356).
 
 On 2026-11-23,
-the AppArmor rollout created `/home/user/.mozilla/firefox` and two explicitly named test profiles.
+the AppArmor rollout created `~/.mozilla/firefox` and two explicitly named test profiles.
 The user's real browsers were already using the XDG location and continued running with those profiles.
 After upgrades on 2026-11-25 and subsequent restarts,
 all three channels saw the test-created legacy directory and created fresh profiles there.
@@ -112,7 +112,7 @@ f1fd1cd3a4324b1495a45d1638520b300ea773c9f9334515ff6b4b150a291894  installs.ini
 
 ### Patterns that fail
 
-- Create even a test-only `/home/user/.mozilla/firefox` while browsers use the XDG root,
+- Create even a test-only `~/.mozilla/firefox` while browsers use the XDG root,
   then restart them.
   The existence check selects the legacy root,
   and the previous XDG profiles are not selected.
@@ -124,7 +124,7 @@ f1fd1cd3a4324b1495a45d1638520b300ea773c9f9334515ff6b4b150a291894  installs.ini
 
 ### Patterns that work
 
-- Keep the real XDG root at `/home/user/.config/mozilla/firefox` and remove the stray legacy path
+- Keep the real XDG root at `~/.config/mozilla/firefox` and remove the stray legacy path
   from Firefox's lookup by renaming it non-destructively.
 - Preserve the complete test/new directory rather than deleting it.
   This retains any changes made during the apparently fresh sessions and allows later inspection.
@@ -144,16 +144,16 @@ Then rename only the legacy `firefox` directory:
 
 ```sh
 mv --no-clobber -- \
-  /home/user/.mozilla/firefox \
-  /home/user/.mozilla/firefox-apparmor-tests-and-empty-profiles-2026-11-26
+  ~/.mozilla/firefox \
+  ~/.mozilla/firefox-apparmor-tests-and-empty-profiles-2026-11-26
 ```
 
-This leaves `/home/user/.mozilla/native-messaging-hosts` untouched.
+This leaves `~/.mozilla/native-messaging-hosts` untouched.
 It does not copy,
 rewrite,
 or delete any original XDG profile.
 After the rename,
-`/home/user/.mozilla/firefox` was absent,
+`~/.mozilla/firefox` was absent,
 the preserved directory and its `profiles.ini` remained present,
 and both original XDG index hashes were unchanged.
 
@@ -174,7 +174,7 @@ riskier operation.
 ### Keep future browser verification in a disposable home
 
 Browser tests that create profiles must use a temporary `HOME` and browser-profile root.
-They must not create `/home/user/.mozilla/firefox` in the real home,
+They must not create `~/.mozilla/firefox` in the real home,
 even for a named disposable profile.
 The existence of that directory changes subsequent real-application behavior.
 
@@ -196,7 +196,7 @@ No such fixture is needed to confirm the owner's completed recovery again.
 - Deleting the new legacy directory:
   unnecessary and destructive to any changes made during the new sessions.
   Renaming preserves the evidence and data.
-- Deleting all of `/home/user/.mozilla`:
+- Deleting all of `~/.mozilla`:
   broader than necessary and would affect native-messaging integration.
   Only the `firefox` child controls this profile-root decision.
 - Copying the XDG profiles into the new legacy profiles:

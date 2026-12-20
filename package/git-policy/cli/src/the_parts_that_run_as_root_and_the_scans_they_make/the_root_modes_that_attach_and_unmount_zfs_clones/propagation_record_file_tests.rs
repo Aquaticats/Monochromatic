@@ -16,6 +16,7 @@
 //! file.publish(one); file.publish(another); expect(file.read()).toEqual(another);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
@@ -47,7 +48,7 @@ fn record(
         mount_id: Some(mount_id),
         mount_id_old: Some(41),
         mount_namespace_id: Some(7),
-        checkout: Some(String::from("/home/user/Monochromatic")),
+        checkout: Some(String::from(control_home("user", "Monochromatic"))),
         source: Some(String::from("pool/home/monochromatic-git-checkout")),
         before: Some(MountPropagation::of_the_kernel_set(libc::MS_SHARED).expect("shared")),
         after: Some(MountPropagation::of_the_kernel_set(libc::MS_PRIVATE).expect("private")),

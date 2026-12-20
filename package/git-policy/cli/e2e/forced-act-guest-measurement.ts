@@ -35,7 +35,7 @@ import type {
 /**
  The folder the measurement step's slot and destination live under, which is the fixture root the arm reads too.
  */
-const MEASUREMENT_ROOT = '/home/zfs-forced-act-fixture';
+const MEASUREMENT_ROOT = '/var/lib/zfs-forced-act-fixture';
 /**
  Milliseconds the measurement step may take: the guest starts one user manager, two transient units, and reads four
  kernel answers around each stop.

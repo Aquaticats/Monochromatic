@@ -578,7 +578,7 @@ export const FOLLOW_PAGE_BYTES = 8_000_000;
 
  @example
  ```ts
- samplesReadLineOf(); // "cat '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"
+ samplesReadLineOf(); // "cat '~/git-policy-cli-rented/meminfo-used-mib'"
  ```
  */
 export function samplesReadLineOf(): string {

@@ -109,8 +109,8 @@ export function testContainerfile({
     // after 20 seconds instead of waiting out the 30 minute product limit, which cargo-mutants would record as a timeout.
     ...builderPreludeLines({
       environment: [
-        'HOME=/home/tester',
-        'CARGO_HOME=/home/tester/.cargo',
+        'HOME=/opt/tester-home',
+        'CARGO_HOME=/opt/tester-home/.cargo',
         'CARGO_NET_OFFLINE=true',
         `CARGO_BUILD_JOBS=${String(jobs)}`,
         'CARGO_PROFILE_DEV_DEBUG=0',

@@ -16,6 +16,7 @@
 //! expect(whereTheCloneStands(scriptedTable, 'tank/clone', '/repo/.claude/worktrees/one')).toEqual({ kind: 'at-its-slot' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     counts_as_at_its_slot,
     of_a_table,
@@ -110,7 +111,7 @@ fn the_clone_under_another_path_is_elsewhere() {
     let table: ScriptedTable = ScriptedTable {
         rows: Ok(vec![MountedDatasetInstance {
             dataset: String::from(CLONE),
-            mount_point: PathBuf::from("/home/user/.cache/staging"),
+            mount_point: PathBuf::from(control_home("user", ".cache/staging")),
             root: PathBuf::from("/"),
         }]),
         holding: None,

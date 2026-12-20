@@ -34,13 +34,21 @@
 
 import {
   refreshThePiPluginsBeforePiLoadsThem,
-  type RefreshBeforeLoad,
   type RunARefresh,
 } from './refreshing-the-pi-plugins-before-pi-loads-them.ts';
 import {
+  NO_LIVE_SESSION_CONTEXT,
   refreshLocalGeneratedFilesAndTell,
+  type LocalGeneratedFilesSessionContext,
   type RunFileEnforcer,
 } from './refreshing-the-local-generated-files-of-a-checkout.ts';
+import {
+  isTheErrorPiThrowsForAStaleContext,
+} from './the-error-pi-throws-for-a-stale-context.ts';
+import {
+  notificationKindOf,
+  whatTheSessionGets,
+} from './what-a-session-is-told-about-a-refresh.ts';
 
 //region Constants
 
@@ -58,20 +66,6 @@ export const RELOAD_COMMAND = 'refresh-before-load-reload';
  */
 const REASON_OF_A_RELOAD = 'reload';
 
-/**
- What a session is told about the code it keeps, after a line naming the files a rebuild changed.
-
- The refresh says of the files it rebuilt that "this start loads them", which is true of a start and not of the session that asked for
- the rebuild: every plugin of a session is imported before `session_start` fires, and Pi 1.7.0 does not import an extension module
- again on a reload, so this session keeps the code it loaded. That was measured on 2026-11-30 with a stand-in plugin whose built file
- was rewritten behind a running session: the probe extension under `extensions`, written in TypeScript, was evaluated again on a reload,
- and the built `.mjs` under `packages` was not, and its factory ran again from the module it had already imported. `README.md` says how
- that was measured and what replaces this sentence when a Pi release changes it.
- */
-const WHAT_THIS_SESSION_KEEPS = 'pi plugins: this session imported its plugins before that rebuild,'
-  + ' and Pi 1.7.0 keeps the plugin code it already imported across a reload,'
-  + ' so this session runs the older files; a Pi started now runs the rebuilt ones';
-
 //endregion Constants
 
 //region Types
@@ -79,11 +73,11 @@ const WHAT_THIS_SESSION_KEEPS = 'pi plugins: this session imported its plugins b
 /**
  The events this plugin registers on, written here so this module imports nothing but Node.
 
- `session_start` carries the reason the session began, and `agent_settled` is Pi's final idle signal: `agent_end` is not one, because
- Pi may still retry, compact and retry, or continue with queued messages (`docs/extensions.md`, "agent_start / agent_end /
- agent_before_settle / agent_settled").
+ `session_start` carries the reason the session began, `agent_settled` is Pi's final idle signal (`agent_end` is not one, because Pi
+ may still retry, compact and retry, or continue with queued messages), and `session_shutdown` fires before Pi invalidates the session's
+ contexts (`docs/extensions.md`, "agent_start / agent_end / agent_before_settle / agent_settled" and "session_shutdown").
  */
-export type PiEventName = 'session_start' | 'agent_settled';
+export type PiEventName = 'session_start' | 'agent_settled' | 'session_shutdown';
 
 /**
  A handler Pi calls for an event, with the context of the session it belongs to.
@@ -155,6 +149,11 @@ export type PiExtensionApi = {
  */
 export type PiExtensionContext = {
   /**
+   The Pi mode the session runs in, which decides what Pi keeps open while a background answer arrives.
+   */
+  readonly mode?: 'tui' | 'rpc' | 'json' | 'print';
+
+  /**
    The folder the session opened in, which is the checkout whose local generated files this session refreshes.
    */
   readonly cwd?: string;
@@ -192,119 +191,43 @@ export type PiCommandContext = PiExtensionContext & {
 };
 
 /**
- What a session is told, or that it is told nothing, which is the usual case: a session whose built files were current has nothing to
- hear about.
+ The Pi API and session context Pi last handed this extension, together.
+
+ Pi invalidates a captured context after a reload, a session replacement or a disposal, so an answer that arrives later must use the
+ fresh context the next event carries, and must do nothing once `session_shutdown` has ended the session (`docs/extensions.md`,
+ "Session replacement lifecycle and footguns").
  */
-export type WhatASessionIsTold =
-  | {
-    /**
-     Nothing was rebuilt and nothing failed, so there is no line.
-     */
-    readonly kind: 'nothing';
-  }
-    | {
-    /**
-     The one message to show.
-     */
-      readonly message: string;
+type LiveSession = {
+  /**
+   The extension API bound to the session the context belongs to.
+   */
+  readonly pi: PiExtensionApi;
 
-    /**
-     A built file changed, so the line is information and the session owes a reload.
-     */
-      readonly kind: 'rebuilt';
-    }
-    | {
-    /**
-     The one message to show.
-     */
-      readonly message: string;
-
-    /**
-     The refresh refused or could not run, so the line is a warning and the session owes no reload.
-     */
-      readonly kind: 'refused';
-    };
+  /**
+   The fresh context Pi handed the most recent event.
+   */
+  readonly context: PiExtensionContext;
+};
 
 /**
- Whether this Pi still owes the session it is in a reload.
+ Whether this Pi still owes the session it is in a reload, and which session is live now.
 
  One answer to one `session_start` is one line at most: Pi fires that event once for a session that begins, and the one other reason it
- fires it, `reload`, starts no refresh at all. So this state holds the reload and nothing about what was said.
+ fires it, `reload`, starts no refresh at all. So this state holds the reload debt and the fresh session target every pending answer uses.
  */
 type StateOfTheSession = {
   /**
    Whether a reload is owed, which happens when the refresh changed a file while the agent was running.
    */
   reloadOwed: boolean;
+
+  /**
+   The current session target, absent before a session starts and cleared when Pi tears the session down.
+   */
+  live?: LiveSession;
 };
 
 //endregion Types
-
-//region The line a session is told
-
-/**
- Says whether the refresh did anything a session should hear about, and which kind of line it is.
-
- A session whose built files were already current is silent: the refresh prints nothing when it is asked to be quiet and has nothing to
- do, so an empty answer is the usual case and must not make a session noisy.
-
- @param outcome - what the refresh answered
-
- @returns the message and its kind, or that there is nothing to show
-
- @example
- ```ts
- const told = whatTheSessionGets({ outcome: { lines: ['pi plugins: 1 of 18 …'], problem: '', rebuilt: true }, },);
- ```
- */
-export function whatTheSessionGets({ outcome, }: { readonly outcome: RefreshBeforeLoad; },): WhatASessionIsTold {
-  if (outcome.problem
-    .length
-    > 0) {
-    return {
-      message: outcome.problem,
-      kind: 'refused',
-    };
-  }
-  if (outcome.lines
-    .length
-    === 0) {
-    return { kind: 'nothing', };
-  }
-  if (outcome.rebuilt) {
-    // A rebuild is the one state worth a second line: the refresh's own sentence is about a start, and this session is not one.
-    return {
-      message: [
-        ...outcome.lines,
-        WHAT_THIS_SESSION_KEEPS,
-      ].join('\n',),
-      kind: 'rebuilt',
-    };
-  }
-  return {
-    message: outcome.lines
-      .join('\n',),
-    kind: 'refused',
-  };
-}
-
-/**
- The kind of notification a line is shown as, which a UI draws differently.
-
- @param told - the line a session is told
-
- @returns `info` for a rebuild and `warning` for a refusal, which is what Pi's notification call takes
-
- @example
- ```ts
- const kind = notificationKindOf({ told: { kind: 'rebuilt', message: '…' }, },);
- ```
- */
-function notificationKindOf({ told, }: { readonly told: WhatASessionIsTold; },): 'info' | 'warning' {
-  return (told.kind === 'rebuilt') ? 'info' : 'warning';
-}
-
-//endregion The line a session is told
 
 //region The reason a session began
 
@@ -362,7 +285,7 @@ export function factoryOf({
 },): (pi: PiExtensionApi,) => void {
   return function refreshBeforeLoad(pi: PiExtensionApi,): void {
     /**
-     What this Pi has told its session, and whether that session still owes a reload.
+     What this Pi has told its session, whether that session still owes a reload, and the fresh target Pi last handed over.
      */
     const session: StateOfTheSession = { reloadOwed: false, };
     pi.registerCommand(
@@ -388,22 +311,36 @@ export function factoryOf({
         event,
         context,
       ) {
+        // Pi hands a fresh context on every session start, including the reload that starts a new extension instance. Keep it so an
+        // answer that outlives a session replacement is shown to the session that is live now.
+        session.live = {
+          pi,
+          context,
+        };
         // A reload starts every plugin again and fires this event with reason `reload`. Starting a rebuild here would rebuild what the
         // reload just loaded, and an answer naming a changed file would ask for another reload, so this reason is the one that must do
-        // nothing at all.
+        // nothing else at all.
         if (reasonOf({ event, },) === REASON_OF_A_RELOAD) {
+          session.reloadOwed = false;
           return;
         }
         session.reloadOwed = false;
         void refreshAndTell({
-          pi,
-          context,
           session,
           entryUrl,
           ...(runRefresh === undefined ? {} : { runRefresh, }),
         },);
         void refreshLocalGeneratedFilesAndTell({
           context,
+          currentContext: function theLiveSessionContext(): LocalGeneratedFilesSessionContext | typeof NO_LIVE_SESSION_CONTEXT {
+            /**
+             The session target, absent after Pi tore the session down.
+             */
+            const { live } = session;
+            if (live === undefined)
+              return NO_LIVE_SESSION_CONTEXT;
+            return live.context;
+          },
           ...(runFileEnforcer === undefined ? {} : { run: runFileEnforcer, }),
         },);
       },
@@ -414,14 +351,22 @@ export function factoryOf({
         _event,
         context,
       ) {
+        session.live = {
+          pi,
+          context,
+        };
         if (!session.reloadOwed) {
           return;
         }
-        askForAReload({
-          pi,
-          context,
-          session,
-        },);
+        askForAReload({ session, },);
+      },
+    );
+    pi.on(
+      'session_shutdown',
+      function forgetTheSession() {
+        // Pi invalidates the session's contexts after this event, so a background answer that arrives later has no context to use.
+        session.reloadOwed = false;
+        delete session.live;
       },
     );
   };
@@ -430,13 +375,10 @@ export function factoryOf({
 /**
  Runs the refresh for one session, shows what it answered, and asks for the reload a rebuilt file owes.
 
- Never thrown: a refusal is an answer like any other, and a session goes on with the plugins it loaded.
+ Never thrown: a refusal is an answer like any other, and a session goes on with the plugins it loaded. An answer that arrives after
+ Pi tore the session down is dropped, and one that arrives after a session replacement uses the fresh target Pi handed over.
 
- @param pi - the extension API, used to send the reload
-
- @param context - the session's context, which shows the line and answers whether the agent is idle
-
- @param session - what this Pi has told its session, and whether it owes a reload
+ @param session - what this Pi has told its session, its reload debt, and the live session target
 
  @param entryUrl - the URL of the module holding this plugin, which names the checkout whose built files are refreshed
 
@@ -444,18 +386,14 @@ export function factoryOf({
 
  @example
  ```ts
- await refreshAndTell({ pi, context, session, entryUrl: import.meta.url, runRefresh, },);
+ await refreshAndTell({ session, entryUrl: import.meta.url, runRefresh, },);
  ```
  */
 async function refreshAndTell({
-  pi,
-  context,
   session,
   entryUrl,
   runRefresh,
 }: {
-  readonly pi: PiExtensionApi;
-  readonly context: PiExtensionContext;
   readonly session: StateOfTheSession;
   readonly entryUrl: string;
   readonly runRefresh?: RunARefresh;
@@ -468,29 +406,45 @@ async function refreshAndTell({
     ...(runRefresh === undefined ? {} : { runRefresh, }),
   },);
   /**
-   The line this session is owed.
+   The session Pi last handed over, which is absent when the session was torn down while the refresh ran.
    */
-  const told = whatTheSessionGets({ outcome, },);
-  if (told.kind === 'nothing') {
+  const { live } = session;
+  if (live === undefined) {
     return;
   }
-  /**
-   The session's own way of showing a line, which a session with no UI does not have.
-   */
-  const notify = context.ui
-    ?.notify;
-  notify?.(
-    told.message,
-    notificationKindOf({ told, },),
-  );
-  if (told.kind !== 'rebuilt') {
-    return;
+  try {
+    /**
+     The line this session is owed.
+     */
+    const told = whatTheSessionGets({ outcome, },);
+    if (told.kind === 'nothing') {
+      return;
+    }
+    /**
+     The session's own context, whose UI shows a line.
+     */
+    const { context } = live;
+    /**
+     The session's own way of showing a line, which a session with no UI does not have.
+     */
+    const notify = context.ui
+      ?.notify;
+    notify?.(
+      told.message,
+      notificationKindOf({ told, },),
+    );
+    if (told.kind !== 'rebuilt') {
+      return;
+    }
+    askForAReload({ session, },);
   }
-  askForAReload({
-    pi,
-    context,
-    session,
-  },);
+  catch (error) {
+    // Pi invalidated this runtime before its shutdown reached the pending answer; no session is left to show it to.
+    if (!isTheErrorPiThrowsForAStaleContext({ error, },)) {
+      throw error;
+    }
+    delete session.live;
+  }
 }
 
 /**
@@ -499,32 +453,31 @@ async function refreshAndTell({
  Pi cannot reload while the agent is running (`docs/extensions.md`, "ctx.reload()"), so a reload that arrives during a run is kept
  until `agent_settled`, which is Pi's final idle signal.
 
- @param pi - the extension API, used to send the reload
-
- @param context - the session's context, which answers whether the agent is idle
-
- @param session - what this Pi has told its session, and whether it owes a reload
+ @param session - what this Pi has told its session, its reload debt, and the live session target
 
  @example
  ```ts
- askForAReload({ pi, context, session, },);
+ askForAReload({ session, },);
  ```
  */
-function askForAReload({
-  pi,
-  context,
-  session,
-}: {
-  readonly pi: PiExtensionApi;
-  readonly context: PiExtensionContext;
-  readonly session: StateOfTheSession;
-},): void {
+function askForAReload({ session, }: { readonly session: StateOfTheSession; },): void {
+  /**
+   The session Pi last handed over, which is absent when the session was torn down before the question.
+   */
+  const { live } = session;
+  if (live === undefined) {
+    return;
+  }
+  /**
+   The session's own context, which answers whether the agent is idle.
+   */
+  const { context } = live;
   if (context.isIdle?.() !== true) {
     session.reloadOwed = true;
     return;
   }
   sendTheReload({
-    pi,
+    pi: live.pi,
     session,
   },);
 }
@@ -571,6 +524,12 @@ export {
   refreshEntryOf,
   refreshThePiPluginsBeforePiLoadsThem,
 } from './refreshing-the-pi-plugins-before-pi-loads-them.ts';
+export {
+  whatTheSessionGets,
+} from './what-a-session-is-told-about-a-refresh.ts';
+export type {
+  WhatASessionIsTold,
+} from './what-a-session-is-told-about-a-refresh.ts';
 export type {
   AnswerOfARefresh,
   RefreshBeforeLoad,

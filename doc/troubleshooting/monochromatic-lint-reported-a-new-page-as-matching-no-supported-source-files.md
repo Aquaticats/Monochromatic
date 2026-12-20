@@ -10,7 +10,7 @@ Unapproved and non-final.
 A page was written into `doc/planning/` and linted:
 
 ```text
-$ /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc/planning/<the new page>.md
+$ ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc/planning/<the new page>.md
 monochromatic-lint: Lint input doc/planning/<the new page>.md matched no supported source files. Correct the path/pattern or use --no-error-on-unmatched-pattern.
 $ echo $?
 2
@@ -25,7 +25,7 @@ The next command added it to the index and the same path linted:
 
 ```text
 $ git add --intent-to-add doc/planning/<the new page>.md
-$ /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc/planning/<the new page>.md
+$ ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc/planning/<the new page>.md
 {"message":"A line break belongs here, after a prose break-point character.","code":"markdown/semantic-line-breaks",...
 ```
 

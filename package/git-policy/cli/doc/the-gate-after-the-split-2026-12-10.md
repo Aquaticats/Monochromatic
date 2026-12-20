@@ -324,7 +324,7 @@ It stands once in the checks log and once in the gate log,
 and the checks log holds it inside the oxlint diagnostic block that was being printed when it arrived:
 
 ```text
-logger file sink: Project directory "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic": EACCES: permission denied, open '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic/2026-12-10T22-59-25.722Z.fadd298b-c4f2-4f4d-bd05-1c9f80dd5666.probe.tmp'; using fallback "/home/ubuntu/.local/state/monochromatic/log"
+logger file sink: Project directory "~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic": EACCES: permission denied, open '~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic/2026-12-10T22-59-25.722Z.fadd298b-c4f2-4f4d-bd05-1c9f80dd5666.probe.tmp'; using fallback "~/.local/state/monochromatic/log"
 ```
 
 The lint went on and exited on its findings,
@@ -337,10 +337,10 @@ and answered:
 ```text
 as=ubuntu
 node=/usr/local/bin/node
-drwxr-xr-x 5 root root 4096 Dec 10 23:03 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
-drwxr-xr-x 5 ubuntu ubuntu 4096 Dec 10 22:59 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
-root root 755 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
-ubuntu ubuntu 755 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
+drwxr-xr-x 5 root root 4096 Dec 10 23:03 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+drwxr-xr-x 5 ubuntu ubuntu 4096 Dec 10 22:59 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
+root root 755 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+ubuntu ubuntu 755 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
 ```
 
 So the folder the account is refused stands `root root 755` inside a `node_modules` the account owns,

@@ -815,7 +815,7 @@ Each flag maps to the nearest pnpm behavior:
   false under `--no-save`) and writes it to the catalog entry in `pnpm-workspace.yaml`,
   leaving `catalog:` in `package.json`.
   Here every default-catalog `>=` floor in `rust-catalog.toml` whose crate's highest locked version rose is raised to that version,
-   and `file-enforcer write` (the `sync:files` task) renders the manifests.
+   and `file-enforcer write` (the `//:sync.files` task) renders the manifests.
   A plain `cargo update` is `pnpm update --no-save`:
   the lockfile moves,
   the catalog does not.

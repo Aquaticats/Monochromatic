@@ -108,7 +108,7 @@ Failing catalog:
 Repository verification for the workaround:
 
 ```sh
-cd /var/home/user/Monochromatic
+cd ~/Monochromatic
 mise run //package/agent-harness-shared/terminal-title:buildAndTest
 mise run //package/pi-plugin/terminal-title:test:unit
 mise run //package/claude-code-plugin/source:test:unit

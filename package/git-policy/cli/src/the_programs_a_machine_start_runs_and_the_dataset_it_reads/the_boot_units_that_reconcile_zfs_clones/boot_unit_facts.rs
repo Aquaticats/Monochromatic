@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Facts = { checkout: '/home/user/Monochromatic', rootFile: '/usr/libexec/…', keyUnit: 'zfs-load-key@…' };
+//! type Facts = { checkout: '~/Monochromatic', rootFile: '/usr/libexec/…', keyUnit: 'zfs-load-key@…' };
 //! type File = { path: '/etc/systemd/system/…', text: '[Unit]\n…' };
 //! ```
 
@@ -126,7 +126,7 @@ impl UnitTextRefusal {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = { checkout: '/home/user/Monochromatic', rootFile: '/usr/libexec/…', keyUnit: null };
+/// const facts = { checkout: '~/Monochromatic', rootFile: '/usr/libexec/…', keyUnit: null };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckoutBootFacts {
@@ -170,7 +170,7 @@ impl CheckoutBootFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nested = { dataset: 'zpcachyos/nosnap/vm-builder-output', mountpoint: '/home/user/Monochromatic/package/vm-builder/cli/output', slug: 'output' };
+/// const nested = { dataset: 'zpcachyos/nosnap/vm-builder-output', mountpoint: '~/Monochromatic/package/vm-builder/cli/output', slug: 'output' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NestedDatasetMount {

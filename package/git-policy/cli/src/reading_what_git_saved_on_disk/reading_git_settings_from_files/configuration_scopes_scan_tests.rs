@@ -4,6 +4,7 @@
 //! and an include loop is declined.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -149,7 +150,7 @@ fn the_scope_environment_reads_booleans_and_refuses_relative_paths() {
 /// `GIT_CONFIG_GLOBAL` and the XDG directory.
 #[test]
 fn the_scope_environment_chooses_the_files() {
-    let home = PathBuf::from("/home/someone");
+    let home = PathBuf::from(control_home("someone", ""));
     let base = ScopeEnvironment {
         home: Some(home.clone()),
         system_default: Some(PathBuf::from("/etc/gitconfig")),

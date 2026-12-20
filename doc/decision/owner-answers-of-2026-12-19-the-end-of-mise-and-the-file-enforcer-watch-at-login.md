@@ -312,10 +312,30 @@ and from a clean environment both shells found `pi`,
 `pants` and `file-enforcer` while `git` stayed the account's own copy.
 The owner then wrote "Eliminate jq too.
 Make file-enforcer write files that bash and fish then load."
-So file-enforcer gains a rule that writes one bash file and one fish file,
-holding no regular expression,
-which the two shell files only `source`;
-the `jq` lines stay until a file-enforcer release with that rule is installed and its rule is in the config.
+So file-enforcer gained the `shell-path` rule,
+which writes one bash file and one fish file holding no regular expression,
+and the two shell files only `source` them.
+At 2026-12-19T18:01:36-05:00,
+with file-enforcer's command line 0.1.4-alpha.9 and core 0.1.3-alpha.9 released,
+locked and installed,
+and the login watch restarted on the new binary,
+the rule went into `file-enforcer.config.jsonc` (`4336f14b977`)
+and wrote `.cache/path.bash` and `.cache/path.fish`;
+`bash -n` and `fish --no-execute` passed on them,
+and they name no `jq`,
+`sed`,
+`grep` or `awk`.
+The `jq` blocks in `~/.bashrc` and the fish configuration were replaced by a `source` of those files,
+with the earlier text kept in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19/` as
+`bashrc.before-path-file` and `config.fish.before-path-file`.
+From a clean environment with only the system `PATH`,
+bash and fish both found `pi`,
+`pants` and `file-enforcer`,
+`node` resolved to the distribution's `/usr/bin/node`,
+`pi --version` exited 0,
+and `bash --norc` found no `pi`.
+The desktop notification the owner asked for ("Send a desktop notification whenever pi is fixed.")
+was sent at 18:08:29.
 
 ## Node comes from the distribution on a distribution that is not immutable
 
@@ -401,6 +421,258 @@ each question stating the risk to the poster:
 
 An agent prepares each filing in a fork under the account and posts nothing;
 the coordinating session reads every text and opens the issue and the pull request.
+
+## Google Cloud joins mvm behind the local machine and Beam
+
+At about 17:35 the owner asked:
+"And check if gcloud can substitute Beam."
+Two runs of one brief studied it,
+and the page `doc/planning/google-cloud-in-place-of-beam.md` holds the answer:
+Compute Engine can do most of Beam's work after an `mvm` backend near the Beam or OVHcloud backend's size is built,
+and the project's global `CPUS_ALL_REGIONS` of 32 is about Beam's 30-vCPU plan.
+Asked in the question tool at about 18:14,
+the owner answered "Full backend,
+Beam overflows to gcloud.";
+the option's text was a fifth `mvm` backend for Compute Engine
+(spot first,
+standard on refusal,
+IAP or Cloud NAT,
+quota waiting,
+`run-commit`),
+starting with one probe machine in the project to measure startup,
+disk weight and price.
+Asked when a machine asked of Beam goes to Google Cloud,
+the owner answered "Capacity and outage (Recommended)":
+when Beam refuses for capacity or the account's vCPU limit,
+and when Beam's API fails or times out;
+`mvm` records which provider each machine went to,
+names it in its answer,
+and waits or refuses when Google's quota is also full.
+Minutes later the owner wrote:
+"mvm should have a virtual provider that's local -> Beam -> gcloud."
+So the overflow is a virtual provider that callers name,
+trying this machine first,
+then Beam,
+then Google Cloud.
+Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
+local resources first,
+external ones once 60% or more of any one resource is in use or the work cannot run locally.
+
+### The design's questions, answered at about 18:40
+
+The design page `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md` put five questions.
+Question 5,
+whether local `run-commit` is built,
+is settled by the owner's own order "local -> Beam -> gcloud",
+so it is built and was not asked.
+Asked in the question tool:
+
+- Network:
+  "IAP and Cloud NAT (Recommended)":
+  no external address,
+  SSH and file transfer through an IAP tunnel,
+  outbound traffic through Cloud NAT;
+  the option named the IAP firewall rule,
+  the IAP tunnel role and the Cloud Router and Cloud NAT it needs.
+- Identity:
+  "Your gcloud login (Recommended)";
+  the machines themselves get no Google credential.
+- Region:
+  "global,
+  everywhere,
+  auto fallback."
+  in place of the three offered:
+  no default region;
+  `mvm` tries regions and zones itself and moves on when one refuses.
+- `run-commit` templates:
+  "A kept disk (Recommended)".
+  A persistent disk lives in one zone,
+  so a `run-commit` run for a worktree tries its kept disk's zone first
+  and,
+  when that zone refuses,
+  falls back to another zone and prepares there from the start.
+  An earlier wording of this record,
+  committed at 18:42,
+  made the kept template a global snapshot per worktree;
+  that was the coordinating session's idea,
+  not the owner's answer,
+  and whether to keep a snapshot as well is open.
+
+## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
+
+At about 18:04 the owner wrote:
+"Split vercel into 2 different vercel in pi:
+AI Gateway and Token Pass.
+This is so I can use token pass for token pass models and general AI gateway key for others."
+A plugin adds the provider `vercel-token-pass` beside Pi's built-in `vercel-ai-gateway`,
+with its own key and Token Pass's featured models.
+Asked whether those models also stay listed under AI Gateway,
+the owner answered "Under both",
+against the recommendation to list them only under Token Pass;
+a general key reaches them through Token Pass first and falls back to paid credits.
+At about 18:17 the owner added:
+"Trial ember 1.1 in vercel AI gateway in Pi too.
+Should have fewer rate limits."
+so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
+
+## What a run costs, and Neuralwatt's free daily energy first
+
+At about 18:20 the owner asked whether Ember is cheaper and faster than DeepSeek
+"(with DeepSeek's subsidization of our DeepSeek providers)",
+then corrected a report that gave the DeepSeek writer's run a cost of zero:
+"You're supposed to calculate DeepSeek's cost by doing the math and not stop at 0."
+and gave the plans:
+Qwen Token Plan Pro at USD 124 a quarter,
+Synthetic Bigger at USD 300 a month,
+OpenCode Go Plus at USD 40 a month,
+and Neuralwatt Max quarterly
+(USD 550 a quarter by Neuralwatt's pricing changelog),
+adding "Be careful with Neuralwatt:
+I have a lot of Overage on that".
+Asked to add a rule that prices a flat-rate plan's usage,
+the owner answered "Don't add".
+The owner then wrote "Of course per run.":
+model trials compare what each run costs.
+A run on a plan costs the plan's share of list price times the run's tokens at list price,
+the share being the plan's fee and overage over the list value it served in the same period;
+over 2026-11-19 to 2026-12-19 that share was about 11% for the Qwen plan,
+14% for OpenCode Go,
+46% for Synthetic and at least 86% for Neuralwatt,
+valued at Qwen Cloud's pay-as-you-go DeepSeek V4.1 Flash prices.
+
+Asked whether the writer should use Neuralwatt's free daily energy
+(825 Wh a day on DeepSeek-V4.1-Flash and GLM-5.3-Flash,
+not `-speed`,
+until 2027-03-31,
+of which 13 Wh was used on 2026-12-19)
+before the paid members,
+the owner answered "Free energy first (Recommended)":
+the writer's router asks Neuralwatt first while the day's free energy lasts,
+read from Neuralwatt's quota API,
+then falls back to its order;
+whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
+
+## The virtual model spends the allowance that expires first
+
+At about 18:40 the owner asked "My synthetic has no burn recently.
+Why?".
+The writer and reviewer ask their members in a fixed order,
+Qwen's token plan,
+Synthetic,
+OpenCode Go,
+Neuralwatt flex,
+and move on only when one refuses.
+The Pi session files showed Qwen answering ten writer calls from 2026-12-07 to 2026-12-17 while Synthetic carried the work,
+then answering every call from 11:00 on 2026-12-18 with no refusal,
+so Synthetic had one call on 2026-12-19.
+Synthetic's `GET /v2/quotas` answered at 18:41 with `planWeeklyLimit.percentRemaining` 99.98 and `nextRegenPercent` 2,
+and its pricing page says its credits "regenerate over the week",
+so each regeneration tick while the balance is full is lost,
+about USD 10 a day of the USD 300 plan.
+
+Asked how the virtual model should order its members,
+the owner answered "Spend what expires first (Recommended)",
+whose option read:
+"The router reads each plan's quota API (Neuralwatt's daily free energy,
+Synthetic's regenerating credits,
+Qwen's
+monthly credits,
+OpenCode Go's usage) and asks first the member whose unused allowance is lost soonest,
+then the rest
+in today's order."
+The owner added:
+"Make the virtual model prefer Synthetic while its quota is sitting at full,
+because it uses continuous refill model."
+and "And if only changing the virtual model isn't enough,
+then we have bigger problems.":
+the change is made in the virtual model alone,
+and a need to change anything else is reported as a problem of its own.
+This takes in the Neuralwatt free-energy answer recorded under "What a run costs,
+and Neuralwatt's free daily energy
+first",
+and the agent building that answer carries both.
+
+Asked whether Synthetic's Infinite mode (`infinite:small:vision`,
+DeepSeek V4.1 Flash 1214,
+never counted against the plan's limits,
+"much slower") should become the writer's member before Neuralwatt's paid energy,
+the owner answered "Don't add".
+
+## Ember takes the overflow, and the starter keeps no agent count
+
+At about 18:55,
+after the per-run comparison showed Ember dearer than DeepSeek on the Qwen and OpenCode Go plans,
+about equal on Synthetic and cheaper than DeepSeek bought outright or on Neuralwatt past its allowance,
+the owner wrote "Ember for overflow.".
+The coordinating session first read it as Ember taking requests once the plans' allowances were spent,
+before Neuralwatt's paid overage,
+and sent that to the agent building the expiry order.
+The owner corrected it at about 18:58:
+"\"Once the plan allowances are spent,
+a request goes to Ember instead of Neuralwatt's paid overage.
+\" - that's not
+it.
+I'm only talking about parallelizm limits from the providers."
+The session then read it as Ember answering only concurrency refusals,
+and the owner corrected that too at about 19:00:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+So Ember is the last member of the virtual model's member list,
+which the writer and the reviewer share,
+asked after every other member has refused for any reason,
+with the other members in the expiry order;
+both earlier readings were withdrawn from that agent's task through its `inbox/`.
+The route is Vercel AI Gateway (`vercel-ai-gateway`,
+`meta/muse-ember-1.1`),
+chosen because it was cheaper and faster than Vertex in both trial pairs and met no rate limit where Vertex met 72;
+a veto of that route is the owner's.
+Until the change lands,
+overflow writers stay where the Pi skill sends them.
+
+The owner also wrote "And level of \"24\" is arbritrary and probably shouldn't be there.":
+the waiting-brief starter's `level.txt` count goes,
+and every queued brief starts as soon as it is queued.
+Where the work then runs follows `AGENTS.md` rule `LXO`,
+local first and elsewhere once a local resource passes 60%,
+so no other number takes the count's place.
+Agent `starter-keeps-no-agent-count` makes that change.
+
+## The advisor's reviewer list, and Pi rebuilds its plugins before loading them
+
+Asked whether Pi's advisor supports an ordered fallback in its config,
+the session found it does not:
+`~/.pi/agent/extensions/pi-advisor.json` takes one `defaultReviewerModel`,
+and fallback after it follows a ranking that tries the highest expected cost first,
+which is how a trial run's advisor call fell from `neuralwatt/mimo-v2.6-pro` to `openai/gpt-6-astra` at USD 0.99.
+Offered an ordered list,
+the owner answered in place of the options:
+"If defaultReviewerModel is an array,
+we use only that array,
+in order;
+else as it is now."
+Agent `advisor-default-reviewer-model-may-be-an-ordered-list` builds it,
+and the owner asked to be notified when it is done.
+
+The owner asked why every Pi start showed "Reloaded keybindings,
+extensions,
+skills,
+prompts,
+themes,
+and context files" and interrupted them.
+18 of the 19 Pi plugins load from a build,
+175 commits touched Pi plugin sources on 2026-12-19,
+and `refresh-before-load` rebuilt a changed plugin after the start and then reloaded Pi,
+whose reload prints that line.
+Offered loading from source (recommended),
+rebuilding before load,
+rebuilding for the next start only,
+or no change,
+the owner chose "Rebuild before load":
+changed plugins are rebuilt before Pi loads extensions,
+holding the start only when something changed,
+and Pi is never reloaded.
+Agent `refresh-before-load-rebuilds-before-pi-loads` builds it,
+first checking from Pi's source that a rebuild in the plugin's factory reaches the later plugins' imports.
 
 ## Two held issues fixed by mistake stay fixed
 

@@ -7,6 +7,7 @@
 //!  the settle reason's pair,
 //!  and the two size arms.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     Request,
@@ -38,11 +39,19 @@ fn record() -> BindingRecord {
         settle_reason: None,
         checkout_dataset: String::from("tank/monochromatic-git-checkout"),
         checkout_dataset_guid: guid("4815162342109876543"),
-        repository: b"/home/user/Monochromatic/.git".to_vec(),
+        repository: control_home("user", "Monochromatic/.git")
+            .as_bytes()
+            .to_vec(),
         repository_identity: identity,
-        slot: b"/home/user/Monochromatic/.claude/worktrees/add-cache-layer".to_vec(),
+        slot: control_home("user", "Monochromatic/.claude/worktrees/add-cache-layer")
+            .as_bytes()
+            .to_vec(),
         slot_identity: Some(identity),
-        registration: Some(b"/home/user/Monochromatic/.git/worktrees/add-cache-layer".to_vec()),
+        registration: Some(
+            control_home("user", "Monochromatic/.git/worktrees/add-cache-layer")
+                .as_bytes()
+                .to_vec(),
+        ),
         registration_identity: Some(identity),
         pool: String::from("tank"),
         pool_guid: guid("17293822569102704641"),
@@ -59,7 +68,11 @@ fn record() -> BindingRecord {
         clone_guid: Some(guid("4821193048571903102")),
         clone_createtxg: Some(121_294),
         pointer: Some(
-            b"gitdir: /home/user/Monochromatic/.git/worktrees/add-cache-layer\n".to_vec(),
+            format!(
+                "gitdir: {}\n",
+                control_home("user", "Monochromatic/.git/worktrees/add-cache-layer")
+            )
+            .into_bytes(),
         ),
     };
 }

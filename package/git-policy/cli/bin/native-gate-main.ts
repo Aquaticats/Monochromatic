@@ -19,7 +19,7 @@ export const gateRefusalExitCode = 1;
 
  @example
  ```ts
- printLine('gpc-gate-a.service=/home/a/temp/agent/gate/gpc-gate-a.log');
+ printLine('gpc-gate-a.service=~/temp/agent/gate/gpc-gate-a.log');
  ```
  */
 export function printLine(line: string): void {

@@ -58,7 +58,7 @@ pub(crate) fn is_a_staging_folder_name(name: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = isAStagingFolderMount('/home/u/.cache/monochromatic-git-policy-cli-staging-1234');
+/// const staged = isAStagingFolderMount('~/.cache/monochromatic-git-policy-cli-staging-1234');
 /// ```
 pub(crate) fn is_a_staging_folder_mount(mount_point: &Path) -> bool {
     let Some(file_name) = mount_point.file_name() else {

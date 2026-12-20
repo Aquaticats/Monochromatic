@@ -3,6 +3,7 @@
 //!  its reading,
 //!  and every shape a reader refuses.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     encode_capture,
     parse_capture,
@@ -26,8 +27,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 fn a_capture() -> Capture {
     return Capture {
         nonce: RequestNonce::parse("9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f").expect("the nonce"),
-        repository: b"/home/user/Monochromatic/.git".to_vec(),
-        source: b"/home/user/Monochromatic".to_vec(),
+        repository: control_home("user", "Monochromatic/.git")
+            .as_bytes()
+            .to_vec(),
+        source: control_home("user", "Monochromatic").as_bytes().to_vec(),
         checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the guid"),
         index: CapturedIndex {
             size: 1024,

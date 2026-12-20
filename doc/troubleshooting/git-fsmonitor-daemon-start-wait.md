@@ -23,7 +23,7 @@ Linux,
 built-in fsmonitor daemon enabled by `core.fsmonitor = true` in `~/.gitconfig` until 2026-11-03,
 when it was set to `false`):
 
-- A commit in the main checkout `/var/home/user/Monochromatic` took 7.7 s.
+- A commit in the main checkout `~/Monochromatic` took 7.7 s.
   From 0.5 s to 7.0 s the Git process sat in `wait4` (syscall 61) on its child `git fsmonitor--daemon start`,
   which ran beside a `git fsmonitor--daemon run --detach`.
   A Git process of another program (JetBrains) showed the same wait.
@@ -47,7 +47,7 @@ when it was set to `false`):
 These host measurements came from scratch tools that are not kept in the repository
 (`observe-main-commit.ts`,
 `fsmonitor-watch-census.ts`,
-`fsmonitor-served.ts` and `status-without-fsmonitor.ts` under `/var/home/user/temp/agent/tools/`),
+`fsmonitor-served.ts` and `status-without-fsmonitor.ts` under `~/temp/agent/tools/`),
 so this document cannot re-run them;
 the harness in "Verification" reproduces the mechanism on a disposable tree.
 

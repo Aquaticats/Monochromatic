@@ -21,6 +21,7 @@
 //! ```
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::PathBuf;
 
 /// What:
@@ -78,7 +79,7 @@ impl AnAnswer {
             peer_group: 0,
             master: 0,
             namespace_id: 4_022_345_678,
-            point: "/home/user/Monochromatic",
+            point: control_home("user", "Monochromatic"),
             fs_type: "zfs",
             source: Some("pool/home/monochromatic-git-checkout"),
         };
@@ -203,7 +204,10 @@ fn a_full_answer_reports_both_numbers_the_set_the_group_the_master_and_the_names
     assert_eq!(facts.propagation.word(), "private");
     assert_eq!(facts.peer_group, None, "a private mount has no peer group");
     assert_eq!(facts.master, None, "a private mount receives nothing");
-    assert_eq!(facts.mount_point, PathBuf::from("/home/user/Monochromatic"));
+    assert_eq!(
+        facts.mount_point,
+        PathBuf::from(control_home("user", "Monochromatic"))
+    );
     assert_eq!(facts.filesystem_type, "zfs");
     assert_eq!(
         facts.source.as_deref(),

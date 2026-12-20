@@ -8263,8 +8263,13 @@ and `--lock-wait-seconds` bounds the wait (one day by default).
 
 A landing:
 
-1. Finds the one local branch whose name holds `find`,
+1. Finds the local branch whose name equals `find`,
+   even when longer branch names also hold it,
+   or otherwise the one local branch whose name holds `find`,
    and reads the key the session's state files name it by from `--runs-folder` and `--state-folder`.
+   When no branch equals `find` and zero or several hold it,
+   the landing refuses and names them,
+   saying that none is named exactly `find`.
 2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts and prints them on the branch line,
    but does not refuse on them:
    only the wrapper's merge decides which conflicts it rebuilds as listed built files
@@ -8286,8 +8291,8 @@ A landing:
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
    `node_modules` and no relink record,
    and runs each check the settings name there,
-   adding a package's `build` target before its first check when that worktree holds the package's `BUILD` file and its
-   target for the check does not already depend on `build`,
+   adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
+   its target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
    one second is the smallest whole number of seconds the setting accepts,

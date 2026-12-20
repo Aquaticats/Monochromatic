@@ -17,11 +17,6 @@ use std::{
     },
 };
 
-/// The program the lookup would run:
-///  the worktree's own `chromapm` link,
-/// absolute.
-const PROGRAM: &str = "/home/someone/Monochromatic/.cache/chromapm-bin/chromapm";
-
 /// The arguments of the lookup after the program name.
 const BIN: [&str; 2] = ["bin", "--json"];
 
@@ -33,9 +28,9 @@ fn project(root: &str) -> ToolchainRequest {
     };
 }
 
-fn lookup(root: &str) -> Invocation {
+fn lookup(root: &str, home: &Path) -> Invocation {
     return Invocation {
-        program: PathBuf::from(PROGRAM),
+        program: home.join("Monochromatic/.cache/chromapm-bin/chromapm"),
         arguments: BIN.map(str::to_string).to_vec(),
         directory: PathBuf::from(root),
     };
@@ -45,9 +40,13 @@ fn lookup(root: &str) -> Invocation {
 fn arguments(
     root: &str,
     locations: &[(String, String)],
+    home: &Path,
 ) -> Vec<String> {
-    let request = launch_request(&lookup(root), &project(root), locations);
-    let inherited = vec![("HOME".to_string(), "/home/someone".to_string())];
+    let request = launch_request(&lookup(root, home), &project(root), locations);
+    let inherited = vec![(
+        "HOME".to_string(),
+        home.to_str().expect("Unicode").to_string(),
+    )];
     return recipe(
         &request,
         Path::new("/state/p-0/toolchain"),
@@ -103,7 +102,9 @@ fn setenv(
 
 #[test]
 fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_environment() {
-    let args = arguments("/work/project", &[]);
+    let home = crate::test_scratch::scratch().expect("directory");
+    let program = home.path().join("Monochromatic/.cache/chromapm-bin/chromapm");
+    let args = arguments("/work/project", &[], home.path());
     for flag in [
         "--unshare-net",
         "--unshare-pid",
@@ -142,25 +143,37 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
     let after = separator(&args);
     assert_eq!(
         args[after + 1..],
-        [PROGRAM, BIN[0], BIN[1]].map(str::to_string),
+        [
+            program.to_str().expect("Unicode"),
+            BIN[0],
+            BIN[1],
+        ]
+        .map(str::to_string),
         "the sandbox runs the worktree's chromapm by its explicit path, then the two lookup arguments"
     );
 }
 
 #[test]
 fn the_project_is_never_an_option_so_a_dashed_name_cannot_become_one() {
+    let home = crate::test_scratch::scratch().expect("directory");
+    let program = home.path().join("Monochromatic/.cache/chromapm-bin/chromapm");
     for root in [
         "/work/-rf",
         "/work/--cd=/etc",
         "/work/a b/'c'/\"d\"",
         "/work/new\nline",
     ] {
-        let args = arguments(root, &[]);
+        let args = arguments(root, &[], home.path());
         let after = separator(&args);
         let tail = &args[after + 1..];
         assert_eq!(
             tail,
-            [PROGRAM, BIN[0], BIN[1]].map(str::to_string),
+            [
+                program.to_str().expect("Unicode"),
+                BIN[0],
+                BIN[1],
+            ]
+            .map(str::to_string),
             "for {root}"
         );
         assert!(
@@ -181,12 +194,14 @@ fn the_project_is_never_an_option_so_a_dashed_name_cannot_become_one() {
 
 #[test]
 fn location_variables_reach_the_lookup_and_nothing_else_of_the_application_does() {
+    let home = crate::test_scratch::scratch().expect("directory");
+    let home_text = home.path().to_str().expect("Unicode").to_string();
     let locations = vec![
-        ("HOME".to_string(), "/home/someone".to_string()),
+        ("HOME".to_string(), home_text.clone()),
         ("XDG_DATA_HOME".to_string(), "/custom/data".to_string()),
     ];
-    let args = arguments("/work/project", &locations);
-    assert_eq!(setenv(&args, "HOME").as_deref(), Some("/home/someone"));
+    let args = arguments("/work/project", &locations, home.path());
+    assert_eq!(setenv(&args, "HOME").as_deref(), Some(home_text.as_str()));
     assert_eq!(
         setenv(&args, "XDG_DATA_HOME").as_deref(),
         Some("/custom/data")
@@ -219,7 +234,7 @@ fn a_location_variable_below_a_replaced_directory_is_shown_again_read_only() {
     let data = root.path().join("data");
     fs::create_dir_all(&data).expect("directory");
     let request = launch_request(
-        &lookup("/work/project"),
+        &lookup("/work/project", root.path()),
         &project("/work/project"),
         &[(
             "XDG_DATA_HOME".to_string(),
@@ -227,6 +242,10 @@ fn a_location_variable_below_a_replaced_directory_is_shown_again_read_only() {
         )],
     );
     assert_eq!(request.read_only_binds, [data]);
-    let none = launch_request(&lookup("/work/project"), &project("/work/project"), &[]);
+    let none = launch_request(
+        &lookup("/work/project", root.path()),
+        &project("/work/project"),
+        &[],
+    );
     assert!(none.read_only_binds.is_empty());
 }

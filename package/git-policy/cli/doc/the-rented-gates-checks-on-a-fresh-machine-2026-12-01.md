@@ -19,7 +19,7 @@ both reported by rounds that used it:
   `gateScriptOf` laid the pushed archive down,
   and `checksScriptOf` began at a `cd` into a folder nothing had made,
   so a `checks` call as a round's first call ended with
-  `sh: line 8: cd: /home/ubuntu/git-policy-cli-rented/repository: No such file or directory`
+  `sh: line 8: cd: ~/git-policy-cli-rented/repository: No such file or directory`
   (`package/git-policy/cli/doc/the-two-perf-service-controls-and-the-length-of-a-home-folder-2026-12-01.md`,
   section "A defect of the checks step,
   for its owner").

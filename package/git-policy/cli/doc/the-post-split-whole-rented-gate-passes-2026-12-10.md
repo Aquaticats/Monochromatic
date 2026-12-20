@@ -275,7 +275,7 @@ The machine was asked for the folder's owner and mode before it was destroyed,
 and answered:
 
 ```text
-ubuntu ubuntu 700 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+ubuntu ubuntu 700 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
 writable ubuntu
 ```
 

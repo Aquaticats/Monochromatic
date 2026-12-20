@@ -157,7 +157,7 @@ pub const STOP_WAIT: Option<Duration> = Some(Duration::from_millis(2_000));
 ///  `fs/namespace.c` at the guest's kernel,
 ///  the branch that parks the mount on `delayed_mntput_list`)
 ///  and so answer the pool `EBUSY` after every holder has gone.
-///  The measurement is `/home/user/temp/agent/.../keep/report.md` of the run that made it and the run's own record;
+///  The measurement is `~/temp/agent/.../keep/report.md` of the run that made it and the run's own record;
 ///  what it answered is beside `RELEASE_ASK_PAUSE`.
 ///  The value is a pick with the owner's veto open,
 ///  because no answer of the owner's names it

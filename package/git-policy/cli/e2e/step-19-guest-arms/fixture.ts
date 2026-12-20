@@ -48,7 +48,7 @@ export const openZfsSource = '/root/zfs-2.4.4';
 /**
  The folder every arm of this run builds inside the guest's own root disk, which a reboot keeps.
  */
-export const fixtureRoot = '/home/zfs-step19-fixture';
+export const fixtureRoot = '/var/lib/zfs-step19-fixture';
 
 /**
  The pool the boot arms build, whose image is a file on the guest's root disk.
@@ -74,13 +74,13 @@ export const nestedDataset: string = `${pool}/ROOT/home/vm-builder-output`;
 /**
  The checkout path the pool serves, whose dashes the mount unit's name escapes.
  */
-export const checkoutPath: string = `${fixtureRoot}/home/monochromatic-git-checkout`;
+export const checkoutPath: string = `${fixtureRoot}/home-underlay/monochromatic-git-checkout`;
 
 /**
  The folder the checkout path falls through to while the checkout dataset is not mounted, which stands for the home
  underlay the immutable flag is set on.
  */
-export const underlay: string = `${fixtureRoot}/home`;
+export const underlay: string = `${fixtureRoot}/home-underlay`;
 
 /**
  The folder the immutable entry's arm protects: a folder of the store's own dataset, which is the shape the home
@@ -91,7 +91,7 @@ export const underlayEntryFolder: string = '/var/lib/covered-entry-arm';
 /**
  The nested dataset's mountpoint, inside the checkout: the design's own shape, four components down
  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, V4 and V9: this machine's nested
- dataset is `zpcachyos/nosnap/vm-builder-output` at `/home/user/Monochromatic/package/vm-builder/cli/output`).
+ dataset is `zpcachyos/nosnap/vm-builder-output` at `~/Monochromatic/package/vm-builder/cli/output`).
  */
 export const nestedMountpoint: string = `${checkoutPath}/package/vm-builder/cli/output`;
 
@@ -287,7 +287,7 @@ export const migrationImage: string = `${fixtureRoot}/migration.img`;
 /**
  The checkout path the migration's home dataset holds its tree at.
  */
-export const migrationCheckout = '/home/zfs-step19-migration/Monochromatic';
+export const migrationCheckout = '/var/lib/zfs-step19-migration/Monochromatic';
 
 /**
  The folder the migration mounts the checkout dataset at while it is filled and verified, which the runbook leaves to

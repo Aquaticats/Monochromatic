@@ -1,5 +1,6 @@
 //! Controls for the route's gate.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     CheckoutMount,
     RouteFacts,
@@ -22,12 +23,12 @@ use std::path::{
     PathBuf,
 };
 
-/// A main checkout at `/home/user/Monochromatic`.
+/// A main checkout at `~/Monochromatic`.
 fn a_main_checkout() -> WorktreeIdentity {
     return WorktreeIdentity::MainWorktree {
-        common_dir: PathBuf::from("/home/user/Monochromatic/.git"),
-        git_dir: PathBuf::from("/home/user/Monochromatic/.git"),
-        worktree_root: PathBuf::from("/home/user/Monochromatic"),
+        common_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
+        git_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
+        worktree_root: PathBuf::from(control_home("user", "Monochromatic")),
     };
 }
 
@@ -40,7 +41,10 @@ fn the_designs_checkout() -> CheckoutMount {
 
 /// The destination an add at the named slot uses.
 fn a_slot(name: &str) -> PathBuf {
-    return PathBuf::from(format!("/home/user/Monochromatic/.claude/worktrees/{name}"));
+    return PathBuf::from(format!(
+        "{}/.claude/worktrees/{name}",
+        control_home("user", "Monochromatic")
+    ));
 }
 
 #[test]
@@ -68,7 +72,7 @@ fn the_designs_dataset_and_slot_shape_is_the_routes() {
     );
     assert_eq!(
         facts.worktrees_parent(),
-        PathBuf::from("/home/user/Monochromatic/.claude/worktrees")
+        PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees"))
     );
 }
 
@@ -88,9 +92,12 @@ fn every_other_filesystem_or_dataset_keeps_the_ordinary_add() {
 #[test]
 fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
     let linked: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
-        common_dir: PathBuf::from("/home/user/Monochromatic/.git"),
-        git_dir: PathBuf::from("/home/user/Monochromatic/.git/worktrees/topic"),
-        worktree_root: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/topic"),
+        common_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
+        git_dir: PathBuf::from(control_home("user", "Monochromatic/.git/worktrees/topic")),
+        worktree_root: PathBuf::from(control_home(
+            "user",
+            "Monochromatic/.claude/worktrees/topic",
+        )),
     };
     assert_eq!(
         decide_the_routes_add(
@@ -101,7 +108,7 @@ fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
         .expect("nothing refuses"),
         None
     );
-    let elsewhere: PathBuf = PathBuf::from("/home/user/Monochromatic/scratch/topic");
+    let elsewhere: PathBuf = PathBuf::from(control_home("user", "Monochromatic/scratch/topic"));
     assert_eq!(
         decide_the_routes_add(
             &a_main_checkout(),
@@ -111,7 +118,10 @@ fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
         .expect("nothing refuses"),
         None
     );
-    let one_deeper: PathBuf = PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one/two");
+    let one_deeper: PathBuf = PathBuf::from(control_home(
+        "user",
+        "Monochromatic/.claude/worktrees/one/two",
+    ));
     assert_eq!(
         decide_the_routes_add(
             &a_main_checkout(),
@@ -125,7 +135,10 @@ fn a_linked_source_or_a_destination_elsewhere_is_no_route_add() {
 
 #[test]
 fn a_slot_name_the_route_cannot_key_refuses_with_a_way_forward() {
-    let bad: PathBuf = PathBuf::from("/home/user/Monochromatic/.claude/worktrees/.hidden");
+    let bad: PathBuf = PathBuf::from(control_home(
+        "user",
+        "Monochromatic/.claude/worktrees/.hidden",
+    ));
     let refusal: String =
         decide_the_routes_add(&a_main_checkout(), bad.as_path(), &the_designs_checkout())
             .expect_err("a leading dot is no slot name");
@@ -197,16 +210,19 @@ fn an_add_to_a_slot_a_dataset_name_cannot_hold_is_refused_before_any_record_is_w
 #[test]
 fn the_slot_shape_is_the_worktrees_folder() {
     assert!(destination_is_the_routes_slot(
-        Path::new("/home/user/Monochromatic"),
-        Path::new("/home/user/Monochromatic/.claude/worktrees/topic")
+        Path::new(control_home("user", "Monochromatic")),
+        Path::new(control_home(
+            "user",
+            "Monochromatic/.claude/worktrees/topic"
+        ))
     ));
     assert!(!destination_is_the_routes_slot(
-        Path::new("/home/user/Monochromatic"),
-        Path::new("/home/user/Monochromatic/.claude/worktrees")
+        Path::new(control_home("user", "Monochromatic")),
+        Path::new(control_home("user", "Monochromatic/.claude/worktrees"))
     ));
     assert!(!destination_is_the_routes_slot(
-        Path::new("/home/user/Monochromatic"),
-        Path::new("/home/user/other/topic")
+        Path::new(control_home("user", "Monochromatic")),
+        Path::new(control_home("user", "other/topic"))
     ));
 }
 

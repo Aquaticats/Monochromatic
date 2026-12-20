@@ -21,7 +21,7 @@ the first tap was already removed.
 The installed Homebrew source checkout was clean at `bf464f57275cae0be106b43d190c98564ac59b0e`.
 Its origin was `https://github.com/Homebrew/brew`.
 Paths in this section are relative to that checkout,
-located at `/home/linuxbrew/.linuxbrew/Homebrew` on the observed host.
+located at `~/.linuxbrew/Homebrew` on the observed host.
 
 `Library/Homebrew/cmd/untap.rb:108` enumerates installed formula names,
 then loads their definitions before removing the tap:
@@ -58,7 +58,7 @@ No verified online selection is claimed.
 
 ## Verification
 
-The tested executable was `/home/linuxbrew/.linuxbrew/bin/brew`,
+The tested executable was `~/.linuxbrew/bin/brew`,
 reporting `Homebrew 7.0.12`.
 The commands were actual requested removals,
 not repeated state-mutating tests.

@@ -1,5 +1,5 @@
 {
- "binary": "/home/ubuntu/bins/mended",
+ "binary": "~/bins/mended",
  "spread_rounds": 2,
  "paired_rounds": 2,
  "plant_milliseconds": 6000.0,

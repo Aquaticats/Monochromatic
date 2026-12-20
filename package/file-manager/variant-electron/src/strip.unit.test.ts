@@ -63,7 +63,7 @@ await describe({
           name: 'places pane in column zero and focuses it',
           fn: async () => {
             const opened = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             expect(opened.strip.panes.length,).toBe(1,);
@@ -89,11 +89,11 @@ await describe({
           name: 'dedups a reopened root location and focuses the existing pane',
           fn: async () => {
             const first = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const again = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: first.strip,
             },);
             expect(again.id,).toBe(first.id,);
@@ -109,12 +109,12 @@ await describe({
           name: 'opens next column aligned to the parent row',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const child = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
@@ -133,18 +133,18 @@ await describe({
           name: 'aligns child with parent row while siblings stack downward',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const first = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/a', },),
+              location: directoryLocation({ path: '/projects/a', },),
               parent: root.id,
               strip: root.strip,
             },);
             const second = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/b', },),
+              location: directoryLocation({ path: '/projects/b', },),
               parent: root.id,
               strip: first.strip,
             },);
@@ -158,7 +158,7 @@ await describe({
             },).row,).toBe(1,);
             const grandchild = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/b/c', },),
+              location: directoryLocation({ path: '/projects/b/c', },),
               parent: second.id,
               strip: second.strip,
             },);
@@ -174,36 +174,36 @@ await describe({
           name: 'pushes a later sibling below a grown subtree',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const a = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/a', },),
+              location: directoryLocation({ path: '/projects/a', },),
               parent: root.id,
               strip: root.strip,
             },);
             const b = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/b', },),
+              location: directoryLocation({ path: '/projects/b', },),
               parent: root.id,
               strip: a.strip,
             },);
             const c = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/c', },),
+              location: directoryLocation({ path: '/projects/c', },),
               parent: root.id,
               strip: b.strip,
             },);
             const bx = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/b/x', },),
+              location: directoryLocation({ path: '/projects/b/x', },),
               parent: b.id,
               strip: c.strip,
             },);
             const by = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/b/y', },),
+              location: directoryLocation({ path: '/projects/b/y', },),
               parent: b.id,
               strip: bx.strip,
             },);
@@ -225,12 +225,12 @@ await describe({
           name: 'dedups a revisited location and focuses the existing pane',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const first = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
@@ -240,7 +240,7 @@ await describe({
             },);
             const again = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: refocused,
             },);
@@ -253,18 +253,18 @@ await describe({
           name: 'forces a duplicate pane when requested',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const first = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
             const dup = spawnChild({
               forceDuplicate: true,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: first.strip,
             },);
@@ -276,7 +276,7 @@ await describe({
           name: 'places a child of a closed parent in column zero as a root',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const closed = closePane({
@@ -285,7 +285,7 @@ await describe({
             },);
             const spawned = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: closed,
             },);
@@ -302,18 +302,18 @@ await describe({
           name: 'treats preview and directory locations as distinct dedup keys',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const listing = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/x', },),
+              location: directoryLocation({ path: '/projects/x', },),
               parent: root.id,
               strip: root.strip,
             },);
             const preview = spawnChild({
               forceDuplicate: false,
-              location: previewLocation({ path: '/home/x', },),
+              location: previewLocation({ path: '/projects/x', },),
               parent: root.id,
               strip: listing.strip,
             },);
@@ -330,12 +330,12 @@ await describe({
           name: 'removes the pane and clears its dedup registration',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const child = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
@@ -350,7 +350,7 @@ await describe({
             },),).toBe('symbol',);
             const respawned = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: closed,
             },);
@@ -362,18 +362,18 @@ await describe({
           name: 'promotes a live duplicate when the canonical pane closes',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const canonical = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
             const duplicate = spawnChild({
               forceDuplicate: true,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: canonical.strip,
             },);
@@ -387,7 +387,7 @@ await describe({
             },).registeredForDedup,).toBe(true,);
             const revisit = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: closed,
             },);
@@ -400,12 +400,12 @@ await describe({
           name: 'orphans children of a closed parent into roots',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const child = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
@@ -455,7 +455,7 @@ await describe({
           name: 'clears focus when the focused pane closes',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const closed = closePane({
@@ -475,12 +475,12 @@ await describe({
           fn: async () => {
             expect(columnCount({ strip: createStrip(), },),).toBe(0,);
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const child = spawnChild({
               forceDuplicate: false,
-              location: directoryLocation({ path: '/home/docs', },),
+              location: directoryLocation({ path: '/projects/docs', },),
               parent: root.id,
               strip: root.strip,
             },);
@@ -496,7 +496,7 @@ await describe({
           name: 'ignores a stale pane id',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const closed = closePane({

@@ -26,7 +26,7 @@ frame and lifecycle outcomes require their separate checks.
 ## Root cause
 
 The installed shell source is `/usr/bin/xvfb-run` from the Fedora package.
-A private copy at `/home/user/temp/agent/fold-no-hardware-avd/xvfb-run-fedora44`
+A private copy at `~/temp/agent/fold-no-hardware-avd/xvfb-run-fedora44`
 has SHA-256 `aac25303a72f3c45ab01fcc37c2fda19abe24f5e3d17a6602a6f79cbc2b7f172`.
 Its lines 66 to 69 advertise `--auto-display`:
 
@@ -111,7 +111,7 @@ The deciding private wrapper's lines `161` to `174` start Xvfb,
 while lines `182` to `203` return the requested command's status:
 
 ```sh
-# /home/user/temp/agent/fold-no-hardware-avd/xvfb-run-fedora44
+# ~/temp/agent/fold-no-hardware-avd/xvfb-run-fedora44
 XAUTHORITY=$AUTHFILE Xvfb ":$SERVERNUM" $XVFBARGS $LISTENTCP >>"$ERRORFILE" 2>&1 &
 XVFBPID=$!
 # The requested command can succeed without using a display.

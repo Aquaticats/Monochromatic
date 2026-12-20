@@ -102,7 +102,7 @@ because the plan's step 1 records that nothing is installed on this host until t
   (`zfs get -H -o property,value ...`).
   ZFS 2.4.4.
 - `podman info --format '{{.Store.GraphDriverName}} {{.Store.GraphRoot}}'` answers
-  `overlay /home/user/.local/share/containers/storage`,
+  `overlay ~/.local/share/containers/storage`,
   both on that dataset.
   That store's own configuration also sets `overlay.mountopt=nodev`.
 - Inside a container the repository tree is a **user-space** overlay:
@@ -117,7 +117,7 @@ because the plan's step 1 records that nothing is installed on this host until t
   git 2.56.1,
   cargo-nextest 0.9.151.
 - The host's `rustc --print sysroot` answers
-  `/home/user/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu` (rustc 1.102.0-nightly,
+  `~/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu` (rustc 1.102.0-nightly,
   5df8c02af),
   whose `bin/` holds `cargo`,
   `rustc`,
@@ -1205,7 +1205,7 @@ The same command succeeds where both compilers come from one toolchain:
   no `RUSTC`):
   `cargo clippy --offline --locked --all-targets -- -D warnings` exits 0 in 83 s;
 - with the repository's locked toolchain mounted (the same command with
-  `--volume /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro`
+  `--volume ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro`
   and the same three variables):
   exits 0 in 130 s,
   after recompiling the graph with 1.102.0-nightly.
@@ -1222,7 +1222,7 @@ The first needs the gate to stop mounting the host's sysroot,
 and then Clippy is the image's pacman clippy (0.1.100) rather than the pinned one.
 
 Every list of test names above is a file beside this investigation's logs,
-in `/home/user/temp/agent/git-policy-cli-container-gate-on-the-zfs-host-investigation-2026-11-19/scratch/`:
+in `~/temp/agent/git-policy-cli-container-gate-on-the-zfs-host-investigation-2026-11-19/scratch/`:
 `cause-<cause>.txt` holds the names,
 `main-failing-names.txt` the 185 the full suite failed,
 and `main185-a1.log`,

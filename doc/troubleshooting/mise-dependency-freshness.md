@@ -455,7 +455,7 @@ The build ran and succeeded;
 This machine's `~/.cargo/config.toml` sets `[build] build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`
 (relocated to a second disk on 2026-10-14),
 and `cargo metadata` reports `build_directory` `/var/mnt/encrypted/cargo-build/f8/4f84da14ad940c`
-beside `target_directory` `/var/home/user/Monochromatic/package/terminal/app/target`,
+beside `target_directory` `~/Monochromatic/package/terminal/app/target`,
 so build-script output lands in `<build_directory>/<profile>/build/libghostty-vt-sys/<hash>/out`
 while final artifacts stay in `target/`.
 Commit `1eee51ee2f` made `package/terminal/app/mise.toml` discover roots

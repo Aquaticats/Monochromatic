@@ -17,6 +17,8 @@
 //! expect(sourceName(undefined, path, table, undefined).snapshotName()).toBe('pool/nosnap/git-worktree-probe@ready');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     ProbeCheckout,
     checkout_path,
@@ -61,7 +63,7 @@ const CHECKOUT_DATASET: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-checko
 const PROBE_DATASET: &str = "zpcachyos/nosnap/git-worktree-probe";
 
 /// The checkout the controls name.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// A checkout the file named,
 /// which carries no dataset because the file named a folder and not a table row.
@@ -108,12 +110,15 @@ fn no_file_takes_the_designs_probe_dataset_and_the_mounted_checkout() {
 #[test]
 fn a_file_holding_no_start_probe_object_takes_the_designs_names() {
     let table: ScriptedMountTable = designed();
-    let document: &str = r#"{"cloneMounts":{"checkout":"/home/user/Monochromatic"}}"#;
+    let document: String = format!(
+        r#"{{"cloneMounts":{{"checkout":"{}"}}}}"#,
+        control_home("user", "Monochromatic")
+    );
     let checkout: ProbeCheckout =
-        checkout_path(Some(document), &table).expect("the table holds the checkout once");
+        checkout_path(Some(document.as_str()), &table).expect("the table holds the checkout once");
     assert_eq!(checkout.path, PathBuf::from(CHECKOUT));
     let source: ProbeSource = source_name(
-        Some(document),
+        Some(document.as_str()),
         Path::new(CONFIGURATION),
         &table,
         Some(&checkout),
@@ -129,11 +134,14 @@ fn a_file_naming_both_uses_both() {
     let table: ScriptedMountTable = designed();
     let document: String = both(
         "zpcachyos/nosnap/another-probe",
-        "/home/user/another-checkout",
+        control_home("user", "another-checkout"),
     );
     let checkout: ProbeCheckout =
         checkout_path(Some(document.as_str()), &table).expect("the file names the checkout");
-    assert_eq!(checkout.path, PathBuf::from("/home/user/another-checkout"));
+    assert_eq!(
+        checkout.path,
+        PathBuf::from(control_home("user", "another-checkout"))
+    );
     let source: ProbeSource = source_name(
         Some(document.as_str()),
         Path::new(CONFIGURATION),
@@ -167,7 +175,7 @@ fn a_clone_row_in_the_container_the_file_names_is_ignored() {
             41,
             1,
             "/",
-            "/home/user/Monochromatic/.claude/worktrees/clone",
+            control_home("user", "Monochromatic/.claude/worktrees/clone"),
             "zfs",
             clone.as_str(),
         ),
@@ -189,7 +197,7 @@ fn two_mounted_instances_are_refused_with_the_several_word() {
             50,
             1,
             "/",
-            "/home/user/second",
+            control_home("user", "second"),
             "zfs",
             "otherpool/ROOT/cos/home/monochromatic-git-checkout",
         ),

@@ -85,7 +85,8 @@ fn quoted_strings(line: &str) -> Vec<String> {
         .collect();
 }
 
-/// Decodes standard padded base64 text, answering no bytes when the text holds another character.
+/// Decodes standard padded base64 text,
+/// answering no bytes when the text holds another character.
 fn decode_base64(text: &str) -> Option<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
     let mut buffer: u32 = 0;

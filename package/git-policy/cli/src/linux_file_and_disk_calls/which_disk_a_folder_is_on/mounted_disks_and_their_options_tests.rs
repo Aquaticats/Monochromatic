@@ -69,7 +69,7 @@ fn the_longest_ancestor_mount_holds_the_path() {
     let table: Vec<MountFacts> =
         parse_mount_table(format!("{BTRFS_ROOT_LINE}\n{BTRFS_HOME_LINE}\n{stacked}\n").as_bytes());
     let inside: &MountFacts =
-        mount_holding(table.as_slice(), Path::new("/var/home/user/x")).expect("a mount");
+        mount_holding(table.as_slice(), Path::new("/var/home/x")).expect("a mount");
     assert_eq!(
         inside.filesystem_type, "tmpfs",
         "the later mount at the same point is the visible one"

@@ -30,7 +30,7 @@ export const migrationHomeDataset: string = `${migrationPool}/ROOT/cos/home`;
 /**
  The folder the home dataset is mounted at, which holds the checkout path.
  */
-export const migrationHomePath: string = '/home/zfs-step19-migration';
+export const migrationHomePath: string = '/var/lib/zfs-step19-migration';
 
 /**
  The checkout path the migration moves onto its own dataset.

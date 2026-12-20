@@ -151,20 +151,20 @@ while the repo's ignored `.env.local` also contained a GitHub token assignment.
 The relevant shell startup order was:
 
 ```text
-/var/home/user/.bashrc:26:eval "$(/home/user/.local/bin/mise activate bash)"
-/var/home/user/.bashrc:42:export MISE_GITHUB_TOKEN=<redacted>
+~/.bashrc:26:eval "$(~/.local/bin/mise activate bash)"
+~/.bashrc:42:export MISE_GITHUB_TOKEN=<redacted>
 ```
 
 mise also reported that this repo loads `.env.local`:
 
 ```text
-/var/home/user/Monochromatic/.env.local       (none)
+~/Monochromatic/.env.local       (none)
 ```
 
 A path-only token search found the local override without printing the token:
 
 ```text
-/var/home/user/Monochromatic/.env.local:4:<redacted token assignment>
+~/Monochromatic/.env.local:4:<redacted token assignment>
 ```
 
 That can explain why regenerating a token and editing only `~/.bashrc` still produces 401s in this repo:
@@ -323,7 +323,7 @@ env --unset=MISE_GITHUB_TOKEN --unset=GITHUB_API_TOKEN --unset=GITHUB_TOKEN \
 ```
 
 Observed on 2026-07-06:
-the command updated `/var/home/user/.local/bin/mise` from 2026.6.13 to 2026.7.0.
+the command updated `~/.local/bin/mise` from 2026.6.13 to 2026.7.0.
 A subsequent `mise install github:yt-dlp/yt-dlp@latest` verified GitHub
 artifact attestations for `yt-dlp@2026.07.04` successfully.
 

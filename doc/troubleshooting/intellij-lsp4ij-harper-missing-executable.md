@@ -5,7 +5,7 @@
 IntelliJ IDEA build `IU-263.7307.200` logged this exception while rendering an editor diff.
 
 ```text
-com.intellij.execution.process.ProcessNotCreatedException: Cannot run program "/home/user/.lsp4ij/lsp/harper-ls/harper-ls": Exec failed, error: 2 (No such file or directory)
+com.intellij.execution.process.ProcessNotCreatedException: Cannot run program "~/.lsp4ij/lsp/harper-ls/harper-ls": Exec failed, error: 2 (No such file or directory)
 ```
 
 ## Root cause

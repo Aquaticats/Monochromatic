@@ -14,10 +14,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const rows = parseMountTable(healthyMountText()); const staging = { cache: rootDirectory('/home/user/.cache', 0o700), account: 1000, folders: [] };
+//! const rows = parseMountTable(healthyMountText()); const staging = { cache: rootDirectory('~/.cache', 0o700), account: 1000, folders: [] };
 //! const claims = { folder: absent(`${CHECKOUT}/.git/${CLAIM_FOLDER}`), claims: [], strangers: [], cacheRecords: { kind: 'listed', orphans: [] } };
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::mount_checks::MountCheckFacts;
 use super::route_test_facts_names::{
     ACCOUNT,
@@ -69,7 +70,7 @@ pub(crate) fn healthy_mount_text() -> String {
             42,
             1,
             "/",
-            "/home/user/.cache",
+            control_home("user", ".cache"),
             "zfs",
             "zpcachyos/nosnap/user-cache",
             "shared:7",
@@ -91,7 +92,7 @@ pub(crate) fn healthy_mounts() -> MountCheckFacts {
 /// The cache with no staging folder under it.
 pub(crate) fn healthy_staging() -> StagingFolderFacts {
     return StagingFolderFacts {
-        cache: root_directory("/home/user/.cache", 0o700),
+        cache: root_directory(control_home("user", ".cache"), 0o700),
         account: ACCOUNT,
         folders: Vec::new(),
     };

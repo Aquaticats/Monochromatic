@@ -13,7 +13,7 @@ $ cargo +stable fuzz run --target x86_64-unknown-linux-gnu fuzz_target_1 -- -run
 error: failed to run `rustc` to learn about target-specific information
 
 Caused by:
-  process didn't exit successfully: `/home/user/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc ... -Zsanitizer=address ... --target x86_64-unknown-linux-gnu ...` (exit status: 1)
+  process didn't exit successfully: `~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc ... -Zsanitizer=address ... --target x86_64-unknown-linux-gnu ...` (exit status: 1)
   --- stderr
   error: the option `Z` is only accepted on the nightly compiler
 

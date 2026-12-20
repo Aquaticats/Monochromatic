@@ -20,6 +20,7 @@
 //! const clone = healthyClone(); clone.plan = { reading: 'no-plan' };
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::blocked_removal_checks::BlockedRemovalFacts;
 use super::clone_origin_checks::{
     CloneOriginFacts,
@@ -136,7 +137,8 @@ pub(crate) fn healthy_clone() -> CloneFacts {
     record.clone_dataset = String::from(CLONE_DATASET);
     record.origin_snapshot = String::from(ORIGIN_SNAPSHOT);
     record.origin_dataset = Some(String::from(CHECKOUT_DATASET));
-    let registration: PathBuf = PathBuf::from("/home/user/Monochromatic/.git/worktrees/one");
+    let registration: PathBuf =
+        PathBuf::from(control_home("user", "Monochromatic/.git/worktrees/one"));
     record.registration = Some(registration.as_os_str().as_encoded_bytes().to_vec());
     let binding: BindingReading = BindingReading::Record(Box::new(record));
     let readings: SlotReadings = SlotReadings {

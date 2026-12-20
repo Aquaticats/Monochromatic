@@ -18,7 +18,7 @@ and every one of the four was a compile:
 
 ```text
 PID NAMESPACE CONTROL FAILED: ... (the call exited 101: error: permission denied when opening file
-  `/home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fnv-1.0.7/lib.rs`
+  `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fnv-1.0.7/lib.rs`
   | error: could not compile `fnv` (lib) due to 1 previous error …)
 ```
 
@@ -49,25 +49,25 @@ $ id; umask
 uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
 0002
 
-$ ls -ld /home/ubuntu/.cargo /home/ubuntu/.cargo/registry /home/ubuntu/.cargo/registry/{src,cache}
-drwxr-xr-x 4 ubuntu ubuntu 4096 Dec  2 12:11 /home/ubuntu/.cargo
-drwxr-xr-x 5 root   root   4096 Dec  2 12:11 /home/ubuntu/.cargo/registry
-drwxr-xr-x 3 root   root   4096 Dec  2 12:11 /home/ubuntu/.cargo/registry/src
-drwxr-xr-x 3 root   root   4096 Dec  2 12:11 /home/ubuntu/.cargo/registry/cache
+$ ls -ld ~/.cargo ~/.cargo/registry ~/.cargo/registry/{src,cache}
+drwxr-xr-x 4 ubuntu ubuntu 4096 Dec  2 12:11 ~/.cargo
+drwxr-xr-x 5 root   root   4096 Dec  2 12:11 ~/.cargo/registry
+drwxr-xr-x 3 root   root   4096 Dec  2 12:11 ~/.cargo/registry/src
+drwxr-xr-x 3 root   root   4096 Dec  2 12:11 ~/.cargo/registry/cache
 
-$ ls -l /home/ubuntu/.cargo/registry/src/*/fnv-1.0.7/lib.rs
--rw-r----- 1 root root 19179 May 14  2020 /home/ubuntu/.cargo/registry/src/…/fnv-1.0.7/lib.rs
+$ ls -l ~/.cargo/registry/src/*/fnv-1.0.7/lib.rs
+-rw-r----- 1 root root 19179 May 14  2020 ~/.cargo/registry/src/…/fnv-1.0.7/lib.rs
 
-$ ls -ld /home/ubuntu/temp
-drwx------ 3 root root 4096 Dec  2 12:11 /home/ubuntu/temp
+$ ls -ld ~/temp
+drwx------ 3 root root 4096 Dec  2 12:11 ~/temp
 
-$ ls -ld /home/ubuntu/git-policy-cli-rented/repository{,/node_modules}
-drwxr-xr-x 20 root root 4096 Dec  2 12:11 /home/ubuntu/git-policy-cli-rented/repository
-drwxr-xr-x 10 root root 4096 Dec  2 12:11 /home/ubuntu/git-policy-cli-rented/repository/node_modules
+$ ls -ld ~/git-policy-cli-rented/repository{,/node_modules}
+drwxr-xr-x 20 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository
+drwxr-xr-x 10 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository/node_modules
 ```
 
 - The shared preparation installs the toolchain as root and then `chown --recursive`s
-  `/home/ubuntu/.cargo` and `/home/ubuntu/.rustup` to the account
+  `~/.cargo` and `~/.rustup` to the account
   (`bin/native-rented-machine-prepare.ts`,
   `prepareScriptOf`),
   which is why `.cargo` itself is the account's.
@@ -80,7 +80,7 @@ drwxr-xr-x 10 root root 4096 Dec  2 12:11 /home/ubuntu/git-policy-cli-rented/rep
   Root owns it,
   so the account's compile answers `permission denied when opening file`.
   The four everyday actions never meet this because their scripts run as the account (`asTheAccount`).
-- The three TypeScript checks run as root with `HOME=/home/ubuntu`,
+- The three TypeScript checks run as root with `HOME=~`,
   and the test harness writes its scratch under `$HOME/temp/agent`,
   making `$HOME/temp` with mode `0700` as root.
   The account then cannot create its own socket directory there:

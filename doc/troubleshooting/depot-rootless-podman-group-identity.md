@@ -30,7 +30,7 @@ confirmed those values:
 
 ```text
 {"uid":1001,"gid":1001,"groups":[4,117,999,1001]}
-runner:x:1001:117::/home/runner:/bin/bash
+runner:x:1001:117::~:/bin/bash
 uidmap 1:4.13+dfsg1-4ubuntu3.2
 ```
 

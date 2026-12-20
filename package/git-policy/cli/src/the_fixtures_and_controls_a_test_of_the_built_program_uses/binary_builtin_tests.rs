@@ -284,8 +284,7 @@ fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
 fn a_uv_cache_clone_is_exempt_from_the_linked_worktree_rule() {
     let fixture: Fixture = fixture("builtin-uv-cache");
     // The fixture's home directory is the caller's `HOME`; uv keeps tool clones below its cache directory.
-    std::fs::create_dir_all(fixture.root.join("home/.cache/uv/plugins"))
-        .expect("uv cache");
+    std::fs::create_dir_all(fixture.root.join("home/.cache/uv/plugins")).expect("uv cache");
     std::fs::create_dir_all(fixture.root.join("home/.cache/uv-other")).expect("sibling");
     let plugin: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv/plugins/cmake"));
     let sibling: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv-other/cmake"));

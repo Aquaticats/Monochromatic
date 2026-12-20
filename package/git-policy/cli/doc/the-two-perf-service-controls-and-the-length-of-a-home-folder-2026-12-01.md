@@ -33,9 +33,9 @@ and only the first varies:
 The two controls passed `scratchParent` as the fixture tree the test makes,
 `mkdtemp(homedir() + '/temp/agent/ps-')`,
 so the socket path sat 96 bytes above the home folder.
-This workstation's home folder is 10 bytes (`/home/user`),
+This workstation's home folder is 10 bytes (`~`),
 which gave 106 bytes and fitted;
-a rented machine's is 12 (`/home/ubuntu`),
+a rented machine's is 12 (`~`),
 which gives 108 and does not,
 and that is the failure the issue quotes.
 
@@ -81,7 +81,7 @@ which is the crate's own answer for a folder that has to be short.
 ## The rented machine
 
 `native:rented:check`,
-`clippy` and `test` ran green on one `c3-16-flex` machine whose home folder is `/home/ubuntu`,
+`clippy` and `test` ran green on one `c3-16-flex` machine whose home folder is `~`,
 and the package's three TypeScript checks ran green on a second one through `native:rented:gate -- checks`,
 `test:unit` included,
 under that machine's own `HOME`.
@@ -92,7 +92,7 @@ Both machines were destroyed.
 `native:rented:gate -- checks` on a machine no `gate` call has run on ends before any check starts:
 
 ```text
-sh: line 8: cd: /home/ubuntu/git-policy-cli-rented/repository: No such file or directory
+sh: line 8: cd: ~/git-policy-cli-rented/repository: No such file or directory
 ```
 
 Only `gateScriptOf` unpacks the pushed archive (`bin/native-rented-gate-script.ts:307-312`),

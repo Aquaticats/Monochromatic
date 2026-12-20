@@ -19,6 +19,7 @@
 //! expect(parseHolderScan(answer.split('\n').slice(0, -1).join('\n')).holders.length).toBe(1);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     HolderScanInvocation,
     run_with,
@@ -181,7 +182,14 @@ fn proc_root(
         proc.as_path(),
         "11",
         own_namespace,
-        Some(mount_line(41, "/", "/home/user/Monochromatic/.claude/worktrees/one").as_str()),
+        Some(
+            mount_line(
+                41,
+                "/",
+                control_home("user", "Monochromatic/.claude/worktrees/one"),
+            )
+            .as_str(),
+        ),
         readers.as_path(),
     );
     task(
@@ -299,7 +307,14 @@ fn a_mount_at_the_slot_in_another_namespace_is_named_under_an_unmount_intent() {
         proc.as_path(),
         "31",
         "mnt:[4026532002]",
-        Some(mount_line(43, "/", "/home/user/Monochromatic/.claude/worktrees/one").as_str()),
+        Some(
+            mount_line(
+                43,
+                "/",
+                control_home("user", "Monochromatic/.claude/worktrees/one"),
+            )
+            .as_str(),
+        ),
         readers.as_path(),
     );
     let unmount: String = format!("v1:{NONCE}:unmount");

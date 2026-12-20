@@ -76,7 +76,7 @@ async function readInstalledText(target: string,): Promise<{
 
  @example
  ```ts
- await entriesIn('/home/example/.config/systemd/user',);
+ await entriesIn('~/.config/systemd/user',);
  ```
  */
 async function entriesIn(folder: string,): Promise<readonly Dirent[]> {

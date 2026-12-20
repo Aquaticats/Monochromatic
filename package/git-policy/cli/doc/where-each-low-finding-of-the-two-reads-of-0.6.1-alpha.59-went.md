@@ -971,7 +971,7 @@ and what each costs:
   container or guest,
   and no `mise run` task of the package.
   The linter was run over this page alone,
-  from the toolchain cache at `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
+  from the toolchain cache at `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
   with `--fix` once and then until it answered no finding,
   and pandoc rendered the page once.
   This page changes no code and no test,

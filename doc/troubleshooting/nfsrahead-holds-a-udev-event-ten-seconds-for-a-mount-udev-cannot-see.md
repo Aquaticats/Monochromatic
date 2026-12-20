@@ -108,7 +108,7 @@ so for such a mount the helper always waits the full ten seconds.
 ### Rootless podman containers make such mounts here
 
 A rootless podman container on this host ran
-`/usr/bin/fuse-overlayfs -o lowerdir=/home/user/.local/share/containers/storage/overlay/…`
+`/usr/bin/fuse-overlayfs -o lowerdir=~/.local/share/containers/storage/overlay/…`
 as a child of the user's service manager,
 in mount namespace `mnt:[4026533552]`,
 while the host shell was in `mnt:[4026531832]`.

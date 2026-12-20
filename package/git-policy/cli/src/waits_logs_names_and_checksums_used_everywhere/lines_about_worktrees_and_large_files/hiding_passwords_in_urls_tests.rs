@@ -1,6 +1,7 @@
 //! Controls for hiding the secrets of a URL in relayed `git-lfs` text,
 //! with URLs written to break the boundary of the userinfo and of a path label.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
@@ -195,8 +196,8 @@ fn any_scheme_counts_and_a_bare_separator_does_not() {
         format!("x-y.z1://{CREDENTIALS_MASK}@host/r")
     );
     assert_eq!(
-        masked("file:///home/u@x/repo"),
-        format!("file:///home/{CREDENTIALS_MASK}/repo")
+        masked("file:///srv/u@x/repo"),
+        format!("file:///srv/{CREDENTIALS_MASK}/repo")
     );
     assert_eq!(masked(" ://u:p@host/r"), " ://u:p@host/r");
     assert_eq!(masked("://u:p@host"), "://u:p@host");
@@ -247,6 +248,7 @@ fn a_long_line_is_masked_in_linear_time() {
 /// token or port left to guess about.
 #[test]
 fn the_host_of_a_destination_is_the_server_alone() {
+    let file_url: String = format!("file://{}", control_home("person", "repo.git"));
     let cases: [(&str, Option<&str>); 7] = [
         (
             "https://lfs:<credentials>@monochromatic-lfs.aquaticat.workers.dev/objects/batch",
@@ -259,8 +261,8 @@ fn the_host_of_a_destination_is_the_server_alone() {
         ("https://example.invalid/x", Some("example.invalid")),
         ("ssh://git@host:22/repo.git", Some("host:22")),
         ("origin", None),
-        ("/home/person/phone/pictures", None),
-        ("file:///home/person/repo.git", None),
+        (control_home("person", "phone/pictures"), None),
+        (file_url.as_str(), None),
     ];
     for (destination, expected) in cases {
         assert_eq!(host_of(destination).as_deref(), expected, "{destination}");
@@ -285,7 +287,7 @@ fn the_servers_a_failure_names_are_read_in_order() {
         Vec::<String>::new()
     );
     assert_eq!(
-        hosts_in("a path /home/person/repo is not one"),
+        hosts_in(format!("a path {} is not one", control_home("person", "repo")).as_str()),
         Vec::<String>::new()
     );
     assert_eq!(

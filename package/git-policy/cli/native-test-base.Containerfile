@@ -113,7 +113,7 @@ RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
 #        The rule reads `$HOME/.cache/browserslist` and names each tarball after the hex of the digest the lock pins
 #        (package/browserslist/core-rust/src/source.rs and src/integrity.rs).
 #        Two users run images built on this base: the plan's own gate image as root (`HOME=/root`), and the wrapper's
-#        gate image as user 1000 with `HOME=/home/tester`. One verified copy under the unprivileged home serves both,
+#        gate image as user 1000 with `HOME=/opt/tester-home`. One verified copy under the unprivileged home serves both,
 #        and the root cache is a symlink to it. Every download is refused unless its sha512 equals the lock's, so a
 #        tampered lock fails the build here.
 ARG BROWSERSLIST_DATA_LOCK

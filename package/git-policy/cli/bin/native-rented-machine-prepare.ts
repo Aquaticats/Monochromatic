@@ -84,6 +84,8 @@ import {
   RENTED_GIT_RELEASE,
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
+  RENTED_ACCOUNT_HOME,
+  RENTED_MACHINE_ACCOUNT,
   RENTED_MACHINE_ROOT,
 } from './native-rented-machine-preparation-downloaded-releases.ts';
 
@@ -135,20 +137,6 @@ export const RENTED_BTRFS_MODULES_ROOT = '/opt/btrfs-modules';
  The series is read from the running kernel's release, so no kernel version is written here as a fixed number.
  */
 export const RENTED_KERNEL_SOURCE_SITE = 'https://cdn.kernel.org/pub/linux/kernel';
-
-/**
- The account an OVHcloud Ubuntu image logs in as, which owns the tree, the build folder and the toolchain a machine keeps.
-
- The crate's controls are written for an account that is not root, as the container gate is: a control that proves a
- folder cannot be written, or that a process of the account's own cannot be inspected, reads a different world when it
- runs as root, and measured on 2026-11-30 a whole-library run as root failed tens of controls for that reason alone.
- */
-export const RENTED_MACHINE_ACCOUNT = 'ubuntu';
-
-/**
- That account's home directory, which holds the toolchain, the tree and the build folder.
- */
-export const RENTED_ACCOUNT_HOME: string = `/home/${RENTED_MACHINE_ACCOUNT}`;
 
 /**
  Where the Git this preparation builds is installed, which the action's script puts first on its search path.

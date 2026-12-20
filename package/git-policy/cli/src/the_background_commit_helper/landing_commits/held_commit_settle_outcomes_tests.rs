@@ -17,17 +17,15 @@ use super::{
     Settled,
     settled_words,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// The batch every control here writes a line about.
 const SEQ: u64 = 7;
 
 /// The worktree root every control here acts in.
-const REPOSITORY: &str = "/home/a person/repo";
+const REPOSITORY: &ControlHome = &ControlHome::named("a person", "repo");
 
 /// The branch the batch moves.
 const BRANCH: &str = "refs/heads/main";
@@ -47,17 +45,18 @@ fn held() -> Held {
         seq: SEQ,
         journal: PathBuf::from("/state/cli-git/service/instance"),
         repository: PathBuf::from(REPOSITORY),
-        common_dir: PathBuf::from("/home/a person/repo/.git"),
-        git_dir: PathBuf::from("/home/a person/repo/.git"),
+        common_dir: PathBuf::from(format!("{}/.git", REPOSITORY)),
+        git_dir: PathBuf::from(format!("{}/.git", REPOSITORY)),
         reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(BRANCH),
         old: String::from("28eee868fd46048086fa119276660a6900226510"),
         new: String::from(COMMIT),
         commits: vec![String::from(COMMIT)],
-        index: PathBuf::from("/home/a person/repo/.git/index"),
+        index: PathBuf::from(format!("{}/.git/index", REPOSITORY)),
         reflog: b"commit: the held edit".to_vec(),
-        locks: vec![PathBuf::from(
-            "/home/a person/repo/.git/refs/heads/main.lock",
-        )],
+        locks: vec![PathBuf::from(format!(
+            "{}/.git/refs/heads/main.lock",
+            REPOSITORY
+        ))],
         created: String::from("2026-11-12T00:00:00+00:00"),
     };
 }
@@ -81,7 +80,7 @@ fn names_the_repository(line: &str) -> bool {
 ///  its finding that the lock-only settlement can say a moved branch has not moved yet).
 #[test]
 fn a_lock_that_still_stands_says_nothing_about_where_the_branch_is() {
-    let lock: PathBuf = Path::new("/home/a person/repo/.git/refs/heads/main.lock").to_path_buf();
+    let lock: PathBuf = PathBuf::from(format!("{}/.git/refs/heads/main.lock", REPOSITORY));
     let line: String = settled_words(SEQ, &held(), &Settled::WaitsForLocks(vec![lock]));
     assert!(
         !line.contains("has not moved yet"),
@@ -103,7 +102,7 @@ fn a_lock_that_still_stands_says_nothing_about_where_the_branch_is() {
 ///  which is what the owner's "Commits should never fail" asks of it.
 #[test]
 fn a_lock_that_still_stands_is_said_as_a_commit_that_is_kept() {
-    let lock: PathBuf = Path::new("/home/a person/repo/.git/refs/heads/main.lock").to_path_buf();
+    let lock: PathBuf = PathBuf::from(format!("{}/.git/refs/heads/main.lock", REPOSITORY));
     let line: String = settled_words(SEQ, &held(), &Settled::WaitsForLocks(vec![lock]));
     assert!(
         names_the_repository(line.as_str()),

@@ -260,7 +260,7 @@ Every run in its own `systemd-run --user --scope --slice=agent-work.slice` with 
 - `mise run //package/claude-cpu-cap/daemon:lint:oxlint` and `format:oxlint`: **0 errors, 1 warning**, and that warning is
   `typescript(no-unsafe-class-instance-assignment)` on `await once(process, 'SIGTERM')` in `src/cpu-watch.ts`, a line this
   round did not write (`git show origin/main:.../cpu-watch.ts` has it at line 130) (`keep/final-lint:oxlint-2026-12-03T04-05.txt`).
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on every changed file from the worktree root:
+- `~/.cache/toolchain-bin/monochromatic-lint` on every changed file from the worktree root:
   exit 0, **20 findings, all warnings**, none on a line this round wrote: 10 in the runbook and 10 in the README, every one
   `markdown/semantic-line-breaks-at-no-boundary` on prose those files already carried before this round
   (`keep/final-monochromatic-lint-2026-12-03T04-08.txt`). The errors this rule reported on lines I wrote were fixed with

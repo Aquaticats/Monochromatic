@@ -13,16 +13,16 @@
 
 use super::HeldMount;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// The slot's own mount of the dataset and a bind of a folder inside it.
 fn the_two_mounts() -> (HeldMount, HeldMount) {
-    let table = parse_mount_table(
-        concat!(
-            "41 30 0:32 / /home/user/Monochromatic/.claude/worktrees/one ro - zfs zpcachyos/nosnap/clones/one ro\n",
-            "42 30 0:32 /sub /srv/elsewhere ro - zfs zpcachyos/nosnap/clones/one ro\n"
-        )
-        .as_bytes(),
+    let table_text: String = format!(
+        "41 30 0:32 / {} ro - zfs zpcachyos/nosnap/clones/one ro\n\
+42 30 0:32 /sub /srv/elsewhere ro - zfs zpcachyos/nosnap/clones/one ro\n",
+        control_home("user", "Monochromatic/.claude/worktrees/one")
     );
+    let table = parse_mount_table(table_text.as_bytes());
     return (HeldMount::of(&table[0]), HeldMount::of(&table[1]));
 }
 
@@ -34,7 +34,7 @@ fn only_the_datasets_own_mount_shows_its_root() {
     assert_eq!(own.root, std::path::PathBuf::from("/"));
     assert_eq!(
         own.mount_point,
-        std::path::PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one")
+        std::path::PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one"))
     );
     assert!(own.is_the_dataset_root());
     assert_eq!(bind.root, std::path::PathBuf::from("/sub"));

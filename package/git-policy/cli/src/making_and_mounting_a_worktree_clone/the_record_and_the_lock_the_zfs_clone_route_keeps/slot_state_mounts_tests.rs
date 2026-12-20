@@ -7,6 +7,7 @@
 //!  an unreadable table,
 //!  and a slot that does not exist.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
     ScriptedMountTable,
     row,
@@ -260,8 +261,10 @@ fn a_row_of_another_dataset_is_ignored() {
 ///  and the other is a person's mount that stays Git's.
 #[test]
 fn a_staging_folder_is_told_from_another_place() {
-    let staging: String =
-        String::from("/home/u/.cache/monochromatic-git-policy-cli-staging-7828944690444299989");
+    let staging: String = String::from(control_home(
+        "u",
+        ".cache/monochromatic-git-policy-cli-staging-7828944690444299989",
+    ));
     let rows: MountRows = MountRows::Rows(vec![MountedDatasetInstance {
         dataset: String::from("tank/wt/topic"),
         mount_point: PathBuf::from(staging.as_str()),

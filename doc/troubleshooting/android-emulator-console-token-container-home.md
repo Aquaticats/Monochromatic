@@ -75,7 +75,7 @@ The disposable emulator was already running inside the named container `fold-sea
 ### Working pattern
 
 ```text
-podman exec fold-search-ranking-avd /home/user/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
+podman exec fold-search-ranking-avd ~/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
 OK: killing emulator, bye bye
 OK
 ```
@@ -89,7 +89,7 @@ its existence alone did not establish a live emulator.
 ### Failing pattern
 
 ```text
-/home/user/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
+~/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
 KO: authentication token does not match ~/.emulator_console_auth_token
 KO: unknown command, try 'help'
 ```
@@ -106,7 +106,7 @@ Invoke `adb emu` from the container that owns the running emulator,
 using its SDK-mounted ADB binary and the explicit disposable serial:
 
 ```text
-podman exec fold-search-ranking-avd /home/user/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
+podman exec fold-search-ranking-avd ~/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
 ```
 
 This keeps the authentication-token lookup in the same container-home
@@ -184,7 +184,7 @@ The unit set `HOME`,
 with the emulator on ports `5612,5613`.
 The calling shell kept the real `HOME` and exported only the port.
 Emulator `37.1.11` and the SDK's `adb`,
-both from `/home/user/Android/Sdk`.
+both from `~/Android/Sdk`.
 
 Two failures followed from the shell and the unit having different homes.
 
@@ -213,9 +213,9 @@ Otherwise check for a confirmation dialog on your device.'
 Stopping the server and starting it again with the copy's home fixed it:
 
 ```text
-ANDROID_ADB_SERVER_PORT=5640 /home/user/Android/Sdk/platform-tools/adb kill-server
-HOME=/home/user/temp/agent/rel-emu-copy/home ANDROID_ADB_SERVER_PORT=5640 \
-  /home/user/Android/Sdk/platform-tools/adb start-server
+ANDROID_ADB_SERVER_PORT=5640 ~/Android/Sdk/platform-tools/adb kill-server
+HOME=~/temp/agent/rel-emu-copy/home ANDROID_ADB_SERVER_PORT=5640 \
+  ~/Android/Sdk/platform-tools/adb start-server
 # adb devices -> emulator-5612	device
 ```
 
@@ -247,7 +247,7 @@ Running the client with the emulator's home worked (the `adb: device still autho
 `shell sync` that ran while the new server was still starting):
 
 ```text
-export ANDROID_ADB_SERVER_PORT=5640 HOME=/home/user/temp/agent/rel-emu-copy/home
+export ANDROID_ADB_SERVER_PORT=5640 HOME=~/temp/agent/rel-emu-copy/home
 adb start-server; adb -s emulator-5612 shell sync; sleep 8; adb -s emulator-5612 shell sync
 adb -s emulator-5612 emu kill
 # adb: device still authorizing

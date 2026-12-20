@@ -24,6 +24,7 @@
 //! expect(outcome.unmounted()).toBe(1);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -337,7 +338,7 @@ fn an_unusable_configuration_stops_the_pass_after_the_withdrawal() {
 fn a_record_naming_another_checkout_stops_the_pass() {
     let world: World = world("turn-checkout-mismatch");
     let mut published: ReadinessRecord = record(world.checkout.as_path());
-    published.checkout_path = String::from("/home/user/elsewhere");
+    published.checkout_path = String::from(control_home("user", "elsewhere"));
     world
         .places
         .readiness
@@ -345,7 +346,7 @@ fn a_record_naming_another_checkout_stops_the_pass() {
         .expect("the record is published");
     let said: String = pass(&world).expect_err("two checkouts stop the pass");
     assert!(
-        said.contains("names checkout /home/user/elsewhere"),
+        said.contains(format!("names checkout {}", control_home("user", "elsewhere")).as_str()),
         "the refusal names the record's checkout, and this one says {said}"
     );
 }

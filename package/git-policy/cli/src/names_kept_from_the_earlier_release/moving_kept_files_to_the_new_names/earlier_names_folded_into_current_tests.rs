@@ -8,6 +8,7 @@
 //! (issue 6602;
 //! `waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log/earlier_log_lines_added_to_current_log_tests.rs` holds the measurement).
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::FoldReport;
@@ -115,7 +116,7 @@ fn start_earlier_service(world: &World) {
     std::fs::create_dir_all(process.as_path()).expect("process");
     let mut bytes: Vec<u8> = Vec::new();
     for word in [
-        "/home/user/.cache/cli-git-bin/cli-git-native",
+        control_home("user", ".cache/cli-git-bin/cli-git-native"),
         "cli-git",
         "service",
         "run",

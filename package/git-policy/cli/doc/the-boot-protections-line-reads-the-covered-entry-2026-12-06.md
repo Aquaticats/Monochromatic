@@ -269,7 +269,7 @@ zfs: boot-protection: finding: immutable: the checkout's covered entry does not 
 Each is quoted whole from its log in this round's own folder.
 The verdict's sentence names the numbers it read and no path,
 so each log prints the checkout path the route names on the line beside the verdict,
-`STEP19-MIGRATION unmounted-entry=pass-immutable-true checkout=/home/zfs-step19-migration/Monochromatic`.
+`STEP19-MIGRATION unmounted-entry=pass-immutable-true checkout=~/Monochromatic`.
 
 ## What this round did not run
 

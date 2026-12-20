@@ -339,7 +339,7 @@ The executable's controls do not read `CARGO_BIN_EXE_...` at run time:
 they name it with `env!`
 (`src/native/binary/binary_support_program_names_and_time_bound.rs` line 16),
 so the compiled test binary holds the build machine's absolute path,
-`/home/ubuntu/git-policy-cli-rented/target/debug/monochromatic-git-policy-cli`,
+`~/git-policy-cli-rented/target/debug/monochromatic-git-policy-cli`,
 eighteen times over (`strings` on `native_binary`).
 The archive carries that same path as its member `target/debug/monochromatic-git-policy-cli`,
 and after the round moved the check's own target directory aside,

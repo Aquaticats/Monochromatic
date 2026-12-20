@@ -155,7 +155,7 @@ The consumer reproduction used:
 - ZFSBootMenu `3.1.0-1`.
 
 The retained clean VM is `cachyos-zfs-nodesktop-clean-validation`.
-Its installation evidence is under `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`.
+Its installation evidence is under `~/temp/agent/cachyos-zfs-nodesktop-clean-evidence`.
 
 ### Consumer reproduction
 
@@ -258,7 +258,7 @@ index c09ea0c..88916a2 100644
        mountpoint: /var/lib/containers
 ```
 
-The private prototype clone is `/var/home/user/temp/agent/cachyos-zfs-rollback-prototype.d7zQSfAJ`.
+The private prototype clone is `~/temp/agent/cachyos-zfs-rollback-prototype.d7zQSfAJ`.
 Its origin and commit were verified before editing.
 
 A disposable 2 GiB virtual disk exercised both layouts with real ZFS datasets.

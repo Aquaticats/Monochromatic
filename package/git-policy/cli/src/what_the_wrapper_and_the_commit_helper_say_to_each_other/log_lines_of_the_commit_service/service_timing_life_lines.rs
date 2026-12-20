@@ -82,7 +82,7 @@ pub(crate) fn retire_again_line(release: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// inTheRepositoryAt('/home/x/repo') // 'in the repository at /home/x/repo'
+/// inTheRepositoryAt('~/repo') // 'in the repository at ~/repo'
 /// ```
 pub fn in_the_repository_at(repository: &Path) -> String {
     return format!("in the repository at {}", repository_label(repository));

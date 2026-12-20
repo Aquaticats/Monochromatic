@@ -36,20 +36,20 @@ import {
  in both home spellings.
  */
 const ALLOWED_PATHS = [
-  '/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node',
-  '/home/tester/.local/share/monochromatic-dev/toolchain/bin/pnpm',
-  '/var/home/tester/.local/share/monochromatic-dev/toolchain-global/uv/0.13.6/uv',
-  '/home/tester/.local/share/monochromatic-dev/toolchain-global/launchers/chromapm',
-  '/var/home/tester/Monochromatic/.cache/chromapm-bin/node',
-  '/home/tester/Monochromatic/.cache/chromapm-launchers/chromapm',
-  '/var/home/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/.cache/chromapm-launchers/cargo-binstall',
-  '/var/home/tester/Monochromatic/.cache/toolchain-bin/node',
-  '/home/tester/Monochromatic/.cache/toolchain-launchers/chromapm',
-  '/var/home/tester/.cargo/bin/rustup',
-  '/home/tester/.cargo/bin/cargo',
-  '/var/home/tester/.cargo/bin/cargo-binstall',
-  '/var/home/tester/.rustup/toolchains/nightly-2026-10-11-x86_64-unknown-linux-gnu/bin/cargo',
-  '/home/tester/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/rustc',
+  '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node',
+  '/srv/tester/.local/share/monochromatic-dev/toolchain/bin/pnpm',
+  '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain-global/uv/0.13.6/uv',
+  '/srv/tester/.local/share/monochromatic-dev/toolchain-global/launchers/chromapm',
+  '/mnt/srv/tester/Monochromatic/.cache/chromapm-bin/node',
+  '/srv/tester/Monochromatic/.cache/chromapm-launchers/chromapm',
+  '/mnt/srv/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/.cache/chromapm-launchers/cargo-binstall',
+  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin/node',
+  '/srv/tester/Monochromatic/.cache/toolchain-launchers/chromapm',
+  '/mnt/srv/tester/.cargo/bin/rustup',
+  '/srv/tester/.cargo/bin/cargo',
+  '/mnt/srv/tester/.cargo/bin/cargo-binstall',
+  '/mnt/srv/tester/.rustup/toolchains/nightly-2026-10-11-x86_64-unknown-linux-gnu/bin/cargo',
+  '/srv/tester/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/rustc',
 ];
 
 /**
@@ -58,27 +58,27 @@ const ALLOWED_PATHS = [
  */
 const REJECTED_PATHS = [
   '/usr/bin/curl',
-  '/var/home/tester/.local/share/mise/installs/node/26.10.0/bin/node',
-  '/var/home/tester/.local/share/monochromatic-dev/toolchain-evil/bin/x',
-  '/var/home/tester/.local/share/monochromatic-dev/toolchain',
-  '/var/home/tester/.local/share/monochromatic-dev/tool/x',
-  '/tmp/var/home/tester/.local/share/monochromatic-dev/toolchain/bin/x',
-  '/var/home/other/.local/share/monochromatic-dev/toolchain/bin/x',
-  '/var/home/tester/.cargo/bin/cargo-evil',
-  '/var/home/tester/.cargo/bin/other-tool',
-  '/var/home/tester/.cargo/bin/rustup/child',
-  '/var/home/tester/.cargo/registry/bin/cargo',
-  '/var/home/other/.cargo/bin/rustup',
-  '/var/home/tester/.rustup/toolchains/nightly/lib/rustlib/x',
-  '/var/home/tester/.rustup/toolchains/nightly/bin/sub/x',
-  '/var/home/tester/.rustup/toolchains/bin/cargo',
-  '/var/home/tester/Monochromatic/.cache/toolchain-bin/sub/x',
-  '/var/home/tester/Monochromatic/.cache/toolchain-bin2/x',
-  '/var/home/tester/Monochromatic/.cache/other/x',
-  '/var/home/tester/monochromatic/.cache/toolchain-bin/x',
-  '/var/home/tester/Monochromatic/.claude/worktrees//.cache/toolchain-bin/x',
-  '/var/home/tester/Monochromatic/package/file-enforcer/cli/target/debug/file-enforcer',
-  '/var/home/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/package/x/target/debug/x',
+  '/mnt/srv/tester/.local/share/mise/installs/node/26.10.0/bin/node',
+  '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain-evil/bin/x',
+  '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain',
+  '/mnt/srv/tester/.local/share/monochromatic-dev/tool/x',
+  '/tmp/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/bin/x',
+  '/mnt/srv/other/.local/share/monochromatic-dev/toolchain/bin/x',
+  '/mnt/srv/tester/.cargo/bin/cargo-evil',
+  '/mnt/srv/tester/.cargo/bin/other-tool',
+  '/mnt/srv/tester/.cargo/bin/rustup/child',
+  '/mnt/srv/tester/.cargo/registry/bin/cargo',
+  '/mnt/srv/other/.cargo/bin/rustup',
+  '/mnt/srv/tester/.rustup/toolchains/nightly/lib/rustlib/x',
+  '/mnt/srv/tester/.rustup/toolchains/nightly/bin/sub/x',
+  '/mnt/srv/tester/.rustup/toolchains/bin/cargo',
+  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin/sub/x',
+  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin2/x',
+  '/mnt/srv/tester/Monochromatic/.cache/other/x',
+  '/mnt/srv/tester/monochromatic/.cache/toolchain-bin/x',
+  '/mnt/srv/tester/Monochromatic/.claude/worktrees//.cache/toolchain-bin/x',
+  '/mnt/srv/tester/Monochromatic/package/file-enforcer/cli/target/debug/file-enforcer',
+  '/mnt/srv/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/package/x/target/debug/x',
 ];
 
 /**
@@ -221,18 +221,18 @@ await describe({
   name: pathSpellings.name,
   children: [
     it({
-      name: 'maps /home and /var/home in both directions without duplicates',
+      name: 'maps the home alias pair in both directions without duplicates',
       fn: async () => {
-        expect(pathSpellings({ path: '/home/me', aliasPairs: HOME_ALIAS, },),).toEqual([
-          '/home/me',
-          '/var/home/me',
+        expect(pathSpellings({ path: '/srv/me', aliasPairs: HOME_ALIAS, },),).toEqual([
+          '/srv/me',
+          '/mnt/srv/me',
         ],);
-        expect(pathSpellings({ path: '/var/home/me/', aliasPairs: HOME_ALIAS, },),).toEqual([
-          '/var/home/me',
-          '/home/me',
+        expect(pathSpellings({ path: '/mnt/srv/me/', aliasPairs: HOME_ALIAS, },),).toEqual([
+          '/mnt/srv/me',
+          '/srv/me',
         ],);
         expect(pathSpellings({ path: '/opt/x', aliasPairs: HOME_ALIAS, },),).toEqual(['/opt/x',],);
-        expect(pathSpellings({ path: '/homework/me', aliasPairs: HOME_ALIAS, },),).toEqual(['/homework/me',],);
+        expect(pathSpellings({ path: '/srv2/me', aliasPairs: HOME_ALIAS, },),).toEqual(['/srv2/me',],);
       },
     },),
     it({

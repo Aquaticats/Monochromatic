@@ -91,7 +91,7 @@ const POOL = 'zfsstep15';
 /**
  The folder the pool's image and the fixtures live under.
  */
-const FIXTURE_ROOT = '/home/zfs-step-15-fixture';
+const FIXTURE_ROOT = '/var/lib/zfs-step-15-fixture';
 /**
  The OpenZFS 2.4.4 prefix the guest's recipe installs.
  */

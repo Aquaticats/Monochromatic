@@ -40,7 +40,7 @@ const causeLogger = tagged({ tag: 'envLocalJsonLinkCause', },);
 
  @example
  ```ts
- const resolved = await resolveAsFarAsItExists({ path: '/home/u/link/store.json' });
+ const resolved = await resolveAsFarAsItExists({ path: '~/link/store.json' });
  ```
  */
 async function resolveAsFarAsItExists({ path, }: { readonly path: string; },): Promise<string> {

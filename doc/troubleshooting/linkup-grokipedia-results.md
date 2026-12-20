@@ -137,7 +137,7 @@ Version and surfaces checked:
 - Pi transcript:
 
 ```text
-Directory: /var/home/user/.pi/agent/sessions/--var-home-user-Monochromatic--
+Directory: ~/.pi/agent/sessions/--var-home-user-Monochromatic--
 File: 2026-07-04T11-46-54-985Z_019f2cf3-fb89-7da1-af35-51b83c55b816.jsonl
 ```
 

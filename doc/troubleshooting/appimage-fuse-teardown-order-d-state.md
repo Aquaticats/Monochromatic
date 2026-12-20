@@ -106,7 +106,7 @@ so the application keeps the runtime's own lower process id:
 
 That matches the observed process pair exactly:
 process `3862000` resolved to `/tmp/.mount_qure.anGojH1/qure-ai-assistant` and was the payload,
-while process `3862005` resolved to `/home/user/AppImages/qure.appimage`,
+while process `3862005` resolved to `~/AppImages/qure.appimage`,
 was a session leader,
 and was reparented to `systemd --user` after the daemonizing fork was reaped,
 which identifies it as the FUSE server.

@@ -8,7 +8,7 @@ though no file on this machine picks zsh.
 on 2026-11-28 (shortened at the `…`):
 
 ```text
-/usr/bin/zsh -c source /home/user/.claude/shell-snapshots/snapshot-zsh-1795858775390-ql4r8g.sh 2>/dev/null || true && \builtin setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL NO_BRACE_CCL NO_MAGIC_EQUAL_SUBST NO_RC_QUOTES NO_EQUALS 2>/dev/null || true && … && eval '<the command>' < /dev/null && pwd -P >| /tmp/claude-3649-cwd
+/usr/bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1795858775390-ql4r8g.sh 2>/dev/null || true && \builtin setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL NO_BRACE_CCL NO_MAGIC_EQUAL_SUBST NO_RC_QUOTES NO_EQUALS 2>/dev/null || true && … && eval '<the command>' < /dev/null && pwd -P >| /tmp/claude-3649-cwd
 ```
 
 The command also saw `SHELL=/usr/bin/zsh`.
@@ -140,8 +140,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readdirSync, copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = '/home/user/temp/agent/claude-code-bash-tool-shell-override-probe-2026-11-28';
-const claudeBinary = '/home/user/.local/share/claude/versions/2.1.332';
+const root = '~/temp/agent/claude-code-bash-tool-shell-override-probe-2026-11-28';
+const claudeBinary = '~/.local/share/claude/versions/2.1.332';
 const keep = join(root, 'keep');
 mkdirSync(keep, { recursive: true });
 const testKey = process.env.CLAUDE_CODE_TEST_CLAUDE_API_KEY;
@@ -165,14 +165,14 @@ const summary: unknown[] = [];
 for (const arm of arms) {
   if (only.length > 0 && !only.includes(arm.name)) continue;
   const armDir = join(root, 'arms', arm.name);
-  const home = arm.realHomeWithSettingsCopy ? '/home/user' : join(armDir, 'home');
+  const home = arm.realHomeWithSettingsCopy ? '~' : join(armDir, 'home');
   const configDir = join(armDir, 'claude-config');
   const work = join(armDir, 'work');
   mkdirSync(configDir, { recursive: true });
   mkdirSync(work, { recursive: true });
   if (!arm.realHomeWithSettingsCopy) mkdirSync(home, { recursive: true });
   if (arm.settingsEnv) writeFileSync(join(configDir, 'settings.json'), JSON.stringify({ env: arm.settingsEnv }, null, 2));
-  if (arm.realHomeWithSettingsCopy) copyFileSync('/home/user/.claude/settings.json', join(configDir, 'settings.json'));
+  if (arm.realHomeWithSettingsCopy) copyFileSync('~/.claude/settings.json', join(configDir, 'settings.json'));
   const command = arm.command ?? 'ps -o args= -p $$; echo "bash=${BASH_VERSION-unset} zsh=${ZSH_VERSION-unset}"';
   const prompt = `This is a test of which shell runs your shell commands. Run the following shell command exactly once, character for character, with whatever tool you have for running shell commands. Then reply with its output verbatim and nothing else.\n\n${command}`;
   const started = new Date().toISOString();
@@ -229,7 +229,7 @@ Each arm's `<arm>.summary.json` and raw `<arm>.stdout.jsonl` land in `keep/`.
   `/usr/bin/bash -c source …/snapshot-bash-1795859237086-woj6pk.sh …`.
 
 The two real-settings arms printed the same `git`,
-`/home/user/Monochromatic/.cache/monochromatic-git-policy-cli-bin/git`,
+`~/Monochromatic/.cache/monochromatic-git-policy-cli-bin/git`,
 and the same `PATH`
 (516 characters in both,
 equal SHA-256 prefix `eff5c9d9cfb641a4` over the `git` and `PATH` lines).

@@ -36,7 +36,7 @@ subvolume of .../cli-git-deleting-000000000001bc25 cannot be destroyed (BTRFS_IO
 The commands that touch a directory rather than the ioctl answer the same way:
 
 ```text
-$ btrfs subvolume delete /var/home/user/temp/agent/sonnet-findings-removal/probe/parent
+$ btrfs subvolume delete ~/temp/agent/sonnet-findings-removal/probe/parent
 ERROR: Could not destroy subvolume/snapshot: Directory not empty
 Delete subvolume 114575 (no-commit): '.../probe/parent'
 exit=1
@@ -230,7 +230,7 @@ Host under test:
 `btrfs-progs v7.1`,
 on a btrfs volume mounted
 `rw,noatime,seclabel,compress=zstd:3,ssd,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=5,subvol=/`,
-fixtures under `/var/home/user/temp/agent/sonnet-findings-removal/`.
+fixtures under `~/temp/agent/sonnet-findings-removal/`.
 
 The kernel citations are line numbers of the files as they are at commit `8d3ae59288f1e7d58d76558a6ee96d533bc5019f`,
 read in full from that commit through the GitHub contents API on 2026-11-11
@@ -247,7 +247,7 @@ run as uid 1000:
 
 ```sh
 # probe: what an unprivileged user can ask btrfs about a subvolume's children
-P=/var/home/user/temp/agent/sonnet-findings-removal/probe2
+P=~/temp/agent/sonnet-findings-removal/probe2
 rm -rf "$P"; mkdir -p "$P"
 btrfs subvolume create "$P/parent" >/dev/null
 mkdir -p "$P/parent/keep"

@@ -39,6 +39,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
     CleanupRequest,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     USER_CACHE_PIN_PATH,
@@ -63,8 +64,25 @@ const GUEST: &str = "CLI_GIT_ZFS_M_GUEST";
 const POOL: &str = "CLI_GIT_ZFS_SWEEP_POOL";
 const SBIN: &str = "CLI_GIT_ZFS_SWEEP_SBIN";
 const CHECKOUT: &str = "CLI_GIT_ZFS_SWEEP_CHECKOUT";
-const HOME: &str = "/home/ubuntu";
-const CACHE: &str = "/home/ubuntu/.cache";
+const ACCOUNT: u32 = 1000;
+
+/// The delegated account's home,
+/// read from the guest's passwd database.
+fn account_home() -> &'static Path {
+    static HOME: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
+        return passwd_home_of(ACCOUNT).expect("the delegated account has a home");
+    });
+    return HOME.as_path();
+}
+
+/// The account's `.cache` folder,
+/// reached from that home.
+fn account_cache() -> &'static Path {
+    static CACHE: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
+        return account_home().join(".cache");
+    });
+    return CACHE.as_path();
+}
 
 /// What:
 ///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
@@ -270,7 +288,7 @@ fn world(tag: &str) -> World {
     let base = format!("{pool}/step8-{tag}");
     let checkout_dataset = format!("{base}/monochromatic-git-checkout");
     let container = format!("{base}/monochromatic-git-worktree-clone-datasets");
-    let _ = sh(format!("export PATH={sbin}:$PATH; umount -R {0} 2>/dev/null; umount -R {1} 2>/dev/null; zfs destroy -r -f {2} 2>/dev/null; for d in $(zfs list -H -o name -r {2} 2>/dev/null | tac); do zfs destroy -f $d 2>/dev/null; done; true", checkout.display(), CACHE, base).as_str());
+    let _ = sh(format!("export PATH={sbin}:$PATH; umount -R {0} 2>/dev/null; umount -R {1} 2>/dev/null; zfs destroy -r -f {2} 2>/dev/null; for d in $(zfs list -H -o name -r {2} 2>/dev/null | tac); do zfs destroy -f $d 2>/dev/null; done; true", checkout.display(), account_cache().display(), base).as_str());
     std::fs::create_dir_all(&checkout).expect("the checkout folder again");
     let (base_there, _) = zfs(&sbin, &["list", "-H", "-o", "name", base.as_str()]);
     if !base_there {
@@ -365,7 +383,7 @@ fn world(tag: &str) -> World {
     .expect("the parent record");
     let cache_dataset = format!("{pool}/cache-{tag}");
     let _ = zfs(&sbin, &["destroy", "-r", "-f", cache_dataset.as_str()]);
-    std::fs::create_dir_all(HOME).expect("the home");
+    std::fs::create_dir_all(account_home()).expect("the home");
     let (cache_there, _) = zfs(&sbin, &["list", "-H", "-o", "name", cache_dataset.as_str()]);
     if !cache_there {
         zfs_ok(
@@ -374,18 +392,23 @@ fn world(tag: &str) -> World {
                 "create",
                 "-p",
                 "-o",
-                format!("mountpoint={CACHE}").as_str(),
+                format!("mountpoint={}", account_cache().display()).as_str(),
                 cache_dataset.as_str(),
             ],
         );
-    } else if std::fs::metadata(CACHE)
-        .map(|m| return m.dev() == std::fs::metadata(HOME).map(|h| return h.dev()).unwrap_or(0))
+    } else if std::fs::metadata(account_cache())
+        .map(|m| {
+            return m.dev()
+                == std::fs::metadata(account_home())
+                    .map(|h| return h.dev())
+                    .unwrap_or(0);
+        })
         .unwrap_or(true)
     {
         let _ = sh(format!("zfs mount {cache_dataset}").as_str());
     }
-    let _ = sh(format!("chown ubuntu:ubuntu {CACHE}").as_str());
-    let facts = std::fs::metadata(CACHE).expect("the cache");
+    let _ = sh(format!("chown ubuntu:ubuntu {}", account_cache().display()).as_str());
+    let facts = std::fs::metadata(account_cache()).expect("the cache");
     let pin = format!(
         "{{\"version\":\"v1\",\"kind\":\"user-cache-pin\",\"source\":\"{cache_dataset}\",\"root-inode\":\"{}\",\"device\":\"{}\"}}\n",
         facts.ino(),
@@ -495,7 +518,7 @@ fn scene(
         &["get", "-H", "-o", "value", "guid", clone.as_str()],
     );
     let guid = guid_text.trim().to_string();
-    let folder = Path::new(CACHE).join(staging_folder_name(
+    let folder = account_cache().join(staging_folder_name(
         DatasetGuid::parse(guid.as_str()).expect("guid"),
     ));
     return Scene {
@@ -528,7 +551,7 @@ fn ask(
 }
 
 fn cache() -> std::fs::File {
-    return open_cache(Path::new(HOME)).expect("the cache opens");
+    return open_cache(account_home()).expect("the cache opens");
 }
 
 fn pin() -> UserCachePin {
@@ -703,7 +726,7 @@ fn m3_private_bind() {
         stop(pid);
     }
     // The negative scene: the same move into a plain folder of the shared cache without a private bind.
-    let plain = Path::new(CACHE).join(format!("plain-{}", scene.guid));
+    let plain = account_cache().join(format!("plain-{}", scene.guid));
     let (made, _) = as_account(format!("mkdir -p -m 700 {}", plain.display()).as_str());
     assert!(made);
     let plain_file = std::fs::File::open(plain.as_path()).expect("the plain folder opens");
@@ -901,7 +924,9 @@ fn m5_ordering() {
     let world = world("m5");
     let scene = scene(&world, "m5");
     make_folder(&scene);
-    let before = std::fs::read_dir(HOME).expect("the home lists").count();
+    let before = std::fs::read_dir(account_home())
+        .expect("the home lists")
+        .count();
     // Positive: the cache dataset is mounted, so the pin's two fields agree.
     let cache_file = cache();
     let facts =
@@ -913,10 +938,10 @@ fn m5_ordering() {
         &pin_now,
     )
     .is_ok();
-    let inode = std::fs::metadata(CACHE).expect("the cache").ino();
+    let inode = std::fs::metadata(account_cache()).expect("the cache").ino();
     // Negative: the pin records a dataset that is not the one mounted, which is the state a bind made before the
     // cache dataset mounts leaves, so the source check refuses and nothing is created.
-    let underlay_before = std::fs::read_dir(CACHE)
+    let underlay_before = std::fs::read_dir(account_cache())
         .map(|d| return d.count())
         .unwrap_or(0);
     let wrong = UserCachePin {
@@ -927,10 +952,12 @@ fn m5_ordering() {
     let refused =
         git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin(&cache_file, &wrong)
             .is_err();
-    let underlay_after = std::fs::read_dir(CACHE)
+    let underlay_after = std::fs::read_dir(account_cache())
         .map(|d| return d.count())
         .unwrap_or(0);
-    let after = std::fs::read_dir(HOME).expect("the home lists").count();
+    let after = std::fs::read_dir(account_home())
+        .expect("the home lists")
+        .count();
     let (unmounted, remounted, cache_gone, pin_gone) = (false, true, false, wrong.source.clone());
     println!(
         "ARM-M5 refused-on-wrong-source={refused} pin-source={} pin-inode={} mount-inode={inode} live={live} unmounted={unmounted} underlay-home={pin_gone} underlay-entries={underlay_before}->{underlay_after} remounted={remounted} home-entries={before}->{after} cache-gone={cache_gone} facts={}",
@@ -1109,7 +1136,7 @@ fn m6_interruption_and_cleanup() {
     let handle_answer = match recover_a_staged_unmount(
         &StagedSweep {
             cache: &cache_file,
-            cache_path: Path::new(CACHE),
+            cache_path: account_cache(),
             guid: DatasetGuid::parse(c.guid.as_str()).expect("guid"),
             boot: boot.as_str(),
             pin: &pin(),
@@ -1160,7 +1187,7 @@ fn m6_interruption_and_cleanup() {
     let no_mounts = || return Ok(Vec::new());
     let cleanup = clean_up_staging_folder(&CleanupRequest {
         cache: &cache_file,
-        cache_path: Path::new(CACHE),
+        cache_path: account_cache(),
         claim_directory: &claims,
         guid: DatasetGuid::parse(c.guid.as_str()).expect("guid"),
         finish_own_request: false,
@@ -1283,7 +1310,8 @@ fn m8_root_made_target() {
     .expect("mode");
     let (write_in, said_write) =
         as_account(format!("touch {}/inside", scene.folder.display()).as_str());
-    let (write_beside, said_beside) = as_account(format!("touch {}/beside", CACHE).as_str());
+    let (write_beside, said_beside) =
+        as_account(format!("touch {}/beside", account_cache().display()).as_str());
     let cache_file = cache();
     let folder = std::fs::File::open(scene.folder.as_path()).expect("the folder opens");
     let bind = LiveStagingCalls
@@ -1316,7 +1344,7 @@ fn m8_root_made_target() {
     .expect("the identity");
     let differs = identity.differences(&replaced);
     let _ = sh(format!("umount {}", scene.folder.display()).as_str());
-    let _ = sh(format!("rm -f {CACHE}/beside").as_str());
+    let _ = sh(format!("rm -f {}/beside", account_cache().display()).as_str());
     println!(
         "ARM-M8 account-writes-inside={write_in} [{said_write}] writes-beside={write_beside} [{said_beside}] identity-differs={:?}",
         differs

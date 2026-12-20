@@ -42,6 +42,7 @@
 ///  so the bound is passed whole;
 ///  `main`'s re-export removal names each item at the module that defines it,
 ///  so the two names come from the file that defines them and the wait from the file that holds it.
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
@@ -604,9 +605,20 @@ fn withhold_from_the_account(
     );
 }
 
+/// The account's home,
+/// read from the passwd database of the guest.
+fn account_home() -> String {
+    return passwd_home_of(ACCOUNT)
+        .expect("the delegated account has a home")
+        .to_string_lossy()
+        .into_owned();
+}
+
 /// Where the account tries to mount a checkout snapshot,
 /// which a removal's origin cleanup does and no step of the add does.
-const ACCOUNT_MOUNT_POINT: &str = "/home/ubuntu/origin-mount";
+fn account_mount_point() -> String {
+    return format!("{}/origin-mount", account_home());
+}
 
 /// Mount one checkout snapshot as the delegated account,
 /// which needs `mount` on the checkout's descendants.
@@ -614,7 +626,8 @@ fn mount_a_snapshot_as_the_account(
     _fixture: &Fixture,
     snapshot: &str,
 ) -> Output {
-    let folder: PathBuf = PathBuf::from(ACCOUNT_MOUNT_POINT);
+    let mount_point: String = account_mount_point();
+    let folder: PathBuf = PathBuf::from(mount_point.as_str());
     std::fs::create_dir_all(folder.as_path()).expect("the mount point");
     // What: the `chown` of the mount point, built as the command the bounded wait takes.
     // Why:  a `chown` over a tree the guest's disk holds would hold the guest run.
@@ -634,7 +647,7 @@ fn mount_a_snapshot_as_the_account(
     let mut command: Command = Command::new("/usr/sbin/runuser");
     command
         .args(["-u", ACCOUNT_NAME, "--", "/usr/bin/mount"])
-        .args(["-t", "zfs", snapshot, ACCOUNT_MOUNT_POINT]);
+        .args(["-t", "zfs", snapshot, mount_point.as_str()]);
     // What: the account's own mount of one snapshot, given to the bounded wait.
     // Why:  a `mount` the kernel holds answering would hold the guest run, and the ceiling ends it.
     return output_of_within_bound(&mut command, COMMAND_CEILING)
@@ -770,7 +783,7 @@ fn the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld
         // What: the unmount of the arm's own mount point, built as the command the bounded wait takes.
         // Why:  a `umount` the kernel holds answering would hold the guest run.
         let mut unmount: Command = Command::new("/usr/bin/umount");
-        unmount.arg(ACCOUNT_MOUNT_POINT);
+        unmount.arg(account_mount_point());
         let _unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
             .expect("umount runs and answers within the arm's ceiling");
         grant_to_the_account(&fixture, &withheld.grant);
@@ -848,10 +861,6 @@ fn the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld
 ///  a suite without it prints one `UNRUN` line and the driver's own step refuses to read that as a pass.
 const ACCOUNT_ARM_VARIABLE: &str = "CLI_GIT_ZFS_ADD_ACCOUNT_ARM";
 
-/// The account's home,
-/// where its `HOME` and runtime folder sit.
-const ACCOUNT_HOME: &str = "/home/ubuntu";
-
 /// The folder the account reaches the wrapper through,
 /// which is outside `/root` because that folder is unreadable to it.
 const ACCOUNT_BIN: &str = "/opt/zfs-add-bin";
@@ -900,8 +909,8 @@ fn hand_to_the_account(path: &std::path::Path) {
 ///  and a `git` the account may execute.
 fn hand_the_fixture_to_the_account(fixture: &Fixture) {
     hand_to_the_account(fixture.root.as_path());
-    let home: PathBuf = PathBuf::from(format!("{ACCOUNT_HOME}/zfs-add-home"));
-    let runtime: PathBuf = PathBuf::from(format!("{ACCOUNT_HOME}/zfs-add-runtime"));
+    let home: PathBuf = PathBuf::from(format!("{}/zfs-add-home", account_home()));
+    let runtime: PathBuf = PathBuf::from(format!("{}/zfs-add-runtime", account_home()));
     std::fs::create_dir_all(home.as_path()).expect("the account's home folder");
     std::fs::create_dir_all(runtime.as_path()).expect("the account's runtime folder");
     std::fs::set_permissions(runtime.as_path(), std::fs::Permissions::from_mode(0o700))
@@ -934,8 +943,11 @@ fn add_command_as_the_account(
 ) -> Command {
     let mut command: Command = Command::new("/usr/sbin/runuser");
     command.args(["--user", ACCOUNT_NAME, "--", "/usr/bin/env"]);
-    command.arg(format!("HOME={ACCOUNT_HOME}/zfs-add-home"));
-    command.arg(format!("XDG_RUNTIME_DIR={ACCOUNT_HOME}/zfs-add-runtime"));
+    command.arg(format!("HOME={}/zfs-add-home", account_home()));
+    command.arg(format!(
+        "XDG_RUNTIME_DIR={}/zfs-add-runtime",
+        account_home()
+    ));
     command.arg(format!("PATH={ACCOUNT_BIN}:{}:/usr/bin:/bin", fixture.sbin));
     command.arg(format!(
         "LD_LIBRARY_PATH={}/lib",
@@ -1005,7 +1017,7 @@ fn start_the_arm_from_nothing(fixture: &Fixture) {
             let mut cleanup: Command = Command::new("/usr/sbin/runuser");
             cleanup
                 .args(["--user", ACCOUNT_NAME, "--", "/usr/bin/env"])
-                .arg(format!("HOME={ACCOUNT_HOME}/zfs-add-home"))
+                .arg(format!("HOME={}/zfs-add-home", account_home()))
                 .arg("GIT_CONFIG_NOSYSTEM=1")
                 .arg("/usr/bin/git")
                 .args(words.as_slice())
@@ -1029,8 +1041,11 @@ fn doctor_as_the_account(fixture: &Fixture) -> Output {
     let mut command: Command = Command::new("/usr/sbin/runuser");
     command
         .args(["--user", ACCOUNT_NAME, "--", "/usr/bin/env"])
-        .arg(format!("HOME={ACCOUNT_HOME}/zfs-add-home"))
-        .arg(format!("XDG_RUNTIME_DIR={ACCOUNT_HOME}/zfs-add-runtime"))
+        .arg(format!("HOME={}/zfs-add-home", account_home()))
+        .arg(format!(
+            "XDG_RUNTIME_DIR={}/zfs-add-runtime",
+            account_home()
+        ))
         .arg(format!("PATH={ACCOUNT_BIN}:{}:/usr/bin:/bin", fixture.sbin))
         .arg(format!(
             "LD_LIBRARY_PATH={}/lib",

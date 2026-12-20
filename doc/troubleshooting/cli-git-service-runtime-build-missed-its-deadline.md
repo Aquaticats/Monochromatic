@@ -31,7 +31,7 @@ monochromatic-git-policy-cli-service: cannot start the acceptor of connections: 
 
 thread '<unnamed>' panicked at src/native/binary/binary_support_fixture_service.rs:345:17:
 the fixture's commit service ended (exit status: 4) before it listened at
-  /home/tester/temp/agent/rt-139054-3/monochromatic-git-policy-cli/b559f4159c3a78be995125257398e39d.sock
+  ~/temp/agent/rt-139054-3/monochromatic-git-policy-cli/b559f4159c3a78be995125257398e39d.sock
 ```
 
 ## Emitter

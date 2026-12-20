@@ -193,12 +193,21 @@ Example config (the project's `file-enforcer.config.jsonc` gains the rule after 
 }
 ```
 
-The rule lists the existing non-empty declaration folders first in declaration order,
-then the matching package folders in the sorted order `directory-path-list` uses.
-Every path is absolute under the checkout root file-enforcer runs in,
-and each is quoted for its shell where it is written.
-Bash appends each missing folder behind the current `PATH` with a `case ":$PATH:" in` guard and exports `PATH`;
-fish calls `fish_add_path --path --append`.
+The rule lists every declaration folder first in declaration order,
+then the package bin folders derived from the committed `package.json` manifests
+of the package folders matching `directories`,
+in the sorted order `directory-path-list` uses.
+A package bin folder is listed whether or not pnpm created its `node_modules/.bin`,
+so two checkouts of one commit generate the same content.
+Every entry is repo-relative and quoted for its shell where it is written;
+each file finds the checkout root from its own location when sourced
+(bash from `${BASH_SOURCE[0]}`,
+fish from `status dirname` and `path resolve`),
+so the generated files hold no checkout path.
+Bash appends each existing folder once behind the current `PATH` with a `[ -d ]` test,
+a `case ":$PATH:" in` guard and exports `PATH`;
+fish calls `fish_add_path --path --append`,
+which skips missing folders.
 No generated line holds a regular expression or calls `jq`,
 `sed`,
 `grep` or `awk`.
@@ -216,7 +225,7 @@ A shell loads the generated files by sourcing them:
 source <checkout>/.cache/path.fish
 ```
 
-The generated paths name the checkout that ran `file-enforcer`,
+The generated files are the same in every checkout of a commit,
 and sourcing a file again adds no folder twice.
 
 ## Output
@@ -304,7 +313,7 @@ and `~/.config/systemd/user` otherwise.
 and `--no-enable` writes the unit without asking the manager.
 On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
 linked in `default.target.wants`,
-and active over `/home/user/Monochromatic`
+and active over `~/Monochromatic`
 with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
 To stop the service without removing it:

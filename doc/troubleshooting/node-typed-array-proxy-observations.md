@@ -96,7 +96,7 @@ The runtime probe verifies proxy behavior rather than inferring it from that dec
 
 Runtime:
 Node `v26.8.2`.
-The retained source clone is `/var/home/user/temp/agent/node-json-diagnostic-20260912`,
+The retained source clone is `~/temp/agent/node-json-diagnostic-20260912`,
 at the commit named in Root cause.
 It is sparse;
 source inspection uses `git show HEAD:<path>`,
@@ -104,12 +104,12 @@ not missing working-tree files.
 
 Retained evidence:
 
-- `/var/home/user/temp/agent/native-byte-brand-probe-20260913.json`
-- `/var/home/user/temp/agent/native-byte-brand-source-20260913.txt`
-- `/var/home/user/temp/agent/preparation-supporting-bytes-focused-r6-20260913.out`
-- `/var/home/user/temp/agent/preparation-supporting-bytes-runtime-r6-20260913.jsonl`
+- `~/temp/agent/native-byte-brand-probe-20260913.json`
+- `~/temp/agent/native-byte-brand-source-20260913.txt`
+- `~/temp/agent/preparation-supporting-bytes-focused-r6-20260913.out`
+- `~/temp/agent/preparation-supporting-bytes-runtime-r6-20260913.jsonl`
 
-The probe script is `/var/home/user/temp/agent/probe-native-byte-brand-20260913.mts`.
+The probe script is `~/temp/agent/probe-native-byte-brand-20260913.mts`.
 It requires fresh output paths and asserts runtime `v26.8.2`.
 Its accepted catalog contains ordinary byte views with a throwing own tag getter,
 `Buffer`,
@@ -139,7 +139,7 @@ formatter,
 rebuild,
 lint,
 the full unit suite and Markdown checks at `0d8460433`.
-`unit exit 0` was read at line 10383 of `/var/home/user/temp/agent/preparation-supporting-bytes-unit-r9-20260913.out`.
+`unit exit 0` was read at line 10383 of `~/temp/agent/preparation-supporting-bytes-unit-r9-20260913.out`.
 Its runtime run identity is `422d0eb0-7fb4-42d5-acb7-fe29b3351054`.
 R6 remains red evidence,
 not a final success record.

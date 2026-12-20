@@ -174,7 +174,7 @@ cargo-binstall binstall --dry-run --no-confirm --disable-strategies compile,quic
 Result:
 exit 0,
 `The package monochromatic-lint v0.1.0 (x86_64-unknown-linux-gnu) has been downloaded from github.com`,
-`monochromatic-lint => /home/user/.cargo/bin/monochromatic-lint`,
+`monochromatic-lint => ~/.cargo/bin/monochromatic-lint`,
 6.6 s.
 The failing probe is the positive control:
 the same release,

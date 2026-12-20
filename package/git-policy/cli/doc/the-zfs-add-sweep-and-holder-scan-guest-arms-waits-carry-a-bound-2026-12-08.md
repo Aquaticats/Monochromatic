@@ -5,7 +5,7 @@ unapproved and non-final.
 Only the owner declares completion.
 This page is one Pi run's report of 2026-12-08,
 in the worktree
-`/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
+`~/Monochromatic/.claude/worktrees/pi-git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
 on the branch `test/git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`.
 The round is round 12 of the crate split,
 paying debt ledger item 7 for the six ZFS guest files it names.

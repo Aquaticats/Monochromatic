@@ -8,6 +8,7 @@
 //! // expect(classifyEffectiveTarget(linkedIdentity, [])).toBe('linked-worktree');
 //! ```
 #![cfg(unix)]
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// Import the classification under test and shared fixtures.
 use super::{
@@ -73,7 +74,7 @@ fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
 ///  as uv's own reader ignores it.
 #[test]
 fn uv_cache_directory_follows_uv_precedence() {
-    let home: Option<&Path> = Some(Path::new("/home/fixture"));
+    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
     for (pairs, expected) in [
         (
             vec![("UV_CACHE_DIR", "/explicit"), ("XDG_CACHE_HOME", "/xdg")],
@@ -89,13 +90,13 @@ fn uv_cache_directory_follows_uv_precedence() {
         ),
         (
             vec![("UV_CACHE_DIR", ""), ("XDG_CACHE_HOME", "")],
-            named("/home/fixture/.cache/uv", "HOME"),
+            named(control_home("fixture", ".cache/uv"), "HOME"),
         ),
-        (vec![], named("/home/fixture/.cache/uv", "HOME")),
+        (vec![], named(control_home("fixture", ".cache/uv"), "HOME")),
         // A relative `XDG_CACHE_HOME` is not a cache home uv reads, so the home cache answers instead.
         (
             vec![("XDG_CACHE_HOME", "cache")],
-            named("/home/fixture/.cache/uv", "HOME"),
+            named(control_home("fixture", ".cache/uv"), "HOME"),
         ),
     ] {
         assert_eq!(
@@ -119,12 +120,10 @@ fn uv_cache_directory_follows_uv_precedence() {
     );
     assert_eq!(
         default_allowed_worktree_dirs(&[], home),
-        vec![
-            ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.cache/uv"),
-                named_by: "HOME",
-            },
-        ]
+        vec![ToolCacheDirectory {
+            path: PathBuf::from(control_home("fixture", ".cache/uv")),
+            named_by: "HOME",
+        },]
     );
     assert_eq!(
         default_allowed_worktree_dirs(&[], None),
@@ -241,12 +240,12 @@ fn cargo_build_script_directory_is_named_by_out_dir() {
         named("/build/out", "OUT_DIR")
     );
     // The tool directories stand together, each from its own variable.
-    let home: Option<&Path> = Some(Path::new("/home/fixture"));
+    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
     assert_eq!(
         default_allowed_worktree_dirs(environment(&[("OUT_DIR", "/build/out")]).as_slice(), home),
         vec![
             ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.cache/uv"),
+                path: PathBuf::from(control_home("fixture", ".cache/uv")),
                 named_by: "HOME",
             },
             ToolCacheDirectory {
@@ -327,7 +326,7 @@ fn cargo_build_directory_follows_the_variable_order() {
     );
     // The tool directories stand together, each from its own variable,
     //  and the build script's own output directory is asked before the whole build directory around it.
-    let home: Option<&Path> = Some(Path::new("/home/fixture"));
+    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
     assert_eq!(
         default_allowed_worktree_dirs(
             environment(&[
@@ -339,7 +338,7 @@ fn cargo_build_directory_follows_the_variable_order() {
         ),
         vec![
             ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.cache/uv"),
+                path: PathBuf::from(control_home("fixture", ".cache/uv")),
                 named_by: "HOME",
             },
             ToolCacheDirectory {

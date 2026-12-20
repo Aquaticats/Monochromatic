@@ -13,6 +13,7 @@
 //! expect(route.theHome('cancel-worktree-removal').unwrapErr().code).toBe(2);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_answer_one_word_prints::AnAnswer;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_place_the_two_commands_run_in::TheRoute;
 use std::path::PathBuf;
@@ -65,13 +66,13 @@ fn a_place_with_no_home_refuses_the_command_that_needs_one() {
     let named: TheRoute = TheRoute {
         checkout: PathBuf::from("/repo"),
         common_dir: PathBuf::from("/repo/.git"),
-        home: Some(PathBuf::from("/home/someone")),
+        home: Some(PathBuf::from(control_home("someone", ""))),
     };
     assert_eq!(
         named
             .the_home("cancel-worktree-removal")
             .expect("the home is given"),
-        std::path::Path::new("/home/someone")
+        std::path::Path::new(control_home("someone", ""))
     );
 }
 

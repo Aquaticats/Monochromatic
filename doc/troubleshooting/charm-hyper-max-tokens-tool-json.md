@@ -187,7 +187,7 @@ Accessed on 2026-08-31:
 Reproduction command:
 
 ```bash
-cd /var/home/user/temp/agent/translation-repair-finite-prototypes
+cd ~/temp/agent/translation-repair-finite-prototypes
 node --experimental-strip-types --input-type=module -e '
   import { readJsonOutcome } from "./package/translation-repair/provider/src/chat-json-outcome.ts";
   const outcome = readJsonOutcome({
@@ -220,7 +220,7 @@ node --experimental-strip-types --input-type=module -e '
 The zero-retry pinned-Carena Candidate K calibration used harness SHA-256
 `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`
 and manifest digest `5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`.
-Its metadata-only evidence is retained under `/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
+Its metadata-only evidence is retained under `~/temp/agent/prototype-Carena-K-review-unit-20260901`.
 
 Two author exchanges independently confirmed truncating completion behavior:
 

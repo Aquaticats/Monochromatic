@@ -33,7 +33,7 @@ export const POOL = 'forcedact';
 /**
  The folder the pool's image lives under.
  */
-export const FIXTURE_ROOT = '/home/forced-act-fixture';
+export const FIXTURE_ROOT = '/var/lib/forced-act-fixture';
 
 /**
  The OpenZFS 2.4.4 prefix the guest's recipe installs.

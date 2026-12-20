@@ -1,6 +1,6 @@
 /**
  One spelling per folder: the move compares folders by the path the kernel resolves them to, never by the text a caller
- or Git happened to hold. `/var/home/user/temp` is a link to `/var/mnt/encrypted/temp`, and Git records a worktree by
+ or Git happened to hold. `~/temp` is a link to `/var/mnt/encrypted/temp`, and Git records a worktree by
  its resolved path, so the same folder can be named two ways in the same run.
 
  @module
@@ -57,7 +57,7 @@ export function ancestorChain(path: string,): readonly string[] {
  ```ts
  import { canonicalPath, } from './canonical-path.ts';
 
- const resolved = await canonicalPath('/var/home/user/temp/agent/',);
+ const resolved = await canonicalPath('~/temp/agent/',);
  // '/var/mnt/encrypted/temp/agent'
  ```
  */

@@ -128,7 +128,7 @@ not a `hookSpecificOutput` ban.
 Versions under test:
 codex-cli 0.166.0
 (`codex --version`,
-binary at `/var/home/user/.local/share/monochromatic-dev/toolchain-global/exposure/codex`),
+binary at `~/.local/share/monochromatic-dev/toolchain-global/exposure/codex`),
 against upstream source pinned at
 [`openai/codex@67f0994b`](https://github.com/openai/codex/tree/67f0994b532b8740f14b5b738af7b7b2a915b1d6);
 the reproduction reports on the tracker also cover 0.142.5 and 0.149.1.
@@ -139,7 +139,7 @@ and capture the streams byte for byte.
 
 ```bash
 # package/claude-code-plugin/cost-dismissal/bundle/node/index.mjs, one PostToolUse event
-printf '%s' '{"session_id":"probe","transcript_path":null,"cwd":"/var/home/user/Monochromatic","hook_event_name":"PostToolUse","model":"gpt-5","tool_name":"Shell","tool_use_id":"probe1","tool_input":{"command":"ls"}}' \
+printf '%s' '{"session_id":"probe","transcript_path":null,"cwd":"~/Monochromatic","hook_event_name":"PostToolUse","model":"gpt-5","tool_name":"Shell","tool_use_id":"probe1","tool_input":{"command":"ls"}}' \
   | node package/claude-code-plugin/cost-dismissal/bundle/node/index.mjs \
   > stdout.bin 2> stderr.txt
 ```

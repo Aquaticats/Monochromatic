@@ -1,5 +1,6 @@
 //! Controls for the name of a worktree's service instance.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::{
     GitDirUnreachable,
@@ -55,7 +56,7 @@ fn the_name_of_a_path_that_cannot_be_resolved_is_pinned() {
 /// The name fits a unit name and a socket path whatever the directory is called.
 #[test]
 fn the_name_is_short_and_plain_for_any_directory() {
-    let long = Path::new("/home/someone/a/very/long/path").join("x".repeat(400));
+    let long = Path::new(control_home("someone", "a/very/long/path")).join("x".repeat(400));
     let name = instance_of(long.as_path());
     assert_eq!(name.len(), INSTANCE_LENGTH);
     assert!(

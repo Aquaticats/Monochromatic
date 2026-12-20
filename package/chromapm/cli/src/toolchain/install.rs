@@ -56,12 +56,13 @@ use super::model::{
 pub fn install_tool(
     ctx: &Context,
     tool: &LockedTool,
-) -> Result<(), ToolchainError> {
+) -> Result<Vec<String>, ToolchainError> {
+    let mut warnings: Vec<String> = Vec::new();
     match tool.declaration.route {
         Route::BinSourced => install_bin_sourced(ctx, tool)?,
-        Route::Archive => install_archive(ctx, tool)?,
-        Route::CargoBinstall => install_cargo_binstall(ctx, tool)?,
-        Route::CargoGit => install_cargo_git(ctx, tool)?,
+        Route::Archive => warnings.extend(install_archive(ctx, tool)?),
+        Route::CargoBinstall => warnings.extend(install_cargo_binstall(ctx, tool)?),
+        Route::CargoGit => warnings.extend(install_cargo_git(ctx, tool)?),
         Route::Pnpm => install_pnpm(ctx, tool)?,
         Route::Uv => install_uv(ctx, tool)?,
         Route::GoInstall => install_go_install(ctx, tool)?,
@@ -73,5 +74,5 @@ pub fn install_tool(
     if options.rust_components.is_some() || options.rust_targets.is_some() {
         install_rust_components(ctx, tool)?;
     }
-    return Ok(());
+    return Ok(warnings);
 }

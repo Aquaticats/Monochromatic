@@ -45,7 +45,7 @@ mise ERROR Failed to update plugins: cmake, vfox-cmake, vfox-jdx-vfox-cmake
 ```
 
 ```text
-mise WARN  Failed to update plugins: command ["/var/home/user/.local/bin/mise", "plugins", "update"] exited with code 1
+mise WARN  Failed to update plugins: command ["~/.local/bin/mise", "plugins", "update"] exited with code 1
 ```
 
 `mise plugins update` reproduces the failure alone.
@@ -174,8 +174,8 @@ The differential probe in `Verification` separates the two binaries on the same 
 
 The path-spelling hypothesis:
 this host is rpm-ostree (`/home` is a symlink to `/var/home`),
-mise passes `-C /home/user/.local/share/mise/plugins/cmake`,
-and `git rev-parse` reports `/var/home/user/...`,
+mise passes `-C ~/.local/share/mise/plugins/cmake`,
+and `git rev-parse` reports `~/...`,
 so a naive prefix match could miss.
 Disproved:
 `is_allowed_worktree_dir` canonicalizes the allowlist side

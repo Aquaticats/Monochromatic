@@ -15,6 +15,7 @@
 //! expect(answer.holders[0]).toEqual({ namespace: 'mnt:[4026532001]', task: 777, mountPoint: '/cache/staged-7' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The mapping,
 /// the scan it reads,
 /// and the scan's own cause of an incomplete read.
@@ -72,7 +73,7 @@ fn a_holder_is_named_by_its_namespace_and_its_task() {
     scan.holders = Vec::from([NamespaceHolder {
         namespace: String::from(A_HOLDERS_NAMESPACE),
         task: PathBuf::from(format!("/proc/{A_HOLDERS_TASK}/task/{A_HOLDERS_TASK}")),
-        mounts: Vec::from([a_mount("/home/user/.cache/cli-git/staged-7")]),
+        mounts: Vec::from([a_mount(control_home("user", ".cache/cli-git/staged-7"))]),
     }]);
     let answer = holders_of(&scan);
     assert_eq!(
@@ -80,7 +81,7 @@ fn a_holder_is_named_by_its_namespace_and_its_task() {
         Vec::from([AProvenHolder {
             namespace: String::from(A_HOLDERS_NAMESPACE),
             task: A_HOLDERS_TASK,
-            mount_point: PathBuf::from("/home/user/.cache/cli-git/staged-7"),
+            mount_point: PathBuf::from(control_home("user", ".cache/cli-git/staged-7")),
         }])
     );
     assert!(answer.own_mounts.is_empty());

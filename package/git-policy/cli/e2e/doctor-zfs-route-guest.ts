@@ -106,7 +106,7 @@ const REMOVAL_PREFIX = '/opt/openzfs-2.4.4';
 /**
  The folder the removal-side arm's fixture lives under.
  */
-const REMOVAL_ROOT = '/home/zfs-doctor-removal-fixture';
+const REMOVAL_ROOT = '/var/lib/zfs-doctor-removal-fixture';
 /**
  The variable the gatherer's arm reads for its guest.
  */
@@ -130,7 +130,7 @@ const CLONE_FACTS_POOL = 'zfsclonefacts';
 /**
  The folder the gatherer's arm lives under.
  */
-const CLONE_FACTS_ROOT = '/home/zfs-clone-facts-fixture';
+const CLONE_FACTS_ROOT = '/var/lib/zfs-clone-facts-fixture';
 /**
  The swap file the guest's build and arm make before they start: the image has none, and a kernel that ends the
  largest process of a command also ends the guest agent whose table holds that command's result

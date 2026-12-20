@@ -299,7 +299,7 @@ which is this file's first "What does not work" entry.
 The arm the "Verified workarounds" section says "can be exercised and was not":
 a scratch directory holding one symlink,
 `cargo` to `/usr/bin/cargo`,
-placed before `/home/user/Monochromatic/.cache/toolchain-bin` in `PATH`.
+placed before `~/Monochromatic/.cache/toolchain-bin` in `PATH`.
 `/usr/bin/cargo` is the rustup proxy this file's correction of 2026-11-27 names,
 and the driver build then completes.
 What fails next is this repository's own library against the toolchain:

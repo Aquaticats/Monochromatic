@@ -30,10 +30,10 @@ RENTED-MACHINE: prepared
 git-policy rented machine: pushing the worktree's snapshot
 git-policy rented machine: running check on 'de-r1', whose log of this call is /mnt/shared/rented-action-check-<masked 32-hex>.log
 RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_die_with_the_worktree.rs,package/git-policy/cli/src/native/worktree/mod.rs package/git-policy/cli/src/native/worktree/worktree_removal_keeps_git_work.rs,package/git-policy/cli/src/native/worktree/worktree_removal_the_entries_gits_own_expiry_keeps.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_lines_of_a_reflog.rs,package/git-policy/cli/src/native/worktree/worktree_removal_what_no_surviving_name_reaches.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_survive_it.rs,package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs package/git-policy/cli/src/native/worktree_copying/mod.rs,package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward_the_removal_a_command_serves.rs package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward.rs,package/git-policy/cli/src/native/service/service_server_start_by_the_wrapper.rs package/git-policy/cli/src/native/source_guard/test_children_not_yet_owned.txt (given the time of this unpack)
-    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (~/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 30.18s
-    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
-    Checking git-policy-cli-fuzz v0.0.0 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz)
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.61 (~/git-policy-cli-rented/repository/package/git-policy/cli)
+    Checking git-policy-cli-fuzz v0.0.0 (~/git-policy-cli-rented/repository/package/git-policy/cli.fuzz)
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 10.20s
 git-policy rented machine: 'de-r1' had 4556 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
 git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1

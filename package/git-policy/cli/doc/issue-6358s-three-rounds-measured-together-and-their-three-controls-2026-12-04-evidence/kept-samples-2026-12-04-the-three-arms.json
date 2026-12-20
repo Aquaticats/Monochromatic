@@ -1,6 +1,6 @@
 {
- "binary": "/home/ubuntu/bins/main-tip",
- "binary_before": "/home/ubuntu/bins/tree-before-the-three-merges",
+ "binary": "~/bins/main-tip",
+ "binary_before": "~/bins/tree-before-the-three-merges",
  "spread_rounds": 4,
  "paired_rounds": 6,
  "plant_milliseconds": 0.0,

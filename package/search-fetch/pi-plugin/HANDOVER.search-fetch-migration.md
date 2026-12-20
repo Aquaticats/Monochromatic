@@ -65,7 +65,7 @@ Use these when the matching work starts:
   Exa-first `web_search`,
    Linkup-first `web_fetch`,
    and fallback metadata in tool details.
-- Active Pi settings now point to `/var/home/user/Monochromatic/package/pi-plugin/search-fetch`.
+- Active Pi settings now point to `~/Monochromatic/package/pi-plugin/search-fetch`.
 - Active Pi config migrated to `~/.pi/agent/extensions/pi-search-fetch.json`.
 - Legacy active Pi config `~/.pi/agent/extensions/pi-linkup.json` was removed after migration.
 - Existing unrelated worktree change:
@@ -464,7 +464,7 @@ with the real migrated config and real gh children:
 - A blocklist entry for `github.com` threw before any gh child or provider request.
 - An already aborted signal threw `The operation was aborted` in 4 ms with no provider request.
 
-Live Pi wiring already loads this package from `/var/home/user/Monochromatic/package/pi-plugin/search-fetch`,
+Live Pi wiring already loads this package from `~/Monochromatic/package/pi-plugin/search-fetch`,
 and the package `pi.extensions` entry points at the rebuilt `dist/final/node/index.mjs`.
 
 ### Commits

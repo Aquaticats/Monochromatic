@@ -67,7 +67,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT";
 
 /// The guest directory the fixture lives in when the recipe names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-15-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-15-fixture";
 /// The guest's OpenZFS 2.4.4 prefix when the recipe names none.
 const DEFAULT_PREFIX: &str = "/opt/openzfs-2.4.4";
 /// The pool the arm builds when the recipe names none.

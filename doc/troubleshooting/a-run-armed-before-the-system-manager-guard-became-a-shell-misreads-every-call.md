@@ -120,7 +120,7 @@ with no arming in between.
 - 2026-11-30T07:27:53-05:00:
   `21b7a11d62` reverted it,
   and the entry reads `argv.slice(2)` again.
-- The run's own link in `/home/user/temp/agent/pi-runs/<the run's folder>/stand-ins-for-the-system-manager/` points at
+- The run's own link in `~/temp/agent/pi-runs/<the run's folder>/stand-ins-for-the-system-manager/` points at
   that entry file and not at a shell,
   which is what the arming of the run's release made.
 - 2026-11-30T07:16:53-05:00 and 07:17:03-05:00:
@@ -142,8 +142,8 @@ without editing the driver:
 
    ```sh
    node --input-type=module-typescript -e '
-     const { passesTheCallOnScript } = await import("/home/user/Monochromatic/package/pi-shared/subagent-driver/src/the-call-a-stand-in-passes-on.ts")
-     const text = passesTheCallOnScript({ entry: "/home/user/Monochromatic/package/pi-shared/subagent-driver/src/system-manager-guard-stand-in.ts" })
+     const { passesTheCallOnScript } = await import("~/Monochromatic/package/pi-shared/subagent-driver/src/the-call-a-stand-in-passes-on.ts")
+     const text = passesTheCallOnScript({ entry: "~/Monochromatic/package/pi-shared/subagent-driver/src/system-manager-guard-stand-in.ts" })
      const { writeFileSync } = await import("node:fs")
      writeFileSync("<the folder>/passes-the-call-on-unchanged.sh", text, { mode: 0o700 })
    '

@@ -307,9 +307,9 @@ Measured on 2026-11-09 inside this package's gate container (rootless `podman`):
 
 ```text
 $ cat /proc/self/mountinfo | awk '$5=="/"'
-3911 3649 0:2174 / / rw,relatime - overlay overlay rw,lowerdir=/var/home/user/.local/share/containers/storage/overlay/8bdcf7e8.../diff:...,upperdir=/var/home/user/.local/share/containers/storage/overlay/812b6dea.../diff,workdir=/var/home/user/.local/share/containers/storage/overlay/812b6dea.../work,...
-$ ls -d /var/home/user/.local/share/containers/storage
-ls: cannot access '/var/home/user/.local/share/containers/storage': No such file or directory
+3911 3649 0:2174 / / rw,relatime - overlay overlay rw,lowerdir=~/.local/share/containers/storage/overlay/8bdcf7e8.../diff:...,upperdir=~/.local/share/containers/storage/overlay/812b6dea.../diff,workdir=~/.local/share/containers/storage/overlay/812b6dea.../work,...
+$ ls -d ~/.local/share/containers/storage
+ls: cannot access '~/.local/share/containers/storage': No such file or directory
 $ stat -c '%d %i' /work/probe-file
 8388756 1752073190
 ```
