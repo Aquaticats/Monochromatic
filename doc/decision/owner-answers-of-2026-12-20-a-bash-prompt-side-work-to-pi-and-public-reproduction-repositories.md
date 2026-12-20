@@ -407,6 +407,122 @@ Cons:
 last values are kept in the state file;
 one more mark on the line to learn."
 
+## The branch is read from Git's HEAD file
+
+The first draft of the design had the branch arrive with the `git status` call,
+showing its remembered value until then.
+The owner was told that this differed from the branch being offered as known at once,
+and that "Reading Git's HEAD file directly would make it instant;
+the draft leaves that choice open."
+The owner wrote:
+"Read HEAD instead."
+
+## Reftable, the Git folder for an operation in progress, and a rule on folder names
+
+Asked what the branch segment does in a repository that keeps its references in reftable,
+where `HEAD` holds only a placeholder,
+the owner chose "Wait for status (Recommended)".
+The option's text:
+"Show nothing for the branch until the git status call's own branch line arrives (78 to 105 ms here),
+and let that line replace HEAD's answer wherever the two differ.
+Pros:
+no new code;
+always Git's own answer in the end.
+Cons:
+in a reftable repository the branch is not known at once."
+
+Asked whether the segment for an operation in progress uses the Git folder found for `HEAD` instead of one more `git` call,
+the owner chose "Reuse the folder (Recommended)".
+The option's text:
+"Check Git's marker files (rebase-merge,
+MERGE_HEAD and the like) in the folder found for HEAD.
+Pros:
+one git process fewer per prompt;
+the segment shows at once.
+Cons:
+our folder search has to match Git's in every case,
+which it already must for the branch."
+
+Asked whether `AGENTS.md` gains a rule that docs in this public repository name no folder of this machine outside it,
+proposed after a commit named two of the owner's home folders,
+the owner chose "No rule".
+
+## The Stop hook fix
+
+After the Stop hook blocked a stop of this session that announced a step waiting on a running Pi run,
+the owner wrote:
+"Fix the hook too."
+The same words named the Stop hook on 2026-12-15
+([that record](owner-answers-of-2026-12-15-on-the-stop-hook-peer-waits-and-admitted-gap-phrases.md)).
+No question was put:
+the behaviour to fix was one,
+and its own definitions already said the stop should be released.
+A Pi run fixed it in `package/claude-code-plugin/source` and measured it,
+in `package/claude-code-plugin/stop-reminder/doc/running-job-step-dependency.md`;
+it merged on 2026-12-20.
+The run made 4,697 paid judge calls;
+its brief set no ceiling.
+
+## The async-prompt design is accepted, with three choices of what the person sees
+
+Put to the owner on 2026-12-20 after two reviews and the prototypes they asked for,
+the owner chose "Accept (Recommended)" for
+`doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
+The option's text:
+"The design,
+with its proposals as written and your answers here,
+becomes the plan,
+and building starts.
+Pros:
+work moves on a reviewed design.
+Cons:
+anything you would change later is a change to an accepted plan."
+The question named the proposals it covered:
+"one worker per prompt that ends with its child processes when a command starts or a new prompt appears;
+a plain prompt if async-prompt is missing or fails;
+one state file per folder,
+readable by you alone;
+bash's prompt holding the values known at once;
+bash and PowerShell cutting what does not fit their reserved rows instead of overwriting the prompt row;
+Google Cloud read exactly the way gcloud reads it."
+
+Told that in bash and PowerShell on Linux the worker paints over the start of a wrapped or multi-line typed command,
+which goes beyond the earlier option's "the first line is wrong",
+the owner chose "Stop on continuation (Recommended)".
+The option's text:
+"The worker ends when bash shows a continuation line (PS2),
+as the PowerShell on Linux Enter handler already does at the first Enter of a multi-line command.
+Pros:
+multi-line commands are never painted over.
+Cons:
+results not yet arrived are not shown for that prompt;
+a single long line that wraps can still be painted over;
+not yet tested in bash."
+
+Asked whether a tool-version entry can switch on by extension,
+folder and environment variable as well as by file name,
+the owner chose "Yes (Recommended)".
+The option's text:
+"Entries switch on by file names,
+extensions,
+folder names or environment variables,
+and can be switched off by a name's presence.
+Pros:
+what Starship shows you today keeps showing.
+Cons:
+a richer config entry to read and write."
+
+Asked what the account shows when its mask cannot run,
+the owner chose "Stars,
+same length (Recommended)".
+The option's text:
+"Show * repeated to the address's length,
+plus a notice naming the config file and rule.
+Pros:
+the length is kept and you see the mask did not run.
+Cons:
+the first and last letters are not shown until the rule is fixed."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

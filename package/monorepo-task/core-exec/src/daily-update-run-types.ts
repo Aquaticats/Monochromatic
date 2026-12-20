@@ -7,6 +7,7 @@
 
 import type { HeldAtVersion, } from './daily-update-catalog-hold.ts';
 import type { FileText, } from './daily-update-file-absence.ts';
+import type { MergeTexts, } from './daily-update-merge-text.ts';
 import type { PeerConflict, } from './daily-update-peer-conflict.ts';
 import type { UpdateCommand, } from './daily-update-plan.ts';
 import type { HeldTool, } from './daily-update-update-report.ts';
@@ -143,6 +144,20 @@ export type CommandRun = {
 };
 
 /**
+ One commit that landed on the branch during the daily update's run, not made by the update.
+ */
+export type LandedCommit = {
+  /**
+   Full commit object name.
+   */
+  readonly commit: string;
+  /**
+   Commit subject line.
+   */
+  readonly subject: string;
+};
+
+/**
  The outside world the runner acts on.
  */
 export type DailyUpdateEffects = {
@@ -186,6 +201,21 @@ export type DailyUpdateEffects = {
    Commit `HEAD` names now, as a full object name.
    */
   readonly headCommit: () => Promise<string>;
+  /**
+   Reads a repository-relative path's text at a commit, or `FILE_NOT_THERE` when the commit does not carry it.
+   */
+  readonly textAtCommit?: (request: {
+    readonly commit: string;
+    readonly path: string
+  },) => Promise<FileText>;
+  /**
+   Makes one text of a base, the branch's head and the update's work in a three-way merge.
+   */
+  readonly mergeTexts?: MergeTexts;
+  /**
+   Lists the commits `HEAD` carries beyond a commit, newest first, so a report can name what landed during the run.
+   */
+  readonly commitsLandedSince?: (startHead: string,) => Promise<readonly LandedCommit[]>;
   /**
    Tells the owner something, on the desktop and in the journal.
    */

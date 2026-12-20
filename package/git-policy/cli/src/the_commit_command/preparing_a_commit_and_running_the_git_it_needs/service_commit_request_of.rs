@@ -118,7 +118,7 @@ fn the_line_as_arguments(line: &Vec<OsString>) -> &[OsString] {
 /// ```
 pub(crate) fn the_request_of(
     fields: RequestOf<'_>
-) -> Result<(CommitRequest, String, Option<String>), TransactionStop> {
+) -> Result<(CommitRequest, String, Option<String>, Vec<String>), TransactionStop> {
     let RequestOf {
         amendment,
         embedded_in_use,
@@ -135,7 +135,7 @@ pub(crate) fn the_request_of(
     if let Some(found) = amendment {
         // The amended commit's own fields, on the tree the replay settled, with the branch as it is now as the single
         //  parent.
-        let (sent, parent, subject) = the_amendment_lands_as_new(
+        let (sent, parent, subject, warnings) = the_amendment_lands_as_new(
             found,
             ready,
             invocation,
@@ -143,7 +143,7 @@ pub(crate) fn the_request_of(
             id,
             arguments_after_subcommand(invocation.arguments, invocation.subcommand_index),
         )?;
-        return Ok((sent, parent, Some(subject)));
+        return Ok((sent, parent, Some(subject), warnings));
     }
     let Some(made) = embedded_in_use else {
         // The stretch that decides what the shadow carries and then creates it names itself, and the creation hands the
@@ -173,7 +173,7 @@ pub(crate) fn the_request_of(
             invocation.region.amend,
             built.drawn,
         );
-        return Ok((sent, parent, Some(built.message)));
+        return Ok((sent, parent, Some(built.message), built.warnings));
     };
     let sent: CommitRequest = request_for_embedded(ready, native_inputs, id, made, tree);
     // The new commit's first parent: the tip it was made on, or for an amend the replaced commit's own parent.
@@ -181,5 +181,5 @@ pub(crate) fn the_request_of(
         Some(replaced) => replaced.parents.first().cloned().unwrap_or_default(),
         None => ready.base.clone(),
     };
-    return Ok((sent, parent, None));
+    return Ok((sent, parent, None, made.warnings.clone()));
 }

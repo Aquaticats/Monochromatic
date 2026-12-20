@@ -15,10 +15,12 @@
  */
 
 import {
+  callAsWritten,
   isAProgramThatEndsTheMachine,
   isAProgramTheGuardStandsInFor,
   LINK_NAMES_OF_THE_GUARD,
   PROGRAMS_THAT_END_THE_MACHINE,
+  THE_REFUSAL_COMES_FROM_THE_GUARD,
   type AProgramTheGuardStandsInFor,
   type MachineEndingProgram,
 } from './names-of-the-stand-ins.ts';
@@ -27,6 +29,11 @@ import {
   readTheWordsOfACall,
   type SystemManagerProgram,
 } from './reading-the-words-of-a-call-to-the-system-manager.ts';
+import {
+  missingRequiredPropertiesIn,
+  refusedForAUnitWithoutProperties,
+  unitNameWithItsType,
+} from './required-properties-of-a-unit-the-guard-starts.ts';
 
 //region Constants
 
@@ -72,12 +79,6 @@ export const SLICE_WORD_OF_A_RUNS_UNIT: string = `--slice=${SLICE_A_RUNS_UNIT_LA
  */
 const WHERE_THE_VERBS_ARE_LISTED = 'package/pi-shared/subagent-driver/README.md';
 
-/**
- The sentence that says where a refusal comes from, which is what keeps it from reading as a manager that was busy.
- */
-const THE_REFUSAL_COMES_FROM_THE_GUARD =
-  'This refusal comes from this run\'s own guard, not from the service manager, so it answers the same way every time: write the call the other way rather than trying it again.';
-
 //endregion Constants
 
 //region Types
@@ -96,6 +97,12 @@ export type DecisionOfACallToTheSystemManager =
      The manager client those words are for, which is never a name that only ends the machine: no such name ever runs.
      */
     readonly program: SystemManagerProgram;
+
+    /**
+     The unit a `systemd-run --user` call starts, with its `.scope` or `.service` suffix, so the run's driver can end it when the run
+     ends. Absent for a call that starts no unit the guard can name.
+     */
+    readonly startedUnit?: string;
   }
     | {
     /**
@@ -103,6 +110,17 @@ export type DecisionOfACallToTheSystemManager =
      */
       readonly refused: string;
     };
+
+/**
+ How the guard names a `systemd-run --user` unit the caller named none for, when the run it guards keeps a manifest of the units its
+ agent starts.
+ */
+export type UnitNamingOfACall = {
+  /**
+   Makes a fresh unit name, without its suffix, that no other call of the run holds.
+   */
+  readonly newUnitName: () => string;
+};
 
 //endregion Types
 
@@ -131,9 +149,11 @@ export type DecisionOfACallToTheSystemManager =
 export function decisionOfACallToTheSystemManager({
   program,
   words,
+  unitNaming,
 }: {
   readonly program: AProgramTheGuardStandsInFor;
   readonly words: readonly string[];
+  readonly unitNaming?: UnitNamingOfACall;
 },): DecisionOfACallToTheSystemManager {
   if (isAProgramThatEndsTheMachine(program,)) {
     return { refused: refusedForEndingTheMachine({
@@ -186,24 +206,73 @@ export function decisionOfACallToTheSystemManager({
     }
   }
   if (reading.scope === 'user') {
+    if (program === 'systemd-run') {
+      /**
+       The required properties this call does not set.
+       */
+      const missing = missingRequiredPropertiesIn({ properties: reading.properties, },);
+      if (missing.length > 0) {
+        return {
+          refused: refusedForAUnitWithoutProperties({
+            program,
+            words,
+            missing,
+          },),
+        };
+      }
+    }
     /**
      Whether the call says where the manager puts its unit's own slice, which a `systemctl` call never does and a `systemd-run` does by
      naming one: a call whose unit would land outside the polkit rule's match gains the slice word, and every other call keeps exactly
      the words its caller wrote.
      */
     const saysWhereItsUnitSits = (program === 'systemctl') || reading.saysWhereTheUnitSits;
+    /**
+     The words the guard puts in front of the call's own words: the slice word when the call names no slice, and a unit name when a
+     `systemd-run --user` call names none and the run's guard was given a prefix to name one with.
+     */
+    const inFront: string[] = [];
+    if (!saysWhereItsUnitSits) {
+      inFront.push(SLICE_WORD_OF_A_RUNS_UNIT,);
+    }
+    /**
+     The unit name the call's own words name, when they name one.
+     */
+    const { unit: announcedUnit, } = reading;
+    /**
+     The unit name the guard generated for a call that named none, when it generated one.
+     */
+    const generatedUnit = (
+      (program === 'systemd-run')
+        && (announcedUnit === undefined)
+        && (unitNaming !== undefined)
+    )
+      ? unitNaming.newUnitName()
+      : undefined;
+    if (generatedUnit !== undefined) {
+      inFront.push(`--unit=${generatedUnit}`,);
+    }
+    /**
+     The unit name the call's own words name, or the one the guard generated for it.
+     */
+    const unit = generatedUnit ?? announcedUnit;
+    /**
+     The unit this call starts, with the suffix its own unit type carries, when the guard can name it.
+     */
+    const startedUnit = ((program === 'systemd-run') && (unit !== undefined))
+      ? unitNameWithItsType({
+        unit,
+        runsAsScope: reading.runsAsScope,
+      },)
+      : undefined;
     return {
-      runs: saysWhereItsUnitSits
-        ? [
-          program,
-          ...words,
-        ]
-        : [
-          program,
-          SLICE_WORD_OF_A_RUNS_UNIT,
-          ...words,
-        ],
+      runs: [
+        program,
+        ...inFront,
+        ...words,
+      ],
       program,
+      ...((startedUnit === undefined) ? {} : { startedUnit, }),
     };
   }
   if (reading.unknown !== undefined) {
@@ -317,39 +386,6 @@ function namesAnotherManagerClient({ command, }: { readonly command?: string },)
    */
   const name = command.slice(command.lastIndexOf('/',) + 1,);
   return (name === 'systemd-run') || (name === 'systemctl');
-}
-
-/**
- Writes one call the way it was given, so a refusal names what the run wrote rather than a paraphrase of it.
-
- @param program - the program the words were given to, which is any name this guard stands in front of
-
- @param words - the words after the program's own name
-
- @returns the call as one line
-
- @example
- ```ts
- const written = callAsWritten({ program: 'systemctl', words: ['kill', 'the unit.service'], });
- ```
- */
-export function callAsWritten({
-  program,
-  words,
-}: {
-  readonly program: AProgramTheGuardStandsInFor;
-  readonly words: readonly string[];
-},): string {
-  /**
-   Each word, quoted only where a reader could not tell where it ends.
-   */
-  const written = words.map(function quotedWhereNeeded(word,) {
-    return ((word === '') || word.includes(' ',)) ? `'${word}'` : word;
-  },);
-  return [
-    program,
-    ...written,
-  ].join(' ',);
 }
 
 /**

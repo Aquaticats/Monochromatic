@@ -661,9 +661,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/advisor/core:
     dependencies:
@@ -716,9 +713,6 @@ importers:
       typebox:
         specifier: 'catalog:'
         version: 1.4.9
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/advisor/dsh-plugin:
     dependencies:
@@ -834,9 +828,6 @@ importers:
       typebox:
         specifier: 'catalog:'
         version: 1.4.9
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/advisor/evidence-size:
     dependencies:
@@ -856,9 +847,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/advisor/pi-plugin:
     dependencies:
@@ -917,9 +905,6 @@ importers:
       typebox:
         specifier: 'catalog:'
         version: 1.4.9
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/advisor/reviewer-prompt:
     devDependencies:
@@ -935,9 +920,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/current-time-context:
     devDependencies:
@@ -953,9 +935,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/model-selection:
     dependencies:
@@ -987,9 +966,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/neuralwatt-listing:
     devDependencies:
@@ -1005,9 +981,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/qwen-token-plan-individual-listing:
     dependencies:
@@ -1027,9 +1000,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/session-discovery:
     dependencies:
@@ -1055,9 +1025,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/shell-command-analyzer:
     dependencies:
@@ -1092,9 +1059,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/terminal-title:
     dependencies:
@@ -1117,9 +1081,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/text-scan:
     devDependencies:
@@ -1135,9 +1096,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/truncate:
     devDependencies:
@@ -1156,9 +1114,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/agent-harness-shared/usage-projection:
     devDependencies:
@@ -1174,9 +1129,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/android-exempt-unused/cli:
     dependencies:
@@ -1220,9 +1172,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/async-iter/core:
     devDependencies:
@@ -1238,9 +1187,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/async-time/core:
     devDependencies:
@@ -1259,9 +1205,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/backup-path/cli:
     dependencies:
@@ -1311,9 +1254,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/claude-code-plugin/bash-output-filter:
     devDependencies:
@@ -1450,9 +1390,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/claude-code-plugin/source:
     dependencies:
@@ -1536,9 +1473,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/claude-code-plugin/stop-reminder:
     devDependencies:
@@ -1622,9 +1556,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/codex-plugin/bash-limit: {}
 
@@ -1655,9 +1586,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/config/opensnitch-ebpf-module-rebuild:
     devDependencies:
@@ -1694,9 +1622,6 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.98.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -1784,9 +1709,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/config/tofu:
     dependencies:
@@ -1824,9 +1746,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/const/core:
     devDependencies:
@@ -1842,9 +1761,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/container-limit/core:
     devDependencies:
@@ -1941,9 +1857,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/css/core-edit.bench:
     devDependencies:
@@ -1968,9 +1881,6 @@ importers:
       postcss:
         specifier: '>=8.5.35'
         version: 8.5.35
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/css/core-edit.conformance:
     devDependencies:
@@ -1989,9 +1899,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/css/core-edit.fuzz:
     devDependencies:
@@ -2019,9 +1926,6 @@ importers:
       postcss:
         specifier: '>=8.5.35'
         version: 8.5.35
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/dependency-catalog/cli-cube:
     dependencies:
@@ -2155,9 +2059,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/dependency-catalog/core-rust:
     dependencies:
@@ -2180,9 +2081,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/deps-update/cli:
     dependencies:
@@ -2221,9 +2119,6 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/done/app:
     dependencies:
@@ -2261,9 +2156,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/done/variant-postcss:
     dependencies:
@@ -2301,9 +2193,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/doodle-widget/app:
     dependencies:
@@ -2382,9 +2271,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/dsh-plugin/qwen-token-plan-individual:
     dependencies:
@@ -2422,9 +2308,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/electron-infra/app-counter:
     dependencies:
@@ -2456,9 +2339,6 @@ importers:
       rolldown:
         specifier: 'catalog:'
         version: 1.5.1
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/electron-infra/core:
     dependencies:
@@ -2484,9 +2364,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/env-local-json/core:
     dependencies:
@@ -2524,9 +2401,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/environment/launcher:
     dependencies:
@@ -2549,9 +2423,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/figma/kiwi:
     dependencies:
@@ -2577,9 +2448,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/figma/to-penpot:
     dependencies:
@@ -2645,9 +2513,6 @@ importers:
       rolldown:
         specifier: 'catalog:'
         version: 1.5.1
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/firewall/ivpn-ipv6-rule-repair:
     devDependencies:
@@ -2733,9 +2598,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/fs-path/core:
     devDependencies:
@@ -2760,9 +2622,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/function-arity/core:
     devDependencies:
@@ -2778,9 +2637,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/fuzz/coverage-gate:
     devDependencies:
@@ -2796,9 +2652,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/fy/cli:
     dependencies:
@@ -2894,9 +2747,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/git-executable/core:
     dependencies:
@@ -2922,9 +2772,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/git-policy/cli:
     devDependencies:
@@ -2989,9 +2836,6 @@ importers:
       csstype:
         specifier: 'catalog:'
         version: 3.2.4
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/i18n-compose/core:
     dependencies:
@@ -3011,9 +2855,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/intellij-plugin/islands-black:
     dependencies:
@@ -3057,9 +2898,6 @@ importers:
       type-fest:
         specifier: 'catalog:'
         version: 6.0.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/jsonc-edit/core-ts.bench:
     devDependencies:
@@ -3081,9 +2919,6 @@ importers:
       jsonc-parser:
         specifier: 'catalog:'
         version: 3.3.1
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/jsonc-edit/core-ts.conformance:
     devDependencies:
@@ -3105,9 +2940,6 @@ importers:
       type-fest:
         specifier: 'catalog:'
         version: 6.0.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/jsonc-edit/core-ts.fuzz:
     devDependencies:
@@ -3129,9 +2961,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/kv-store/core:
     dependencies:
@@ -3157,9 +2986,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/kv-store/memoize:
     dependencies:
@@ -3179,9 +3005,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/kwin/key-helper:
     dependencies:
@@ -3286,9 +3109,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/llm/llm-type:
     devDependencies:
@@ -3304,9 +3124,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/llm/token-count:
     dependencies:
@@ -3341,9 +3158,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/logger/core:
     devDependencies:
@@ -3368,9 +3182,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/logger/core.fuzz:
     devDependencies:
@@ -3404,9 +3215,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/mcp/mvm:
     dependencies:
@@ -3444,9 +3252,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/mcp/stdio:
     dependencies:
@@ -3481,9 +3286,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/monorepo-task/core-exec:
     dependencies:
@@ -3532,10 +3334,6 @@ importers:
         version: 26.6.12
 
   package/monorepo-task/pants-build:
-    dependencies:
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3581,9 +3379,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/music-player/readme-gallery:
     dependencies:
@@ -3612,9 +3407,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/mutation-test/cli:
     dependencies:
@@ -3805,9 +3597,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/null-record/core:
     devDependencies:
@@ -3823,9 +3612,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/numeric-format/core:
     dependencies:
@@ -3848,9 +3634,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/observable/core:
     devDependencies:
@@ -3866,9 +3649,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/open-code-review-issue/cli:
     dependencies:
@@ -3924,9 +3704,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/ownership-marker/foreign-borrowed:
     devDependencies:
@@ -4902,9 +4679,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pi-shared/model-pool:
     devDependencies:
@@ -4985,9 +4759,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pipe/core:
     dependencies:
@@ -5007,9 +4778,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/plasma/systemtray-two-rows:
     dependencies:
@@ -5050,9 +4818,6 @@ importers:
       remark-math:
         specifier: 'catalog:'
         version: 6.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/shim-node-domexception:
     devDependencies:
@@ -5065,9 +4830,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/shim-proper-lockfile:
     devDependencies:
@@ -5080,9 +4842,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/shim-readable-stream:
     devDependencies:
@@ -5095,18 +4854,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/shim-ungap-structured-clone:
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/stub-silent:
     devDependencies:
@@ -5119,9 +4872,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/pnpm-override/stub-throwing:
     devDependencies:
@@ -5134,9 +4884,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/repository-link/check:
     devDependencies:
@@ -5152,9 +4899,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/repository-move/cli:
     devDependencies:
@@ -5173,9 +4917,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/rgffplay/cli:
     dependencies:
@@ -5250,9 +4991,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/runtime-error/bun:
     dependencies:
@@ -5291,9 +5029,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/search-fetch/cli:
     dependencies:
@@ -5325,9 +5060,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/search-fetch/core:
     dependencies:
@@ -5383,9 +5115,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/search-fetch/dsh-plugin: {}
 
@@ -5422,9 +5151,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/search-fetch/pi-plugin:
     dependencies:
@@ -5465,9 +5191,6 @@ importers:
       typebox:
         specifier: 'catalog:'
         version: 1.4.9
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/shell-argument/core:
     devDependencies:
@@ -5601,9 +5324,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/ssg/aquati.cat/fastly-serve:
     dependencies:
@@ -5792,9 +5512,6 @@ importers:
       '@types/sinon-chai':
         specifier: 'catalog:'
         version: 4.0.1
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/test-harness/core-diagnostic:
     dependencies:
@@ -5820,9 +5537,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/test-harness/core-expect:
     dependencies:
@@ -5869,9 +5583,6 @@ importers:
       '@types/sinon-chai':
         specifier: 'catalog:'
         version: 4.0.1
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/test-harness/core-matrix:
     dependencies:
@@ -5903,9 +5614,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/test-harness/core-sandbox:
     dependencies:
@@ -5931,9 +5639,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/throws/core:
     dependencies:
@@ -5953,9 +5658,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/toml-edit/core:
     dependencies:
@@ -5990,9 +5692,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/toml-edit/core.conformance:
     devDependencies:
@@ -6017,9 +5716,6 @@ importers:
       toml-eslint-parser:
         specifier: 'catalog:'
         version: 1.0.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/toml-edit/core.fuzz:
     devDependencies:
@@ -6050,9 +5746,6 @@ importers:
       toml-eslint-parser:
         specifier: 'catalog:'
         version: 1.0.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/type-guard/core:
     dependencies:
@@ -6072,9 +5765,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/typeface/aquaticat:
     devDependencies:
@@ -6148,9 +5838,6 @@ importers:
       '@types/semver':
         specifier: 'catalog:'
         version: 7.8.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/conf.fuzz:
     devDependencies:
@@ -6196,9 +5883,6 @@ importers:
       semver:
         specifier: '>=7.8.5'
         version: 7.8.6
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
       uint8array-extras:
         specifier: 'catalog:'
         version: 1.6.0
@@ -6224,9 +5908,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/make-asynchronous:
     devDependencies:
@@ -6242,9 +5923,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/make-asynchronous.fuzz:
     devDependencies:
@@ -6269,9 +5947,6 @@ importers:
       make-asynchronous:
         specifier: 'catalog:'
         version: 2.1.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/matcher:
     devDependencies:
@@ -6287,9 +5962,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/matcher.fuzz:
     devDependencies:
@@ -6314,9 +5986,6 @@ importers:
       matcher:
         specifier: 'catalog:'
         version: 7.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-limit:
     devDependencies:
@@ -6335,9 +6004,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-limit.fuzz:
     devDependencies:
@@ -6368,9 +6034,6 @@ importers:
       p-limit:
         specifier: 'catalog:'
         version: 7.3.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-map:
     dependencies:
@@ -6402,9 +6065,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-map.fuzz:
     devDependencies:
@@ -6441,9 +6101,6 @@ importers:
       p-map:
         specifier: 'catalog:'
         version: 7.1.2
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-memoize:
     devDependencies:
@@ -6462,9 +6119,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/p-memoize.fuzz:
     devDependencies:
@@ -6492,9 +6146,6 @@ importers:
       p-memoize:
         specifier: 'catalog:'
         version: 9.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/pify:
     devDependencies:
@@ -6510,9 +6161,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/pify.fuzz:
     devDependencies:
@@ -6540,9 +6188,6 @@ importers:
       pify:
         specifier: 'catalog:'
         version: 6.1.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/quick-lru:
     devDependencies:
@@ -6558,9 +6203,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/upstream-fork/quick-lru.fuzz:
     devDependencies:
@@ -6588,9 +6230,6 @@ importers:
       quick-lru:
         specifier: 'catalog:'
         version: 8.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/vm-builder/cli:
     dependencies:
@@ -6782,9 +6421,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/wg/cli-quicker:
     dependencies:
@@ -6819,9 +6455,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/wg/core-allowedips:
     dependencies:
@@ -6847,9 +6480,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
   package/zfs/request-to-openzfs-kernel-device.fuzz: {}
 
@@ -6874,9 +6504,6 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
 packages:
 

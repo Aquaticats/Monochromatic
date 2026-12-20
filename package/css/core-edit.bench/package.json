@@ -12,8 +12,7 @@
     "@types/node": "catalog:",
     "css-tree": "catalog:",
     "mitata": "catalog:",
-    "postcss": "catalog:",
-    "typescript": "catalog:"
+    "postcss": "catalog:"
   },
   "repository": {
     "type": "git",

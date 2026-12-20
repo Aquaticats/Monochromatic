@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/numeric-format-core",
   "description": "Numeric formatters for the gaps Intl.DurationFormat / Intl.NumberFormat explicitly do not cover: magnitude-adaptive sub-millisecond durations and IEC binary byte units.",
   "type": "module",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -22,8 +22,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "files": [
     "dist/final",

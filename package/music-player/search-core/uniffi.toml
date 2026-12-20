@@ -3,3 +3,4 @@
 package_name = "dev.monochromatic.musicplayer.search"
 android = true
 java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"

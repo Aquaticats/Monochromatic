@@ -23,8 +23,7 @@
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
     "@types/node": "catalog:",
     "fast-check": "catalog:",
-    "toml-eslint-parser": "catalog:",
-    "typescript": "catalog:"
+    "toml-eslint-parser": "catalog:"
   },
   "files": [
     "src",

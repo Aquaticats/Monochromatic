@@ -258,10 +258,22 @@ and `shapes-of-the-records-in-an-interactive-code-mode-session.txt`:
 - `ai-title`
 - `file-history-snapshot`
 - `file-history-delta`
+- `frame-link`
+- `agent-name`
+- `worktree-state`
+- `relocated`
+
+The four older bookkeeping kinds `frame-link`, `agent-name`, `worktree-state` and
+`relocated` come from the 2026-12-20 recorded-session read that met them while
+parsing older session files; those records carried no `uuid`, `parentUuid` or
+message. The unit fixtures copy one record of each, with long string values
+shortened.
 
 The bookkeeping kinds (`mode`, `permission-mode`, `repl-mode`, `ai-title`,
-`file-history-snapshot` and `file-history-delta`) never reach the model and
-produce no conversation message.
+`file-history-snapshot`, `file-history-delta`, `frame-link`, `agent-name`,
+`worktree-state` and `relocated`) never reach the model and produce no
+conversation message; the conversation layer counts and drops them in
+`nonConversationKindCounts` like the other bookkeeping kinds.
 
 ## Usage
 

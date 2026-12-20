@@ -282,6 +282,27 @@ const KNOWN_RECORD_FIXTURES: readonly KnownSessionRecord[] = [
     },
     timestamp: '2026-01-01T00:00:09.000Z',
   },
+  {
+    type: 'frame-link',
+    artifactCount: 1,
+    sessionId: 'session-fixture',
+    timestamp: '2026-01-01T00:00:10.000Z',
+  },
+  {
+    type: 'agent-name',
+    agentName: 'agent-name-fixture',
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'worktree-state',
+    worktreeSession: null,
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'relocated',
+    relocatedCwd: '/fixture/relocated-project',
+    sessionId: 'session-fixture',
+  },
 ];
 
 /**

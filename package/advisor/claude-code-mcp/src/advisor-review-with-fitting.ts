@@ -196,6 +196,8 @@ function statedRoomOf(
 
  @param environment - server environment the reviewer environment is built from
 
+ @param effort - optional reviewer effort level passed to every attempt
+
  @param attempts - array collecting every attempt for the ledger
 
  @returns reviewer answer or size refusal
@@ -216,6 +218,7 @@ async function runReviewerCapturingAttempts(
     deadlineAtMs,
     executable,
     environment,
+    effort,
     attempts,
   }: {
     readonly text: string;
@@ -225,6 +228,7 @@ async function runReviewerCapturingAttempts(
     readonly deadlineAtMs: number;
     readonly executable?: string;
     readonly environment?: NodeJS.ProcessEnv;
+    readonly effort?: string;
     readonly attempts: ReviewerAttempt[];
   },
 ): Promise<ReviewerRunResult> {
@@ -240,6 +244,7 @@ async function runReviewerCapturingAttempts(
       deadlineAtMs,
       ...(executable === undefined ? {} : { executable, }),
       ...(environment === undefined ? {} : { environment, }),
+      ...(effort === undefined ? {} : { effort, }),
     },);
     attempts.push(...result.attempts,);
     return result;
@@ -284,6 +289,8 @@ async function runReviewerCapturingAttempts(
 
  @param environment - server environment the reviewer environment is built from
 
+ @param effort - optional reviewer effort level passed to every attempt
+
  @param attempts - array collecting every attempt for the ledger
 
  @returns answer with its fit, or the too-large refusal
@@ -292,7 +299,7 @@ async function runReviewerCapturingAttempts(
 
  @example
  ```ts
- await reviewWithFitting({ serialized, initialFit, models, projectFolder, signal, deadlineAtMs, executable, environment, attempts });
+ await reviewWithFitting({ serialized, initialFit, models, projectFolder, signal, deadlineAtMs, executable, environment, effort, attempts });
  ```
  */
 export async function reviewWithFitting(
@@ -305,6 +312,7 @@ export async function reviewWithFitting(
     deadlineAtMs,
     executable,
     environment,
+    effort,
     attempts,
   }: {
     readonly serialized: SerializedConversation;
@@ -315,6 +323,7 @@ export async function reviewWithFitting(
     readonly deadlineAtMs: number;
     readonly executable?: string;
     readonly environment?: NodeJS.ProcessEnv;
+    readonly effort?: string;
     readonly attempts: ReviewerAttempt[];
   },
 ): Promise<FittedReviewOutcome> {
@@ -353,6 +362,7 @@ export async function reviewWithFitting(
       deadlineAtMs,
       ...(executable === undefined ? {} : { executable, }),
       ...(environment === undefined ? {} : { environment, }),
+      ...(effort === undefined ? {} : { effort, }),
       attempts,
     },);
     if (result.status === 'answered') {

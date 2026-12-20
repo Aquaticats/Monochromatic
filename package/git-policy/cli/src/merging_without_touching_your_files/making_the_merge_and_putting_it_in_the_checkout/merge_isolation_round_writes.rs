@@ -80,8 +80,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_t
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-/// The rule that refuses a closing word before an issue reference in a merge message.
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
+/// The rule that warns about a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_warning_sentences;
 
 /// What:
 ///  The finished merge with the lines that list the files the second pass merged by word,
@@ -197,17 +197,16 @@ pub(crate) fn write_the_rounds_merge(
     if let Some(block) = part_lines_block(second_pass_files) {
         message = message_with_the_block(message.as_slice(), block.as_str());
     }
-    // What: The final merge message is refused before the merge commit is created.
-    // Why:  A closing word before an issue reference would close that issue on GitHub when the merge reaches
-    //       the default branch, whether it came from `-m`, `-F`, an editor or the default merge message.
+    // What: The closing-word warnings of the final merge message, printed after the merge commit is made.
+    // Why:  A closing word before an issue reference will close that issue on GitHub when the merge reaches
+    //       the default branch, whether it came from `-m`, `-F`, an editor or the default merge message,
+    //       and the commit goes through with the sentence printed as a warning.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refusal = closingKeywordRefusal(message); if (refusal) throw refused(1, `${refusal}\n`);
+    // const warnings = closingKeywordWarningSentences(message);
     // ```
-    if let Some(sentence) = closing_keyword_refusal(message.as_slice()) {
-        return Err(refused(1, format!("{sentence}\n")));
-    }
+    let warnings: Vec<String> = closing_keyword_warning_sentences(message.as_slice());
     let new_oid: String = match commit_merge(session, shape, config, (head, target, tree), message)
     {
         Ok(created) => created,
@@ -227,12 +226,56 @@ pub(crate) fn write_the_rounds_merge(
         root,
         old_oid: head,
         new_oid: new_oid.as_str(),
-        fast_forward: false,
         carried: carried.as_ref(),
         an_open_merge,
     };
     let done: IsolatedMerge = apply(input, session, &plan)?;
-    return Ok(with_second_pass_report(done, second_pass_files));
+    return Ok(with_closing_keyword_warnings(
+        with_second_pass_report(done, second_pass_files),
+        warnings.as_slice(),
+    ));
+}
+
+/// What:
+///  The finished merge with one warning line for each closing word found in its message.
+/// Why:
+///  The merge is made and its status is what it would be without the check,
+///  and the writer reads the warnings on standard error of the command they ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withClosingKeywordWarnings(done: IsolatedMerge, warnings: string[]): IsolatedMerge {
+///   if (done.kind !== 'finished' || warnings.length === 0) return done;
+///   return { ...done, stderr: warnings.map(w => `monochromatic-git-policy-cli: warning: ${w}\n`).join('') + done.stderr };
+/// }
+/// ```
+fn with_closing_keyword_warnings(
+    done: IsolatedMerge,
+    warnings: &[String],
+) -> IsolatedMerge {
+    if warnings.is_empty() {
+        return done;
+    }
+    return match done {
+        IsolatedMerge::Finished {
+            code,
+            stdout,
+            stderr,
+        } => {
+            let mut report: String = String::new();
+            for sentence in warnings {
+                report.push_str(
+                    format!("monochromatic-git-policy-cli: warning: {sentence}\n").as_str(),
+                );
+            }
+            IsolatedMerge::Finished {
+                code,
+                stdout,
+                stderr: report + stderr.as_str(),
+            }
+        }
+        other => other,
+    };
 }
 
 /// What:

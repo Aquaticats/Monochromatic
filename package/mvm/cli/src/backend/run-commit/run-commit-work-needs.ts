@@ -55,7 +55,6 @@ const JAVASCRIPT_TOOL_WORDS: readonly string[] = [
   'playwright',
   'pnpm',
   'rolldown',
-  'tsc',
   'tsrs',
 ];
 

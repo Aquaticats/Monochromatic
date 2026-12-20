@@ -224,6 +224,32 @@ pub fn auto_push_plan(
 }
 
 /// What:
+///  A push's words with one warning line ahead of them for each closing word found in its merge message.
+/// Why:
+///  The warning reaches where the person reads the push's output,
+///  and the reconcile run stays inside its code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withClosingKeywordWarnings = (warnings: string[], output: string): string =>
+///   warnings.map((sentence) => `monochromatic-git-policy-cli: warning: ${sentence}\n`).join('') + output;
+/// ```
+pub(crate) fn with_closing_keyword_warnings(
+    warnings: &[String],
+    output: &str,
+) -> String {
+    if warnings.is_empty() {
+        return output.to_owned();
+    }
+    let mut text: String = String::new();
+    for sentence in warnings {
+        text.push_str(format!("monochromatic-git-policy-cli: warning: {sentence}\n").as_str());
+    }
+    text.push_str(output);
+    return text;
+}
+
+/// What:
 ///  The attempt a reconcile run answers the rejected push with.
 /// Why:
 ///   Both faces finish the same way:

@@ -11,6 +11,7 @@
  @module
  */
 
+import { randomBytes, } from 'node:crypto';
 import {
   access,
   appendFile,
@@ -25,6 +26,8 @@ import {
   LINK_NAMES_OF_THE_GUARD,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
   type AProgramTheGuardStandsInFor,
 } from './names-of-the-stand-ins.ts';
 import { decisionOfACallToTheSystemManager, } from './refusal-of-a-call-to-the-system-manager.ts';
@@ -59,6 +62,12 @@ const CODES_OF_A_PATH_THAT_CANNOT_BE_RUN: ReadonlySet<string> = new Set([
   'ENOTDIR',
   'EPERM',
 ],);
+
+/**
+ How many bytes of a fresh identifier a unit name the guard generates for a call that named none carries, which is enough to tell
+ two calls of one run apart.
+ */
+const UNIT_NAME_RANDOM_BYTES = 4;
 
 //endregion Constants
 
@@ -371,6 +380,71 @@ async function withTheRefusalNoted({
 }
 
 /**
+ Makes a fresh unit name for a call that named none, with the run's prefix so a reader and the driver's manifest can tell whose unit
+ it is.
+
+ @param prefix - the run's unit prefix, which the driver wrote into this run's environment
+
+ @returns a unit name without its suffix
+
+ @example
+ ```ts
+ const name = newUnitNameOf({ prefix: 'pi-copy-route-1', });
+ ```
+ */
+function newUnitNameOf({ prefix, }: { readonly prefix: string },): string {
+  /**
+   Fresh bytes, as lowercase hexadecimal, so two calls of one run never ask the manager for one name.
+   */
+  const identifier = randomBytes(UNIT_NAME_RANDOM_BYTES)
+    .toString('hex',);
+  return `${prefix}-${String(process.pid,)}-${identifier}`;
+}
+
+/**
+ Notes the unit one allowed call starts in the run's manifest, so the driver can end every unit the run started when the run ends.
+
+ A manifest this cannot write is a problem the call is refused with: a unit the driver cannot find again would outlive the run, so the
+ call is not sent rather than sent unrecorded.
+
+ @param unit - the unit the call starts, with its suffix
+
+ @param environment - this run's environment, which names the manifest file
+
+ @returns the problem in words, or nothing when the unit was noted or the run keeps no manifest
+
+ @example
+ ```ts
+ const problem = await withTheUnitNoted({ unit: 'probe.scope', environment: process.env, });
+ ```
+ */
+async function withTheUnitNoted({
+  unit,
+  environment,
+}: {
+  readonly unit: string;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+},): Promise<{ readonly problem?: string }> {
+  /**
+   The file the driver named for the units its agent starts.
+   */
+  const file = environment[UNITS_STARTED_VARIABLE];
+  if ((file === undefined) || (file === '')) {
+    return {};
+  }
+  try {
+    await appendFile(
+      file,
+      `${JSON.stringify({ unit, })}\n`,
+    );
+    return {};
+  }
+  catch (error) {
+    return { problem: `the unit ${unit} could not be recorded in ${file}: ${caughtValueText(error,)}`, };
+  }
+}
+
+/**
  Runs one call to a program this guard stands in front of: answers it with a refusal, or becomes the real tool in this same process.
 
  A name that only ends the machine is always refused, so the real tool is looked for only after the decision says a manager client is
@@ -409,11 +483,22 @@ export async function outcomeOfACallToTheSystemManager({
   readonly becomes?: BecomingTheRealTool;
 },): Promise<OutcomeOfAStandInCall> {
   /**
+   The prefix the run's driver gave this run for a unit whose caller named none, when it gave one.
+   */
+  const unitPrefix = environment[UNIT_PREFIX_VARIABLE];
+  /**
    What the guard decides about these words.
    */
   const decision = decisionOfACallToTheSystemManager({
     program,
     words,
+    ...(((unitPrefix === undefined) || (unitPrefix === ''))
+      ? {}
+      : {
+        unitNaming: { newUnitName: function nameThisUnit(): string {
+          return newUnitNameOf({ prefix: unitPrefix, },);
+        }, },
+      }),
   },);
   if ('refused' in decision) {
     return {
@@ -437,6 +522,33 @@ export async function outcomeOfACallToTheSystemManager({
     throw new Error(
       `the system-manager guard stands in for \`${program}\` and cannot find the real \`${program}\`: ${REAL_SYSTEMCTL_VARIABLE} and ${REAL_SYSTEMD_RUN_VARIABLE} name no runnable path, and no folder of this run's PATH holds one but this guard. Nothing was sent, so no dialog was opened.`,
     );
+  }
+  if (decision.startedUnit !== undefined) {
+    /**
+     What recording this call's unit left, when it left a problem.
+     */
+    const recorded = await withTheUnitNoted({
+      unit: decision.startedUnit,
+      environment,
+    },);
+    if (recorded.problem !== undefined) {
+      /**
+       The words of the call, as the decision named them.
+       */
+      const { runs, } = decision;
+      /**
+       The call as written, for the sentence that refuses it.
+       */
+      const written = runs.join(' ',);
+      return {
+        refused: await withTheRefusalNoted({
+          refused: `\`${written}\` is refused, and nothing was sent: ${recorded.problem}, so the driver could not end this unit when the run ends.`,
+          words,
+          program,
+          environment,
+        },),
+      };
+    }
   }
   /**
    The words the tool is handed, with the tool's path as its own name.

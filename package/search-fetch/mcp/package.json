@@ -4,7 +4,7 @@
   "description": "MCP server exposing the shared search and fetch tools with truncated responses as resources.",
   "type": "module",
   "private": true,
-  "version": "0.0.102",
+  "version": "0.0.103",
   "bin": {
     "search-fetch-mcp": "src/index.ts"
   },
@@ -25,8 +25,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "files": [
     "dist/final",

@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const refusal = closingKeywordInMessage(message); // uses referenceEndAt(message, at)
+//! const warnings = closingKeywordWarningsInMessage(message); // uses referenceEndAt(message, at)
 //! ```
 
 /// What:
@@ -158,7 +158,7 @@ fn name_end_at(
 /// Why:
 ///  The three forms GitHub documents are `#N`,
 ///  `OWNER/REPOSITORY#N` and an issue or pull link;
-///  this reads exactly those three at `at` and refuses any trailing word byte.
+///  this reads exactly those three at `at` and rejects any trailing word byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

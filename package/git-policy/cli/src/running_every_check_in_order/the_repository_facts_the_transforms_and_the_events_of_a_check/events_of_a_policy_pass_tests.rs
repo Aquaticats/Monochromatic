@@ -160,6 +160,20 @@ fn core_finding_has_the_incumbent_shape() {
     );
 }
 
+/// A non-blocking warning prints its code and plain sentence and never blocks.
+#[test]
+fn warning_has_its_shape_and_does_not_block() {
+    let event: PolicyEvent = PolicyEvent::Warning {
+        code: "commit-message/closing-keyword-warning",
+        message: String::from("The closing word \"Fixes\" before the issue reference \"#1\" will close that issue on GitHub when this commit reaches the default branch."),
+    };
+    assert_eq!(
+        rendered_without_hint(5, &event),
+        "{\"schemaVersion\":1,\"sequence\":5,\"type\":\"warning\",\"code\":\"commit-message/closing-keyword-warning\",\"message\":\"The closing word \\\"Fixes\\\" before the issue reference \\\"#1\\\" will close that issue on GitHub when this commit reaches the default branch.\"}\n"
+    );
+    assert!(!event_blocks(&event));
+}
+
 /// An engine failure prints code and message,
 ///  then trigger,
 ///  policy and path only when present.
@@ -353,6 +367,10 @@ fn only_errors_and_core_findings_block() {
     assert!(event_blocks(&PolicyEvent::CoreFinding {
         core_id: "commit-only",
         code: "all-flag",
+        message: String::from("m"),
+    }));
+    assert!(!event_blocks(&PolicyEvent::Warning {
+        code: "commit-message/closing-keyword-warning",
         message: String::from("m"),
     }));
     assert!(!event_blocks(&PolicyEvent::WarnUnsafe {

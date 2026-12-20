@@ -435,6 +435,7 @@ export function startRecordOfPiRun({
       piStartStoppedBy,
       sessionAtRest,
       startThatEndedWithoutARun,
+      endedUnits,
     }: RunEnding,): RunSummary {
       return {
         endReason,
@@ -456,6 +457,7 @@ export function startRecordOfPiRun({
           === 0
           ? {}
           : { endedCommands: state.endedCommands, }),
+        ...((endedUnits === undefined) || (endedUnits.length === 0) ? {} : { endedUnits, }),
         ...askToGoOnProblemOf({
           asks: state.asksToGoOn,
           failure: observed.unrecoveredModelError(),

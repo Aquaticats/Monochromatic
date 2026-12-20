@@ -243,6 +243,9 @@ pub fn blocked_reason(events: &[PolicyEvent]) -> String {
                 });
             }
             PolicyEvent::Finding(_)
+            | PolicyEvent::Warning {
+                ..
+            }
             | PolicyEvent::WarnUnsafe {
                 ..
             }

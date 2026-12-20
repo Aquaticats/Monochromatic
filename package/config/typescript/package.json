@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-typescript",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "description": "Monochromatic's tsconfig.json",
   "main": "tsconfig.options.json",
@@ -28,8 +28,7 @@
   },
   "devDependencies": {
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "exports": {
     ".": "./tsconfig.options.json",

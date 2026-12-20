@@ -113,6 +113,34 @@ export function commandFailureText({
 //region Writing and lifting the hold
 
 /**
+ Reads one of the group's files as it stands just before a hold writes one, so an entry a merge added since the group
+ began is carried into the hold's text and not written over.
+
+ @param effects - the outside world
+
+ @param repositoryPath - the repository-relative path
+
+ @returns the text, or `FILE_NOT_THERE` when nothing is at that path
+
+ @example
+ ```ts
+ await currentTextOf({ effects, repositoryPath: 'pnpm-workspace.yaml', },);
+ ```
+ */
+export async function currentTextOf({
+  effects,
+  repositoryPath,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly repositoryPath: string;
+},): Promise<FileText> {
+  return await effects.readText(absoluteOf({
+    repository: effects.repository,
+    repositoryPath,
+  },),);
+}
+
+/**
  Reads one of the group's files as the group found it.
 
  @param effects - the outside world
