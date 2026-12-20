@@ -80,7 +80,7 @@ together with the companion matching choice.
   and the companion decision about matching text on Android.
 - Start and last updated:
   2026-12-20,
-  with the last update at 2026-12-20T13:21:39-05:00.
+  with the last update at 2026-12-20T13:23:27-05:00.
 - Base components and overlays:
   the collator candidates are inspectable open-source local technology.
   Active overlays are incumbent replacement,
@@ -578,7 +578,7 @@ Which crates and versions each option adds for each app:
   `postcard` 1.1.3 and `cobs` 0.3.0 beyond both app locks,
   with MIT for feruca and MIT OR Apache-2.0 for the others.
 - `rust_icu`:
-  would add `rust_icu_ucol` 5.8.0 and its five workspace crates,
+  would add `rust_icu_ucol` 5.8.0 and its workspace crates,
   `rust_icu_sys`,
   `rust_icu_common`,
   `rust_icu_uenum`,
@@ -1134,9 +1134,7 @@ as under the desktop key option.
 
 The owner decides the tie order and this matching question together,
 because both decide whether Android follows its platform ICU or a fixed set of tables inside the app.
-The matching-text record,
-[the matching-text record][matching],
-records what differs and ranks four options.
+The record [the matching-text record][matching] records what differs and ranks the options.
 Android today normalizes with `java.text.Normalizer` NFKD,
 drops non-spacing marks through `Character.getType`,
 lowercases with Kotlin `String.lowercase(Locale.ROOT)` and trims in Kotlin,
@@ -1605,7 +1603,7 @@ Reasons for every adjacent pair:
   separating case and accent.
 - Feruca beats separate orders because feruca gives one order on both apps and has measured size,
   order and pair-probe figures,
-  while separate orders keeps two orders by design and its storage and boundary cost is unmeasured.
+  while separate orders keeps separate orders by design and its storage and boundary cost is unmeasured.
 - Separate orders is last because it fails the one-order job by design,
   its desktop and Android orders differ on the measured pairs,
   and its key storage or callback cost is unmeasured.
