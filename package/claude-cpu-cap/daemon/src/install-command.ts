@@ -14,7 +14,7 @@ import {
 } from './installed-daemon-copy.ts';
 import {
   DAEMON_BUNDLE_FILE_NAME,
-  defaultNodePath,
+  DEFAULT_NODE_PROGRAM,
   InstalledCopyError,
 } from './installed-daemon-paths.ts';
 
@@ -184,7 +184,7 @@ export async function runInstallCommand(
   /**
    Node executable the installed unit runs the bundle with.
    */
-  const nodePath = options.nodePath ?? defaultNodePath(options.home,);
+  const nodePath = options.nodePath ?? DEFAULT_NODE_PROGRAM;
   /**
    Built watcher bundle to install.
    */

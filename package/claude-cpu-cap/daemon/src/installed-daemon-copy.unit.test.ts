@@ -18,7 +18,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   currentReleaseLinkOf,
   DAEMON_BUNDLE_FILE_NAME,
-  defaultNodePath,
   installBuiltDaemonCopy,
   installedDaemonDirectory,
   InstalledCopyError,
@@ -495,7 +494,7 @@ await describe({
         /**
          Node path that does not exist in the disposable home.
          */
-        const missingNodePath = defaultNodePath(home.path,);
+        const missingNodePath = join(home.path, 'no-such-node',);
         /**
          Error from installing with the missing node path.
          */
