@@ -45,6 +45,7 @@ import { carriedOverOldCpuOptionIn, } from './old-cpu-option-of-a-resumed-run.ts
 import {
   NO_WORKTREE_BRANCH,
   WORKTREE_LAUNCHER_USAGE,
+  WorktreeLauncherOptionsError,
   parseWorktreeLauncherOptions,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
@@ -97,20 +98,45 @@ const git = gitRunnerOf({
 const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
- The launcher's words, with an old `--cpu` carried over to `--cpu-percent` only when the run's own record shows this is a
- wake or resume of that run.
+ Reads the launcher's options, printing a refused command line as its own sentence rather than as a stack through the built file.
+
+ @param checkoutFolder - the checkout the run's worktree will be made in
+
+ @returns the words to carry through a wake, and what this run was asked for
  */
-const commandLine = await carriedOverOldCpuOptionIn({
-  commandLine: argv.slice(2,),
-},);
+async function readLauncherOptions({ checkoutFolder, }: { readonly checkoutFolder: string },): Promise<{
+  readonly commandLine: readonly string[];
+  readonly options: ReturnType<typeof parseWorktreeLauncherOptions>;
+}> {
+  try {
+    /**
+     The launcher's words, with an old `--cpu` carried over to `--cpu-percent` only when the run's own record shows this is a
+     wake or resume of that run.
+     */
+    const commandLine = await carriedOverOldCpuOptionIn({
+      commandLine: argv.slice(2,),
+    },);
+    return {
+      commandLine,
+      options: parseWorktreeLauncherOptions({
+        commandLine,
+        checkoutFolder,
+      },),
+    };
+  }
+  catch (error) {
+    if (error instanceof WorktreeLauncherOptionsError) {
+      console.error(error.message,);
+      process.exit(1,);
+    }
+    throw error;
+  }
+}
 
 /**
- What this run of the command was asked for.
+ The launcher's words and what this run of the command was asked for.
  */
-const options = parseWorktreeLauncherOptions({
-  commandLine,
-  checkoutFolder,
-},);
+const { commandLine, options, } = await readLauncherOptions({ checkoutFolder, },);
 
 /**
  The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the
