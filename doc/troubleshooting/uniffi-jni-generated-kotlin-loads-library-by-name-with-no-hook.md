@@ -322,7 +322,7 @@ the Robolectric reproduction,
 the fork prototype and a filing workflow are open or unrun.
 No upstream issue,
 pull request or comment was posted.
-The draft below is kept only for a future session and is not fileable as-is.
+This draft is kept only for a future session and is not fileable as-is.
 
 ### Draft issue (do not file as-is)
 
