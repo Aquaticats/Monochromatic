@@ -1,9 +1,10 @@
 # Pants 2.33.2 ignores `timeout` on `adhoc_tool` targets, so a long workspace build outruns its stated bound
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 The Pants source trace and the probe measurements were checked on 2026-12-19.
-The fix was applied to the two fuzz packages' build steps.
-The full instrumented builds were not rerun.
+The fix was applied to the two fuzz packages' build steps,
+and both full instrumented builds were rerun and passed.
 Open work is named at the end.
 
 ## Symptom
@@ -32,10 +33,8 @@ failed after 1.1 seconds with the timeout message in "Verification".
 
 ## Root cause
 
-The `timeout` field exists on `adhoc_tool` and is documented as
-"Command execution timeout (in seconds)."
-The field is `AdhocToolTimeoutField` at
-`src/python/pants/backend/adhoc/target_types.py:185-189`
+The `timeout` field exists on `adhoc_tool` and is documented as "Command execution timeout (in seconds)."
+The field is `AdhocToolTimeoutField` at `src/python/pants/backend/adhoc/target_types.py:185-189`
 in Pants release 2.33.2
 ([source][adt-target-types]):
 
@@ -49,8 +48,7 @@ class AdhocToolTimeoutField(IntField):
 ```
 
 Pants does not read that field when it runs an `adhoc_tool`.
-`run_in_sandbox_request` builds its process request with `timeout=None`
-at
+`run_in_sandbox_request` builds its process request with `timeout=None` at
 `src/python/pants/backend/adhoc/adhoc_tool.py:121-127`
 ([source][adt-tool]):
 
@@ -86,17 +84,14 @@ and its use is at `:800-807`
 ```
 
 Because the request value is `None`,
-`Process` normalizes it to `-1` at
-`src/python/pants/engine/process.py:193-198`
+`Process` normalizes it to `-1` at `src/python/pants/engine/process.py:193-198`
 ([source][engine-process]),
-and the engine reads every negative value as no timeout at
-`src/rust/engine/src/nodes/execute_process.rs:95-101`
+and the engine reads every negative value as no timeout at `src/rust/engine/src/nodes/execute_process.rs:95-101`
 ([source][execute-process]).
 The field is therefore a no-op on every `adhoc_tool`.
 
 `shell_command` takes a different path for the same field family.
-`ShellCommandTimeoutField` inherits `AdhocToolTimeoutField` at
-`src/python/pants/backend/shell/target_types.py:345-346`
+`ShellCommandTimeoutField` inherits `AdhocToolTimeoutField` at `src/python/pants/backend/shell/target_types.py:345-346`
 ([source][shell-target-types-timeout]),
 and `prepare_process_request_from_target` passes its value into the request at
 `src/python/pants/backend/shell/util_rules/shell_command.py:192-198`
@@ -118,28 +113,25 @@ The workspace environment itself enforces a `Process` timeout that is set.
 `src/rust/process_execution/src/workspace.rs:112-120`
 ([source][workspace-runner]),
 and `CapturedWorkdir::run_and_capture_workdir` wraps the exit future in
-`tokio::time::timeout(req_timeout, exit_code_future)` at
-`src/rust/process_execution/src/local.rs:447-454`
+`tokio::time::timeout(req_timeout, exit_code_future)` at `src/rust/process_execution/src/local.rs:447-454`
 ([source][local-runner]).
 It then returns the timeout error and a SIGTERM result at `local.rs:502-504`.
-So the missing timeout is in `adhoc_tool`'s Python rule, not in the workspace runner.
+So the missing timeout is in `adhoc_tool`'s Python rule,
+not in the workspace runner.
 
-Earlier reading that the 900-second field should be enforced by Pants on these targets
-was wrong for this reason.
+Earlier reading that the 900-second field should be enforced by Pants on these targets was wrong for this reason.
 The `run_shell_command` target kind is not an alternative either:
-its `core_fields` do not include a timeout field at
-`src/python/pants/backend/shell/target_types.py:484-493`
+its `core_fields` do not include a timeout field at `src/python/pants/backend/shell/target_types.py:484-493`
 ([source][shell-target-types-run]).
 
 ## Verification
 
 Version under test:
-Pants 2.33.2, pinned at `pants.toml:4`,
-whose release tag `release_2.33.2` points to commit
-`d8a3214603f98ff9685f0d34eeb0625ad9543584` ("Prepare 2.33.2").
+Pants 2.33.2,
+pinned at `pants.toml:4`,
+whose release tag `release_2.33.2` points to commit `d8a3214603f98ff9685f0d34eeb0625ad9543584` ("Prepare 2.33.2").
 `pants --version` printed `2.33.2`.
-The probe ran on 2026-12-19 inside `systemd-run --user --scope`
-with the shell's `PATH` and `HOME`.
+The probe ran on 2026-12-19 inside `systemd-run --user --scope` with the shell's `PATH` and `HOME`.
 
 A minimal `BUILD` file carrying one `adhoc_tool` and one `shell_command`
 with the same 1-second timeout and a 5-second command:
@@ -204,95 +196,119 @@ Exceeded timeout of 1.0 seconds when executing local process: Running the `shell
 ProcessExecutionFailure: Process 'the `shell_command` at `timeout-probe:shell-sleep`' failed with exit code -15.
 ```
 
-The process exited 1, and the command did not print `shell ended`.
+The process exited 1,
+and the command did not print `shell ended`.
 
 The same check on the real package before the fix:
 `//package/git-policy/cli.fuzz:lint.oxlint` with `timeout=1`
 was reported as `Completed: Running the adhoc_tool at package/git-policy/cli.fuzz:lint.oxlint (3.7s)`
 and exited 0.
 
+After the change,
+the two package builds ran in this worktree with no cache.
+`//package/git-policy/cli.fuzz:build` exited 0 after 1476.2 s,
+and its `_build_step_1` completed in 24m31.8s.
+`//package/linter/monochromatic-lint.fuzz:build` exited 0 after 1087.6 s on a retry,
+and its `_build_step_1` completed in 18m4.4s.
+The first monochromatic run completed `_build_step_1` in 19m50.5s,
+then failed in the unchanged `build` wrapper with
+`Missing digest: An error occurred when attempting to materialize a working directory ... Was not present in the local store`.
+A retry with its own `--local-store-dir` under the run's scratch folder passed.
+
 ## Verified workarounds
 
-At our boundary, change the target that performs the long work from `adhoc_tool` to `shell_command`.
+At our boundary,
+change the target that performs the long work from `adhoc_tool` to `shell_command`.
 The target's `timeout` then reaches `Process(timeout_seconds=...)`,
 and the workspace runner enforces it.
 
 The change applied in this repository:
 
-- `package/linter/monochromatic-lint.fuzz/BUILD`
-  `_build_step_0` and `_build_step_1` are `shell_command` targets.
-- `package/git-policy/cli.fuzz/BUILD`
-  `_build_step_0` and `_build_step_1` are `shell_command` targets.
+- `package/linter/monochromatic-lint.fuzz/BUILD` `_build_step_0` and `_build_step_1` are `shell_command` targets.
+- `package/git-policy/cli.fuzz/BUILD` `_build_step_0` and `_build_step_1` are `shell_command` targets.
 - Both `_build_step_1` targets use `timeout=3600`:
-  a clean checkout's `//:prepareAndBuild` built the packages in
-  22m48.8s and 29m12.1s on 2026-12-19,
+  a clean checkout's `//:prepareAndBuild` built the packages in 22m48.8s and 29m12.1s on 2026-12-19,
   and 60 minutes is above both measured times.
 - Both `_build_step_0` targets use `timeout=900`.
-- Their commands use `runnable_dependencies` for `//:node`, `//:cargo-shadow`
-  and `//:podman`, so the shell commands find the same tools.
-- The package `build` target remains an `adhoc_tool` because other repository
-  readers expect its `build` block there; its own command is `node -e ""`
+- Their commands use `runnable_dependencies` for `//:node`,
+  `//:cargo-shadow` and `//:podman`,
+  so the shell commands find the same tools.
+- The package `build` target remains an `adhoc_tool` because other repository readers expect its `build` block there;
+  its own command is `node -e ""`
   and the bounded work is in the two `shell_command` steps.
   A comment in each `BUILD` file says that Pants 2.33.2 ignores its `timeout`.
 
 Tradeoffs:
 
-- Every `adhoc_tool` target outside these two build chains still has a
-  `timeout` field that Pants 2.33.2 ignores.
-- The shell command is run by `bash -c` with `exec`, so the command text
-  must be shell quoted; these two commands are plain paths and arguments.
-- On timeout, Pants returns SIGTERM for the process, as the real package probe
-  showed: `_build_step_1` with a planted `timeout=1` failed after 1.1 seconds
+- Every `adhoc_tool` target outside these two build chains still has a `timeout` field that Pants 2.33.2 ignores.
+- The shell command is run by `bash -c` with `exec`,
+  so the command text must be shell quoted;
+  these two commands are plain paths and arguments.
+- On timeout,
+  Pants returns SIGTERM for the process,
+  as the real package probe showed:
+  `_build_step_1` with a planted `timeout=1` failed after 1.1 seconds
   with `Exceeded timeout of 1.0 seconds` and exit code -15.
-- The full instrumented build was not rerun after the conversion;
-  only the step's execution and its 1-second timeout test were run.
+- A killed `shell_command` step ends Pants' process group;
+  the podman service's container cleanup was not measured here.
 
 ## What does not work
 
-- Keeping `timeout=900` on an `adhoc_tool` target and expecting Pants to stop the
-  command after 900 seconds: the rule passes `timeout=None`, so no timeout is
-  sent to the engine.
-- Using `run_shell_command` for a timeout: that target kind has no timeout field.
-- Changing only the `timeout` number on an `adhoc_tool`: the value is never read.
+- Keeping `timeout=900` on an `adhoc_tool` target and expecting Pants to stop the command after 900 seconds:
+  the rule passes `timeout=None`,
+  so no timeout is sent to the engine.
+- Using `run_shell_command` for a timeout:
+  that target kind has no timeout field.
+- Changing only the `timeout` number on an `adhoc_tool`:
+  the value is never read.
 
 ## Upstream filing decision
 
 Searches run on 2026-12-19 against `pantsbuild/pants`:
 
 - `gh search issues 'adhoc_tool timeout'` returned no matching issue.
-- `gh search issues 'timeout adhoc repo:pantsbuild/pants'` returned unrelated
-  issues.
+- `gh search issues 'timeout adhoc repo:pantsbuild/pants'` returned unrelated issues.
 - `gh search prs 'adhoc timeout repo:pantsbuild/pants'` returned no matching PR.
-- The `release_2.33.2` and current `main` source still pass `timeout=None` in
-  `adhoc_tool.py`.
-- No `.out-of-scope/` exemption exists in the Pants repository (the path returned
-  HTTP 404).
+- The `release_2.33.2` and current `main` source still pass `timeout=None` in `adhoc_tool.py`.
+- No `.out-of-scope/` exemption exists in the Pants repository (the path returned HTTP 404).
 
 The six constraints:
 
-1. Is it upstream's fault: yes, the `adhoc_tool` field exists and is documented,
+1. Is it upstream's fault:
+   yes,
+   the `adhoc_tool` field exists and is documented,
    while its rule passes a hardcoded `None` instead of the field value.
-2. Can upstream fix it: yes, the rule can pass
-   `target.get(AdhocToolTimeoutField).value` instead of `None`.
-3. Are they supporting this use case: the field is declared on the
-   `adhoc_tool` target, and the workspace environment is a supported environment.
-4. Would the repo welcome our contribution: its contribution guide at
-   `docs/docs/contributions/index.mdx:48`
-   ([source][contributions-llm])
-   says "All community interactions, including comments, discussion, issues,
-   PR titles, and descriptions must be composed by a human."
+2. Can upstream fix it:
+   yes,
+   the rule can pass `target.get(AdhocToolTimeoutField).value` instead of `None`.
+3. Are they supporting this use case:
+   the field is declared on the `adhoc_tool` target,
+   and the workspace environment is a supported environment.
+4. Would the repo welcome our contribution:
+   its contribution guide at `docs/docs/contributions/index.mdx:48`
+   ([source][contributions-llm]) says "All community interactions,
+   including comments,
+   discussion,
+   issues,
+   PR titles,
+   and descriptions must be composed by a human."
    AI-assisted code contributions are welcome with disclosure,
    but an agent cannot compose the issue or PR description for this one.
    The run brief also forbids posting anything on GitHub.
-5. Will they likely fix it: no existing issue or PR was found, and no
-   won't-fix statement was found; the answer is unknown.
-6. Prototyped minimal fix: not done, because constraint 4 fails for an
-   agent-composed issue or PR; no upstream clone was edited.
+5. Will they likely fix it:
+   no existing issue or PR was found,
+   and no won't-fix statement was found;
+   the answer is unknown.
+6. Prototyped minimal fix:
+   not done,
+   because constraint 4 fails for an agent-composed issue or PR;
+   no upstream clone was edited.
 
-Decision: do not file or post anything.
-No draft is proposed for an agent to post; a human who wants to report it
-must compose the issue and mention the source trace, reproduction and
-consumer-side workaround above.
+Decision:
+do not file or post anything.
+No draft is proposed for an agent to post;
+a human who wants to report it must compose the issue and mention the source trace,
+reproduction and consumer-side workaround above.
 
 [adt-target-types]:
 https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/adhoc/target_types.py#L185-L189
