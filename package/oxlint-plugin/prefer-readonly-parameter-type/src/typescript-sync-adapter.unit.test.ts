@@ -35,11 +35,19 @@ const FIXTURE_PATH = fileURLToPath(new URL(
   import.meta.url,
 ),);
 
-/** Configured fixture package root for disposable semantic files. */
-const FIXTURE_ROOT = fileURLToPath(new URL(
-  '../../../test-fixture/oxlint-no-restricted-syntax/src/',
-  import.meta.url,
-),);
+/** Compiler options and file inclusion carried over from the fixture project. */
+const SEMANTIC_FIXTURE_TSCONFIG = `${JSON.stringify({
+  compilerOptions: {
+    allowImportingTsExtensions: true,
+    lib: ['ESNext', 'DOM', 'WebWorker',],
+    module: 'preserve',
+    moduleResolution: 'bundler',
+    noEmit: true,
+    strict: true,
+    target: 'esnext',
+  },
+  include: ['**/*.ts',],
+},)}\n`;
 
 /** Disposable configured-project directory. */
 type SemanticFixtureDirectory = {
@@ -48,13 +56,20 @@ type SemanticFixtureDirectory = {
 };
 
 /**
- Creates non-hidden disposable directory included by fixture project.
+ Creates disposable configured project directory under the test scratch root.
  
  @returns disposable configured-project directory.
  */
 function createSemanticFixtureDirectory(): SemanticFixtureDirectory {
-  /** Unique directory path under configured fixture package. */
-  const path = mkdtempSync(join(FIXTURE_ROOT, 'semantic-acceptance-',),);
+  /** Unique directory path under the test scratch root. */
+  const path = mkdtempSync(join(scratchRoot(), 'semantic-acceptance-',),);
+  try {
+    writeFileSync(join(path, 'tsconfig.json',), SEMANTIC_FIXTURE_TSCONFIG,);
+  }
+  catch (error) {
+    rmSync(path, { recursive: true, force: true, },);
+    throw error;
+  }
   return {
     path,
     [Symbol.dispose]: function removeSemanticFixtureDirectory(): void {
@@ -186,26 +201,34 @@ await describe({
           fn: async () => {
             closeSemanticBridge();
             using directory = createSemanticFixtureDirectory();
-            /** Nested project source the fixture project also contains. */
-            const nestedPath = join(directory.path, 'input.ts',);
+            /** Nested project directory contained by the outer configured project. */
+            const nestedDirectory = join(directory.path, 'nested',);
+            mkdirSync(nestedDirectory, { recursive: true, },);
+            /** Nested project source the outer project also contains. */
+            const nestedPath = join(nestedDirectory, 'input.ts',);
+            /** Outer project source used to open the containing project. */
+            const outerPath = join(directory.path, 'outer.ts',);
+            /** Outer project source text. */
+            const outerSource = 'export const outerValue: string = \'outer\';\n';
             /** Nested source text retained on disk. */
             const diskSource = 'export function read(value: { readonly before: string; },): void { void value; }\n';
             /** Nested source text supplied only through overlay. */
             const overlaidSource = 'export function read(value: { readonly after: number; },): void { void value; }\n';
-            /* Both files exist before any snapshot, so the fixture project reads the nested source
+            /* Both files exist before any snapshot, so the outer project reads the nested source
              * from disk and the service holds it before the nested project is ever discovered. */
             writeFileSync(
-              join(directory.path, 'tsconfig.json',),
+              join(nestedDirectory, 'tsconfig.json',),
               `${JSON.stringify({
                 compilerOptions: { strict: true, },
                 include: ['input.ts',],
               },)}\n`,
             );
             writeFileSync(nestedPath, diskSource,);
-            /** Fixture session whose program pulls in nested source from disk. */
+            writeFileSync(outerPath, outerSource,);
+            /** Outer session whose program pulls in nested source from disk. */
             const outer = openSemanticFile({
-              fileName: FIXTURE_PATH,
-              sourceText: SOURCE,
+              fileName: outerPath,
+              sourceText: outerSource,
               hasBOM: false,
             },);
             /* Positive control. Without this the assertion below passes for the wrong reason,
@@ -680,14 +703,22 @@ await describe({
           name: 'discovers nested project after caching containing parent project',
           fn: async () => {
             closeSemanticBridge();
-            openSemanticFile({ fileName: FIXTURE_PATH, sourceText: SOURCE, hasBOM: false, },);
             using directory = createSemanticFixtureDirectory();
+            /** Outer project source used to cache the containing project first. */
+            const outerPath = join(directory.path, 'outer.ts',);
+            /** Outer project source text. */
+            const outerSource = 'export const outerValue: string = \'outer\';\n';
+            writeFileSync(outerPath, outerSource,);
+            openSemanticFile({ fileName: outerPath, sourceText: outerSource, hasBOM: false, },);
+            /** Nested project directory contained by the cached parent project. */
+            const nestedDirectory = join(directory.path, 'nested',);
+            mkdirSync(nestedDirectory, { recursive: true, },);
             /** Nested project source path also contained by parent project include. */
-            const fileName = join(directory.path, 'input.ts',);
+            const fileName = join(nestedDirectory, 'input.ts',);
             /** Nested project source text. */
             const sourceText = 'export const nestedValue: string = \'nested\';\n';
             writeFileSync(
-              join(directory.path, 'tsconfig.json',),
+              join(nestedDirectory, 'tsconfig.json',),
               `${JSON.stringify({
                 compilerOptions: { strict: true, },
                 include: ['input.ts',],
@@ -704,7 +735,7 @@ await describe({
                 .replaceAll('\\', '/',)
                 .toLowerCase(),
             ).toBe(
-              join(directory.path, 'tsconfig.json',).replaceAll('\\', '/',).toLowerCase(),
+              join(nestedDirectory, 'tsconfig.json',).replaceAll('\\', '/',).toLowerCase(),
             );
           },
         },),
