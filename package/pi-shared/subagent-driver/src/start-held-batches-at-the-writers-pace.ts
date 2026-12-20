@@ -52,6 +52,7 @@ import {
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { heldBatchesIn, } from './held-batches.ts';
 import { optionIn, } from './option-in.ts';
+import { parseHeldBatchStarterCommandLine, } from './parse-held-batch-starter-options.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
@@ -224,6 +225,12 @@ refuseWhenStartedByItself({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseHeldBatchStarterCommandLine({
+  commandLine: words,
+  usage: USAGE,
+  errorOf: heldBatchStarterOptionsErrorOf,
+},);
 
 /**
  Reads an option that must be there, with this command's usage.

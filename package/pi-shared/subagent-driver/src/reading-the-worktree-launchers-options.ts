@@ -5,6 +5,7 @@
  @module
  */
 
+import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { carriedOverOldCpuOptionIn, } from './old-cpu-option-of-a-resumed-run.ts';
 import {
   WorktreeLauncherOptionsError,
@@ -64,4 +65,58 @@ export async function worktreeLauncherOptionsIn({
     }
     throw error;
   }
+}
+
+/**
+ Reads one launch's words and options, resolving the checkout folder from the command's own when the caller names none, after
+ the options were refused or accepted so an unknown option is named before any checkout lookup.
+
+ @param words - the launcher's arguments after its program name
+
+ @returns the words to carry through a wake and what the run was asked for, or the refusal sentence
+
+ @example
+ ```ts
+ const read = await worktreeLauncherOptionsInTheCheckout({ words: ['--name=a',], });
+ ```
+ */
+export async function worktreeLauncherOptionsInTheCheckout({
+  words,
+}: {
+  readonly words: readonly string[];
+}): Promise<LauncherOptionsRead> {
+  /**
+   What the words and the resolved checkout folder answered.
+   */
+  const read = await worktreeLauncherOptionsIn({
+    words,
+    checkoutFolder: '',
+  },);
+  if ('refusal' in read) {
+    return read;
+  }
+  /**
+   The launcher's words and the options the parser read before the checkout folder was resolved.
+   */
+  const {
+    commandLine,
+    options: parsedOptions,
+  } = read;
+  /**
+   The checkout the caller named, or empty text when it named none.
+   */
+  const namedCheckoutFolder = parsedOptions.checkoutFolder;
+  /**
+   The checkout the run's worktree is made in.
+   */
+  const checkoutFolder = (namedCheckoutFolder === '')
+    ? await checkoutFolderOf({ from: process.cwd(), },)
+    : namedCheckoutFolder;
+  return {
+    commandLine,
+    options: {
+      ...parsedOptions,
+      checkoutFolder,
+    },
+  };
 }

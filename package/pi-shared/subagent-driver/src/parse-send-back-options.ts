@@ -6,7 +6,7 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { parseArgs, } from 'node:util';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   DEFAULT_RUNS_FOLDER_IN_HOME,
   DEFAULT_STATE_FOLDER_IN_HOME,
@@ -21,7 +21,7 @@ import {
  The command's command line, for the error message.
  */
 export const SEND_BACK_USAGE: string =
-  'send-back-an-ended-agent --name=<full run name> --run=<new run number> (--brief=<file> | --turn-cap-continue) [--runs-folder=<folder>] [--checkout-folder=<folder>] [--state-folder=<folder>] [--turn-cap=<n>]';
+  'send-back-an-ended-agent --name=<full run name> --run=<new run number> (--brief=<file> | --turn-cap-continue) [--branch=<branch>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--state-folder=<folder>] [--turn-cap=<n>]';
 
 /**
  A command line this command cannot use.
@@ -154,6 +154,11 @@ export type SendBackOptions = {
   readonly stateFolder: string;
 
   /**
+   The branch the caller named for a run whose branch no record holds.
+   */
+  readonly branch?: string;
+
+  /**
    The cap the new attempt gets, or nothing to size it from the runs.
    */
   readonly turnCap?: number;
@@ -178,20 +183,21 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
     /**
      What Node's own parser read.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         name: { type: 'string', },
         run: { type: 'string', },
         brief: { type: 'string', },
+        branch: { type: 'string', },
         'turn-cap-continue': { type: 'boolean', },
         'runs-folder': { type: 'string', },
         'checkout-folder': { type: 'string', },
         'state-folder': { type: 'string', },
         'turn-cap': { type: 'string', },
       },
+      usage: SEND_BACK_USAGE,
+      errorOf: sendBackOptionsErrorOf,
     },);
     /**
      The run's full name.
@@ -225,6 +231,10 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
         name: 'brief',
       },),), }),
       turnCapContinue,
+      ...((values.branch === undefined) ? {} : { branch: requiredText(optionOf({
+        value: values.branch,
+        name: 'branch',
+      },),), }),
       runsFolder: (values['runs-folder'] === undefined)
         ? join(
           homedir(),

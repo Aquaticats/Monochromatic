@@ -865,7 +865,13 @@ run the real Git unchanged.
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,
   and the result is checked before the record says the worktree is usable.
   A main checkout with uncommitted edits is served like a clean one,
-  and so is an add whose commit is not the checkout's `HEAD`:
+  and so is one whose `index.lock` another command holds:
+  Git writes a whole new index into the lock and renames it over `index`,
+  so the copied index is whole,
+  the copied lock goes with the copied Git administration into the trash,
+  and the restore's proof decides the finished tree;
+  the add waits for no holder.
+  An add whose commit is not the checkout's `HEAD` is served the same way:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
@@ -1094,8 +1100,13 @@ run the real Git unchanged.
      or a whole directory Git collapsed into one name whose every path below it is carried.
      One path the restore did not carry refuses the rung.
      A failed proof falls to Git's own checkout and says why.
+     A main checkout whose `index.lock` another command holds is snapshotted and restored the same way:
+     Git writes a whole new index into the lock and renames it over `index`,
+     so the copied index is whole,
+     the copied lock goes with the copied Git administration into the trash,
+     and the restore's proof decides;
+     the add waits for no holder.
      A merge or other operation in progress,
-     a held `index.lock`,
      a skip-worktree or assume-unchanged entry,
      a submodule
      and a changed `.gitattributes` file still send the add the slow way,

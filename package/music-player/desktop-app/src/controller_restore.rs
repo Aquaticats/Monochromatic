@@ -20,6 +20,8 @@ use std::sync::mpsc::{
 use crate::command::PlaybackMode;
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
+/// Imports the shared keystore notice event type these methods emit.
+use truepeak_core::KeystoreNoticeEvent;
 /// Imports the controller state struct these methods extend.
 use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
@@ -82,6 +84,7 @@ impl Controller {
         self.emit(Update::Reading {
             name: crate::controller_measures::display_name_of(&root),
         });
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
         {
             let mut reported =
@@ -156,6 +159,9 @@ impl Controller {
                 id,
                 tracks,
             } => self.on_restore_page(id, tracks),
+            RestoreEvent::FirstAlbumListed {
+                id,
+            } => self.on_restore_first_album_listed(id),
             RestoreEvent::Batch {
                 id,
                 first_index,
@@ -166,6 +172,19 @@ impl Controller {
                 tracks,
             } => self.on_restore_walk_done(id, tracks),
         }
+    }
+
+    /// Reports the first album folder the restore walk listed to the notice decision.
+    /// What:
+    ///     `on_restore_first_album_listed` emits `FirstAlbumListed` when the event belongs to the active restore.
+    /// Why:
+    ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
+    ///
+    fn on_restore_first_album_listed(&mut self, id: u64) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
     }
 
     /// Applies the keystore answer.

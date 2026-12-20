@@ -1,0 +1,36 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/advisor-evidence-size",
+  "description": "Fitting serialized Advisor evidence to a reviewer's size limit",
+  "type": "module",
+  "private": true,
+  "version": "0.0.2",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/advisor/evidence-size"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts"
+  },
+  "files": [
+    "dist/final",
+    "src"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/evidence-size"
+}

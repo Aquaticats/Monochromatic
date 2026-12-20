@@ -130,6 +130,8 @@ export async function runOneCheck({
       seconds: outcome.seconds,
       ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
       ...built === undefined ? {} : { build: built, },
+      ...outcome.toolFailure === undefined ? {} : { toolFailure: outcome.toolFailure, },
+      ...outcome.printedOutput === undefined ? {} : { printedOutput: outcome.printedOutput, },
     };
   }
   catch (error) {

@@ -117,7 +117,7 @@ import dev.monochromatic.musicplayer.core.entryKeyOf
 import dev.monochromatic.musicplayer.core.isSamePageUpdate
 import dev.monochromatic.musicplayer.core.pageEntryScrollTarget
 import dev.monochromatic.musicplayer.core.pageIdentityOf
-import dev.monochromatic.musicplayer.core.reportFirstVisibleTrack
+import dev.monochromatic.musicplayer.core.reportVisibleTrackWindow
 import dev.monochromatic.musicplayer.core.rowWithPlayingFlag
 import dev.monochromatic.musicplayer.core.trackRowColumns
 
@@ -239,6 +239,18 @@ internal val LocalPlayingIndex: ProvidableCompositionLocal<Int?> = compositionLo
 /** Composition local holding the cell the list writes its first visible track's library index to, or null. */
 internal val LocalFirstVisibleTrack: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf { null }
 
+// What:     `internal val LocalVisibleTrackCount` carries the cell where the list reports how many track rows are on
+//           screen.
+// Why:      A page too wide for one read looks up only the rows on screen, so the host needs the visible row count as
+//           well as the first visible track; headers in the list are not tracks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalVisibleTrackCount = createContext<{ value: number } | null>(null);
+// ```
+/** Composition local holding the cell the list writes its visible track row count to, or null. */
+internal val LocalVisibleTrackCount: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf { null }
+
 // What:     `val HostKeyLocalRevealFolder: ProvidableCompositionLocal<Int>` carries the folder reveal count.
 // Why:      The host bumps the count when the deck's folder part is tapped, and the track list scrolls to the playing
 //           track's subfolder header. It sits here, not beside HostKeyLocalReveal, because the list is its only reader.
@@ -281,6 +293,8 @@ fun trackListPane(
     val currentPosition: Int? = currentPositionOf(entries, playingIndex)
     /** Cell the host reads the first visible track from, or null when no host asks for it. */
     val firstVisibleSink: MutableIntState? = LocalFirstVisibleTrack.current
+    /** Cell the host reads the visible track row count from, or null when no host asks for it. */
+    val visibleCountSink: MutableIntState? = LocalVisibleTrackCount.current
     /** Page identity the page effect last handled, or null before its first run. */
     var shownPage: List<String>? by remember { mutableStateOf<List<String>?>(null) }
     /** Identity of the shown page, which follows the folder's tracks and not the playing row, measures, or indexes. */
@@ -361,12 +375,23 @@ fun trackListPane(
             listState.scrollToItem(at)
         }
     }
-    LaunchedEffect(listState, entries, firstVisibleSink) {
-        if (firstVisibleSink != null) {
-            reportFirstVisibleTrack(
-                positions = snapshotFlow { listState.firstVisibleItemIndex },
+    LaunchedEffect(listState, entries, firstVisibleSink, visibleCountSink) {
+        if (firstVisibleSink != null || visibleCountSink != null) {
+            reportVisibleTrackWindow(
+                windows = snapshotFlow {
+                    /** Layout of the visible list window, including the rows on screen now. */
+                    val layout: LazyListLayoutInfo = listState.layoutInfo
+                    /** Count of visible entries that are track rows, not subfolder headers. */
+                    val visibleRows: Int = layout.visibleItemsInfo.count { item ->
+                        entries.getOrNull(item.index) is TrackListEntry.RowEntry
+                    }
+                    listState.firstVisibleItemIndex to visibleRows
+                },
                 entries = entries,
-                report = { index -> firstVisibleSink.intValue = index },
+                report = { index, count ->
+                    firstVisibleSink?.intValue = index
+                    visibleCountSink?.intValue = count
+                },
             )
         }
     }

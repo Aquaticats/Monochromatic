@@ -1,7 +1,9 @@
 /**
- One lock around a landing and a commit on main, so only one of them changes the main checkout at a time. The scratch scripts
- shared one lock file created under `${HOME}/temp/agent`, where a day-old cleanup could remove it under a holder; this lock is a
- directory under the checkout's own `.git` folder, made with `mkdir` (one owner wins the create), and released by its owner.
+ One lock around a landing's merge onto main and a commit on main, so only one of them changes the main checkout at a time. Reason:
+ a landing releases it before its checks worktree, package links and checks, so one landing's checks run beside another landing's
+ merge. The scratch scripts shared one lock file created under `${HOME}/temp/agent`, where a day-old cleanup could remove it under a
+ holder; this lock is a directory under the checkout's own `.git` folder, made with `mkdir` (one owner wins the create), and released
+ by its owner.
 
  A holder that died leaves the directory behind. The next command reads the holder's process number: a process that is gone makes
  the lock stale, and the stale directory is renamed aside before it is removed, so two waiters cannot both take it out.

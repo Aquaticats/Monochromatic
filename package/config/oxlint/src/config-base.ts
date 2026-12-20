@@ -31,6 +31,7 @@ export const base: OxlintConfig = {
     // Warning-level findings fail lint too: warn changes presentation, not exit status.
     denyWarnings: true,
     reportUnusedDisableDirectives: 'warn',
+    // The repository's task-oxlint wrapper points OXLINT_TSGOLINT_PATH at tsrs-lint.
     typeAware: true,
     typeCheck: true,
   },

@@ -183,6 +183,15 @@ Cons:
 each prompt pays for one process through this repo's git wrapper (about 0.06 to 0.07 s here);
 an operation in progress needs its own check."
 
+That option was marked "(Recommended)" before the gates of the `choosing-technology` skill were complete:
+each candidate had stopped at source evidence,
+none had been run for the vet,
+and the question's line that running `git` "took about the same time here as gix did inside Starship" set timings from separate rounds side by side.
+Rounds that alternated the two afterwards are in the planning record,
+section `What was measured`:
+`git` through the wrapper took less time than Starship's status command in each.
+The owner was told so on 2026-12-20.
+
 Asked whether PowerShell means Linux only or Windows too,
 the owner chose "Windows too",
 against the recommendation of Linux only.
@@ -195,6 +204,119 @@ a second platform to build,
 run git on,
 and test in a terminal there,
 before anything ships."
+
+## What is kept from `before-enter`, and three choices of what the prompt shows
+
+Shown the list adopted from `before-enter`,
+the owner chose "Keep all (Recommended)".
+The list as the question gave it:
+"(1) written in Rust;
+(2) config as .jsonc under ~/.config/monochromatic-dev/,
+read with the repo's own JSONC parser;
+(3) nothing stays running between prompts;
+(4) text width counted with the unicode-width crate;
+(5) layout computed by our own code from rules in the config,
+with no layout library;
+(6) tested against real shell sessions through a pseudo-terminal;
+(7) a package under package/ built by Pants like its sibling."
+The option's text:
+"Pros:
+one language,
+parser and test style across both programs;
+nothing new to vet.
+Cons:
+item 5 keeps layout rules of our own without reading a flexbox library for Rust such as taffy,
+which nobody has vetted."
+
+Asked whether the first version shows a rebase,
+merge,
+cherry-pick,
+revert or bisect in progress,
+the owner chose "Show it (Recommended)".
+The question said how:
+"the program would make one more git call beside it to find Git's folder,
+then check the marker files Git keeps there (rebase-merge,
+MERGE_HEAD and the like),
+which is how Git's own prompt script finds it."
+The option's text:
+"Pros:
+you keep the sign that a rebase or merge is unfinished.
+Cons:
+a second git process per prompt inside a repository,
+run in the background beside the status call."
+
+Asked what one segment wider than the window shows,
+the owner chose "Cut with an ellipsis (Recommended)".
+The option's text:
+"Show what fits and mark the cut with …;
+which end is cut is a setting on the segment.
+Pros:
+the prompt keeps its height and the cut is visible.
+Cons:
+part of the text is not shown."
+
+Asked how tool-version segments such as bun's are defined,
+the owner chose "Both",
+against the recommendation of the declared kind alone.
+The option's text:
+"Built-ins for common tools plus the declared kind.
+Pros:
+nothing to write for common tools.
+Cons:
+the most code,
+and two ways to get the same segment."
+The declared kind as its own option gave it:
+"The config names the files that switch the segment on (bun.lock,
+package.json),
+the command to run (bun --version) and an optional regex for its output."
+
+## How a narrow line is laid out, which tools get a built-in, and the name
+
+Asked what happens when the first line is too narrow for all its segments,
+with each option drawn at 44 columns,
+the owner chose "Flow whole segments (Recommended)".
+The option's text:
+"Picture B.
+Segments fill the line in order and the ones that do not fit start a new row,
+never split;
+the right-hand group (the clock) sits at the right edge of the last row.
+Pros:
+nothing is cut or hidden;
+one rule covers the clock and everything else.
+Cons:
+the prompt gets taller in narrow windows,
+and can grow by a row while you type as late segments arrive (zsh and fish handled that in the prototypes;
+bash needs rows reserved up front,
+a later question)."
+Picture B as the owner saw it:
+
+```text
+# picture B, in a window 44 columns wide
+Monochromatic main [!?] b*****m(us-east1)
+bun 1.3.9                           12:21:07
+ba ❯
+```
+
+Asked which tools get a built-in version segment in the first version,
+the owner chose "What Starship detects",
+against the recommendation of bun only.
+The option's text:
+"I survey which Starship modules fire in your projects and each of those becomes a built-in.
+Pros:
+nothing you see today goes missing.
+Cons:
+the most code,
+and a survey before the list is known."
+
+Asked what the program and its package are called,
+the owner chose "async-prompt",
+against the recommendation of `fill-in-prompt`.
+The option's text:
+"Pros:
+the word you used for the requirement.
+Cons:
+a programmer's term,
+and other prompts use it too."
 
 ## Public reproduction repositories
 

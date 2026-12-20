@@ -23,8 +23,22 @@ import {
   GH_CALL_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
 import { runCheckBounded, } from './daily-update-check-command.ts';
+import {
+  type CheckState,
+  readCheckState,
+  type WrittenCheckState,
+  writeCheckState,
+} from './daily-update-check-state.ts';
+import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import { listPantsTasks, } from './daily-update-pants-tasks.ts';
-import { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
+import {
+  FAILED_PACKAGES_PATH,
+  PENDING_ISSUES_PATH,
+} from './cache-folder-paths.ts';
+import {
+  changedPathsBetweenCommits,
+  readManifestsAtCommit,
+} from './daily-update-workspace-manifests.ts';
 import type {
   CheckEffects,
   CheckOutcome,
@@ -43,6 +57,11 @@ import {
  Repository-relative path of the file that keeps the issues an earlier run could not publish.
  */
 export { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
+
+/**
+ Repository-relative path of the file that keeps the failed packages and last full Rust pass.
+ */
+export { FAILED_PACKAGES_PATH, } from './cache-folder-paths.ts';
 
 export { taskCommandOf, } from './daily-update-pants-tasks.ts';
 
@@ -294,6 +313,20 @@ export async function fileAtCommit({
 }
 
 /**
+ Milliseconds since the Unix epoch, the wall-clock time the state keeps.
+
+ @returns the current time in milliseconds
+
+ @example
+ ```ts
+ const now = wallClockNow();
+ ```
+ */
+function wallClockNow(): number {
+  return Date.now();
+}
+
+/**
  Builds the real effects of the checks for a repository.
 
  @param repository - absolute repository path
@@ -312,6 +345,13 @@ export function realCheckEffects(repository: string,): CheckEffects {
   const pendingPath = join(
     repository,
     PENDING_ISSUES_PATH,
+  );
+  /**
+   Absolute path of the check state file.
+   */
+  const statePath = join(
+    repository,
+    FAILED_PACKAGES_PATH,
   );
   return {
     listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
@@ -346,6 +386,34 @@ export function realCheckEffects(repository: string,): CheckEffects {
         path,
       },);
     },
+    changedPaths: function changedPaths({
+      before,
+      after,
+    },): Promise<readonly string[]> {
+      return before === after
+        ? Promise.resolve([],)
+        : changedPathsBetweenCommits({
+          repository,
+          before,
+          after,
+        },);
+    },
+    manifestsAt: function manifestsAt(commit: string,): Promise<readonly ManifestFile[]> {
+      return readManifestsAtCommit({
+        repository,
+        commit,
+      },);
+    },
+    readCheckState: function readCheckStateEffect(): Promise<CheckState> {
+      return readCheckState(statePath,);
+    },
+    writeCheckState: function writeCheckStateEffect(state: WrittenCheckState,): Promise<void> {
+      return writeCheckState({
+        path: statePath,
+        state,
+      },);
+    },
+    wallNow: wallClockNow,
     gh: function gh(request,): Promise<GhResult> {
       return runGh({
         request,

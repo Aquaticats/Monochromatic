@@ -12,7 +12,7 @@
 
 import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 import { CONTEXT_TRUNCATION_MARKER, } from './constants.ts';
-import { truncateContext, } from './context.ts';
+import { truncateContext, } from './context-truncation.ts';
 import type {
   AdvisorSizeRefusalNumbers,
   AdvisorStatedSize,

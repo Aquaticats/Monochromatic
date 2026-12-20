@@ -1,12 +1,14 @@
 /**
- The branch an ended agent goes back to: the branch its worktree names in what `git worktree list` printed, or any branch whose
- name holds the agent's name from `git for-each-ref`.
+ The branch an ended agent goes back to: the branch its worktree names in what `git worktree list` printed, the branch its brief
+ folder's `<name>.branch` record names, or any branch whose name holds the agent's name from `git for-each-ref`.
 
  @module
  */
 
+import { branchFromBriefRecord, } from './brief-branch-of-an-ended-agent.ts';
 import type { RunCommand, } from './run-command.ts';
 import { SendBackOfAnEndedAgentError, } from './send-back-of-an-ended-agent.ts';
+import { worktreeOfAnEndedAgent, } from './worktree-of-an-ended-agent.ts';
 
 /**
  Reads the branch one agent's worktree names in what `git worktree list` printed.
@@ -110,7 +112,8 @@ export function branchInRefs({
 }
 
 /**
- Reads the branch one agent's worktree is on, falling back to any branch whose name holds the agent's name.
+ Reads the branch one agent's worktree is on, then the branch its brief record names, then any branch whose name holds the
+ agent's name.
 
  @param checkoutFolder - the checkout the branches belong to
 
@@ -118,23 +121,31 @@ export function branchInRefs({
 
  @param run - how one command is run
 
+ @param stateFolder - the state folder whose started and queue lists name the run's brief folder
+
+ @param briefFile - the new brief's file, when the caller named one
+
  @returns the branch
 
  @throws SendBackOfAnEndedAgentError when no branch names the agent
 
  @example
  ```ts
- const branch = await branchOfAnAgent({ checkoutFolder: '/repo', name: 'a', run: runCommandWithChildProcess },);
+ const branch = await branchOfAnAgent({ checkoutFolder: '/repo', name: 'a', run: runCommandWithChildProcess, stateFolder: '/state', },);
  ```
  */
 export async function branchOfAnAgent({
   checkoutFolder,
   name,
   run,
+  stateFolder,
+  briefFile,
 }: {
   readonly checkoutFolder: string;
   readonly name: string;
   readonly run: RunCommand;
+  readonly stateFolder?: string;
+  readonly briefFile?: string;
 },): Promise<string> {
   /**
    What `git worktree list` printed.
@@ -173,6 +184,39 @@ export async function branchOfAnAgent({
       'refs/heads',
     ],
   },);
+  if (stateFolder !== undefined) {
+    /**
+     The branch the brief folder's record names, when one does.
+     */
+    const recorded = await branchFromBriefRecord({
+      stateFolder,
+      name,
+      ...((briefFile === undefined) ? {} : { briefFile, }),
+    },);
+    if (recorded.branch !== undefined) {
+      /**
+       The branches the checkout printed.
+       */
+      /**
+       The text of the refs list.
+       */
+      const refsText = refs.stdout;
+      /**
+       The branches the checkout printed.
+       */
+      const refsLines = refsText.split('\n',);
+      /**
+       Whether the recorded branch exists, or the refs could not be read.
+       */
+      const branchListed = (refs.status !== 0)
+        || refsLines.some(function isIt(line,) {
+          return line.trim() === recorded.branch;
+        },);
+      if (branchListed) {
+        return recorded.branch;
+      }
+    }
+  }
   if (refs.status === 0) {
     /**
      The branch the refs list names.
@@ -185,7 +229,14 @@ export async function branchOfAnAgent({
       return found.branch;
     }
   }
+  /**
+   The worktree path the lookup asked `git worktree list` for.
+   */
+  const worktree = worktreeOfAnEndedAgent({
+    checkoutFolder,
+    name,
+  },);
   throw new SendBackOfAnEndedAgentError(
-    `no worktree or branch of ${checkoutFolder} names ${name}, so there is no branch to send the agent back to.`,
+    `no branch was found for ${name} in ${checkoutFolder}: looked for the worktree ${worktree} in git worktree list, for ${name}.branch in the brief folder named by the state folder's started.txt or queue.txt, and for a branch whose name holds ${name} in git for-each-ref; pass --branch=<branch> to name the branch.`,
   );
 }

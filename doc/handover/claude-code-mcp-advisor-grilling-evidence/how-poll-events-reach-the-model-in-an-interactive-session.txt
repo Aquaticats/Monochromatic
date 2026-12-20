@@ -1,0 +1,53 @@
+Poll results whose record says no events: 70; poll_events attachments delivered outside a poll call: 41
+what the parentUuid of such an attachment names: 39 x user / tool_result / Poll result text N chars; eventCount 0 ; 2 x user / tool_result
+
+around the no-events Poll result on line 590:
+  584 | repl-mode | uuid no | parentUuid names line absent
+  585 | session-owner | uuid no | parentUuid names line absent
+  586 | atis-latch | uuid no | parentUuid names line absent
+  587 | api-request-route | uuid no | parentUuid names line absent
+  588 | queue-operation / enqueue | uuid no | parentUuid names line absent
+  589 | attachment / hook_success | uuid yes | parentUuid names line 578
+  590 | user / tool_result / Poll result text 19 chars; eventCount 0 | uuid yes | parentUuid names line 578
+  591 | queue-operation / enqueue | uuid no | parentUuid names line absent
+  592 | queue-operation / remove | uuid no | parentUuid names line absent
+  593 | queue-operation / remove | uuid no | parentUuid names line absent
+  594 | attachment / poll_events / envelopes 1 totalling 1291 chars; kinds repl-eval; pollCall absent; endsRequest true | uuid yes | parentUuid names line 590
+  595 | attachment / queued_command / rendered-as-system | uuid yes | parentUuid names line 594
+  596 | assistant / other / tool_use Bash | uuid yes | parentUuid names line 595
+  597 | user / tool_result | uuid yes | parentUuid names line 596
+  598 | api-request-blob / thinking+thinking+tool_use REPL+tool_use Poll | uuid no | parentUuid names line absent
+
+around the no-events Poll result on line 936:
+  930 | assistant / model / tool_use REPL | uuid yes | parentUuid names line 929
+  931 | attachment / hook_success | uuid yes | parentUuid names line 930
+  932 | user / tool_result | uuid yes | parentUuid names line 930
+  933 | assistant / model / tool_use Poll | uuid yes | parentUuid names line 932
+  934 | data-flow-records | uuid no | parentUuid names line absent
+  935 | attachment / hook_success | uuid yes | parentUuid names line 933
+  936 | user / tool_result / Poll result text 19 chars; eventCount 0 | uuid yes | parentUuid names line 933
+  937 | data-flow-records | uuid no | parentUuid names line absent
+  938 | queue-operation / enqueue | uuid no | parentUuid names line absent
+  939 | queue-operation / remove | uuid no | parentUuid names line absent
+  940 | queue-operation / remove | uuid no | parentUuid names line absent
+  941 | attachment / poll_events / envelopes 1 totalling 2809 chars; kinds repl-eval; pollCall absent; endsRequest true | uuid yes | parentUuid names line 936
+  942 | attachment / queued_command / rendered-as-system | uuid yes | parentUuid names line 941
+  943 | assistant / other / tool_use Bash | uuid yes | parentUuid names line 942
+  944 | user / tool_result | uuid yes | parentUuid names line 943
+
+around the no-events Poll result on line 1248:
+  1242 | assistant / model / thinking | uuid yes | parentUuid names line 1228
+  1243 | assistant / model / tool_use REPL | uuid yes | parentUuid names line 1242
+  1244 | attachment / hook_success | uuid yes | parentUuid names line 1243
+  1245 | user / tool_result | uuid yes | parentUuid names line 1243
+  1246 | assistant / model / tool_use Poll | uuid yes | parentUuid names line 1245
+  1247 | attachment / hook_success | uuid yes | parentUuid names line 1246
+  1248 | user / tool_result / Poll result text 19 chars; eventCount 0 | uuid yes | parentUuid names line 1246
+  1249 | data-flow-records | uuid no | parentUuid names line absent
+  1250 | queue-operation / enqueue | uuid no | parentUuid names line absent
+  1251 | queue-operation / remove | uuid no | parentUuid names line absent
+  1252 | queue-operation / remove | uuid no | parentUuid names line absent
+  1253 | attachment / poll_events / envelopes 1 totalling 553 chars; kinds repl-eval; pollCall absent; endsRequest true | uuid yes | parentUuid names line 1248
+  1254 | attachment / queued_command / rendered-as-system | uuid yes | parentUuid names line 1253
+  1255 | attachment / environment / rendered-as-system | uuid yes | parentUuid names line 1254
+  1256 | attachment / skill_listing / rendered-as-system | uuid yes | parentUuid names line 1255

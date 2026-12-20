@@ -35,6 +35,8 @@ use std::time::Duration;
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
+/// Import the keystore answer type passed by test-only actors.
+use truepeak_core::KeystoreAnswer;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -150,6 +152,8 @@ pub(super) enum Read {
         /// One-shot channel signalling that pending read ahead finished.
         reply: SyncSender<()>,
     },
+    /// Try the keystore again after a system unlock prompt finished.
+    RetryUnlock,
 }
 
 /// What:
@@ -308,11 +312,35 @@ impl WriteSender {
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
+    #[cfg(test)]
     pub(super) fn spawn(
         root: Option<PathBuf>,
         cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
     ) -> (ReadSender, WriteSender) {
+        return spawn_with_events(
+            root,
+            cleanup_legacy,
+            test_secret.map(KeystoreAnswer::Opened),
+            crate::peakcache_events::noop_keystore_notice_sink(),
+        );
+    }
+
+/// Spawn the actor thread with an explicit test keystore answer and notice-event callback.
+/// What:
+///     `spawn_with_events` starts the actor with `test_answer` used instead of the OS keystore
+///     and reports every keystore notice event through `events`.
+/// Why:
+///     production passes no test answer and the window's notice sink,
+///     while restore tests need deterministic NeedsYou and Opened answers.
+///
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn spawn_with_events(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    test_answer: Option<KeystoreAnswer>,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> (ReadSender, WriteSender) {
         let shared = Arc::new(SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
@@ -333,7 +361,7 @@ impl WriteSender {
             }),
         };
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, test_secret, shared);
+            run::run(root, cleanup_legacy, test_answer, shared, events);
         });
         return (read_tx, write_tx);
     }
@@ -358,6 +386,9 @@ mod scheduling;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;
+/// Keystore notice events reported by the actor.
+#[path = "peakcache_service/keystore_events.rs"]
+mod keystore_events;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

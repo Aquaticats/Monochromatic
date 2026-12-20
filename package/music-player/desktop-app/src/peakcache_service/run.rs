@@ -10,9 +10,12 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
@@ -64,13 +67,14 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_secret: Option<[u8; 32]>,
+    test_answer: Option<KeystoreAnswer>,
     shared: Arc<SharedQueues>,
+    events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_secret);
+    let mut actor = ActorState::new(library, test_answer, events);
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
         match next_work(&shared, actor.save_deadline(), actor.read_ahead_wants_work()) {
@@ -148,6 +152,9 @@ pub(super) fn run(
                     reply,
                 } => {
                     let _ = reply.send(actor.opaque_ref(&path));
+                }
+                Read::RetryUnlock => {
+                    actor.retry_unlock();
                 }
             },
             NextWork::ReadAhead => {
