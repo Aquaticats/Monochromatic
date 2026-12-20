@@ -131,6 +131,43 @@ async function writeProgram({
 }
 
 /**
+ Writes a stand-in `git` that lets the real Git add the checks worktree, then files a failed relink record for missing offline
+ metadata and prints the wrapper line that names it.
+
+ @param request - the fixture and the relink record id
+
+ @example
+ ```ts
+ await writeGitQueuingFailedRelink({ fixture, recordId: 'relink-1', });
+ ```
+ */
+async function writeGitQueuingFailedRelink({
+  fixture,
+  recordId,
+}: {
+  readonly fixture: Fixture;
+  readonly recordId: string;
+},): Promise<void> {
+  await writeProgram({
+    folder: fixture.bins,
+    name: 'git',
+    body: [
+      'if [ "$1" = "worktree" ] && [ "$2" = "add" ] && [ "$3" = "--detach" ]; then',
+      '  "$STAND_IN_REAL_GIT" "$@"',
+      '  status=$?',
+      '  if [ "$status" -eq 0 ]; then',
+      '    mkdir -p .git/monochromatic-git-policy-cli/work/failed',
+      `    printf '{"kind":"relink","lastFailure":"ERR_PNPM_META_FETCH_FAIL: ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror"}\\n' > ".git/monochromatic-git-policy-cli/work/failed/${recordId}"`,
+      `    printf "monochromatic-git-policy-cli: the package-manager state of %s has work queued: pnpm will try to relink the copied node_modules here, because the commit service runs it after this command returns; its record ${recordId} shows its progress in the queue's states, queued in 0.0 s.\\n" "$4"`,
+      '  fi',
+      '  exit "$status"',
+      'fi',
+      'exec "$STAND_IN_REAL_GIT" "$@"',
+    ].join('\n',),
+  },);
+}
+
+/**
  Says whether a path is there.
 
  @param path - the path to look for
@@ -2402,6 +2439,93 @@ await describe({
         expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, ISSUE SETTLEMENT FAILED`);
         expect(ran.stdout).toContain('landed on main with issue settlement failed');
+      },
+    },),
+    it({
+      name: 'runs one online pnpm install and then its checks when the checks worktree relink record failed for missing offline metadata',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/offline-metadata-recovery',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeGitQueuingFailedRelink({
+          fixture,
+          recordId: `relink-${'e'.repeat(40)}`,
+        },);
+        /**
+         What the landing answered after the failed relink record.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'offline-metadata-recovery',
+            subject: 'feat(example): merge the branch whose relink record needs one online install',
+            body: 'The landing runs the online install and then its checks.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/offline-metadata-recovery');
+        expect(ran.stdout,).toContain('//:check:files');
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --frozen-lockfile',);
+        expect(logged,).not.toContain('pnpm install --offline --frozen-lockfile',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+      },
+    },),
+    it({
+      name: 'names the failed online install and exits non-zero when the checks still cannot run',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/offline-metadata-recovery-fails',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeGitQueuingFailedRelink({
+          fixture,
+          recordId: `relink-${'f'.repeat(40)}`,
+        },);
+        /**
+         What the landing answered while the online install failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'offline-metadata-recovery-fails',
+            subject: 'feat(example): merge the branch whose online install fails',
+            body: 'The landing names the failed online install and exits non-zero.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_FAIL_PNPM: '1',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
+        expect(ran.stdout,).toContain('pnpm install --frozen-lockfile could not relink the checks worktree');
+        expect(ran.stdout,).not.toContain('LANDED feat/offline-metadata-recovery-fails');
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --frozen-lockfile',);
+        expect(logged,).not.toContain('pants ',);
       },
     },),
   ],

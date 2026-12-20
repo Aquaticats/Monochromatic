@@ -10,6 +10,7 @@
 
 import {
   access,
+  readFile,
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -53,6 +54,12 @@ const PNPM_RELINKED_INLINE = 'pnpm relinked node_modules';
  `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_report.rs`.
  */
 const PNPM_MANUAL_REMEDY = '; run pnpm --dir ';
+
+/**
+ The pnpm refusal naming a metadata mirror its offline verification lacks, recorded in
+ `doc/troubleshooting/pnpm-offline-verifier-metadata-mirrors.md`.
+ */
+const PNPM_NO_OFFLINE_META = 'ERR_PNPM_NO_OFFLINE_META';
 
 /**
  The worktree's package links could not be brought up to its depth.
@@ -198,6 +205,56 @@ async function queueFolderOf({
 }
 
 /**
+ Reads the reason a failed relink record gives, from its own `lastFailure` field or from the failure file beside the queue.
+
+ @param folder - the queue folder
+ 
+ @param id - the record id
+
+ @returns the reason, or empty text when neither source names one
+ */
+async function failedRelinkReason({
+  folder,
+  id,
+}: {
+  readonly folder: string;
+  readonly id: string;
+},): Promise<string> {
+  try {
+    /**
+     What the failed record holds.
+     */
+    const text = await readFile(join(folder, 'failed', id,), 'utf8');
+    /**
+     What the record parsed as.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    if (((typeof parsed) === 'object') && (parsed !== null)) {
+      /**
+       The `lastFailure` field of the failed record.
+       */
+      const lastFailure: unknown = Reflect.get(parsed, 'lastFailure',);
+      if (((typeof lastFailure) === 'string') && (lastFailure !== '')) {
+        return lastFailure;
+      }
+    }
+  }
+  catch (error) {
+    // A record whose own text names no answer is read from the failure file beside the queue, and an unreadable record still
+    // reaches that file rather than being taken for a reason.
+    errorCodeOf(error,);
+  }
+  try {
+    return (await readFile(join(folder, '..', 'relink-failures', id,), 'utf8')).trim();
+  }
+  catch (error) {
+    // No kept reason is no reason this reader can quote, which leaves the failed record's own refusal standing.
+    errorCodeOf(error,);
+    return '';
+  }
+}
+
+/**
  Waits until the commit service has settled one relink record.
 
  @param folder - the queue folder
@@ -206,11 +263,13 @@ async function queueFolderOf({
  
  @param timeoutMilliseconds - the bound on waiting
 
- @throws PackageLinksNotRelinkedError when the record failed or did not settle in the bound
+ @returns whether the record settled as done or failed for missing offline metadata
+
+ @throws PackageLinksNotRelinkedError when the record failed for another cause or did not settle in the bound
 
  @example
  ```ts
- await waitForRelinkRecord({ folder: '/repo/.git/monochromatic-git-policy-cli/work', id: 'relink-0123', timeoutMilliseconds: 60_000, });
+ const settled = await waitForRelinkRecord({ folder: '/repo/.git/monochromatic-git-policy-cli/work', id: 'relink-0123', timeoutMilliseconds: 60_000, });
  ```
  */
 async function waitForRelinkRecord({
@@ -221,7 +280,7 @@ async function waitForRelinkRecord({
   readonly folder: string;
   readonly id: string;
   readonly timeoutMilliseconds: number;
-},): Promise<void> {
+},): Promise<'settled' | 'missing-offline-metadata'> {
   /**
    When the wait gives up.
    */
@@ -234,15 +293,25 @@ async function waitForRelinkRecord({
       'done',
       id,
     ),)) {
-      return;
+      return 'settled';
     }
     if (await pathIsThere(join(
       folder,
       'failed',
       id,
     ),)) {
+      /**
+       The reason the failed record names, when it names one.
+       */
+      const reason = await failedRelinkReason({
+        folder,
+        id,
+      },);
+      if (reason.includes(PNPM_NO_OFFLINE_META,)) {
+        return 'missing-offline-metadata';
+      }
       throw new PackageLinksNotRelinkedError(
-        `the commit service settled the checks worktree's relink record ${id} as failed in ${folder}, so the checks were not run on package links that may not resolve.`,
+        `the commit service settled the checks worktree's relink record ${id} as failed in ${folder}, so the checks were not run on package links that may not resolve.${(reason === '') ? '' : ` The record says: ${reason}`}`,
       );
     }
     if (Date.now() >= deadline) {
@@ -256,13 +325,15 @@ async function waitForRelinkRecord({
 }
 
 /**
- Runs the wrapper's own offline pnpm install in the checks worktree.
+ Runs the wrapper's own pnpm install in the checks worktree, offline or online.
 
  @param worktree - the checks worktree
  
  @param run - how a command is run
  
  @param timeoutMilliseconds - the bound on the install
+ 
+ @param online - whether the install may fetch metadata the offline mirror lacks
 
  @throws PackageLinksNotRelinkedError when pnpm did not relink the worktree's links
 
@@ -275,28 +346,41 @@ async function relinkWithPnpm({
   worktree,
   run,
   timeoutMilliseconds,
+  online = false,
 }: {
   readonly worktree: string;
   readonly run: RunCommand;
   readonly timeoutMilliseconds: number;
+  readonly online?: boolean;
 },): Promise<void> {
+  /**
+   The pnpm words this install runs.
+   */
+  const words = online ? [
+    'install',
+    '--frozen-lockfile',
+  ] : [
+    'install',
+    '--offline',
+    '--frozen-lockfile',
+  ];
+  /**
+   The command named in a failure.
+   */
+  const commandText = `pnpm ${words.join(' ',)}`;
   /**
    What pnpm answered.
    */
   const answered: CommandOutput = await run({
     command: 'pnpm',
-    words: [
-      'install',
-      '--offline',
-      '--frozen-lockfile',
-    ],
+    words,
     folder: worktree,
     environment: { NODE_OPTIONS: '', },
     timeoutMilliseconds,
   },);
   if (answered.status !== 0) {
     throw new PackageLinksNotRelinkedError(
-      `pnpm install --offline --frozen-lockfile could not relink the checks worktree ${worktree}: ${`${answered.stdout}${answered.stderr}${answered.problem ?? ''}`.trim()}`,
+      `${commandText} could not relink the checks worktree ${worktree}: ${`${answered.stdout}${answered.stderr}${answered.problem ?? ''}`.trim()}`,
     );
   }
 }
@@ -355,11 +439,22 @@ export async function ensurePackageLinksOfChecksWorktree({
         `the worktree add queued the relink record ${queued.id}, but its queue folder could not be read, so the checks were not run on package links that may not resolve.`,
       );
     }
-    await waitForRelinkRecord({
+    /**
+     What the commit service settled the queued relink record as.
+     */
+    const settled = await waitForRelinkRecord({
       folder,
       id: queued.id,
       timeoutMilliseconds,
     },);
+    if (settled === 'missing-offline-metadata') {
+      await relinkWithPnpm({
+        worktree,
+        run,
+        timeoutMilliseconds,
+        online: true,
+      },);
+    }
     return;
   }
   // What: whether the wrapper promised the commit service runs a relink, which always names the record id it wrote.

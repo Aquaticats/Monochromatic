@@ -8356,6 +8356,9 @@ A landing:
    report line say `has work queued`,
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add or a failed inline pnpm relink
    left it with a lockfile and `node_modules` and no relink record,
+   and when the queued relink record settles as failed for missing offline metadata (`ERR_PNPM_NO_OFFLINE_META`),
+   runs one online `pnpm install --frozen-lockfile` in the checks worktree itself before the checks,
+   with a failed online install leaving the checks not run and the landing exiting non-zero with that install's words,
    and runs each check the settings name there,
    adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
    its target for the check does not already depend on `build`,
