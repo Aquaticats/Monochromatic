@@ -27,9 +27,11 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
+    "@monochromatic-dev/jsonc-edit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
-    "@monochromatic-dev/type-guard-core": "workspace:*"
+    "@monochromatic-dev/type-guard-core": "workspace:*",
+    "valibot": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
