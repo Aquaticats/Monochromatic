@@ -198,6 +198,26 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   then the watch task,
   the IDE path and the mutation-test container.
   Each step lands on its own.
+- **New Pi starts fail,
+  and another session mends it (at 2026-12-20T09:53:12-05:00)**:
+  eight starts of the session "shared-search-bundle.zip" ended `prompt-rejected` between 09:43 and 09:47 on 2026-12-20,
+  Pi never answering `get_state`,
+  each with "logger notice:
+  file sink (entry 3) verification had not answered within 5000ms" in its `stderr.log`.
+  The cause is not shown.
+  Two events stand before them:
+  the Pi plugin refresh fix on `main` at 09:26:16,
+  after which `package/pi-plugin/neuralwatt` was rebuilt at 09:31:32,
+  and two reloads of the user's service manager at 09:41:33 and 09:41:34 from the daily update's timer install.
+  A transient unit started at 09:52 ran and wrote a file in 41 ms,
+  and the rounds that were already running went on writing their feeds.
+  That session takes the fix.
+  Until it says the fix has landed,
+  the coordinating session edits nothing under `package/pi-shared/subagent-driver`,
+  `package/pi-plugin` or `package/logger`,
+  starts no new round without first trying one start,
+  and messages that session before landing the tsrs round,
+  whose change of the pnpm lock makes every plugin owe a rebuild.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
