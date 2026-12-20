@@ -1026,9 +1026,6 @@ two Pi runs that write troubleshooting docs through the skill `troubleshooting-d
 - `pi-troubleshooting-claude-code-session-files`,
   on branch `docs/troubleshooting-claude-code-session-files`.
 
-Until the defect of `gh issue view 7129` is mended,
-a Pants build can exit zero and write no files when another checkout built the same sources:
-pass `--no-local-cache` to a build whose files a check or a program reads next.
 When a merge collides,
 the Git wrapper parks it and leaves `main` as it was:
 merge `main` into the branch in the branch's own worktree,
