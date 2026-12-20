@@ -1,15 +1,22 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:05:00-05:00.
+State on 2026-12-20T16:12:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## No run is going
+## Runs still going
 
-Every Pi run this work started has ended,
-its scratch folder holds only `keep/`,
-the Windows guest is destroyed and the images are removed.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+When one ends,
+read `summary.json` in its run folder and the case results of the file it committed,
+and check that the images it built are removed.
+
+- `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
+  and ends the writer at Enter through `PS0`.
+  It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-3` is the author of the PowerShell on Linux record,
+  resumed to find a route that paints every late result while nothing is typed.
 
 
 ## The PowerShell prototypes are in
@@ -105,15 +112,11 @@ not in OdyTTY.
 
 ## Next
 
-- The owner answered every question put on 2026-12-20;
-  the planning record's section `What the owner requires` holds each.
-- Write the design of `async-prompt` from what is chosen,
-  have it reviewed at its gate,
-  and put it to the owner for acceptance.
-  Nothing is built before that acceptance.
-- The owner's private folder names are in the history of commit `4de8f723b78` of this public repository;
-  the current text no longer names them,
-  and rewriting the history is the owner's decision.
+- The design of `async-prompt` is being written in `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
+  Its bash section and its PowerShell on Linux section wait for the two runs.
+  It then goes to a review at its gate and to the owner for acceptance;
+  nothing is built before that.
+- The owner chose to leave the commit that named two home folders as it is.
 
 ## Not started
 
