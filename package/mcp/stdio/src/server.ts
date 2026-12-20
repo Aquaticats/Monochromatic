@@ -37,6 +37,7 @@ import {
 import { handleToolCall, } from './server-tool-call.ts';
 import { registerTools, } from './server-tool-registry.ts';
 import type {
+  DispatchOptions,
   DispatchResult,
   McpServerConfig,
   McpServerHandle,
@@ -250,10 +251,20 @@ export function createMcpServer(
    Routes a version-checked request to the matching method handler.
    
    @param request - Inbound request whose declared revision this server implements.
+
+   @param options - Dispatch options such as the call's cancellation signal.
    
    @returns JSON-RPC success or error response.
    */
-  function routeRequest(request: JsonRpcRequest,): Promise<JsonRpcOutbound> {
+  function routeRequest(
+    {
+      request,
+      options,
+    }: {
+      readonly request: JsonRpcRequest;
+      readonly options: DispatchOptions;
+    },
+  ): Promise<JsonRpcOutbound> {
     /**
      Request `id` is echoed in the response; `method` selects the branch below.
      */
@@ -293,6 +304,7 @@ export function createMcpServer(
         toolMap,
         request,
         serverInfo,
+        ...((options.signal === undefined) ? {} : { signal: options.signal, }),
       },);
     }
     if (method === 'resources/list') {
@@ -319,10 +331,20 @@ export function createMcpServer(
    the `_meta` this revision requires, and its error message is its only diagnostic.
    
    @param request - Inbound request with an `id` that must be echoed in the response.
+
+   @param options - Dispatch options such as the call's cancellation signal.
    
    @returns JSON-RPC success or error response.
    */
-  function handleRequest(request: JsonRpcRequest,): Promise<JsonRpcOutbound> {
+  function handleRequest(
+    {
+      request,
+      options,
+    }: {
+      readonly request: JsonRpcRequest;
+      readonly options: DispatchOptions;
+    },
+  ): Promise<JsonRpcOutbound> {
     if (request.method === 'initialize')
       return Promise.resolve(respondInitializeRemoved({ id: request.id, },),);
 
@@ -362,7 +384,10 @@ export function createMcpServer(
       throw error;
     }
 
-    return routeRequest(request,);
+    return routeRequest({
+      request,
+      options,
+    },);
   }
 
   //endregion
@@ -370,21 +395,59 @@ export function createMcpServer(
   //region Public handle: single dispatch function exposed to the transport
 
   /**
-   Dispatches a parsed JSON-RPC message to the appropriate handler.
-   Returns a response for requests, or delegates to {@link handleNotification} for notifications.
-   
-   @param message - Parsed inbound JSON-RPC request or notification.
-   
-   @returns JSON-RPC response for requests; the {@link NO_RESPONSE} sentinel for notifications.
+   Reports whether a message calls a tool that asked for side-by-side calls.
+
+   @param message - Parsed inbound JSON-RPC message.
+
+   @returns `true` only for a `tools/call` naming a tool with `runsConcurrently`.
    */
-  function handleMessage(message: JsonRpcInbound,): Promise<DispatchResult> {
-    if (!('id' in message)) {
-      return Promise.resolve(handleNotification(message,),);
-    }
-    return handleRequest(message,);
+  function requestRunsConcurrently(message: JsonRpcInbound,): boolean {
+    if (message.method !== 'tools/call')
+      return false;
+    /**
+     Raw params from the untrusted message.
+     */
+    const { params, } = message;
+    if (params === undefined)
+      return false;
+    /**
+     Tool name claimed by the call, narrowed below before lookup.
+     */
+    const toolName = params.name;
+    if ((typeof toolName) !== 'string')
+      return false;
+    /**
+     Registered tool matching that name, when one exists.
+     */
+    const registered = toolMap.get(toolName,);
+    return (registered !== undefined) && (registered.runsConcurrently === true);
   }
 
-  return { handleMessage, };
+  return {
+    /**
+     Dispatches a parsed JSON-RPC message to the appropriate handler.
+     Returns a response for requests, or delegates to {@link handleNotification} for notifications.
+
+     @param message - Parsed inbound JSON-RPC request or notification.
+
+     @param options - Dispatch options such as the call's cancellation signal.
+
+     @returns JSON-RPC response for requests; the {@link NO_RESPONSE} sentinel for notifications.
+     */
+    handleMessage(
+      message: JsonRpcInbound,
+      options: DispatchOptions = {},
+    ): Promise<DispatchResult> {
+      if (!('id' in message)) {
+        return Promise.resolve(handleNotification(message,),);
+      }
+      return handleRequest({
+        request: message,
+        options,
+      },);
+    },
+    requestRunsConcurrently,
+  };
 
   //endregion
 }

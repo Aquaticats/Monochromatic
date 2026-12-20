@@ -130,7 +130,7 @@ so a later synchronization cannot undo either normalization.
 The intentional tradeoff is lexical path precedence for duplicate binaries.
 The current installation has thirteen duplicate executable names among the materialized package bins.
 For example,
-the sorted order makes `package/pi-plugin/advisor/node_modules/.bin` win for `pi` and
+the sorted order makes `package/advisor/pi-plugin/node_modules/.bin` win for `pi` and
 `package/git-clone-size/cli/node_modules/.bin` win for `tsc`.
 
 ## Regeneration on a partially installed workspace deletes entries

@@ -1,0 +1,6 @@
+Running as unit: run-p324260-i12843880.scope; invocation ID: 0b52a3936cba41c6a3b1ba9d3f0427df
+icu=79.1.0.0
+cldr=49.0.0.0
+coll=153.144.0.0
+uca=18.0.0.0
+unicode=18.0.0.0

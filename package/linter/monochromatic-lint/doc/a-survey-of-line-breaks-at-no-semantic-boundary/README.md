@@ -1,5 +1,13 @@
 # A survey of line breaks at no semantic boundary
 
+Note added 2026-12-20:
+`files.txt` is a survey input kept byte-stable from before the advisor package move
+(`doc/planning/claude-code-mcp-advisor.md`);
+the old paths it lists are historical:
+`package/agent-harness-shared/advisor` is now `package/advisor/core`;
+`package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+`package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`.
+
 Status:
 unapproved and non-final.
 This folder is a record and a harness,

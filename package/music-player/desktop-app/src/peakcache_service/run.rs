@@ -93,6 +93,9 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
+                Read::UnlockKeystore { reply } => {
+                    let _ = reply.send(actor.unlock_keystore());
+                }
                 Read::OpaqueRef {
                     path,
                     reply,

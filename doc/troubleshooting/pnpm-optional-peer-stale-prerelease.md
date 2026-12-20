@@ -23,7 +23,7 @@ that `node_modules/.pnpm/valibot@1.5.0_typescript@7.0.2/` kept linked.
 
 The trigger is a workspace package that depends on `valibot` without declaring `typescript` in its own dependencies.
 In this workspace those were `package/mcp/mvm`,
-`package/pi-plugin/advisor`,
+`package/advisor/pi-plugin`,
 `package/search-fetch/pi-plugin`,
 and `package/pi-shared/model-selection`.
 The five sibling `valibot` consumers that already declared `typescript: catalog:`
@@ -160,7 +160,7 @@ Failing catalog:
 ```
 
 Applied in commit `27b1cf2eec` to `package/mcp/mvm`,
-`package/pi-plugin/advisor`,
+`package/advisor/pi-plugin`,
 `package/search-fetch/pi-plugin`,
 and `package/pi-shared/model-selection`.
 Each importer then resolves `valibot`'s optional peer from its own dependencies,

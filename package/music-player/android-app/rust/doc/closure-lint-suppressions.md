@@ -13,7 +13,7 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries one suppression.
+This crate carries two suppressions.
 Every other closure that the rule found was replaced by a named function passed by path
 (`PlayerError::no_audio_track`,
 `OsStr::to_str`,
@@ -53,6 +53,25 @@ so this one closure stands for all of them.
 A control run that removed the attribute made the rule report this closure
 (`jni_call.rs`,
 the `let outcome = env.with_env(...)` statement),
+so the suppression is needed and used.
+
+## `JavaVM::attach_current_thread` in `service_view_jni.rs`
+
+`JniFileOpener::open` asks Kotlin's `PeakCacheFileOpener.openFd` for one detached descriptor.
+The actor thread calls `JavaVM::attach_current_thread` to enter the JVM,
+whose signature is `pub fn attach_current_thread<F, T, E>(&self, callback: F) -> std::result::Result<T, E>`
+where `F: FnOnce(&mut Env) -> std::result::Result<T, E>`
+(`jni-0.22.5/src/vm/java_vm.rs`,
+lines 488 to 496).
+`F` has no `'static` bound,
+so the lint's exemption for a state-capturing closure that the callee keeps does not apply.
+The callable must carry the URI string and the Kotlin opener global reference into the call,
+and the crate offers no entry that takes a value in place of a callable.
+A named function cannot carry that state,
+nor can a loop or a `match` produce the lent `Env`.
+
+A control run that removed the attribute made the rule report the closure at `service_view_jni.rs`,
+the `let outcome = self.vm.attach_current_thread(...)` statement,
 so the suppression is needed and used.
 
 ## Build configuration

@@ -11,7 +11,10 @@ import {
 import { join, } from 'node:path';
 
 import { NOT_PARSED, } from './jsonl.ts';
-import { readTextUnits, } from './transcript-read.ts';
+import {
+  TAIL_BYTES,
+  readTextUnits,
+} from './transcript-read.ts';
 
 /**
  Scratch directory for this suite's transcript fixtures, removed when this
@@ -128,6 +131,179 @@ await describe({
             },);
             expect(scan.units,)
               .toEqual([validThinking,],);
+          },
+        },),
+        it({
+          name: 'collects text blocks from a user row',
+          fn: async () => {
+            const transcript = join(SCRATCH, 'user-text-transcript.jsonl',);
+            const firstText = 'User authored first sentence.';
+            const secondText = 'User authored second sentence.';
+            await writeFile(
+              transcript,
+              `${JSON.stringify({
+                type: 'user',
+                message: {
+                  content: [
+                    { type: 'text', text: firstText, },
+                    { type: 'text', text: secondText, },
+                  ],
+                },
+              },)}\n`,
+              'utf8',
+            );
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
+            expect(scan.units,)
+              .toEqual([firstText, secondText,],);
+            expect(scan.rows,)
+              .toBe(1,);
+          },
+        },),
+        it({
+          name: 'collects nothing from a user row with a tool result block',
+          fn: async () => {
+            const transcript = join(SCRATCH, 'user-tool-result-transcript.jsonl',);
+            const nestedText = 'Nested tool result text stays out.';
+            await writeFile(
+              transcript,
+              `${JSON.stringify({
+                type: 'user',
+                message: {
+                  content: [
+                    {
+                      type: 'tool_result',
+                      tool_use_id: 'toolu_1',
+                      content: [{ type: 'text', text: nestedText, },],
+                    },
+                  ],
+                },
+              },)}\n`,
+              'utf8',
+            );
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
+            expect(scan.units,)
+              .toEqual([],);
+            expect(scan.rows,)
+              .toBe(1,);
+          },
+        },),
+        it({
+          name: 'collects message blocks from a row that is neither user nor assistant',
+          fn: async () => {
+            const transcript = join(SCRATCH, 'api-request-blob-transcript.jsonl',);
+            const blobThinking = 'Blob reasoning text.';
+            const blobText = 'Blob visible text.';
+            await writeFile(
+              transcript,
+              `${JSON.stringify({
+                type: 'api-request-blob',
+                message: {
+                  role: 'assistant',
+                  content: [
+                    { type: 'thinking', thinking: blobThinking, },
+                    { type: 'text', text: blobText, },
+                  ],
+                },
+              },)}\n`,
+              'utf8',
+            );
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
+            expect(scan.units,)
+              .toEqual([blobThinking, blobText,],);
+            expect(scan.rows,)
+              .toBe(1,);
+          },
+        },),
+        it({
+          name: 'collects units and counts rows across a mixed tail',
+          fn: async () => {
+            const transcript = join(SCRATCH, 'mixed-tail-transcript.jsonl',);
+            const assistantThinking = 'Assistant thinking unit.';
+            const userText = 'User text unit.';
+            const blobText = 'Blob text unit.';
+            const mixedContent = [
+              thinkingLine(assistantThinking,),
+              JSON.stringify({
+                type: 'user',
+                message: {
+                  content: [{ type: 'text', text: userText, },],
+                },
+              },),
+              JSON.stringify({
+                type: 'user',
+                message: {
+                  content: [
+                    {
+                      type: 'tool_result',
+                      tool_use_id: 'toolu_1',
+                      content: 'Tool output only.',
+                    },
+                  ],
+                },
+              },),
+              JSON.stringify({
+                type: 'api-request-blob',
+                message: {
+                  role: 'assistant',
+                  content: [{ type: 'text', text: blobText, },],
+                },
+              },),
+              '',
+              'not json at all',
+            ]
+              .join('\n',);
+            await writeFile(
+              transcript,
+              `${mixedContent}\n`,
+              'utf8',
+            );
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
+            expect(scan.units,)
+              .toEqual([assistantThinking, userText, blobText,],);
+            expect(scan.rows,)
+              .toBe(5,);
+          },
+        },),
+        it({
+          name: 'drops a partial first row when the tail starts mid-row',
+          fn: async () => {
+            const transcript = join(SCRATCH, 'cut-first-row-transcript.jsonl',);
+            const droppedThinking = 'x'.repeat(TAIL_BYTES,);
+            const keptUserText = 'User text after the cut.';
+            const keptBlobText = 'Blob text after the cut.';
+            const keptAssistantThinking = 'Assistant thinking after the cut.';
+            const giantRow = JSON.stringify({
+              type: 'assistant',
+              message: {
+                content: [{ type: 'thinking', thinking: droppedThinking, },],
+              },
+            },);
+            const keptLines = [
+              JSON.stringify({
+                type: 'user',
+                message: {
+                  content: [{ type: 'text', text: keptUserText, },],
+                },
+              },),
+              JSON.stringify({
+                type: 'api-request-blob',
+                message: {
+                  role: 'assistant',
+                  content: [{ type: 'text', text: keptBlobText, },],
+                },
+              },),
+              thinkingLine(keptAssistantThinking,),
+            ];
+            await writeFile(
+              transcript,
+              `${giantRow}\n${keptLines.join('\n',)}\n`,
+              'utf8',
+            );
+            const scan = await readTextUnits({ transcriptPath: transcript, },);
+            expect(scan.units,)
+              .toEqual([keptUserText, keptBlobText, keptAssistantThinking,],);
+            expect(scan.rows,)
+              .toBe(keptLines.length,);
           },
         },),
       ],

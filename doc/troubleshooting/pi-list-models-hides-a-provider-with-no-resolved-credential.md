@@ -76,7 +76,7 @@ which is what this doc records.
 
 Version under test:
 `@earendil-works/pi-coding-agent` 1.7.0,
-resolved from this checkout's own `package/agent-harness-shared/advisor/node_modules`.
+resolved from this checkout's own `package/advisor/core/node_modules`.
 
 A minimal harness:
 an extension whose factory registers one model and nothing else.

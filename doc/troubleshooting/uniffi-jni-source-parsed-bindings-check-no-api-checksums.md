@@ -162,7 +162,8 @@ The `.out-of-scope/` directory has no entry for UniFFI or binding generators.
 A search of issue #2932's comments found none;
 the JNI-specific observation that this backend already uses source-parsed scaffolding and has
 no contract check either could be added as a comment in a future session.
-No filing was made and the draft comment below is not fileable as-is.
+No filing was made,
+and the draft comment under the heading "Additive-comment draft (do not post as-is)" is not fileable as-is.
 
 ### Additive-comment draft (do not post as-is)
 

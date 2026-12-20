@@ -167,6 +167,24 @@ and the warmer would send one warm-up command per character.
 `search_now` and `heap_bytes` would become synchronous actor calls;
 the public `SearchService` API could otherwise stay as it is.
 
+What keeps two writers' batches in order:
+one owner thread takes append messages in channel order,
+and one prepared batch is one message,
+so batches never interleave;
+per-sender channel order holds for sequential calls from one caller,
+while concurrent callers from several threads are ordered by channel arrival.
+It does not rest on the caller using one thread for safety;
+the owner checks the expected generation before each push,
+and `replace_library` and `replace_paths` travel on the same queue.
+
+What happens when a caller breaks the assumption:
+concurrent callers are safe and their batches stay contiguous,
+but their order is arrival order rather than caller identity;
+a stale generation is refused with false before touching the index,
+and a call after the owner thread has exited must report the closed channel as an explicit failure
+and leaves no partial batch behind.
+That is the deterministic refusal before a misuse and the explicit failure after it.
+
 ### Immutable parts swapped atomically with `arc-swap`
 
 How it works:
@@ -205,9 +223,10 @@ as the harness's global selection does.
 
 What it gives up:
 each query costs more as the part count grows:
-measured search is about twice the whole-index search for two,
-three and eight characters,
-and the warm one-character cache merge is about twice as slow.
+with parts scanned one after another the measured search was about twice the whole-index search for two,
+three and eight characters;
+with four-thread part scanning the measured multi-character addition is small,
+while the warm one-character cache merge still adds milliseconds.
 `replace_paths` becomes a rebuild of all parts;
 `replace_library` still builds a fresh index off to the side.
 Concurrent appends need either one writer or a compare-and-swap retry loop,
@@ -239,6 +258,32 @@ so either the batch size grows,
 overlapping parts are merged,
 or the search pays for 100 parts.
 
+What keeps two writers' batches in order:
+a single writer or owner thread orders by its queue,
+while without one an `ArcSwap` compare-and-swap retry loop loads the current list,
+checks the expected generation,
+adds one part and retries if another writer or replacement moved the list,
+so no part is lost and each batch lands once in compare-and-swap success order rather than caller start order.
+Order safety does not rest on the caller using one thread;
+sequential calls from one thread keep their order because each call returns before the next starts.
+
+What happens when a caller breaks the assumption:
+concurrent writers are safe under the compare-and-swap loop and leave contiguous positions,
+but cross-thread arrival order is not guaranteed;
+a stale generation returns false without publishing a part,
+and a failed retry publishes nothing.
+A caller that keeps appending without replacing grows the part list,
+which the bound below must cap.
+
+What bounds the number of parts:
+each append adds one part to the current generation;
+`replace_library` and `clear` replace the set,
+and a rescan through `replace_library` starts a fresh set while an in-flight search holds its old snapshot briefly.
+Appends in one generation grow the part count by one per batch,
+so the shape needs a cap or a merge after a chosen part count,
+built off to the side and swapped atomically;
+the measured merge time and memory below are the price of that bound.
+
 ### Whole index copied and swapped atomically
 
 How it works:
@@ -261,7 +306,8 @@ for 57.146 ms together.
 What a caller sees:
 searches never wait for the writer and keep today's whole-index speed:
 the measured whole-index search is 5.331 ms for `ka` and 1.104 ms warm for `k`,
-against 11.385 ms and 2.041 ms across the 16 parts.
+against 11.385 ms and 2.041 ms across the 16 parts scanned in sequence,
+or 7.995 ms and 3.231 ms with the parts scanned on four threads.
 New tracks appear after each copy and swap,
 not immediately.
 
@@ -289,6 +335,26 @@ What the desktop's service would need:
 and appends copy the current index before `append`.
 The desktop's 10,000-name feed batches would copy the whole index 100 times at one million tracks
 unless the batch size grows or the service builds a side index instead.
+
+What keeps two writers' batches in order:
+one writer thread orders by its queue,
+while an `ArcSwap` compare-and-swap retry loop over the whole-index pointer copies the latest snapshot,
+checks the expected generation,
+and retries if another writer or replacement moved it,
+so no batch is lost and each lands once in swap-success order.
+Order safety does not rest on one caller thread;
+sequential calls from one thread keep their order.
+
+What happens when a caller breaks the assumption:
+concurrent writers are safe only with the compare-and-swap loop;
+a plain pointer store without it would lose one writer's batch,
+so that store is not a valid implementation.
+A stale generation returns false without swapping,
+and a failed copy or retry leaves the old snapshot in place;
+a caller that ignores false sees the old library unchanged.
+The whole-copy shape always holds one whole index,
+so there is no part list for appends or rescans to grow;
+each swap replaces the single snapshot.
 
 ### Object bound to its creating thread
 
@@ -348,6 +414,24 @@ and the other threads would send work to it.
 unless those callers also marshal onto the owner thread,
 and `deliver` callbacks still need a separate thread to avoid running window work on it.
 
+What keeps two writers' batches in order:
+the creating thread's call order,
+because every call runs on that one thread;
+a second writer on another thread is refused before it reaches the index.
+It rests completely on the caller keeping every call on the creating thread.
+
+What happens when a caller breaks the assumption:
+a call from another thread is refused with an explicit error or exception before reading or changing state,
+so nothing changes and no batch is half-applied;
+after the owner thread exits later calls fail explicitly,
+and the shape has no queue to accept work for a thread that is gone.
+A caller that ignores the refusal simply gets no append,
+which is the deterministic refusal the owner asked for before and after a misuse.
+
+The shape keeps one index,
+so appends and rescans do not grow a part list;
+a replacement swaps the one index.
+
 ### Read-write lock baseline (today)
 
 How it works:
@@ -400,7 +484,49 @@ What the desktop's service would need:
 nothing;
 `search_service.rs` and `search_worker.rs` already use this shape.
 
+What keeps two writers' batches in order:
+the `append_order` `Mutex<()>` serializes appends,
+replacements and resets across any caller threads;
+order is lock acquisition order and does not rest on one caller thread.
+It covers one batch at a time,
+so writers cannot interleave a batch.
+
+What happens when a caller breaks the assumption:
+concurrent callers are safe and batches stay contiguous,
+though lock acquisition order is not caller submission order;
+a stale generation returns false after the generation check under the lock,
+and the code recovers a poisoned lock with `into_inner` rather than wedging later callers;
+a caller that ignores false leaves the index unchanged.
+The shape holds one index,
+so appends and rescans do not grow a part list.
+
+## Which shapes change the index and which only wrap it
+
+Desktop and Android share `SearchIndex` from `search-core` once step 1 lands,
+so any change inside `SearchIndex` reaches both apps even when only Android calls the surface.
+
+- Read-write lock baseline:
+  wrapper only for Android;
+  `SearchIndex` and its `TopCache` `Mutex` stay unchanged,
+  and the desktop service stays as it is.
+- Single crate thread and thread-bound object as proposed:
+  removing the `TopCache` `Mutex` and giving search or warm owner-only mutable access changes `SearchIndex` itself for both apps;
+  a wrapper that keeps the mutex leaves a lock inside the object.
+- Immutable parts as proposed:
+  replacing the cache mutex with an atomically published cache snapshot changes `SearchIndex` for both apps;
+  a wrapper that leaves the mutex unchanged keeps one lock per part.
+  The part list,
+  merge and swap layer is Android surface code.
+- Whole-index copy as proposed:
+  `SearchIndex` needs copy support and a cache a shared snapshot may not mutate,
+  which changes the index for both apps;
+  a wrapper without those changes keeps the cache mutex and does not meet the no-lock shape.
+
 ## Measurements
+
+The raw outputs and the measuring programs are kept in [the evidence folder][evidence].
+
+[evidence]: music-player-shared-search-index-without-concurrency-locks-evidence/README.md
 
 The harness compiled the worktree's own source files by path:
 `search_index.rs`,
@@ -425,8 +551,9 @@ as the desktop's `built_index` does.
 The parts arm split the same names into contiguous 65,536-name chunks:
 15 full parts and one part of 16,960 names,
 16 parts in all.
-Its search scans the parts in sequence and selects the global best 500;
-the whole-index search keeps the production four-thread scan for buckets of 32,768 or more.
+That first round's parts search scanned the parts in sequence and selected the global best 500;
+the resumed measurements below scan the parts on four threads at the same threshold as the whole-index scan,
+and also use the desktop's 10,000-name batch size.
 The release harness ran 3 times,
 each query repeated 5 times per run.
 Commands run from the worktree root,
@@ -559,24 +686,272 @@ not lock wait.
 The writer waited until `WRITE_PATIENCE` expired behind continuous readers
 before its blocking write.
 
+### Resumed measurements: parallel parts, 10,000-name parts, merge, owner round trip
+
+The resumed harness kept the same queries (`k`,
+`ka`,
+`kal`,
+`Beltekli`,
+`qzxjvk`),
+the same generator and the same whole index.
+Each arm ran 3 outer runs,
+each query repeated 5 times per run,
+with the control search and the tested arm interleaved inside each repeat and their order alternated between repeats.
+The lists below give the paired ratio median and range and the median paired difference in milliseconds;
+the control and arm medians are listed for each query.
+The host was shared and other rounds' builds and tests raised its load,
+so the paired ratios are the comparison and absolute times are context.
+The earlier sequential arm added about six milliseconds to every `ka` search;
+the four-thread part scan below reduces the measured addition to about one millisecond for `ka`.
+
+The first unchanged arm was the whole-index search for `ka`:
+
+- `resume_baseline_run1_median_ms` = 5.444 ms
+- `resume_baseline_run2_median_ms` = 6.835 ms
+- `resume_baseline_run3_median_ms` = 6.161 ms
+- `resume_baseline_pooled_min_ms` = 5.143 ms
+- `resume_baseline_pooled_median_ms` = 6.056 ms
+- `resume_baseline_pooled_max_ms` = 14.539 ms
+
+#### Parts scanned on four threads, 16 parts
+
+The parallel parts search splits the parts into four consecutive groups when the chosen bucket has at least 32,768 members,
+matching the whole index's `PARALLEL_SCAN_FROM` threshold;
+single-character queries keep the sequential cache path.
+A cold `k` on fresh indexes had median 11.194 ms on the whole control and 20.390 ms on the 16 parts.
+With the parts scanned on four threads,
+the multi-character searches with a large bucket are close to the whole index:
+`ka` median 7.995 ms against 6.314 ms control,
+ratio median 1.246 (range 0.648 to 1.648),
+paired difference median 1.098 ms;
+`kal` difference median 0.360 ms and `Beltekli` 0.370 ms.
+The warm single-character cache merge still costs 3.231 ms against 1.664 ms,
+and a no-match query costs 0.293 ms against 0.035 ms:
+
+- `parts16_k_control_median_ms` = 1.664 ms
+- `parts16_k_median_ms` = 3.231 ms
+- `parts16_k_ratio_median` = 2.132
+- `parts16_k_ratio_min` = 1.226
+- `parts16_k_ratio_max` = 4.104
+- `parts16_k_diff_median_ms` = 1.544 ms
+- `parts16_ka_control_median_ms` = 6.314 ms
+- `parts16_ka_median_ms` = 7.995 ms
+- `parts16_ka_ratio_median` = 1.246
+- `parts16_ka_ratio_min` = 0.648
+- `parts16_ka_ratio_max` = 1.648
+- `parts16_ka_diff_median_ms` = 1.098 ms
+- `parts16_kal_control_median_ms` = 5.243 ms
+- `parts16_kal_median_ms` = 5.609 ms
+- `parts16_kal_ratio_median` = 1.073
+- `parts16_kal_ratio_min` = 0.655
+- `parts16_kal_ratio_max` = 3.412
+- `parts16_kal_diff_median_ms` = 0.360 ms
+- `parts16_eight_control_median_ms` = 6.092 ms
+- `parts16_eight_median_ms` = 6.954 ms
+- `parts16_eight_ratio_median` = 1.073
+- `parts16_eight_ratio_min` = 0.321
+- `parts16_eight_ratio_max` = 1.386
+- `parts16_eight_diff_median_ms` = 0.370 ms
+- `parts16_no_match_control_median_ms` = 0.035 ms
+- `parts16_no_match_median_ms` = 0.293 ms
+- `parts16_no_match_ratio_median` = 7.730
+- `parts16_no_match_ratio_min` = 2.710
+- `parts16_no_match_ratio_max` = 23.056
+- `parts16_no_match_diff_median_ms` = 0.241 ms
+- `whole_for_parts16_cold_k_median_ms` = 11.194 ms
+- `parts16_cold_k_median_ms` = 20.390 ms
+
+#### Parts at the desktop feed batch size, 10,000 names and 100 parts
+
+The same names in 10,000-name parts give 100 parts.
+Cold `k` had median 14.208 ms on a fresh whole control and 42.290 ms on 100 parts.
+With four-thread part scanning the multi-character differences stay small (`ka` median 8.320 ms against 6.573 ms control,
+difference median 1.449 ms;
+`kal` 0.565 ms;
+`Beltekli` 0.270 ms),
+while the warm single-character merge costs 3.781 ms against 1.475 ms:
+
+- `parts100_k_control_median_ms` = 1.475 ms
+- `parts100_k_median_ms` = 3.781 ms
+- `parts100_k_ratio_median` = 2.477
+- `parts100_k_ratio_min` = 1.984
+- `parts100_k_ratio_max` = 5.550
+- `parts100_k_diff_median_ms` = 2.255 ms
+- `parts100_ka_control_median_ms` = 6.573 ms
+- `parts100_ka_median_ms` = 8.320 ms
+- `parts100_ka_ratio_median` = 1.218
+- `parts100_ka_ratio_min` = 0.574
+- `parts100_ka_ratio_max` = 2.074
+- `parts100_ka_diff_median_ms` = 1.449 ms
+- `parts100_kal_control_median_ms` = 4.852 ms
+- `parts100_kal_median_ms` = 5.874 ms
+- `parts100_kal_ratio_median` = 1.118
+- `parts100_kal_ratio_min` = 1.044
+- `parts100_kal_ratio_max` = 1.317
+- `parts100_kal_diff_median_ms` = 0.565 ms
+- `parts100_eight_control_median_ms` = 6.239 ms
+- `parts100_eight_median_ms` = 6.388 ms
+- `parts100_eight_ratio_median` = 1.049
+- `parts100_eight_ratio_min` = 0.458
+- `parts100_eight_ratio_max` = 1.639
+- `parts100_eight_diff_median_ms` = 0.270 ms
+- `parts100_no_match_control_median_ms` = 0.048 ms
+- `parts100_no_match_median_ms` = 0.358 ms
+- `parts100_no_match_ratio_median` = 5.398
+- `parts100_no_match_ratio_min` = 2.169
+- `parts100_no_match_ratio_max` = 33.167
+- `parts100_no_match_diff_median_ms` = 0.303 ms
+- `whole_for_parts100_cold_k_median_ms` = 14.208 ms
+- `parts100_cold_k_median_ms` = 42.290 ms
+
+#### Merging parts into one whole index
+
+The merge rebuilt a whole `SearchIndex` from the parts' stored display paths in 65,536-name chunks through `prepare_batch` and `append` while the parts stayed alive;
+it repeated 3 times per run,
+so its 9 samples include preparation.
+It costs 623.428 ms median for 16 parts (range 469.028 ms to 681.208 ms) and 492.510 ms median for 100 parts (range 465.170 ms to 646.885 ms).
+While both exist the 16 parts hold 155,243,541 bytes and the merged whole holds 161,843,413 bytes,
+317,086,954 bytes together;
+the 100 parts hold 157,094,037 bytes and the merged whole holds 161,843,413 bytes,
+318,937,450 bytes together.
+After the merge the search matches the whole-index control within the paired spread:
+
+- `merged16_cold_k_median_ms` = 10.597 ms
+- `merged100_cold_k_median_ms` = 12.847 ms
+- `merge16_time_min_ms` = 469.028 ms
+- `merge16_time_median_ms` = 623.428 ms
+- `merge16_time_max_ms` = 681.208 ms
+- `merge100_time_min_ms` = 465.170 ms
+- `merge100_time_median_ms` = 492.510 ms
+- `merge100_time_max_ms` = 646.885 ms
+- `merge16_parts_count` = 16
+- `merge16_parts_heap_bytes` = 155243541 bytes
+- `merge16_merged_heap_bytes` = 161843413 bytes
+- `merge16_both_heap_bytes` = 317086954 bytes
+- `merge100_parts_count` = 100
+- `merge100_parts_heap_bytes` = 157094037 bytes
+- `merge100_merged_heap_bytes` = 161843413 bytes
+- `merge100_both_heap_bytes` = 318937450 bytes
+- `merged16_k_control_median_ms` = 1.520 ms
+- `merged16_k_median_ms` = 1.331 ms
+- `merged16_k_ratio_median` = 1.006
+- `merged16_ka_control_median_ms` = 6.728 ms
+- `merged16_ka_median_ms` = 6.777 ms
+- `merged16_ka_ratio_median` = 1.008
+- `merged16_kal_control_median_ms` = 5.770 ms
+- `merged16_kal_median_ms` = 5.486 ms
+- `merged16_kal_ratio_median` = 1.072
+- `merged16_eight_control_median_ms` = 6.259 ms
+- `merged16_eight_median_ms` = 6.326 ms
+- `merged16_eight_ratio_median` = 0.973
+- `merged16_no_match_control_median_ms` = 0.023 ms
+- `merged16_no_match_median_ms` = 0.026 ms
+- `merged16_no_match_ratio_median` = 1.039
+- `merged100_k_control_median_ms` = 1.122 ms
+- `merged100_k_median_ms` = 1.132 ms
+- `merged100_k_ratio_median` = 1.005
+- `merged100_ka_control_median_ms` = 6.281 ms
+- `merged100_ka_median_ms` = 6.498 ms
+- `merged100_ka_ratio_median` = 1.047
+
+#### Single owner thread message round trip in process
+
+The owner thread held the whole index and answered a `Search` message carrying a reply channel;
+the caller sent the query string and waited for the reply,
+and the owner measured its own search compute on the same call.
+Direct calls ran on the same index immediately before the move,
+and direct calls ran again after it returned.
+The owner's compute and the caller's round trip differ by 0.005 ms to 0.013 ms at the median for the queries,
+and round trip over owner compute has median 1.002 to 1.012 for the matching queries;
+the no-match query's 0.006 ms overhead is 20 percent of its 0.030 ms compute.
+Over all 75 in-process calls the overhead had median 0.013 ms,
+minimum 0.005 ms and maximum 3.346 ms under host preemption:
+
+- `owner_direct_cold_k_median_ms` = 10.041 ms
+- `owner_remote_cold_k_median_ms` = 10.866 ms
+- `owner_remote_compute_cold_k_median_ms` = 10.848 ms
+- `owner_direct_before_k_median_ms` = 1.218 ms
+- `owner_remote_k_roundtrip_median_ms` = 1.005 ms
+- `owner_k_compute_median_ms` = 0.976 ms
+- `owner_k_overhead_median_ms` = 0.014 ms
+- `owner_direct_before_ka_median_ms` = 6.283 ms
+- `owner_remote_ka_roundtrip_median_ms` = 6.154 ms
+- `owner_ka_compute_median_ms` = 6.137 ms
+- `owner_ka_overhead_median_ms` = 0.017 ms
+- `owner_direct_before_kal_median_ms` = 5.673 ms
+- `owner_remote_kal_roundtrip_median_ms` = 6.547 ms
+- `owner_kal_compute_median_ms` = 6.278 ms
+- `owner_kal_overhead_median_ms` = 0.014 ms
+- `owner_direct_before_eight_median_ms` = 5.907 ms
+- `owner_remote_eight_roundtrip_median_ms` = 5.756 ms
+- `owner_eight_compute_median_ms` = 5.745 ms
+- `owner_eight_overhead_median_ms` = 0.014 ms
+- `owner_direct_before_no_match_median_ms` = 0.021 ms
+- `owner_remote_no_match_roundtrip_median_ms` = 0.036 ms
+- `owner_no_match_compute_median_ms` = 0.030 ms
+- `owner_no_match_overhead_median_ms` = 0.006 ms
+- `owner_overhead_median_ms` = 0.013 ms
+
 ### What could not be measured
 
 - The UniFFI JNI crossing,
-  Kotlin thread dispatch and actor message round trip were not measured;
-  no Android device,
+  Kotlin thread dispatch and the actor's message hop through UniFFI were not measured;
+  the new in-process owner round trip measures the Rust message and reply only.
+  No Android device,
   emulator or Kotlin host harness was used.
   The prototype results give the JNI boundary cost separately.
-- The parts search scans parts in sequence.
-  A parts design that parallelises its parts across threads was not measured.
+- The parallel parts arm scans parts on four threads only for bucket scans at the whole index's 32,768 threshold;
+  its single-character cache path stays sequential across parts,
+  so its cold and warm single-character costs still include the per-part cache and merge.
 - Warm-up on 16 parts and the atomically swapped cache snapshots of parts and whole-copy were not measured separately;
   the warm step was measured on the whole index.
+- The merge time was measured by rebuilding one whole index from the parts' stored display paths through `prepare_batch` and `append` while the parts stayed alive;
+  a direct arena and bucket merge could be cheaper,
+  and the single-character cache is not copied.
 - `replace_paths` in the immutable shapes,
   the cumulative copy cost of a full 16-batch load in the whole-copy shape,
-  and peak allocator memory during a copy were not measured.
+  and peak allocator memory during a copy were not measured;
+  the merge memory is the measured `heap_bytes` sum while both exist.
 - The batch preparation cost (`prepare_batch`,
-  normalisation and sorting) was outside the push timing.
-- These are host numbers on a shared two-CPU machine;
-  ART and a phone's memory limit were unavailable.
+  normalisation and sorting) was outside the push timing,
+  except inside the merge time.
+- These are host numbers on a shared two-CPU machine under other rounds' load;
+  the new arms interleave a control run in every repeat and report the paired ratio,
+  and ART and a phone's memory limit were unavailable.
+
+## Cost at the real library's size
+
+The owner's real library path list used by
+[the triple-buckets record](music-player-shared-search-on-uniffis-jni-backend/triple-buckets-on-the-real-library-2026-12-20.md)
+has 4,114 paths.
+That record measured the outside prototype's pairs arm:
+append of the whole list had median 2.5 ms (range 2.5 ms to 2.8 ms),
+the index held 1,191,764 bytes,
+and its queries took 0.007 ms to 0.524 ms.
+At 4,114 paths the whole library is one 65,536-name batch and one 10,000-name batch,
+and one part in the parts shape:
+
+- `real_library_paths` = 4114
+- `real_library_append_min_ms` = 2.5 ms
+- `real_library_append_median_ms` = 2.5 ms
+- `real_library_append_max_ms` = 2.8 ms
+- `real_library_index_bytes` = 1191764 bytes
+- `real_library_query_min_ms` = 0.007 ms
+- `real_library_query_max_ms` = 0.524 ms
+
+That size is one batch and one part for both batch sizes,
+so the parts shape has no split,
+no parallel scan and no merge to pay;
+its search is the whole-index search.
+The whole-copy shape copies 1,191,764 bytes rather than 161,843,413 bytes per append.
+Each one-owner shape waits behind at most one append of the whole list,
+whose prototype append was 2.5 ms median and includes preparation and push,
+or behind one warm-up step whose cost at this size was not measured;
+the in-process message round trip overhead was 0.013 ms median at one million tracks.
+Today's lock shape adds its `append_order` and `TopCache` mutexes and can hold a search behind that one append's write lock when the two overlap.
+The million-track figures above are a choice about scale,
+not the owner's library's size;
+the ranking below weighs both.
 
 ## Ranking
 
@@ -584,44 +959,134 @@ The ranking is this round's.
 It orders the shapes by how well each serves a person searching while a library loads,
 not by build effort.
 Build effort is a cost stated beside each shape and is not a ranking reason.
+At the owner's real library of about 4,100 tracks all shapes are much closer:
+one batch and one part means the parts shape has no split or merge,
+search times in the triple-buckets record are 0.007 ms to 0.524 ms,
+and the one-owner wait behind one whole-list append is the record's 2.5 ms median append only when it overlaps.
+The million-track figures are a choice about scale;
+the ranking weighs both sizes and says so where a pair differs.
 
 1.  Immutable parts swapped atomically with `arc-swap`.
 2.  Whole index copied and swapped atomically.
 3.  Read-write lock baseline (today).
-4.  Object bound to its creating thread.
-5.  Single crate thread owns the index.
+4.  Single crate thread owns the index.
+5.  Object bound to its creating thread.
 
 Reasons between adjacent pairs:
 
 1.  Parts over whole-index copy:
     both make a search never wait for a writer,
-    but parts avoids the 50.159 ms whole-index copy and the doubled memory on every batch,
-    and its search price,
-    11.385 ms against 5.331 ms for `ka`,
-    stays in milliseconds without a copy burst competing for phone memory and CPU.
+    and with four-thread part scanning parts adds 1.098 ms median to `ka` (7.995 ms against 6.314 ms),
+    0.360 ms to `kal`,
+    0.370 ms to `Beltekli` and 1.544 ms to warm `k` at 16 parts,
+    or 1.449 ms to `ka` at 100 parts,
+    while avoiding the 50.159 ms whole-index copy and its double memory on every append;
+    merging parts holds 317,086,954 bytes together and takes 623.428 ms only when they are merged at the end,
+    and at 4,114 paths the library is one part with no split,
+    merge or extra search.
+    Whole-copy keeps zero search addition but pays 57.146 ms per append at one million tracks and double memory.
 2.  Whole-index copy over the read-write lock baseline:
     whole-index copy removes the measured search wait behind a write hold
     (2.957 ms median,
     4.771 ms max direct overlap,
     up to 24.090 ms in the scan) and keeps today's whole-index search speed,
-    at the cost of 57.146 ms per append at one million tracks and double memory.
-3.  Read-write lock baseline over the thread-bound object:
-    the baseline lets warm-up and search run together and lets most searches slip ahead of a polling
-    writer (median read wait 0.000 ms in the scan),
-    while the thread-bound object serialises search behind any running push or warm-up step
-    (up to 6.899 ms for a push and 11.798 ms for a warm step) and refuses calls from any other thread.
-4.  Thread-bound object over the crate-owner thread:
+    at the cost of 57.146 ms per append at one million tracks and double memory;
+    at 4,114 paths the copy is 1,191,764 bytes rather than 161,843,413 bytes,
+    while the baseline keeps its `RwLock`,
+    writer mutex and cache mutex.
+3.  Read-write lock baseline over the crate-owner thread:
+    the baseline lets warm-up and search run together and lets most searches slip ahead of a polling writer
+    (median read wait 0.000 ms in the scan),
+    while the crate-owner serialises search behind any running push or warm-up step
+    (up to 6.899 ms for a push and 11.798 ms for a warm step);
+    the owner's measured 0.013 ms median round trip is not what separates them,
+    and the baseline's three locks remain its cost.
+4.  Single crate thread owns the index over the thread-bound object:
     both serialise search behind the running push or warm-up step,
-    but the thread-bound object runs a search directly on Kotlin's existing thread
-    without an extra crate thread or message reply hop,
-    while giving up the crate owner's ability to accept calls from any thread.
+    and the in-process round trip over owner compute has median 1.002 to 1.012 for the matching queries
+    with 0.013 ms median overhead,
+    so the extra crate thread and reply hop no longer support putting the thread-bound object above it;
+    the crate owner accepts calls from any thread and orders and prioritises them in one queue,
+    while the thread-bound object refuses any caller that is not its creating thread and requires every app to marshal onto it.
 
 ## What this leaves open
 
 - The owner has not chosen a shape and has not said whether step 2 starts from one of them.
 - Whether the desktop's service also drops its read-write lock is a separate question for the owner;
   the sections above state what each shape would need there.
-- The parts shape needs a cache publishing rule and a `replace_paths` strategy if chosen.
+- The parts shape needs a cache publishing rule,
+  a part-count cap or merge rule,
+  and a `replace_paths` strategy if chosen.
 - The actor and thread-bound shapes need a search priority rule for queued appends and warm-up steps.
 - A phone measurement on the Pixel 6 is still unavailable;
   step 8 of the plan still waits for the device.
+
+## What a second reader found (gate review of 2026-12-20T11:27:30-05:00)
+
+A reviewer from another model vendor than this proposal's author read it against the measuring programs,
+their logs and the code,
+before the shapes went to the owner.
+The session that asked for the review accepted these findings.
+Where one contradicts a section of this proposal,
+the finding holds.
+
+- Writers.
+  In every shape two callers' appends can interleave batch by batch,
+  because a caller's append of many batches is not one step.
+  The planned `append(expected_generation, paths)` names no start position,
+  so an interleaving would shift every track's position in the library with no error.
+  An append that says how many tracks it expects to find,
+  and is refused on another count,
+  closes that.
+- The first keystroke.
+  The measured parts arm filled each part's one-character cache behind that cache's mutex,
+  which the parts shape as proposed forbids.
+  The one-character figures therefore understate what parts cost,
+  until a part carries its one-character answers when it is published;
+  no run measured that.
+  As measured,
+  a warm `k` took 3.231 ms against 1.664 ms at 16 parts and 3.781 ms against 1.475 ms at 100 parts.
+  A cold `k` took 13.9,
+  23.8 and 20.4 ms in the three runs at 16 parts,
+  against 10.2,
+  11.2 and 11.6 ms on the whole index;
+  at 100 parts it took 31.4,
+  42.3 and 46.5 ms against 11.1,
+  18.0 and 14.2 ms.
+- Searches of two characters and more.
+  The control that compared a merged index with a whole one moved `kal` by +0.355 ms and by -0.879 ms,
+  so what parts added to `kal`,
+  to `Beltekli` and to both at 100 parts is noise.
+  The +1.098 ms on `ka` is marginal:
+  12 of 15 pairs were positive,
+  and the pairs ranged from -10.6 ms to +3.9 ms.
+- The owner thread.
+  Its arm never ran with a writer.
+  The waits this proposal gives for it are the durations of a push and of a warm-up step,
+  each measured alone.
+- Today's lock.
+  Its median read wait of 0.000 ms is bought by a writer that waited 55.281 ms at the median.
+  In that arm 44 of 429 searches computed for over 25 ms with no lock wait,
+  and the cause is not established,
+  so a stall of that size is one no shape here is shown to remove.
+  The third reason of the ranking sets the lock's median against the owner thread's largest figures,
+  and does not follow from the logs.
+- Equal results.
+  Neither measuring program asserts that a search over parts returns what a search over the whole index returns.
+  The parts path is a second implementation of ranking and of the folder merge,
+  which tests would have to keep equal to the first.
+- The thread-bound object.
+  The generated Kotlin frees an object from its cleaner thread,
+  and that thread cannot free an index held in another thread's own storage.
+- Memory.
+  The measured parts held less than the whole index
+  (155,243,541 and 157,094,037 bytes against 161,843,413),
+  not more.
+  The copy figure is sixteen appends into an index reserved at its final size.
+- Shapes not considered here.
+  One writer thread that publishes snapshots,
+  which would settle writer order,
+  merging and the cache for the parts shape.
+  Parts merged by size tier,
+  which keeps their count small.
+  A part that carries its one-character answers when published.

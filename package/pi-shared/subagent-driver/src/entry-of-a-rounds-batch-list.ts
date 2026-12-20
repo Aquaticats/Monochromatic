@@ -45,9 +45,9 @@ export type RoundEntryRequest = {
   readonly model?: string;
 
   /**
-   The processor share the run's unit gets, when the caller names one.
+   The processor share the run's unit gets, when the caller names one, as a percentage of one processor.
    */
-  readonly cpu?: number;
+  readonly cpuPercent?: number;
 
   /**
    The memory the run's unit may hold, when the caller names it.
@@ -95,7 +95,7 @@ export function entryOfARound(request: RoundEntryRequest,): BatchEntry {
         provider,
         model: request.model ?? '',
       }),
-    ...((request.cpu === undefined) ? {} : { cpu: request.cpu, }),
+    ...((request.cpuPercent === undefined) ? {} : { cpuPercent: request.cpuPercent, }),
     ...((request.tasks === undefined) ? {} : { tasks: request.tasks, }),
     ...((request.wall === undefined) ? {} : { wall: request.wall, }),
     ...((request.memory === undefined) ? {} : { memory: request.memory, }),

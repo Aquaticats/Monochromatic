@@ -420,7 +420,7 @@ and the [`experimental_workspace_environment`][workspace-env] page.
   `campaign:parallel` starts one capped systemd user unit per file and
   `campaign:gate-slot` uses the shared slot limiter;
   the campaign runs host `cargo-mutants` and forwards options after `--`.
-- `package/pi-plugin/advisor`:
+- `package/advisor/pi-plugin`:
   `verify:host` starts a real Pi runtime.
 - `package/pi-plugin/ask-user-question`:
   `verify:terminal` and `verify:terminal:run` start the default terminal.
@@ -1024,7 +1024,7 @@ The package steps use this check sequence before committing a package's `BUILD`:
     each comparison prints `0 mismatched` for the tasks it runs,
     the manual tags appear in the generated targets,
     and the generator check exits 0 for each.
-6.  Route the Pi runtime and terminal plugins and cut over `package/pi-plugin/advisor`,
+6.  Route the Pi runtime and terminal plugins and cut over `package/advisor/pi-plugin`,
     `package/pi-plugin/ask-user-question`,
     `package/pi-plugin/goal`,
     `package/pi-plugin/guardrail`,

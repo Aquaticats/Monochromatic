@@ -217,13 +217,13 @@ await describe({
           name: 'keeps the round\'s own name, branch and limits, names the prompt, and resumes the finished run\'s session',
           fn: async () => {
             expect(resumeEntryOf({
-              entry: { name: 'a-round', branch: 'feat/a-round', cpu: 200, memory: '8G', },
+              entry: { name: 'a-round', branch: 'feat/a-round', cpuPercent: 200, memory: '8G', },
               prompt: 'a-round-resume-2-the-guards-list-prompt.md',
               finishedRun: 'a-round-1',
             },),).toEqual({
               name: 'a-round',
               branch: 'feat/a-round',
-              cpu: 200,
+              cpuPercent: 200,
               memory: '8G',
               prompt: 'a-round-resume-2-the-guards-list-prompt.md',
               sessionOf: 'a-round-1',
@@ -311,7 +311,7 @@ await describe({
           name: 'writes the resume prompt and a batch of one entry that resumes the ended run\'s own session',
           fn: async () => {
             await using folder = await makeFolder({
-              entries: [{ name: 'a-round', branch: 'feat/a-round', cpu: 200, memory: '8G', },],
+              entries: [{ name: 'a-round', branch: 'feat/a-round', cpuPercent: 200, memory: '8G', },],
               endedRuns: ['a-round-1',],
               state: 'inactive',
             },);
@@ -333,7 +333,7 @@ await describe({
             expect(batch,).toEqual([{
               name: 'a-round',
               branch: 'feat/a-round',
-              cpu: 200,
+              cpuPercent: 200,
               memory: '8G',
               prompt: 'a-round-resume-2-the-guards-list-prompt.md',
               sessionOf: 'a-round-1',
