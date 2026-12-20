@@ -85,6 +85,27 @@ export type GcloudWorld = {
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
+  readonly disksDeleteFails?: string;
+  readonly snapshotDeleteFails?: string;
+  readonly snapshotFails?: string;
+  readonly snapshots?: readonly { readonly name: string }[];
+  readonly spotCapacityZones?: readonly string[];
+  readonly standardCapacityZones?: readonly string[];
+  readonly createQuotaRefusals?: number;
+  readonly createFails?: string;
+  readonly createLeavesInstanceOnFailure?: boolean;
+  readonly createUnreadable?: boolean;
+  readonly createErrorState?: boolean;
+  readonly quotaDescribeFails?: string;
+  readonly quotaInfo?: Readonly<Record<string, unknown>>;
+  readonly imageName?: string;
+  readonly imageDescribeFails?: string;
+  readonly sshStdout?: string;
+  readonly sshStderr?: string;
+  readonly sshExitCode?: number;
+  readonly sshFails?: string;
+  readonly scpFails?: string;
+  readonly pullContents?: string;
 };
 
 /**

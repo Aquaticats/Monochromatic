@@ -1,0 +1,220 @@
+/**
+ Creating a Google Cloud machine: validating the name, floors and named type,
+ resolving the project, zones and network route, reading the host public key,
+ choosing the ordered zone attempts, and running them through
+ `runGcloudCreateAttempts`.
+
+ Every create line names Google Cloud, the machine type, the provisioning model,
+ the zone and region, the pinned rate table's read date and the hourly figure
+ when the table pins one. The project id is masked in every refusal.
+
+ @module
+ */
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import {
+  memoryGiBArgument,
+  overrideWords,
+  refuseSizeAndOverride,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from '../size-request.ts';
+import type { CreatedMachine, } from '../types.ts';
+import {
+  GCLOUD_MACHINE_TYPE_ENV,
+  gcloudMachineTypeOverride,
+  gcloudNetworkRoute,
+  validateGcloudName,
+} from './config.ts';
+import { gcloudLabelsOf, } from './create-arguments.ts';
+import { runGcloudCreateAttempts, } from './create-attempts.ts';
+import { chooseGcloudCreatePlan, } from './create-size.ts';
+import { resolveGcloudProject, } from './runner.ts';
+import { readGcloudPublicKey, } from './ssh-key.ts';
+import { resolveGcloudZones, } from './zones.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, });
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Create
+
+/**
+ Creates and starts a Google Cloud machine: spot first, standard in the same
+ zone on a capacity refusal, the next zone on a standard capacity refusal, a
+ quota wait or immediate refusal on a quota refusal, and cleanup of anything a
+ failed, interrupted or unreadable create left.
+
+ @param image - image the fresh machine boots, or omitted for the default Ubuntu family
+
+ @param location - zone or region entries to search, or omitted for every zone gcloud lists
+
+ @param memoryGiB - least memory requested, in gibibytes, or omitted
+
+ @param name - VM name without the mvm- prefix
+
+ @param network - whether the guest gets a network device; a Google Cloud machine
+ always has the provider's network interface, so `none` is refused here
+
+ @param overrideFlag - option the calling command parses to name a machine type
+
+ @param quotaWaitSeconds - longest the create waits for Google Cloud's quota, or
+ omitted to wait until accepted or a signal; zero refuses at once
+
+ @param serverType - machine type named outright, or omitted to choose by floors
+
+ @param vcpus - fewest virtual CPUs requested, or omitted
+
+ @returns the line naming the machine type, provisioning model, zone and price
+
+ @throws Error on an invalid name, a named type beside floors, a refused create,
+ an unreadable answer, or a quota wait that ended on its deadline
+
+ @example
+ ```ts
+ await gcloudCreate({ name: 'dev-01' });
+ await gcloudCreate({ memoryGiB: 8, name: 'build', vcpus: 4 });
+ ```
+ */
+export async function gcloudCreate({
+  image,
+  location,
+  memoryGiB,
+  name,
+  network,
+  overrideFlag,
+  quotaWaitSeconds,
+  serverType,
+  vcpus,
+}: {
+  readonly name: string;
+  readonly image?: string;
+  readonly location?: string;
+  readonly memoryGiB?: number;
+  readonly network?: NetworkMode;
+  readonly overrideFlag?: string;
+  readonly quotaWaitSeconds?: number;
+  readonly serverType?: string;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'gcloud',
+    ...(network === undefined ? {} : { network, }),
+  },);
+  validateGcloudName(name,);
+  /**
+   Logger scoped to this create so its steps are namespaced.
+   */
+  const rl = tagged({
+    tag: gcloudCreate.name,
+    l,
+  },);
+  /**
+   The floors this create wrote, empty when it wrote neither number.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(memoryGiB,),
+    vcpus: vcpusArgument(vcpus,),
+  },);
+  /**
+   Machine type a person named outright, or `''` when mvm picks one.
+   */
+  const named = gcloudMachineTypeOverride(serverType,);
+  /**
+   How a caller can name a type outright: the parsed flag, if any, and the
+   environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: GCLOUD_MACHINE_TYPE_ENV,
+    ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
+  },);
+  refuseSizeAndOverride({
+    override: named,
+    overrideOptions,
+    request,
+  },);
+  /**
+   The project the commands run in.
+   */
+  const project = await resolveGcloudProject();
+  /**
+   Ordered zones the create searches.
+   */
+  const zones = await resolveGcloudZones({
+    ...((location === undefined) ? {} : { location, }),
+    project,
+  },);
+  /**
+   Network route chosen by the owner's answer of 2026-12-19.
+   */
+  const route = gcloudNetworkRoute();
+  /**
+   The host's public key, read after ensuring its keypair exists and before any
+   machine is made.
+   */
+  const publicKey = await readGcloudPublicKey();
+  /**
+   Ordered zone attempts and their floors.
+   */
+  const plan = await chooseGcloudCreatePlan({
+    named,
+    overrideOptions,
+    project,
+    request,
+    zones,
+  },);
+  /**
+   Full machine name Compute Engine knows the machine by.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   Labels carried by the instance and its boot disk.
+   */
+  const labels = gcloudLabelsOf(name,);
+  /**
+   The machine this create made, with the line naming its size and price.
+   */
+  const made = await runGcloudCreateAttempts({
+    fullName,
+    ...((image === undefined) ? {} : { image, }),
+    labels,
+    name,
+    plan,
+    project,
+    publicKey,
+    ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+    route,
+    rl,
+    zones,
+  },);
+  if (made.made === undefined) {
+    return { sizeLine: '', };
+  }
+  rl.info(
+    `VM ${name} is ready on Google Cloud as ${made.made
+      .attempt
+      .machineType} in ${made.made
+        .attempt
+        .zone} (${made.made
+          .model}, ${made.made
+            .machine
+            .status}). Connect with: mvm --backend gcloud shell ${name}`,
+  );
+  return { sizeLine: made.made
+    .line, };
+}
+
+//endregion Create

@@ -115,6 +115,27 @@ type StandInWorld = {
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
+  readonly disksDeleteFails?: string;
+  readonly snapshotDeleteFails?: string;
+  readonly snapshotFails?: string;
+  readonly snapshots?: readonly { readonly name: string }[];
+  readonly spotCapacityZones?: readonly string[];
+  readonly standardCapacityZones?: readonly string[];
+  readonly createQuotaRefusals?: number;
+  readonly createFails?: string;
+  readonly createLeavesInstanceOnFailure?: boolean;
+  readonly createUnreadable?: boolean;
+  readonly createErrorState?: boolean;
+  readonly quotaDescribeFails?: string;
+  readonly quotaInfo?: Readonly<Record<string, unknown>>;
+  readonly imageName?: string;
+  readonly imageDescribeFails?: string;
+  readonly sshStdout?: string;
+  readonly sshStderr?: string;
+  readonly sshExitCode?: number;
+  readonly sshFails?: string;
+  readonly scpFails?: string;
+  readonly pullContents?: string;
 };
 
 //endregion State
@@ -515,6 +536,471 @@ async function deleteInstance({
 
 //region Main
 
+//region Create, clone, quota, image and remote commands
+
+/**
+ Reads a `--name=value` word's value.
+
+ @param argv - words of this invocation
+
+ @param name - flag name without the leading dashes
+
+ @returns the value, or empty text when absent
+ */
+function flagValue({
+  argv,
+  name,
+}: {
+  readonly argv: readonly string[];
+  readonly name: string;
+},): string {
+  /**
+   Word starting with the flag and an equals sign.
+   */
+  const marker = `--${name}=`;
+  /**
+   Matching word, when present.
+   */
+  const word = argv.find(function isFlag(arg,) {
+    return arg.startsWith(marker,);
+  },);
+  return (word === undefined) ? '' : word.slice(marker.length,);
+}
+
+/**
+ Parses a `--labels=a=b,c=d` word into a label record.
+
+ @param argv - words of this invocation
+
+ @returns the labels as a record
+ */
+function labelsFromArgs(argv: readonly string[],): Record<string, string> {
+  /**
+   Label list text as passed.
+   */
+  const raw = flagValue({
+    argv,
+    name: 'labels',
+  },);
+  /**
+   Labels collected so far.
+   */
+  const labels: Record<string, string> = {};
+  for (const pair of raw.split(',',)) {
+    if (pair === '')
+      continue;
+    /**
+     Where the equals sign separates key and value.
+     */
+    const at = pair.indexOf('=',);
+    if (at === (-1))
+      continue;
+    labels[pair.slice(
+      0,
+      at,
+    )] = pair.slice(at + 1,);
+  }
+  return labels;
+}
+
+/**
+ Answers `gcloud compute instances create`.
+
+ @param argv - words of this invocation
+
+ @param project - project this invocation runs in
+
+ @param world - the scenario's world
+ */
+async function createInstance({
+  argv,
+  project,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly project: string;
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `create` stands among the words.
+   */
+  const at = argv.indexOf('create',);
+  /**
+   Machine name after `create`.
+   */
+  const name = argv[at + 1] ?? '';
+  /**
+   Zone named after `--zone=`.
+   */
+  const zone = flagValue({
+    argv,
+    name: 'zone',
+  },);
+  /**
+   Provisioning model named after `--provisioning-model=`.
+   */
+  const model = flagValue({
+    argv,
+    name: 'provisioning-model',
+  },) || 'STANDARD';
+  /**
+   Machine type named outright or built from custom flags.
+   */
+  const namedType = flagValue({
+    argv,
+    name: 'machine-type',
+  },);
+  /**
+   Custom type dimensions from the custom flags.
+   */
+  const customVmType = flagValue({
+    argv,
+    name: 'custom-vm-type',
+  },);
+  /**
+   Machine type the world records for this instance.
+   */
+  const machineType = (namedType !== '')
+    ? namedType
+    : (customVmType !== '')
+      ? `${customVmType}-custom-${flagValue({
+        argv,
+        name: 'custom-cpu',
+      })}-${flagValue({
+        argv,
+        name: 'custom-memory',
+      })}`
+      : 'n4-highcpu-4';
+  /**
+   Labels the instance and disk carry.
+   */
+  const labels = labelsFromArgs(argv,);
+  /**
+   Disk type named after `--boot-disk-type=`.
+   */
+  const diskType = flagValue({
+    argv,
+    name: 'boot-disk-type',
+  },) || 'hyperdisk-balanced';
+  /**
+   Instance record the world adds on success or when a failure leaves one.
+   */
+  const newInstance = {
+    machineType,
+    name,
+    status: (world.createErrorState === true) ? 'ERROR' : 'RUNNING',
+    zone,
+    ...((Object.keys(labels,)
+      .length
+      === 0) ? {} : { labels, }),
+  };
+  /**
+   Disk record the world adds alongside the instance.
+   */
+  const newDisk = {
+    name,
+    labels: (Object.keys(labels,)
+      .length
+      === 0) ? { mvm: 'true', } : labels,
+    type: diskType,
+    zone,
+  };
+  /**
+   An instance of that name in the same zone already standing.
+   */
+  const existing = (world.instances ?? []).find(function sameInstance(instance,) {
+    return (instance.name === name) && (instance.zone === zone);
+  },);
+  if (existing !== undefined) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/instances/${name}' already exists`,);
+    return;
+  }
+  if ((world.createQuotaRefusals ?? 0) > 0) {
+    await writeWorld({
+      ...world,
+      createQuotaRefusals: (world.createQuotaRefusals ?? 0) - 1,
+    },);
+    fail("(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
+    return;
+  }
+  if (
+    ((model === 'SPOT') && (world.spotCapacityZones ?? []).includes(zone,))
+      || ((model === 'STANDARD') && (world.standardCapacityZones ?? []).includes(zone,))
+  ) {
+    fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
+    return;
+  }
+  if (world.createFails !== undefined) {
+    if (world.createLeavesInstanceOnFailure === true) {
+      await writeWorld({
+        ...world,
+        disks: [
+          ...(world.disks ?? []),
+          newDisk,
+        ],
+        instances: [
+          ...(world.instances ?? []),
+          newInstance,
+        ],
+      },);
+    }
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - ${world.createFails}`,);
+    return;
+  }
+  if (world.createUnreadable === true) {
+    await writeWorld({
+      ...world,
+      disks: [
+        ...(world.disks ?? []),
+        newDisk,
+      ],
+      instances: [
+        ...(world.instances ?? []),
+        newInstance,
+      ],
+    },);
+    process.stdout
+      .write('not json at all\n',);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    disks: [
+      ...(world.disks ?? []),
+      newDisk,
+    ],
+    instances: [
+      ...(world.instances ?? []),
+      newInstance,
+    ],
+  },);
+  answerJson({
+    id: '1234567890123456789',
+    labels: newInstance.labels ?? { mvm: 'true', },
+    machineType: `${API_BASE}/${project}/zones/${zone}/machineTypes/${machineType}`,
+    name,
+    networkInterfaces: [{ accessConfigs: [{ natIP: '203.0.113.7', },], },],
+    selfLink: `${API_BASE}/${project}/zones/${zone}/instances/${name}`,
+    status: newInstance.status,
+    zone: `${API_BASE}/${project}/zones/${zone}`,
+  },);
+}
+
+/**
+ Answers `gcloud compute disks delete`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+async function deleteDisk({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `delete` stands among the words.
+   */
+  const at = argv.indexOf('delete',);
+  /**
+   Disk name after `delete`.
+   */
+  const name = argv[at + 1] ?? '';
+  /**
+   Zone named after `--zone=`.
+   */
+  const zone = flagValue({
+    argv,
+    name: 'zone',
+  },);
+  if (world.disksDeleteFails !== undefined) {
+    fail(`(gcloud.compute.disks.delete) Could not fetch resource: - ${world.disksDeleteFails}`,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    disks: (world.disks ?? []).filter(function keepsOther(disk,) {
+      return !((disk.name === name) && ((zone === '') || (disk.zone === zone)));
+    },),
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+/**
+ Answers `gcloud compute snapshots create` and `delete`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+async function snapshotCommand({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   `create` or `delete`.
+   */
+  const action = argv[2] ?? '';
+  /**
+   Snapshot name after the action.
+   */
+  const name = argv[3] ?? '';
+  if (action === 'create') {
+    if (world.snapshotFails !== undefined) {
+      fail(`(gcloud.compute.snapshots.create) Could not fetch resource: - ${world.snapshotFails}`,);
+      return;
+    }
+    await writeWorld({
+      ...world,
+      snapshots: [
+        ...(world.snapshots ?? []),
+        { name, },
+      ],
+    },);
+    answerJson({
+      name,
+      status: 'READY',
+    },);
+    return;
+  }
+  if (action === 'delete') {
+    if (world.snapshotDeleteFails !== undefined) {
+      fail(`(gcloud.compute.snapshots.delete) Could not fetch resource: - ${world.snapshotDeleteFails}`,);
+      return;
+    }
+    await writeWorld({
+      ...world,
+      snapshots: (world.snapshots ?? []).filter(function keepsOther(snapshot,) {
+        return snapshot.name !== name;
+      },),
+    },);
+    answerJson({
+      kind: 'compute#operation',
+      status: 'DONE',
+    },);
+    return;
+  }
+  fail(`the stand-in does not answer snapshots ${action}`,);
+}
+
+/**
+ Answers `gcloud quotas info describe`.
+
+ @param world - the scenario's world
+ */
+function quotaDescribe(world: StandInWorld,): void {
+  if (world.quotaDescribeFails !== undefined) {
+    fail(`(gcloud.quotas.info.describe) ${world.quotaDescribeFails}`,);
+    return;
+  }
+  answerJson(world.quotaInfo ?? {
+    dimensionsInfos: [
+      {
+        details: { value: 32, },
+        dimensions: { global: '', },
+      },
+    ],
+    metricUnit: '1',
+    quotaDisplayName: 'CPUs (all regions)',
+    quotaId: 'CPUS-ALL-REGIONS-per-project',
+  },);
+}
+
+/**
+ Answers `gcloud compute images describe-from-family`.
+
+ @param world - the scenario's world
+ */
+function imageDescribe(world: StandInWorld,): void {
+  if (world.imageDescribeFails !== undefined) {
+    fail(`(gcloud.compute.images.describe-from-family) ${world.imageDescribeFails}`,);
+    return;
+  }
+  answerJson({
+    name: world.imageName ?? 'ubuntu-2404-noble-amd64-v20261217',
+    status: 'READY',
+  },);
+}
+
+/**
+ Answers `gcloud compute ssh` by printing the scenario's configured output.
+
+ @param world - the scenario's world
+ */
+function computeSsh(world: StandInWorld,): void {
+  if (world.sshFails !== undefined) {
+    process.stderr
+      .write(`${world.sshFails}\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  if (world.sshStdout !== undefined)
+    process.stdout
+      .write(world.sshStdout,);
+  if (world.sshStderr !== undefined)
+    process.stderr
+      .write(world.sshStderr,);
+  if (world.sshExitCode !== undefined)
+    process.exitCode = world.sshExitCode;
+}
+
+/**
+ Answers `gcloud compute scp`, writing the configured pulled bytes for a pull.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+async function computeScp({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  if (world.scpFails !== undefined) {
+    process.stderr
+      .write(`${world.scpFails}\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Positional paths of this copy: words not starting with `--`.
+   */
+  const paths = argv.filter(function isPath(arg,) {
+    return !arg.startsWith('--',);
+  },)
+    .slice(2,);
+  /**
+   Source path of this copy.
+   */
+  const source = paths.at(-2,) ?? '';
+  /**
+   Destination path of this copy.
+   */
+  const destination = paths.at(-1,) ?? '';
+  if (source.includes(':',) && (destination !== '')) {
+    await writeFile(
+      destination,
+      world.pullContents ?? 'pulled',
+    );
+  }
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+//endregion Create, clone, quota, image and remote commands
+
 /**
  Every word after the script path.
  */
@@ -577,6 +1063,51 @@ else if ((argv[0] === 'compute')
     project,
     world,
     zones: requestedZones(argv,),
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'instances')
+  && (argv[2] === 'create')) {
+  await createInstance({
+    argv,
+    project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'disks')
+  && (argv[2] === 'delete')) {
+  await deleteDisk({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'snapshots')) {
+  await snapshotCommand({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'quotas')
+  && (argv[1] === 'info')
+  && (argv[2] === 'describe')) {
+  quotaDescribe(world,);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'images')
+  && (argv[2] === 'describe-from-family')) {
+  imageDescribe(world,);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'ssh')) {
+  computeSsh(world,);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'scp')) {
+  await computeScp({
+    argv,
+    world,
   },);
 }
 else {

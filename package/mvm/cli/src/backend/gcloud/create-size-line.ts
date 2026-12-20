@@ -1,0 +1,179 @@
+/**
+ Writing the line a Google Cloud create prints about the machine type,
+ provisioning model, zone, pinned rate read date and hourly price, and telling
+ whether a custom type needs the extended ratio flag.
+
+ @module
+ */
+
+import {
+  describeFloors,
+  type SizeFloors,
+} from '../size-request.ts';
+import { GCLOUD_RATES_READ_ON, } from './config.ts';
+import {
+  GCLOUD_CUSTOM_MACHINE_PREMIUM,
+  GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  type GcloudCreateAttempt,
+  type GcloudCustomType,
+  type GcloudProvisioningModel,
+} from './create-size.ts';
+
+//region Constants
+
+/**
+ Widest memory-to-vCPU ratio a custom type holds without `--custom-extensions`,
+ in gibibytes per virtual CPU, from `--custom-extensions` in `gcloud compute
+ instances create --help` of 596.0.1, which describes extended custom types as
+ allowing the ratio to exceed the standard limitations.
+ */
+const MAX_STANDARD_CUSTOM_MEMORY_PER_VCPU = 8;
+
+/**
+ Narrowest memory-to-vCPU ratio a custom type holds without `--custom-extensions`,
+ in gibibytes per virtual CPU, from the same help text.
+ */
+const MIN_STANDARD_CUSTOM_MEMORY_PER_VCPU = 0.5;
+
+//endregion Constants
+
+//region Custom type
+
+/**
+ Builds the custom machine type's displayed name from its series and dimensions.
+
+ @param custom - custom dimensions and series
+
+ @returns Compute Engine's custom machine type name, as `<series>-custom-<vcpus>-<memoryMb>`
+
+ @example
+ ```ts
+ customMachineTypeName({ memoryGiB: 8, vcpus: 4, vmType: 'e2' }); // 'e2-custom-4-8192'
+ ```
+ */
+export function customMachineTypeName(custom: GcloudCustomType,): string {
+  /**
+   Memory in mebibytes, which the custom machine type name carries.
+   */
+  const memoryMiB = custom.memoryGiB * GCLOUD_MEBIBYTES_PER_GIBIBYTE;
+  return `${custom.vmType}-custom-${String(custom.vcpus,)}-${String(memoryMiB,)}`;
+}
+
+/**
+ Whether a custom type needs `--custom-extensions` because its memory-to-vCPU
+ ratio lies outside the standard range.
+
+ @param custom - custom dimensions and series
+
+ @returns whether the ratio exceeds the standard limits
+
+ @example
+ ```ts
+ customNeedsExtensions({ memoryGiB: 64, vcpus: 4, vmType: 'e2' }); // true
+ ```
+ */
+export function customNeedsExtensions(custom: GcloudCustomType,): boolean {
+  /**
+   Gibibytes per virtual CPU the custom type asks for.
+   */
+  const ratio = custom.memoryGiB / custom.vcpus;
+  return (ratio > MAX_STANDARD_CUSTOM_MEMORY_PER_VCPU)
+    || (ratio < MIN_STANDARD_CUSTOM_MEMORY_PER_VCPU);
+}
+
+//endregion Custom type
+
+//region Size line
+
+/**
+ The price clause one create line prints for an attempt and provisioning model.
+
+ @param attempt - the attempt being made
+
+ @param model - provisioning model the create asked for
+
+ @returns the price clause, including the pinned read date
+
+ @example
+ ```ts
+ const clause = gcloudPriceClause({ attempt, model: 'SPOT' });
+ ```
+ */
+function gcloudPriceClause({
+  attempt,
+  model,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly model: GcloudProvisioningModel;
+},): string {
+  if (attempt.custom !== undefined) {
+    return `custom machine types carry a ${String(GCLOUD_CUSTOM_MACHINE_PREMIUM * 100,)}% premium over the predefined on-demand rate for the family (published custom-machine formula read on ${GCLOUD_RATES_READ_ON}), excluding tax, and no custom hourly figure is pinned`;
+  }
+  if (attempt.priceRow === undefined) {
+    return `the price was not read for this machine type in ${attempt.region} in the pinned rate table read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+  }
+  if (model === 'SPOT') {
+    return `${String(attempt.priceRow
+      .spotUsdPerHour,)} USD per hour at the pinned spot rates read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+  }
+  if (attempt.priceRow
+    .standardUsdPerHour
+    === undefined) {
+    return `the standard price is unmeasured in the pinned rate table read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+  }
+  return `${String(attempt.priceRow
+    .standardUsdPerHour,)} USD per hour at the pinned standard rate read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+}
+
+/**
+ Builds the one line a create logs for the machine it is making: the type, the
+ provisioning model, the zone and region, the pinned rate read date and the
+ hourly figure when one is pinned.
+
+ @param attempt - zone and type attempt being made
+
+ @param floors - floors in effect, or empty for a named type
+
+ @param fullName - full machine name with mvm's prefix
+
+ @param model - provisioning model being asked for
+
+ @returns the size line
+
+ @example
+ ```ts
+ describeGcloudCreate({ attempt, floors: plan.floors, fullName: 'mvm-dev', model: 'SPOT' });
+ ```
+ */
+export function describeGcloudCreate({
+  attempt,
+  floors,
+  fullName,
+  model,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly floors: SizeFloors;
+  readonly fullName: string;
+  readonly model: GcloudProvisioningModel;
+},): string {
+  /**
+   The floors clause, present only when the floors chose the type.
+   */
+  const floorsClause = (((floors.request
+    .vcpus
+    === undefined) && (floors.request
+      .memoryGiB
+      === undefined))
+    ? ''
+    : ` for ${describeFloors(floors,)}`);
+  return `creating ${fullName} on Google Cloud as ${attempt.machineType} (${String(attempt.vcpus,)} vCPUs, ${
+    String(attempt.memoryGiB,)
+  } GiB) in ${attempt.zone} (${attempt.region}) with provisioning model ${model}${floorsClause}: ${
+    gcloudPriceClause({
+      attempt,
+      model,
+    },)
+  }`;
+}
+
+//endregion Size line

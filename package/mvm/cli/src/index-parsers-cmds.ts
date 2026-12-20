@@ -96,7 +96,7 @@ const serverTypeOption = optional(
     string({ metavar: 'TYPE', },),
     {
       description:
-        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend`,
+        message`Server type: the Hetzner server type (e.g. cx23), the OVHcloud flavor name or id (e.g. b3-8), or the Google Cloud machine type (e.g. n4-highcpu-4); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend`,
     },
   ),
 );
@@ -112,7 +112,7 @@ const locationOption = optional(
     string({ metavar: 'LOCATION', },),
     {
       description:
-        message`Use Hetzner locations (fsn1,nbg1) or exact OVHcloud project region names (BHS5,GRA11) in order. Defaults to the Hetzner EU locations or the project’s available OVHcloud regions. The libvirt backend ignores this option.`,
+        message`Use Hetzner locations (fsn1,nbg1), exact OVHcloud project region names (BHS5,GRA11), or Google Cloud zones or regions in order. Defaults to the Hetzner EU locations or the project’s available OVHcloud regions. The libvirt backend ignores this option.`,
     },
   ),
 );
@@ -167,7 +167,7 @@ const quotaWaitSecondsOption = optional(
     },),
     {
       description:
-        message`Longest a Beam create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until Beam accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends`,
+        message`Longest a Beam or Google Cloud create refused by the account's quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends`,
     },
   ),
 );

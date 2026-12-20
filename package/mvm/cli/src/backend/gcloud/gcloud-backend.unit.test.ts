@@ -2180,18 +2180,14 @@ await describe({
         expect(typeof backend.destroyAll,).toBe('function',);
         expect(typeof backend.leftovers,).toBe('function',);
         expect(typeof backend.sizes,).toBe('function',);
-        /**
-         Refusal thrown by an operation this build does not carry.
-         */
-        let caught: unknown;
-        try {
-          await backend.create({ name: 'dev', },);
-        }
-        catch (error: unknown) {
-          caught = error;
-        }
-        expect(String(caught,),).toContain('does not build create yet',);
-        expect(String(caught,),).toContain('records, listing, folder leftovers, destroy and sizes',);
+        expect(typeof backend.clone,).toBe('function',);
+        expect(typeof backend.create,).toBe('function',);
+        expect(typeof backend.exec,).toBe('function',);
+        expect(typeof backend.pullFile,).toBe('function',);
+        expect(typeof backend.pushFile,).toBe('function',);
+        expect(typeof backend.run,).toBe('function',);
+        expect(typeof backend.shell,).toBe('function',);
+        expect(typeof backend.update,).toBe('function',);
       },
     },),
     it({

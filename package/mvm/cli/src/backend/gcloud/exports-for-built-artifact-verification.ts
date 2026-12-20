@@ -148,3 +148,124 @@ export {
   gcloudLeftovers,
   gcloudList,
 } from './destroy-and-list.ts';
+/**
+ Google Cloud host key, host-key policy and connection arguments, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export {
+  ensureGcloudKeypair,
+  GCLOUD_DATA_DIR,
+  GCLOUD_DATA_DIR_ENV,
+  GCLOUD_OPENSSH_REMEDY,
+  gcloudDataDir,
+  gcloudKnownHostsPath,
+  gcloudPrivateKeyPath,
+  gcloudPublicKeyPath,
+  readGcloudPublicKey,
+} from './ssh-key.ts';
+export {
+  gcloudOpenSshOptionTokens,
+  gcloudRouteArgs,
+  gcloudScpBaseArgs,
+  gcloudScpFlagArgs,
+  gcloudSshBaseArgs,
+  gcloudSshFlagArgs,
+} from './ssh-arguments.ts';
+/**
+ Google Cloud create, clone, exec, transfer, run and update operations, exposed
+ for built-artifact verification.
+
+ @internal
+ */
+export { gcloudCreate, } from './create.ts';
+export {
+  gcloudCreateArgs,
+  gcloudImageArgs,
+  gcloudLabelsOf,
+  gcloudMachineTypeArgs,
+  gcloudMetadataArg,
+  gcloudNetworkArgs,
+  gcloudProvisioningArgs,
+  roundPrefixOf,
+} from './create-arguments.ts';
+export {
+  chooseGcloudCreatePlan,
+  GCLOUD_CUSTOM_MACHINE_PREMIUM,
+  GCLOUD_CUSTOM_VM_TYPE,
+  GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  MODELS_TO_TRY,
+  type GcloudCreateAttempt,
+  type GcloudCreatePlan,
+  type GcloudCustomType,
+  type GcloudProvisioningModel,
+} from './create-size.ts';
+export {
+  customMachineTypeName,
+  customNeedsExtensions,
+  describeGcloudCreate,
+} from './create-size-line.ts';
+export {
+  readCreateAnswer,
+  type CreateAnswerRead,
+} from './create-answer.ts';
+export { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+export {
+  runGcloudCreateAttempts,
+  type GcloudCreateOutcome,
+} from './create-attempts.ts';
+export {
+  callerPrefixOf,
+  createMayStandSentence as gcloudCreateMayStandSentence,
+  discardFailedCreateSentence,
+  discardFailedGcloudCreate,
+  outcomeAfterRefusal,
+  type GcloudDiscardOutcome,
+} from './create-cleanup.ts';
+export {
+  buildQuotaRefusalMessage,
+} from './quota-refusal.ts';
+export {
+  quotaRefOf,
+  readGcloudQuotaLine,
+} from './quota-read.ts';
+export {
+  gcloudQuotaAcceptedLine,
+  gcloudQuotaWaitStartLine,
+  GCLOUD_MILLISECONDS_PER_SECOND,
+  GCLOUD_QUOTA_RETRY_INTERVAL_MS,
+  handleGcloudQuotaRefusal,
+  type GcloudQuotaWaitState,
+} from './quota-wait.ts';
+export {
+  findGcloudMachine,
+  gcloudMachinesNamed,
+} from './find-machine.ts';
+export {
+  resolveGcloudTarget,
+  targetScpArgs,
+  targetSshArgs,
+  type GcloudTarget,
+} from './target.ts';
+export {
+  gcloudExec,
+  gcloudShell,
+  GCLOUD_EXEC_TIMEOUT_MS,
+} from './ssh.ts';
+export {
+  gcloudPull,
+  gcloudPush,
+} from './scp.ts';
+export { gcloudRun, } from './run.ts';
+export { gcloudClone, } from './clone.ts';
+export {
+  assertCreateSucceeded,
+  cloneAttempt,
+  deleteSnapshotQuietly,
+  isCapacityAnswer,
+  maskedCreateWords,
+  snapshotLabels,
+  snapshotNameOf,
+} from './clone-parts.ts';
+export { gcloudUpdate, } from './update.ts';
