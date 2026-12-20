@@ -50,8 +50,8 @@ fn crash_fails_the_pending_request_and_the_next_open_restarts() {
         RequestOutcome::Failed(RequestFailure::StreamClosed),
         "the request pending at the crash did not fail"
     );
-    probe.wait_for("the exited state");
-    while !(probe.state(SERVER) == Some(&ServerState::Exited)) {
+    probe.wait_for("the crashed state");
+    while !matches!(probe.state(SERVER), Some(ServerState::Crashed { .. })) {
         probe.step();
     }
     assert!(
@@ -79,8 +79,8 @@ fn crash_fails_the_pending_request_and_the_next_open_restarts() {
     // Crash again, then restart by displaying a file.
     let second_crash = probe.request(RequestKind::Hover, 1);
     probe.answers(second_crash);
-    probe.wait_for("the second exit");
-    while !(probe.state(SERVER) == Some(&ServerState::Exited)) {
+    probe.wait_for("the second crash");
+    while !matches!(probe.state(SERVER), Some(ServerState::Crashed { .. })) {
         probe.step();
     }
     probe.open(&root.join("second.scripted"), "beta\n");

@@ -70,7 +70,7 @@ export async function tsCase({
     plan: {
       project,
       unconfined,
-      extra_languages: `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable(variables)
+      extra_languages: `[language-server.typescript-native]\ncommand = "node_modules/tsrs/bin/tsrs"\nenvironment = ${  tomlTable(variables)
          }\n`,
       steps: [
         {

@@ -48,19 +48,19 @@ fn project() -> (tempfile::TempDir, PathBuf) {
     return (directory, root);
 }
 
-fn install_typescript(
+fn install_tsrs(
     root: &Path,
     version: &str,
 ) {
-    let package = root.join("node_modules/typescript");
+    let package = root.join("node_modules/tsrs");
     fs::create_dir_all(package.join("bin")).expect("package directory");
     fs::write(
         package.join("package.json"),
-        format!(r#"{{ "name": "typescript", "version": "{version}" }}"#),
+        format!(r#"{{ "name": "tsrs", "version": "{version}" }}"#),
     )
     .expect("manifest");
-    fs::write(package.join("bin/tsc"), "#!/usr/bin/env node\n").expect("launcher");
-    fs::set_permissions(package.join("bin/tsc"), fs::Permissions::from_mode(0o755))
+    fs::write(package.join("bin/tsrs"), "#!/usr/bin/env node\n").expect("launcher");
+    fs::set_permissions(package.join("bin/tsrs"), fs::Permissions::from_mode(0o755))
         .expect("launcher mode");
 }
 
@@ -91,20 +91,20 @@ fn startable(
 #[test]
 fn typescript_family_is_served_by_the_projects_own_server() {
     let (_directory, root) = project();
-    install_typescript(&root, "7.0.2");
+    install_tsrs(&root, "7.0.2");
     let languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     for language in ["typescript", "tsx", "javascript", "jsx"] {
         assert_eq!(
             languages.configured(language),
             [typescript::SERVER.to_string()],
-            "{language} is not served by the TypeScript 7 server"
+            "{language} is not served by the tsrs server"
         );
     }
     assert_eq!(languages.unavailable(typescript::SERVER), None);
     let launch = languages.launch(typescript::SERVER).expect("launch");
     assert_eq!(
         launch.command,
-        root.join("node_modules/typescript/bin/tsc")
+        root.join("node_modules/tsrs/bin/tsrs")
             .to_str()
             .expect("Unicode path")
     );
@@ -126,16 +126,10 @@ fn project_without_typescript_shows_the_missing_executable_reason() {
     let (_directory, root) = project();
     let languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     let Some(Unavailable::Missing(reason)) = languages.unavailable(typescript::SERVER) else {
-        panic!("the TypeScript server was not reported missing");
+        panic!("the tsrs server was not reported missing");
     };
-    assert!(
-        reason.contains("node_modules/typescript/bin/tsc"),
-        "{reason}"
-    );
-    assert!(
-        reason.contains("TypeScript 7 or later is required"),
-        "{reason}"
-    );
+    assert!(reason.contains("node_modules/tsrs/bin/tsrs"), "{reason}");
+    assert!(reason.contains("tsrs 7 or later is required"), "{reason}");
     assert!(
         startable(&languages, "main.ts").is_empty(),
         "Helix could still start a server whose program is missing"
@@ -146,15 +140,15 @@ fn project_without_typescript_shows_the_missing_executable_reason() {
 #[test]
 fn project_typescript_before_version_seven_is_missing_too() {
     let (_directory, root) = project();
-    install_typescript(&root, "5.9.3");
+    install_tsrs(&root, "5.9.3");
     let languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     let Some(Unavailable::Missing(reason)) = languages.unavailable(typescript::SERVER) else {
-        panic!("TypeScript 5 was accepted as a language server");
+        panic!("tsrs 5 was accepted as a language server");
     };
     assert_eq!(
         reason,
         &format!(
-            "the project's TypeScript 5.9.3 in {} has no built-in language server; version 7 or later is required",
+            "the project's tsrs 5.9.3 in {} is older than version 7; version 7 or later is required",
             root.display()
         )
     );
@@ -171,7 +165,7 @@ fn nested_document(root: &Path) -> PathBuf {
 #[test]
 fn typescript_is_found_from_the_documents_folder_upward_inside_the_project() {
     let (_directory, root) = project();
-    install_typescript(&root, "7.0.2");
+    install_tsrs(&root, "7.0.2");
     let document = nested_document(&root);
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     assert!(
@@ -183,7 +177,7 @@ fn typescript_is_found_from_the_documents_folder_upward_inside_the_project() {
     let launch = languages.launch(typescript::SERVER).expect("launch");
     assert_eq!(
         launch.command,
-        root.join("node_modules/typescript/bin/tsc")
+        root.join("node_modules/tsrs/bin/tsrs")
             .to_str()
             .expect("Unicode path")
     );
@@ -194,7 +188,7 @@ fn typescript_is_found_for_a_project_folder_that_holds_no_install_of_its_own() {
     // The project folder is above the repository, like a home folder: the install is two folders down.
     let (_directory, root) = project();
     let repository = root.join("repository");
-    install_typescript(&repository, "7.0.2");
+    install_tsrs(&repository, "7.0.2");
     let document = repository.join("package/app/src/main.ts");
     fs::create_dir_all(document.parent().expect("folder")).expect("source folder");
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
@@ -213,7 +207,7 @@ fn typescript_is_found_for_a_project_folder_that_holds_no_install_of_its_own() {
     assert_eq!(
         launch.command,
         repository
-            .join("node_modules/typescript/bin/tsc")
+            .join("node_modules/tsrs/bin/tsrs")
             .to_str()
             .expect("Unicode path")
     );
@@ -222,22 +216,22 @@ fn typescript_is_found_for_a_project_folder_that_holds_no_install_of_its_own() {
 #[test]
 fn the_nearest_typescript_install_decides_and_an_older_one_is_not_skipped() {
     let (_directory, root) = project();
-    install_typescript(&root, "7.0.2");
+    install_tsrs(&root, "7.0.2");
     let package = root.join("package/app");
-    install_typescript(&package, "5.9.3");
+    install_tsrs(&package, "5.9.3");
     let document = nested_document(&root);
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     assert!(
         languages
             .refresh("typescript", Some(&document))
             .expect("refresh"),
-        "the package's TypeScript 5 was skipped for the root's TypeScript 7"
+        "the package's tsrs 5 was skipped for the root's tsrs 7"
     );
     let Some(Unavailable::Missing(reason)) = languages.unavailable(typescript::SERVER) else {
-        panic!("the package's TypeScript 5 was skipped for the root's TypeScript 7");
+        panic!("the package's tsrs 5 was skipped for the root's tsrs 7");
     };
     assert!(
-        reason.contains("TypeScript 5.9.3") && reason.contains("package/app"),
+        reason.contains("tsrs 5.9.3") && reason.contains("package/app"),
         "{reason}"
     );
     // Back at the root the root's own install serves again.
@@ -254,8 +248,8 @@ fn the_nearest_typescript_install_decides_and_an_older_one_is_not_skipped() {
 fn the_registry_follows_the_launcher_to_another_install_of_version_seven() {
     // Both installs are usable, so availability never changes; only the launcher's location does.
     let (_directory, root) = project();
-    install_typescript(&root, "7.0.2");
-    install_typescript(&root.join("package/app"), "7.1.0");
+    install_tsrs(&root, "7.0.2");
+    install_tsrs(&root.join("package/app"), "7.1.0");
     let document = nested_document(&root);
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     assert!(
@@ -267,7 +261,7 @@ fn the_registry_follows_the_launcher_to_another_install_of_version_seven() {
     let launch = languages.launch(typescript::SERVER).expect("launch");
     assert_eq!(
         launch.command,
-        root.join("package/app/node_modules/typescript/bin/tsc")
+        root.join("package/app/node_modules/tsrs/bin/tsrs")
             .to_str()
             .expect("Unicode path")
     );
@@ -276,7 +270,7 @@ fn the_registry_follows_the_launcher_to_another_install_of_version_seven() {
 #[test]
 fn a_typescript_install_above_the_project_is_named_but_never_used() {
     let (_directory, outer) = project();
-    install_typescript(&outer, "7.0.2");
+    install_tsrs(&outer, "7.0.2");
     let root = outer.join("package/app");
     fs::create_dir_all(&root).expect("project folder");
     let document = root.join("src/main.ts");
@@ -291,7 +285,7 @@ fn a_typescript_install_above_the_project_is_named_but_never_used() {
     assert!(
         reason.contains(
             &outer
-                .join("node_modules/typescript/bin/tsc")
+                .join("node_modules/tsrs/bin/tsrs")
                 .display()
                 .to_string()
         ),
@@ -301,10 +295,7 @@ fn a_typescript_install_above_the_project_is_named_but_never_used() {
         reason.contains("open the folder that holds it as the project"),
         "{reason}"
     );
-    assert!(
-        reason.contains("TypeScript 7 or later is required"),
-        "{reason}"
-    );
+    assert!(reason.contains("tsrs 7 or later is required"), "{reason}");
     assert!(languages.launch(typescript::SERVER).is_none());
 }
 
@@ -312,7 +303,7 @@ fn a_typescript_install_above_the_project_is_named_but_never_used() {
 fn a_document_outside_the_project_is_looked_up_at_the_project_root_only() {
     let (_directory, root) = project();
     let (_other, elsewhere) = project();
-    install_typescript(&elsewhere, "7.0.2");
+    install_tsrs(&elsewhere, "7.0.2");
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     languages
         .refresh("typescript", Some(&elsewhere.join("src/main.ts")))
@@ -331,7 +322,7 @@ fn registry_is_rebuilt_when_a_missing_program_appears() {
     let (_directory, root) = project();
     let mut languages = Languages::new(&root, LanguageSetup::unconfined()).expect("registry");
     assert!(!languages.refresh("typescript", None).expect("refresh"));
-    install_typescript(&root, "7.0.2");
+    install_tsrs(&root, "7.0.2");
     assert!(
         languages.refresh("typescript", None).expect("refresh"),
         "an installed server stayed missing"

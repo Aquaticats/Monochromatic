@@ -127,8 +127,10 @@ fn state(
             "{server} failed to start: {reason}. Press {key} again to start it again."
         )),
         ServerState::Unsynchronized => Some(unsynchronized(server, key)),
-        ServerState::Exited => Some(format!(
-            "{server} stopped. Press {key} again to start it again."
+        ServerState::Crashed {
+            reason,
+        } => Some(format!(
+            "{server} crashed: {reason}. Press {key} again to start it again."
         )),
         // The diagnostics entry states this cause too, so the state owns the sentence.
         ServerState::RootOutsideProject {

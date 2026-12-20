@@ -6,7 +6,7 @@
 //!  ignores the kinds a watcher asks for,
 //!  and always sends "changed".
 //!  Helix declares support for relative patterns,
-//!  and both rust-analyzer and the TypeScript 7 server register relative patterns,
+//!  and both rust-analyzer and the tsrs server register relative patterns,
 //!  so this module keeps the registrations instead,
 //!  per the Language Server Protocol 3.17:
 //! - a watcher is a glob pattern,
