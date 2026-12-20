@@ -124,7 +124,7 @@ function standIn(kind: StandInKind,): StandIn {
           stdout: `ran on ${kind}`,
         };
       },
-      leftovers: async function leftovers(): Promise<readonly string[]> {
+      leftovers: async function leftovers() {
         return [];
       },
       list: async function list(): Promise<readonly VmInfo[]> {

@@ -42,6 +42,47 @@ export type BackendKind =
 
 //endregion Backend kind
 
+//region What remains behind
+
+/**
+ One kind of thing `leftovers` names, each with its own command that removes it.
+
+ @example
+ ```ts
+ const kind: LeftoverKind = 'run-commit-template';
+ ```
+ */
+export type LeftoverKind = 'machine-folder' | 'run-commit-template';
+
+/**
+ One leftover a backend names, rendered with the command that removes its kind.
+
+ @example
+ ```ts
+ const entry: Leftover = { backend: 'libvirt', display: 'left-over  /home/me/.local/share/mvm/vms/left-over', kind: 'machine-folder', name: 'left-over' };
+ ```
+ */
+export type Leftover = {
+  /**
+   Backend whose command really removes this entry.
+   */
+  readonly backend: BackendKind;
+  /**
+   Kind of leftover, naming the removal path its hint takes.
+   */
+  readonly kind: LeftoverKind;
+  /**
+   Folder or template name the removing command takes.
+   */
+  readonly name: string;
+  /**
+   Description printed before the hint.
+   */
+  readonly display: string;
+};
+
+//endregion What remains behind
+
 //region What a machine cost and held
 
 /**
@@ -365,7 +406,8 @@ export type Backend = {
 
   /**
    Names the folders under the account's `vms` directory that no machine of this
-   backend is behind, and removes nothing.
+   backend is behind, and any kept `run-commit` templates it holds, and removes
+   nothing.
 
    A folder can outlive its machine: a destroy that could not undefine a domain,
    a create or a clone that stopped halfway, or a name another program wrote a
@@ -373,7 +415,15 @@ export type Backend = {
    folder the backend cannot account for may hold a file somebody still wants,
    and may belong to another backend's machine.
    */
-  readonly leftovers: () => Promise<readonly string[]>;
+  readonly leftovers: () => Promise<readonly Leftover[]>;
+
+  /**
+   Removes one kept `run-commit` template that no machine uses, on backends that
+   keep one.
+
+   @param args - template name as the backend stores it
+   */
+  readonly removeTemplate?: (args: { readonly name: string; },) => Promise<void>;
 
   /**
    Runs a command inside a named VM.
