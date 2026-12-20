@@ -30,6 +30,7 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    PrivacyCacheOpened,
     content_id,
 };
 
@@ -69,6 +70,11 @@ where
     F: FnMut(usize) -> Option<u128> + 'static,
 {
     return lib.unlock(listed, answer, &mut opus_content);
+}
+
+/// Return no Opus content ID when the keystore alone unlocks the library.
+fn no_opus_content(_index: usize) -> Option<u128> {
+    return None;
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -241,6 +247,53 @@ impl ActorState {
             return None;
         }
         return self.library.as_ref()?.seal_session_selected(plaintext);
+    }
+
+    /// Try to unlock from the OS keystore alone without time locks or Opus locks.
+    pub(super) fn unlock_keystore(&mut self) -> bool {
+        if self.unlocked {
+            return true;
+        }
+        let answer: KeystoreAnswer = match self.test_secret {
+            Some(secret) => KeystoreAnswer::Opened(secret),
+            None => crate::peakcache::keystore::load_quiet(),
+        };
+        let KeystoreAnswer::Opened(secret) = answer else {
+            return false;
+        };
+        let accepted: bool = match self.library.as_ref() {
+            Some(lib) => lib.accepts_secret(&secret),
+            None => return false,
+        };
+        if !accepted {
+            return false;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let outcome = match lib.unlock(&[], answer, &mut no_opus_content) {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                tracing::warn!(%error, "peak cache keystore unlock failed");
+                return false;
+            }
+        };
+        if outcome.opened != PrivacyCacheOpened::Keystore {
+            return false;
+        }
+        if self.test_secret.is_none()
+            && let Some(secret) = outcome.reseal
+        {
+            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
+            tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+        }
+        tracing::info!(
+            opened = ?outcome.opened,
+            previous_open = outcome.previous_open,
+            "peak cache unlocked from the keystore"
+        );
+        self.unlocked = true;
+        return true;
     }
 
     /// Open a sealed selected track path using any open generation's secret.

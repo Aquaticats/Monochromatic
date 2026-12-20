@@ -1,0 +1,348 @@
+//! Restore tests for the desktop player.
+//! Pulled in by `#[cfg(test)] #[path = "controller_restore_tests.rs"] mod restore_tests;` at the bottom of `src/controller.rs`.
+//! What:
+//! They drive the real engine with a saved session.
+//! The rest walk is held back by the scan pause.
+//! Why:
+//! The saved track must be ready before the rest of the opened folder is walked.
+//! The wait must not grow with the size of the tree.
+
+use crate::command::{
+    Command,
+    PlaybackMode,
+    Update,
+};
+use crate::controller::Controller;
+use crate::engine::Engine;
+use crate::error::PlayerError;
+use crate::peakcache::CacheHandle;
+use std::path::PathBuf;
+use std::sync::mpsc;
+use std::time::{
+    Duration,
+    Instant,
+    SystemTime,
+    UNIX_EPOCH,
+};
+
+/// Unique test root under the build scratch folder.
+fn test_root(tag: &str) -> PathBuf {
+    let nanos: u128 = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("the clock is after the Unix epoch")
+        .as_nanos();
+    return crate::test_scratch::scratch_root().join(format!(
+        "music-player-restore-{}-{nanos}-{tag}",
+        std::process::id()
+    ));
+}
+
+/// Count of files in the rest folder.
+/// The count makes the walk report a batch and pause before the saved page.
+const REST_FILES: usize = 5001;
+/// How long the walk pauses after the rest batch in milliseconds.
+const REST_PAUSE_MS: u64 = 3000;
+/// Bound on the saved track becoming ready while that pause runs.
+const READY_LIMIT_MS: u64 = 1500;
+
+#[test]
+fn a_restore_loads_the_saved_track_before_the_rest_of_the_tree_is_walked() {
+    crate::session::disposable_session_path();
+    let root: PathBuf = test_root("early");
+    let rest_dir: PathBuf = root.join("A Rest");
+    std::fs::create_dir_all(&rest_dir).expect("the rest fixture folder is created");
+    let dummy: PathBuf = rest_dir.join("00000.mp3");
+    std::fs::write(&dummy, b"x").expect("the rest fixture file is written");
+    for number in 1..REST_FILES {
+        let path: PathBuf = rest_dir.join(format!("{number:05}.mp3"));
+        std::fs::hard_link(&dummy, &path).expect("the rest fixture hard link is created");
+    }
+    let page_dir: PathBuf = root.join("Z Album");
+    std::fs::create_dir_all(&page_dir).expect("the saved track's folder is created");
+    let saved_track: PathBuf = page_dir.join("track.flac");
+    std::fs::copy("fixture/tone.flac", &saved_track).expect("the saved track fixture is copied");
+    let cache_path: PathBuf = crate::test_scratch::scratch_root().join(format!(
+        "mp-restore-cache-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("the clock is after the Unix epoch")
+            .as_nanos()
+    ));
+
+    // The scan pause holds the rest folder's walk after its batch; nextest runs
+    // each test in its own process, so the variable cannot slow another test.
+    unsafe {
+        std::env::set_var(crate::scan_stream::SCAN_PAUSE_ENV, REST_PAUSE_MS.to_string());
+    }
+    let (updates_tx, updates_rx) = mpsc::channel::<Update>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_tx.send(update);
+        },
+        CacheHandle::open_at(cache_path.clone()),
+        move |_worker| {
+            return Err(PlayerError::Audio("no audio device in this test".to_string()));
+        },
+    );
+    let started: Instant = Instant::now();
+    engine.send(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved_track.clone()),
+        position: 0.2,
+        volume: 0.7,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline: Instant = started + Duration::from_secs(10);
+    let mut paused: bool = false;
+    let mut ready_at: Option<Duration> = None;
+    while Instant::now() < deadline {
+        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        let update: Update = match updates_rx.recv_timeout(remaining) {
+            Ok(update) => update,
+            Err(_) => break,
+        };
+        match update {
+            Update::Playing(false) => paused = true,
+            Update::Position(secs) if (secs - 0.2).abs() < 0.05 => {
+                ready_at = Some(started.elapsed());
+                break;
+            }
+            _ => {}
+        }
+    }
+    unsafe {
+        std::env::remove_var(crate::scan_stream::SCAN_PAUSE_ENV);
+    }
+    let ready: Duration = ready_at.expect("the saved track became ready at its saved position");
+    assert!(paused, "the restored track is paused");
+    assert!(
+        ready < Duration::from_millis(READY_LIMIT_MS),
+        "the saved track became ready after {ready:?}, while the rest walk holds for {REST_PAUSE_MS} ms"
+    );
+    drop(engine);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+/// Builds a silent controller that records update tags.
+fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<String>) {
+    let (log, log_rx) = mpsc::channel::<String>();
+    let controller = Controller::new(
+        Box::new(move |update| {
+            let tag = match update {
+                Update::Queue(names) => format!("queue:{}", names.join("|")),
+                Update::Reconciled {
+                    index,
+                    names,
+                    ..
+                } => format!("reconciled:{index:?}:{}", names.join("|")),
+                Update::NowPlaying {
+                    index,
+                    ..
+                } => format!("now:{index:?}"),
+                Update::Position(secs) => format!("position:{secs:.3}"),
+                Update::Playing(on) => format!("playing:{on}"),
+                _ => return,
+            };
+            let _ = log.send(tag);
+        }),
+        None,
+        cache,
+    );
+    return (controller, log_rx);
+}
+
+/// Polls until the background restore finishes.
+/// The wait is bounded by a deadline.
+fn wait_for_restore(controller: &mut Controller) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while controller.restore_run.is_some() && Instant::now() < deadline {
+        controller.poll_restore_events();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    controller.poll_restore_events();
+    assert!(controller.restore_run.is_none(), "the restore walk finished");
+}
+
+/// Writes a saved track fixture at `relative` below `root`.
+fn put_track(root: &std::path::Path, relative: &str) -> PathBuf {
+    let path = root.join(relative);
+    std::fs::create_dir_all(path.parent().expect("a track has a folder"))
+        .expect("the fixture folder is created");
+    std::fs::copy("fixture/tone.flac", &path).expect("the fixture is copied");
+    return path;
+}
+
+#[test]
+fn a_sealed_selection_opens_from_the_keystore_and_loads_at_its_position() {
+    crate::session::disposable_session_path();
+    let root = test_root("sealed");
+    let _a = put_track(&root, "A/rest.flac");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("sealed-cache");
+    let cache = CacheHandle::open_at(cache_path.clone());
+    assert!(cache.unlock_keystore(), "the test secret unlocked the cache");
+    let sealed = cache
+        .seal_selected(std::path::Path::new("Z Album/track.flac"))
+        .expect("the relative selected path sealed");
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: None,
+        selected_sealed: Some(sealed),
+        position_secs: 0.2,
+        volume: 0.4,
+        playback_mode: PlaybackMode::InOrder,
+        ..crate::session::Session::default()
+    };
+    session.save().expect("the test session is saved");
+    let (mut controller, log) = recording_controller(cache);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.2,
+        volume: 0.4,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.current_path(), Some(&saved));
+    assert!(!controller.playing);
+    assert!((controller.audible_secs() - 0.2).abs() < 0.05);
+    let updates: Vec<String> = log.try_iter().collect();
+    assert!(
+        updates.iter().any(|text| return text == "position:0.200"),
+        "the saved position was announced: {updates:?}"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn the_page_listed_first_is_placed_back_in_walk_order_for_the_queue() {
+    let root = test_root("order");
+    let a = put_track(&root, "A/1.flac");
+    let m = put_track(&root, "M/1.flac");
+    let saved = put_track(&root, "Z/track.flac");
+    let cache_path = test_root("order-cache");
+    let cache = CacheHandle::open_at(cache_path.clone());
+    let (mut controller, _log) = recording_controller(cache);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.2,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[a, m, saved.clone()]);
+    assert_eq!(controller.queue.current_path(), Some(&saved));
+    assert!(!controller.playing);
+    assert!((controller.audible_secs() - 0.2).abs() < 0.05);
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
+    let root = test_root("no-keystore");
+    let _a = put_track(&root, "A/1.flac");
+    let saved = put_track(&root, "Z/track.flac");
+    let (mut controller, _log) = recording_controller(CacheHandle::open_degraded());
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.2,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    assert!(controller.restore_run.is_some());
+    assert_eq!(
+        controller.queue.current_path(),
+        None,
+        "without the keystore the saved track waits for the full walk"
+    );
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.current_path(), Some(&saved));
+    assert_eq!(controller.queue.tracks().len(), 2);
+    assert!(!controller.playing);
+    assert!((controller.audible_secs() - 0.2).abs() < 0.05);
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Builds a tree with `rest_files` tracks beside the selected page's track.
+fn measurement_tree(tag: &str, rest_files: usize) -> (PathBuf, PathBuf) {
+    let root = test_root(tag);
+    let rest_dir = root.join("A Rest");
+    std::fs::create_dir_all(&rest_dir).expect("the rest folder is created");
+    let dummy = rest_dir.join("00000.mp3");
+    std::fs::write(&dummy, b"x").expect("the dummy track is written");
+    for number in 1..rest_files {
+        let path = rest_dir.join(format!("{number:05}.mp3"));
+        std::fs::hard_link(&dummy, &path).expect("the dummy hard link is created");
+    }
+    let saved = put_track(&root, "Z Album/track.flac");
+    return (root, saved);
+}
+
+#[test]
+#[ignore = "timing measurement run on two tree sizes"]
+fn restore_time_to_ready_measurement() {
+    crate::session::disposable_session_path();
+    for (label, rest_files) in [("small", 100_usize), ("large", 20_000_usize)] {
+        let (root, saved) = measurement_tree(label, rest_files);
+        for run in 0..3_usize {
+            let cache_path = test_root(&format!("{label}-cache-{run}"));
+            let cache = CacheHandle::open_at(cache_path.clone());
+            let (ready_tx, ready_rx) = mpsc::channel::<Instant>();
+            let started = Instant::now();
+            let mut controller = Controller::new(
+                Box::new(move |update| {
+                    if let Update::Position(secs) = update
+                        && (secs - 0.2).abs() < 0.05
+                    {
+                        let _ = ready_tx.send(Instant::now());
+                    }
+                }),
+                None,
+                cache,
+            );
+            let command_started = Instant::now();
+            controller.handle_command(Command::Restore {
+                root: root.clone(),
+                selected: Some(saved.clone()),
+                position: 0.2,
+                volume: 1.0,
+                playback_mode: PlaybackMode::InOrder,
+            });
+            let deadline = started + Duration::from_secs(30);
+            let mut ready = None;
+            while Instant::now() < deadline {
+                controller.poll_restore_events();
+                match ready_rx.try_recv() {
+                    Ok(instant) => {
+                        ready = Some(instant);
+                        break;
+                    }
+                    Err(_) => {}
+                }
+                std::thread::yield_now();
+            }
+            let ready = ready.expect("the saved track became ready");
+            let elapsed = ready.duration_since(command_started);
+            println!(
+                "measurement size={label} rest_files={rest_files} run={run} ready_ms={:.3}",
+                elapsed.as_secs_f64() * 1000.0
+            );
+            while controller.restore_run.is_some() && Instant::now() < deadline {
+                controller.poll_restore_events();
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            drop(controller);
+            let _ = std::fs::remove_dir_all(&cache_path);
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
