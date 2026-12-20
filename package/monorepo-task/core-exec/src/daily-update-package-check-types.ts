@@ -7,6 +7,9 @@
  @module
  */
 
+import type { CheckState, } from './daily-update-check-state.ts';
+import type { ManifestFile, } from './ci-push-checks-manifests.ts';
+
 /**
  The kind of package a check covers, which decides the task, the time bound and how many run side by side.
  */
@@ -113,6 +116,10 @@ export type CheckBuild = {
    The first error the build printed, absent when no line of its output starts one.
    */
   readonly firstError?: FirstError;
+  /**
+   A tooling or store failure line the build command printed, absent when the tooling did not fail.
+   */
+  readonly toolFailure?: string;
 };
 
 /**
@@ -158,6 +165,15 @@ export type CheckResult = {
    The build that ran before this check, absent when the check reads no file its package builds.
    */
   readonly build?: CheckBuild;
+  /**
+   A tooling or store failure line the command printed, absent when the tooling did not fail.
+   */
+  readonly toolFailure?: string;
+  /**
+   Whether the command printed any output of its own, which a failure without a recognized error line still needs to
+   count as a diagnostic; absent when the result was not made by the real command runner.
+   */
+  readonly printedOutput?: boolean;
 };
 
 /**
@@ -184,6 +200,14 @@ export type CheckOutcome = {
    The build that ran before this command, absent when the command is no check of a package that needs one.
    */
   readonly build?: CheckBuild;
+  /**
+   A tooling or store failure line the command printed, absent when the tooling did not fail.
+   */
+  readonly toolFailure?: string;
+  /**
+   Whether the command printed any output of its own.
+   */
+  readonly printedOutput?: boolean;
 };
 
 /**
@@ -364,6 +388,32 @@ export type CheckEffects = {
     readonly path: string
   },) => Promise<string>;
   /**
+   Repository-relative paths that differ between two commits, from the update's own commits.
+   */
+  readonly changedPaths: (request: {
+    readonly before: string;
+    readonly after: string
+  },) => Promise<readonly string[]>;
+  /**
+   Every workspace and crate manifest one commit's tree holds, with its text, for the workspace dependency graph.
+   */
+  readonly manifestsAt: (commit: string,) => Promise<readonly ManifestFile[]>;
+  /**
+   The packages that failed in earlier runs and the time of the last full Rust pass.
+   */
+  readonly readCheckState: () => Promise<CheckState>;
+  /**
+   Replaces the check state by renaming a fresh file into place.
+   */
+  readonly writeCheckState: (state: {
+    readonly failedPackages: readonly string[];
+    readonly lastFullRustPassAt: string;
+  },) => Promise<void>;
+  /**
+   Milliseconds since the Unix epoch, for the wall-clock time kept with the state.
+   */
+  readonly wallNow: () => number;
+  /**
    Runs `gh` within its time bound; rejects when it cannot start.
    */
   readonly gh: (request: GhRequest,) => Promise<GhResult>;
@@ -408,13 +458,81 @@ export type PublishOutcome = {
 };
 
 /**
+ One check the run selected, with the plain reasons it was selected.
+ */
+export type SelectedCheckReport = {
+  /**
+   Repository-relative package directory.
+   */
+  readonly package: string;
+  /**
+   Task name of the check.
+   */
+  readonly task: string;
+  /**
+   Kind of check.
+   */
+  readonly kind: CheckKind;
+  /**
+   Plain reasons the check was selected.
+   */
+  readonly reasons: readonly string[];
+};
+
+/**
+ One check the run skipped, with the plain reason it was skipped.
+ */
+export type SkippedCheckReport = {
+  /**
+   Repository-relative package directory.
+   */
+  readonly package: string;
+  /**
+   Task name of the check.
+   */
+  readonly task: string;
+  /**
+   Plain reason the check was skipped.
+   */
+  readonly reason: string;
+};
+
+/**
  What the package checks found, after the update.
  */
 export type CheckReport = {
   /**
-   Whether the second pass ran: it runs only when the update moved something.
+   Whether the second pass ran: it runs when at least one check is selected.
    */
   readonly ran: boolean;
+  /**
+   Whether the run selected every check to rebuild a missing or unreadable state.
+   */
+  readonly fullPass: boolean;
+  /**
+   The checks the run selected, with why each was selected.
+   */
+  readonly selected: readonly SelectedCheckReport[];
+  /**
+   The checks the run skipped, with why each was skipped.
+   */
+  readonly skipped: readonly SkippedCheckReport[];
+  /**
+   Whether this run ran every Rust check because the weekly full Rust pass was due.
+   */
+  readonly rustFullPass: boolean;
+  /**
+   ISO 8601 time of the last full Rust pass before this run, empty when none was recorded.
+   */
+  readonly lastFullRustPassAtBefore: string;
+  /**
+   ISO 8601 time of the last full Rust pass the run keeps with the state.
+   */
+  readonly lastFullRustPassAt: string;
+  /**
+   The plain-language notice telling what the run selected and skipped and when the last full Rust pass ran.
+   */
+  readonly notice: string;
   /**
    Every check compared across the update.
    */
@@ -470,9 +588,9 @@ export type BeforeUpdate = {
    */
   readonly pnpmLockBefore: string;
   /**
-   Results of the first pass.
+   The check state read before the update: the failed packages and the time of the last full Rust pass.
    */
-  readonly results: readonly CheckResult[];
+  readonly checkState: CheckState;
 };
 
 /**

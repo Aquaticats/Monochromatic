@@ -39,6 +39,7 @@ const checkout = [
   `${prefix}grants::the_whole_delegation_prints_no_line`,
   `${prefix}grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld`,
   `${prefix}the_add_makes_a_verified_clone_and_a_second_add_refuses`,
+  `${prefix}an_add_goes_through_while_another_command_holds_the_index_lock`,
   'UNRUN the boot arm is split across a reboot or a power cut',
   'UNRUN the power-loss arm is split across a reboot or a power cut',
   'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
