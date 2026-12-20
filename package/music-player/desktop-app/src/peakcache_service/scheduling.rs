@@ -3,12 +3,14 @@
 //! What:
 //! Pops queued reads first,
 //! then drained writes,
+//! then returns a due save or keystore retry tick,
 //! then one pending wide-page read-ahead row when the actor is otherwise idle,
-//! and finally waits on the work condition or returns a save tick or stop.
+//! and finally waits on the work condition until the next save or retry deadline.
 //! Why:
-//! Keeping the order in one function shows that a newer screen read always runs before the next read-ahead row.
+//! Keeping the order in one function shows that a newer screen read always runs before the next read-ahead row,
+//! and that read ahead never delays a due save or keystore retry.
 
-/// Import the monotonic clock used to compare the save deadline.
+/// Import the monotonic clock used to compare save and retry deadlines.
 use std::time::Instant;
 
 /// Import the queued request and work types owned by the service module.
@@ -50,6 +52,8 @@ pub(super) enum NextWork {
     ReadAhead,
     /// Flush unsaved writes at the save deadline.
     SaveTick,
+    /// Ask the actor to poll a due keystore retry.
+    RetryTick,
     /// Flush and stop after both senders closed.
     Stop,
 }
@@ -57,11 +61,12 @@ pub(super) enum NextWork {
 /// Wait for the next read,
 /// write batch,
 /// read-ahead step,
-/// save deadline,
+/// save or retry deadline,
 /// or shutdown.
 pub(super) fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
+    retry_deadline: Option<Instant>,
     has_read_ahead: bool,
 ) -> NextWork {
     // What:     Lock the shared queue state for one decision.
@@ -148,8 +153,33 @@ pub(super) fn next_work(
         if !guard.read_open && !guard.write_open {
             return NextWork::Stop;
         }
+        // What:     Take a due save tick before read ahead work.
+        // Why:      Read ahead must run only when no save work is due.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (saveDeadline !== null && now() >= saveDeadline) return { kind: "saveTick" };
+        // ```
+        let now = Instant::now();
+        if let Some(deadline) = save_deadline
+            && now >= deadline
+        {
+            return NextWork::SaveTick;
+        }
+        // What:     Take a due keystore retry tick before read ahead work.
+        // Why:      Read ahead must run only when no retry work is due, and a retry deadline wakes the loop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (retryDeadline !== null && now() >= retryDeadline) return { kind: "retryTick" };
+        // ```
+        if let Some(deadline) = retry_deadline
+            && now >= deadline
+        {
+            return NextWork::RetryTick;
+        }
         // What:     Return one read-ahead row when the actor has an unheld one.
-        // Why:      Work happens without waiting, and the next loop turn checks reads first.
+        // Why:      Work happens without waiting, and the next loop turn checks reads and deadlines first.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -158,20 +188,27 @@ pub(super) fn next_work(
         if has_read_ahead {
             return NextWork::ReadAhead;
         }
-        // What:     Wait for a wakeup up to the next save deadline.
-        // Why:      The actor blocks when it has no queued or read-ahead work and flushes on time.
+        // What:     Wait for a wakeup up to the earlier of the save and retry deadlines.
+        // Why:      The actor blocks when it has no queued or read-ahead work and wakes on time.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (saveDeadline !== null) { ... wait with timeout ... } else { ... wait ... }
+        // const deadline = minDeadline(saveDeadline, retryDeadline);
+        // if (deadline !== null) { ... wait with timeout ... } else { ... wait ... }
         // ```
-        match save_deadline {
-            Some(deadline) => {
-                let now = Instant::now();
-                if now >= deadline {
-                    return NextWork::SaveTick;
+        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
+            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::RetryTick)),
+            (Some(save), _) => Some((save, NextWork::SaveTick)),
+            (None, Some(retry)) => Some((retry, NextWork::RetryTick)),
+            (None, None) => None,
+        };
+        match deadline {
+            Some((at, tick)) => {
+                let wait_now = Instant::now();
+                if wait_now >= at {
+                    return tick;
                 }
-                let wait_for = deadline.saturating_duration_since(now);
+                let wait_for = at.saturating_duration_since(wait_now);
                 let (next_guard, _) = shared
                     .wake
                     .wait_timeout(guard, wait_for)

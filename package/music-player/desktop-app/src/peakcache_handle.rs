@@ -12,7 +12,8 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
-/// Import the quiet keystore answer type that the unlock request and test constructors carry.
+/// Import the quiet keystore answer type that the test constructors carry.
+#[cfg(test)]
 use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
@@ -24,6 +25,9 @@ use super::service::{
     Write,
     WriteSender,
 };
+/// Import the retry clock the test constructors use.
+#[cfg(test)]
+use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -32,10 +36,9 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
-    /// Deterministic test keystore answer when this handle uses one.
-    test_answer: Option<KeystoreAnswer>,
-    /// Whether this handle runs degraded with no store to ask a platform keystore about.
-    degraded: bool,
+    /// Clock a retry test moves from another thread.
+    #[cfg(test)]
+    retry_clock: RetryClock,
 }
 
 /// Synchronous cache operations forwarding to the actor thread.
@@ -54,21 +57,20 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: None,
-            degraded: false,
+            #[cfg(test)]
+            retry_clock: RetryClock::production(),
         };
     }
 
     /// Start the actor on a throwaway test folder without touching real config files or keyring.
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
-        let answer: KeystoreAnswer = KeystoreAnswer::Opened([0xA5_u8; 32]);
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: Some(answer),
-            degraded: false,
+            retry_clock: clock,
         };
     }
 
@@ -85,49 +87,25 @@ impl CacheHandle {
         answer: KeystoreAnswer,
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: Some(answer),
-            degraded: false,
+            retry_clock: clock,
         };
     }
 
     /// Start a no-op degraded handle for tests that never exercise persistence.
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(None, false, None);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: None,
-            degraded: true,
+            retry_clock: clock,
         };
-    }
-
-    /// What:
-    ///     `fn quiet_keystore_answer(&self) -> KeystoreAnswer` reads the launch keystore answer on the caller's
-    ///     thread.
-    /// Why:
-    ///     A slow platform keystore must not block the cache actor while it serves folder lock events.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// quietKeystoreAnswer(): KeystoreAnswer {
-    ///   if (this.testAnswer) return this.testAnswer;
-    ///   if (this.degraded) return { kind: "unreachable" };
-    ///   return loadQuiet();
-    /// }
-    /// ```
-    fn quiet_keystore_answer(&self) -> KeystoreAnswer {
-        if let Some(answer) = self.test_answer {
-            return answer;
-        }
-        if self.degraded {
-            return KeystoreAnswer::Unreachable;
-        }
-        return crate::peakcache::keystore::load_quiet();
     }
 
     /// Look up one track's cached decision by path.
@@ -193,9 +171,11 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn finish_listing(&self)` waits until the actor ran the end-of-listing unlock fallback.
+    ///     `pub(crate) fn finish_listing(&self)` waits until the actor handled the end of the listing,
+    ///     either running the unlock fallback or starting the quiet keystore retries.
     /// Why:
-    ///     A restore or open needs the secret resolved before it reads the sealed selection or starts lookups.
+    ///     no new generation may start until every folder's locks were tried,
+    ///     and a restore waits for retries separately with `wait_unlock_settled`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -208,6 +188,28 @@ impl CacheHandle {
     pub(crate) fn finish_listing(&self) {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         if self.read_tx.send(Read::FinishListing {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_unlock_settled(&self)` blocks until no keystore retry or listing fallback is pending.
+    /// Why:
+    ///     a restore must not announce its finished walk before an unreachable keystore finishes retrying and the
+    ///     listing's fallback starts a new generation or settles as waiting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitUnlockSettled(): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (this.readTx.send({ kind: "waitUnlockSettled", reply: replyTx })) replyRx.receive();
+    /// }
+    /// ```
+    pub(crate) fn wait_unlock_settled(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::WaitUnlockSettled {
             reply: reply_tx,
         }) {
             let _ = reply_rx.recv();
@@ -439,12 +441,11 @@ impl CacheHandle {
     }
 
     /// Try to unlock the cache from the OS keystore alone.
-    /// False leaves time and Opus locks for later.
+    /// False leaves time and Opus locks for later;
+    /// an unreachable answer keeps this reply waiting through the quiet retry window.
     pub(crate) fn unlock_keystore(&self) -> bool {
-        let answer: KeystoreAnswer = self.quiet_keystore_answer();
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         if !self.read_tx.send(Read::UnlockKeystore {
-            answer,
             reply: reply_tx,
         }) {
             return false;
@@ -564,3 +565,8 @@ impl CacheHandle {
         }
     }
 }
+
+/// Retry-clock movement used only by retry tests.
+#[cfg(test)]
+#[path = "peakcache_handle_retry_clock_tests.rs"]
+mod retry_clock_tests;
