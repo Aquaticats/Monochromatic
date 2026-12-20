@@ -197,7 +197,8 @@ the Git wrapper's offline relink of new worktrees failed with
 `ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror`.
 The lock named sixteen `@napi-rs/tar` entries,
 while pnpm's `metadata/` and `metadata-full/` folders held thirteen mirrors each,
-missing `@napi-rs/tar-freebsd-x64`, `@napi-rs/tar-linux-x64-gnu` and `@napi-rs/tar-android-arm-eabi`.
+missing `@napi-rs/tar-freebsd-x64`,
+`@napi-rs/tar-linux-x64-gnu` and `@napi-rs/tar-android-arm-eabi`.
 A landing that merged its branch at 10:34:16 had its checks worktree's relink record fail three tries,
 then printed `LANDED, CHECKS NOT RUN` at 10:40:48 and exited 0.
 In a fresh worktree at 10:44,
@@ -208,7 +209,9 @@ and the offline command then exited 0 in 653 ms.
 The landing command now reads a failed relink record's `lastFailure` or its `relink-failures` file,
 and when that reason holds `ERR_PNPM_NO_OFFLINE_META` it runs one online
 `pnpm install --frozen-lockfile` in its checks worktree itself before running the checks.
-A failed online install, or any checks still unable to run, prints `CHECKS NOT RUN` naming why and exits non-zero.
+A failed online install,
+or any checks still unable to run,
+prints `CHECKS NOT RUN` naming why and exits non-zero.
 The wrapper's own offline relink of other worktrees is not changed here.
 
 [registry-check]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
