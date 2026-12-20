@@ -4,12 +4,12 @@ Purpose:
 record the design interview for an MCP server that gives Claude Code an `advisor` tool,
 with the facts measured for it and the decisions settled so far.
 Status:
-interview open.
-Seven rounds were answered on 2026-12-20.
-The planning document is written and waits for the later answers to be worked in,
-then for a design review,
-then the owner is asked to confirm.
-Nothing is authorized to be built.
+interview complete.
+The owner confirmed shared understanding on 2026-12-20 (Q33 and Q34),
+and the work is authorized and underway (Q38).
+This file is also the working handover:
+what is done,
+what runs and what is next live under "Work underway".
 
 ## Request
 
@@ -284,6 +284,42 @@ after the session first read `claude -p` as the session that hosts the server:
   Two sessions,
   this one included,
   wrote scratch folders into it by pasting the filtered home path back as a path.
+- Q33 and Q34,
+  shared understanding:
+  confirmed.
+  The owner was shown the design in ten numbered points,
+  led by the statement that a call made from a script in Code Mode is unmeasured,
+  and answered "Confirmed (Recommended)" to each half.
+  [The planning document](../planning/claude-code-mcp-advisor.md) holds the design.
+- Q35,
+  the folder the reviewer runs in:
+  the caller's project folder.
+  The owner's answer:
+  "The caller's project folder",
+  against the session's recommendation of an empty folder of the server's own.
+  No probe has run a reviewer there yet.
+- Q37,
+  the time between 2027-01-05 and the day the server has passed its checks:
+  no bridge.
+  `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR` is not set,
+  and sessions run without an advisor in between.
+  The owner's answer:
+  "No bridge",
+  against the session's recommendation to set the variable.
+- Q38,
+  the start of the work:
+  now,
+  in the planning document's order,
+  asking the owner only where a step says the choice is the owner's.
+  The owner's answer:
+  "Start now, in that order (Recommended)".
+- Q39 and Q40,
+  the session's proposals:
+  they stand,
+  each of them.
+  The owner's answer to both halves:
+  "They stand (Recommended)".
+  They are the items under "Proposals the owner accepted".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -604,42 +640,53 @@ both are recorded here and in the probe record.
 No one has rerun the probes.
 The owner's answers so far are quoted under Settled decisions.
 
-## Proposals of the session that the owner has not decided
+## Proposals the owner accepted
 
-The planning document labels each a proposal,
-and the confirmation puts them to the owner.
+The owner saw these as Q39 and Q40 and answered that they stand.
 
 - The server is named `advisor`,
   so the tool is `mcp__advisor__advisor`,
-  and the tool asks to be loaded upfront.
-- A record kind the parser does not know is skipped,
-  counted,
-  logged,
-  and named in the result's last line.
-- A cancelled call ends its reviewer's process.
+  and it asks Claude Code to load it without a tool search.
 - The settings file is `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
-  with keys for on or off and the ordered reviewer model list.
-- An empty answer counts as a failure of that model,
-  and the next model in the list is asked.
-- The server drives the fallback itself,
-  one model after another,
-  so it can say why the first did not answer.
-- The session,
-  not the owner,
-  makes the edits to the owner's `~/.claude.json` and user settings and shows them.
-- The serialized text is written in a data format,
-  in which conversation content cannot pass for the server's own headings.
+  holding on or off and the ordered model list and nothing else.
+- The server tries the models itself,
+  one run after another,
+  so it can say why the first did not answer,
+  unless a probe shows `--fallback-model` reports the reason.
+  An empty or cut-off answer counts as that model failing.
+- Once a deadline exists,
+  all attempts of one call share it.
+- A kind of record the parser does not know is skipped,
+  counted,
+  logged and named in the answer's last line.
+- The conversation reaches the reviewer in a data format,
+  so text inside it cannot pass for the server's own headings.
+- Earlier advisor answers in the conversation stay in the text the reviewer reads.
+- A cancelled call ends its reviewer.
+- The MCP library's additions are things a server asks for:
+  the call's id and a cancel reaching a tool,
+  a tool's `_meta`,
+  and calls running side by side.
+  `package/mcp/mvm` and `package/search-fetch/mcp` keep today's behaviour.
+- The guidance text written for Pi moves from the shared core to the Pi adapter.
+- The session makes the final edits to the owner's `~/.claude.json` and user settings and shows the diff.
+- The other readers of session files in the repository each move onto the parser,
+  or are left out with a reason,
+  decided when the parser exists.
 
-## Still to do before the design is confirmed
+## Work underway
 
-- The owner's confirmation of [the planning document](../planning/claude-code-mcp-advisor.md),
-  which now answers each finding of the independent review and holds Q30 to Q32.
-- The owner's word on the proposals listed under "Proposals of the session that the owner has not decided".
+The order is the planning document's "Order of work".
+Nothing of it is done yet.
 
-## Next step
-
-Ask the owner to confirm shared understanding,
-and whether the work then starts in the planning document's order.
+- Next:
+  the probe of a call made from a script in an interactive Code Mode session,
+  which needs a child session started with `spawn-claude`.
+- Ready beside it,
+  because they wait for no probe:
+  the tests that pin the cost-dismissal reader's present output,
+  the move of the advisor packages with the split,
+  and the additions to `@monochromatic-dev/mcp-stdio`.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

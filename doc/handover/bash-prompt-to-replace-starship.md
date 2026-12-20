@@ -1,9 +1,21 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:50:00-05:00.
+State on 2026-12-20T11:01:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
+
+## Runs still going
+
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+vetting one way for a Rust program to read the status of a Git working tree,
+through targeted source evidence and no further.
+When one ends,
+read `summary.json` in its run folder and what it committed.
+
+- `pi-vet-gix-for-reading-git-status-in-a-prompt-1` writes the vet report under `doc/audit/` and vets `gix`.
+- `pi-vet-git2-for-reading-git-status-in-a-prompt-1` vets `git2` into `doc/audit/evidence-on-git2-for-reading-git-status-in-a-prompt-2026-12-20.md`.
+- `pi-vet-running-git-for-reading-git-status-in-a-prompt-1` vets running the `git` program into `doc/audit/evidence-on-running-git-for-reading-git-status-in-a-prompt-2026-12-20.md`.
 
 ## The Flyline vet is in
 
@@ -66,13 +78,16 @@ not in OdyTTY.
 
 ## Next
 
-- The owner chose readline kept,
-  with a repaint of our own,
-  as the line editor,
-  and the answers of `before-enter` are adopted where it has them.
-  What is left is in the planning record,
-  section `What is still to choose`;
-  the segments were put to the owner on 2026-12-20.
+- The owner chose every segment offered,
+  asked for fish,
+  zsh and PowerShell beside bash,
+  and chose regular expressions for transforming a value;
+  the planning record holds each.
+- With the three vets read,
+  put the way of reading Git to the owner,
+  then the rest of the planning record's section `What is still to choose`,
+  one question each.
+- Ask the owner whether PowerShell means Linux alone or Windows too.
 
 ## Not started
 

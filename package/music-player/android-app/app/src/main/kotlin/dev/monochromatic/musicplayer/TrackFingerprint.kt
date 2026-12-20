@@ -256,12 +256,18 @@ object TrackFingerprint {
         val name: String,
         val size: Long,
         val mtimeNs: Long,
+        val unit: String = "",
     )
 
     /**
-     * Reads `(folder, name, size, mtimeNs)` for one track URI, or null when size cannot be read.
+     * Reads `(folder, name, size, mtimeNs, unit)` for one track URI, or null when size cannot be read.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
+        /** Metadata the active scan already read for this URI, when one has. */
+        val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString())
+        if (recorded != null) {
+            return@withContext recorded
+        }
         /** File size in bytes reported by the provider, or null when the provider cannot answer. */
         val size: Long = querySize(context, uri) ?: return@withContext null
         /** Last-modified time in milliseconds, or zero when the provider does not report it. */
@@ -287,6 +293,7 @@ object TrackFingerprint {
             name = name,
             size = size,
             mtimeNs = modifiedMs * NANOS_PER_MILLI,
+            unit = uri.authority ?: "",
         )
     }
 

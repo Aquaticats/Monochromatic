@@ -97,6 +97,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
+    unit: JString<'local>,
     folder: JString<'local>,
     name: JString<'local>,
     size: jlong,
@@ -106,11 +107,18 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
         tracing::warn!("peek peak: null service handle; no peak");
         return JFloatArray::default().into_raw();
     };
-    let Some(listed) = read_listed(&mut env, "nativePeekPeak", &folder, &name, size, mtime_ns)
-    else {
+    let Some(request) = read_listed(
+        &mut env,
+        "nativePeekPeak",
+        &unit,
+        &folder,
+        &name,
+        size,
+        mtime_ns,
+    ) else {
         return JFloatArray::default().into_raw();
     };
-    let Some(decision) = service.get(listed) else {
+    let Some(decision) = service.get(request.unit, request.listed) else {
         return JFloatArray::default().into_raw();
     };
     let slots: [f32; PEAK_READING_LEN] = [
@@ -137,6 +145,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeInv
     _class: JClass<'local>,
     handle: jlong,
     fd: jint,
+    unit: JString<'local>,
     folder: JString<'local>,
     name: JString<'local>,
     size: jlong,
@@ -145,13 +154,19 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeInv
     let Some(service) = service_ref(handle) else {
         return false;
     };
-    let Some(listed) =
-        read_listed(&mut env, "nativeInvalidateTrack", &folder, &name, size, mtime_ns)
-    else {
+    let Some(request) = read_listed(
+        &mut env,
+        "nativeInvalidateTrack",
+        &unit,
+        &folder,
+        &name,
+        size,
+        mtime_ns,
+    ) else {
         return false;
     };
-    let Some(cid) = content_id_from_fd(fd, &listed.name, listed.size) else {
+    let Some(cid) = content_id_from_fd(fd, &request.listed.name, request.listed.size) else {
         return false;
     };
-    return service.forget(listed, cid);
+    return service.forget(request.unit, request.listed, cid);
 }

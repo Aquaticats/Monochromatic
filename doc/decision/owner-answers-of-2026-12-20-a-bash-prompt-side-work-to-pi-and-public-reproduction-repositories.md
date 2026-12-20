@@ -147,6 +147,27 @@ clear screen or a late segment,
 unless we build fixes for each;
 everything is ours to write."
 
+## Which segments the first version shows, which shells, and how a value is transformed
+
+Asked which segments the first version shows,
+the owner chose every one offered:
+"Folder and git branch (Recommended)",
+"Git status",
+"Masked gcloud account",
+"Clock",
+"Prompt character (Recommended)",
+"Command duration",
+"Tool version" and "Shell marker".
+With them the owner typed:
+"Also support fish,
+zsh,
+pwsh."
+
+Asked whether the mask is a plain setting or a template,
+the owner typed:
+"Support `regex`,
+like before-enter does."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,
