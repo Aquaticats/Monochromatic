@@ -37,6 +37,6 @@ targets = [
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
 
-# The unpublished crates of this repository (musicplayer-native and truepeak-core) carry the project's own license,
+# The unpublished crates of this repository (musicplayer-native, search-core and truepeak-core) carry the project's own license,
 # which the notices print first from the repository's LICENSE and LICENSES/ files.
 private = { ignore = true }
