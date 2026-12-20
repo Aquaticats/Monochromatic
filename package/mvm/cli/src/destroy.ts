@@ -1,6 +1,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  localRunCommitTemplateLines,
+  localRunCommitTemplatesDir,
+} from './backend/libvirt/run-commit-templates.ts';
 import type { DestroyTarget, } from './backend/types.ts';
 import {
   LIBVIRT_URI,
@@ -430,10 +434,16 @@ export async function destroyAll(): Promise<void> {
    Current set of managed VM names enumerated before any destruction runs.
    */
   const vms = await listVms();
+  /**
+   Kept local `run-commit` templates, which are a warm cache and not machines.
+   */
+  const keptTemplates = await localRunCommitTemplateLines({ dir: localRunCommitTemplatesDir(), },);
 
   if (vms.length
     === 0) {
     rl.info('no VMs to destroy',);
+    for (const line of keptTemplates)
+      rl.info(`keeping ${line}`,);
     return;
   }
 
@@ -466,6 +476,8 @@ export async function destroyAll(): Promise<void> {
       rl,
     },);
   }
+  for (const line of keptTemplates)
+    rl.info(`keeping ${line}`,);
   if (refused.length
     > 0) {
     throw new Error(refused.join(' ',),);
@@ -491,10 +503,17 @@ export async function destroyAll(): Promise<void> {
  ```
  */
 export async function leftovers(): Promise<readonly string[]> {
-  return namesWithNoMachine({
+  /**
+   Folders under the account's vms directory that no domain is behind.
+   */
+  const folders = namesWithNoMachine({
     folders: await machineFolderNames(),
     machines: await listVms(),
   },);
+  return [
+    ...folders,
+    ...await localRunCommitTemplateLines({ dir: localRunCommitTemplatesDir(), },),
+  ];
 }
 
 //endregion Folders with no machine

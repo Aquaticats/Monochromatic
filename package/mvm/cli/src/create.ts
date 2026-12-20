@@ -73,6 +73,9 @@ const l = tagged({ tag: 'mvm', },);
  ReactOS's `master` and bakes its template when it is not here yet
  (`reactos-templates.ts`).
  
+ @param backingTemplatePath - qcow2 template a caller already holds, used as the
+ guest's backing file instead of the image's own resolved template
+
  @param image - Image identifier (defaults to `ubuntu`)
 
  @param memoryGiB - Memory the guest gets, in gibibytes, or omitted for the default
@@ -104,6 +107,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function create({
+  backingTemplatePath,
   image = DEFAULT_IMAGE,
   memoryGiB,
   name,
@@ -111,6 +115,7 @@ export async function create({
   screen,
   vcpus,
 }: {
+  readonly backingTemplatePath?: string;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly name: string;
@@ -174,9 +179,15 @@ export async function create({
   };
 
   /**
-   Backing template path; registry images go through the bake pipeline, custom ones are used directly.
+   Backing template path; registry images go through the bake pipeline, custom ones are used directly,
+   and a caller that already holds its own qcow2 template, such as the local run-commit port, uses that.
    */
-  const template = await templateForCreate(resolved,);
+  const template = (backingTemplatePath === undefined)
+    ? await templateForCreate(resolved,)
+    : {
+      notes: [],
+      templatePath: backingTemplatePath,
+    };
   for (const note of template.notes) {
     rl.info(note,);
   }
