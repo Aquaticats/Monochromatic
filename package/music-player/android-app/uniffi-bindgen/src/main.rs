@@ -13,7 +13,8 @@
 
 /// What:
 /// `fn main()` is the entry point the operating system calls when the binary starts.
-/// It returns `uniffi_bindgen_kotlin_jni::Result<()>`, which is `anyhow::Result<()>`,
+/// It returns `uniffi_bindgen_kotlin_jni::Result<()>`,
+/// which is `anyhow::Result<()>`,
 /// so Rust prints a failed generator error and exits nonzero.
 /// Why:
 /// The library's `main()` returns a result instead of ending the process itself,

@@ -1,8 +1,10 @@
 # musicplayer-kotlin-bindgen
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 This crate holds the binary that generates the Kotlin side of the Android music player's UniFFI JNI binding.
-The crate was added and its own build, lint and clippy checks ran on the host;
+The crate was added and its own build,
+lint and clippy checks ran on the host;
 no Gradle task calls it yet and no generated Kotlin has been compiled in the Android app.
 
 ## What the binary is for
@@ -13,7 +15,8 @@ UniFFI expects a downstream crate to own a small bindgen executable that calls i
 this crate is that executable for the music player:
 its `src/main.rs` returns `uniffi_bindgen_kotlin_jni::main()` unchanged.
 The dependency is the exact pin `=0.33.0` from `[catalogs.pinned]` in `rust-catalog.toml`,
-because the Kotlin generator, the JNI runtime and the `uniffi` crate must agree on one version:
+because the Kotlin generator,
+the JNI runtime and the `uniffi` crate must agree on one version:
 the generated Kotlin and the generated Rust scaffolding call each other by name.
 The crate is private (`publish = false`) and licensed `LGPL-3.0-or-later` like its sibling crates.
 
@@ -46,29 +49,38 @@ under `<out-dir>` (`src/bindings/mod.rs` of `uniffi-bindgen-kotlin-jni`).
 The shared Kotlin calls `System.loadLibrary("<cdylib>")` (`src/bindings/templates/ffi/Shared.kt` there).
 The cdylib name comes from the named crate's `cdylib` Cargo target through `cargo metadata`,
 or from `bindings.kotlin.cdylib_name` in a `uniffi.toml`;
-when neither names one, the generator refuses with `Unknown cdylib name`
+when neither names one,
+the generator refuses with `Unknown cdylib name`
 (`src/pipeline/root.rs` there).
-A later round wires this call into Gradle; nothing in this repository calls the binary yet.
+A later round wires this call into Gradle;
+nothing in this repository calls the binary yet.
 
 ## What `main()` accepts
 
-From `src/lib.rs`, `src/cli.rs` and `src/main.rs` of `uniffi-bindgen-kotlin-jni` 0.33.0 in the cargo
-registry:
+From `src/lib.rs`,
+`src/cli.rs` and `src/main.rs` of `uniffi-bindgen-kotlin-jni` 0.33.0 in the cargo registry:
 
 - The library function `uniffi_bindgen_kotlin_jni::main() -> anyhow::Result<()>` parses arguments with
-  `clap` and runs one subcommand. The package's own binary unwraps that result.
+  `clap` and runs one subcommand.
+  The package's own binary unwraps that result.
 - `bindings <source> <out-dir>` generates Kotlin bindings for `<source>` into `<out-dir>`.
-  `<source>` is a path to a UDL file, a path to a compiled library, or `src:<crate-name>`.
-  Its options are `--crate <name>` (limit output to one crate, or `uniffi` for the shared package only),
+  `<source>` is a path to a UDL file,
+  a path to a compiled library,
+  or `src:<crate-name>`.
+  Its options are `--crate <name>` (limit output to one crate,
+  or `uniffi` for the shared package only),
   `--config <path>` (global config file),
   `--metadata-no-deps`,
-  `--features <feature>` (repeatable; enables features on the source crate),
+  `--features <feature>` (repeatable;
+  enables features on the source crate),
   `--all-features`,
   `--no-default-features`,
   and `--target <triple>`.
 - `pipeline <source>` prints the binding pipeline passes for inspection,
-  with `--pass <name>`, `--no-diff`, `--type <filter>`, `--name <filter>`
-  and the same source options.
+  with `--pass <name>`,
+  `--no-diff`,
+  `--type <filter>`,
+  `--name <filter>` and the same source options.
 - `--help` and `--version` come from `clap`;
   the declared name is `uniffi-bindgen` (so `--version` prints `uniffi-bindgen 0.33.0`),
   while the usage line of `--help` prints the name of the executable that was invoked.
@@ -84,36 +96,50 @@ with later sources winning.
 A `--config` file may also carry `[crate-roots]` mapping crate names to directories.
 Each namespace's merged config table is passed to `Config::from_toml` (`src/pipeline/context.rs`).
 
-`Config::from_toml` (`src/config.rs` of `uniffi-bindgen-kotlin-jni`) reads only the
-`[bindings.kotlin]` table:
+`Config::from_toml` (`src/config.rs` of `uniffi-bindgen-kotlin-jni`) reads only the `[bindings.kotlin]` table:
 
-- `package_name`: Kotlin package name for the namespace;
+- `package_name`:
+  Kotlin package name for the namespace;
   defaults to `uniffi.<namespace>` and also names its output directory
   (`src/pipeline/context.rs`).
-- `cdylib_name`: library name passed to `System.loadLibrary`;
+- `cdylib_name`:
+  library name passed to `System.loadLibrary`;
   overrides the `cdylib` Cargo target name,
   and conflicting values between packages are refused (`src/pipeline/root.rs`).
-- `generate_immutable_records`: boolean,
+- `generate_immutable_records`:
+  boolean,
   makes records immutable by default (`src/config.rs`).
-- `mutable_records`: list of record names that stay mutable (`src/config.rs`).
-- `omit_checksums`: boolean accepted by the config struct;
+- `mutable_records`:
+  list of record names that stay mutable (`src/config.rs`).
+- `omit_checksums`:
+  boolean accepted by the config struct;
   the field is not referenced elsewhere in the crate's source at this version.
-- `custom_types`: map of type name to a table with `imports`,
+- `custom_types`:
+  map of type name to a table with `imports`,
   `type_name`,
   `into_custom` or `lift`,
   and `from_custom` or `lower`
-  (`src/config.rs`, `src/pipeline/custom.rs`).
-- `android`: boolean;
+  (`src/config.rs`,
+  `src/pipeline/custom.rs`).
+- `android`:
+  boolean;
   default for the Android cleaner choice.
-- `android_cleaner`: optional boolean;
+- `android_cleaner`:
+  optional boolean;
   defaults to `android`,
   and selects the Android cleaner in the generated code
-  (`src/config.rs`, `src/pipeline/root.rs`).
-- `kotlin_target_version`: string of one to three numeric components;
-  from 1.9.0 it enables enum `entries` (`src/config.rs`, `src/pipeline/enums.rs`).
-- `java_8_compatible`: boolean,
-  changes generated cleanup and reachability code (`src/config.rs`, `src/pipeline/root.rs`).
-- `exclude`: list of strings accepted by the config struct;
+  (`src/config.rs`,
+  `src/pipeline/root.rs`).
+- `kotlin_target_version`:
+  string of one to three numeric components;
+  from 1.9.0 it enables enum `entries` (`src/config.rs`,
+  `src/pipeline/enums.rs`).
+- `java_8_compatible`:
+  boolean,
+  changes generated cleanup and reachability code (`src/config.rs`,
+  `src/pipeline/root.rs`).
+- `exclude`:
+  list of strings accepted by the config struct;
   the field is not referenced elsewhere in the crate's source at this version.
 
 The `cargo metadata` crate-discovery layer also reads two Cargo package metadata keys in the
