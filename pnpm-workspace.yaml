@@ -203,7 +203,7 @@ catalog:
   'tiny-readdir-glob': '>=2.0.1'
   'toml-eslint-parser': '>=1.0.3'
   'ts-pattern': '>=5.9.2'
-  'tsrs': '>=7.1.0-rc.5'
+  'tsrs': '>=7.1.0'
   'type-fest': '>=6.0.3'
   'typebox': '>=1.4.9'
   'typesafe-i18n': '>=5.27.1'
