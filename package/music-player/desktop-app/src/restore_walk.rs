@@ -101,10 +101,7 @@ fn run_restore_walk(
     } else {
         None
     };
-    let selected: Option<PathBuf> = match selection_rx.recv() {
-        Ok(selection) => selection,
-        Err(_) => None,
-    };
+    let selected: Option<PathBuf> = selection_rx.recv().unwrap_or_default();
     let Some(listing) = root_listing else {
         let tracks: Vec<PathBuf> = crate::playback::expand_paths(vec![root.clone()]);
         let event = RestoreEvent::WalkDone {

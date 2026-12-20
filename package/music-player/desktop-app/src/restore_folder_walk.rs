@@ -199,8 +199,8 @@ impl RestWalk {
     }
 
     /// Appends one track and reports a batch when due.
-    fn push_path(&mut self, path: &PathBuf) -> bool {
-        self.out.push(path.clone());
+    fn push_path(&mut self, path: &Path) -> bool {
+        self.out.push(path.to_path_buf());
         if !self.due() {
             return true;
         }

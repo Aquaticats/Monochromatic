@@ -117,9 +117,7 @@ impl Controller {
     /// Resolves the saved sealed track after the full walk unlocked any time locks.
     fn resolve_sealed_selection(&mut self) -> Option<PathBuf> {
         let stored = crate::session::Session::load();
-        let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
-            return None;
-        };
+        let sealed_hex = stored.selected_sealed.as_ref()?;
         let _ = self.peaks.known_paths(self.queue.tracks());
         let relative: PathBuf = self.peaks.open_selected(sealed_hex)?;
         if relative.is_relative()

@@ -258,11 +258,11 @@ impl ActorState {
             Some(secret) => KeystoreAnswer::Opened(secret),
             None => crate::peakcache::keystore::load_quiet(),
         };
-        let KeystoreAnswer::Opened(secret) = answer else {
+        let KeystoreAnswer::Opened(keystore_secret) = answer else {
             return false;
         };
         let accepted: bool = match self.library.as_ref() {
-            Some(lib) => lib.accepts_secret(&secret),
+            Some(lib) => lib.accepts_secret(&keystore_secret),
             None => return false,
         };
         if !accepted {
@@ -282,9 +282,9 @@ impl ActorState {
             return false;
         }
         if self.test_secret.is_none()
-            && let Some(secret) = outcome.reseal
+            && let Some(reseal_secret) = outcome.reseal
         {
-            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
+            let sealed_ok: bool = crate::peakcache::keystore::seal(reseal_secret);
             tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
         }
         tracing::info!(

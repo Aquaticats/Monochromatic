@@ -321,17 +321,14 @@ fn restore_time_to_ready_measurement() {
             let mut ready = None;
             while Instant::now() < deadline {
                 controller.poll_restore_events();
-                match ready_rx.try_recv() {
-                    Ok(instant) => {
-                        ready = Some(instant);
-                        break;
-                    }
-                    Err(_) => {}
+                if let Ok(instant) = ready_rx.try_recv() {
+                    ready = Some(instant);
+                    break;
                 }
                 std::thread::yield_now();
             }
-            let ready = ready.expect("the saved track became ready");
-            let elapsed = ready.duration_since(command_started);
+            let ready_instant = ready.expect("the saved track became ready");
+            let elapsed = ready_instant.duration_since(command_started);
             println!(
                 "measurement size={label} rest_files={rest_files} run={run} ready_ms={:.3}",
                 elapsed.as_secs_f64() * 1000.0
