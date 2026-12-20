@@ -37,6 +37,11 @@ export const DEPENDENCY_HOLDS_FILE: string = '.cache/chromapm-daily-update-holds
 export const PENDING_ISSUES_PATH: string = '.cache/chromapm-daily-update-pending-issues.json';
 
 /**
+ The file that keeps the packages whose checks failed at an earlier run and the time of the last full Rust pass.
+ */
+export const FAILED_PACKAGES_PATH: string = '.cache/chromapm-daily-update-failed-packages.json';
+
+/**
  The run lock of the daily update.
  */
 export const DAILY_UPDATE_LOCK_FILE: string = '.cache/chromapm-daily-update.lock';

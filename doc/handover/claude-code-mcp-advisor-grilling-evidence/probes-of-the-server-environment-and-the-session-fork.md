@@ -368,6 +368,65 @@ which is in the parent chain and carries `origin` with a `kind`
 `task-notification` or `peer`),
 `commandMode` and the rendered text.
 
+## What the session's own request log shows, 2026-12-20T12:13:55-05:00
+
+A session file logs each request to the model:
+an `api-request` record names how many earlier messages it keeps (`keep`) and the hashes of the ones it adds (`tail`),
+and an `api-request-blob` record holds one message under its hash.
+Replaying `keep` and `tail` in file order gives each request's message list.
+
+- The log is not complete.
+  Of 533 hashes the interview session's requests name,
+  64 have no blob record in the file,
+  each the user message of its request's tail;
+  239 of 248 replayed requests hold at least one.
+  So the log cannot be the parser's source.
+- The first request after the compaction starts a new thread,
+  keeps nothing,
+  and every one of its 158 messages has its blob.
+  It is the measured answer to what the worker's context holds after a compaction.
+  `the-first-request-after-a-compaction-mapped-to-the-session-records.txt` in this folder maps each of its blocks
+  to the session record that holds the same tool-call id or the same text,
+  by line number and kind.
+
+What that request holds,
+in order:
+
+1.  One `user` message:
+    the file references and the project instructions written again for the new context,
+    the session context,
+    and last the compaction summary.
+    The summary is sent,
+    whatever `isVisibleInTranscriptOnly` means.
+2.  The kept records the boundary's `preservedMessages` list names,
+    in rising line order,
+    grouped into `assistant` and `user` messages.
+    Between them sit messages with the role `system`,
+    21 in that request,
+    which are the attachments rendered as `system`.
+3.  One `system` message with the listings the chain holds after the summary.
+
+No block of that request is a tool call a script made:
+every `tool_use` block names an `assistant` record with `madeBy` `model`.
+A script's calls and their results never reach the model,
+which sees the script's own result instead.
+
+A `Poll` result is not always the text its record holds.
+For 70 `Poll` results the record says there were no events;
+the request sent some of them with event text,
+thousands of characters long.
+That text is in an `attachment` of type `poll_events` with no `pollCall` field and `endsRequest` true,
+whose `parentUuid` names the `Poll` result;
+its `envelopes` hold the events.
+The session has 41 such attachments,
+and 39 of them name a `Poll` result that says no events.
+`how-poll-events-reach-the-model-in-an-interactive-session.txt` in this folder shows three such places record by record.
+In Code Mode a script's result reaches the model this way,
+so a reader that takes only the record's text loses it.
+
+This session holds no tool result of a call the model made whose text was saved under `tool-results`:
+the two records with `toolUseResult.persistedOutputPath` are results of calls a script made.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

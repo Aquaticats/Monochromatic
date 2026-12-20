@@ -1,0 +1,55 @@
+STEP 1/18: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/18: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/18: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc tar diffutils findutils ca-certificates curl python unzip     && rm --recursive --force /var/cache/pacman/pkg/*
+--> Using cache 5a6ea288f97501e7339aa7da87510edde119d181d8bffaff0cae9b5f256812e3
+--> 5a6ea288f975
+STEP 4/18: ENV RUSTUP_HOME=/rustup
+--> Using cache bd1317bdbabf8ea1f81134693a547b12b4ff7a5eaa18e4c7cb9d4a89f6c0eb96
+--> bd1317bdbabf
+STEP 5/18: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20
+--> Using cache e1a90f271b5e7a42b449c3c4c51fc5ea764ee6a559b5f25380377cf3827f548e
+--> e1a90f271b5e
+STEP 6/18: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+--> Using cache 65177cf2a8d1e9908c0c36d943ef81605d5cb50ec729ba2bb706a5f78200d33d
+--> 65177cf2a8d1
+STEP 7/18: RUN mkdir --parents /opt/jdk     && curl --fail --location --show-error --silent          'https://api.adoptium.net/v3/binary/version/jdk-21.0.13.1%2B2/linux/x64/jdk/hotspot/normal/eclipse'       | tar --extract --gzip --file=- --strip-components=1 --directory=/opt/jdk
+--> Using cache ff80f74074360d5a9e3bca9f7f20992495189106120449370b331a3a31953872
+--> ff80f7407436
+STEP 8/18: ENV JAVA_HOME=/opt/jdk PATH=/opt/jdk/bin:/usr/local/bin:${PATH}
+--> Using cache f4bf4922db2e4da38313fe6e4a506cf14cb238d8bf40b62261a0ecef38b3c395
+--> f4bf4922db2e
+STEP 9/18: RUN curl --fail --location --show-error --silent       --output /tmp/kotlin-compiler.zip       https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip     && unzip -q /tmp/kotlin-compiler.zip -d /opt     && rm /tmp/kotlin-compiler.zip
+--> Using cache d9323bf285f00cf0bcd6bfa65eda2d015797bacc2a900b0c05fb5945e9c1c23f
+--> d9323bf285f0
+STEP 10/18: ENV PATH=/opt/kotlinc/bin:${PATH}
+--> Using cache 15979367c6204131fc58ad41a78577038c4f18ecf76202c3b94bc80f50316ae1
+--> 15979367c620
+STEP 11/18: COPY rust /opt/rust-harness
+--> Using cache e170e18ab5bb1602ff0f3a77f71c98ff5ad1e2f4a23c800531a21f2ec0f0c94d
+--> e170e18ab5bb
+STEP 12/18: RUN cd /opt/rust-harness     && cargo fetch --locked     && cargo build --release --offline --locked
+--> Using cache 99edfc52e0eb77ca84619bf5174c3bdee98b5fac533795e9c032ef93a260e097
+--> 99edfc52e0eb
+STEP 13/18: COPY kotlin /opt/kotlin-harness
+--> Using cache f40791168214eab6498d0e9ca346797625bebf3bf4dfc527741a85fe261a8977
+--> f40791168214
+STEP 14/18: RUN kotlinc       /opt/kotlin-harness/KotlinHarness.kt       /opt/kotlin-harness/search_core_sources/SearchMatcher.kt       /opt/kotlin-harness/search_core_sources/SearchIndexText.kt       -d /opt/kotlin-classes
+--> Using cache f4045b684a316e117dac616f0a08fd5d489c201b98d016c2a96cdf7235e9a6e6
+--> f4045b684a31
+STEP 15/18: COPY data /data
+time="2026-12-20T12:04:07-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> dc67f29cf998
+STEP 16/18: COPY compare.py /opt/compare.py
+time="2026-12-20T12:04:21-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 9b7ea271cc5e
+STEP 17/18: COPY run-measurements.sh /opt/run-measurements.sh
+time="2026-12-20T12:04:31-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> a3890f2cb031
+STEP 18/18: RUN chmod 755 /opt/run-measurements.sh
+COMMIT localhost/matching-text-measure-20261220:latest
+time="2026-12-20T12:04:39-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> c5c3de6f19d2
+Successfully tagged localhost/matching-text-measure-20261220:latest
+c5c3de6f19d2097dead721ff816b8619d747ef2be8bf963d543c1b656a707e4f
