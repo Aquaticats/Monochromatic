@@ -115,6 +115,8 @@ struct WaitingForTheMergePush {
     /// The files the word pass merged,
     /// which the words of a published merge list.
     merged: Vec<Merged>,
+    /// The warning sentences for closing words before issue references in the merge message.
+    warnings: Vec<String>,
 }
 
 /// What:
@@ -360,6 +362,7 @@ impl Reconciling {
             remote_tip,
             merge_oid: merge_oid.clone(),
             merged: committed.merged,
+            warnings: committed.warnings,
         });
         return Ok(ReconcileStep::PushMerge {
             destination,
@@ -397,6 +400,13 @@ impl Reconciling {
         let label: &str = self.plan.label.as_str();
         let line_prefix: &str = wording.line_prefix.as_str();
         let short: &str = wording.short.as_str();
+        // One warning line for each closing word found in the merge message, shown with the push's words.
+        let mut warning_lines: String = String::new();
+        for sentence in &waiting.warnings {
+            warning_lines.push_str(
+                format!("monochromatic-git-policy-cli: warning: {sentence}\n").as_str(),
+            );
+        }
         if pushed.exit_code == 0 {
             let branch: &str = match self.plan.branch_ref.as_deref() {
                 Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),
@@ -451,7 +461,7 @@ impl Reconciling {
                 exit_code: 0,
                 signal: None,
                 output: format!(
-                    "{}\n{merged_parts}{line_prefix}{}/{short} had new commits, so the merge {} of {branch} and {}/{short} \
+                    "{}\n{warning_lines}{merged_parts}{line_prefix}{}/{short} had new commits, so the merge {} of {branch} and {}/{short} \
                      was published. {followed}",
                     pushed.output, destination.remote, waiting.merge_oid, destination.remote
                 )
@@ -460,22 +470,38 @@ impl Reconciling {
             }))));
         }
         if !self.plan.explicit && !was_rejected_as_stale(&pushed.output) {
-            return Ok(ReconcileStep::Done(Ok(Integrated::Finished(pushed))));
+            let mut output: String = warning_lines.clone();
+            output.push_str(pushed.output.as_str());
+            return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                exit_code: pushed.exit_code,
+                signal: pushed.signal,
+                output,
+            }))));
         }
         self.previous = pushed.output.clone();
         self.refused_against = Some((waiting.remote_tip, pushed));
         self.attempt += 1;
         if self.attempt > MAX_RECONCILE_ATTEMPTS {
-            return Ok(ReconcileStep::Done(Ok(Integrated::Finished(unpublished(
-                wording.failed_prefix.as_str(),
-                &self.previous,
-                self.rejected.exit_code,
-                &format!(
-                    "{}/{short} advanced again during each of {MAX_RECONCILE_ATTEMPTS} attempts, so nothing was pushed and the worktree was not touched. \
-                     Push again when the remote is quiet.",
-                    destination.remote
-                ),
-            )))));
+            let mut output: String = warning_lines.clone();
+            output.push_str(
+                unpublished(
+                    wording.failed_prefix.as_str(),
+                    &self.previous,
+                    self.rejected.exit_code,
+                    &format!(
+                        "{}/{short} advanced again during each of {MAX_RECONCILE_ATTEMPTS} attempts, so nothing was pushed and the worktree was not touched. \
+                         Push again when the remote is quiet.",
+                        destination.remote
+                    ),
+                )
+                .output
+                .as_str(),
+            );
+            return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                exit_code: self.rejected.exit_code,
+                signal: None,
+                output,
+            }))));
         }
         return self.step().await;
     }

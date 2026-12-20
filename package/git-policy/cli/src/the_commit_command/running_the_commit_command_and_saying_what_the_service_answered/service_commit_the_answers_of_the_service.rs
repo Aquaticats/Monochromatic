@@ -198,9 +198,21 @@ pub(crate) fn the_answer_of_the_service(
                 "{}: {words}",
                 crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
             );
+            // A held commit still reports the closing-keyword warnings of its message, so the writer sees them.
+            let warnings: Vec<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent> = ready
+                .events
+                .iter()
+                .filter(|event| {
+                    matches!(
+                        event,
+                        crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent::Warning { .. }
+                    )
+                })
+                .cloned()
+                .collect();
             Ok(WhatTheServiceSaid::Landed(Box::new(ServiceCommit {
                 result: TransactionResult {
-                    events: Vec::new(),
+                    events: warnings,
                     exit_code: 0,
                     landed_oid: None,
                     uses_lfs: false,

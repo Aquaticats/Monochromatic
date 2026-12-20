@@ -49,8 +49,8 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::merge_ceiling;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
-/// The rule that refuses a closing word before an issue reference in a merge message.
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
+/// The rule that warns about a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_warning_sentences;
 use std::path::{
     Path,
     PathBuf,
@@ -141,6 +141,9 @@ pub(crate) struct CommittedMerge {
     /// The files the word pass merged,
     /// listed in the commit message and in the report.
     pub(crate) merged: Vec<Merged>,
+    /// The warning sentences for closing words before issue references in the merge message,
+    /// in the order they stand.
+    pub(crate) warnings: Vec<String>,
 }
 
 /// What:
@@ -297,20 +300,15 @@ pub(crate) async fn commit_merge_awaiting(
                 .as_str(),
         );
     }
-    // What: The reconcile merge's final message is refused before its commit is created.
-    // Why:  Every merge commit the wrapper writes is held to the closing-keyword rule.
+    // What: The closing-word warnings of the reconcile merge's final message, reported with the push's words.
+    // Why:  Every merge commit the wrapper writes warns for each closing word before an issue reference,
+    //       and the commit is made and pushed as it otherwise would be.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refusal = closingKeywordRefusal(full_message); if (refusal) throw new GitError(refusal);
+    // const warnings = closingKeywordWarningSentences(full_message);
     // ```
-    if let Some(sentence) = closing_keyword_refusal(full_message.as_bytes()) {
-        return Err(SingleFlightError::Git {
-            arguments: String::from("commit message"),
-            code: Some(1),
-            stderr: format!("{sentence}\n"),
-        });
-    }
+    let warnings: Vec<String> = closing_keyword_warning_sentences(full_message.as_bytes());
     let mut commit_tree: Vec<String> = vec![String::from("commit-tree")];
     if signs_commits_awaiting(git).await? {
         commit_tree.push(String::from("-S"));
@@ -354,6 +352,7 @@ pub(crate) async fn commit_merge_awaiting(
     return Ok(Ok(CommittedMerge {
         oid,
         merged: second_pass_files,
+        warnings,
     }));
 }
 

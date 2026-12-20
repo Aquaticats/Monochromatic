@@ -21147,6 +21147,26 @@ separated by newlines,
 each naming the file and the part.
 It does not block the commit and does not change the exit code.
 
+### Warning event
+
+```ts
+export type WarningEvent = EventBase & {
+  readonly type: 'warning';
+  readonly code: string;
+  readonly message: string;
+};
+```
+
+A warning reports something a person or agent should know without blocking the command.
+It does not change the exit status.
+For a commit or merge message that holds a closing word before an issue reference,
+`code` is `commit-message/closing-keyword-warning` and `message` is the plain sentence naming the word,
+the reference,
+that GitHub closes that issue when the commit reaches the default branch,
+and `Refs #N` as the form that names it without closing it.
+One warning is emitted for each closing word found,
+on the command's standard error.
+
 ### Stream and exit contract
 
 Wrapper policy events use stderr.

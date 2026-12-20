@@ -52,6 +52,7 @@ fn the_message_of_a_service_built_amend_ends_with_one_line_break() {
         committer: String::from("C <c@example.invalid> 1700000100 +0100"),
         source: None,
         quiet: true,
+        warnings: Vec::new(),
     };
     let fields: AmendedCommit = amended_from_embedded(&made);
     assert!(matches!(fields.message.as_slice(), b"subject\n"));

@@ -16,7 +16,7 @@
 //!   the byte readers of the closing-keyword rule,
 //!   its word boundaries and three reference forms.
 //! - `rule_commit_message_closing_keyword.rs`:
-//!   pure decision that refuses a closing keyword before an issue reference in a commit or merge message.
+//!   pure rule that warns about a closing keyword before an issue reference in a commit or merge message.
 //! - `rule_commit_region_git_refuses.rs`:
 //!   which forms of `git commit` real Git refuses,
 //!   read from the options the person wrote.
@@ -42,7 +42,7 @@ pub mod rule_commit_only_what_was_named;
 /// its word boundaries and three reference forms.
 pub mod commit_message_closing_keyword_reference;
 
-/// Pure decision that refuses a closing keyword before an issue reference in a commit or merge message.
+/// Pure rule that warns about a closing keyword before an issue reference in a commit or merge message.
 pub mod rule_commit_message_closing_keyword;
 
 /// User-facing diagnostics of the commit-only transform.

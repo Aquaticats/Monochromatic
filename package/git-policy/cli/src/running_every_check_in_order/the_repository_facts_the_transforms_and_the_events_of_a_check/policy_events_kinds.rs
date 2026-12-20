@@ -3,6 +3,7 @@
 //!  a finding and the byte range it names,
 //!  a policy that `warn` does not protect configured as `warn`,
 //!  a fixed transform's rejection,
+//!  a non-blocking warning,
 //!  an engine failure and the hint that follows it,
 //!  a fix summary,
 //!  a landed commit whose automatic backup was stopped,
@@ -14,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type PolicyEvent = FindingEvent | WarnUnsafe | CoreFinding | EngineFailure | FixSummary | CommitLanded | WordMerged;
+//! type PolicyEvent = FindingEvent | WarnUnsafe | CoreFinding | Warning | EngineFailure | FixSummary | CommitLanded | WordMerged;
 //! ```
 
 /// Import the engine-failure codes a failure event carries.
@@ -173,7 +174,7 @@ pub const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped and no
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PolicyEvent = FindingEvent | ConfigurationWarningEvent | CoreFindingEvent | EngineFailureEvent | FixSummaryEvent | CommitLandedEvent | WordMergedEvent;
+/// type PolicyEvent = FindingEvent | ConfigurationWarningEvent | CoreFindingEvent | WarningEvent | EngineFailureEvent | FixSummaryEvent | CommitLandedEvent | WordMergedEvent;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PolicyEvent {
@@ -196,6 +197,14 @@ pub enum PolicyEvent {
         ///  rendering prefixes the transform name.
         code: &'static str,
         /// The explanation for the person who ran the command.
+        message: String,
+    },
+    /// A non-blocking warning about the command's own words;
+    ///  the command goes on and its exit status does not change.
+    Warning {
+        /// The complete code the warning reports under.
+        code: &'static str,
+        /// The plain sentence for the person who ran the command.
         message: String,
     },
     /// The pass could not complete.
@@ -262,7 +271,10 @@ pub fn event_blocks(event: &PolicyEvent) -> bool {
         PolicyEvent::CoreFinding {
             ..
         } => return true,
-        PolicyEvent::WarnUnsafe {
+        PolicyEvent::Warning {
+            ..
+        }
+        | PolicyEvent::WarnUnsafe {
             ..
         }
         | PolicyEvent::EngineFailure {
