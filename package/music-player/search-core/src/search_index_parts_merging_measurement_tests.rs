@@ -759,7 +759,8 @@ fn parts_tail_merging_measurement_at_each_set_size() {
                 } else {
                     (&first_whole_report, &second_whole_report)
                 };
-            let mut whole_index: SearchIndex = second_whole;
+            // Drop the second whole index so neither whole index crowds the parts loads' memory and cache.
+            drop(second_whole);
 
             for set_size in MEASUREMENT_SET_SIZES {
                 // Load the never-merge control twice, alternating their labels, and keep one for the query pairs.
@@ -892,19 +893,22 @@ fn parts_tail_merging_measurement_at_each_set_size() {
                     rule_arm_report.max_merge_coexist_new_containers_bytes,
                 );
 
+                // Build one untimed whole index now beside the parts arms for the alternating query pairs.
+                let (mut search_whole, _search_whole_report) =
+                    load_whole_index(&names, append_size);
                 measure_searches(
                     set_size,
                     tracks,
                     append_size,
-                    &mut whole_index,
+                    &mut search_whole,
                     &second_never,
                     &second_rule,
                     &mut search_order_toggle,
                 );
+                drop(search_whole);
                 drop(second_never);
                 drop(second_rule);
             }
-            drop(whole_index);
         }
     }
 }

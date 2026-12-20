@@ -369,6 +369,56 @@ fn merging_matches_the_whole_index_and_oracle_for_every_append_size() {
 }
 
 /// What:
+/// `default_new_index_merges_trailing_small_parts_at_the_chosen_set_size` proves every index made through `new`
+/// turns tail merging on with `MERGE_SET_SIZE` names.
+/// Why:
+/// the owner's rule applies to every index the apps make, not only to one built with a test constructor.
+#[test]
+fn default_new_index_merges_trailing_small_parts_at_the_chosen_set_size() {
+    let names: Vec<String> = merging_names(MERGE_SET_SIZE);
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    // Append one hundred-name batches until the trailing run reaches the chosen set size.
+    let batch: usize = 100;
+    let mut position: usize = 0;
+    while position + batch < MERGE_SET_SIZE {
+        let end: usize = position + batch;
+        assert!(
+            parts.append(1, position, prepare_batch(&names[position..end])),
+            "the default index accepts the append at {position}"
+        );
+        position = end;
+        let snapshot: Arc<IndexSnapshot> = Arc::clone(&*parts.snapshot.load());
+        assert_eq!(
+            snapshot.parts.len(),
+            position / batch,
+            "the default index keeps every small part below the set size unmerged"
+        );
+    }
+    let end: usize = MERGE_SET_SIZE;
+    assert!(
+        parts.append(1, position, prepare_batch(&names[position..end])),
+        "the crossing append on the default index is accepted"
+    );
+    let snapshot: Arc<IndexSnapshot> = Arc::clone(&*parts.snapshot.load());
+    assert_eq!(
+        snapshot.parts.len(),
+        1,
+        "the default index merges every trailing small part at the chosen set size"
+    );
+    let last: &Part = &snapshot.parts[0];
+    assert_eq!(
+        last.storage.track_count(),
+        MERGE_SET_SIZE,
+        "the merged part holds exactly the chosen set size of tracks"
+    );
+    assert!(
+        last.storage.merged_buffers_are_exact(),
+        "the merged part of the default index holds exact-size buffers"
+    );
+    assert_answers_match_parts(&parts, "after the default index merged at its set size");
+}
+
+/// What:
 /// `merge_carries_the_answer_map_without_making_it_again` triggers a merge and checks the map equals a fresh one
 /// while untouched answer entries keep their shared references.
 /// Why:

@@ -48,6 +48,14 @@ checks and measurements live in the round's report.
   and a clear publishes an empty map.
   A one-character search reads the loaded snapshot's answer and ranks no track;
   a losing write leaves its parts and answers unpublished.
+  Every index made through `new` merges the trailing parts smaller than the constant merge set size
+  when they and the appended batch add up to that size,
+  and the measured choice is `MERGE_SET_SIZE` at 10,000 names.
+  A merge builds one part whose path and title arenas, bucket vectors and folder table have exact capacity,
+  keeps the tracks in library order and carries the snapshot's one-character answer map over
+  instead of making it again,
+  and publishes through one compare-and-swap while readers keep the old snapshot;
+  every writer works over merged parts and a losing write leaves no part, answer or track behind.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
   `generation` and `track_count` read the loaded snapshot,
   `generation_and_track_count()` reads both facts from one snapshot,
