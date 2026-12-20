@@ -20,7 +20,7 @@ import {
   type CallExpression,
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isBinaryExpression,
@@ -39,8 +39,8 @@ import {
   isVariableDeclaration,
   isVoidExpression,
   isYieldExpression,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import {
   assignmentStoreEscapes,

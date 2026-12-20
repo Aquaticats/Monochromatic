@@ -8,12 +8,12 @@ import type {
   CallExpression,
   Expression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import type {
   Checker,
   Project,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { callableDeclaration, } from './effect-call-resolution.ts';
 import { expressionOrigins, } from './effect-binding-origins.ts';

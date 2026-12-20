@@ -13,7 +13,7 @@
 ///  carried through to the deck unchanged.
 use crate::command::PlaybackMode;
 /// Folder list types and the grouping function that builds one page's folder.
-use crate::folder_index::{
+use search_core::folder_index::{
     FolderEntry,
     FolderListItem,
     FolderTrackRow,
@@ -28,14 +28,15 @@ use crate::folder_rail::{
 ///  with its queue position.
 use crate::pagination::PageEntry;
 /// One track with its URI and display path.
-use crate::track::Track;
+use search_core::track::Track;
 /// Track row types and the helpers that build rows and titles.
 use crate::track_entries::{
     TrackListEntry,
     TrackRowModel,
     track_list_entries,
-    track_title_for,
 };
+/// The shared title that a track row shows.
+use search_core::track_entries::track_title_for;
 /// Imports the per-track measure that the rows show.
 use crate::track_measure::TrackMeasure;
 /// Imports the map type that looks measures up by name.

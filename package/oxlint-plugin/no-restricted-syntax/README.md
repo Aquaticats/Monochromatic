@@ -171,7 +171,7 @@ Spreads of methods shared by arrays and other receivers
 `split`,
 and `reduce` with an array accumulator) use progressive enhancement:
 
-- where the TypeScript 7 semantic bridge from `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`
+- where the tsrs semantic bridge from `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`
   proves the value is an array,
   the spread is a useless copy and is fixed;
 - where it proves a typed array,

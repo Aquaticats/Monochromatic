@@ -24,7 +24,7 @@
 import {
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayBindingPattern,
   isAssertionExpression,
@@ -40,8 +40,8 @@ import {
   isPropertyAccessExpression,
   isSatisfiesExpression,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import {
   EITHER_OPERAND_PASSES,

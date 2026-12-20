@@ -1,0 +1,178 @@
+//! Shared Search core for the desktop and Android music players.
+//!
+//! The desktop music player's in-memory Search index,
+//! matcher,
+//! ranking,
+//! results and their tests live here once,
+//! so the desktop calls this crate and later rounds bind Android to it.
+
+/// What:
+/// `pub mod display_path;` joins and sanitizes display paths.
+/// Why:
+/// the folder grouping and the window's file actions need one rule for one name becoming one path segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as displayPath from "./display_path";
+/// ```
+pub mod display_path;
+
+/// What:
+/// `pub mod folder_index;` groups tracks into folders and their flat track lists.
+/// Why:
+/// the folder picker and the track list draw one grouping of the library,
+/// and the Search oracle reads that same grouping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderIndex from "./folder_index";
+/// ```
+pub mod folder_index;
+
+/// What:
+/// `pub mod folder_rail;` carries the collation key shared with the folder rail.
+/// Why:
+/// Search orders names by the same key the rail uses,
+/// so both call one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderRail from "./folder_rail";
+/// ```
+pub mod folder_rail;
+
+/// What:
+/// `pub mod non_spacing_mark;` carries the non-spacing mark predicate and cluster starts.
+/// Why:
+/// Search ignores combining marks when it compares text,
+/// and the deck cuts labels only between clusters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as nonSpacingMark from "./non_spacing_mark";
+/// ```
+pub mod non_spacing_mark;
+
+/// What:
+/// `pub mod pagination;` carries the root-level folder label shared with pagination.
+/// Why:
+/// the folder picker and Search name a loose track's virtual folder the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pagination from "./pagination";
+/// ```
+pub mod pagination;
+
+/// What:
+/// `pub mod search_index;` declares the in-memory Search index.
+/// Why:
+/// a keystroke reads the index's buckets instead of normalizing the whole library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndex from "./search_index";
+/// ```
+pub mod search_index;
+
+/// What:
+/// `pub mod search_index_batch;` prepares a batch of tracks outside the lock.
+/// Why:
+/// normalization and key extraction must not run under the write lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexBatch from "./search_index_batch";
+/// ```
+pub mod search_index_batch;
+
+/// What:
+/// `pub mod search_index_query;` answers a Search query from the index.
+/// Why:
+/// the query path stays apart from the index storage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexQuery from "./search_index_query";
+/// ```
+pub mod search_index_query;
+
+/// What:
+/// `pub mod search_index_rank;` tests relevance tiers and selects the best results.
+/// Why:
+/// ranking needs integer keys first and string keys only for ties.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexRank from "./search_index_rank";
+/// ```
+pub mod search_index_rank;
+
+/// What:
+/// `pub mod search_index_text;` stores normalized titles and paths in arenas.
+/// Why:
+/// one buffer per list keeps a million names to a few allocations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexText from "./search_index_text";
+/// ```
+pub mod search_index_text;
+
+/// What:
+/// `pub mod search_index_top;` caches the single-character answer.
+/// Why:
+/// a one-character query matches much of the library,
+/// so its answer is kept and merged with later tracks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexTop from "./search_index_top";
+/// ```
+pub mod search_index_top;
+
+/// What:
+/// `pub mod search_matcher;` carries normalization,
+/// query terms,
+/// tiers and highlights.
+/// Why:
+/// Search results and the Search page both need the same matching rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchMatcher from "./search_matcher";
+/// ```
+pub mod search_matcher;
+
+/// What:
+/// `pub mod search_results;` carries the ranked results and their page states.
+/// Why:
+/// the Search page renders these results and their order and limit are fixed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchResults from "./search_results";
+/// ```
+pub mod search_results;
+
+/// What:
+/// `pub mod track;` carries the library track value.
+/// Why:
+/// folder grouping and the result builder read a track's URI and display path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as track from "./track";
+/// ```
+pub mod track;
+
+/// What:
+/// `pub mod track_entries;` carries the track title helper shared with the track list.
+/// Why:
+/// the desktop rows and Search show the same title for a track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as trackEntries from "./track_entries";
+/// ```
+pub mod track_entries;

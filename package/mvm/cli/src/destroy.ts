@@ -2,10 +2,15 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  listLocalRunCommitTemplates,
+  localRunCommitTemplateDisplay,
   localRunCommitTemplateLines,
   localRunCommitTemplatesDir,
 } from './backend/libvirt/run-commit-templates.ts';
-import type { DestroyTarget, } from './backend/types.ts';
+import type {
+  DestroyTarget,
+  Leftover,
+} from './backend/types.ts';
 import {
   LIBVIRT_URI,
   validateName,
@@ -23,6 +28,10 @@ import {
   domainPresence,
   STATE_UNKNOWN_TO_LIBVIRT,
 } from './guest-exec-status.ts';
+import {
+  machineFolderLeftover,
+  runCommitTemplateLeftover,
+} from './leftover-removal.ts';
 import { pathExists, } from './path-exists.ts';
 import {
   destroyVmAnswer,
@@ -395,6 +404,16 @@ export async function destroy({
   }
   validateName(word,);
   /**
+   Kept local run-commit templates now, so a template name is answered as a
+   template instead of as a missing machine.
+   */
+  const templates = await listLocalRunCommitTemplates({ dir: localRunCommitTemplatesDir(), },);
+  if (templates.includes(word,)) {
+    throw new Error(
+      `the name ${word} is a kept local run-commit template, not a machine: remove it with \`mvm --backend libvirt remove-template ${word}\``,
+    );
+  }
+  /**
    Tagged logger so destroy entries are scoped to {@link destroy} in the output.
    */
   const rl = tagged({
@@ -488,21 +507,22 @@ export async function destroyAll(): Promise<void> {
 
 /**
  Names the folders under the account's `vms` directory that no libvirt domain is
- behind.
+ behind, and the kept local `run-commit` templates, without removing either.
 
  A folder no domain accounts for names a machine that was destroyed after its
  domain was lost, one whose create never finished, or one another backend or
- another program keeps. Nothing is removed, so a person reads it first and decides
- with `mvm destroy <name>`, which removes the remains of that name.
+ another program keeps; `mvm destroy <name>` removes the remains of that name.
+ A kept run-commit template is removed by `mvm --backend libvirt remove-template
+ <name>`, which each line names.
 
- @returns the folder names, in the order the directory holds them
+ @returns the leftover entries, folders first then templates in sorted order
 
  @example
  ```ts
  const leftovers = await leftovers();
  ```
  */
-export async function leftovers(): Promise<readonly string[]> {
+export async function leftovers(): Promise<readonly Leftover[]> {
   /**
    Folders under the account's vms directory that no domain is behind.
    */
@@ -510,9 +530,27 @@ export async function leftovers(): Promise<readonly string[]> {
     folders: await machineFolderNames(),
     machines: await listVms(),
   },);
+  /**
+   Folder holding this account's local run-commit templates.
+   */
+  const dir = localRunCommitTemplatesDir();
   return [
-    ...folders,
-    ...await localRunCommitTemplateLines({ dir: localRunCommitTemplatesDir(), },),
+    ...folders.map(function folderEntry(name,) {
+      return machineFolderLeftover({
+        backend: 'libvirt',
+        name,
+      },);
+    },),
+    ...(await listLocalRunCommitTemplates({ dir, },)).map(function templateEntry(name,) {
+      return runCommitTemplateLeftover({
+        backend: 'libvirt',
+        display: localRunCommitTemplateDisplay({
+          dir,
+          name,
+        },),
+        name,
+      },);
+    },),
   ];
 }
 

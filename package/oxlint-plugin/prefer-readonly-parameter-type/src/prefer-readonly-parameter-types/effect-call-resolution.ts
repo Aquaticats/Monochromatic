@@ -8,8 +8,8 @@ import {
   type Checker,
   type Project,
   SymbolFlags,
-} from 'typescript/sync';
-import type { Node, } from 'typescript/ast';
+} from 'tsrs/sync';
+import type { Node, } from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isAssertionExpression,
@@ -25,7 +25,7 @@ import {
   isSpreadAssignment,
   isSpreadElement,
   isVariableDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import { packagedCallableOrigins, } from './effect-packaged-callable-origins.ts';
 import { expressionElementOrigins, } from './effect-element-origin.ts';

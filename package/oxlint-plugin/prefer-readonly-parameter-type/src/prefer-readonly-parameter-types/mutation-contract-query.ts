@@ -11,11 +11,11 @@ import {
 import type {
   BindingName,
   SourceFile,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isBindingElement,
   isIdentifier,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import type { EffectCallableDeclaration, } from './effect-summary-model.ts';
 

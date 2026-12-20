@@ -8,12 +8,12 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
-import { isCallExpression, } from 'typescript/ast/is';
+} from 'tsrs/ast';
+import { isCallExpression, } from 'tsrs/ast/is';
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   callResultElementReceiver,

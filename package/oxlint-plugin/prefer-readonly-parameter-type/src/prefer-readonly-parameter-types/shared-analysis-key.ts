@@ -7,9 +7,9 @@
 import type {
   Node,
   SourceFile,
-} from 'typescript/ast';
-import { isStringLiteral, } from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast';
+import { isStringLiteral, } from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import type { EffectProjectFingerprint, } from './effect-project-fingerprint.ts';
 import {

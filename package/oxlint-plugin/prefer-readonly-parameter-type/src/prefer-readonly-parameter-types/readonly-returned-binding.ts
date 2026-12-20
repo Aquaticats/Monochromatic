@@ -8,13 +8,13 @@ import type {
   FunctionLikeDeclaration,
   Identifier,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isFunctionLikeDeclaration,
   isIdentifier,
   isReturnStatement,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 /**
  Tests whether callable directly returns exact local binding symbol.

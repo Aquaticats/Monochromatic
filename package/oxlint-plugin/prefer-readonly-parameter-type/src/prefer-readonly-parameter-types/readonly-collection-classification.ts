@@ -9,7 +9,7 @@ import type {
   Project,
   Type,
   TypeReference,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { combineClassifications, } from './readonly-classification-combine.ts';
 import {
