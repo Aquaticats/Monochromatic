@@ -9,7 +9,7 @@
 
 /// Imports the owned path type used by the restore methods.
 use std::path::PathBuf;
-/// Imports the channel end carried by a running restore.
+/// Imports the channel end and empty-or-closed error carried by a running restore.
 use std::sync::mpsc::{
     Receiver,
     TryRecvError,
@@ -26,9 +26,20 @@ use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
 #[path = "restore_walk.rs"]
 mod restore_walk;
-/// Declares the finish methods in the sibling file.
+/// Declares the finish methods and late-notice state in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
+/// Re-exports the late-notice wait state kept by the controller between restore polls.
+/// What:
+///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
+/// Why:
+///     the controller struct names it for the pending first-album notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { RestoreNoticeWait } from "./controller_restore_finish";
+/// ```
+pub(crate) use self::restore_finish::RestoreNoticeWait;
 /// Re-exports the restore worker event type shared with the restore order tests.
 /// What:
 ///     `RestoreEvent` is one message a restore worker sends to the controller.
@@ -55,24 +66,6 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
-
-/// State kept after the walk finished while the first-album notice waits for the late keystore answer.
-/// What:
-///     `RestoreNoticeWait` holds the restore attempt's identifier and the receiver of its worker events.
-/// Why:
-///     the walk can finish before the keystore answer event reaches the controller,
-///     and the notice must still follow that answer without delaying the restore's finished queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RestoreNoticeWait = { id: number; events: Receiver<RestoreEvent> };
-/// ```
-pub(crate) struct RestoreNoticeWait {
-    /// Attempt identifier carried on the late keystore answer.
-    pub(crate) id: u64,
-    /// Channel receiving the late keystore answer after the walk finished.
-    pub(crate) events: Receiver<RestoreEvent>,
-}
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -205,75 +198,6 @@ impl Controller {
         // ```
         let late_handled: bool = self.poll_restore_notice_wait();
         return handled || late_handled;
-    }
-
-    /// Applies a late keystore answer for a finished walk's waiting first-album notice.
-    /// What:
-    ///     `poll_restore_notice_wait` drains the kept receiver and emits `FirstAlbumListed` when the late keystore answer arrives.
-    /// Why:
-    ///     the walk may finish before the keystore answer, and the notice still waits for that answer.
-    fn poll_restore_notice_wait(&mut self) -> bool {
-        // What:     Read the wait state, or stop when no notice waits for a late answer.
-        // Why:      only a finished walk whose first album is still pending keeps a receiver.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const wait = this.restoreNoticeWait; if (!wait) return false;
-        // ```
-        let Some(wait) = self.restore_notice_wait.as_ref() else {
-            return false;
-        };
-        let id: u64 = wait.id;
-        let mut answered: bool = false;
-        let mut disconnected: bool = false;
-        loop {
-            match wait.events.try_recv() {
-                // What:     Note a keystore answer that belongs to this waiting restore.
-                // Why:      the answer event carries the restore identifier whose notice is pending.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // case "keystore": if (event.id === id) answered = true;
-                // ```
-                Ok(RestoreEvent::Keystore {
-                    id: event_id,
-                    ..
-                }) if event_id == id => {
-                    answered = true;
-                }
-                Ok(_) => {}
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => {
-                    disconnected = true;
-                    break;
-                }
-            }
-        }
-        if answered {
-            self.restore_notice_answered(id);
-            return true;
-        }
-        if disconnected {
-            self.restore_notice_wait = None;
-        }
-        return false;
-    }
-
-    /// Emits the pending first-album notice when its late keystore answer belongs to `id`.
-    /// What:
-    ///     `restore_notice_answered` matches the waiting restore identifier and emits `FirstAlbumListed` once.
-    /// Why:
-    ///     the first album listing waits for the keystore answer even when the walk already finished.
-    fn restore_notice_answered(&mut self, id: u64) {
-        let matches: bool = match self.restore_notice_wait.as_ref() {
-            Some(wait) => wait.id == id,
-            None => false,
-        };
-        if !matches {
-            return;
-        }
-        self.restore_notice_wait = None;
-        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
     }
 
     /// Routes one restore event to its handler.
