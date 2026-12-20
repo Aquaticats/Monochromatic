@@ -348,8 +348,7 @@ await describe({
               `after://${PACKAGE_B}:lint:oxlint`,
             ],);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications.length,).toBe(1,);
-            expect(world.notifications[0]?.body,).toContain('the last full Rust pass ran at');
+            expect(world.notifications,).toEqual([],);
           },
         },),
         it({
@@ -367,7 +366,7 @@ await describe({
             expect(result.exitCode,).toBe(0,);
             expect(oxlintRuns(world,),).toEqual([],);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications.length,).toBe(1,);
+            expect(world.notifications,).toEqual([],);
           },
         },),
         it({
@@ -472,7 +471,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications.length,).toBe(1,);
+            expect(world.notifications,).toEqual([],);
             expect(result.checks.alreadyRed.map(function packageOf(entry,) {
               return entry.check.package;
             },),).toContain(red.package,);

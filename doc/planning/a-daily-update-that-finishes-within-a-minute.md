@@ -184,10 +184,13 @@ a check that never started,
 a timeout of the tool's start and a stop without an error are unknown,
 never red,
 enter no list and open no issue (`daily-update-check-comparison.ts`).
-The report and the one notification carry what was selected and why,
+The report and the journal carry what was selected and why,
 what was skipped,
 what is unknown,
-and when the last full Rust pass ran.
+and when the last full Rust pass ran on every run;
+a notification fires only for the reasons it fires on `main`,
+stays silent on a clean night,
+and when it fires it carries those same four things.
 
 The measurement of the earlier before-the-update pass below is kept as history of that design.
 
@@ -296,13 +299,17 @@ An open issue with the same package,
 task and cause gets a comment instead.
 A `gh` failure is logged,
 told to the owner and kept for the next run.
-The owner gets one desktop notification per run,
+The owner gets at most one desktop notification per run,
 bounded to 30 seconds,
-which says what was selected and why,
+only for the reasons it fires on `main`,
+so a clean night sends nothing;
+when it fires it says what was selected and why,
 what was skipped,
 what is unknown,
-and when the last full Rust pass ran;
-the journal keeps the whole text and every selected and skipped check.
+and when the last full Rust pass ran.
+The journal keeps the whole text,
+every selected and skipped check,
+every unknown check and every last full Rust pass time on every run.
 The exit status is 1 only for a failed group;
 a failed check or a failed `gh` never changes it.
 

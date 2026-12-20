@@ -810,10 +810,13 @@ and the design is to be built").
     and a timeout of the tool's start are unknown,
     enter no list and open no issue
     (`src/daily-update-check-comparison.ts`).
-    The report and the notification name what was selected and why,
+    The report and the journal name what was selected and why,
     what was skipped,
     what is unknown,
-    and when the last full Rust pass ran.
+    and when the last full Rust pass ran on every run.
+    A notification fires only for the reasons it fires on `main`,
+    stays silent on a clean night,
+    and when it fires it carries those four things too.
 
 The earlier two-pass design measured one pass before the update and one after it,
 and its cost is in the measurements below.

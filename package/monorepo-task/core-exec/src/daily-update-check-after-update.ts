@@ -386,6 +386,22 @@ export async function checkAfterUpdate({
       return comparison.verdict === verdict;
     },);
   }
+  // The journal names every unknown check and its cause on every run, whether a notification fires or not.
+  for (const comparison of withVerdict('unknown',)) {
+    /**
+     The check that could not be judged.
+     */
+    const { check, } = comparison;
+    /**
+     The package folder of that check.
+     */
+    const { package: checkPackage, } = check;
+    /**
+     The task name of that check.
+     */
+    const { task: checkTask, } = check;
+    effects.log(`unknown check ${checkPackage} ${checkTask}: ${comparison.reason}`,);
+  }
   /**
    The issue for each newly red check.
    */

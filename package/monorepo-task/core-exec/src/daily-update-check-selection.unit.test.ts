@@ -286,8 +286,14 @@ await describe({
                 },
               },
             },);
+            const logLines: string[] = [];
             const result = await runUpdateWithChecks({
-              effects,
+              effects: {
+                ...effects,
+                log: function keep(line,) {
+                  logLines.push(line,);
+                },
+              },
               checkEffects,
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
@@ -305,9 +311,13 @@ await describe({
               failedPackages: [],
               lastFullRustPassAt: FIXTURE_WALL_NOW,
             },);
-            const notice = world.notifications.map((notification,) => notification.body,).join('\n',);
-            expect(notice,).toContain('Selected 2 package check(s)');
-            expect(notice,).toContain('the last full Rust pass ran at');
+            expect(result.checks.notice,).toContain('Selected 2 package check(s)');
+            expect(result.checks.notice,).toContain('skipped 0');
+            expect(result.checks.notice,).toContain('the last full Rust pass ran at');
+            expect(result.checks.unknown,).toEqual([],);
+            expect(world.notifications,).toEqual([],);
+            expect(logLines.some((line,) => line.startsWith('selected check package/a/b')),).toBe(true,);
+            expect(logLines.some((line,) => line.startsWith('the last full Rust pass ran at')),).toBe(true,);
           },
         },),
         it({
@@ -594,8 +604,14 @@ await describe({
                 },
               },
             },);
+            const logLines: string[] = [];
             const result = await runUpdateWithChecks({
-              effects,
+              effects: {
+                ...effects,
+                log: function keep(line,) {
+                  logLines.push(line,);
+                },
+              },
               checkEffects,
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
@@ -607,9 +623,13 @@ await describe({
             expect(written.kind,).toBe('present',);
             if (written.kind === 'present') expect(written.failedPackages,).toEqual([],);
             const notice = world.notifications.map((notification,) => notification.body,).join('\n',);
+            expect(notice,).toContain('Selected 1 package check(s)');
+            expect(notice,).toContain('skipped 0');
             expect(notice,).toContain('could not be compared');
             expect(notice,).toContain('package/a/b lint:clippy');
             expect(notice,).toContain('MDB_INVALID');
+            expect(notice,).toContain('the last full Rust pass ran at');
+            expect(logLines.some((line,) => line.startsWith('unknown check package/a/b lint:clippy')),).toBe(true,);
           },
         },),
       ],

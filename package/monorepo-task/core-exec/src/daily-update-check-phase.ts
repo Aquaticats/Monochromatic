@@ -195,9 +195,9 @@ export async function runUpdateWithChecks({
   // One notification for the whole run: the groups' problems and the checks' problems together, then what the check
   // pass selected and skipped and when the last full Rust pass ran.
   /**
-   Problems that need the owner's look.
+   Everything the owner is told when a notification fires: the groups' problems and the checks' problems.
    */
-  const needsLook = [
+  const told = [
     ...groupProblems(reports,),
     ...problems,
   ];
@@ -225,17 +225,21 @@ export async function runUpdateWithChecks({
    What the check pass selected and skipped, empty when it did not run.
    */
   const checkNotice = noticeOf(second,);
-  /**
-   Everything the owner is told.
-   */
-  const told = [
-    ...needsLook,
-    ...(checkNotice === '' ? [] : [checkNotice,]),
-  ];
+  // A notification fires only for the reasons it fires on main; when it fires, it also carries what this check pass
+  // selected, skipped and left unknown and when the last full Rust pass ran. A clean night stays silent.
   if (told.length > 0) {
+    /**
+     Everything the notification carries, the selection notice last when there is one.
+     */
+    const bodyParts = checkNotice === ''
+      ? told
+      : [
+        ...told,
+        checkNotice,
+      ];
     await effects.notify({
-      title: needsLook.length > 0 ? 'Daily update needs a look' : 'Daily update report',
-      body: `${told.join('\n\n',)}\n\nThe journal has the full output: journalctl --user --unit toolchain-daily-update`,
+      title: 'Daily update needs a look',
+      body: `${bodyParts.join('\n\n',)}\n\nThe journal has the full output: journalctl --user --unit toolchain-daily-update`,
     },);
   }
   return {

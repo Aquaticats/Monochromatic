@@ -156,7 +156,7 @@ await describe({
           expect(order.indexOf(`check ${name}`,),).toBeGreaterThan(order.indexOf('committed',),);
           expect(order.lastIndexOf(`check ${name}`,),).toBeGreaterThan(order.indexOf('fetched',),);
         }
-        expect(world.notifications.length,).toBe(1,);
+        expect(world.notifications,).toEqual([],);
       },
     },),
     it({

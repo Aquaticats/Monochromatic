@@ -807,13 +807,18 @@ the update selects the checks to run and tells the owner what it found:
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/chromapm-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
-- The owner gets one desktop notification per run,
-  naming what the run selected and why,
+- The journal and the run's report carry what the run selected and why,
   what it skipped,
   what is unknown,
-  and when the last full Rust pass ran,
-  with the issue addresses;
-  the journal has the full lists.
+  and when the last full Rust pass ran on every run.
+  The owner gets at most one desktop notification per run,
+  and only for the reasons it fires on `main` (a problem of the update or its checks,
+  a newly opened issue,
+  an unknown check,
+  a failed publish or a held tool);
+  a clean night notifies nothing.
+  When a notification fires it also names those four things,
+  with the issue addresses.
 - The notification step runs `notify-send` on `PATH`,
   or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
   The variable belongs to the machine,
