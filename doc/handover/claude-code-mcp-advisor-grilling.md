@@ -851,10 +851,12 @@ Started 2026-12-20.
   whether a login kept under `CLAUDE_CONFIG_DIR` then still works is not checked.
 - The planning document takes in the probe records
   (`git log --grep="take in the reviewer and calling-session probes"` finds the commit).
-- Probe seven,
+- Probes seven and eight,
   in the probe record:
-  after `/clear` the id in the server's environment names the cleared conversation,
-  and the new session file names the old id.
+  after `/clear` the id in the server's environment names a cleared conversation;
+  every session file of that process carries that id as `session_id` on its records,
+  and a `derived-from` record names only the file before it.
+  The running finder was told of the second measurement through its inbox.
 ### Running
 
 Five Pi runs,
@@ -915,7 +917,9 @@ pass `--no-local-cache` to a build whose files a check or a program reads next.
   and refuses a call made from a reviewer.
 - Steps eight to twelve.
 - Probes still owed:
-  a session id made stale by a resume or a second `/clear`,
+  a session id made stale by a resume inside one process
+  (it needs a profile of its own,
+  because the session picker could open one of the owner's real sessions),
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
 
