@@ -1,9 +1,14 @@
 //! Ignored measurement for merging trailing small parts in the parts-backed Search index.
 //!
 //! What:
-//! this ignored scale test loads 4,100, 100,000 and 1,000,000 generated names in appends of 128 and 5,000 names
-//! with tail merging at the measured set sizes, with never merging and with the whole index;
-//! it prints each load, append cost, heap, merge peak and paired search difference with its control spread,
+//! this ignored scale test loads 4,100,
+//! 100,000 and 1,000,000 generated names in appends of 128 and 5,000 names
+//! with tail merging at the measured set sizes,
+//! with never merging and with the whole index;
+//! it prints each load,
+//! append cost,
+//! heap,
+//! merge peak and paired search difference with its control spread,
 //! and asserts every timed search equals the whole index.
 //! Why:
 //! the owner left the merge set size to a measurement at the library sizes and append sizes the apps use;
@@ -21,7 +26,8 @@
 use std::hint::black_box;
 /// Imports the shared reference that holds a snapshot beside the index during a merge.
 use std::sync::Arc;
-/// Imports the monotonic clock that times loads, appends and searches.
+/// Imports the monotonic clock that times loads,
+/// appends and searches.
 use std::time::Instant;
 
 /// Imports the merging module's helpers and types.
@@ -44,7 +50,8 @@ use crate::search_results::SearchState;
 /// What:
 /// The three generated library sizes the measurement loads.
 /// Why:
-/// 4,100 is the owner's library size, 100,000 is the middle scale and 1,000,000 is the crate's million-name scale.
+/// 4,100 is the owner's library size,
+/// 100,000 is the middle scale and 1,000,000 is the crate's million-name scale.
 const MEASUREMENT_LIBRARIES: [(&str, usize, usize, usize); 3] = [
     ("4100", 4_100, 41, 100),
     ("100000", 100_000, 100, 1_000),
@@ -60,13 +67,17 @@ const MEASUREMENT_APPEND_SIZES: [usize; 2] = [128, 5_000];
 /// What:
 /// The three merge set sizes the owner asked to compare.
 /// Why:
-/// 5,000 is the desktop batch, 10,000 is twice it and 65,536 is the Android library feed's batch.
+/// 5,000 is the desktop batch,
+/// 10,000 is twice it and 65,536 is the Android library feed's batch.
 const MEASUREMENT_SET_SIZES: [usize; 3] = [5_000, 10_000, 65_536];
 
 /// What:
 /// The five queries the crate's ignored parts measurement compares.
 /// Why:
-/// they cover one character, two characters, three characters, a longer word and a miss.
+/// they cover one character,
+/// two characters,
+/// three characters,
+/// a longer word and a miss.
 const MEASUREMENT_QUERIES: [&str; 5] = ["k", "ka", "kal", "Beltekli", "qzxjvk"];
 
 /// What:
@@ -133,7 +144,8 @@ fn median_f64(mut values: Vec<f64>) -> f64 {
 }
 
 /// What:
-/// `min_max_median` returns the minimum, median and maximum of a non-empty timing list.
+/// `min_max_median` returns the minimum,
+/// median and maximum of a non-empty timing list.
 /// Why:
 /// each load line reports the whole spread of its append costs beside the median.
 fn min_max_median(values: &[f64]) -> (f64, f64, f64) {
@@ -159,7 +171,8 @@ fn snapshot_containers_heap_with_answers(snapshot: &IndexSnapshot) -> usize {
 
 /// What:
 /// `load_parts_index` loads every generated name into a parts index in appends of `append_size`
-/// and returns the index with its load, append and merge-peak report.
+/// and returns the index with its load,
+/// append and merge-peak report.
 /// Why:
 /// one function builds the rule and never-merge arms through the same published `append`,
 /// timing only the append after batch preparation and recording each merge's highest coexist heap.
@@ -360,7 +373,9 @@ fn load_whole_index(
 }
 
 /// What:
-/// `print_load_report` prints one load line for a parts arm with every load, append, part and heap figure.
+/// `print_load_report` prints one load line for a parts arm with every load,
+/// append,
+/// part and heap figure.
 /// Why:
 /// the kept log holds every raw figure a reader can use to recompute the report's tables.
 fn print_load_report(
@@ -428,7 +443,8 @@ fn print_whole_load_report(
 /// What:
 /// `load_metric` reads one named metric from a parts load report.
 /// Why:
-/// the diff lines compare load, median append and longest append under one loop.
+/// the diff lines compare load,
+/// median append and longest append under one loop.
 fn load_metric(
     report: &LoadReport,
     metric: &str,
@@ -537,7 +553,8 @@ fn print_comparison(
 }
 
 /// What:
-/// `measure_searches` times every query in alternating pairs of the whole index, never merging and the rule,
+/// `measure_searches` times every query in alternating pairs of the whole index,
+/// never merging and the rule,
 /// asserts all three answer the same and prints each pair plus its summaries.
 /// Why:
 /// the search figures must compare the rule with never merging and the whole index in one run
@@ -709,11 +726,14 @@ fn measure_searches(
 }
 
 /// What:
-/// `parts_tail_merging_measurement_at_each_set_size` measures tail merging at 5,000, 10,000 and 65,536 names
-/// over the three library sizes and both app sizes against never merging and the whole index.
+/// `parts_tail_merging_measurement_at_each_set_size` measures tail merging at 5,000,
+/// 10,000 and 65,536 names over the three library sizes and both app sizes against never merging and the whole index.
 /// Why:
-/// the session chooses the merge set size from these figures, and the kept log must hold every raw
-/// load, append, heap, merge-peak and paired search figure this test printed.
+/// the session chooses the merge set size from these figures,
+/// and the kept log must hold every raw load,
+/// append,
+/// heap,
+/// merge-peak and paired search figure this test printed.
 #[test]
 #[ignore = "builds up to a million generated names and measures loads and paired searches; run alone in release under a 400% CPU scope"]
 fn parts_tail_merging_measurement_at_each_set_size() {

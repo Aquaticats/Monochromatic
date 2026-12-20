@@ -111,8 +111,7 @@ fn trailing_small_start(
 /// or adding one part through the never-merge rule otherwise.
 /// Why:
 /// an append publishes in one compare-and-swap either way,
-/// and a merge keeps the earlier parts and the answer map of the append
-/// without ranking any track again.
+/// and a merge keeps the earlier parts and the answer map of the append without ranking any track again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,7 +184,8 @@ pub(crate) fn append_next_merging(
 /// whose first track sits at library position `start`.
 /// Why:
 /// the merged part keeps every library position and track order,
-/// and every buffer is allocated at the exact bytes, entries and members it will hold,
+/// and every buffer is allocated at the exact bytes,
+/// entries and members it will hold,
 /// so a merge reserves no capacity it does not fill.
 ///
 /// In TS you'd write (pseudocode):
@@ -209,7 +209,10 @@ pub(crate) fn merged_part(
     for part in parts {
         old_tracks += part.storage.track_count();
     }
-    let batch_tracks: usize = batch.as_ref().map_or(0, |prepared| return prepared.nlen.len());
+    let batch_tracks: usize = match &batch {
+        Some(prepared) => prepared.nlen.len(),
+        None => 0,
+    };
     let total_tracks: usize = old_tracks + batch_tracks;
     // Sum the source path and title arenas' text bytes so each merged arena is sized exactly.
     let mut path_bytes: usize = 0;
@@ -387,7 +390,8 @@ pub(crate) fn merged_part(
 /// adding `added_tracks` tracks to the snapshot's count.
 /// Why:
 /// the merged part holds the same tracks in the same order as the small parts it replaces plus the appended batch,
-/// so the snapshot folds the merged part's folder records, carries the old folder table and flags,
+/// so the snapshot folds the merged part's folder records,
+/// carries the old folder table and flags,
 /// and leaves the appended tracks' answers to the append's answer rule.
 ///
 /// In TS you'd write (pseudocode):
@@ -444,39 +448,9 @@ fn snapshot_with_merged_tail(
 }
 
 /// What:
-/// `merged_buffers_are_exact` reports whether every merged text arena, length vector and bucket vector
-/// holds exactly what it stores.
-/// Why:
-/// the round's requirement says merged buffers are of exact size,
-/// and a test checks this property on the parts a merge publishes.
-#[cfg(test)]
-impl PartStorage {
-    /// Reports whether every buffer and bucket of this merged part has no spare capacity.
-    pub(crate) fn merged_buffers_are_exact(&self) -> bool {
-        // Check both text arenas, the title length vector and every bucket vector for exact capacity.
-        if !self.paths.buffers_are_exact() || !self.shared.norm.buffers_are_exact() {
-            return false;
-        }
-        if self.shared.nlen.capacity() != self.shared.nlen.len() {
-            return false;
-        }
-        for bucket in self.shared.by_first.values() {
-            if bucket.capacity() != bucket.len() {
-                return false;
-            }
-        }
-        for bucket in self.shared.by_pair.values() {
-            if bucket.capacity() != bucket.len() {
-                return false;
-            }
-        }
-        // The folder record vector is sized to its distinct folder count as well.
-        return self.folders.capacity() == self.folders.len();
-    }
-}
-
-/// What:
-/// `mod tests;` pulls in the tail-merge boundary, equality, writer and concurrency tests from its sidecar file.
+/// `mod tests;` pulls in the tail-merge boundary,
+/// equality,
+/// writer and concurrency tests from its sidecar file.
 /// Why:
 /// the tests live in a sidecar file so this module stays under the code-line limit.
 ///

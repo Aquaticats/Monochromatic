@@ -8,7 +8,11 @@
 //! searches from other threads while merges run and a race of two writers where one publishes.
 //! Why:
 //! the owner chose tail merging on 2026-12-20,
-//! so every append must keep order, positions, titles, paths, answers and folders unchanged
+//! so every append must keep order,
+//! positions,
+//! titles,
+//! paths,
+//! answers and folders unchanged
 //! and a losing write must leave nothing behind.
 
 /// Imports the shared reference that lets tests hold a snapshot beside the index.
@@ -44,7 +48,41 @@ use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 
 /// What:
-/// `merging_names` generates varied display paths covering folders, accents, kana, root tracks and Unfiled rules.
+/// `merged_buffers_are_exact` reports whether every merged text arena,
+/// length vector and bucket vector holds exactly what it stores.
+/// Why:
+/// the round requires merged buffers of exact size,
+/// and the tests check this property on the parts a merge publishes.
+impl PartStorage {
+    /// Reports whether every buffer and bucket of this merged part has no spare capacity.
+    pub(crate) fn merged_buffers_are_exact(&self) -> bool {
+        // Check both text arenas, the title length vector and every bucket vector for exact capacity.
+        if !self.paths.buffers_are_exact() || !self.shared.norm.buffers_are_exact() {
+            return false;
+        }
+        if self.shared.nlen.capacity() != self.shared.nlen.len() {
+            return false;
+        }
+        for bucket in self.shared.by_first.values() {
+            if bucket.capacity() != bucket.len() {
+                return false;
+            }
+        }
+        for bucket in self.shared.by_pair.values() {
+            if bucket.capacity() != bucket.len() {
+                return false;
+            }
+        }
+        // The folder record vector is sized to its distinct folder count as well.
+        return self.folders.capacity() == self.folders.len();
+    }
+}
+
+/// What:
+/// `merging_names` generates varied display paths covering folders,
+/// accents,
+/// kana,
+/// root tracks and Unfiled rules.
 /// Why:
 /// every merge boundary must keep the same folders and search answers as one whole index,
 /// and no test may open or list a real music library.
@@ -130,7 +168,8 @@ fn whole_index_of(names: &[String]) -> SearchIndex {
 }
 
 /// What:
-/// `assert_parts_equal` compares one query across parts, the whole index and the oracle.
+/// `assert_parts_equal` compares one query across parts,
+/// the whole index and the oracle.
 /// Why:
 /// every equality check must hold against both references at once.
 fn assert_parts_equal(
@@ -156,7 +195,12 @@ fn assert_parts_equal(
 /// What:
 /// The queries every merge test compares.
 /// Why:
-/// they cover one character, two and three characters, folders, accents, kana, a miss and a blank query.
+/// they cover one character,
+/// two and three characters,
+/// folders,
+/// accents,
+/// kana,
+/// a miss and a blank query.
 const MERGE_QUERIES: &[&str] = &[
     "k",
     "ka",
@@ -218,7 +262,9 @@ fn simulated_part_lengths(
 }
 
 /// What:
-/// `assert_part_layout` checks part starts, contiguity, exact merged buffers and the folder table.
+/// `assert_part_layout` checks part starts,
+/// contiguity,
+/// exact merged buffers and the folder table.
 /// Why:
 /// a merged part must start at its first track's library position and leave no gap or extra capacity.
 fn assert_part_layout(
@@ -292,7 +338,10 @@ fn assert_answers_match_parts(
 /// What:
 /// `merging_matches_the_whole_index_and_oracle_for_every_append_size` appends generated names in every batch size
 /// from one name to more than the set size,
-/// checking the exact merge rule, layout, folders, answers and equality after each append.
+/// checking the exact merge rule,
+/// layout,
+/// folders,
+/// answers and equality after each append.
 /// Why:
 /// the rule must hold for tiny and oversized batches and at every crossing of the set size.
 #[test]
@@ -372,7 +421,8 @@ fn merging_matches_the_whole_index_and_oracle_for_every_append_size() {
 /// `default_new_index_merges_trailing_small_parts_at_the_chosen_set_size` proves every index made through `new`
 /// turns tail merging on with `MERGE_SET_SIZE` names.
 /// Why:
-/// the owner's rule applies to every index the apps make, not only to one built with a test constructor.
+/// the owner's rule applies to every index the apps make,
+/// not only to one built with a test constructor.
 #[test]
 fn default_new_index_merges_trailing_small_parts_at_the_chosen_set_size() {
     let names: Vec<String> = merging_names(MERGE_SET_SIZE);
@@ -533,10 +583,12 @@ fn merge_carries_the_answer_map_without_making_it_again() {
 }
 
 /// What:
-/// `every_writer_works_over_merged_parts` exercises `replace_paths`, `replace_library_from_parts`,
+/// `every_writer_works_over_merged_parts` exercises `replace_paths`,
+/// `replace_library_from_parts`,
 /// `replace_library` and `clear` on an index whose parts have merged.
 /// Why:
-/// merged parts are the normal shape a large library holds, so every replacement writer must keep equality,
+/// merged parts are the normal shape a large library holds,
+/// so every replacement writer must keep equality,
 /// carry answers and let a path swap share the merged part's titles and buckets.
 #[test]
 fn every_writer_works_over_merged_parts() {
@@ -717,7 +769,8 @@ fn every_writer_works_over_merged_parts() {
 
 /// What:
 /// `searches_from_other_threads_run_while_merges_publish` searches on reader threads while one writer appends batches
-/// that trigger merges, checking every answer against a published whole index and every loaded snapshot's answers.
+/// that trigger merges,
+/// checking every answer against a published whole index and every loaded snapshot's answers.
 /// Why:
 /// a reader must see one consistent merged or pre-merge snapshot with answers that match its own parts.
 #[test]
@@ -862,7 +915,8 @@ fn searches_from_other_threads_run_while_merges_publish() {
 /// `two_racing_appends_where_one_merges_let_one_publish_and_the_loser_leaves_nothing` races two public appends
 /// against one snapshot when either or both would merge the trailing small parts.
 /// Why:
-/// a losing write must leave no part, no answer and no track in the published merged library.
+/// a losing write must leave no part,
+/// no answer and no track in the published merged library.
 #[test]
 fn two_racing_appends_where_one_merges_let_one_publish_and_the_loser_leaves_nothing() {
     let set_size: usize = 8;

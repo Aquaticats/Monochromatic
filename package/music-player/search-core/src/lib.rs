@@ -109,6 +109,18 @@ pub mod search_index_parts;
 pub(crate) mod search_index_parts_answers;
 
 /// What:
+/// `pub(crate) mod search_index_parts_creation;` makes the empty parts index with its merge rule.
+/// Why:
+/// every production index turns tail merging on,
+/// and the constructors live apart from the query and append methods so both files stay under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_creation;
+
+/// What:
 /// `pub(crate) mod search_index_parts_merging;` merges the trailing small parts of a parts index when they reach a set size.
 /// Why:
 /// the owner chose tail merging so a large library in small appends keeps a few hundred parts

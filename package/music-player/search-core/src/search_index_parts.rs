@@ -64,8 +64,6 @@ use crate::search_index_parts_answers::{
 };
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
-/// Imports the set size every index made through `new` uses for tail merging.
-use crate::search_index_parts_merging::MERGE_SET_SIZE;
 /// Imports the append rule that merges trailing small parts once they reach the set size.
 use crate::search_index_parts_merging::append_next_merging;
 /// Imports the folder record type for the snapshot's merged folder table.
@@ -225,7 +223,7 @@ impl IndexSnapshot {
     /// `empty` makes the snapshot of an empty library `generation`.
     /// Why:
     /// a new shared index starts with no parts and no folders.
-    fn empty(generation: u64) -> IndexSnapshot {
+    pub(crate) fn empty(generation: u64) -> IndexSnapshot {
         // An empty snapshot has no parts, no folders and no tracks.
         return IndexSnapshot {
             generation,
@@ -419,41 +417,6 @@ pub struct SearchIndexParts {
 
 /// Methods of `SearchIndexParts`.
 impl SearchIndexParts {
-    /// What:
-    /// `new` makes an empty shared index for library `generation` whose appends merge trailing small parts
-    /// once they add up to `MERGE_SET_SIZE` names.
-    /// Why:
-    /// an empty library has no parts and no tracks,
-    /// and the owner's chosen rule is on for every index the apps make.
-    #[must_use]
-    pub fn new(generation: u64) -> SearchIndexParts {
-        // Wrap the empty snapshot in one atomic pointer and turn the measured merge rule on.
-        return SearchIndexParts {
-            snapshot: ArcSwap::from_pointee(IndexSnapshot::empty(generation)),
-            merge_set_size: Some(MERGE_SET_SIZE),
-        };
-    }
-
-    /// What:
-    /// `new_with_merge_set_size` makes an empty shared index for library `generation`
-    /// whose appends merge trailing small parts at `merge_set_size` names,
-    /// or never merge when it is `None`.
-    /// Why:
-    /// the merging tests and measurement choose small or measured set sizes and a never-merge control
-    /// without changing the rule every production index uses.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) fn new_with_merge_set_size(
-        generation: u64,
-        merge_set_size: Option<usize>,
-    ) -> SearchIndexParts {
-        // Wrap the empty snapshot in one atomic pointer and keep the supplied merge rule.
-        return SearchIndexParts {
-            snapshot: ArcSwap::from_pointee(IndexSnapshot::empty(generation)),
-            merge_set_size,
-        };
-    }
-
     /// What:
     /// `generation` is the library number of the loaded snapshot.
     /// Why:
