@@ -693,10 +693,12 @@ the update selects the checks to run and tells the owner what it found:
   is in `doc/planning/toolchain-always-latest.md`,
   section "Checking every package after the update".
 - After the groups commit,
-  only the selected checks run, never before the update's commits.
+  only the selected checks run,
+  never before the update's commits.
   What the update moved is read from its own before and after commits through the lock readers in
   `src/daily-update-lock-moves.ts` and the workspace dependency graph of the after commit:
-  a moved package's checks and every check of a package that depends on it, directly or through other packages,
+  a moved package's checks and every check of a package that depends on it,
+  directly or through other packages,
   plus every package on the recorded failed list.
   A move of the Rust compiler row alone selects no Rust check;
   every Rust check runs when the last full Rust pass is seven days old or older,
@@ -705,7 +707,8 @@ the update selects the checks to run and tells the owner what it found:
   and a move of the linter selects every package that declares `lint:oxlint` through the linter-move step.
   A moved `Cargo.toml` selects its package too.
   A missing or unreadable failed list rebuilds the state with one full pass over every check.
-  The state is written by renaming a fresh file into place, so it needs no lock (`src/daily-update-check-state.ts`).
+  The state is written by renaming a fresh file into place,
+  so it needs no lock (`src/daily-update-check-state.ts`).
   A package on the failed list is checked again on every run;
   a package that was red before and is red after opens no new issue,
   and one whose checks all pass leaves the list.
@@ -723,9 +726,12 @@ the update selects the checks to run and tells the owner what it found:
   run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
   with its own directory.
 - A verdict is a check that ran its own package command and printed its own diagnostic.
-  A store failure such as Pants's damaged LMDB shard, a check that never started,
-  a stop at its time bound without printing an error, and a silent exit are unknown,
-  named in the report and notification with their cause, never entering the failed list and never opening an issue.
+  A store failure such as Pants's damaged LMDB shard,
+  a check that never started,
+  a stop at its time bound without printing an error,
+  and a silent exit are unknown,
+  named in the report and notification with their cause,
+  never entering the failed list and never opening an issue.
   A check stopped at its time bound after printing its own error still counts as a failure,
   and its journal line carries that error's code.
   A package not on the failed list whose check fails is newly red;
@@ -802,7 +808,10 @@ the update selects the checks to run and tells the owner what it found:
   `.cache/chromapm-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
 - The owner gets one desktop notification per run,
-  naming what the run selected and why, what it skipped, what is unknown, and when the last full Rust pass ran,
+  naming what the run selected and why,
+  what it skipped,
+  what is unknown,
+  and when the last full Rust pass ran,
   with the issue addresses;
   the journal has the full lists.
 - The notification step runs `notify-send` on `PATH`,
@@ -813,7 +822,8 @@ the update selects the checks to run and tells the owner what it found:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
-`src/daily-update-check-selection.unit.test.ts` covers the failed list, the selection and the unknown verdicts,
+`src/daily-update-check-selection.unit.test.ts` covers the failed list,
+the selection and the unknown verdicts,
 `src/daily-update-check-selection-replay.unit.test.ts` replays the selection on real past update commits,
 `src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
 `src/daily-update-fork-test-packages.unit.test.ts` covers a fuzz suite whose original moved,

@@ -8,10 +8,12 @@ by a Claude Sonnet subagent of the coordinating session
 The proposal sections cite no owner acceptance;
 the four-point design the owner accepted on 2026-12-20 is built in
 `package/monorepo-task/core-exec` (`src/daily-update-check-selection.ts`,
-`src/daily-update-check-state.ts`, `src/daily-update-check-comparison.ts`).
+`src/daily-update-check-state.ts`,
+`src/daily-update-check-comparison.ts`).
 The owner's answer in [the owner answers of 2026-12-19][owner-answers]
 section "A daily update finishes within a minute" settles the requirement and the redesign below,
-and section "The daily update checks only what it moved, and the design is to be built" records the yes.
+and section "The daily update checks only what it moved,
+and the design is to be built" records the yes.
 The measurements are in issue 7117 and in the journal cited under "Measurements".
 
 ## The plain answer first
@@ -157,7 +159,8 @@ and runs no check.
 After the groups commit,
 `selectChecksForUpdate` in `src/daily-update-check-selection.ts` selects:
 
-- the checks of packages whose `Cargo.lock`, `Cargo.toml` or pnpm importer block moved in the update's own commits,
+- the checks of packages whose `Cargo.lock`,
+  `Cargo.toml` or pnpm importer block moved in the update's own commits,
   and every package that depends on them through the workspace graph of the after commit;
 - every check of a package on the recorded failed list;
 - every Rust check when the last full Rust pass is seven days old or older;
@@ -166,7 +169,9 @@ After the groups commit,
 
 A move of the Rust compiler row alone selects no Rust check.
 The state file `.cache/chromapm-daily-update-failed-packages.json` holds only failed package folders and
-`lastFullRustPassAt`, is written by renaming a fresh file into place, needs no lock,
+`lastFullRustPassAt`,
+is written by renaming a fresh file into place,
+needs no lock,
 and a missing or unreadable file selects every check once to rebuild it
 (`src/daily-update-check-state.ts`).
 A package on the list is checked on every run;
@@ -174,9 +179,14 @@ red before and red after opens no new issue,
 and all checks passing removes it from the list.
 
 A verdict is a check that ran its own command and printed its own diagnostic.
-A store failure, a check that never started, a timeout of the tool's start and a stop without an error are unknown,
-never red, enter no list and open no issue (`daily-update-check-comparison.ts`).
-The report and the one notification carry what was selected and why, what was skipped, what is unknown,
+A store failure,
+a check that never started,
+a timeout of the tool's start and a stop without an error are unknown,
+never red,
+enter no list and open no issue (`daily-update-check-comparison.ts`).
+The report and the one notification carry what was selected and why,
+what was skipped,
+what is unknown,
 and when the last full Rust pass ran.
 
 The measurement of the earlier before-the-update pass below is kept as history of that design.
@@ -288,7 +298,10 @@ A `gh` failure is logged,
 told to the owner and kept for the next run.
 The owner gets one desktop notification per run,
 bounded to 30 seconds,
-which says what was selected and why, what was skipped, what is unknown, and when the last full Rust pass ran;
+which says what was selected and why,
+what was skipped,
+what is unknown,
+and when the last full Rust pass ran;
 the journal keeps the whole text and every selected and skipped check.
 The exit status is 1 only for a failed group;
 a failed check or a failed `gh` never changes it.

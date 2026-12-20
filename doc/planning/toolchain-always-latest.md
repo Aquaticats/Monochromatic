@@ -12,7 +12,8 @@ its first real run ended at 2026-11-07T08:33:17-05:00 with result `success` (sec
 since 2026-11-07 the update also checks packages and opens a fix-forward issue for each package it newly breaks;
 since 2026-12-20 it checks no package before the update,
 only what its own commits moved plus the packages depending on those,
-the failed packages recorded on this machine, and the weekly full Rust pass
+the failed packages recorded on this machine,
+and the weekly full Rust pass
 (section "Checks only for what the update moved",
 and `doc/planning/a-daily-update-that-finishes-within-a-minute.md`).
 
@@ -320,9 +321,11 @@ None does now.
 - The service is `Type=oneshot` with no `[Install]` section:
   only the timer starts it,
   never a login or a boot.
-- Caps, from the measured runs (see `Measured run` and issue 7117):
+- Caps,
+  from the measured runs (see `Measured run` and issue 7117):
   `CPUQuota` is rendered from the installing machine's thread count less four (`2600%` on the 30-thread host of the
-  2026-12-20 run), replacing the 2026-11-07 `200%`,
+  2026-12-20 run),
+  replacing the 2026-11-07 `200%`,
   `MemoryMax=8G`,
   `TasksMax=2048`,
   `IOWeight=10`,
@@ -774,7 +777,8 @@ of which 15 were a Rust compile named `lint:types`.
 
 Built on 2026-12-20 under issue 7117 and the owner's yes of that day
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "The daily update checks only what it moved, and the design is to be built").
+section "The daily update checks only what it moved,
+and the design is to be built").
 
 1.  Before anything is updated,
     the update discovers every package check and reads the recorded failed package list;
@@ -782,7 +786,8 @@ section "The daily update checks only what it moved, and the design is to be bui
 2.  The three groups run and commit as before.
 3.  After the commits,
     the update selects the checks to run:
-    the packages whose Cargo lock, Cargo manifest or pnpm importer block moved in its own commits,
+    the packages whose Cargo lock,
+    Cargo manifest or pnpm importer block moved in its own commits,
     every package that depends on those through the workspace graph,
     every package on the recorded failed list,
     every Rust check when the last full Rust pass is seven days old or older,
@@ -799,8 +804,11 @@ section "The daily update checks only what it moved, and the design is to be bui
     a package that was red before and is red after opens no new issue,
     and one whose checks all pass leaves the list.
     A verdict is a check that ran its own package command and printed its own diagnostic;
-    a store failure, a check that never started, a stop without an error,
-    and a timeout of the tool's start are unknown, enter no list and open no issue
+    a store failure,
+    a check that never started,
+    a stop without an error,
+    and a timeout of the tool's start are unknown,
+    enter no list and open no issue
     (`src/daily-update-check-comparison.ts`).
     The report and the notification name what was selected and why,
     what was skipped,
@@ -1795,7 +1803,8 @@ from 2026-11-07T06:39:09-05:00.
   and no period throttled after its cap was raised to the machine's threads less four;
   the timer install now renders `CPUQuota` from the installing machine's thread count less four
   (`CPU_QUOTA_SPARE_THREADS` in `package/monorepo-task/core-exec/src/daily-update-cpu-quota.ts`).
-  `MemoryMax`, `TasksMax` and `TimeoutStartSec` keep the figures above.
+  `MemoryMax`,
+  `TasksMax` and `TimeoutStartSec` keep the figures above.
 
 ## First run
 
