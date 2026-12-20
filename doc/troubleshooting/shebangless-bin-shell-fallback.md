@@ -184,6 +184,28 @@ by variant:
     and symlink dispatch (`ln -s plain.mjs linked; ./linked`) still parses the target as shell,
     measured identical to direct execution.
 
+4.  The `import` name removed for every caller,
+     on this workstation since 2026-12-19T22:24:41-05:00 by the owner's choice:
+    `NoExtract   = usr/bin/import` in `/etc/pacman.conf` (copy of the file before it at
+    `/etc/pacman.conf.before-noextract-import-20261219`),
+    and the link `/usr/bin/import` (to `magick`) deleted.
+    `pacman-conf NoExtract` prints `usr/bin/import`,
+    `command -v import` finds nothing,
+    and `magick import -version` still prints ImageMagick 7.1.2-38.
+    A shebangless file whose first line is `import { readFileSync } from 'node:fs'`,
+    run from bash in a scratch folder,
+    printed `./probe.ts: line 1: import: command not found` and wrote no capture file.
+    It was made after a 258,700,052-byte PostScript file named `node:fs` turned up in an agent's worktree,
+    written on 2026-12-17.
+    Tradeoffs:
+     the shell still reads the rest of the file as shell lines until one fails;
+    a person typing `import` gets `command not found` and takes screenshots with `magick import`;
+    `pacman -Qk imagemagick` names the missing link.
+    Undo:
+     drop the line,
+     restore the copy,
+     and reinstall `imagemagick`.
+
 ## What does not work
 
 - `chmod +x` alone:

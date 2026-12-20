@@ -99,6 +99,16 @@ ssh m1 'ls -ld /Volumes/MacData/Monochromatic-bench/.cache ~/.cache ~/.local/sha
 
 An empty answer means nothing there names an old folder.
 
+## Where the move stands
+
+On 2026-12-19 the four checks of section "How to see nothing uses the old names" passed,
+the repository's check reading 41744 tracked files with no line naming an old folder,
+and the old lines were removed from `/etc/apparmor.d/local/git` and `/etc/apparmor.d/local/gh` at 22:01:03,
+both profiles reloaded with `git` and `gh` working and no denial.
+Copies of the two files from before are `/etc/apparmor.d/local/git.before-old-chromapm-names-removal-20261219`
+and `/etc/apparmor.d/local/gh.before-old-chromapm-names-removal-20261219`.
+Step two's code change runs under issue 7025.
+
 ## How to see nothing uses the old names
 
 Run these checks before removing the links in step two:
