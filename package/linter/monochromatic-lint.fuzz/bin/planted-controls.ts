@@ -341,7 +341,6 @@ await using cleanup = {
     );
   },
 };
-void cleanup;
 await mapInSequence({
   items: inputs,
   run: function copyOf(input) {
