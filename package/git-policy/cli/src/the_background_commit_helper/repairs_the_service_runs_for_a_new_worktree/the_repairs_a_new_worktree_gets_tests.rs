@@ -831,7 +831,7 @@ fn a_missing_metadata_refusal_prints_one_line_naming_the_package_and_the_network
     let lines: Vec<&str> = printed.lines().collect();
     let naming: Vec<&&str> = lines
         .iter()
-        .filter(|line| line.contains("@napi-rs/tar-freebsd-x64"))
+        .filter(|line| return line.contains("@napi-rs/tar-freebsd-x64"))
         .collect();
     assert_eq!(naming.len(), 1, "one line names the package: {printed}");
     assert!(naming[0].contains("with the network"), "{printed}");

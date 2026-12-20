@@ -274,7 +274,7 @@ fn recorded_runs(record: &Path) -> Vec<String> {
     return text
         .lines()
         .map(str::to_owned)
-        .filter(|line| !line.is_empty())
+        .filter(|line| return !line.is_empty())
         .collect();
 }
 
