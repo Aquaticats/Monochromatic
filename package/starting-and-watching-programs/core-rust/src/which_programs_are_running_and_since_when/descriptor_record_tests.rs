@@ -15,8 +15,14 @@ const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
 /// What:
 ///  `CAP_DAC_OVERRIDE` in `linux/capability.h` (capability number 1): bypass file read, write and search permission checks.
 /// Why:
-///  It is the one capability that lets root read a mode-000 directory, and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
+///  It lets root read a mode-000 directory, and this file clears it to let the kernel refuse a link for a root reader as it does for a plain account.
 const CAP_DAC_OVERRIDE: u32 = 1;
+
+/// What:
+///  `CAP_DAC_READ_SEARCH` in `linux/capability.h` (capability number 2): bypass directory search and read permission checks.
+/// Why:
+///  Root holds both it and `CAP_DAC_OVERRIDE`, and either one alone lets a root reader search a mode-000 directory, so both are cleared for the read under test.
+const CAP_DAC_READ_SEARCH: u32 = 2;
 
 /// What:
 ///  The header `capget(2)` and `capset(2)` take: the capability ABI version and the thread number, zero for the calling thread.
@@ -88,21 +94,21 @@ impl Drop for EffectiveCapabilityRestored {
 }
 
 /// What:
-///  Clears `capability` from the calling thread's effective capability set and answers a guard that restores the original sets.
+///  Clears every capability in `capabilities` from the calling thread's effective capability set and answers a guard that restores the original sets.
 /// Why:
-///  A thread running as root holds `CAP_DAC_OVERRIDE` and reads a mode-000 directory,
-///  so a control of the kernel's permission refusal cannot plant that refusal for root without reading as an account that lacks the capability.
+///  A thread running as root holds both `CAP_DAC_OVERRIDE` and `CAP_DAC_READ_SEARCH` and reads a mode-000 directory,
+///  so a control of the kernel's permission refusal cannot plant that refusal for root without reading as an account that lacks both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function clearCapabilityEffectively(capability: number): EffectiveCapabilityRestored {
+/// function clearCapabilitiesEffectively(capabilities: readonly number[]): EffectiveCapabilityRestored {
 ///   const original = capget();
-///   const cleared = clearEffectiveBit(original, capability);
+///   const cleared = clearEffectiveBits(original, capabilities);
 ///   capset(cleared);
 ///   return guardRestoring(original);
 /// }
 /// ```
-fn clear_capability_effectively(capability: u32) -> EffectiveCapabilityRestored {
+fn clear_capabilities_effectively(capabilities: &[u32]) -> EffectiveCapabilityRestored {
     // What: the header naming the 64-capability layout and the calling thread.
     // Why:  `capget` fills its data words for that version and thread.
     //
@@ -151,17 +157,34 @@ fn clear_capability_effectively(capability: u32) -> EffectiveCapabilityRestored 
     // const original = structuredClone(data);
     // ```
     let original: [CapabilityData; 2] = data;
-    // What: the index of the 32-bit word and the bit inside it that name `capability`.
-    // Why:  capabilities above 31 live in the second word of the 64-capability layout.
+    // What: each named capability's bit cleared from its word of this thread's effective set.
+    // Why:  capabilities above 31 live in the second word of the 64-capability layout,
+    //  and both directory-search capabilities must be gone before the kernel refuses the link.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const word = Math.floor(capability / 32); const bit = 1 << (capability % 32);
+    // for (const capability of capabilities) { const word = Math.floor(capability / 32); const bit = 1 << (capability % 32); data[word].effective &= ~bit; }
     // ```
-    let word: usize = usize::try_from(capability / u32::BITS)
-        .expect("a capability number names one of the two words");
-    let bit: u32 = 1u32 << (capability % u32::BITS);
-    data[word].effective &= !bit;
+    for &capability in capabilities {
+        // What: the index of the 32-bit word and the bit inside it that name this capability.
+        // Why:  capabilities above 31 live in the second word of the 64-capability layout.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const word = Math.floor(capability / 32); const bit = 1 << (capability % 32);
+        // ```
+        let word: usize = usize::try_from(capability / u32::BITS)
+            .expect("a capability number names one of the two words");
+        // What: the one bit of that word that stands for this capability.
+        // Why:  each capability is one bit, and clearing it removes this capability alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bit = 1 << (capability % 32);
+        // ```
+        let bit: u32 = 1u32 << (capability % u32::BITS);
+        data[word].effective &= !bit;
+    }
     // SAFETY: `header` and `data` are valid for the call and the kernel copies both before returning.
     let set: libc::c_long = unsafe {
         libc::syscall(libc::SYS_capset, &raw mut header, data.as_ptr())
@@ -169,7 +192,7 @@ fn clear_capability_effectively(capability: u32) -> EffectiveCapabilityRestored 
     assert_eq!(
         set,
         0,
-        "the kernel clears capability {capability} from this thread's effective set: {}",
+        "the kernel clears the named capabilities from this thread's effective set: {}",
         std::io::Error::last_os_error()
     );
     // What: the guard holding the saved words and the header that restores them.
@@ -403,11 +426,14 @@ fn a_link_the_kernel_refuses_is_a_record_unreadable() {
             // ```ts
             // const guard = clearCapabilityEffectively(CAP_DAC_OVERRIDE);
             // ```
-            let guard: EffectiveCapabilityRestored = clear_capability_effectively(CAP_DAC_OVERRIDE);
+            let guard: EffectiveCapabilityRestored = clear_capabilities_effectively(&[
+                CAP_DAC_OVERRIDE,
+                CAP_DAC_READ_SEARCH,
+            ]);
             match std::fs::read_link(link.as_path()) {
                 Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Some(guard),
                 other => panic!(
-                    "without CAP_DAC_OVERRIDE the kernel refuses the link in a mode-000 directory: {other:?}"
+                    "without CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH the kernel refuses the link in a mode-000 directory: {other:?}"
                 ),
             }
         } else {
