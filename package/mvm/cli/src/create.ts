@@ -312,6 +312,8 @@ export async function create({
       ...template.notes,
       ...memoryNotes,
     ],
+    provider: 'libvirt',
+    providerName: name,
     sizeLine: describeGuestAllocation({ allocation, },),
   };
 }

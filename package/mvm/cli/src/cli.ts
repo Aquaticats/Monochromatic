@@ -156,7 +156,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|gcloud|hetzner|libvirt|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|gcloud|hetzner|libvirt|local-beam-gcloud|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
   },
 );
 
@@ -180,7 +180,7 @@ async function dispatch(): Promise<void> {
    The backend kind the command line names.
    */
   const kind = resolveBackendKind(backendValue,);
-  if ((kind !== 'libvirt')
+  if ((kind !== 'libvirt') && (kind !== 'local-beam-gcloud')
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,

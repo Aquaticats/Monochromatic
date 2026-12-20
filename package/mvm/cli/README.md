@@ -17,7 +17,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives beam, gcloud, hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives beam, gcloud, hetzner, libvirt, local-beam-gcloud, ovh, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -60,6 +60,14 @@ and guest agent.
 - **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
+- **local-beam-gcloud**:
+   the virtual provider that tries this machine first when the `LXO` threshold admits the work,
+   then Beam with a zero quota wait, then Google Cloud with the caller's quota wait.
+   Runs on any platform;
+   records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
+   (moved by `MVM_PROVIDER_RECORDS_DIR`),
+   names the provider in its answer and its listing,
+   and sweeps all three providers on destroy and cleanup.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -72,10 +80,18 @@ and guest agent.
    billed instances,
    metered by the second.
 
-There is no record of which backend a VM lives on,
-so pass the same `--backend` to follow-up commands (`exec`,
-`destroy`,
-etc.) that you used to create the VM.
+Under `local-beam-gcloud` the provider record routes follow-up commands (`exec`,
+`push`,
+`pull`,
+`shell`,
+`list`,
+`destroy`, etc.) to the machine create landed on,
+and callers still name `local-beam-gcloud` on every call.
+A concrete backend keeps no record,
+so pass the same `--backend` to follow-up commands that you used to create the VM on `libvirt`,
+`beam`,
+`gcloud`,
+`hetzner` or `ovh`.
 
 ## Prerequisites
 
@@ -562,6 +578,84 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.gcloud
 The backend is registered as `gcloud`,
 its stored-credential list is empty,
 and the MCP server lists it among the backends it accepts.
+
+## The virtual provider
+
+`mvm --backend local-beam-gcloud` tries this machine's `libvirt` first,
+then Beam,
+then Google Cloud,
+and records which provider made each machine in
+`~/.local/share/mvm/provider-records/<name>.json`
+(moved by `MVM_PROVIDER_RECORDS_DIR`).
+Every follow-up call still names `local-beam-gcloud` and reads that record to reach
+`exec`,
+`push`,
+`pull`,
+`shell`,
+`list` and `destroy`;
+a machine with no record is adopted from exactly one provider's listing,
+while two matches on different providers refuse and ask for `destroy`.
+The record's `version`,
+`name`,
+`provider`,
+`state` (`creating`,
+`ready` or `refused`),
+`attempt`,
+`createdAt`,
+`pid`,
+`processStart`,
+`zone`,
+`project`,
+`providerName` and `note` fields are written through a temporary file and an
+atomic rename,
+with an exclusive claim on a new record.
+A `creating` record whose owner is alive refuses a second create or follow-up;
+a dead owner's record is reconciled against the recorded provider's listing,
+adopting a machine the crashed create made or refusing that the create was
+interrupted and left none.
+A lost or corrupt record is not fatal to cleanup because the provider listings
+are the authority for which machines exist.
+
+Before local is tried,
+the request must be one a local guest can run
+(Linux,
+usable `/dev/kvm`,
+`virsh` and `qemu-img` found),
+and the `LXO` probe reads `/proc/stat` twice 250 ms apart,
+`/proc/meminfo` memory and swap,
+`statfs` on the data and worktree filesystems,
+and optional `nvidia-smi` GPU memory and utilization.
+Any measured resource at 60% or more sends the work to Beam,
+and local-only requests (ReactOS,
+`--screen on`,
+`--network none`,
+a local custom template) refuse there instead of reaching a cloud,
+naming the resource and fraction that sent them away.
+The readings are logged with their source;
+missing files and an absent `nvidia-smi` count as not available and unreadable
+ones as unknown,
+and neither alone sends work away.
+
+Beam is called with `quotaWaitSeconds: 0` under the virtual provider,
+so a capacity refusal,
+an account vCPU quota refusal,
+an outage,
+a timeout or an unreadable answer overflows to Google Cloud,
+while a shared-size or name-taken refusal does not.
+Google Cloud receives the caller's `--quota-wait-seconds`.
+When local,
+Beam and Google Cloud all refuse for capacity or full quota,
+the provider sends one desktop notification through `notify-send`
+and writes the refusal line into the record,
+including that AWS joins the lineup when the three are all full
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+"AWS joins the lineup when local, Beam and Google Cloud are all full").
+`list` prints the provider after each machine's state,
+`destroyAll` sweeps every provider and keeps going past one provider's failure,
+and `destroy` confirms every provider listing agrees before removing the record.
+The round's tests use stand-ins for all three providers and a disposable record
+folder;
+no test creates a real machine.
 
 ## Usage
 

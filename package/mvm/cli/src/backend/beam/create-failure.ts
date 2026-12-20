@@ -14,7 +14,9 @@ import {
 } from './config.ts';
 import {
   accountQuotaRefusalMessage,
+  BeamCreateFailureError,
   beamFailureText,
+  classifyBeamAnswer,
 } from './failure.ts';
 import {
   discardBeamMachine,
@@ -307,12 +309,14 @@ export async function acceptedMachineFromCreateAnswer({
       name,
       rl,
     },);
-    throw new Error(
-      `creating ${name} failed after Beam answered with an answer this code could not read: ${
+    throw new BeamCreateFailureError({
+      answer,
+      cause: parsed.error,
+      kind: 'outage',
+      message: `creating ${name} failed after Beam answered with an answer this code could not read: ${
         caughtValueText(parsed.error,)
       } (${reason}).${removed}`,
-      { cause: parsed.error, },
-    );
+    },);
   }
   /**
    The machine the create answer named.
@@ -328,9 +332,11 @@ export async function acceptedMachineFromCreateAnswer({
       name,
       rl,
     },);
-    throw new Error(
-      `creating ${name} failed: Beam answered with a machine in state error.${removed}`,
-    );
+    throw new BeamCreateFailureError({
+      answer,
+      kind: classifyBeamAnswer(answer,),
+      message: `creating ${name} failed: Beam answered with a machine in state error.${removed}`,
+    },);
   }
   return machine;
 }

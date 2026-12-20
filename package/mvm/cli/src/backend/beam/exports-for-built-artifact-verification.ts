@@ -68,12 +68,16 @@ export { beamCreate, } from './create.ts';
 export { beamSizes, } from './sizes.ts';
 export {
   accountQuotaRefusalMessage,
+  BeamCreateFailureError,
   beamFailureText,
+  classifyBeamAnswer,
   isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
+  kindOfBeamCreateFailure,
   locationRefusal,
   namedSizeRefusal,
+  type BeamCreateFailureKind,
 } from './failure.ts';
 export {
   beamExec,

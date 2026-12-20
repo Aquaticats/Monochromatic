@@ -213,8 +213,16 @@ export async function gcloudCreate({
             .machine
             .status}). Connect with: mvm --backend gcloud shell ${name}`,
   );
-  return { sizeLine: made.made
-    .line, };
+  return {
+    project: project.id,
+    provider: 'gcloud',
+    providerName: fullName,
+    sizeLine: made.made
+      .line,
+    zone: made.made
+      .attempt
+      .zone,
+  };
 }
 
 //endregion Create

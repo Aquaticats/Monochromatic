@@ -26,6 +26,17 @@ import {
   gcloudLabelsOf,
 } from './create-arguments.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { handleGcloudCapacityRefusal, } from './create-attempt-capacity.ts';
+import { reportInterruptedGcloudCreate, } from './create-attempt-interrupted.ts';
+import type {
+  GcloudCreateOutcome,
+  GcloudMadeMachine,
+} from './create-attempt-result-types.ts';
+import {
+  gcloudCreateFailedMessage,
+  gcloudNoZoneMessage,
+  gcloudUnreadableCreateMessage,
+} from './create-failure-messages.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
   MODELS_TO_TRY,
@@ -34,6 +45,7 @@ import {
   type GcloudProvisioningModel,
 } from './create-size.ts';
 import {
+  GcloudCreateFailureError,
   gcloudFailureText,
   isNameTakenRefusal,
   isQuotaExceededRefusal,
@@ -65,55 +77,10 @@ const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
 
-//region Result types
-
-/**
- The machine one create attempt made, with the line naming its size and price.
-
- @example
- ```ts
- const made: GcloudMadeMachine = { attempt, line, machine, model: 'SPOT' };
- ```
- */
-export type GcloudMadeMachine = {
-  /**
-   Zone and type attempt that made the machine.
-   */
-  readonly attempt: GcloudCreateAttempt;
-  /**
-   Size line the create logged and returns.
-   */
-  readonly line: string;
-  /**
-   Machine read from the create answer.
-   */
-  readonly machine: GcloudMachine;
-  /**
-   Provisioning model that accepted the request.
-   */
-  readonly model: GcloudProvisioningModel;
-};
-
-/**
- The outcome of one create attempt run: the machine made, or an interruption.
-
- @example
- ```ts
- const outcome: GcloudCreateOutcome = { interrupted: false, made };
- ```
- */
-export type GcloudCreateOutcome = {
-  /**
-   Whether a signal interrupted the create before a machine was made.
-   */
-  readonly interrupted: boolean;
-  /**
-   The machine made, absent when a signal interrupted the create.
-   */
-  readonly made?: GcloudMadeMachine;
-};
-
-//endregion Result types
+export type {
+  GcloudCreateOutcome,
+  GcloudMadeMachine,
+} from './create-attempt-result-types.ts';
 
 //region Create attempts
 
@@ -296,15 +263,21 @@ export async function runGcloudCreateAttempts({
               zones,
             },);
             detachSignals();
-            throw new Error(
-              `creating ${name} failed on Google Cloud as ${attempt.machineType} in ${attempt.zone} (${model}) after an answer this code could not read: ${read.problem}.${
-                discardFailedCreateSentence({
+            throw new GcloudCreateFailureError({
+              kind: 'outage',
+              message: gcloudUnreadableCreateMessage({
+                machineType: attempt.machineType,
+                model,
+                name,
+                outcomeSentence: discardFailedCreateSentence({
                   fullName,
                   name,
                   outcome,
-                },)
-              }`,
-            );
+                },),
+                problem: read.problem,
+                zone: attempt.zone,
+              },),
+            },);
           }
           if (quotaWait.told) {
             rl.info(gcloudQuotaAcceptedLine({
@@ -346,35 +319,18 @@ export async function runGcloudCreateAttempts({
           continue;
         }
         if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
-          /**
-           What discarding any machine this refusal left came to.
-           */
           // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next model or zone
-          const outcome = await discardFailedGcloudCreate({
+          if (await handleGcloudCapacityRefusal({
+            answer,
+            attempt,
             fullName,
+            model,
+            name,
             project,
+            refusals: state.refusals,
             rl,
             zones,
-          },);
-          state.refusals
-            .push(
-            `${attempt.machineType} in ${attempt.zone} (${model}): ${gcloudFailureText({
-              answer,
-              project: project.id,
-            },)}${discardFailedCreateSentence({
-              fullName,
-              name,
-              outcome,
-            },)}`,
-            );
-          rl.info(
-            `${attempt.machineType} in ${attempt.zone} on ${model} was refused for capacity; ${
-              (model === 'SPOT')
-                ? 'trying standard in the same zone'
-                : 'trying the next zone'
-            }`,
-          );
-          if (model === 'STANDARD') {
+          },)) {
             nextZone = true;
           }
           break;
@@ -403,17 +359,29 @@ export async function runGcloudCreateAttempts({
           rl,
           zones,
         },);
-        throw new Error(
-          `creating ${name} on Google Cloud as ${attempt.machineType} in ${attempt.zone} (${model}) failed: ${reason}.${
-            (nameTaken)
+        throw new GcloudCreateFailureError({
+          kind: nameTaken
+            ? 'name-taken'
+            : isQuotaExceededRefusal(answer,)
+              ? 'quota'
+              : isZoneCapacityRefusal(answer,)
+                ? 'capacity'
+                : 'outage',
+          message: gcloudCreateFailedMessage({
+            after: nameTaken
               ? ` ${createMayStandSentence({ name, },)}`
               : discardFailedCreateSentence({
                 fullName,
                 name,
                 outcome,
-              },)
-          }`,
-        );
+              },),
+            machineType: attempt.machineType,
+            model,
+            name,
+            reason,
+            zone: attempt.zone,
+          },),
+        },);
       }
     }
   }
@@ -423,40 +391,25 @@ export async function runGcloudCreateAttempts({
      */
     const signal = state.interrupted;
     detachSignals();
-    rl.info(`received ${signal} while creating ${fullName}; removing any machine of that name this create left`,);
-    /**
-     What became of the machine of this create's name.
-     */
-    const outcome = await discardFailedGcloudCreate({
-      fullName,
-      project,
-      rl,
-      zones,
-    },);
-    /**
-     What discarding left came to, in words.
-     */
-    const removed = discardFailedCreateSentence({
+    await reportInterruptedGcloudCreate({
       fullName,
       name,
-      outcome,
-    },);
-    process.stderr
-      .write(`mvm: the create of ${fullName} on Google Cloud was interrupted by ${signal}.${removed === '' ? ` ${fullName} was not left on Google Cloud's listing.` : removed}\n`,);
-    process.kill(
-      process.pid,
+      project,
+      rl,
       signal,
-    );
+      zones,
+    },);
     return { interrupted: true, };
   }
   detachSignals();
   if (state.made === undefined) {
-    throw new Error(
-      `creating ${name} failed: no Google Cloud zone could take a machine: ${state.refusals
-        .length
-        === 0 ? 'no zone answered' : state.refusals
-          .join('; ',)}`,
-    );
+    throw new GcloudCreateFailureError({
+      kind: 'capacity',
+      message: gcloudNoZoneMessage({
+        name,
+        refusals: state.refusals,
+      },),
+    },);
   }
   return {
     interrupted: false,

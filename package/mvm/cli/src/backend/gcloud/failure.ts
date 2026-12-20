@@ -13,6 +13,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { maskGcloudText, } from './masking.ts';
 import type { GcloudAnswer, } from './runner.ts';
 
@@ -158,3 +160,83 @@ export function isNameTakenRefusal(answer: GcloudAnswer,): boolean {
 }
 
 //endregion Classification
+
+//region Tagged create failures
+
+/**
+ What kind of failure one Google Cloud create ended with, so the virtual
+ provider does not parse a thrown message.
+ */
+export type GcloudCreateFailureKind =
+  | 'capacity'
+    | 'malformed-config'
+    | 'name-taken'
+    | 'outage'
+    | 'quota';
+
+/**
+ A Google Cloud create failure carrying the kind of refusal it was.
+ */
+export class GcloudCreateFailureError extends Error {
+  /**
+   Kind of refusal this error carries.
+   */
+  readonly kind: GcloudCreateFailureKind;
+
+  /**
+   @param kind - kind of refusal
+   
+   @param message - message a person reads
+   
+   @param cause - underlying error, when there was one
+   */
+  constructor({
+    cause,
+    kind,
+    message,
+  }: {
+    readonly cause?: unknown;
+    readonly kind: GcloudCreateFailureKind;
+    readonly message: string;
+  },) {
+    super(
+      message,
+      cause === undefined ? undefined : { cause, },
+    );
+    this.name = 'GcloudCreateFailureError';
+    this.kind = kind;
+  }
+}
+
+/**
+ Reads the kind of a failure a Google Cloud provider create threw.
+
+ @param error - caught value
+
+ @returns the failure kind
+
+ @example
+ ```ts
+ kindOfGcloudCreateFailure(error);
+ ```
+ */
+export function kindOfGcloudCreateFailure(error: unknown,): GcloudCreateFailureKind {
+  if (error instanceof GcloudCreateFailureError)
+    return error.kind;
+  if (Error.isError(error,) && (error.name === 'ToolCommandConfigError'))
+    return 'malformed-config';
+  /**
+   Fallback words for a plain error thrown before an answer exists.
+   */
+  const text = caughtValueText(error,)
+    .toLowerCase();
+  if (text.includes('quota',) && text.includes('exceeded',))
+    return 'quota';
+  if (text.includes('no google cloud zone could take a machine',))
+    return 'capacity';
+  if (text.includes('already exists',) || text.includes('alreadyexists',))
+    return 'name-taken';
+  return 'outage';
+}
+
+//endregion Tagged create failures
