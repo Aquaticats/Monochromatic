@@ -100,6 +100,11 @@ type ParseTranscriptLineOptions = Readonly<{
    Logger that receives skipped-line and unknown-kind warnings.
    */
   readonly logger?: Logger;
+  /**
+   Whether an unknown record kind warns for this line; a file reader turns it
+   off and warns once per kind with its count.
+   */
+  readonly warnOnUnknownRecordKind?: boolean;
 }>;
 
 /**
@@ -151,6 +156,8 @@ function isKnownSessionRecord(record: Readonly<Record<string, unknown>>,): recor
  
  @param logger - logger that receives skipped-line and unknown-kind warnings
  
+ @param warnOnUnknownRecordKind - whether an unknown kind warns for this line
+ 
  @returns classified entry for the line
  
  @example
@@ -162,6 +169,7 @@ function isKnownSessionRecord(record: Readonly<Record<string, unknown>>,): recor
 function parseTranscriptLine({
   line,
   logger = diagnosticLogger,
+  warnOnUnknownRecordKind = true,
 }: ParseTranscriptLineOptions,): TranscriptEntry {
   /**
    Logger tagged for this parser step.
@@ -196,7 +204,7 @@ function parseTranscriptLine({
           line,
         };
       }
-      log.warn(`transcript record kind is unknown: ${type}`,);
+      if (warnOnUnknownRecordKind) log.warn(`transcript record kind is unknown: ${type}`,);
       return {
         kind: 'unknown',
         type,
