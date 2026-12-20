@@ -1,19 +1,24 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:10:00-05:00.
+State on 2026-12-20T12:18:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## A run still going
+## Runs still going
 
-Pi unit `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
-with its run folder under `~/temp/agent/pi-runs/`,
-prototypes in a container how PowerShell on Linux lets a prompt be drawn again when a segment's result arrives,
-and writes what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
-When it ends,
-read `summary.json` in its run folder and what it committed,
-and check that the image `localhost/pwsh-repaint-prototype:2026-12-20` is removed.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+prototyping how PowerShell lets a prompt be drawn again when a segment's result arrives,
+and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
+When one ends,
+read `summary.json` in its run folder and what it committed.
+
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
+  in a container.
+  Check that the image `localhost/pwsh-repaint-prototype:2026-12-20` is removed.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1`,
+  in a Windows guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
+  Check with `mvm --backend libvirt list` that the guest is destroyed.
 
 ## The zsh and fish prototypes are in
 
@@ -101,13 +106,12 @@ not in OdyTTY.
 
 ## Next
 
-- With the three shell prototypes read,
+- With the PowerShell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
-- PowerShell on Windows,
-  which the owner chose,
-  needs a Windows machine:
-  a prototype there is its own task and is not started.
+- The list adopted from `before-enter`,
+  and what the wider scope leaves open in it,
+  was put to the owner on 2026-12-20.
 
 ## Not started
 
