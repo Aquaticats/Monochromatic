@@ -6,8 +6,6 @@
     "name": "ignored-trees",
     "ignores": [
       "package-paused/",
-      // Vendored patched third-party crate source (`vendor/README.md` says why).
-      "package/music-player/android-app/rust/vendor/",
       "package-deprecated/",
       ".out-of-scope/",
       // The fuzz seeds break rules on purpose, so the fuzzer can test the linter on them (owner approval 2026-11-07).
