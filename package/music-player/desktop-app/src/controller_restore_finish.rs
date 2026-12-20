@@ -7,6 +7,17 @@ use std::path::PathBuf;
 use crate::command::Update;
 /// Imports the controller state struct these methods extend.
 use crate::controller::Controller;
+/// Imports the notice wait state kept when the walk finishes before the keystore answers.
+/// What:
+///     `RestoreNoticeWait` holds the finished restore's identifier and worker-event receiver for its pending first-album notice.
+/// Why:
+///     the walk's end may be handled before the keystore answer event arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RestoreNoticeWait } from "./controller_restore";
+/// ```
+use super::RestoreNoticeWait;
 
 /// Restore finish methods added to `Controller`.
 impl Controller {
@@ -77,6 +88,22 @@ impl Controller {
         let Some(run) = self.restore_run.take() else {
             return;
         };
+        // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
+        // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (run.pendingFirstAlbumListed && !run.keystoreAnswered) this.restoreNoticeWait = { id: run.id, events: run.events };
+        // ```
+        let notice_waits_for_keystore: bool =
+            run.pending_first_album_listed && !run.keystore_answered;
+        if notice_waits_for_keystore {
+            let notice_events = run.events;
+            self.restore_notice_wait = Some(RestoreNoticeWait {
+                id: run.id,
+                events: notice_events,
+            });
+        }
         self.queue.set_tracks(tracks);
         if run.early {
             if run.loaded {

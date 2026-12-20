@@ -491,6 +491,7 @@ fn replay_restore_with_walk_done_before_keystore(
     controller: &mut Controller,
     root: &Path,
     saved: &Path,
+    poll_before_keystore: bool,
 ) {
     controller.handle_command(Command::Restore {
         root: root.to_path_buf(),
@@ -576,16 +577,32 @@ fn replay_restore_with_walk_done_before_keystore(
             .send(event)
             .expect("the replay channel accepts a restore event");
     }
+    // What:     Put the run back and either poll the walk's end now or with the keystore answer in the same batch.
+    // Why:      One case covers a keystore answer already queued beside the walk's end, the other a later answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pollBeforeKeystore) { controller.restoreRun = run; controller.pollRestoreEvents(); }
+    // ```
+    if poll_before_keystore {
+        controller.restore_run = Some(run);
+        controller.poll_restore_events();
+    } else {
+        controller.restore_run = Some(run);
+    }
     for event in keystores {
         events_tx
             .send(event)
             .expect("the replay channel accepts the keystore answer");
     }
-    controller.restore_run = Some(run);
     controller.poll_restore_events();
     assert!(
         controller.restore_run.is_none(),
         "the replayed restore walk finished"
+    );
+    assert!(
+        controller.restore_notice_wait.is_none(),
+        "the replayed restore emitted its first-album notice"
     );
 }
 
@@ -681,7 +698,7 @@ fn a_restore_whose_walk_ends_before_the_keystore_needs_the_person_lists_its_firs
     let saved = put_track(&root, "Z Album/track.flac");
     let cache_path = test_root("notice-walk-first-needs-you-cache");
     let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
-    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved);
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, true);
     let (opened, needs_you, first_album, answer_before_album, mut decider) =
         observe_notice_events(updates);
     assert!(needs_you, "the restore reported the NeedsYou answer");
@@ -713,7 +730,7 @@ fn a_restore_whose_walk_ends_before_the_keystore_opens_hides_the_last_track_noti
     let cache_path = test_root("notice-walk-first-opens-cache");
     let (mut controller, updates) =
         notice_controller(cache_path.clone(), KeystoreAnswer::Opened([0xA5_u8; 32]));
-    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved);
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, false);
     let (opened, needs_you, first_album, answer_before_album, mut decider) =
         observe_notice_events(updates);
     assert!(opened, "the restore reported the Opened answer");
