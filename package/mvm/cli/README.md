@@ -378,7 +378,8 @@ apart,
 so a ceiling Beam raises or lowers needs no change here.
 `MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
 quota retry interval and destroy listing poll interval when they hold positive
-whole numbers, for a slow host or a test that supplies its own waits.
+whole numbers,
+for a slow host or a test that supplies its own waits.
 The line a create
 prints names the tier it got and what an hour costs at Beam's published per-vCPU
 and per-GiB rates in the global region,
@@ -641,8 +642,10 @@ The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
 A failed command still saves the template disk;
-a run that failed before its command started, during checkout or preparation,
-exits 125 and keeps no template, removing the unclaimed candidate disk when it made one;
+a run that failed before its command started,
+during checkout or preparation,
+exits 125 and keeps no template,
+removing the unclaimed candidate disk when it made one;
 interrupting or refusing the first run before the template existed removes the
 unclaimed candidate disk.
 A second machine attaching the same disk is refused by Compute Engine's
@@ -727,7 +730,8 @@ When the region has no router with a public NAT on `default`,
 mvm creates `mvm-iap-router-<region>` and `mvm-iap-nat-<region>`
 with the standing pair's settings copied at run time,
 says so in one line,
-and keeps both; later runs find them.
+and keeps both;
+later runs find them.
 The names are the claim:
 two runs that pick the same new region at once both treat an `already exists`
 answer as success,
@@ -745,7 +749,8 @@ up to 32 VMs,
 0.045 USD per GiB processed in either direction,
 and 0.005 USD per hour for each external address it holds
 ([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
-around the clock, so an idle pair with no address held costs 0 USD.
+around the clock,
+so an idle pair with no address held costs 0 USD.
 The project's router quota was read as 10 with 1 in use on 2026-12-20 through
 `gcloud quotas info describe ROUTERS-per-project`;
 mvm reads that quota at run time and never types the number.

@@ -58,7 +58,9 @@ and `ssh-keygen` can write its keypair there because
 ## Verification
 
 Version under test:
-OpenSSH_10.6p2, OpenSSL 4.1.1, 1 Dec 2026,
+OpenSSH_10.6p2,
+OpenSSL 4.1.1,
+1 Dec 2026,
 with Google Cloud SDK 596.0.1 and the enforcing AppArmor profile read on
 2026-12-20.
 
@@ -66,7 +68,8 @@ What fails:
 
 - Any `gcloud compute ssh` call using mvm's managed known-hosts path emits
   `Failed to add the host to the list of known hosts (/home/user/.local/share/mvm/gcloud/known_hosts).`
-  while the SSH command itself succeeds; the file stays absent.
+  while the SSH command itself succeeds;
+  the file stays absent.
 
 What works:
 
@@ -94,10 +97,12 @@ the rule should also be logged in
 ## What does not work
 
 - Changing `MVM_GCLOUD_DATA_DIR` to another path moves the work away from the
-  profile's rule instead of widening the profile, which the project's AppArmor
+  profile's rule instead of widening the profile,
+  which the project's AppArmor
   rule forbids.
 - Passing `UserKnownHostsFile=/dev/null` removes the host-key policy file and
-  its changed-key refusal, so it drops the documented behaviour rather than
+  its changed-key refusal,
+  so it drops the documented behaviour rather than
   repairing it.
 
 ## Upstream filing decision
