@@ -8330,7 +8330,8 @@ A landing:
    each landing reads those records and lists the registered worktrees under
    `<checkout>/.claude/worktrees/landing-checks-*`,
    and removes each one whose landing process has ended
-   (the recorded process number, or the number in its folder's name),
+   (the recorded process number,
+   or the number in its folder's name),
    through the wrapper's unforced `git worktree remove -- <path>`;
    a folder Git no longer lists as a worktree but which still stands at a checks path is removed directly.
    Its line reads `earlier landing's checks worktree gone: <path>` or
