@@ -450,6 +450,9 @@ commands and results are in
   ten minutes when the call comes from code in Code Mode,
   and never in a headless session or from a subagent.
   `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` changes the threshold for every server.
+- A headless session given only the built `search-fetch` server,
+  which sits on `@monochromatic-dev/mcp-stdio` as the advisor server will,
+  listed both of that server's tools (probe five).
 - Claude Code's headless page says `--bare` "will become the default for `-p` in a future release",
   and `--bare` never reads OAuth.
   The page names no flag that turns it off.

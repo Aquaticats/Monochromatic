@@ -649,8 +649,11 @@ answering review finding 7):
   the interview record labels this a report by a model about its prompt,
   not checked against a recorded request;
 - a line on standard error from a run shaped like a reviewer's:
-  probe four's shell run printed "Advisor disabled" when the variable was set,
-  which is direct evidence of the disabled side but not a tool list of a reviewer run;
+  probe four's shell run with a model name Claude Code does not know,
+  and without the variable,
+  printed "Advisor disabled" and gave as its reason that the base model has no advisor rank;
+  so such a run weighs the built-in advisor for its model,
+  which is not yet a tool list of a reviewer run;
 - probe four's first run:
   with the owner's settings as they are,
   the calling session chose the built-in advisor and the probe server recorded no call,
@@ -1614,7 +1617,7 @@ a probe reads a reviewer run's tool list with and without the variable (proposal
 answering review finding 7).
 Q25 adds the user-scope registration and permission rule,
 Q28 adds `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` to the owner's user settings,
-and Q31 adds the quoted allow sentence to `autoMode.allow`;
+and Q31's allow sentence is already in `autoMode.allow`;
 their Code Mode limit is under "Settings".
 
 ## The deadline
@@ -1643,11 +1646,12 @@ so no limit is set from it (record fact).
 
 The measurement plan (proposal):
 
-- record long sessions in throwaway profiles,
-  covering lengths that reach a compaction summary and lengths that fill the reviewer's window,
-  without opening the owner's saved sessions;
-  if the owner offers their own recorded sessions,
-  an explicit owner decision covers their use;
+- take recorded long sessions of the owner's,
+  as the option the owner chose for Q12 said
+  ("I run the reviewer over recorded long sessions of yours and set the limit from what those runs took"),
+  covering lengths that reach a compaction summary and lengths that fill the reviewer's window;
+  the reviewer runs under the owner's own login,
+  so no new party reads them;
 - run the real reviewer command over each recorded session across the default reviewer models,
   at the effort levels under test,
   interleaving runs with a same-shape control and reporting the spread before ranking them
@@ -1765,8 +1769,7 @@ a missing toolUseId,
 a call that cannot be traced to a file,
 and the recursion marker.
 Only after those checks pass does the owner's user settings get `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
-plus the Q25 permission rule,
-the Q31 allow sentence in `autoMode.allow`,
+plus the Q25 permission rule
 and Q28's `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` setting;
 that replacement is then rechecked in the same throwaway way if possible (proposal).
 
@@ -1786,9 +1789,9 @@ the sentence the owner saw:
 > Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
 > or a measurement of it that the owner asked for.
 
-The record's still-to-do item is putting that Q31 sentence into the owner's user settings before
-confirmation (record fact,
-"Still to do before the design is confirmed").
+The sentence was added to the owner's user settings on 2026-12-20T10:30:02-05:00,
+and `jq` read it back as the last entry of `autoMode.allow` (record fact,
+Q31 in the interview record).
 Q28's Code Mode limit and the background consequence were told to the owner with Q30 (record fact).
 
 ## Unknowns and their probes
@@ -1914,6 +1917,10 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   `server/discover` first and that `claude mcp get` and `claude mcp list` send `initialize` only,
   while the troubleshooting record documents the remote gate and its default-off legacy path
   (record fact).
+  A headless session given only the built `search-fetch` server,
+  which sits on the same library,
+  listed both of its tools on 2026-12-20 (record fact,
+  probe five).
   Probe:
   right after the server is built,
   register it in a throwaway profile and run a real session calling the tool;
@@ -2072,8 +2079,7 @@ answering review finding 5).
 11. Apply replacement and the owner's settings:
     on the owner's confirmation after step 10 passes,
     add `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
-    the Q25 permission rule,
-    Q31's allow sentence in `autoMode.allow`,
+    the Q25 permission rule
     and Q28's `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` setting to the owner's user settings
     (proposal that the session edits and shows them);
     recheck that the built-in advisor is gone and the new tool answers.
@@ -2171,7 +2177,9 @@ A Qwen 4 Max reviewer read the design through Pi as Q17 decided
 ([the review](claude-code-mcp-advisor-independent-review.md));
 the interviewing session weighed its findings in the interview record,
 and no one has checked the review.
-No package has been built or moved and no settings were changed.
+No package has been built or moved.
+One setting was changed:
+the Q31 sentence is in the owner's user settings.
 
 This planning document was written by a Pi run on 2026-12-20 from those records,
 revised for the sixth round,
@@ -2191,9 +2199,6 @@ What remains open before the owner confirms:
   starting with the Code Mode script call,
   including the real-session connection check,
   the reviewer tool-list probe and the `mcp/stdio` request-context findings;
-- the Q31 allow sentence going into the owner's user settings
-  (record fact,
-  "Still to do before the design is confirmed");
 - the owner's confirmation of the design;
 - the measurement Q12 requires before a deadline or effort number ships;
 - the owner's choices on open design items named above:
