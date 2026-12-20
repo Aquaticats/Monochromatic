@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:29:52-05:00)
+## State (2026-12-20T10:32:25-05:00)
 
-Twelve Pi runs are going,
+Thirteen Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -69,6 +69,17 @@ Shared Search:
    so one track's path went to the writer pool's provider;
    the owner was told.
    Its later output held counts and timings only.
+
+The Pi launcher:
+
+- `pi-launcher-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`
+   (branch `feat/pi-shared-subagent-driver-the-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`):
+   the owner chose to rename `--cpu` to `--cpu-percent` and the batch field to `cpuPercent`
+   (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
+   Lists already written with `cpu` are refused once it lands,
+   so the session "CLI git rust implementation handover" was told and asked what of its queue carries the option;
+   the round also builds a command that rewrites queued lists.
+   The refusal of a quota under 25 is already on `main`.
 
 Started at 10:23 (-05:00),
 on files other runs are also changing,
