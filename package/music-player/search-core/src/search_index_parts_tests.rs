@@ -493,9 +493,10 @@ fn a_folder_precedes_an_equal_track_across_parts_matches_the_whole_index() {
     }
 }
 
-// What: Builds the one-million-name generated library as 16 parts and as one whole index, then times the five queries
-//       in alternating arm order and prints every pair.
-// Why:  A person can compare the immutable-parts search with the whole index at the scale the apps load;
+// What: Builds the one-million-name generated library as 16 parts and as 100 parts beside one whole index,
+//       then times the five queries in alternating arm order, with a whole-index control repeat in each pair.
+// Why:  A person compares the immutable-parts search with the whole index at the scale the apps load,
+//       and the control repeat shows the spread an unchanged arm has in the same round;
 //       it is ignored by default because it builds a million names and allocates hundreds of megabytes.
 #[test]
 #[ignore = "builds a million generated names; run alone in release to compare parts with the whole index"]
@@ -504,68 +505,85 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
     let library = scale_library_tests::build_library(1000, 1000);
     let names: Vec<String> = library.names;
     assert_eq!(names.len(), 1_000_000, "one million generated names");
-    // Build the whole index and the 16-part index from the same 65,536-name batches.
+    // Build the whole index once from the 65,536-name batches, so both part layouts share the same control.
     let mut whole: SearchIndex = SearchIndex::new(1);
     let path_bytes: usize = names.iter().map(String::len).sum();
     whole.reserve(names.len(), path_bytes, path_bytes / 2);
-    let parts: SearchIndexParts = SearchIndexParts::new(1);
-    let mut position: usize = 0;
-    let mut part_count: usize = 0;
     for chunk in names.chunks(ANDROID_BATCH) {
         whole.append(prepare_batch(chunk));
-        assert!(
-            parts.append(position, prepare_batch(chunk)),
-            "the parts index accepts the batch at {position}"
-        );
-        position += chunk.len();
-        part_count += 1;
     }
-    assert_eq!(part_count, 16, "the 1,000,000 names sit in 16 parts");
     assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
-    assert_eq!(parts.track_count(), names.len(), "the parts index holds every name");
+    // The two layouts the round measures: the Android batch makes 16 parts and the desktop batch makes 100 parts.
+    let layouts: [(&str, usize); 2] = [("16parts", ANDROID_BATCH), ("100parts", DESKTOP_FEED_BATCH)];
     // The five queries the round compares, including one with no match.
     let queries: [&str; 5] = ["k", "ka", "kal", "Beltekli", "qzxjvk"];
     let rounds: usize = 5;
+    // Alternate which arm runs first in each pair across every query and round.
     let mut order_toggle: bool = false;
-    for round in 0..rounds {
-        for query in queries {
-            // Alternate which arm runs first in each pair.
-            order_toggle = !order_toggle;
-            let whole_first: bool = order_toggle;
-            let (whole_time, parts_time, whole_state, parts_state) = if whole_first {
-                let started_whole: Instant = Instant::now();
-                let whole_state = black_box(whole.search(query));
-                let whole_time: Duration = started_whole.elapsed();
-                let started_parts: Instant = Instant::now();
-                let parts_state = black_box(parts.search(query));
-                let parts_time: Duration = started_parts.elapsed();
-                (whole_time, parts_time, whole_state, parts_state)
-            } else {
-                let started_parts: Instant = Instant::now();
-                let parts_state = black_box(parts.search(query));
-                let parts_time: Duration = started_parts.elapsed();
-                let started_whole: Instant = Instant::now();
-                let whole_state = black_box(whole.search(query));
-                let whole_time: Duration = started_whole.elapsed();
-                (whole_time, parts_time, whole_state, parts_state)
-            };
-            assert_eq!(
-                parts_state, whole_state,
-                "round {round}: parts and the whole index answer {query:?} the same"
+    for (label, batch_size) in layouts {
+        // Build this layout's parts from the same names at the requested batch size.
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        let mut position: usize = 0;
+        let mut part_count: usize = 0;
+        for chunk in names.chunks(batch_size) {
+            assert!(
+                parts.append(position, prepare_batch(chunk)),
+                "the parts index accepts the batch at {position}"
             );
-            println!(
-                "pair round={round} query={query:?} order={} whole_ms={:.3} parts_ms={:.3} rows={}",
-                if whole_first { "whole-first" } else { "parts-first" },
-                whole_time.as_secs_f64() * 1000.0,
-                parts_time.as_secs_f64() * 1000.0,
-                match &parts_state {
-                    SearchState::Results {
-                        items,
-                        ..
-                    } => items.len(),
-                    _ => 0,
-                }
-            );
+            position += chunk.len();
+            part_count += 1;
+        }
+        // The part count is the layout's own expectation: 16 for 65,536-name batches and 100 for 10,000-name batches.
+        let expected_parts: usize = names.len().div_ceil(batch_size);
+        assert_eq!(part_count, expected_parts, "{label}: the names sit in the expected parts");
+        assert_eq!(parts.track_count(), names.len(), "{label}: the parts index holds every name");
+        for round in 0..rounds {
+            for query in queries {
+                // Alternate which arm runs first in each pair.
+                order_toggle = !order_toggle;
+                let whole_first: bool = order_toggle;
+                let (whole_time, control_time, parts_time, whole_state, parts_state) = if whole_first {
+                    let started_whole: Instant = Instant::now();
+                    let whole_state = black_box(whole.search(query));
+                    let whole_time: Duration = started_whole.elapsed();
+                    let started_control: Instant = Instant::now();
+                    let _control_state = black_box(whole.search(query));
+                    let control_time: Duration = started_control.elapsed();
+                    let started_parts: Instant = Instant::now();
+                    let parts_state = black_box(parts.search(query));
+                    let parts_time: Duration = started_parts.elapsed();
+                    (whole_time, control_time, parts_time, whole_state, parts_state)
+                } else {
+                    let started_parts: Instant = Instant::now();
+                    let parts_state = black_box(parts.search(query));
+                    let parts_time: Duration = started_parts.elapsed();
+                    let started_whole: Instant = Instant::now();
+                    let whole_state = black_box(whole.search(query));
+                    let whole_time: Duration = started_whole.elapsed();
+                    let started_control: Instant = Instant::now();
+                    let _control_state = black_box(whole.search(query));
+                    let control_time: Duration = started_control.elapsed();
+                    (whole_time, control_time, parts_time, whole_state, parts_state)
+                };
+                assert_eq!(
+                    parts_state, whole_state,
+                    "{label} round {round}: parts and the whole index answer {query:?} the same"
+                );
+                println!(
+                    "pair parts={label} round={round} query={query:?} order={} whole_ms={:.3} control_ms={:.3} parts_ms={:.3} rows={}",
+                    if whole_first { "whole-first" } else { "parts-first" },
+                    whole_time.as_secs_f64() * 1000.0,
+                    control_time.as_secs_f64() * 1000.0,
+                    parts_time.as_secs_f64() * 1000.0,
+                    match &parts_state {
+                        SearchState::Results {
+                            items,
+                            ..
+                        } => items.len(),
+                        _ => 0,
+                    }
+                );
+            }
         }
     }
 }
