@@ -565,7 +565,7 @@ which is why a seed's name is the scenario it must spell.
 
 ## Build bounds
 
-Pants 2.33.2 ignores `timeout` on `adhoc_tool` targets.
+Pants 2.34.0 ignores `timeout` on `adhoc_tool` targets.
 The two build steps,
 `_build_step_0` and `_build_step_1`,
 are `shell_command` targets,

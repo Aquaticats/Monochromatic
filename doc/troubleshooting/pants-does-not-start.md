@@ -1,4 +1,9 @@
-# Pants 2.33.2 from the lock does not start when its build root is not writable, its config is missing, or the host platform has no artifact
+# Pants 2.34.0 from the lock does not start when its build root is not writable, its config is missing, or the host platform has no artifact
+
+Status:
+unapproved and non-final.
+The probe under `Verification` ran on Pants 2.33.2;
+the repository has locked Pants 2.34.0 since 2026-12-20.
 
 ## Symptom
 
@@ -28,18 +33,18 @@ Running the locked `pants` from a checkout fails in three states met while measu
 
 ## Root cause
 
-The locked row is Linux glibc only.
-`chromapm.plan.jsonc:286` to `:298` pins `github:pantsbuild/pants@2.33.2` with `"os": ["linux"]`,
-and `chromapm.lock.json` records only `linux-x64` and `linux-arm64`.
-The release has no macOS,
-Windows or Linux musl asset,
+The locked row is Linux glibc and macOS arm64.
+The `pants` row of `chromapm.plan.jsonc` pins `github:pantsbuild/pants@2.34.0`,
+and `chromapm.lock.json` records `linux-x64`,
+`linux-arm64` and `macos-arm64`.
+The release has no Windows or Linux musl asset,
 and issue 1797 closed macOS provisioning rows as not planned
 under the owner's standing instruction to ignore Windows and macOS.
 Pants also requires a build root and writes `.pants.d` (its work directory,
 run tracker and daemon pid files) under
 that root:
 the read-only failure happened when the container bind-mounted the fixture read-only.
-The config file the generator branch owns must name `pants_version = "2.33.2"`,
+The config file the generator branch owns must name `pants_version = "2.34.0"`,
 matching the lock,
 and `pants.toml` here carries the locked-tool settings (`pantsd_max_memory_usage`,
 the local-store bounds and `[anonymous-telemetry] enabled = false`).
@@ -87,7 +92,7 @@ Failing catalog:
 - Run `mise run chromapm:install -- --frozen-lockfile` from the checkout to place the locked asset and rebuild the
   `pants` exposure link.
   Tradeoff:
-  it needs the network only if the verified download is not already under `<toolchain root>/downloads/pants/2.33.2/`.
+  it needs the network only if the verified download is not already under `<toolchain root>/downloads/pants/2.34.0/`.
 - Run Pants only on a writable checkout with `pants.toml` and a `BUILD` file at or above the working directory.
   Tradeoff:
   a read-only checkout or a directory outside the build root cannot run Pants.
@@ -107,7 +112,7 @@ Failing catalog:
 ## What does not work
 
 - `pants --pantsd-shutdown`,
-  `pants kill-pantsd` and `pants clean-all` are not goals in the installed 2.33.2 release;
+  `pants kill-pantsd` and `pants clean-all` are not goals in the installed 2.34.0 release;
   Pants answers `Unknown goal: kill-pantsd`.
 - Pants has no idle timeout option:
   `pantsd_timeout_when_multiple_invocations` bounds a wait for a busy daemon,
@@ -117,8 +122,8 @@ Failing catalog:
   this repository locks the release's `pants` asset instead,
   which already embeds CPython,
   the PEX and the native engine.
-- A release candidate (`2.34.0rc2` on 2026-12-17) is not installed:
-  `pants.toml` and the lock both name the stable `2.33.2`.
+- No release candidate is installed:
+  `pants.toml` and the lock both name the stable `2.34.0`.
 
 ## Upstream filing decision
 

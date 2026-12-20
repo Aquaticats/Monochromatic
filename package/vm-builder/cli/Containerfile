@@ -25,8 +25,8 @@ ARG ODYTTY_RPM_SHA256=66694895f83eee90b2b75250c4f8bc0acce84052b200344295b6df2c94
 
 # Pants comes from the release asset its URL names, checked against the SHA-256
 # chromapm.lock.json records for linux-x64. Change URL and checksum together.
-ARG PANTS_URL=https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64
-ARG PANTS_SHA256_LINUX_X64=07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112
+ARG PANTS_URL=https://github.com/pantsbuild/pants/releases/download/release_2.34.0/pants.2.34.0-cp314t-linux_x86_64
+ARG PANTS_SHA256_LINUX_X64=32c085bfdf3e35ea2bb604fb13561368eb3e6dce82846ca177cf88a33e11590d
 RUN curl --fail --silent --show-error --location \
       "https://github.com/ghreprimand/odytty/releases/download/v${ODYTTY_VERSION}/odytty-${ODYTTY_VERSION}-x86_64.rpm" \
       --output /var/tmp/odytty.rpm \
