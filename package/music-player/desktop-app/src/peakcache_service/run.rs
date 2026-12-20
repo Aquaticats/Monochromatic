@@ -10,12 +10,16 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
-    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
@@ -24,10 +28,11 @@ use super::scheduling::{
     NextWork,
     next_work,
 };
-/// Import the queue types from the service module.
+/// Import the queue types and wake sender from the service module.
 use super::{
     Read,
     SharedQueues,
+    WakeSender,
 };
 
 /// Open the encrypted cache library at `root`.
@@ -67,17 +72,35 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_answer: Option<KeystoreAnswer>,
+    keystore_source: KeystoreSource,
+    keystore_is_test: bool,
+    retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_answer, events);
+    let wake = WakeSender::from_shared(&shared);
+    let mut actor = ActorState::new(
+        library,
+        keystore_source,
+        keystore_is_test,
+        retry_clock,
+        events,
+        wake,
+    );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
-        match next_work(&shared, actor.save_deadline(), actor.read_ahead_wants_work()) {
+        actor.poll_keystore_retry();
+        let save_deadline = actor.save_deadline();
+        let retry_deadline = actor.next_retry_deadline();
+        match next_work(
+            &shared,
+            save_deadline,
+            retry_deadline,
+            actor.read_ahead_wants_work(),
+        ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -97,13 +120,13 @@ pub(super) fn run(
                 } => actor.try_folder_locks(&folder),
                 Read::FinishListing {
                     reply,
-                } => {
-                    actor.finish_listing();
-                    let _ = reply.send(());
-                }
+                } => actor.finish_listing(reply),
                 Read::WaitUnlocked {
                     reply,
                 } => actor.wait_unlocked(reply),
+                Read::WaitUnlockSettled {
+                    reply,
+                } => actor.wait_unlock_settled(reply),
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
@@ -157,11 +180,8 @@ pub(super) fn run(
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
                 Read::UnlockKeystore {
-                    answer,
                     reply,
-                } => {
-                    let _ = reply.send(actor.unlock_keystore(answer));
-                }
+                } => actor.unlock_keystore(reply),
                 Read::OpaqueRef {
                     path,
                     reply,
@@ -170,6 +190,21 @@ pub(super) fn run(
                 }
                 Read::RetryUnlock => {
                     actor.retry_unlock();
+                }
+                Read::KeystoreInitialAnswer {
+                    id,
+                    answer,
+                } => actor.receive_initial_keystore_answer(id, answer),
+                Read::KeystoreRetryAnswer {
+                    attempt,
+                    answer,
+                } => actor.receive_keystore_retry_answer(attempt, answer),
+                #[cfg(test)]
+                Read::KeystoreRetryTick {
+                    reply,
+                } => {
+                    actor.poll_keystore_retry();
+                    let _ = reply.send(());
                 }
             },
             NextWork::ReadAhead => {
@@ -189,6 +224,7 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
             NextWork::SaveTick => actor.flush(),
+            NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
                 actor.flush();
                 break;

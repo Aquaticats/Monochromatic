@@ -9,27 +9,24 @@
 //! and on shutdown.
 //! No async runtime is required.
 
-/// Import the write queue.
-use std::collections::VecDeque;
 /// Import the owned path type for queue requests.
 use std::path::PathBuf;
-/// Import shared ownership,
-/// the queue mutex,
-/// and the wake condition variable.
-use std::sync::{
-    Arc,
-    Condvar,
-    Mutex,
-};
+/// Import shared ownership for the queues and actor spawn.
+use std::sync::Arc;
 /// Import thread spawning.
 use std::thread;
-/// Import duration and instant for debounced automatic saves.
+/// Import the duration type for debounced automatic saves.
 use std::time::Duration;
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
 /// Import the keystore answer type passed by test-only actors.
 use truepeak_core::KeystoreAnswer;
+/// Import the quiet keystore source and retry clock types used by the spawn functions.
+use self::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -82,140 +79,6 @@ pub(crate) struct CacheReadStats {
     pub(crate) folder_lock_attempts: u64,
 }
 
-/// Fire-and-forget write request storing one track's decision.
-pub(super) struct Upsert {
-    /// Path of the track whose decision is stored.
-    pub(super) path: PathBuf,
-    /// Decision to store for that track.
-    pub(super) decision: Decision,
-}
-
-/// Write queue request variants.
-pub(super) enum Write {
-    /// Store or upgrade one track's decision.
-    PutPath(
-        /// The queued upsert for one track.
-        Upsert,
-    ),
-    /// Rebuild folder time and Opus locks across one complete scanned unit.
-    RelockUnit {
-        /// Paths belonging to the scanned unit.
-        paths: Vec<PathBuf>,
-    },
-}
-
-/// Shared queues guarded by one mutex and woken by one condition variable.
-struct QueueState {
-    /// Pending read requests drained ahead of writes.
-    reads: VecDeque<Read>,
-    /// Pending write requests.
-    writes: VecDeque<Write>,
-    /// Whether any read sender still exists.
-    read_open: bool,
-    /// Whether any write sender still exists.
-    write_open: bool,
-}
-
-/// Lock-and-condvar pair shared between the actor thread and all senders.
-struct SharedQueues {
-    /// Queue state behind the mutex.
-    state: Mutex<QueueState>,
-    /// Wakeup condition variable for the actor thread.
-    wake: Condvar,
-}
-
-/// Marks the read queue closed when the last `ReadSender` drops.
-struct ReadLifetime {
-    /// Queues whose read side closes with this lifetime.
-    shared: Arc<SharedQueues>,
-}
-
-/// Mark the read queue closed and wake the actor when the last read sender drops.
-impl Drop for ReadLifetime {
-    /// Clear the read-open flag and wake the actor thread.
-    fn drop(&mut self) {
-        let mut guard = self
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.read_open = false;
-        self.shared.wake.notify_one();
-    }
-}
-
-/// Marks the write queue closed when the last `WriteSender` drops.
-struct WriteLifetime {
-    /// Queues whose write side closes with this lifetime.
-    shared: Arc<SharedQueues>,
-}
-
-/// Mark the write queue closed and wake the actor when the last write sender drops.
-impl Drop for WriteLifetime {
-    /// Clear the write-open flag and wake the actor thread.
-    fn drop(&mut self) {
-        let mut guard = self
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.write_open = false;
-        self.shared.wake.notify_one();
-    }
-}
-
-/// Cloneable sender for the read queue.
-#[derive(Clone)]
-pub(super) struct ReadSender {
-    /// Shared read-side lifetime handle.
-    lifetime: Arc<ReadLifetime>,
-}
-
-/// Queue one read request and wake the actor thread.
-impl ReadSender {
-    /// Push one read request onto the queue.
-    pub(super) fn send(
-        &self,
-        request: Read,
-    ) -> bool {
-        let mut guard = self
-            .lifetime
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.reads.push_back(request);
-        self.lifetime.shared.wake.notify_one();
-        return true;
-    }
-}
-
-/// Cloneable sender for the write queue.
-#[derive(Clone)]
-pub(super) struct WriteSender {
-    /// Shared write-side lifetime handle.
-    lifetime: Arc<WriteLifetime>,
-}
-
-/// Queue one write request and wake the actor thread.
-impl WriteSender {
-    /// Push one write request onto the queue.
-    pub(super) fn send(
-        &self,
-        request: Write,
-    ) -> bool {
-        let mut guard = self
-            .lifetime
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.writes.push_back(request);
-        self.lifetime.shared.wake.notify_one();
-        return true;
-    }
-}
-
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
     #[cfg(test)]
     pub(super) fn spawn(
@@ -246,31 +109,55 @@ pub(super) fn spawn_with_events(
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
 ) -> (ReadSender, WriteSender) {
-        let shared = Arc::new(SharedQueues {
-            state: Mutex::new(QueueState {
-                reads: VecDeque::new(),
-                writes: VecDeque::new(),
-                read_open: true,
-                write_open: true,
-            }),
-            wake: Condvar::new(),
-        });
-        let read_tx = ReadSender {
-            lifetime: Arc::new(ReadLifetime {
-                shared: Arc::clone(&shared),
-            }),
-        };
-        let write_tx = WriteSender {
-            lifetime: Arc::new(WriteLifetime {
-                shared: Arc::clone(&shared),
-            }),
-        };
+    let (source, is_test) = match test_answer {
+        Some(answer) => (keystore_retry::constant_keystore_source(answer), true),
+        None => (keystore_retry::production_keystore_source(), false),
+    };
+    return spawn_with_keystore_source(
+        root,
+        cleanup_legacy,
+        source,
+        is_test,
+        RetryClock::production(),
+        events,
+    );
+}
+
+/// Spawn the actor thread with an explicit quiet keystore source and retry clock.
+/// What:
+///     `spawn_with_keystore_source` starts the actor with `source` answering quiet keystore calls
+///     and `clock` driving retry time.
+/// Why:
+///     production uses the platform source and monotone clock,
+///     while tests answer for the keystore and move their own clock.
+///
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn spawn_with_keystore_source(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    source: KeystoreSource,
+    is_test: bool,
+    clock: RetryClock,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> (ReadSender, WriteSender) {
+        let shared = Arc::new(SharedQueues::new());
+        let read_tx = ReadSender::new(&shared);
+        let write_tx = WriteSender::new(&shared);
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, test_answer, shared, events);
+            run::run(root, cleanup_legacy, source, is_test, clock, shared, events);
         });
         return (read_tx, write_tx);
     }
 
+/// Re-export the queue types to the actor modules.
+pub(super) use self::queues::{
+    ReadSender,
+    SharedQueues,
+    Upsert,
+    WakeSender,
+    Write,
+    WriteSender,
+};
 /// In-memory page listing catalog owned by the actor.
 #[path = "peakcache_service/page_catalog.rs"]
 mod page_catalog;
@@ -283,6 +170,15 @@ mod actor;
 /// Listing-time lock attempts and end-of-listing fallback.
 #[path = "peakcache_service/actor_listing.rs"]
 mod actor_listing;
+/// Quiet keystore retries and answer handling.
+#[path = "peakcache_service/actor_keystore_retry.rs"]
+mod actor_keystore_retry;
+/// First quiet keystore ask and unlock-settled waiters.
+#[path = "peakcache_service/actor_keystore_ask.rs"]
+mod actor_keystore_ask;
+/// Queue plumbing served by the actor loop.
+#[path = "peakcache_service/queues.rs"]
+mod queues;
 /// Page listing,
 /// cluster,
 /// and lookup operations of the actor state.
@@ -300,6 +196,9 @@ mod actor_writes;
 /// Keystore notice events reported by the actor.
 #[path = "peakcache_service/keystore_events.rs"]
 mod keystore_events;
+/// Quiet keystore retry timing and its test clock.
+#[path = "peakcache_service/keystore_retry.rs"]
+pub(crate) mod keystore_retry;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

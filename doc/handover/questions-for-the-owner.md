@@ -73,17 +73,22 @@ Each is asked through the question tool when the step it decides is next
    ([the answers on the shape](../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md)):
    the rule for merging parts,
    and how one-character answers are held.
-   Both are asked once two runs on the crate have ended and their figures are in the record:
-   a reviewer found the first measurements could not carry either question
-   (`doc/planning/music-player-shared-search-parts-one-character-answers-and-merging.md`,
-   its last section).
+   Both are asked once two more runs on the crate have ended and their figures are in the record
+   (`doc/planning/music-player-shared-search-parts-one-character-answers-and-merging.md`):
+   the apps append far fewer names at a time than any measurement had used.
    The path swap across parts is built,
    and the type itself orders its writers;
    the owner is told what the swap costs with those two questions.
 - Before step 7:
    whether Android may match with Rust's Unicode tables instead of its ICU,
-   and which collator orders tied results,
-   asked when the proposal from the measurements is in.
+   and how both apps order names,
+   asked once the collator is priced in the real builds of both apps.
+   The question leads with a retraction:
+   "locale-aware",
+   the gain the first question's option named,
+   was the session's wording,
+   and every candidate is the root order,
+   which follows no language.
 
 ## What the coordinating session did with the live entries outside the hold (2026-12-19T16:50:15-05:00)
 
