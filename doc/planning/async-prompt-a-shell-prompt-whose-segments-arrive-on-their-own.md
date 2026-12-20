@@ -14,10 +14,9 @@ Each choice it rests on is the owner's and is quoted in
 [owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md);
 everything else this page adds starts with "Proposal".
 Nothing is built.
+The prototypes the reviews asked for are in.
 Left to do:
-one prototype the reviews asked for,
-named in section `Not decided`,
-and the owner's acceptance.
+the owner's acceptance.
 
 ## What it is for
 
@@ -518,7 +517,29 @@ Evidence:
 A signal trap was the other route there,
 and printed an error into a command's output when used without a guard;
 this design takes the descriptor.
-Whether `before-enter`'s question survives a repaint in zsh is being shown.
+With the real `before-enter` hook loaded beside a prototype worker,
+and the worker ended at `preexec` beside `before-enter`'s hook,
+every `before-enter` outcome tested ran the command and wrote the history the case expected,
+in either order of loading:
+a line no rule touches,
+a rewrite,
+a warning,
+a held line answered with run,
+edit and drop,
+Ctrl+C at the question,
+and a command of several lines.
+zsh does not read the worker's descriptor while `before-enter`'s check or question is up,
+so the question was never drawn over;
+a result arriving then waits,
+and is dropped if the command starts first.
+After a drop,
+an edit or Ctrl+C no command starts,
+and the worker went on painting the same prompt.
+Without the end at `preexec`,
+results queued during the command painted old values on the next prompt;
+command output was not overwritten in either arm.
+Evidence:
+[`before-enter` beside the zsh repaint](bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-zsh-2026-12-20.md).
 
 ### fish
 
@@ -694,7 +715,12 @@ with a worker that ends when a command starts:
 - In every shell,
   one segment wider than the window is cut.
 - In zsh,
-  the first line is not drawn again while a command of several lines is being typed.
+  the first line is not drawn again while a command of several lines is being typed,
+  nor while `before-enter`'s check or question is up;
+  a result that arrives then is shown when it returns,
+  or not at all if the command starts first.
+- In fish,
+  a result that arrives while `before-enter`'s check or question is up is shown when it returns.
 - In fish,
   after a change of window size,
   a line wider than the window is cut from the left until the next prompt.
@@ -749,9 +775,6 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- One prototype is running,
-  and its result changes section `zsh`:
-  `before-enter` beside the zsh repaint.
 - Every paragraph marked "Proposal".
 - Colours,
   symbols,
