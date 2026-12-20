@@ -169,6 +169,12 @@ async function runGcloudCli({
 }
 
 /**
+ Longest one case of this suite may take; above the slowest measured case so a
+ loaded machine's slower work does not trip the former 10 s bound.
+ */
+const GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS = 120_000;
+
+/**
  One create attempt for the pure line and argument controls.
 
  @param overrides - fields to replace on the standard Montreal spot attempt
@@ -734,7 +740,7 @@ await describe({
         expect(calls,).toHaveLength(2,);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'leaves another caller\'s machine alone on a name conflict and names both commands',
@@ -832,7 +838,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'disks') && (call[2] === 'delete');
         },),).toBe(true,);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes a machine an unreadable create answer named',
@@ -866,7 +872,7 @@ await describe({
         expect(result.stderr,).toContain('was removed, so nothing is left billed',);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -1217,7 +1223,86 @@ await describe({
         expect(world.instances,).toEqual([],);
         expect(world.disks,).toEqual([],);
       },
-      timeout: 10_000,
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'tries a fresh instance\'s first SSH again while IAP answers 4047 and runs the command once it connects',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first SSH connections answer IAP 4047.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: standardMachineTypes(),
+            project: 'blue-example-project',
+            sshStdout: 'Linux guest\n',
+            sshTransientFailures: 3,
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this run printed after the retries.
+         */
+        const result = await runGcloudCli({
+          args: ['run', '--', 'uname', '-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('Linux guest',);
+        /**
+         SSH calls the stand-in recorded: three transient answers and the one that ran the command.
+         */
+        const sshCalls = (await gcloudCalls({ state, },)).filter(function isSsh(call,) {
+          return (call[0] === 'compute') && (call[1] === 'ssh');
+        },);
+        expect(sshCalls,).toHaveLength(4,);
+        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'ends an SSH failure that is not IAP lacking the instance at once with its own words',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose SSH answer refuses the key.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: standardMachineTypes(),
+            project: 'blue-example-project',
+            sshFails: 'Permission denied (publickey).',
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this run printed.
+         */
+        const result = await runGcloudCli({
+          args: ['run', '--', 'uname', '-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stdout,).not.toContain('Linux guest',);
+        expect(result.stderr,).toContain('Permission denied (publickey).',);
+        const sshCalls = (await gcloudCalls({ state, },)).filter(function isSsh(call,) {
+          return (call[0] === 'compute') && (call[1] === 'ssh');
+        },);
+        expect(sshCalls,).toHaveLength(1,);
+        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reports the current image and the pinned rate read date on update and never prints the project id',

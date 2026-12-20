@@ -24,11 +24,6 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionStop,
     failed,
 };
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::{
-    CLOSING_KEYWORD_CODE,
-    CLOSING_KEYWORD_CORE,
-    closing_keyword_refusal,
-};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend::split_author;
@@ -145,20 +140,6 @@ pub(crate) fn rebuilt_onto(
     tree: &str,
     parent: &str,
 ) -> Result<String, TransactionStop> {
-    // What: An amend made again on a moved branch carries the replaced commit's message.
-    // Why:  It is a new commit with that message, so a closing word before an issue reference is refused here too.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (closingKeywordRefusal(amended.message)) throw new CoreFinding(closingKeywordRefusal(amended.message));
-    // ```
-    if let Some(sentence) = closing_keyword_refusal(amended.message.as_slice()) {
-        return Err(TransactionStop::CoreFinding {
-            core_id: CLOSING_KEYWORD_CORE,
-            code: CLOSING_KEYWORD_CODE,
-            message: sentence,
-        });
-    }
     let message_file = site.scratch.join(MESSAGE_FILE_NAME);
     if let Err(error) = write_private_file(message_file.as_path(), amended.message.as_slice()) {
         return Err(failed(format!(

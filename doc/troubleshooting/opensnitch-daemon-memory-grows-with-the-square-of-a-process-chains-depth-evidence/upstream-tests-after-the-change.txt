@@ -1,0 +1,6 @@
+Running as unit: run-p134494-i33647315.scope; invocation ID: cc36262ea15c46b5ae157cd7c7e7aceb
+ok  	github.com/evilsocket/opensnitch/daemon/procmon	4.038s
+?   	github.com/evilsocket/opensnitch/daemon/procmon/audit	[no test files]
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	0.012s
+?   	github.com/evilsocket/opensnitch/daemon/procmon/monitor	[no test files]
+ok  	github.com/evilsocket/opensnitch/daemon/rule	136.176s

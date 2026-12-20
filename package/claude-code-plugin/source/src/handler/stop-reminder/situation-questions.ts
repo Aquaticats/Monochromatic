@@ -5,7 +5,10 @@
  @module
  */
 
-import { EVIDENCE_QUESTIONS, } from './evidence-questions.ts';
+import {
+  EVIDENCE_QUESTIONS,
+  STEP_DEPENDENCY_QUESTION,
+} from './evidence-questions.ts';
 
 //region Contract
 
@@ -164,40 +167,52 @@ function requestBodyFor(
   {
     input,
     withHistory,
+    runningJob = false,
   }: {
     readonly input: string;
     readonly withHistory: boolean;
+    readonly runningJob?: boolean;
   },
 ): string {
+  /**
+   Questions batched into this one provider call, in wire order.
+   */
+  const questions: readonly unknown[] = [
+    {
+      type: 'choice',
+      name: QUESTION_NAME,
+      instructions: withHistory
+        ? `${QUESTION_INSTRUCTIONS} Earlier messages of the same turn are context; classify the final message.`
+        : QUESTION_INSTRUCTIONS,
+      choices: SITUATIONS.map(function toChoice(value,) {
+        return {
+          value,
+          description: SITUATION_CRITERIA[value],
+        };
+      },),
+    },
+    ...[
+      OWNERSHIP_QUESTION,
+      ...EVIDENCE_QUESTIONS,
+    ].map(function secondary(question,) {
+      return {
+        ...question,
+        instructions: withHistory
+          ? `${question.instructions} Earlier messages are context only. Classify the final message.`
+          : question.instructions,
+      };
+    },),
+    ...(runningJob ? [{
+      ...STEP_DEPENDENCY_QUESTION,
+      instructions: withHistory
+        ? `${STEP_DEPENDENCY_QUESTION.instructions} Earlier messages are context only. Classify the final message.`
+        : STEP_DEPENDENCY_QUESTION.instructions,
+    },] : []),
+  ];
   return JSON.stringify({
     model: REQUESTED_MODEL,
     input,
-    questions: [
-      {
-        type: 'choice',
-        name: QUESTION_NAME,
-        instructions: withHistory
-          ? `${QUESTION_INSTRUCTIONS} Earlier messages of the same turn are context; classify the final message.`
-          : QUESTION_INSTRUCTIONS,
-        choices: SITUATIONS.map(function toChoice(value,) {
-          return {
-            value,
-            description: SITUATION_CRITERIA[value],
-          };
-        },),
-      },
-      ...[
-        OWNERSHIP_QUESTION,
-        ...EVIDENCE_QUESTIONS,
-      ].map(function secondary(question,) {
-        return {
-          ...question,
-          instructions: withHistory
-            ? `${question.instructions} Earlier messages are context only. Classify the final message.`
-            : question.instructions,
-        };
-      },),
-    ],
+    questions,
   },);
 }
 
@@ -232,6 +247,8 @@ export function situationRequestBody(message: string,): string {
 
  @param earlierStops - assistant text of the turn's earlier stops, oldest first; empty sends the message alone
 
+ @param runningJob - whether the host reports a running job, adding the step-dependency question
+
  @returns JSON request body
 
  @example
@@ -243,12 +260,14 @@ export function situationRequestBodyWithHistory(
   {
     message,
     earlierStops,
+    runningJob = false,
   }: {
     readonly message: string;
     readonly earlierStops: readonly string[];
+    readonly runningJob?: boolean;
   },
 ): string {
-  if (earlierStops.length === 0) {
+  if ((earlierStops.length === 0) && (!runningJob)) {
     return situationRequestBody(message,);
   }
   /**
@@ -263,11 +282,22 @@ export function situationRequestBodyWithHistory(
     },)
     .join('\n\n',)
     .slice(-MAX_EARLIER_TOTAL_CHARS,);
-  return requestBodyFor({
-    input: `Earlier assistant messages of the same turn, oldest first:\n${earlier}\n\nFinal message:\n${
+  /**
+   Whether earlier assistant stops are present in the input.
+   */
+  const withHistory = earlierStops.length > 0;
+  /**
+   The message text, preceded by earlier stops when history is sent.
+   */
+  const input = withHistory
+    ? `Earlier assistant messages of the same turn, oldest first:\n${earlier}\n\nFinal message:\n${
       message.slice(-MAX_MESSAGE_CHARS,)
-    }`,
-    withHistory: true,
+    }`
+    : message.slice(-MAX_MESSAGE_CHARS,);
+  return requestBodyFor({
+    input,
+    withHistory,
+    runningJob,
   },);
 }
 

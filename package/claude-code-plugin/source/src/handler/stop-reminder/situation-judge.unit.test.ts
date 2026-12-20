@@ -18,6 +18,7 @@ import {
   MAX_EARLIER_TOTAL_CHARS,
   MAX_MESSAGE_CHARS,
   parseSituationResponse,
+  parseSituationResponseFor,
   SITUATIONS,
   situationRequestBody,
   situationRequestBodyWithHistory,
@@ -52,6 +53,18 @@ const OWNERSHIP = {
   probabilities: [
     { value: 'leaves_open_work', probability: 0.81, },
     { value: 'announces_own_next_step', probability: 0.19, },
+  ],
+} as const;
+
+/** The optional answer sent only when the host reports a running background job. */
+const DEPENDENCY = {
+  type: 'choice',
+  name: 'step_dependency',
+  choice: 'dependent',
+  probabilities: [
+    { value: 'dependent', probability: 0.7, },
+    { value: 'independent', probability: 0.2, },
+    { value: 'none', probability: 0.1, },
   ],
 } as const;
 
@@ -289,6 +302,42 @@ await describe({
           },
         },),
         it({
+          name: 'adds the running-job dependency question only when a job is running',
+          fn: async () => {
+            const withoutJob = sentBody(situationRequestBodyWithHistory({ message: 'hello', earlierStops: [], },),);
+            const withJob = sentBody(situationRequestBodyWithHistory({
+              message: 'hello',
+              earlierStops: [],
+              runningJob: true,
+            },),);
+
+            expect(withoutJob.questions.map(question => question.name),).toEqual([
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report',
+            ],);
+            expect(withJob.questions.map(question => question.name),).toEqual([
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report', 'step_dependency',
+            ],);
+            expect(withJob.questions.at(-1,)?.instructions,).toContain('background job is already running',);
+            expect(withJob.questions.at(-1,)?.choices.map(choice => choice.value),).toEqual([
+              'dependent', 'independent', 'none',
+            ],);
+          },
+        },),
+        it({
+          name: 'keeps the running-job question attached to the same one-call body with history',
+          fn: async () => {
+            const body = sentBody(situationRequestBodyWithHistory({
+              message: 'final words',
+              earlierStops: ['first words',],
+              runningJob: true,
+            },),);
+
+            expect(body.questions,).toHaveLength(7,);
+            expect(body.questions.at(-1,)?.name,).toBe('step_dependency',);
+            expect(body.questions.at(-1,)?.instructions,).toContain('Earlier messages are context only',);
+          },
+        },),
+        it({
           name: 'numbers the earlier stops oldest first and names the final message',
           fn: async () => {
             const { input, } = sentBody(situationRequestBodyWithHistory({
@@ -371,6 +420,50 @@ await describe({
           name: 'does not use the independent confidence field',
           fn: async () => {
             expect(parseSituationResponse(responseBody(),).probability,).not.toBe(0.4,);
+          },
+        },),
+        it({
+          name: 'reads the optional running-job answer only when it was asked for',
+          fn: async () => {
+            const body = responseBody({ answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), DEPENDENCY,], },);
+            const verdict = parseSituationResponseFor({ raw: body, stepDependencyAsked: true, },);
+
+            expect(verdict.stepDependency,).toEqual({ choice: 'dependent', probability: 0.7, },);
+            const refused = parseSituationResponseFor({
+              raw: responseBody({
+                answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), { name: 'step_dependency', type: 'refusal', },],
+              },),
+              stepDependencyAsked: true,
+            },);
+
+            expect(refused.stepDependency,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'rejects a missing, extra or malformed running-job answer',
+          fn: async () => {
+            const without = responseBody();
+            const withAnswer = responseBody({ answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), DEPENDENCY,], },);
+            const cases = [
+              () => parseSituationResponseFor({ raw: without, stepDependencyAsked: true, },),
+              () => parseSituationResponse(withAnswer,),
+              () => parseSituationResponseFor({
+                raw: responseBody({
+                  answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), { ...DEPENDENCY, choice: 'unknown', },],
+                },),
+                stepDependencyAsked: true,
+              },),
+            ];
+            for (const run of cases) {
+              let thrown: unknown;
+              try {
+                run();
+              }
+              catch (error) {
+                thrown = error;
+              }
+              expect(thrown,).toBeInstanceOf(JudgeResponseError,);
+            }
           },
         },),
         it({
@@ -506,6 +599,19 @@ await describe({
               authorization: 'Bearer secret-key',
               body: seen[0]?.body,
             },);
+          },
+        },),
+        it({
+          name: 'sends the running-job dependency question when a job is running',
+          fn: async () => {
+            const body = responseBody({ answers: [PRIMARY, OWNERSHIP, ...evidenceAnswers(), DEPENDENCY,], },);
+            const { fetchImpl, seen, } = fakeFetch(async () => new Response(body,),);
+
+            const verdict = await judgeSituation({ message: 'Waiting for the checks.', key: 'secret-key', fetchImpl, runningJob: true, },);
+
+            expect(verdict.stepDependency,).toEqual({ choice: 'dependent', probability: 0.7, },);
+            expect(sentBody(seen[0]?.body ?? '').questions.at(-1,)?.name,).toBe('step_dependency',);
+            expect(seen[0]?.body,).not.toContain('secret-key',);
           },
         },),
         it({

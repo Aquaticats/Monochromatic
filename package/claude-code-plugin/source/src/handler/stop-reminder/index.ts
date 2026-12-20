@@ -318,12 +318,17 @@ function createStopRemindersHandler(
         cwd: event.cwd,
       },);
       /**
+       Whether the host reports a running background job that the reply's next step may wait on.
+       */
+      const runningJob = (host === 'Claude Code') && hasRunningBackgroundTask(event.background_tasks,);
+      /**
        Jev's validated reading of the final message.
        */
       const verdict = await judgeSituation({
         message,
         key,
         fetchImpl,
+        runningJob,
         // History removed three repeated false blocks, each with a background task running, and moved the 2026-10-29
         // miss, which had none, under the cutoff. It is sent only on a repeated stop with a task running.
         earlierStops: (event.stop_hook_active && hasRunningBackgroundTask(event.background_tasks,))
@@ -357,6 +362,7 @@ function createStopRemindersHandler(
           probabilities: verdict.probabilities,
           ownership: verdict.ownership,
           evidence: verdict.evidence,
+          stepDependency: verdict.stepDependency,
         },
       },);
       return stopRemindersDecision({

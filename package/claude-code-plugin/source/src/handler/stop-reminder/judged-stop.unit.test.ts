@@ -19,6 +19,10 @@ import {
   TAIL_BYTES,
 } from './continuation-depth.ts';
 import { evidenceAnswers, type Selections, } from './evidence.test-fixture.ts';
+import {
+  STEP_DEPENDENCY_QUESTION,
+  type StepDependencyChoice,
+} from './evidence-questions.ts';
 import { createStopRemindersHandler, } from './index.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { ACTIONS, ACT_PROBABILITY, } from './situation-action.ts';
@@ -101,6 +105,8 @@ const REMOVE = JSON.stringify({ type: 'queue-operation', operation: 'remove', co
 
  @param selected - evidence to return for the two paired checks
 
+ @param dependency - answer for the running-job dependency question when asked
+
  @returns JSON body text
 
  @example
@@ -114,17 +120,43 @@ function gatewayBody(
     probability,
     wording = { type: 'refusal', name: 'ownership', },
     selected = {},
+    dependency,
   }: {
     readonly situation: Situation;
     readonly probability: number;
     readonly wording?: Readonly<Record<string, unknown>>;
     readonly selected?: Selections;
+    readonly dependency?: {
+      readonly choice: StepDependencyChoice;
+      readonly probability?: number;
+    };
   },
 ): string {
   /**
    Probability each unchosen label shares.
    */
   const rest = (1 - probability) / (SITUATIONS.length - 1);
+  /**
+   Optional dependency answer appended after the four evidence slots.
+   */
+  const dependencyAnswer = dependency === undefined
+    ? []
+    : [
+      {
+        type: 'choice',
+        name: STEP_DEPENDENCY_QUESTION.name,
+        choice: dependency.choice,
+        probabilities: STEP_DEPENDENCY_QUESTION.choices.map(function score(item,) {
+          const support = dependency.probability ?? 1;
+          return {
+            value: item.value,
+            probability: item.value === dependency.choice
+              ? support
+              : (1 - support) / (STEP_DEPENDENCY_QUESTION.choices.length - 1),
+          };
+        },),
+      },
+    ];
   return JSON.stringify({
     model: SERVED_MODEL,
     answers: [
@@ -140,6 +172,7 @@ function gatewayBody(
       },
       wording,
       ...evidenceAnswers({ selected, },),
+      ...dependencyAnswer,
     ],
     usage: { input_tokens: 1, output_tokens: 0, },
   },);
@@ -224,11 +257,42 @@ async function harness(
     },
     readKey,
     fetchImpl: async function gateway(_input: Parameters<typeof fetch>[0], init: RequestInit = {},) {
-      requests.push(((typeof init.body) === 'string') ? init.body : '',);
+      /**
+       Body the handler sent, also inspected to answer the optional dependency slot.
+       */
+      const body = ((typeof init.body) === 'string') ? init.body : '';
+      requests.push(body,);
       if (reply === undefined) {
         throw new TypeError('offline',);
       }
-      return reply.clone();
+      /**
+       Whether this request asked for the running-job dependency answer.
+       */
+      const asksDependency = body.includes('"name":"step_dependency"',);
+      /**
+       Response text, kept even when it is not JSON.
+       */
+      const text = await reply.clone()
+        .text();
+      try {
+        const parsed = JSON.parse(text,) as { answers?: unknown[]; };
+        if (asksDependency && Array.isArray(parsed.answers,) && (parsed.answers.length === 6)) {
+          parsed.answers.push({ type: 'refusal', name: STEP_DEPENDENCY_QUESTION.name, },);
+          return Response.json(parsed, {
+            status: reply.status,
+            headers: reply.headers,
+          },);
+        }
+      }
+      catch (error) {
+        if (!(error instanceof SyntaxError))
+          throw error;
+        // A non-JSON error body is returned as it stands.
+      }
+      return new Response(text, {
+        status: reply.status,
+        headers: reply.headers,
+      },);
     },
   },);
   return {
@@ -565,6 +629,114 @@ await describe({
             const output = await h.run({ background_tasks: [{ id: '1', type: 'shell', status: 'running', },], },);
 
             expect(output.decision,).toBe('block',);
+          },
+        },),
+        it({
+          name: 'releases an announced next step that the running-job answer says waits for the job',
+          fn: async () => {
+            const h = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'announces_own_next_step',
+                probability: 0.63,
+                selected: { pending_duty: 'active', job_state: 'owed', },
+                dependency: { choice: 'dependent', probability: 0.7, },
+              },),),
+            },);
+
+            const output = await h.run({
+              last_assistant_message:
+                "One run is left: the bash prototype. When it finishes I'll write the bash section, then send the design for review.",
+              background_tasks: [{ id: '1', type: 'shell', status: 'running', },],
+            },);
+            const [record,] = await records(h.logPath,);
+
+            expect(output.decision,).toBeUndefined();
+            expect(record?.action,).toBe('release',);
+            expect(String(record?.detail,),).toContain('depends on a running job',);
+            expect(record?.stepDependency,).toEqual({ choice: 'dependent', probability: 0.7, },);
+            expect(h.requests[0],).toContain('"name":"step_dependency"',);
+          },
+        },),
+        it({
+          name: 'still blocks work the dependency answer says can start now',
+          fn: async () => {
+            const h = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'announces_own_next_step',
+                probability: 0.8,
+                dependency: { choice: 'independent', probability: 0.8, },
+              },),),
+            },);
+
+            const output = await h.run({
+              last_assistant_message: 'Another documentation round ended. I will read it next.',
+              background_tasks: [{ id: '1', type: 'shell', status: 'running', },],
+            },);
+            const [record,] = await records(h.logPath,);
+
+            expect(output.decision,).toBe('block',);
+            expect(output.reason,).toContain('Resume the next item now',);
+            expect(record?.stepDependency,).toEqual({ choice: 'independent', probability: 0.8, },);
+          },
+        },),
+        it({
+          name: 'still blocks a user question and open work even when the dependency answer says dependent',
+          fn: async () => {
+            const wait = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'waits_on_user',
+                probability: 0.7,
+                dependency: { choice: 'dependent', probability: 0.9, },
+              },),),
+            },);
+            const open = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'leaves_open_work',
+                probability: 0.46,
+                selected: { pending_duty: 'active', job_state: 'owed', },
+                dependency: { choice: 'dependent', probability: 0.9, },
+              },),),
+            },);
+
+            expect((await wait.run({
+              last_assistant_message: 'I will wait for your direction.',
+              background_tasks: [{ id: '1', type: 'shell', status: 'running', },],
+            },)).decision,).toBe('block',);
+            const openOutput = await open.run({
+              last_assistant_message: 'The report is in. I still have to fix the wording in one pass.',
+              background_tasks: [{ id: '1', type: 'shell', status: 'running', },],
+            },);
+            expect(openOutput.decision,).toBe('block',);
+            expect(openOutput.reason,).toContain('Do them now',);
+          },
+        },),
+        it({
+          name: 'uses the shared threshold for the dependency answer',
+          fn: async () => {
+            const atCutoff = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'announces_own_next_step',
+                probability: 0.8,
+                dependency: { choice: 'dependent', probability: ACT_PROBABILITY, },
+              },),),
+            },);
+            const below = await harness({
+              lines: OPEN,
+              reply: new Response(gatewayBody({
+                situation: 'announces_own_next_step',
+                probability: 0.8,
+                dependency: { choice: 'dependent', probability: ACT_PROBABILITY - Number.EPSILON, },
+              },),),
+            },);
+            const running = [{ id: '1', type: 'shell', status: 'running', },] as const;
+
+            expect((await atCutoff.run({ background_tasks: running, },)).decision,).toBeUndefined();
+            expect((await below.run({ background_tasks: running, },)).decision,).toBe('block',);
           },
         },),
         it({

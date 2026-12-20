@@ -1006,6 +1006,71 @@ fn unrelated_histories_are_merged() {
     remove(&s.root);
 }
 
+/// A reconcile merge whose wrapper-written message holds a closing word is published and prints the warning.
+///
+/// Why:
+///  The merge message `Fixes#1` comes from the destination branch name,
+///  so the wrapper's own merge commit carries a closing word before an issue reference;
+///  the warning reaches the push's words and the merge is published.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const attempt = finished(integrateFor(s, landed, 'refs/heads/main', 'refs/heads/Fixes#1', false, pushMerge));
+/// expect(attempt.exit_code).toBe(0); expect(attempt.output).toContain('The closing word "Fixes"');
+/// ```
+#[test]
+fn a_reconcile_merge_with_a_closing_word_warns_and_publishes() {
+    let s = scenario("ar-closing-warning");
+    advance_remote(&s, "a.txt", "remote\n");
+    // A destination branch whose name spells a closing word before an issue reference.
+    git(
+        &s.other,
+        &["push", "--quiet", "origin", "HEAD:refs/heads/Fixes#1"],
+    );
+    let landed = commit_local(&s, "b.txt", "local\n");
+    let mut push_merge =
+        |destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
+            git(
+                &s.local,
+                &[
+                    "push",
+                    "--quiet",
+                    destination.remote.as_str(),
+                    &format!("{merge_oid}:{}", destination.merge_ref),
+                ],
+            );
+            return Ok(PushAttempt {
+                exit_code: 0,
+                signal: None,
+                output: String::new(),
+            });
+        };
+    let attempt = finished(integrate_for(
+        &s,
+        &landed,
+        Some("refs/heads/main"),
+        "refs/heads/Fixes#1",
+        false,
+        &mut push_merge,
+    ));
+    assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
+    assert!(
+        attempt
+            .output
+            .contains("The closing word \"Fixes\" before the issue reference \"#1\""),
+        "the warning reaches the push's words: {}",
+        attempt.output
+    );
+    assert!(attempt.output.contains("Refs #N"), "{}", attempt.output);
+    assert!(attempt.output.contains("was published"), "{}", attempt.output);
+    assert_eq!(
+        text_of(&s.remote, &["rev-parse", "refs/heads/Fixes#1"]),
+        text_of(&s.local, &["rev-parse", "HEAD"]),
+        "the merge was published to the destination branch"
+    );
+    remove(&s.root);
+}
+
 /// What:
 ///  A merge driver that never returns but keeps writing is stopped at the merge step's total ceiling.
 /// Why:

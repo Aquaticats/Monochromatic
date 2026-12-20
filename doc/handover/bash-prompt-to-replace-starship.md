@@ -1,25 +1,15 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:48:00-05:00.
+State on 2026-12-20T17:21:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## No run is going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-
-- `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
-  which blocked a stop announcing a step that waited on a running job,
-  in the worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job`
-  on the branch `fix/claude-code-plugin-source-stop-hook-releases-a-step-that-waits-on-a-running-job`.
-  The owner asked:
-  "Fix the hook too."
-  When it ends,
-  read its report and measurements,
-  run the compile check after merging `main` into the branch,
-  merge it,
-  and remove the worktree.
+Both reviews of the design are in,
+and every prototype they asked for has been written into it.
+The design waits for the owner's acceptance.
 
 
 ## The PowerShell prototypes are in
@@ -115,10 +105,8 @@ not in OdyTTY.
 
 ## Next
 
-- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` has every section written.
-  It goes to its gate review,
-  then to the owner for acceptance;
-  nothing is built before that.
+- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` was put to the owner for acceptance on 2026-12-20.
+  Nothing is built before that.
 
 ## Not started
 
