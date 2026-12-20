@@ -28,8 +28,18 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   That's a no no."
 - A segment that does not fit moves as a whole:
   "I would expect a better prompt to be able to intelligently wrap the entire clock."
-- bash stays and the prompt alone changes:
+- bash stays:
   "I'm not moving to fish and I'm not changing anything other than the prompt."
+  The owner's later answer on readline narrows the second half.
+- A replacement for readline is allowed,
+  and segments are independent of each other:
+  "Allow replacing readline,
+  but each segment needs to be async vs each other and displayed async vs each other too."
+- A template may express the mask:
+  asked whether it must be a plain setting,
+  the owner chose "A template is fine".
+- Nothing ready-made is expected to fit:
+  "We've seen enough and we can conclude there's no such thing ready-made."
 
 The owner's reasons for leaving Starship,
 chosen in a question on the same day:
@@ -86,8 +96,7 @@ The claims about the others come from their documentation on 2026-12-20.
 - **Flyline.**
   Its prompt widgets run in the background and show their previous output meanwhile.
   It replaces readline,
-  which conflicts with "I'm not changing anything other than the prompt";
-  the owner has not said so of Flyline by name.
+  which the owner now allows.
 - **Tide,
   Oh My Posh streaming,
   `fish-async-prompt` and powerlevel10k.**
@@ -128,9 +137,14 @@ The claims about the others come from their documentation on 2026-12-20.
 
 ## Next step
 
-The selection follows the `choosing-technology` skill,
-so no candidate is recommended before its gates are complete.
-No tool on record renders asynchronously in bash with readline kept,
-so the owner first chooses which requirement gives way,
-or that this repository builds its own.
+The owner concluded that nothing ready-made fits,
+so the broad search the `choosing-technology` skill offers was not run.
+What remains is a design of our own,
+and its dependencies are chosen first:
+the line editor that lets bash repaint a prompt (Flyline,
+ble.sh,
+or readline with a repaint of our own),
+what computes each segment,
+and the language of our own parts.
+The line editors are vetted under the `choosing-technology` skill before one is recommended.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
