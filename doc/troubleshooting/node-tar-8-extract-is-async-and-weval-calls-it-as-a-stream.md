@@ -8,8 +8,25 @@ This record covers one failure:
 `@bytecodealliance/weval@0.5.1` reads node-tar's version 7 stream API,
 and the only node-tar line carrying a fix for the 19 advisories Dependabot opened on `tar@7.5.24` is version 8,
 which removed that API.
-It is also why `pnpm-workspace.yaml` overrides `@bytecodealliance/weval>tar` to `8.0.5`
-and patches that one call.
+It is also why `pnpm-workspace.yaml` overrode `@bytecodealliance/weval>tar` to `8.0.5`
+and patched that one call for weval 0.5.1.
+
+## Current state
+
+Resolved on 2026-12-20 by `@bytecodealliance/weval` 0.5.2,
+published 2026-12-17T18:11:20.949Z.
+`weval-0.5.2.tgz`,
+`package/archive.js:4` imports `Archive` and `EntryType` from `@napi-rs/tar`,
+and `package/archive.js:9` reads the tar.xz archive with `new Archive(buf)`.
+Its `package/package.json` declares `@napi-rs/tar: ^1.1.3` and `fflate: ^0.8.3`,
+and `package/index.js:8` imports only `./archive.js`,
+so weval no longer reads node-tar 7 or 8.
+`pnpm-workspace.yaml` therefore drops the override `@bytecodealliance/weval>tar`,
+the `patchedDependencies` entry for `@bytecodealliance/weval@0.5.1`,
+and `patches/@bytecodealliance__weval@0.5.1.patch`.
+`@fastly/js-compute` 4.4.2 asks for `@bytecodealliance/weval: ^0.5.1`,
+so a normal dependency update resolves 0.5.2.
+The record below keeps its 2026-12-03 text.
 
 ## Symptom
 
@@ -293,12 +310,10 @@ Tradeoffs:
   The lock pins the exact resolution,
 and `--frozen-lockfile` keeps it there.
 
-Removal:
-weval's own repository already holds the fix and only a release is missing
-(see "Upstream filing decision").
-Drop both entries when `@bytecodealliance/weval` 0.5.2 or later resolves:
-`@fastly/js-compute@4.4.2` asks for `^0.5.1`,
-so a normal dependency update picks it up.
+Removal (done 2026-12-20):
+weval 0.5.2 is published and resolves through `@fastly/js-compute@4.4.2`'s `^0.5.1`.
+The override, the `patchedDependencies` entry and the patch file are removed
+("Current state").
 
 ## What does not work
 
