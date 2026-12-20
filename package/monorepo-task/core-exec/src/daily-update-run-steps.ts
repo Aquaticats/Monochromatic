@@ -11,7 +11,7 @@
  @module
  */
 
-import { type FileText, } from './daily-update-file-absence.ts';
+import type { FileText, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import {
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
@@ -59,10 +59,11 @@ async function readTheHoldRecord({
   readonly effects: DailyUpdateEffects;
   readonly recordPath: string;
 },): Promise<ReturnType<typeof holdRecordOf>> {
-  return holdRecordOf(await effects.readText(absoluteOf({
+  const text = await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath: recordPath,
-  },),),);
+  },),);
+  return holdRecordOf(text,);
 }
 
 /**

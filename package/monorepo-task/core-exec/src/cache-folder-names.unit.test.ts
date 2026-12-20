@@ -12,8 +12,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   mkdir,
-  mkdtemp,
-  rm,
+  mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -47,22 +46,14 @@ await describe({
         it({
           name: 'reads no issue from the retired file name',
           fn: async () => {
-            /**
-             Disposable repository folder.
-             */
-            const directory = await mkdtemp(join(scratchRoot(), 'core-exec-retired-pending-',),);
-            try {
-              await mkdir(join(directory, '.cache',), { recursive: true, },);
-              await writeFile(
-                join(directory, '.cache', RETIRED_PENDING_FILE,),
-                JSON.stringify([PENDING_ISSUE,],),
-              );
-              const effects = realCheckEffects(directory,);
-              expect(await effects.readPendingIssues(),).toEqual([],);
-            }
-            finally {
-              await rm(directory, { recursive: true, force: true, },);
-            }
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'core-exec-retired-pending-',),);
+            await mkdir(join(directory.path, '.cache',), { recursive: true, },);
+            await writeFile(
+              join(directory.path, '.cache', RETIRED_PENDING_FILE,),
+              JSON.stringify([PENDING_ISSUE,],),
+            );
+            const effects = realCheckEffects(directory.path,);
+            expect(await effects.readPendingIssues(),).toEqual([],);
           },
         },),
       ],

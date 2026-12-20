@@ -395,7 +395,7 @@ function makeRepository(
     writeExecutable({ path: join(directory, 'cargo-bin', 'chromapm',), content: STALE_STUB, },);
     symlinkSync(join(directory, 'cargo-bin', 'chromapm',), join(root, TOOLCHAIN_BIN_LINK,),);
   }
-  if (options.legacyLink) {
+  if (options.legacyLink === true) {
     /**
      Folder name the retired two-step compatibility folder used, assembled here so the live repository holds no such line.
      */
