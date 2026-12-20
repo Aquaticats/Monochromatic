@@ -90,7 +90,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   `landing-checks-worktree-goes-when-its-file-enforcer-server-idles`
   (a landing's checks worktree stood whenever its file-enforcer server outlived a 30-second wait,
   though the server's idle time is 120 seconds by default);
-  and `wrapper-removes-an-indexless-worktree-whose-files-match-a-commit-on-a-branch`.
+  `wrapper-removes-an-indexless-worktree-whose-files-match-a-commit-on-a-branch`;
+  issues 7025 and 1109;
+  and `settle-five-branches-of-2026-12-15-to-17-left-off-main`.
+  The relink round landed at 22:09:41.
   Rounds 6 and 7 follow round 5.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
@@ -117,26 +120,31 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  `0.6.1-alpha.119` is released and installed for the account and root;
-  its gate at Beam passed 14,439 of 14,439 tests at 21:43:32 and its machine was destroyed.
-  `0.6.1-alpha.120` comes once the indexless-removal round and the relink round land,
-  carrying the staging-claim fix that landed at 21:33:45.
-  Until it is installed every worktree made before the reboot refuses removal
-  ("the staging folder ... differs from its staging claim's identity"),
-  so after it,
-  remove through the wrapper:
-  the checks worktrees landings left (`python3 -I ~/temp/agent/landing-checks-leftovers-removal-2026-12-19/remove-the-leftover-landing-checks-worktrees.py`;
-  74 of 75 refused that way at 21:48),
+  `0.6.1-alpha.120` is released and installed for the account and root (22:06:04,
+  no gate,
+  by the owner's word on alpha gates).
+  With it the worktrees made before the reboot came out:
+  73 checks worktrees landings left,
   `pi-chromapm-keeps-a-link-a-systemd-unit-names`,
-  `pi-tests-keep-their-throwaway-repositories-to-themselves`
-  (no index,
-  its folder a clone of the main checkout taken at 2026-12-15 22:29 whose files match `e6842d66b4e` on `main`,
-  so it holds no work),
-  and the two worktrees of "Two worktrees with stale locks".
-  The two owed clones of 2026-12-17 have no destruction plan left;
-  three clones of that day still stand on the pool,
-  so read which after the removals.
-  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  `ban-intel-mac-lock`,
+  `pi-the-last-patterns-that-need-none-are-gone`
+  (its draft was the body of ieviev/resharp#5;
+  copies under `~/temp/agent/landing-checks-leftovers-removal-2026-12-19/keep`),
+  and nine more whose content `main` holds;
+  11 worktrees and 11 clones stand at 22:16,
+  the pool at 45%.
+  Left:
+  `pi-tests-keep-their-throwaway-repositories-to-themselves` waits for the indexless-removal round and the alpha after it;
+  `november-fixes-tried-together` waits for the round that settles five branches of 2026-12-15 to 17 that never reached `main`;
+  one clone of 2026-12-17 stands unmounted with no worktree,
+  left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
+  so read `zfs list` for it on the next pass.
+  Issue 7055 is closed:
+  the ZFS landing `f0f3c934599` met its case and raised nothing.
+  Close issue 7054 after reading a merge that landed while the daily update held its run lock (the update runs at 01:29).
+  Close issue 7038 (ZFS on Beam,
+  landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
+  no Beam run is started only to close it.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,

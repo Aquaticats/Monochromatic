@@ -30,8 +30,11 @@ const PROCESS_FOLDER = '/proc';
 const PID_POLL_MILLISECONDS = 50;
 
 /**
- The bound on waiting for the servers to exit. The server leaves after its one-second idle time with a loop that polls every
- 20 ms (`package/file-enforcer/core-rust/src/server.rs`), so this leaves a loaded machine time to schedule and reap it.
+ The bound on waiting for the servers to exit. The server's idle time defaults to 120 seconds (`package/file-enforcer/cli/README.md`,
+ "The server"; `DEFAULT_IDLE_SECONDS` in `package/file-enforcer/cli/src/commands.rs`), and the landing sets
+ `FILE_ENFORCER_IDLE_SECONDS=1` for every check and the root `//:check.files` target forwards it through `extra_env_vars` in
+ `BUILD`. The server polls its idle state every few milliseconds (`package/file-enforcer/core-rust/src/server.rs`), so this bound
+ leaves a loaded machine time to schedule and reap it after its one-second idle time.
  */
 const SERVER_EXIT_WAIT_MILLISECONDS = 30_000;
 

@@ -44,9 +44,17 @@ import {
   type LocalResourceProbe,
   type LocalToolchainCheck,
   type OwnerNotice,
+  type GcloudPricedOffer,
+  type GcloudPriceListRead,
+  type BeamPriceListRead,
   type ProviderRecord,
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
+import {
+  fixtureBeamPriceListRead,
+  fixtureGcloudPriceListRead,
+  FIXTURE_PRICE_READ_ON,
+} from '../price-lists/fixture.price-lists.ts';
 
 //region Fixtures
 
@@ -350,10 +358,19 @@ type World = {
  ```
  */
 async function buildWorld({
+  beamPrices,
+  gcloudOffers,
+  gcloudPrices,
   isLocalCustomTemplate,
   probe = admittedProbe(),
   toolchain = usableToolchain(),
 }: {
+  readonly beamPrices?: () => Promise<BeamPriceListRead>;
+  readonly gcloudOffers?: (input: {
+    readonly args: Parameters<Backend['create']>[0];
+    readonly prices: GcloudPriceListRead;
+  },) => Promise<readonly GcloudPricedOffer[]>;
+  readonly gcloudPrices?: () => Promise<GcloudPriceListRead>;
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
   readonly probe?: LocalResourceProbe;
   readonly toolchain?: LocalToolchainCheck;
@@ -412,6 +429,18 @@ async function buildWorld({
     isLocalCustomTemplate: isLocalCustomTemplate ?? async function notCustom(): Promise<boolean> {
       return false;
     },
+    listGcloudOffers: gcloudOffers ?? async function defaultOffers(): Promise<readonly GcloudPricedOffer[]> {
+      return [{
+        custom: false,
+        machineType: 'n4-highcpu-4',
+        model: 'SPOT',
+        priceReadOn: FIXTURE_PRICE_READ_ON,
+        priceStatus: 'current',
+        priceUsdPerHour: 0.05,
+        region: 'stand-in-region',
+        zone: 'stand-in-zone-a',
+      },];
+    },
     logReadings: function log(reading: LocalResourceProbe,): void {
       logs.push(reading,);
     },
@@ -436,6 +465,12 @@ async function buildWorld({
       beam: beam.backend,
       gcloud: gcloud.backend,
       libvirt: local.backend,
+    },
+    readBeamPriceList: beamPrices ?? async function beamRates(): Promise<BeamPriceListRead> {
+      return fixtureBeamPriceListRead();
+    },
+    readGcloudPriceList: gcloudPrices ?? async function gcloudRates(): Promise<GcloudPriceListRead> {
+      return fixtureGcloudPriceListRead();
     },
     records,
     toolchain: async function toolchainAnswer(): Promise<LocalToolchainCheck> {
@@ -973,7 +1008,7 @@ await describe({
       },);
     },),
     it({
-      name: 'does not overflow on a shared-size refusal and reports it',
+      name: 'moves past a shared-size refusal to the next priced offer and creates on Google Cloud',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
         world.beam.scenario.createError = new BeamCreateFailureError({
@@ -981,17 +1016,16 @@ await describe({
           message: 'Beam refused the shared size',
         },);
         /**
-         What the create refused with.
+         What the create answered.
          */
-        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
-        expect(said,).toContain('shared-size',);
-        expect(said,).toContain('not moved to Google Cloud',);
-        expect(world.gcloud.calls.create.length,).toBe(0,);
-        expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.gcloud.calls.create.length,).toBe(1,);
+        expect(recordOf(await world.records.read('dev-01',)).provider,).toBe('gcloud',);
       },
     },),
     it({
-      name: 'does not overflow on a name-taken refusal and leaves the other machine standing',
+      name: 'stops on a name-taken refusal and leaves the other machine standing',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
         world.beam.scenario.createError = new BeamCreateFailureError({
@@ -1473,3 +1507,215 @@ await describe({
 },);
 
 //endregion List, destroy, sweep, clone and run
+
+//region Price-ordered choice
+
+/**
+ Builds one stand-in Google Cloud offer whose price and status follow the price
+ list the virtual provider read.
+
+ @param args - fields the case overrides
+
+ @returns the offer
+
+ @example
+ ```ts
+ const offer = offerFromPrices({ prices, priceUsdPerHour: 0.02964 });
+ ```
+ */
+function offerFromPrices({
+  priceUsdPerHour,
+  prices,
+}: {
+  readonly priceUsdPerHour?: number;
+  readonly prices: GcloudPriceListRead;
+},): GcloudPricedOffer {
+  return {
+    custom: false,
+    machineType: 'n4-highcpu-4',
+    model: 'SPOT',
+    ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
+    ...((prices.readOn === undefined) ? {} : { priceReadOn: prices.readOn, }),
+    ...((prices.reason === undefined) ? {} : { priceReason: prices.reason, }),
+    priceStatus: prices.status,
+    region: 'northamerica-northeast1',
+    zone: 'northamerica-northeast1-a',
+  };
+}
+
+await describe({
+  name: 'price-ordered choice across providers and regions',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'chooses the cheapest priced offer across Beam and Google Cloud and names its price, region and read date',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: async function offers({ prices, }) {
+            return [offerFromPrices({
+              priceUsdPerHour: 0.02964,
+              prices,
+            },),];
+          },
+          probe: thresholdProbe(),
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.gcloud.calls.create.length,).toBe(1,);
+        expect(world.beam.calls.create.length,).toBe(0,);
+        expect(world.gcloud.calls.create[0]?.location,).toBe('northamerica-northeast1-a',);
+        expect(world.gcloud.calls.create[0]?.serverType,).toBe('n4-highcpu-4',);
+        expect(world.gcloud.calls.create[0]?.provisioningModel,).toBe('SPOT',);
+        /**
+         Notes the create answered with.
+         */
+        const notes = (made.notes ?? []).join(' ',);
+        expect(notes,).toContain('0.02964 USD per hour',);
+        expect(notes,).toContain('region northamerica-northeast1',);
+        expect(notes,).toContain('read on 2026-12-19',);
+      },
+    },),
+    it({
+      name: 'moves to the next price up after a capacity refusal and notifies nobody while a machine answers',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: async function offers({ prices, }) {
+            return [offerFromPrices({
+              priceUsdPerHour: 0.02,
+              prices,
+            },),];
+          },
+          probe: thresholdProbe(),
+        },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'capacity',
+          message: 'Google Cloud had no zone capacity',
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('beam',);
+        expect(world.gcloud.calls.create.length,).toBe(1,);
+        expect(world.beam.calls.create.length,).toBe(1,);
+        expect(world.beam.calls.create[0]?.cpuTier,).toBe('spot',);
+        expect(world.notifications.length,).toBe(0,);
+        expect((made.notes ?? []).join(' ',),).toContain('0.0360 USD per hour',);
+        expect((made.notes ?? []).join(' ',),).toContain('region global',);
+      },
+    },),
+    it({
+      name: 'keeps this workstation first under the threshold and names its zero hourly charge and region',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: async function offers({ prices, }) {
+            return [offerFromPrices({
+              priceUsdPerHour: 0.001,
+              prices,
+            },),];
+          },
+          probe: admittedProbe(),
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(world.gcloud.calls.create.length,).toBe(0,);
+        expect((made.notes ?? []).join(' ',),).toContain('0.0000 USD per hour',);
+        expect((made.notes ?? []).join(' ',),).toContain('region this-workstation',);
+      },
+    }),
+    it({
+      name: 'uses a stale dated copy, names its old read date and refresh failure in the answer',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: async function offers({ prices, }) {
+            return [offerFromPrices({
+              priceUsdPerHour: 0.02964,
+              prices,
+            },),];
+          },
+          gcloudPrices: async function stalePrices(): Promise<GcloudPriceListRead> {
+            return fixtureGcloudPriceListRead({
+              readOn: '2026-12-18',
+              reason: 'refresh failed: offline',
+              source: 'dated-copy',
+              status: 'stale',
+            },);
+          },
+          probe: thresholdProbe(),
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('gcloud',);
+        /**
+         Notes the create answered with.
+         */
+        const notes = (made.notes ?? []).join(' ',);
+        expect(notes,).toContain('stale Google Cloud price list read on 2026-12-18',);
+        expect(notes,).toContain('refresh failed: offline',);
+        expect(notes,).toContain('stale price list read on 2026-12-18',);
+      },
+    },),
+    it({
+      name: 'names an unreadable price list fallback and keeps a priced provider ahead of its unpriced offers',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: async function offers({ prices, }) {
+            return [offerFromPrices({
+              prices,
+            },),];
+          },
+          gcloudPrices: async function unreadablePrices(): Promise<GcloudPriceListRead> {
+            return {
+              reason: 'catalog refused',
+              status: 'unavailable',
+            };
+          },
+          probe: thresholdProbe(),
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('beam',);
+        expect(world.gcloud.calls.create.length,).toBe(0,);
+        /**
+         Notes the create answered with.
+         */
+        const notes = (made.notes ?? []).join(' ',);
+        expect(notes,).toContain('Google Cloud price list could not be read (catalog refused)',);
+        expect(notes,).toContain('fall back to unpriced provider order after priced machines',);
+      },
+    },),
+    it({
+      name: 'fires the all-full notification only after every cloud offer refused for capacity',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity',
+        },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'quota',
+          message: 'Google Cloud quota exceeded',
+        },);
+        /**
+         What the create refused with.
+         */
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        expect(world.notifications.length,).toBe(1,);
+        expect(said,).toContain('every machine offer refused',);
+        expect((world.notifications[0]?.refusals ?? []).join(' ',),).toContain('Google Cloud',);
+      },
+    },),
+  ],
+},);
+
+//endregion Price-ordered choice

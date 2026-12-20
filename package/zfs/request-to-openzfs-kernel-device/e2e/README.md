@@ -74,14 +74,23 @@ The run's own log names are `step7-pool.log`,
 - `prepare` checks the guest runs the plan's kernel release,
   stops and masks the image's unattended-upgrade services and timers,
   waits for the `dpkg` lock they may still hold,
-  installs the packages,
-  copies the kernel's own BTF into the kernel build directory so the module is built with BTF,
-  builds OpenZFS 2.4.4 from the release tarball against the guest's own kernel headers,
+  installs the packages and the guest's Ubuntu headers package only where its archive carries one,
+  builds the running release's kernel headers from kernel.org's tarball when the guest has no Ubuntu headers or the kernel exposes no BTF,
+  makes a read-only module directory writable with a tmpfs,
+  gives OpenZFS configure an empty `Module.symvers` and the `fs/block_dev.c` link kernel 6.18 moved to `block/bdev.c`,
+  builds OpenZFS 2.4.4 from the release tarball (with `KBUILD_MODPOST_WARN=1` on the kernel.org path),
+  copies the kernel's own BTF into the kernel build directory where the kernel exposes it,
   loads that module (see "`prepare` in a guest that is already prepared"),
+  gives `/dev/zfs` mode `0666` for the delegated account,
+  creates the two BTF files the layout check reads where the kernel exposes no BTF,
   and installs Rust and `cargo-nextest`.
-  Its two downloads are checked against the sha256 in this
+  Its downloads are checked against the sha256 in this
   recipe (`zfs-2.4.4.tar.gz` against OpenZFS's signed `sha256.asc`,
-  `rustup-init` against the digest of the rustup release the recipe pins).
+  `rustup-init` against the digest of the rustup release the recipe pins,
+  and the kernel.org tarball against the release's digest in `sha256sums.asc`).
+  `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit`
+  runs its stand-in check,
+  `e2e/prepare-the-ubuntu-guest.check.ts`.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
   Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
@@ -623,7 +632,8 @@ not a recipe detail.
 
 - OpenZFS userspace and module:
   `2.4.4`,
-  built from `zfs-2.4.4.tar.gz` against `linux-headers-$(uname -r)`.
+  built from `zfs-2.4.4.tar.gz` against Ubuntu's headers where the guest's archive carries them,
+  or against kernel.org's source of the running release where it carries none or the kernel exposes no BTF.
   Both report `2.4.4-1`,
   the release the design pins.
 - Git:
@@ -636,10 +646,22 @@ not a recipe detail.
   Ubuntu's headers ship no `vmlinux`,
   and 6.8's `scripts/Makefile.modfinal` runs `pahole -J --btf_base vmlinux $@` for an
   out-of-tree module whenever `CONFIG_DEBUG_INFO_BTF_MODULES` is set (Ubuntu's is).
-  `prepare` copies the kernel's own `/sys/kernel/btf/vmlinux` into the kernel build directory before the build,
+  Where the kernel exposes `/sys/kernel/btf/vmlinux`,
+  `prepare` copies that file into the kernel build directory before the build,
   so the module carries `.BTF` and the kernel exposes it at `/sys/kernel/btf/zfs`.
-  That file is what the layout comparison reads,
-  the same file and command the design's ABI gate names.
+  Where it exposes no BTF,
+  as Beam's image of 2026-12-18 did not,
+  `prepare` builds the module with DWARF,
+  encodes its type information with `pahole --btf_encode_detached` against an empty 33-byte base,
+  mounts a tmpfs over `/sys/kernel`,
+  and writes the empty base and the encoded module at `/sys/kernel/btf/vmlinux` and `/sys/kernel/btf/zfs`.
+  Those files are what the layout comparison reads,
+  the same files and command the design's ABI gate names.
+  Beam's image runs no udev daemon while the module loads,
+  so `/dev/zfs` kept the kernel's mode `0600` and the delegated account could not open it;
+  `prepare` sets the mode `0666` the OpenZFS udev rule sets.
+  `doc/troubleshooting/real-zfs-guest-recipe-cannot-prepare-on-beams-kernel-without-headers-or-btf.md`
+  records the Beam measurements.
 - `strace`:
   Ubuntu's `strace`,
   for the plan's later arms.

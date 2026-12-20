@@ -1,543 +1,208 @@
 /**
- Choosing the machine type and the ordered zone attempts a Google Cloud create
- uses.
+ Choosing the machine type, zone and provisioning model options a Google Cloud
+ create tries, ordered by hourly price from Google Cloud's own price list.
 
- A named machine type is used exactly as typed and tried in each selected zone
- that offers it. A create with floors takes the cheapest fitting predefined type
- by the pinned spot rate read on 2026-12-19, falls back to the smallest fitting
- type when no price row exists, and skips a zone that does not offer the type.
+ A named machine type is used exactly as typed in each selected zone that offers
+ it. A create with floors takes every fitting predefined type in every selected
+ zone, and expands each into its spot and standard options, sorted cheapest
+ first by the rate the Google Cloud price list gives; spot comes before standard
+ where spot is cheaper. Unpriced options follow every priced one, in the
+ fallback order: smallest fitting type and zone first, then spot before standard.
  When no predefined type meets the floors, a custom E type is made at the floors
- (the cheapest measured N/E family in the pinned table), with the published 5%
- custom-machine premium named on the line.
+ (the cheapest measured average family), with the published 5% custom-machine
+ premium named on the line.
 
  @module
  */
 
+import type {
+  GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
 import {
-  DEFAULT_FLOOR_MEMORY_GIB,
-  DEFAULT_FLOOR_VCPUS,
   floorsInEffect,
-  type SizeFloors,
   type SizeRequest,
 } from '../size-request.ts';
 import {
-  bootDiskTypeForMachineType,
-  gcloudPriceRowOf,
-  NO_PRICE_ROW,
-  type GcloudBootDiskType,
-  type GcloudPriceRow,
-} from './config.ts';
+  MODELS_TO_TRY,
+  type GcloudCreateAttempt,
+  type GcloudCreateOption,
+  type GcloudCreatePlan,
+  type GcloudProvisioningModel,
+} from './create-size-types.ts';
+import {
+  compareGcloudAttemptsBySize,
+  floorAttempts,
+  gcloudTypesByZone,
+  namedTypeAttempts,
+} from './create-attempt-builders.ts';
 import { listGcloudMachineTypes, } from './machine-presence.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
 
-//region Constants
-
-/**
- Custom machine series this backend makes: E2, whose pinned standard row is the
- cheapest measured N or E family row in the pinned table, and which
- `gcloud compute instances create --help` of 596.0.1 names among the accepted
- `--custom-vm-type` series.
-
- The 5% on-demand premium over predefined types is the published custom-machine
- rule recorded in `doc/planning/google-cloud-in-place-of-beam.md`
- ("Machine types and sizes"), read on 2026-12-19.
- */
-export const GCLOUD_CUSTOM_VM_TYPE = 'e2';
-
-/**
- Custom-machine price premium over the predefined on-demand rate, as a fraction,
- from the published custom-machine rule of 2026-12-19
- (`doc/planning/google-cloud-in-place-of-beam.md`, "Machine types and sizes").
- */
-export const GCLOUD_CUSTOM_MACHINE_PREMIUM = 0.05;
-
-/**
- Outstanding provisioning models, in the order a create tries them in one zone.
- */
-export type GcloudProvisioningModel = 'SPOT' | 'STANDARD';
-
-/**
- Mebibytes in one gibibyte, for the custom machine type's name and memory flag.
- */
-export const GCLOUD_MEBIBYTES_PER_GIBIBYTE = 1_024;
-
-/**
- The provisioning models a create tries in one zone, spot first and standard on
- a capacity refusal.
- */
-export const MODELS_TO_TRY: readonly GcloudProvisioningModel[] = [
-  'SPOT',
-  'STANDARD',
-];
-
-//endregion Constants
-
-//region Types
-
-/**
- The custom machine type one create attempt asks for, or absent for a predefined
- type.
-
- @example
- ```ts
- const custom: GcloudCustomType = { memoryGiB: 32, vcpus: 4, vmType: 'e2' };
- ```
- */
-export type GcloudCustomType = {
-  /**
-   Base series named to `--custom-vm-type`.
-   */
-  readonly vmType: string;
-  /**
-   Virtual CPUs the custom type has.
-   */
-  readonly vcpus: number;
-  /**
-   Memory the custom type has, in gibibytes.
-   */
-  readonly memoryGiB: number;
-};
-
-/**
- One ordered create attempt in one zone, with the type and pinned price row it
- uses.
-
- @example
- ```ts
- const attempt: GcloudCreateAttempt = { ... };
- ```
- */
-export type GcloudCreateAttempt = {
-  /**
-   Zone this attempt creates in.
-   */
-  readonly zone: string;
-  /**
-   Region the zone belongs to.
-   */
-  readonly region: string;
-  /**
-   Machine type name shown on the line; for a custom type the custom name.
-   */
-  readonly machineType: string;
-  /**
-   Custom machine type dimensions, or absent for a predefined type.
-   */
-  readonly custom?: GcloudCustomType;
-  /**
-   Virtual CPUs the machine has.
-   */
-  readonly vcpus: number;
-  /**
-   Memory the machine has, in gibibytes.
-   */
-  readonly memoryGiB: number;
-  /**
-   Boot disk type the machine type accepts.
-   */
-  readonly bootDiskType: GcloudBootDiskType;
-  /**
-   Pinned price row for this machine type and region, or absent when no price
-   was read for that pair.
-   */
-  readonly priceRow?: GcloudPriceRow;
-};
-
-/**
- The ordered create plan for one request: its floors and every zone attempt in
- the order a create tries them.
-
- @example
- ```ts
- const plan = await chooseGcloudCreatePlan({ ... });
- ```
- */
-export type GcloudCreatePlan = {
-  /**
-   Floors in effect, saying whether the default set them.
-   */
-  readonly floors: SizeFloors;
-  /**
-   Whether the caller named a machine type outright.
-   */
-  readonly named: boolean;
-  /**
-   Ordered zone attempts, never empty.
-   */
-  readonly attempts: readonly GcloudCreateAttempt[];
-};
-
-//endregion Types
+export {
+  GCLOUD_CUSTOM_MACHINE_PREMIUM,
+  GCLOUD_CUSTOM_VM_TYPE,
+  GCLOUD_MEBIBYTES_PER_GIBIBYTE,
+  MODELS_TO_TRY,
+  type GcloudCreateAttempt,
+  type GcloudCreateOption,
+  type GcloudCreatePlan,
+  type GcloudCustomType,
+  type GcloudProvisioningModel,
+} from './create-size-types.ts';
 
 //region Candidate ordering
 
 /**
- Whether a machine type record meets both floors in effect.
+ Orders two options cheapest first, with unpriced options after every priced one
+ in their fallback sequence order and spot before standard on a tie.
 
- @param type - machine type recipe from the listing
-
- @param request - floors in effect
-
- @returns whether both present floors are met
+ @returns comparator for `toSorted`
 
  @example
  ```ts
- meetsGcloudFloors({ request: { memoryGiB: 8, vcpus: 4 }, type });
+ const ordered = entries.toSorted(compareGcloudOptions).map(optionOf);
  ```
  */
-function meetsGcloudFloors({
-  request,
-  type,
-}: {
-  readonly request: SizeRequest;
-  readonly type: GcloudMachineType;
-},): boolean {
-  if ((request.vcpus !== undefined) && (type.vcpus < request.vcpus))
-    return false;
-  if ((request.memoryGiB !== undefined) && (type.memoryGiB < request.memoryGiB))
-    return false;
-  return true;
-}
-
-/**
- Orders two attempts by size: vCPUs, then memory, then machine type, then zone.
-
- @param left - first attempt
-
- @param right - second attempt
-
- @returns negative, zero or positive in ascending size order
-
- @example
- ```ts
- compareGcloudAttemptsBySize({ left, right });
- ```
- */
-function compareGcloudAttemptsBySize({
+function compareGcloudOptions({
   left,
   right,
 }: {
-  readonly left: GcloudCreateAttempt;
-  readonly right: GcloudCreateAttempt;
+  readonly left: GcloudOrderedOption;
+  readonly right: GcloudOrderedOption;
 },): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
-  if (left.machineType !== right.machineType)
-    return left.machineType
-      .localeCompare(right.machineType,);
-  return left.zone
-    .localeCompare(right.zone,);
-}
-
-/**
- Orders two attempts cheapest first by the pinned spot rate, with unpriced
- attempts after every priced one and sorted by size.
-
- @param left - first attempt
-
- @param right - second attempt
-
- @returns negative, zero or positive in ascending price order
-
- @example
- ```ts
- compareGcloudAttemptsByPrice({ left, right });
- ```
- */
-function compareGcloudAttemptsByPrice({
-  left,
-  right,
-}: {
-  readonly left: GcloudCreateAttempt;
-  readonly right: GcloudCreateAttempt;
-},): number {
-  if ((left.priceRow !== undefined) && (right.priceRow !== undefined)) {
-    if (left.priceRow
-      .spotUsdPerHour
-      !== right.priceRow
-        .spotUsdPerHour) {
-      return left.priceRow
-        .spotUsdPerHour
-        - right.priceRow
-          .spotUsdPerHour;
-    }
+  if ((left.option
+    .priceUsdPerHour
+    !== undefined) && (right.option
+      .priceUsdPerHour
+      !== undefined)) {
+    if (left.option
+      .priceUsdPerHour
+      !== right.option
+        .priceUsdPerHour)
+      return left.option
+        .priceUsdPerHour
+        - right.option
+          .priceUsdPerHour;
+    if (left.option
+      .model
+      !== right.option
+        .model)
+      return (left.option
+        .model
+        === 'SPOT') ? -1 : 1;
     return compareGcloudAttemptsBySize({
-      left,
-      right,
+      left: left.option
+        .attempt,
+      right: right.option
+        .attempt,
     },);
   }
-  if (left.priceRow !== undefined)
+  if (left.option
+    .priceUsdPerHour
+    !== undefined)
     return -1;
-  if (right.priceRow !== undefined)
+  if (right.option
+    .priceUsdPerHour
+    !== undefined)
     return 1;
-  return compareGcloudAttemptsBySize({
-    left,
-    right,
-  },);
+  return left.order - right.order;
 }
 
 /**
- Builds one predefined-type attempt for a zone and machine type record.
-
- @param type - machine type record the zone offers
-
- @param zone - zone the attempt stands in
-
- @returns the attempt with its pinned price row when one exists
-
- @example
- ```ts
- const attempt = predefinedAttempt({ type, zone: 'us-central1-a' });
- ```
+ One create option paired with its fallback sequence number.
  */
-function predefinedAttempt({
-  type,
-  zone,
-}: {
-  readonly type: GcloudMachineType;
-  readonly zone: string;
-},): GcloudCreateAttempt {
-  /**
-   Pinned row for this type and region, when the table has one.
-   */
-  const priceRow = gcloudPriceRowOf({
-    machineType: type.name,
-    region: type.region,
-  },);
-  return {
-    bootDiskType: ((priceRow === NO_PRICE_ROW)
-      ? bootDiskTypeForMachineType(type.name,)
-      : priceRow.bootDiskType),
-    machineType: type.name,
-    memoryGiB: type.memoryGiB,
-    ...((priceRow === NO_PRICE_ROW) ? {} : { priceRow, }),
-    region: type.region,
-    vcpus: type.vcpus,
-    zone,
-  };
-}
-
-/**
- Groups machine types by the zone that offered them, keeping gcloud's order
- inside each zone.
-
- @param types - machine types read from the listing
-
- @returns each zone's types in the order gcloud listed them
-
- @example
- ```ts
- const grouped = gcloudTypesByZone(types);
- ```
- */
-function gcloudTypesByZone(types: readonly GcloudMachineType[],): Map<string, GcloudMachineType[]> {
-  /**
-   Types per zone, built once.
-   */
-  const grouped = new Map<string, GcloudMachineType[]>();
-  for (const type of types) {
-    /**
-     Types already collected for this zone.
-     */
-    const forZone = grouped.get(type.zone,);
-    if (forZone === undefined) {
-      grouped.set(
-        type.zone,
-        [type,],
-      );
-    }
-    else {
-      forZone.push(type,);
-    }
-  }
-  return grouped;
-}
+type GcloudOrderedOption = {
+  readonly option: GcloudCreateOption;
+  readonly order: number;
+};
 
 //endregion Candidate ordering
 
-//region Choosing attempts
+//region Options and plan
 
 /**
- Builds the custom attempts for every selected zone, in zone order.
+ Expands ordered attempts into the priced options of every model, sorted cheapest
+ first.
 
- @param zones - ordered selected zone names
+ @param attempts - attempts in fallback order
 
- @param custom - custom dimensions and series
+ @param model - pinned provisioning model, or undefined to try both models
 
- @returns one custom attempt per selected zone
+ @returns ordered options
 
  @example
  ```ts
- const attempts = customAttempts({ custom, zones });
+ const options = gcloudOptionsOfAttempts({ attempts });
  ```
  */
-function customAttempts({
-  custom,
-  zones,
+export function gcloudOptionsOfAttempts({
+  attempts,
+  model,
 }: {
-  readonly custom: GcloudCustomType;
-  readonly zones: readonly string[];
-},): readonly GcloudCreateAttempt[] {
+  readonly attempts: readonly GcloudCreateAttempt[];
+  readonly model?: GcloudProvisioningModel;
+},): readonly GcloudCreateOption[] {
   /**
-   Start of the region part of a zone name, before its final hyphen.
+   Models that may be asked for, in fallback order.
    */
-  const memoryMiB = custom.memoryGiB * GCLOUD_MEBIBYTES_PER_GIBIBYTE;
+  const models = (model === undefined) ? MODELS_TO_TRY : [model,];
   /**
-   Displayed name of this custom machine type.
+   Options paired with their fallback sequence number.
    */
-  const machineType = `${custom.vmType}-custom-${String(custom.vcpus,)}-${String(memoryMiB,)}`;
-  return zones.map(function oneCustomZoneAttempt(zone,): GcloudCreateAttempt {
-    return {
-      bootDiskType: bootDiskTypeForMachineType(machineType,),
-      custom,
-      machineType,
-      memoryGiB: custom.memoryGiB,
-      region: zone.slice(
-        0,
-        zone.lastIndexOf('-',),
-      ),
-      vcpus: custom.vcpus,
-      zone,
-    };
-  },);
-}
-
-/**
- Builds the named-type attempts for every selected zone that offers the named
- machine type.
-
- @param grouped - machine types grouped by zone
-
- @param named - machine type the caller named
-
- @param zones - ordered selected zone names
-
- @returns ordered attempts, or empty when no selected zone offers the type
-
- @example
- ```ts
- const attempts = namedTypeAttempts({ grouped, named: 'n4-highcpu-4', zones });
- ```
- */
-function namedTypeAttempts({
-  grouped,
-  named,
-  zones,
-}: {
-  readonly grouped: ReadonlyMap<string, readonly GcloudMachineType[]>;
-  readonly named: string;
-  readonly zones: readonly string[];
-},): readonly GcloudCreateAttempt[] {
-  /**
-   Attempts collected so far, in zone order.
-   */
-  const attempts: GcloudCreateAttempt[] = [];
-  for (const zone of zones) {
-    /**
-     Record for the named type in this zone, when the zone offers it.
-     */
-    const found = (grouped.get(zone,) ?? [])
-      .find(function sameName(type,) {
-        return type.name === named;
+  const entries: GcloudOrderedOption[] = [];
+  for (const attempt of attempts) {
+    for (const candidateModel of models) {
+      /**
+       Hourly rate of this model from the attempt's price row, when present.
+       */
+      const priceUsdPerHour = (candidateModel === 'SPOT')
+        ? attempt.priceRow
+          ?.spotUsdPerHour
+        : attempt.priceRow
+          ?.standardUsdPerHour;
+      entries.push({
+        option: {
+          attempt,
+          model: candidateModel,
+          ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
+        },
+        order: entries.length,
       },);
-    if (found !== undefined) {
-      attempts.push(predefinedAttempt({
-        type: found,
-        zone,
-      },),);
     }
   }
-  return attempts;
-}
-
-/**
- Builds the ordered attempts for a create with floors: all fitting predefined
- types sorted cheapest by the pinned spot rate, each tried in every selected zone
- that offers it, or a custom type in every zone when no predefined type fits.
-
- @param floors - floors in effect
-
- @param grouped - machine types grouped by zone
-
- @param zones - ordered selected zone names
-
- @returns ordered attempts, never empty
-
- @example
- ```ts
- const attempts = floorAttempts({ floors, grouped, zones });
- ```
- */
-function floorAttempts({
-  floors,
-  grouped,
-  zones,
-}: {
-  readonly floors: SizeFloors;
-  readonly grouped: ReadonlyMap<string, readonly GcloudMachineType[]>;
-  readonly zones: readonly string[];
-},): readonly GcloudCreateAttempt[] {
-  /**
-   One attempt per type, zone and region pair that fits the floors.
-   */
-  const fitting: GcloudCreateAttempt[] = [];
-  for (const zone of zones) {
-    for (const type of grouped.get(zone,) ?? []) {
-      if (meetsGcloudFloors({
-        request: floors.request,
-        type,
-      },)) {
-        fitting.push(predefinedAttempt({
-          type,
-          zone,
-        },),);
-      }
-    }
-  }
-  if (fitting.length > 0) {
-    return fitting.toSorted(function compared(
+  return entries
+    .toSorted(function compare(
       left,
       right,
     ) {
-      return compareGcloudAttemptsByPrice({
+      return compareGcloudOptions({
         left,
         right,
       },);
+    },)
+    .map(function optionOf(entry,) {
+      return entry.option;
     },);
-  }
-  /**
-   Custom dimensions used when no predefined type meets the floors: each number
-   the caller wrote, or the default floor for the one it left out.
-   */
-  const custom: GcloudCustomType = {
-    memoryGiB: floors.request
-      .memoryGiB
-      ?? DEFAULT_FLOOR_MEMORY_GIB,
-    vcpus: floors.request
-      .vcpus
-      ?? DEFAULT_FLOOR_VCPUS,
-    vmType: GCLOUD_CUSTOM_VM_TYPE,
-  };
-  return customAttempts({
-    custom,
-    zones,
-  },);
 }
 
 /**
- Resolves which zone attempts and machine types one Google Cloud create tries,
- reading the machine types offered in the selected zones.
+ Resolves which zone, machine type and model options one Google Cloud create
+ tries, reading the machine types offered in the selected zones.
 
  @param named - machine type the caller named, or `''` to choose by floors
 
  @param overrideOptions - how a caller names a type outright, for the refusal
 
+ @param prices - Google Cloud price list answer read at the choice
+
  @param project - project the commands run in
 
  @param request - floors the caller wrote
+
+ @param model - pinned provisioning model, or omitted to try spot then standard
+
+ @param types - offered machine types, read from gcloud when omitted
 
  @param zones - ordered selected zone names
 
@@ -547,33 +212,39 @@ function floorAttempts({
 
  @example
  ```ts
- const plan = await chooseGcloudCreatePlan({ named: '', overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE', project, request: {}, zones });
+ const plan = await chooseGcloudCreatePlan({ named: '', overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE', prices, project, request: {}, zones });
  ```
  */
 export async function chooseGcloudCreatePlan({
+  model,
   named,
   overrideOptions,
+  prices,
   project,
   request,
+  types,
   zones,
 }: {
   readonly named: string;
   readonly overrideOptions: string;
+  readonly prices: GcloudPriceListRead;
   readonly project: GcloudProject;
   readonly request: SizeRequest;
+  readonly model?: GcloudProvisioningModel;
+  readonly types?: readonly GcloudMachineType[];
   readonly zones: readonly string[];
 },): Promise<GcloudCreatePlan> {
   /**
-   Machine types offered in the selected zones.
+   Machine types offered in the selected zones, or the caller's stand-in list.
    */
-  const types = await listGcloudMachineTypes({
+  const offered = types ?? (await listGcloudMachineTypes({
     project,
     zones,
-  },);
+  },));
   /**
    Types grouped by the zone offering them.
    */
-  const grouped = gcloudTypesByZone(types,);
+  const grouped = gcloudTypesByZone(offered,);
   if (named !== '') {
     /**
      Attempts in zones offering the named type.
@@ -581,6 +252,7 @@ export async function chooseGcloudCreatePlan({
     const attempts = namedTypeAttempts({
       grouped,
       named,
+      prices,
       zones,
     },);
     if (attempts.length === 0) {
@@ -589,12 +261,15 @@ export async function chooseGcloudCreatePlan({
       );
     }
     return {
-      attempts,
       floors: {
         fromDefault: false,
         request: {},
       },
       named: true,
+      options: gcloudOptionsOfAttempts({
+        attempts,
+        ...((model === undefined) ? {} : { model, }),
+      },),
     };
   }
   /**
@@ -606,14 +281,18 @@ export async function chooseGcloudCreatePlan({
     request,
   },);
   return {
-    attempts: floorAttempts({
-      floors,
-      grouped,
-      zones,
-    },),
     floors,
     named: false,
+    options: gcloudOptionsOfAttempts({
+      attempts: floorAttempts({
+        floors,
+        grouped,
+        prices,
+        zones,
+      },),
+      ...((model === undefined) ? {} : { model, }),
+    },),
   };
 }
 
-//endregion Choosing attempts
+//endregion Options and plan

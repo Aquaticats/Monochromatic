@@ -12,8 +12,6 @@
  */
 export {
   BEAM_COMMAND_ENV,
-  BEAM_RATES_READ_ON,
-  BEAM_TIER_RATES_USD,
   beamCommand,
   beamHourUsd,
   beamTtlSeconds,
@@ -33,6 +31,7 @@ export {
  @internal
  */
 export {
+  BEAM_PRICE_REGION,
   beamAllocation,
   beamSizesLines,
   beamTiersToTry,

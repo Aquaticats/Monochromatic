@@ -8,16 +8,20 @@ import { validateName, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { validateBeamName, } from '../beam/config.ts';
 import { validateGcloudName, } from '../gcloud/config.ts';
+import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type {
   LocalResourceProbe,
   LocalToolchainCheck,
 } from '../local-resources.ts';
+import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
+import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type {
   ProviderName,
   ProviderRecord,
   ProviderRecordStore,
 } from '../provider-records.ts';
 import type { Backend, } from '../types.ts';
+import type { VirtualCreateRequest, } from './create-offers.ts';
 import type { OwnerNotificationOutcome } from './notify-owner.ts';
 
 //region Types
@@ -49,6 +53,12 @@ export type LocalBeamGcloudDeps = {
   readonly now?: () => Date;
   readonly newAttemptId?: () => string;
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
+  readonly readBeamPriceList?: () => Promise<BeamPriceListRead>;
+  readonly readGcloudPriceList?: () => Promise<GcloudPriceListRead>;
+  readonly listGcloudOffers?: (input: {
+    readonly args: VirtualCreateRequest;
+    readonly prices: GcloudPriceListRead;
+  },) => Promise<readonly GcloudPricedOffer[]>;
 };
 
 /**
@@ -65,6 +75,12 @@ export type VirtualContext = {
   readonly now: () => Date;
   readonly newAttemptId: () => string;
   readonly isLocalCustomTemplate: (image?: string,) => Promise<boolean>;
+  readonly readBeamPriceList: () => Promise<BeamPriceListRead>;
+  readonly readGcloudPriceList: () => Promise<GcloudPriceListRead>;
+  readonly listGcloudOffers: (input: {
+    readonly args: VirtualCreateRequest;
+    readonly prices: GcloudPriceListRead;
+  },) => Promise<readonly GcloudPricedOffer[]>;
 };
 
 /**

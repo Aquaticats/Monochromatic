@@ -22,6 +22,7 @@ import { pathToFileURL, } from 'node:url';
 
 import spawn, { SubprocessError, } from 'nano-spawn';
 
+import { writeFixturePriceLists, } from './backend/price-lists/fixture.price-lists.ts';
 import {
   SYSTEMD_RUN_CALLS_FILE,
   SYSTEMD_RUN_OUTCOMES_FILE,
@@ -147,6 +148,12 @@ export async function createSandbox(
       { recursive: true, },
     ),
     mkdir(state,),
+    writeFixturePriceLists({ dir: join(
+      home,
+      '.cache',
+      'mvm',
+      'price-lists',
+    ), },),
   ],);
   await writeFile(
     join(

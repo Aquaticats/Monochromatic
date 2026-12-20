@@ -39,9 +39,7 @@ import {
   GCLOUD_GUEST_ACCOUNT,
   GCLOUD_MACHINE_TYPE_ENV,
   GCLOUD_NETWORK_ENV,
-  GCLOUD_PRICE_ROWS,
   GCLOUD_PROJECT_ENV,
-  GCLOUD_RATES_READ_ON,
   GCLOUD_ZONES_ENV,
   gcloudCommand,
   gcloudDestroy,
@@ -91,6 +89,10 @@ import {
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import {
+  fixtureGcloudPriceListRead,
+  FIXTURE_PRICE_READ_ON,
+} from '../price-lists/fixture.price-lists.ts';
 import {
   gcloudCalls,
   gcloudEnv,
@@ -527,49 +529,58 @@ await describe({
       },
     },),
     it({
-      name: 'the pinned price table holds the 2026-12-19 rates, the measured standard rate and accepted boot disks',
+      name: 'derives a machine type price row from the Google Cloud price list and accepted boot disks',
       fn: async () => {
-        expect(GCLOUD_RATES_READ_ON,).toBe('2026-12-19',);
+        /**
+         Stand-in price list read on 2026-12-19.
+         */
+        const prices = fixtureGcloudPriceListRead();
+        expect(FIXTURE_PRICE_READ_ON,).toBe('2026-12-19',);
         expect(GCLOUD_BOOT_DISK_SIZE_GB,).toBe(20,);
         expect(GCLOUD_DEFAULT_IMAGE_FAMILY,).toBe('ubuntu-2404-lts-amd64',);
         expect(GCLOUD_DEFAULT_IMAGE_PROJECT,).toBe('ubuntu-os-cloud',);
         expect(GCLOUD_GUEST_ACCOUNT,).toBe('ubuntu',);
         /**
-         The cheapest row the table holds for the default floors.
+         The cheapest row the list prices for the default floors.
          */
         const n4 = gcloudPriceRowOf({
           machineType: 'n4-highcpu-4',
+          memoryGiB: 8,
+          prices,
           region: 'northamerica-northeast1',
+          vcpus: 4,
         },);
         expect(n4,).not.toBe(NO_PRICE_ROW,);
         if ((typeof n4) === 'symbol')
-          throw new Error('the table holds no n4-highcpu-4 row in northamerica-northeast1',);
+          throw new Error('the list holds no n4-highcpu-4 row in northamerica-northeast1',);
         expect(n4.spotUsdPerHour,).toBe(0.02964,);
         expect(n4.standardUsdPerHour,).toBe(0.168556392,);
         expect(n4.bootDiskType,).toBe('hyperdisk-balanced',);
         expect(n4.vcpus,).toBe(4,);
         expect(n4.memoryGiB,).toBe(8,);
+        expect(n4.readOn,).toBe(FIXTURE_PRICE_READ_ON,);
         /**
-         The same type in central Iowa, whose standard rate was not measured.
+         The same type in central Iowa, whose list has both rates.
          */
         const iowa = gcloudPriceRowOf({
           machineType: 'n4-highcpu-4',
+          memoryGiB: 8,
+          prices,
           region: 'us-central1',
+          vcpus: 4,
         },);
         if ((typeof iowa) === 'symbol')
-          throw new Error('the table holds no n4-highcpu-4 row in us-central1',);
-        expect(iowa.spotUsdPerHour,).toBe(0.091592,);
-        expect(iowa.standardUsdPerHour,).toBeUndefined();
+          throw new Error('the list holds no n4-highcpu-4 row in us-central1',);
+        expect(iowa.spotUsdPerHour,).toBeCloseTo(0.091592,);
+        expect(iowa.standardUsdPerHour,).toBeCloseTo(0.15308,);
         expect(gcloudPriceRowOf({
           machineType: 'no-such-type',
+          memoryGiB: 8,
+          prices,
           region: 'us-central1',
+          vcpus: 4,
         },),).toBe(NO_PRICE_ROW,);
-        for (const row of GCLOUD_PRICE_ROWS) {
-          expect(row.bootDiskType,).toBe(bootDiskTypeForMachineType(row.machineType,),);
-        }
-        expect(GCLOUD_PRICE_ROWS.filter(function hasStandard(row,) {
-          return row.standardUsdPerHour !== undefined;
-        },),).toHaveLength(1,);
+        expect(bootDiskTypeForMachineType('n4-highcpu-4',),).toBe(n4.bootDiskType,);
       },
     },),
   ],
@@ -1222,6 +1233,15 @@ await describe({
           sandbox,
           world: {
             disks: [],
+            machineTypes: [
+              ...standardMachineTypes(),
+              {
+                guestCpus: 4,
+                memoryMb: 16_384,
+                name: 'n4-standard-4',
+                zone: 'us-central1-a',
+              },
+            ],
             instances: [
               {
                 machineType: 'n4-highcpu-4',
@@ -2045,7 +2065,7 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory in a region the pinned table does not price.
+         State directory in a region the stand-in price list does not price.
          */
         const state = await prepareGcloudWorld({
           sandbox,
@@ -2055,18 +2075,18 @@ await describe({
                 guestCpus: 2,
                 memoryMb: 8_192,
                 name: 'e2-standard-2',
-                zone: 'europe-west1-b',
+                zone: 'asia-east1-a',
               },
               {
                 guestCpus: 4,
                 memoryMb: 16_384,
                 name: 'e2-standard-4',
-                zone: 'europe-west1-b',
+                zone: 'asia-east1-a',
               },
             ],
             zones: [{
-              name: 'europe-west1-b',
-              region: 'europe-west1',
+              name: 'asia-east1-a',
+              region: 'asia-east1',
             },],
           },
         },);
@@ -2085,8 +2105,8 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('* e2-standard-2 in europe-west1',);
-        expect(result.stdout,).toContain('the price was not read for this machine type in this region',);
+        expect(result.stdout,).toContain('* e2-standard-2 in asia-east1',);
+        expect(result.stdout,).toContain('the spot price was not read for this machine type in this region',);
         expect(result.stdout,).toContain('pd-balanced boot disk',);
       },
     },),
@@ -2131,6 +2151,10 @@ await describe({
       name: 'direct sizes calls agree on the default allocation',
       fn: async () => {
         await using sandbox = await createSandbox({},);
+        using _prices = withEnv({
+          name: 'MVM_PRICE_LISTS_DIR',
+          value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+        },);
         /**
          State directory with the standard zones and types.
          */

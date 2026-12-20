@@ -11,6 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { expandedChecksOf, } from './expanded-checks-of-a-landing.ts';
 import {
   type Report,
@@ -22,6 +23,7 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import { removeChecksWorktreesOfEndedLandings, } from './the-checks-worktrees-a-failed-removal-left.ts';
 import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
 import { pantsGoalOfLandingCheck, } from './the-pants-goal-of-a-landing-check.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
@@ -33,9 +35,10 @@ import type { GitRunner, } from './worktree-of-a-run.ts';
 const LOG_NAME_CHARACTERS = 140;
 
 /**
- What `FILE_ENFORCER_IDLE_SECONDS` is set to for every check: one second, the smallest whole number of seconds the setting
- accepts, so the per-worktree server leaves about one second after the check's last client and the worktree disposer can wait for
- its PID to end instead of finding it still holding the folder (`package/file-enforcer/cli/README.md`, "The server").
+ What `FILE_ENFORCER_IDLE_SECONDS` is set to for every check: one second, low enough that the per-worktree server leaves about
+ a second after the check's last client, so the worktree disposer can wait for its PID to end instead of finding it still
+ holding the folder (`package/file-enforcer/cli/README.md`, "The server"). The root `//:check.files` target in `BUILD` names
+ it in `extra_env_vars`, because Pants gives a task only the environment variables its target names.
  */
 const FILE_ENFORCER_IDLE_SECONDS = '1';
 
@@ -482,6 +485,16 @@ export async function runChecksOfALanding({
   readonly run: RunCommand;
   readonly report: Report;
 },): Promise<readonly string[]> {
+  try {
+    await removeChecksWorktreesOfEndedLandings({
+      checkoutFolder,
+      git,
+      report,
+    },);
+  }
+  catch (error) {
+    report(`${timedLineOf({ line: `earlier checks worktrees could not be removed: ${caughtValueText(error,)}`, },)}\n`,);
+  }
   /**
    The fresh worktree of the merged commit the checks run in, removed when this function returns or throws.
    */
