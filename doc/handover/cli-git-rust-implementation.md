@@ -54,10 +54,10 @@ move its durable facts to their canonical doc and delete it from this page.
 This section supersedes the open-work sections written at 15:58:27,
 16:35:52,
 18:24:28 and 18:48:58.
-The state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
-its `level.txt` is ignored,
-since there is no agent count and where work runs follows `AGENTS.md` rule `LXO`,
-and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs as soon as they are queued.
+The state folder is `~/temp/agent/small-code-repairs-2026-12-15`.
+There is no agent count,
+and where work runs follows `AGENTS.md` rule `LXO`:
+the starter unit `start-each-waiting-brief-without-a-count-20261219-1925.service` starts queued briefs as soon as they are queued.
 The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
 #### The old-issue hold
@@ -75,20 +75,23 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **Agents running at 19:13**,
+- **Agents running at 19:25**,
   each landed when it ends and its report is read:
-  `advisor-default-reviewer-model-may-be-an-ordered-list` (notify the owner when it is live in Pi;
-  the owner asked),
-  `refresh-before-load-rebuilds-before-pi-loads`,
-  `starter-keeps-no-agent-count`,
   `chromapm-links-no-tool-it-takes-from-the-distribution`,
   `chromapm-sudo-launch-runs-the-package-manager-as-root`,
   `clone-destruction-splits-checks-guids-and-stays-quiet-when-blind`,
-  `mvm-google-cloud-round-1-setup-and-probe` (read its report before mvm's round 2),
-  `cargo-shadow-tests-left-out-under-pants-run` and `fuzz-targets-keep-their-pants-timeout`.
-- **The virtual model's expiry order with Ember last** is being landed
-  (`feat/writer-uses-neuralwatt-free-daily-energy-first`);
-  then check from the Pi session files that Synthetic takes writer requests while its credits sit full.
+  `mvm-google-cloud-round-2-backend-base-records-and-listing`,
+  `pi-plugin-refresh-rebuilds-only-what-changed` (the refresh rebuilt `neuralwatt` after commits that touched neither it nor its inputs;
+  with rebuild-before-load each such Pi start waits about 7 s;
+  tell the owner Pi starts cleanly once it lands)
+  and `fuzz-targets-keep-their-pants-timeout`.
+- **Landed between 19:13 and 19:25**:
+  the expiry order with Ember last (Synthetic answered 9 calls against Qwen's 6 in its first minute),
+  the advisor's ordered reviewer list (the owner was notified),
+  rebuild-before-load for Pi,
+  the starter without a count,
+  cargo-shadow's 175 tests under Pants,
+  and mvm's round-1 probe record.
 - **chromapm:**
   `0.3.0-alpha.9` is released,
   locked and installed,
