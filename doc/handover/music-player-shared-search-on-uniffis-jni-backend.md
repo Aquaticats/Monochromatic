@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T14:24:29-05:00)
+## State (2026-12-20T14:31:10-05:00)
 
 Steps 1,
 2 and 3 of the shared Search plan are on `main`;
@@ -166,14 +166,13 @@ The peak cache:
    all four show whole in light and dark,
    and the Unlock button answers hover,
    press and the keyboard.
-   Two defects it found are being fixed:
-   - `music-player-desktop-app-restore-notice-does-not-depend-on-which-answer-comes-first`
-      (branch `fix/music-player-desktop-app-restore-notice-does-not-depend-on-which-answer-comes-first`):
-      the line "The last track couldn't be reopened" never showed when the walk of the reopened folder ended
-      before the keystore answered,
-      which a folder of a few short files does.
-      A restore test failed once in a full run of the suite and passed alone;
-      the run finds out whether it is the same race.
+   Of the two defects it found,
+   one is fixed and one is being fixed:
+   - The line "The last track couldn't be reopened" never showed when the walk of the reopened folder ended
+      before the keystore answered.
+      That is fixed on `main`:
+      the notice no longer depends on which of the two arrives first.
+      The same race made a restore test fail once in a full run of the suite.
    - `music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`
       (branch `fix/music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`):
       a lookup after a listing can still read the keystore on the cache's own thread.
