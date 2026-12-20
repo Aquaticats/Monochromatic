@@ -48,7 +48,7 @@ export const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
  ```
  */
 export const BACKEND_ARGUMENT: DescribedString = requiredString(
-  `Backend to target, which every call must name: ${BACKEND_KIND_LIST}. There is no default, and a call that names none is refused. There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call; under the gcloud backend this build carries listing, destroy, folder leftovers and sizes, and creating a machine is refused until a later round adds it.`,
+  `Backend to target, which every call must name: ${BACKEND_KIND_LIST}. There is no default, and a call that names none is refused. There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call; under gcloud pass it to every follow-up call too, as no record routes them.`,
 );
 
 /**

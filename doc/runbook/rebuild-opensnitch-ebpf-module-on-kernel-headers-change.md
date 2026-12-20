@@ -253,3 +253,16 @@ The installed OpenSnitch objects stay in place until `opensnitch-ebpf-module-git
 that package overwrites them with its own objects.
 `bc` remains installed because it was marked explicit;
 remove it only with `sudo pacman --remove --recursive bc` if it is no longer wanted.
+
+## After the boot of 2026-12-19T20:51:57-05:00 on kernel 7.3.9-2-cachyos
+
+The objects rebuilt on 2026-12-17 for this kernel loaded at the boot:
+`opensnitchd` ran with `ProcMonitorMethod` `ebpf`,
+and its log held no warning or error from 20:52:18.
+With the owner's yes,
+`LogLevel` was set to 0 from 21:02:37 to 21:02:59 local time and then put back to 2 from a copy of the config file.
+In that window the eBPF exec monitor logged 2,913 exec events,
+each naming the started program by its own path:
+`/usr/bin/systemctl` started by `/usr/bin/sudo` read as `/usr/bin/systemctl`.
+A test `ssh` to another machine made in the same window left no line in the log,
+for a reason not found.

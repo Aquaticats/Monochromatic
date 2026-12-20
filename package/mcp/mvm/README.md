@@ -141,21 +141,35 @@ It mirrors the CLI's `--backend` selection,
 which also has no default.
 Since nothing records which backend a VM lives on,
 pass the same `backend` to follow-up tool calls that you used in `create_vm`.
-Under `gcloud` this build carries `list_vms`,
-`destroy_vm`,
-`list_sizes` and folder leftovers,
-and creating or reaching a machine is refused until a later round adds it.
+Under `gcloud` the server carries the full backend:
+list,
+create,
+clone,
+destroy,
+exec,
+run,
+push,
+pull,
+update,
+sizes and folder leftovers,
+all with the same `backend` argument on every follow-up call.
 
 ## Backends
 
 - **gcloud**:
    Google Compute Engine through the `gcloud` command;
    any platform,
-   using the existing `gcloud` login.
-   This build carries records,
-   listing,
-   folder leftovers and sizes;
-   creating and reaching a machine is refused until a later round adds it.
+   using the existing `gcloud` login,
+   spot first with standard on capacity refusal,
+   quota wait and refusal,
+   IAP with Cloud NAT by default.
+   Tunables:
+   `MVM_GCLOUD_PROJECT`,
+   `MVM_GCLOUD_ZONES`,
+   `MVM_GCLOUD_MACHINE_TYPE`,
+   `MVM_GCLOUD_NETWORK`,
+   `MVM_GCLOUD_COMMAND`,
+   `MVM_GCLOUD_DATA_DIR`.
 - **libvirt**:
    local QEMU/KVM.
    Linux only.

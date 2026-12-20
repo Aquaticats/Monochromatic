@@ -567,3 +567,16 @@ and `lastReadAt` moved from 16:41:44 to 16:42:44 with no `unreadable` field.
 For step 3 it ran no `sudo` of its own and read the times sudo logs for the watcher's command instead:
 10 to 36 ms in four reads,
 so the 10 second bound stays.
+
+## After the boot of 2026-12-19T20:51:57-05:00
+
+The installed `hardware-error-watch.service` came back by itself at the boot,
+with no transient counter poll:
+issue 6968's fix moved the counter pass into it.
+Its start at 20:52:19 wrote `SOURCES-READ` with `pstore`,
+`zfs-pool-health` and the other sources and no `SOURCES-FAILED` line,
+and no line of a CPU or memory error by 21:01:15.
+`systemd-pstore.service` did not run at this boot:
+its condition answered no,
+which it does when pstore holds no record,
+so no crashed kernel left a record before the reboot.

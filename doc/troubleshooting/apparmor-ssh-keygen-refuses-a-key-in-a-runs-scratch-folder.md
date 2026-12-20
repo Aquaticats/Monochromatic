@@ -88,6 +88,16 @@ The readings are summarized in the probe record
   this is a host change that only the coordinating session may
   make;
   the run did not widen it and did not move key generation elsewhere.
+- Widen the profiles for mvm's managed key folder,
+  as was done for `~/.local/share/mvm/ovh` on 2026-11-28 and for `~/.local/share/mvm/gcloud` on 2026-12-19:
+  `/etc/apparmor.d/local/ssh-keygen` gained
+  `owner @{HOME}/.local/share/mvm/gcloud/ rw,` and `owner @{HOME}/.local/share/mvm/gcloud/* rw,`,
+  and `/etc/apparmor.d/local/ssh` gained `owner @{HOME}/.local/share/mvm/gcloud/{,*} r,`
+  (copies of the earlier files beside them end in `.before-gcloud-20261219`);
+  both profiles were reloaded with `apparmor_parser --replace`,
+  and `ssh-keygen -t ed25519` then saved a key in that folder and exited 0.
+  Tradeoff:
+  `ssh-keygen` may write any file in that one folder.
 
 ## What does not work
 

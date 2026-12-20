@@ -160,10 +160,10 @@ function deleteFailureOf({
 
  @example
  ```ts
- const answer = await deleteInstance({ fullName: 'mvm-dev', project, zone: 'us-central1-a' });
+ const answer = await deleteGcloudInstance({ fullName: 'mvm-dev', project, zone: 'us-central1-a' });
  ```
  */
-function deleteInstance({
+export function deleteGcloudInstance({
   fullName,
   project,
   zone,
@@ -267,7 +267,7 @@ export async function gcloudDestroy({
        What `gcloud compute instances delete` answered.
        */
       // oxlint-disable-next-line no-await-in-loop -- one zone's delete at a time, so a failure names its zone
-      const answer = await deleteInstance({
+      const answer = await deleteGcloudInstance({
         fullName,
         project,
         zone: machine.zone,
@@ -383,7 +383,7 @@ export async function gcloudDestroyAll(): Promise<void> {
      What `gcloud compute instances delete` answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
-    const answer = await deleteInstance({
+    const answer = await deleteGcloudInstance({
       fullName: machine.fullName,
       project,
       zone: machine.zone,

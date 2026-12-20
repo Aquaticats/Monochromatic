@@ -38,7 +38,7 @@ export const sizesTool: ToolEntry = defineTool({
   name: 'list_sizes',
   entry: {
     description:
-      'Prints what a create with the same arguments would take, and what it costs, without creating anything: on libvirt the exact numbers a guest is allocated, on Hetzner the server types that fit ordered by their own hourly price with the smallest marked, and on OVHcloud the sizes that fit ordered cheapest first by the whole hour OVHcloud bills with the one a create would take marked. Reads through the same resolution a create runs, so the marked size is the size a create takes.',
+      'Prints what a create with the same arguments would take, and what it costs, without creating anything: on libvirt the exact numbers a guest is allocated, on Hetzner the server types that fit ordered by their own hourly price with the smallest marked, on OVHcloud the sizes that fit ordered cheapest first by the whole hour OVHcloud bills with the one a create would take marked, and on gcloud the offered machine types that fit ordered cheapest first by the pinned spot table with the one a create would take marked. Reads through the same resolution a create runs, so the marked size is the size a create takes.',
     schema: strictArguments({
       image: optionalString(
         'Image the create would boot (backend-specific): the disk on libvirt, and which sizes can boot it on OVHcloud; ignored by Hetzner',
