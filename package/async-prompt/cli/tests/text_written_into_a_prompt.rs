@@ -1,8 +1,9 @@
 //! What:
-//! Checks that hostile prompt text is made visible and then encoded for bash and zsh.
+//! Checks that hostile prompt text is made visible and then prepared for bash and zsh.
 //! Why:
-//! Each shell has its own prompt syntax,
-//! and the hostile set must show as itself in every one of them.
+//! Bash receives the visible text through a shell variable named in `PS1`,
+//! zsh doubles percent signs,
+//! and the hostile set must show as itself in both.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +16,7 @@
 /// zsh,
 /// fish and PowerShell in this package.
 /// Why:
-/// The tests choose each shell's encoding rule through this value.
+/// The tests choose each shell's rule through this value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -23,9 +24,9 @@
 /// ```
 use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
 
-/// Import the function that escapes text for a shell's prompt.
+/// Import the function that prepares text for a shell's prompt.
 /// What:
-/// `written_into_prompt` is the package function that applies one shell's prompt escaping.
+/// `written_into_prompt` is the package function that applies one shell's rule.
 /// Why:
 /// The tests check its output for each shell.
 ///
@@ -37,11 +38,11 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::text_written_into
 
 /// Import the terminal visible-name function.
 /// What:
-/// `visible` replaces control and hidden characters with visible names before encoding.
+/// `visible` replaces control and hidden characters with visible names before shell preparation.
 /// Why:
 /// The tests run the same order the prompt uses:
 /// visible names first,
-/// then shell encoding at the point of writing.
+/// then shell preparation at the point of writing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,16 +67,18 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_
 const HOSTILE_TEXT: &str = "$(id) `id` 100% %F{red} it's \"quoted\" one\ntwo one\rtwo \x1b[2J";
 
 /// What:
-/// What bash's `PS1` must receive for `HOSTILE_TEXT`.
+/// What bash's variable,
+/// fish's prompt and PowerShell's prompt must receive for `HOSTILE_TEXT`.
 /// Why:
-/// `$` and backquotes gain a backslash,
-/// and the controls become their caret names.
+/// Bash expands its variable without decoding or expanding its value,
+/// and fish and PowerShell evaluate nothing,
+/// so only the visible-name step changes the text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const BASH_HOSTILE = '\\$(id) \\`id\\` 100% %F{red} it\'s "quoted" one^Jtwo one^Mtwo ^[[2J';
+/// const UNCHANGED_HOSTILE = '$(id) `id` 100% %F{red} it\'s "quoted" one^Jtwo one^Mtwo ^[[2J';
 /// ```
-const BASH_HOSTILE: &str = r#"\$(id) \`id\` 100% %F{red} it's "quoted" one^Jtwo one^Mtwo ^[[2J"#;
+const UNCHANGED_HOSTILE: &str = r#"$(id) `id` 100% %F{red} it's "quoted" one^Jtwo one^Mtwo ^[[2J"#;
 
 /// What:
 /// What zsh's `PROMPT` must receive for `HOSTILE_TEXT`.
@@ -90,21 +93,9 @@ const BASH_HOSTILE: &str = r#"\$(id) \`id\` 100% %F{red} it's "quoted" one^Jtwo 
 const ZSH_HOSTILE: &str = r#"$(id) `id` 100%% %%F{red} it's "quoted" one^Jtwo one^Mtwo ^[[2J"#;
 
 /// What:
-/// What fish's and PowerShell's prompts must receive for `HOSTILE_TEXT`.
-/// Why:
-/// Both print the visible text and evaluate nothing in it,
-/// so only the visible-name step changes the text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PRINTING_HOSTILE = '$(id) `id` 100% %F{red} it\'s "quoted" one^Jtwo one^Mtwo ^[[2J';
-/// ```
-const PRINTING_HOSTILE: &str = r#"$(id) `id` 100% %F{red} it's "quoted" one^Jtwo one^Mtwo ^[[2J"#;
-
-/// What:
 /// Runs raw text through the two safety steps in their order:
 /// visible names first,
-/// then shell encoding at the point of writing.
+/// then shell preparation at the point of writing.
 /// Why:
 /// The tests need the same result the prompt writer will place in the shell's prompt.
 ///
@@ -122,7 +113,7 @@ fn prompt_text(
     // What:
     // `visible(raw_text)` returns an owned `String` of visible names.
     // Why:
-    // The layout and the shell encoder both work on visible text.
+    // The layout and the shell preparation both work on visible text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -132,7 +123,7 @@ fn prompt_text(
     // What:
     // `&shown` lends the owned text to `written_into_prompt` without moving it.
     // Why:
-    // The function returns the encoded copy and the test keeps `shown` until it ends.
+    // The function returns the prepared copy and the test keeps `shown` until it ends.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -157,10 +148,10 @@ fn hostile_text_is_safe_in_every_shell() {
     // const cases: [PromptShell, string][] = [...];
     // ```
     let cases: [(PromptShell, &str); 4] = [
-        (PromptShell::Bash, BASH_HOSTILE),
+        (PromptShell::Bash, UNCHANGED_HOSTILE),
         (PromptShell::Zsh, ZSH_HOSTILE),
-        (PromptShell::Fish, PRINTING_HOSTILE),
-        (PromptShell::PowerShell, PRINTING_HOSTILE),
+        (PromptShell::Fish, UNCHANGED_HOSTILE),
+        (PromptShell::PowerShell, UNCHANGED_HOSTILE),
     ];
     // What:
     // `for (shell, expected) in cases` destructures each pair (Rust arrays are iterated by value).
@@ -173,25 +164,25 @@ fn hostile_text_is_safe_in_every_shell() {
     // ```
     for (shell, expected) in cases {
         // What:
-        // `prompt_text` runs the visible step then the shell encoding for `shell`.
+        // `prompt_text` runs the visible step then the shell preparation for `shell`.
         // Why:
-        // `encoded` is what the prompt writer would give the shell for the hostile text.
+        // `prepared` is what the prompt writer would give the shell for the hostile text.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const encoded = promptText(shell, HOSTILE_TEXT);
+        // const prepared = promptText(shell, HOSTILE_TEXT);
         // ```
-        let encoded: String = prompt_text(shell, HOSTILE_TEXT);
+        let prepared: String = prompt_text(shell, HOSTILE_TEXT);
         // What:
-        // `assert_eq!` compares the encoded text with the expected text for this shell.
+        // `assert_eq!` compares the prepared text with the expected text for this shell.
         // Why:
-        // A missed escape or a doubled one fails here with the shell in the message.
+        // A wrong escape or a missing visible name fails here with the shell in the message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // expect(encoded).toBe(expected);
+        // expect(prepared).toBe(expected);
         // ```
-        assert_eq!(encoded, expected, "{shell:?}");
+        assert_eq!(prepared, expected, "{shell:?}");
         // What:
         // `['\n', '\r', '\x1b']` is an array of the raw terminal-acting characters.
         // Why:
@@ -200,23 +191,21 @@ fn hostile_text_is_safe_in_every_shell() {
         // In TS you'd write (pseudocode):
         // ```ts
         // for (const control of ['\n', '\r', '\x1b']) {
-        //   expect(encoded.includes(control)).toBe(false);
+        //   expect(prepared.includes(control)).toBe(false);
         // }
         // ```
         let controls: [char; 3] = ['\n', '\r', '\x1b'];
         for control in controls {
-            // What: `encoded.contains(control)` asks whether the raw character is present.
+            // What: `prepared.contains(control)` asks whether the raw character is present.
             // Why: its presence would act on the terminal instead of showing a name.
-            assert!(!encoded.contains(control), "{shell:?} kept {control:?}");
+            assert!(!prepared.contains(control), "{shell:?} kept {control:?}");
         }
     }
 }
 
-/// Bash escapes backslash,
-/// dollar and backquote,
-/// and leaves every other character unchanged.
+/// Bash returns the text unchanged for its prompt variable.
 #[test]
-fn bash_escapes_backslash_dollar_and_backquote() {
+fn bash_returns_text_unchanged_for_its_prompt_variable() {
     // What:
     // `r"..."` is a Rust raw string: backslashes are literal characters in the text.
     // Why:
@@ -231,25 +220,16 @@ fn bash_escapes_backslash_dollar_and_backquote() {
     // ```
     let input: &str = r"\u \\ $HOME $(id) `id`";
     // What:
-    // The expected text doubles every backslash and puts one before `$` and each backquote.
-    // Why:
-    // Bash then displays the exact original characters instead of expanding them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(writtenIntoPrompt('bash', input)).toBe('\\\\u \\\\\\\\ \\$HOME \\$(id) \\`id\\`');
-    // ```
-    let expected: &str = r"\\u \\\\ \$HOME \$(id) \`id\`";
-    // What:
     // `written_into_prompt` gets the shell as a value and the text by borrow.
     // Why:
-    // This checks bash's rule without the visible-name step changing the input.
+    // The hook places this exact text in a shell variable that `PS1` names,
+    // and bash expands that variable without decoding or expanding its value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(writtenIntoPrompt(PromptShell.Bash, input)).toBe(expected);
+    // expect(writtenIntoPrompt(PromptShell.Bash, input)).toBe(input);
     // ```
-    assert_eq!(written_into_prompt(PromptShell::Bash, input), expected);
+    assert_eq!(written_into_prompt(PromptShell::Bash, input), input);
 }
 
 /// Bash keeps text that is already escaped as literal text.
@@ -258,7 +238,7 @@ fn bash_keeps_already_escaped_text_literal() {
     // What:
     // `r"\$HOME \\u 100%%"` already contains a backslash before a dollar and two before `u`.
     // Why:
-    // Escaping every backslash and dollar must not let bash decode the old escapes again.
+    // Text that looks like an old prompt escape must stay exactly as written in the prompt variable.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -266,15 +246,13 @@ fn bash_keeps_already_escaped_text_literal() {
     // ```
     let input: &str = r"\$HOME \\u 100%%";
     // What:
-    // Each backslash becomes two and each dollar gains one,
-    // leaving the original text printable.
+    // `written_into_prompt` returns the same borrowed text as a new owned `String`.
     // Why:
-    // The branches for backslash and dollar are both exercised on already-escaped text.
+    // Bash's variable expansion leaves the value unchanged.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(writtenIntoPrompt('bash', input)).toBe('\\\\\\$HOME \\\\\\\\u 100%%');
+    // expect(writtenIntoPrompt(PromptShell.Bash, input)).toBe(input);
     // ```
-    let expected: &str = r"\\\$HOME \\\\u 100%%";
-    assert_eq!(written_into_prompt(PromptShell::Bash, input), expected);
+    assert_eq!(written_into_prompt(PromptShell::Bash, input), input);
 }

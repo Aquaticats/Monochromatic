@@ -33,8 +33,8 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PromptShell {
     /// Bash,
-    /// which expands `\`,
-    /// `$` and backquotes in `PS1` when `promptvars` is on.
+    /// whose `PS1` names a shell variable holding the text,
+    /// because `PS1` itself decodes backslash escapes and expands `$` and backquotes.
     Bash,
     /// Zsh,
     /// which reads `%` prompt escapes in `PROMPT` and is kept without `PROMPT_SUBST`.
