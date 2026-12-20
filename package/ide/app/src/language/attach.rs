@@ -105,7 +105,7 @@ fn forget_results(
 struct SendEndCause {
     /// The worker's own message channel.
     internal: tokio::sync::mpsc::UnboundedSender<Internal>,
-    /// The record of the server whose start failed.
+    /// The record of the server whose process ended.
     identity: ServerIdentity,
 }
 
@@ -231,7 +231,7 @@ pub(super) async fn attach(worker: &mut Worker) {
 pub(super) async fn revive(worker: &mut Worker) -> bool {
     let mut exited = false;
     for record in worker.session.servers.iter() {
-        if record.attached && record.state == ServerState::Exited {
+        if record.attached && matches!(record.state, ServerState::Crashed { .. }) {
             exited = true;
             break;
         }
@@ -303,29 +303,27 @@ pub(super) fn exited(
     };
     let was_ready = worker.session.servers[index].ready().is_some();
     let state = if was_ready {
-        ServerState::Exited
+        ServerState::Crashed {
+            reason: "the server process ended unexpectedly".to_string(),
+        }
     } else {
         ServerState::FailedToStart {
-            reason: "the server process ended before it finished starting".to_string(),
+            reason: "the server crashed before it finished starting".to_string(),
         }
     };
     // The record waits briefly for the server's last standard-error lines; the state does not.
-    // A start that failed is given those lines afterwards, so its reason can say what the server wrote.
+    // The state is given those lines afterwards, so its reason can say what the server wrote.
     let identity = worker.session.servers[index].identity.clone();
-    if was_ready {
-        report::ended_unexpectedly(identity.name.clone(), true);
-    } else {
-        let internal = worker.internal.clone();
-        let name = identity.name.clone();
-        report::ended_unexpectedly_then(
-            name,
-            false,
-            SendEndCause {
-                internal,
-                identity,
-            },
-        );
-    }
+    let internal = worker.internal.clone();
+    let name = identity.name.clone();
+    report::ended_unexpectedly_then(
+        name,
+        was_ready,
+        SendEndCause {
+            internal,
+            identity,
+        },
+    );
     retire(worker, index, state, false);
     if !worker.session.servers[index].attached {
         worker.session.servers.remove(index);
@@ -380,11 +378,11 @@ const CAUSE_LINES: usize = 4;
 const CAUSE_LINE_BYTES: usize = 200;
 
 /// What:
-///  Append the last lines a server wrote to standard error to the reason its start failed.
+///  Append the last lines a server wrote to standard error to the reason its start failed or it crashed.
 ///  `&[String]` lends the lines,
 ///  oldest first.
 /// Why:
-///  "The server process ended before it finished starting" names no cause;
+///  "The server process ended unexpectedly" names no cause;
 ///  the server usually states it on standard error,
 ///  and the log is not where the reader of the window looks.
 ///  Only the last lines,
@@ -421,7 +419,7 @@ fn with_lines(
 }
 
 /// What:
-///  The last standard-error lines of a server whose start failed arrived:
+///  The last standard-error lines of a server whose start failed or that crashed arrived:
 ///  state them in the reason.
 /// Why:
 ///  They are complete only after the server's standard error ended or `SETTLE` passed,
@@ -442,20 +440,26 @@ pub(super) fn end_cause(
         return;
     };
     let record = &mut worker.session.servers[index];
-    let ServerState::FailedToStart {
-        reason,
-    } = &record.state
-    else {
-        return;
-    };
     if lines.is_empty() {
         return;
     }
-    let updated = with_lines(reason.clone(), &lines);
-    tracing::debug!(server = %server.name, lines = lines.len(), "stated the cause of a failed start");
-    record.state = ServerState::FailedToStart {
-        reason: updated,
-    };
+    match record.state.clone() {
+        ServerState::FailedToStart {
+            reason,
+        } => {
+            let updated = with_lines(reason, &lines);
+            tracing::debug!(server = %server.name, lines = lines.len(), "stated the cause of a failed start");
+            record.state = ServerState::FailedToStart { reason: updated };
+        }
+        ServerState::Crashed {
+            reason,
+        } => {
+            let updated = with_lines(reason, &lines);
+            tracing::debug!(server = %server.name, lines = lines.len(), "stated the crash's last lines");
+            record.state = ServerState::Crashed { reason: updated };
+        }
+        _ => {}
+    }
 }
 
 /// The reason text a failed start carries is built without a server.

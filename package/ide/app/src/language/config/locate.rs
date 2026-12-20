@@ -2,7 +2,7 @@
 //!  the reasons a server is unavailable,
 //!  and the lookup that finds the real program or explains its absence.
 
-/// The TypeScript server is the project's own copy.
+/// The tsrs server is the project's own copy.
 use super::typescript;
 /// The lookup in the directories the toolchain provides,
 ///  and the state that says whether the toolchain serves the project.

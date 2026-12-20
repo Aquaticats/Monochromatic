@@ -145,7 +145,7 @@ fn a_failed_start_and_a_refused_launch_each_give_their_cause() {
         &status(vec![row(
             "rust-analyzer",
             ServerState::FailedToStart {
-                reason: "the server process ended before it finished starting".to_string(),
+                reason: "the server crashed before it finished starting".to_string(),
             },
             None,
         )]),
@@ -154,7 +154,7 @@ fn a_failed_start_and_a_refused_launch_each_give_their_cause() {
     assert!(
         has_line_starting(
             &failed,
-            "rust-analyzer failed to start: the server process ended"
+            "rust-analyzer failed to start: the server crashed before it finished starting"
         ),
         "{failed:?}"
     );
@@ -183,7 +183,7 @@ fn a_failed_start_and_a_refused_launch_each_give_their_cause() {
 #[test]
 fn a_reason_that_ends_with_server_lines_gets_no_period_added() {
     let reason =
-        "the server process ended before it finished starting; the server wrote this to its standard error:\nmise ERROR not trusted"
+        "the server crashed before it finished starting; the server wrote this to its standard error:\nmise ERROR not trusted"
             .to_string();
     let shown = lines(
         &status(vec![row(
@@ -197,7 +197,30 @@ fn a_reason_that_ends_with_server_lines_gets_no_period_added() {
     );
     assert_eq!(
         shown[1],
-        "rust-analyzer failed to start: the server process ended before it finished starting; the server wrote this to its standard error:\nmise ERROR not trusted"
+        "rust-analyzer failed to start: the server crashed before it finished starting; the server wrote this to its standard error:\nmise ERROR not trusted"
+    );
+}
+
+#[test]
+fn a_crashed_server_gives_its_last_lines() {
+    let reason = "the server process ended unexpectedly; the server wrote this to its standard error:\nthread 'tsrs' panicked at crates/tsrs_cli/src/lsp.rs:43:21:";
+    let shown = lines(
+        &status(vec![row(
+            "typescript-native",
+            ServerState::Crashed {
+                reason: reason.to_string(),
+            },
+            None,
+        )]),
+        &[],
+    );
+    assert!(
+        has_line_with(&shown, &["typescript-native crashed: the server process ended unexpectedly"]),
+        "{shown:?}"
+    );
+    assert!(
+        shown.iter().any(|line| return line.contains("thread 'tsrs' panicked at crates/tsrs_cli/src/lsp.rs:43:21:")),
+        "{shown:?}"
     );
 }
 

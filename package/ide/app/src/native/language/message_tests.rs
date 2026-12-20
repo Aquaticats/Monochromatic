@@ -256,6 +256,16 @@ fn no_server_is_explained_by_the_status() {
         message::explain(Action::Hover, &[], &failed),
         "scripted-ls failed to start: it exited. Press Ctrl+Q again to start it again."
     );
+    let crashed = status(
+        DocumentState::Attached,
+        Some(ServerState::Crashed {
+            reason: "the server process ended unexpectedly".to_string(),
+        }),
+    );
+    assert_eq!(
+        message::explain(Action::Hover, &[], &crashed),
+        "scripted-ls crashed: the server process ended unexpectedly. Press Ctrl+Q again to start it again."
+    );
     let ready = status(DocumentState::Attached, Some(ServerState::Ready));
     assert!(!message::needs_reopen(&ready));
 }

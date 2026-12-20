@@ -71,9 +71,9 @@ fn problem(row: &ServerStatus) -> Option<String> {
         ServerState::FailedToStart {
             reason,
         } => Some(sentence(&format!("{server} failed to start: {reason}"))),
-        ServerState::Exited => Some(format!(
-            "{server} stopped. Open the file again to start it again."
-        )),
+        ServerState::Crashed {
+            reason,
+        } => Some(sentence(&format!("{server} crashed: {reason}"))),
         ServerState::Unsynchronized => Some(format!(
             "{server} cannot follow changes made to this file outside the IDE, so it is not asked about it. Open the file again to give it the current text."
         )),
@@ -101,7 +101,7 @@ fn retried_on_display(state: &ServerState) -> bool {
         state,
         ServerState::MissingExecutable { .. }
             | ServerState::FailedToStart { .. }
-            | ServerState::Exited
+            | ServerState::Crashed { .. }
     );
 }
 

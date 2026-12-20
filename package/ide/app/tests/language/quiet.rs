@@ -145,8 +145,31 @@ fn a_crashed_server_is_logged_with_its_last_stderr_lines() {
     probe.open(&root.join("file.scripted"), "alpha\n");
     probe.until_ready();
     let _crashing = probe.request(RequestKind::Hover, 1);
-    probe.wait_for("the exited state");
-    while !(probe.state(SERVER) == Some(&ServerState::Exited)) {
+    probe.wait_for("the crashed state");
+    while !matches!(probe.state(SERVER), Some(ServerState::Crashed { .. })) {
+        probe.step();
+    }
+    probe.wait_for("the crash state to carry the server's last lines");
+    while !matches!(
+        probe.state(SERVER),
+        Some(ServerState::Crashed { reason }) if reason.contains("panicked at the hover request")
+    ) {
+        probe.step();
+    }
+    let Some(ServerState::Crashed {
+        reason,
+    }) = probe.state(SERVER)
+    else {
+        panic!("the server did not end in the crashed state");
+    };
+    assert!(
+        reason.contains("scripted server starting")
+            && reason.contains("panicked at the hover request"),
+        "the crash state names the server's last lines: {reason}"
+    );
+    probe.wait_for("the crash in the entry");
+    while !(probe.notice_contains("crashed")
+        && probe.notice_contains("panicked at the hover request")) {
         probe.step();
     }
     drop(probe);
@@ -197,7 +220,7 @@ fn a_server_that_ends_during_its_start_is_logged_with_its_stderr_lines() {
     assert_eq!(
         probe.state(SERVER),
         Some(&ServerState::FailedToStart {
-            reason: "the server process ended before it finished starting; the server wrote this to its standard error:\ncannot read the configuration".to_string()
+            reason: "the server crashed before it finished starting; the server wrote this to its standard error:\ncannot read the configuration".to_string()
         })
     );
     // The same words are on screen as the entry that says why nothing works.

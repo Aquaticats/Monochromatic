@@ -1,7 +1,7 @@
 //! Records of a server process that ended unexpectedly or did not finish starting,
 //!  with the last lines it wrote to standard error (`src/logging/stderr_tail.rs`).
-//!  The lines go into the log only;
-//! no user-facing note shows them.
+//!  The lines go into the log and, through the end cause, into the state that
+//!  names a failed start or a crash on screen.
 
 /// The kept standard-error lines of each server.
 use crate::logging::stderr_tail;
@@ -82,6 +82,7 @@ impl Drop for EndRecord {
 ///   void (async () => { while (!closed(server) && now() < until) await sleep(10); warn(...); })();
 /// }
 /// ```
+#[cfg(test)]
 pub(super) fn ended_unexpectedly(
     server: String,
     was_ready: bool,
@@ -109,9 +110,11 @@ pub(super) trait AfterEnd: Send + 'static {
 }
 
 /// The receiver that does nothing with the lines.
+#[cfg(test)]
 struct Nothing;
 
 /// Dropping the lines is the whole job of this receiver.
+#[cfg(test)]
 impl AfterEnd for Nothing {
     /// Ignore the lines.
     fn after_end(

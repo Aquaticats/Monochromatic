@@ -297,6 +297,15 @@ export const cases: Guard[] = [
     test: 'quiet::a_server_that_ends_during_its_start_is_logged_with_its_stderr_lines',
     failure: 'the cause in the reason'
   },
+  {
+    name: 'crash-cause-reaches-reason',
+    file: 'src/language/attach.rs',
+    before: 'record.state = ServerState::Crashed { reason: updated };',
+    after: 'tracing::trace!(%updated, "crash cause removed");',
+    integration: 'language',
+    test: 'quiet::a_crashed_server_is_logged_with_its_last_stderr_lines',
+    failure: "the crash state names the server's last lines"
+  },
   // A scratch directory is emptied in place: a sandbox binds it by path while another launch of the same project prepares it.
   {
     name: 'scratch-kept-in-place',
