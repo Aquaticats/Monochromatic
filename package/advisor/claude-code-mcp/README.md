@@ -1,14 +1,16 @@
 # @monochromatic-dev/advisor-claude-code-mcp
 
-The reviewer process boundary of the Claude Code advisor MCP server.
+The reviewer process boundary and the calling-conversation finder of the Claude Code advisor MCP server.
 
 The package starts `claude -p` for one model,
 writes a text on its standard input,
 reads the JSON result the run prints,
 and asks each model of an ordered list in turn until one answers.
+It also finds which Claude Code session file holds the conversation that made one MCP tool call
+and the record that conversation ends at.
 The MCP tool,
 the settings file,
-the call ledger and the session-file reading are later pieces and are not in this package.
+the call ledger and the serialized conversation text are later pieces and are not in this package.
 
 ## Status
 
@@ -22,6 +24,10 @@ and checked them with the stand-in described under "Tests".
 No independent review has read it,
 and no test starts the real `claude`;
 checking the built package against the real `claude` is the coordinating session's later step.
+A separate run added the calling-conversation finder and its tests;
+the finder's fixtures are hand-written from the probe records and no test runs Claude Code against it.
+The finder's records come from the probe records named under "Finding the calling conversation"
+and no independent review has read them.
 
 ## What one call does
 
@@ -91,13 +97,88 @@ When no model answers,
 or on cancellation or the shared deadline,
 `runReviewer` throws `AdvisorReviewerError` carrying `kind` and every `attempts` entry.
 
+## Finding the calling conversation
+
+`findCallingConversation` answers which Claude Code session file holds the conversation
+that made one MCP tool call and at which assistant record that conversation ends.
+Its inputs are what an MCP server knows when its tool is called:
+
+- `sessionId`: the value of `CLAUDE_CODE_SESSION_ID`;
+- `projectFolder`: the caller's project folder from `CLAUDE_PROJECT_DIR`, or the server's working folder;
+- `toolUseId`: the value of `_meta['claudecode/toolUseId']` from the `tools/call` request;
+- optional `homeFolder` (defaulting to the runtime's home folder), `logger`, `waitLimitMs` and `pollIntervalMs`.
+
+The project folder is resolved to an absolute path
+and its session folder sits under `<homeFolder>/.claude/projects`,
+named with every character outside ASCII letters and digits replaced by a hyphen,
+as `doc/handover/claude-code-mcp-advisor-grilling-evidence/probe-seven-server-source.txt` measured.
+Candidate root session files in that folder are the file named `<sessionId>.jsonl`
+and every other `.jsonl` file whose complete records carry `sessionId`
+as their top-level `session_id` field.
+The file written last by modification time is tried first;
+equal times fall back to path order.
+The finder does not rely on `derived-from` records:
+probe eight measured that after a second `/clear` the new file's `derived-from` names only the file before it,
+while its `assistant`, `user` and `attachment` records still carry the calling process's id as `session_id`.
+
+For a direct model call (`toolUseId` not starting `repl_`),
+the finder looks for a complete assistant record whose `tool_use` or `server_tool_use` block holds `toolUseId`
+in the candidate root file first and then its direct `subagents` files in name order.
+A subagent call is found in its own file under the selected root session's `subagents` folder,
+as probe one and probe eight measured.
+A partial trailing line is ignored by the session-transcript reader, so it cannot match by substring.
+
+The session file is still being written while the tool runs,
+so the finder polls until the record exists,
+bounded by `CALLING_CONVERSATION_WAIT_LIMIT_MS` (5000 ms)
+with `CALLING_CONVERSATION_POLL_INTERVAL_MS` (25 ms).
+The shipped wait bound is sized from the recorded measurements:
+probe two saw the assistant record absent at 1 ms and present at 51 ms,
+probe four saw it absent at 201 ms and present at 1005 ms,
+probe one saw a subagent call's record absent at 54 ms and present at 202 ms,
+and probe six saw a script's assistant record present at 11 ms.
+Unchanged files are not reread; the reader caches a file's records by size and modification time.
+
+For a call made from a script in Code Mode,
+the request's `toolUseId` starts `repl_` and no record holds it while the call runs,
+as probe six measured.
+The finder selects the newest candidate root file (the file written last),
+reads its newest `call-started` record,
+and waits for the complete assistant record holding that started call's `toolUseId`.
+That assistant record is the model's message holding the script, and the conversation ends there.
+
+The result carries `transcriptPath`, `endRecord`, `endRecordUuid` when the record has one,
+`foundBy` (`call-record` or `newest-started-call`) and `foundIn` (`environment-named-file` or `environment-naming-file`,
+naming the selected root file; a subagent transcript sits under that root session's `subagents` folder).
+
+Refusals are `CallingConversationFinderError` instances with plain messages naming what was looked for and where
+and one of these kinds:
+`invalid-input`, `session-folder-not-found` (a session started with `--no-session-persistence` leaves no folder),
+`session-folder-unreadable`, `session-file-not-found`, `call-record-not-found`, `started-call-not-found`
+and `started-call-record-not-found`.
+
+What the finder does not cover:
+
+- a resume inside one process, which the probe record did not measure;
+- a subagent that calls the tool from a script, since the script path reads only the active root session file;
+- several scripts running at once, since the newest `call-started` record cannot identify which script made the call;
+- nested subagents or several subagent files holding the same tool-call id,
+  where only direct `subagents` files are searched and the first in name order wins.
+
+Second and later `/clear` commands in one process are covered through `session_id`,
+because probe eight measured all cleared files carrying the calling process's id that way.
+
 ## Exports
 
 - `runReviewer` from `src/reviewer-run.ts`;
 - `AdvisorReviewerError` from `src/reviewer-error.ts`;
 - `reviewerArguments` and `reviewerEnvironment` from `src/reviewer-environment.ts`;
 - `ADVISOR_REVIEWER_MARKER_VARIABLE`, `ADVISOR_REVIEWER_MARKER_VALUE`, `REVIEWER_DISABLE_ADVISOR_VARIABLE` and `REVIEWER_DISABLE_ADVISOR_VALUE` from `src/reviewer-environment.ts`;
-- the result, attempt, usage, fallback, option and error-kind types from `src/reviewer-types.ts`.
+- the result, attempt, usage, fallback, option and error-kind types from `src/reviewer-types.ts`;
+- `findCallingConversation` from `src/find-calling-conversation.ts`;
+- `CallingConversationFinderError` from `src/calling-conversation-error.ts`;
+- `CALLING_CONVERSATION_WAIT_LIMIT_MS` and `CALLING_CONVERSATION_POLL_INTERVAL_MS` from `src/finding-call-record.ts`;
+- the finder option, result, found-by, found-in and error-kind types from `src/calling-conversation-types.ts`.
 
 ## Tests
 
@@ -120,6 +201,26 @@ a cancel that leaves no stand-in process behind,
 a shared deadline,
 and fallback across models.
 
+`src/find-calling-conversation.unit.test.ts` builds session folders by hand in a disposable home folder
+from the record shapes in the probe records.
+It covers a direct call found at once,
+a direct call whose record appears after a wait,
+a script call,
+a subagent call,
+a conversation after `/clear` where the environment names the stale file,
+two files that both name the environment id where the one written last wins,
+two clears whose `derived-from` record names only the previous file,
+a half-written trailing line,
+a complete record before a half-written trailing line,
+a project folder whose special characters become hyphens,
+a missing session folder,
+a session folder without a tied file,
+an unreadable session folder location,
+an id no record ever holds,
+the script refusals,
+a record without a uuid,
+and blank inputs.
+
 ## Validation
 
 ```sh
@@ -133,4 +234,6 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 - Reviewer effort and the shipped deadline are still unmeasured.
 - The MCP tool,
   settings file,
-  ledger and session-file reading belong to later runs.
+  ledger and serialized conversation text belong to later runs.
+- The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
+  or nested and duplicate-call-id subagent files, as the section above states.
