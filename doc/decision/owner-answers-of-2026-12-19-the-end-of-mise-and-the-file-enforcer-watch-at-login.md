@@ -989,6 +989,12 @@ how "what the update moved" is found and where "already failing" is recorded wer
 so each is explained in that write-up and needs its own yes.
 The measurements are in issue 7117.
 
+The first cause measured was the unit's CPU cap of two threads.
+Its fix renders the cap from the machine's threads less four,
+and installing it reloads the user's service manager,
+so the owner was asked on 2026-12-20 and chose "Install now (Recommended)";
+it was installed at 2026-12-20T09:41:34-05:00.
+
 The two options not chosen were "Both" (the run in about a minute and no single check over a minute)
 and "Each single check" (each check within a minute while the run may take longer).
 

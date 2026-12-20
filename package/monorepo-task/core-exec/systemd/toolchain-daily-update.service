@@ -1,5 +1,5 @@
 # Source of the user service that updates every lock and commits what moved.
-# `pants --no-pantsd export-codegen //:chromapm.timer.install` renders the at-sign placeholders and copies it to
+# `pants --no-pantsd run //:chromapm.timer.install` renders the at-sign placeholders and copies it to
 # ~/.config/systemd/user.
 # There is deliberately no [Install] section: only toolchain-daily-update.timer starts this service,
 # never a login or a boot.
