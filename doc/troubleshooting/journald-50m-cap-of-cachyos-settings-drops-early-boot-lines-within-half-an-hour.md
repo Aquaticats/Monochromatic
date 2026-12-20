@@ -169,10 +169,28 @@ written by another session.
 
 So the larger cap is shown only to be in force.
 Whether it keeps a boot's first kernel lines for an hour is still not shown,
-and the next boot that follows a clean shutdown can show it.
+and a boot at which journald stores system entries from its start can show it.
 The hardware error watcher does not depend on it:
 it reads the kernel's buffer once at each start
 (`doc/runbook/hardware-error-watch-on-this-machine.md`).
+
+### Read at 2026-12-19T21:54:24-05:00, for the boot of 2026-12-19T20:51:57-05:00
+
+Read by the coordinating Claude Code session,
+an hour and two minutes after a clean,
+owner-authorized reboot.
+Unapproved and non-final.
+
+`journalctl --boot --identifier=kernel --lines=+1` printed `-- No entries --`,
+with and without `sudo`,
+and `journalctl --disk-usage` read 3.9G.
+The cap did not cause it:
+journald stored no system entry of this boot until it was rotated at 21:56:37,
+though the shutdown before it was clean
+([journald stores no system journal entry after an unclean shutdown until rotated](journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md),
+section "The occurrence after the clean reboot of 2026-12-19T20:51:57-05:00").
+So whether the larger cap keeps a boot's first kernel lines for an hour is still not shown;
+a boot at which journald stores system entries from its start can show it.
 
 ## What does not work
 

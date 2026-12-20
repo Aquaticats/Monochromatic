@@ -824,6 +824,23 @@ the staging-claim fix,
 passed the package's unit tests when it landed,
 and the release frees the worktrees made before the reboot.
 
+## Read-only sudo needs no question this session
+
+Asked whether to keep journald's evidence and then rotate the journal
+(journald had stored no system entry since the reboot),
+the owner chose "Evidence,
+then rotate (Recommended)",
+and wrote,
+before 21:56:22:
+"I'm giving standing authorization for sudo commands that are read-only this session.
+You still have to ask me when you want to run sudo something that could burn and crash."
+So the coordinating session runs read-only `sudo` commands
+(reading the kernel ring,
+a process's open files,
+logs and journal files)
+without asking,
+and still asks before any `sudo` command that changes state.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
