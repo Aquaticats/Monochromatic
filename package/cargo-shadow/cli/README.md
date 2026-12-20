@@ -5195,6 +5195,36 @@ and one in which a test ran and failed ends nextest's `100`;
 every ending prints a last line naming its status and what it means,
 and the list of statuses is under [What the test task's status says](#what-the-test-tasks-status-says).
 
+### The Pants `test` task's own runtime and container
+
+The Pants `test` target sets `CARGO_SHADOW_TESTS_OWN_RUNTIME=1`.
+`bin/test-suite.ts` then runs every host `cargo nextest` child with a disposable `XDG_RUNTIME_DIR` under `target/test-runs`
+and without `DBUS_SESSION_BUS_ADDRESS`,
+so no host test reads this account's `/run/user/<uid>` or its session bus.
+Where the question has no host answer,
+the task runs the tests it left out in a rootless `podman` container
+(`docker.io/cachyos/cachyos-v4:latest`,
+4 CPUs, 6 GiB memory, 8,192 processes, disk weight 10;
+the limits are the recipe of [`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`](doc/the-route-question-that-is-asked-again-when-one-ask-fails.md))
+whose system manager is PID 1 and whose own user manager runs as uid 1000 with `/run/user/1000` and a private session bus.
+Each contained test runs as its own `systemd-run --user` service,
+with the binaries and test scratch under `/opt/cargo-shadow-tests`,
+a path the host's AppArmor profile for `systemd-run` allows executing (`/opt/*/**`).
+One contained test is bounded by 300 s,
+ten times the 30.741 s longest test of the 2026-12-19 host run.
+The task prints the host count and the contained count in one closing line and ends 0 when all pass;
+if `podman` cannot run,
+it prints why and keeps the degraded ending `69` above.
+A contained failure names the failed tests and keeps their output in `target/test-runs`.
+
+The same command measured on 2026-12-19 before this change printed
+`Summary [  74.466s] 1557 tests run: 1557 passed, 205 skipped`,
+listed the 175 tests it left out,
+and ended `69` in the suite's own words (Pants reported failure).
+After the change it printed
+`cargo-shadow tests: 1732 tests ran (1557 on the host and 175 in a container with its own user manager): 1732 passed, 0 failed, 30 skipped.`
+and ended `0`.
+
 The same line is used by a control that needs more than a scope.
 `journal::journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly` makes a directory whose name is not UTF-8,
 and the test fixture root (three levels above the test binary,
@@ -5225,7 +5255,7 @@ until the writer's number is the one it is handed.
 and the control must pass with it.
 The record is `doc/the-recycled-time-namespace-control-builds-its-own-schedule.md`.
 
-The tests run where this account has a user manager on a cgroup v2 mount:
+Before the own-runtime change of 2026-12-19, the tests ran where this account has a user manager on a cgroup v2 mount:
 
 ```sh
 # package/cargo-shadow/cli/README.md
@@ -5262,10 +5292,10 @@ and the endings differ in the status itself,
 so a caller that reads only the status cannot take a run which left tests out for a run of all of them:
 
 - `0`:
-  every test this host can run ran here,
+  every test this host can run ran here or in the container the `test` task starts with its own user manager,
   and all of them passed.
 - `69`:
-  tests were left out,
+  tests were left out because neither this host nor a container could run them,
   and none of the tests that ran failed.
   It is sysexits' `EX_UNAVAILABLE` (`/usr/include/sysexits.h`),
   which says that a support program the run needed is not here,
