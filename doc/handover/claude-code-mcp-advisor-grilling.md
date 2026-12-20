@@ -551,6 +551,12 @@ on 2026-12-20.
   and a server cannot wait for it.
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
   not `user` records.
+- Measured by probe six in an interactive Code Mode session:
+  the server's `_meta` for a call made from a script holds an id that starts `repl_`,
+  no record holds that id while the call runs,
+  and two records hold it half a second after the answer.
+  The script's own call is the newest `call-started` record while the call runs,
+  and the `assistant` record that holds the script is already in the file 11 ms into the call.
 - `api-request` records name a base request,
   a count of its messages to keep,
   and hashes of the messages added,
@@ -571,9 +577,6 @@ on 2026-12-20.
 The probe record lists what the probes did not cover.
 The cases that bear on design:
 
-- a call made from a script in an interactive Code Mode session,
-  where the record of the call cannot be waited for;
-- what the server's `_meta` holds for such a call;
 - a compacted session,
   and a session near the reviewer's context limit;
 - a session id made stale by `/clear` or a resume;
@@ -683,10 +686,11 @@ nothing has landed yet.
 
 - Step one,
   the probe of a call made from a script in an interactive Code Mode session:
-  `spawn-claude` could not find the interviewing session,
-  because its plugin's hooks were not active there,
-  so the probe session runs with a pseudo-terminal as user unit `advisor-code-mode-probe-second`,
-  and its server writes `codemode-call.json` into the probe scratch folder's `keep`.
+  done as probe six in the probe record,
+  and "Finding the calling conversation" in the planning document holds what it measured.
+  The session proposes there that the server serializes the conversation up to the newest record,
+  once the newest `call-started` record's call has its `assistant` record,
+  whichever way the tool was called.
 - Step three,
   the tests that pin the cost-dismissal reader:
   a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
