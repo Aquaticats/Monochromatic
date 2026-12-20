@@ -15,8 +15,8 @@ and the Chromium line came the second the owner brought KeePassXC to the front t
 
 ```text
 # journalctl --boot --grep 'native message file'
-Dec 19 20:52:30 cachyos-pc1 keepassxc[6335]: Browser Plugin: Failed to open native message file at  "/home/user/.config/google-chrome/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json"
-Dec 20 11:00:32 cachyos-pc1 keepassxc[6335]: Browser Plugin: Failed to open native message file at  "/home/user/.config/chromium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json"
+Dec 19 20:52:30 <host> keepassxc[6335]: Browser Plugin: Failed to open native message file at  "/home/user/.config/google-chrome/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json"
+Dec 20 11:00:32 <host> keepassxc[6335]: Browser Plugin: Failed to open native message file at  "/home/user/.config/chromium/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json"
 ```
 
 The audit log names a different path for the same open:
@@ -60,9 +60,10 @@ in [`common/profile-sync-daemon.in:1015`][psd-1015]:
   ln -sT "$TMP" "$DIR" &&
 ```
 
-With no `BROWSERS` list in `~/.config/psd/psd.conf`,
-it manages every browser folder it finds.
-At the login of 2026-12-19T20:52:20-05:00 that made these links,
+This machine's `~/.config/psd/psd.conf` leaves `#BROWSERS=()` commented out,
+and at the login of 2026-12-19T20:52:20-05:00 the service mounted an overlay for each browser folder it supports and found,
+Chromium and Chrome among them.
+That made these links,
 among others:
 
 ```text
@@ -109,8 +110,7 @@ in [`src/browser/NativeMessageInstaller.cpp:90`][nmi-90]:
 ```
 
 At startup,
-[`src/browser/BrowserService.cpp:99-105`][service-99]
-calls `updateBinaryPaths()`:
+[`src/browser/BrowserService.cpp:99-105`][service-99] calls `updateBinaryPaths()`:
 
 ```cpp
 # src/browser/BrowserService.cpp:99-105
@@ -284,13 +284,19 @@ The rules apply to running processes when the profile is replaced;
 KeePassXC was not restarted.
 A watcher polled both manifests,
 the process list and the audit log every ten seconds from 2026-12-20T11:08:08-05:00.
-The owner then saved KeePassXC's browser-integration settings and reconnected the Helium extension:
+The owner was asked to save KeePassXC's browser-integration settings and to reconnect the Helium extension.
+The watcher then saw:
 
 - At 11:10:01-05:00 both psd manifests got a new modification time,
   so KeePassXC's write succeeded and no dialog was raised.
 - At 11:10:14-05:00 Helium started `/usr/bin/keepassxc-proxy chrome-extension://oboonakemofpalcgghocfoadofidjkkk/`,
   confined as `helium (enforce)`.
 - No native-messaging or `psd` denial from `keepassxc` or `helium` reached the audit log.
+
+The original trigger,
+KeePassXC starting right after profile-sync-daemon at login,
+has not run since the rules were loaded;
+the settings save calls the same `createNativeMessageFile` for each enabled browser.
 
 ### The same settings save also writes the autostart entry
 
@@ -372,15 +378,20 @@ Tradeoffs:
   and reaches `~/.config/<browser>-backup` at profile-sync-daemon's next sync;
   a crash before then loses it,
   and the next KeePassXC start writes it again.
-- Brave,
-  Vivaldi and Edge are not covered:
-  the stock profile grants none of their psd paths,
-  and none of them had a KeePassXC manifest here.
+- Brave and Edge are not in profile-sync-daemon's browser list ([`common/psd.conf:23-55`][psd-conf]),
+  so their home-path rules still match.
+- Vivaldi is not covered:
+  the stock profile grants no Vivaldi manifest anywhere,
+  and the Vivaldi folder here holds no KeePassXC manifest.
 
 ## What does not work
 
+These were judged from the source and this machine's policy;
+none of them was tried.
+
 - Granting only read:
   KeePassXC accepts a read-only manifest only when its contents equal what it would write,
+  in [`src/browser/NativeMessageInstaller.cpp:381-390`][nmi-381],
   so a changed proxy path would still fail;
   and the stock rule is `rw`.
 - Copying the manifest into Helium's own `NativeMessagingHosts` folder:
@@ -398,9 +409,19 @@ apparmor.d,
 KeePassXC or profile-sync-daemon.
 On 2026-12-20,
 `gh search issues 'profile-sync-daemon' --repo roddhjav/apparmor.d`
-and `gh search issues 'psd' --repo roddhjav/apparmor.d`
-returned five issues,
-none about profile-sync-daemon paths.
+and `gh search issues 'psd' --repo roddhjav/apparmor.d` returned five issues.
+Their bodies and comments name profile-sync-daemon only once,
+as an installed package in a path list of #559.
+`gh search prs` with the same two terms returned one pull request,
+#1168,
+merged 2026-07-09:
+its log quotes a Firefox `psd` path,
+and its KeePassXC change is the browser socket,
+not a `psd` path.
+The `keepassxc` profile on apparmor.d's default branch still names the manifests only under the home paths,
+in `apparmor.d/profiles-g-l/keepassxc:55-57`.
+Only apparmor.d was searched;
+KeePassXC's and profile-sync-daemon's trackers were not.
 
 1.  **Is it really upstream's fault?**
     No.
@@ -413,7 +434,7 @@ none about profile-sync-daemon paths.
     so this holds.
 3.  **Are they supporting this use case?**
     No evidence:
-    no stock profile names a `psd` path,
+    no stock profile here names a `psd` path,
     and the searches found no request for one.
 4.  **Would the repo welcome our contribution?**
     Not evaluated,
@@ -441,5 +462,7 @@ and would carry account-reputation and trust-list risks that are not assessed he
 [widget-249]: https://github.com/keepassxreboot/keepassxc/blob/1c2f23ef5914c0f442a00533def1689857afb5a7/src/browser/BrowserSettingsWidget.cpp#L249-L250
 [psd-847]: https://github.com/graysky2/profile-sync-daemon/blob/1d923bc162c3d1dae17737779d1394f57c3e4908/common/profile-sync-daemon.in#L847-L852
 [nix-152]: https://github.com/keepassxreboot/keepassxc/blob/1c2f23ef5914c0f442a00533def1689857afb5a7/src/gui/osutils/nixutils/NixUtils.cpp#L152-L157
+[nmi-381]: https://github.com/keepassxreboot/keepassxc/blob/1c2f23ef5914c0f442a00533def1689857afb5a7/src/browser/NativeMessageInstaller.cpp#L381-L390
+[psd-conf]: https://github.com/graysky2/profile-sync-daemon/blob/1d923bc162c3d1dae17737779d1394f57c3e4908/common/psd.conf#L23-L55
 [psd-1015]: https://github.com/graysky2/profile-sync-daemon/blob/1d923bc162c3d1dae17737779d1394f57c3e4908/common/profile-sync-daemon.in#L1015
 [helium-fallback]: keepassxc-state-lock-native-messaging-stall.md#the-native-host-manifest-was-already-discoverable

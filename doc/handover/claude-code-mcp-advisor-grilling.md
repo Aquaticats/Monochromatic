@@ -563,6 +563,59 @@ on 2026-12-20.
   and `api-request-blob` records hold a message for a hash.
   Whether the worker's last request can be rebuilt from them has not been tried.
 
+### What the probes of step two measured
+
+Two Pi runs wrote [the reviewer-run probes](claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md)
+and [the calling-session probes](claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md)
+on 2026-12-20.
+Nobody has rerun them.
+
+- The request a reviewer run sends was captured.
+  With `--system-prompt`,
+  `--tools ''` and `--safe-mode` it held the built-in advisor as a tool with its guidance,
+  the owner's auto-mode rules,
+  the owner's email address,
+  an additional working folder,
+  an environment block and a line naming the Claude Agent SDK,
+  beside the reviewer prompt.
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` removes the advisor tool and its guidance.
+  `--setting-sources` with an empty list removes those,
+  the auto-mode rules and the additional folder.
+  Nothing tried removes the email address,
+  the environment block or the SDK line.
+- In a Git folder that holds a `CLAUDE.md`,
+  under `--safe-mode`,
+  the file's text does not reach the reviewer;
+  only the folder's path and a line saying whether it is a Git repository differ.
+- An answer cut by an output limit comes back with `is_error` true,
+  `api_error` `max_output_tokens` and exit status 1,
+  and `result` holds the error text,
+  not the partial answer.
+  One run with a larger limit reported success with a `result` that began in the middle of a sentence.
+- `--fallback-model` does not say why the first model did not answer,
+  in the JSON or on standard error,
+  for an unknown model and for an overloaded one;
+  a rate-limit answer made no fallback at all.
+  A refusal for a plan limit was not produced.
+- A subagent's call carries an id that starts `toolu_`.
+  Its records are in `subagents/agent-<id>.jsonl` under the session's folder,
+  the `assistant` record holding the call was there 202 ms into the call,
+  the parent's file never holds it,
+  and `CLAUDE_CODE_SESSION_ID` names the parent.
+- A calling session started with `--no-session-persistence` leaves no file,
+  and the server is called all the same.
+- `/compact` works in a headless run.
+  A compaction is marked by a `system` record with subtype `compact_boundary`,
+  and the summary is a `user` record with `isCompactSummary` true.
+- A session's `CLAUDE.md` text is recorded in an `attachment` record of type `instructions`.
+  A large tool result sits in the session's `tool-results` folder,
+  and the session record holds a line naming that file.
+- The messages of a session's last request cannot be rebuilt from `api-request` and `api-request-blob` records:
+  blobs were missing for some hashes in every session tried.
+- A headless session called the tool with `mcp__probe__*` under `permissions.allow` in a settings file,
+  and was refused without it when only project settings were read.
+- A Fable caller gave the server nothing a Haiku caller did not.
+
 ### What can read a session file
 
 - The Agent SDK's TypeScript reference documents `getSessionMessages(sessionId, options)`,
@@ -705,17 +758,25 @@ Started 2026-12-20.
   (`git log --grep="request _meta" -- package/mcp/stdio` finds the commit).
   A tool that asks and is sent no `_meta` object is refused with an invalid-parameters error.
 
-### Running
-
 - Step two,
-  the probes that need no built server,
-  as two Pi runs that each write one record beside the probe record:
-  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`,
-  and user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`.
+  the probes that need no built server:
+  the two records named under "What the probes of step two measured".
   Still without a probe:
   a session id made stale by `/clear` or a resume,
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
+
+### Running
+
+- Step five,
+  first part,
+  the package `package/claude-code-plugin/session-transcript` that reads a session file as records:
+  user unit `pi-session-transcript-record-layer`,
+  on branch `feat/claude-code-plugin-session-transcript-read-a-session-file-as-records`.
+  Conversation order,
+  the compaction boundary,
+  subagent files and the `tool-results` folder are a later run,
+  and so is moving the cost-dismissal reader onto the package.
 - Step four,
   the move of the three advisor packages,
   without the split:
@@ -747,9 +808,9 @@ Started 2026-12-20.
 
 - The split of `reviewer-prompt` and `evidence-size` out of the core,
   after the move.
-- Step five,
-  the parser,
-  after the probes.
+- The rest of step five:
+  conversation order with the compaction boundary,
+  and the cost-dismissal reader moving onto the parser.
 - Steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates

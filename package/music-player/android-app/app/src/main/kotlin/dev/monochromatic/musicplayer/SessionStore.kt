@@ -205,6 +205,10 @@ object SessionStore {
     // ```ts
     // function load(context: Context): Session { /* decode or migrate */ }
     // ```
+    /** Returns whether this launch's saved session holds a sealed selected-track record. */
+    fun hasStoredSealedSelection(context: Context): Boolean =
+        prefs(context).contains(KEY_SELECTED_SEALED)
+
     /** Restores a session and atomically upgrades former playback settings. */
     fun load(context: Context): Session {
         /** Preferences handle reused for all reads and any migration write. */

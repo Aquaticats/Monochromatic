@@ -1,0 +1,9 @@
+Running as unit: run-p173878-i12639931.scope; invocation ID: 218baa08a04b4bd3993e11a5bba008c3
+2088344 /work/size-out/host-candidate.so
+270776 /work/size-out/host-baseline.so
+2088424 /work/size-out/android-candidate.so
+277672 /work/size-out/android-baseline.so
+c7f520e82f6cb6a709bb17135ebcbb0831a1567b247bdbaec70cca9bface70b7  /work/size-out/host-candidate.so
+1cfeb302806028ce4b480ff17d899c3b7820f32afd9b611f62d1b06cead34f50  /work/size-out/host-baseline.so
+076078adb1dd71a9f7ccaf7b040e084b7e3d3246254eb80027581c73270e4f7c  /work/size-out/android-candidate.so
+0f6a3094157681cc8d9413204716759e63b7c48b7250a4399c548b72b4c723e0  /work/size-out/android-baseline.so

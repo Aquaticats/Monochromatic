@@ -194,8 +194,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   release an alpha and install it for the account and for root,
   watch one add during a landing commit,
   then close the issue.
-  The three-second retry loop the issue names is in no launcher of this session;
-  the session "shared-search-bundle.zip" was asked where it lives.
+  No retry loop has to be removed afterwards:
+  the retry the issue names is the driver's own second attempt at an add
+  (`WORKTREE_ADD_ATTEMPTS` in `package/pi-shared/subagent-driver/src/worktree-of-a-run.ts`),
+  which clears what a killed first attempt left and waits out no lock.
+  A second start failed on the same refusal at about 11:05 on 2026-12-20;
+  the issue was closed by mistake at 10:32 by a commit message of this session and is reopened.
   This session's own launcher,
   `start-a-batch.py` in the state folder,
   holds a shared file lock so that no merge of this session lands between an add's record and its snapshot (issue 6974);
@@ -296,6 +300,14 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   what remains is the owner's question of 2026-12-07 in that file,
   whether the bound for a commit that corrects 20,000 files stands,
   which waits for the owner's review of the wrapper's split.
+- **Two tests of the driver package that failed once in a whole run (issue 7126,
+  at 2026-12-20T11:17:24-05:00)**:
+  the session "shared-search-bundle.zip" met them in its round on the launcher's CPU option;
+  the round on the landing tool and the driver's commands,
+  which runs in that package,
+  got both as a note,
+  with the report that an agent's own offline install inside its run still failed for missing metadata after the account's cache was whole.
+  Read what that round found of both when it ends.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
