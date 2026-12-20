@@ -76,7 +76,7 @@ task 1126 then starts the held issues.
 #### Open work and what clears it
 
 - **The reboot:**
-  the owner allowed it at 20:09,
+  the owner allowed it between 20:08:35 and 20:10:01,
   before the held issues start;
   [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md) says what the session does after it.
   Reboot only with no landing,

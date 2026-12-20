@@ -705,9 +705,9 @@ as handover section "Unit files changed by hand on 2026-12-19 from 20:12:05" in
 
 The session then briefed an agent to make chromapm keep a link that an installed unit still names.
 Told of it,
-the owner wrote,
-before 20:39:53:
-"\"makes chromapm keep a link that an installed systemd unit still names\" - that sounds backwards."
+the owner quoted it before 20:39:53,
+"makes chromapm keep a link that an installed systemd unit still names",
+and wrote "that sounds backwards."
 It is:
 keeping such a link keeps the dependence on it that this decision removes,
 and the fault lies with the caller that names a link's path.
@@ -723,9 +723,18 @@ which no longer holds `node`,
 and not the global exposure folder,
 so they write `/usr/bin/node`.
 
+The owner then wrote:
+"Add an agent md rule to look forward always.
+Not the correct phrasing.
+You rephrase and keep it as generic as possible."
+`AGENTS.md` rule `FWD` says it:
+when a change breaks something that relied on what it replaced,
+move that thing onto the change
+(its reason is in `doc/philosophy/agents.md`).
+
 ## The reboot comes before the held issues
 
-At 20:09 the owner wrote:
+Between 20:08:35 and 20:10:01 the owner wrote:
 "Reboot before starting all the held issues.
 You may just reboot on your own because I have nothing else of value running."
 So once the open work outside the held issues is handled,

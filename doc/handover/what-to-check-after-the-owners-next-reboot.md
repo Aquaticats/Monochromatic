@@ -10,7 +10,8 @@ commit and push (rule RBT in `AGENTS.md`).
 
 ## The coordinating session resumes, then starts the held issues
 
-The owner allowed the coordinating session to reboot by itself at 20:09 on 2026-12-19,
+The owner allowed the coordinating session to reboot by itself on 2026-12-19,
+between 20:08:35 and 20:10:01,
 before the held issues start
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "The reboot comes before the held issues").
