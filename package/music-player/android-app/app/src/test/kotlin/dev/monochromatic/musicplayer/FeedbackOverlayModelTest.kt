@@ -25,6 +25,15 @@ import androidx.compose.material3.ColorScheme
 // ```
 import androidx.compose.ui.graphics.Color
 
+// What:     `import androidx.compose.ui.text.style.TextOverflow` brings in how text ends when it exceeds its width.
+// Why:      The overlay's two-line kinds end in an ellipsis while keystore notices clip without one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextOverflow } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.style.TextOverflow
+
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the feedback kind type.
 // Why:      The dismiss label tests enumerate the kinds the overlay draws.
 //
@@ -150,6 +159,21 @@ class FeedbackOverlayModelTest {
     fun zeroLinesRejected() {
         assertThrows(IllegalArgumentException::class.java) {
             feedbackExceedsTextLimit(lineCount = 0, hasVisualOverflow = false)
+        }
+    }
+
+    /** Keystore notices keep their whole text while every other kind keeps the two-line ellipsis. */
+    @Test
+    fun onlyKeystoreNoticesKeepTheirWholeText() {
+        for (kind in FeedbackKind.entries) {
+            /** Whether this kind is one of the two keystore notices. */
+            val keystore: Boolean = kind == FeedbackKind.KEYSTORE_NOTICE || kind == FeedbackKind.KEYSTORE_LINE
+            /** Line cap this kind must take. */
+            val expectedLines: Int = if (keystore) Int.MAX_VALUE else FEEDBACK_TEXT_MAX_LINES
+            /** Overflow behavior this kind must take. */
+            val expectedOverflow: TextOverflow = if (keystore) TextOverflow.Clip else TextOverflow.Ellipsis
+            assertEquals("$kind line cap", expectedLines, feedbackTextMaxLines(kind))
+            assertEquals("$kind overflow", expectedOverflow, feedbackTextOverflow(kind))
         }
     }
 

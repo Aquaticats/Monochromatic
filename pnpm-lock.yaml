@@ -615,6 +615,9 @@ importers:
 
   package/advisor/claude-code-mcp:
     dependencies:
+      '@monochromatic-dev/advisor-evidence-size':
+        specifier: workspace:*
+        version: link:../evidence-size
       '@monochromatic-dev/advisor-reviewer-prompt':
         specifier: workspace:*
         version: link:../reviewer-prompt
@@ -627,6 +630,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-session-transcript':
         specifier: workspace:*
         version: link:../../claude-code-plugin/session-transcript
+      '@monochromatic-dev/jsonc-edit-core-ts':
+        specifier: workspace:*
+        version: link:../../jsonc-edit/core-ts
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -636,6 +642,9 @@ importers:
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*

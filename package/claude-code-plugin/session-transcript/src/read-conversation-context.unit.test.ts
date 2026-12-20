@@ -17,6 +17,7 @@ import {
 
 import {
   ConversationEndRecordNotFoundError,
+  FIRST_END_READ_BYTES,
   readConversationContext,
   type ConversationMessage,
   type ConversationReadResult,
@@ -42,6 +43,17 @@ const LONG_RESULT_BODY_LENGTH = 2_400;
  Marker placed at the end of the long result file to prove its tail survives.
  */
 const LONG_RESULT_TAIL_MARKER = '-fixture-tail-marker';
+
+/**
+ Long fixture line text, larger than the first end-read block so its line crosses a block boundary.
+ */
+const LONG_LINE_BYTES = FIRST_END_READ_BYTES + 1_024;
+
+/**
+ Count of padding records, each about one first end-read block, so a named end
+ record near the start needs several backward read steps to reach.
+ */
+const FAR_END_PADDING_RECORDS = 3;
 
 /**
  Synthetic hostile text carrying quotes, a newline, a heading and a closing script tag.
@@ -2217,6 +2229,368 @@ await describe({
         ],);
         expect(JSON.stringify(read.messages,),).not.toContain('encrypted-fixture-string',);
         expect(read.skipped,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'does not parse earlier records before the conversation it returns',
+      fn: async () => {
+        /**
+         Early records that would be counted, warned about or selected if parsed.
+         */
+        const earlyPrefix = [
+          JSON.stringify({ type: 'early-unknown-kind', value: 'early fixture', },),
+          'not json early fixture',
+          JSON.stringify({ type: 'api-request', id: 'early-request', keep: 0, tail: [], },),
+          '',
+        ].join('\n',);
+        /**
+         Conversation lines after the early records.
+         */
+        const conversationLines = [
+          JSON.stringify({
+            type: 'user',
+            uuid: 'late-u-1',
+            parentUuid: null,
+            message: { role: 'user', content: 'late fixture prompt', },
+          },),
+          JSON.stringify({
+            type: 'assistant',
+            uuid: 'late-a-1',
+            parentUuid: 'late-u-1',
+            message: { content: [{ type: 'text', text: 'late fixture reply', },], },
+          },),
+          '',
+        ].join('\n',);
+        /**
+         Complete fixture content.
+         */
+        const content = `${earlyPrefix}${conversationLines}`;
+        /**
+         Path of the fixture with early records before the selected conversation.
+         */
+        const transcriptPath = await writeFixtureText({
+          relativePath: 'early-unread.jsonl',
+          content,
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toHaveLength(2,);
+        expect(read.messages.map(function kindOf(message,) {
+          return message.kind;
+        },),).toEqual(['user-message', 'model-text',],);
+        expect(read.unknownKindCounts.get('early-unknown-kind',),).toBeUndefined();
+        expect(read.unreadableLineCount,).toBe(0,);
+        expect(read.nonConversationKindCounts.get('api-request',),).toBeUndefined();
+        expect(read.readByteRange.startByte,).toBe(Buffer.byteLength(earlyPrefix, 'utf8',),);
+        expect(read.readByteRange.endByte,).toBe(Buffer.byteLength(content, 'utf8',),);
+      },
+    },),
+    it({
+      name: 'finds kept records before the boundary and stops at the earliest kept line',
+      fn: async () => {
+        /**
+         Early records before the earliest kept record that must not be parsed.
+         */
+        const earlyPrefix = [
+          JSON.stringify({ type: 'before-kept-unknown-kind', value: 1, },),
+          'not json before kept fixture',
+          JSON.stringify({ type: 'cost-state', totalCostUSD: 1, },),
+          '',
+        ].join('\n',);
+        /**
+         Kept records before the boundary, with the earliest one first in the file.
+         */
+        const keptLines = [
+          JSON.stringify({
+            type: 'assistant',
+            uuid: 'kept-far-assistant',
+            parentUuid: null,
+            message: { content: [{ type: 'text', text: 'kept far fixture reply', },], },
+          },),
+          JSON.stringify({
+            type: 'user',
+            uuid: 'kept-far-user',
+            parentUuid: 'kept-far-assistant',
+            message: { role: 'user', content: 'kept far fixture prompt', },
+          },),
+          '',
+        ].join('\n',);
+        /**
+         Boundary and post-compaction conversation.
+         */
+        const lateLines = [
+          JSON.stringify({
+            type: 'system',
+            subtype: 'compact_boundary',
+            uuid: 'boundary-far',
+            parentUuid: null,
+            compactMetadata: {
+              preservedMessages: { uuids: ['kept-far-user', 'kept-far-assistant',], },
+            },
+          },),
+          JSON.stringify({
+            type: 'user',
+            uuid: 'summary-far',
+            parentUuid: 'boundary-far',
+            isCompactSummary: true,
+            message: { role: 'user', content: 'far summary fixture', },
+          },),
+          JSON.stringify({
+            type: 'assistant',
+            uuid: 'after-far-assistant',
+            parentUuid: 'summary-far',
+            message: { content: [{ type: 'text', text: 'after far fixture reply', },], },
+          },),
+          '',
+        ].join('\n',);
+        /**
+         Complete fixture content.
+         */
+        const content = `${earlyPrefix}${keptLines}${lateLines}`;
+        /**
+         Path of the compacted fixture whose kept records lie before its boundary.
+         */
+        const transcriptPath = await writeFixtureText({
+          relativePath: 'kept-far-before-boundary.jsonl',
+          content,
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'compaction-summary',
+            text: 'far summary fixture',
+            from: 'compaction-summary',
+          },
+          {
+            kind: 'model-text',
+            text: 'kept far fixture reply',
+          },
+          {
+            kind: 'user-message',
+            text: 'kept far fixture prompt',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'after far fixture reply',
+          },
+        ],);
+        expect(read.unknownKindCounts.get('before-kept-unknown-kind',),).toBeUndefined();
+        expect(read.unreadableLineCount,).toBe(0,);
+        expect(read.nonConversationKindCounts.get('cost-state',),).toBeUndefined();
+        expect(read.readByteRange.startByte,).toBe(Buffer.byteLength(earlyPrefix, 'utf8',),);
+        expect(read.readByteRange.endByte,).toBe(Buffer.byteLength(content, 'utf8',),);
+      },
+    },),
+    it({
+      name: 'reads a line cut by a read-block boundary whole',
+      fn: async () => {
+        /**
+         Long text whose line is cut by the first end-read block boundary.
+         */
+        const longText = `long-head-${'x'.repeat(LONG_LINE_BYTES,)}-long-tail`;
+        /**
+         Fixture holding the long assistant line last.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'long-line-cut.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'long-u-1',
+              parentUuid: null,
+              message: { role: 'user', content: 'long fixture prompt', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'long-a-1',
+              parentUuid: 'long-u-1',
+              message: { content: [{ type: 'text', text: longText, },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toHaveLength(2,);
+        expect(messageAt({
+          messages: read.messages,
+          index: 1,
+        },),).toEqual({
+          kind: 'model-text',
+          text: longText,
+        },);
+        expect(read.readByteRange.startByte,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'reads several steps back to a named end record far from the file end',
+      fn: async () => {
+        /**
+         Padding text of one first end-read block per padding record.
+         */
+        const paddingText = 'p'.repeat(FIRST_END_READ_BYTES,);
+        /**
+         Padding records after the named end record, making the suffix outgrow two blocks.
+         */
+        const paddingRecords = Array.from(
+          { length: FAR_END_PADDING_RECORDS, },
+          function paddingRecord(_, index,) {
+            return {
+              type: 'api-request',
+              id: `padding-request-${String(index,)}`,
+              params: paddingText,
+            };
+          },
+        );
+        /**
+         Fixture whose named end record lies several blocks before the file end.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'named-far-from-end.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'far-u-1',
+              parentUuid: null,
+              message: { role: 'user', content: 'far named fixture prompt', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'far-a-1',
+              parentUuid: 'far-u-1',
+              message: { content: [{ type: 'text', text: 'far named fixture reply', },], },
+            },
+            ...paddingRecords,
+            {
+              type: 'assistant',
+              uuid: 'newer-far-assistant',
+              parentUuid: null,
+              message: { content: [{ type: 'text', text: 'newer far fixture reply', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read ending at the earlier named record.
+         */
+        const read = await readFixture({
+          transcriptPath,
+          endRecordUuid: 'far-a-1',
+        },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'user-message',
+            text: 'far named fixture prompt',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'far named fixture reply',
+          },
+        ],);
+        expect(read.nonConversationKindCounts.get('api-request',),).toBe(FAR_END_PADDING_RECORDS,);
+        expect(read.readByteRange.startByte,).toBe(0,);
+        expect(read.readByteRange.endByte,).toBeGreaterThan(
+          (FIRST_END_READ_BYTES * FAR_END_PADDING_RECORDS),
+        );
+      },
+    },),
+    it({
+      name: 'reads an uncompacted conversation in a file shorter than the first block back to byte zero',
+      fn: async () => {
+        /**
+         File content with an unknown record between the conversation records.
+         */
+        const content = [
+          JSON.stringify({
+            type: 'user',
+            uuid: 'short-u-1',
+            parentUuid: null,
+            message: { role: 'user', content: 'short fixture prompt', },
+          },),
+          JSON.stringify({ type: 'short-unknown-kind', value: 1, },),
+          JSON.stringify({
+            type: 'assistant',
+            uuid: 'short-a-1',
+            parentUuid: 'short-u-1',
+            message: { content: [{ type: 'text', text: 'short fixture reply', },], },
+          },),
+          '',
+        ].join('\n',);
+        /**
+         Path of the short uncompacted fixture.
+         */
+        const transcriptPath = await writeFixtureText({
+          relativePath: 'short-uncompacted.jsonl',
+          content,
+        },);
+        /**
+         Byte length of the short fixture, below the first end-read block.
+         */
+        const byteLength = Buffer.byteLength(content, 'utf8',);
+        expect(byteLength,).toBeLessThan(FIRST_END_READ_BYTES,);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toHaveLength(2,);
+        expect(read.unknownKindCounts.get('short-unknown-kind',),).toBe(1,);
+        expect(read.skipped,).toContainEqual({
+          reason: 'unknown-record-kind',
+          recordType: 'short-unknown-kind',
+          count: 1,
+        },);
+        expect(read.readByteRange,).toEqual({
+          startByte: 0,
+          endByte: byteLength,
+        },);
+      },
+    },),
+    it({
+      name: 'counts non-conversation records it drops while reading a conversation',
+      fn: async () => {
+        /**
+         Fixture mixing request-log and bookkeeping records with a conversation.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'dropped-kinds.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'drop-u-1',
+              parentUuid: null,
+              message: { role: 'user', content: 'drop fixture prompt', },
+            },
+            { type: 'api-request-blob', hash: 'drop-hash', message: { role: 'user', content: 'dropped blob', }, },
+            { type: 'data-flow-records', v: 1, records: [], },
+            { type: 'queue-operation', operation: 'enqueue', sessionId: 'session-fixture', },
+            { type: 'cost-state', sessionId: 'session-fixture', totalCostUSD: 0.2, },
+            {
+              type: 'assistant',
+              uuid: 'drop-a-1',
+              parentUuid: 'drop-u-1',
+              message: { content: [{ type: 'text', text: 'drop fixture reply', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toHaveLength(2,);
+        expect(read.skipped,).toEqual([],);
+        expect(read.nonConversationKindCounts.get('api-request-blob',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('data-flow-records',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('queue-operation',),).toBe(1,);
+        expect(read.nonConversationKindCounts.get('cost-state',),).toBe(1,);
       },
     },),
   ],
