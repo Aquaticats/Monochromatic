@@ -1,6 +1,6 @@
 /**
- The readings and words of the command that starts each waiting brief as a place frees, which were the scratch script's own until
- the day-old cleaner removed it mid-session: the queue, started and level files, the ZFS cache target, and the printed words a
+ The readings and words of the command that starts each waiting brief as soon as it is queued, which were the scratch script's
+ own until the day-old cleaner removed it mid-session: the queue and started files, the ZFS cache target, and the printed words a
  coordinator reads in the unit's log. See `README.md` for the command.
 
  @module
@@ -15,11 +15,6 @@ export const QUEUE_FILE_NAME = 'queue.txt';
  The file a started brief's folder is appended to.
  */
 export const STARTED_FILE_NAME = 'started.txt';
-
-/**
- The file holding how many agents may run at once.
- */
-export const LEVEL_FILE_NAME = 'level.txt';
 
 /**
  How many seconds pass between two looks at the queue and the running agents.
@@ -137,31 +132,6 @@ export function queueTextWithoutLine({
 }
 
 /**
- Reads the level, which is how many agents the queue may have at work at once.
-
- @param text - the level file's text
-
- @returns the level
-
- @throws Error when the file holds anything but a whole number
-
- @example
- ```ts
- const level = levelOf({ text: '24\n' },);
- ```
- */
-export function levelOf({ text, }: { readonly text: string },): number {
-  /**
-   The number the file's words name.
-   */
-  const level = Number(text.trim(),);
-  if (!Number.isSafeInteger(level,)) {
-    throw new Error(`the level "${text.trim()}" is no whole number of agents`,);
-  }
-  return level;
-}
-
-/**
  Reads the name of a queued brief from its folder, the name the printed lines and the start log use.
 
  @param folder - the brief's folder, with or without a trailing slash
@@ -273,31 +243,23 @@ function clockPartOf(value: number,): string {
 
  @param name - the brief's name
 
- @param count - which place this start takes, counting this one
-
- @param level - how many agents the level allows
-
  @param room - the cache target in GiB
 
  @returns the words
 
  @example
  ```ts
- const words = startingWaitingBriefLineOf({ name: 'a', count: 1, level: 4, room: 20 },);
+ const words = startingWaitingBriefLineOf({ name: 'a', room: 20 },);
  ```
  */
 export function startingWaitingBriefLineOf({
   name,
-  count,
-  level,
   room,
 }: {
   readonly name: string;
-  readonly count: number;
-  readonly level: number;
   readonly room: number;
 },): string {
-  return `starting ${name} | ${String(count,)} of ${String(level,)}, cache target ${String(Math.round(room,))} GiB`;
+  return `starting ${name} | cache target ${String(Math.round(room,))} GiB`;
 }
 
 /**
@@ -358,30 +320,6 @@ export function waitingBriefNotStartedLineOf({
   readonly reason: string;
 },): string {
   return `NOT STARTED ${name} | after ${String(seconds,)} s, ${String(otherStartsGoing,)} other starts going ${reason}`;
-}
-
-/**
- Reads the words printed when the level is full, after the clock.
-
- @param level - how many agents the level allows
-
- @param waiting - how many briefs wait
-
- @returns the words
-
- @example
- ```ts
- const words = agentsAtWorkLineOf({ level: 4, waiting: 2 },);
- ```
- */
-export function agentsAtWorkLineOf({
-  level,
-  waiting,
-}: {
-  readonly level: number;
-  readonly waiting: number;
-},): string {
-  return `${String(level,)} agents at work or starting, ${String(waiting,)} briefs wait`;
 }
 
 /**

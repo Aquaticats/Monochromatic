@@ -1,7 +1,7 @@
 /**
- The command that starts each waiting brief as a place frees: the files it keeps, the lines it prints, a free place, a full level,
- a slow start beside a fast one, a failed start and a short file cache. Each test writes its own folder, a home of its own and
- stand-ins for systemd and the launcher, and touches no unit, no queue and no agent of this account.
+ The command that starts each waiting brief as soon as it is queued: the files it keeps, the lines it prints, many briefs queued
+ with no agent count, a slow start beside a fast one, a failed start and a short file cache. Each test writes its own folder, a
+ home of its own and stand-ins for systemd and the launcher, and touches no unit, no queue and no agent of this account.
 
  @module
  */
@@ -23,12 +23,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  agentsAtWorkLineOf,
   basenameOfFolder,
   cacheTargetGibOf,
   clockTextOf,
   emptyQueueLineOf,
-  levelOf,
   memoryShortLineOf,
   queueLinesOf,
   queueTextWithoutLine,
@@ -53,6 +51,16 @@ const BYTES_PER_GIB = 1_073_741_824;
  The cache target the fixture writes, in GiB: enough room for the starts of these tests.
  */
 const ROOM_GIB = 20;
+
+/**
+ How many briefs one test queues, more than one start and more than the starts that may go at once.
+ */
+const MANY_BRIEFS = 6;
+
+/**
+ How many active agent units the stand-in `systemctl` would list, far more than the old level of twenty-four.
+ */
+const MANY_AGENTS_RUNNING = 30;
 
 /**
  A folder a test throws away, holding the state files, a home of its own, the stand-in `systemctl` and the start event log.
@@ -95,8 +103,7 @@ async function writeProgram({
 /**
  Makes one folder for a test of the filler.
 
- @param request - the level when a test writes one, the queue's folders, the agents systemd lists, the launcher's body and
- the cache target's GiB
+ @param request - the queue's folders, the agents systemd would list, the launcher's body and the cache target's GiB
 
  @returns the folder and how to remove it
 
@@ -106,13 +113,11 @@ async function writeProgram({
  ```
  */
 async function makeFolder({
-  level,
   queue,
   agentLines,
   launcherBody,
   roomGib = ROOM_GIB,
 }: {
-  readonly level?: number;
   readonly queue: readonly string[];
   readonly agentLines: readonly string[];
   readonly launcherBody: string;
@@ -137,9 +142,6 @@ async function makeFolder({
   await Promise.all([state, bins, home,].map(async function make(folder,) {
     await mkdir(folder, { recursive: true, },);
   },));
-  if (level !== undefined) {
-    await writeFile(join(state, 'level.txt',), `${String(level,)}\n`,);
-  }
   await writeFile(join(state, 'queue.txt',), queue.map(function line(folder,) {
     return `${folder}\n`;
   },)
@@ -396,21 +398,6 @@ await describe({
           },
         },),
         it({
-          name: 'reads the level as a whole number and refuses anything else',
-          fn: async () => {
-            expect(levelOf({ text: ' 24\n', },),).toBe(24,);
-            let caught: unknown;
-            try {
-              levelOf({ text: 'many\n', },);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect(caught,).toBeInstanceOf(Error,);
-            expect(String(caught,),).toContain('is no whole number of agents',);
-          },
-        },),
-        it({
           name: 'reads the brief name from a folder and the cache target from the kstat text',
           fn: async () => {
             expect(basenameOfFolder({ folder: '/w/a-brief/', },),).toBe('a-brief',);
@@ -462,8 +449,8 @@ await describe({
              */
             const clock = clockTextOf({ date: new Date('2026-12-18T07:05:09',), },);
             expect(clock,).toBe('07:05:09',);
-            expect(startingWaitingBriefLineOf({ name: 'a', count: 1, level: 4, room: 20, },),).toBe(
-              'starting a | 1 of 4, cache target 20 GiB',
+            expect(startingWaitingBriefLineOf({ name: 'a', room: 20, },),).toBe(
+              'starting a | cache target 20 GiB',
             );
             expect(startedWaitingBriefLineOf({ name: 'a', seconds: 30, otherStartsGoing: 1, },),).toBe(
               'started a | after 30 s, 1 other starts going',
@@ -471,7 +458,6 @@ await describe({
             expect(waitingBriefNotStartedLineOf({ name: 'a', seconds: 30, otherStartsGoing: 0, reason: 'Error: x', },),).toBe(
               'NOT STARTED a | after 30 s, 0 other starts going Error: x',
             );
-            expect(agentsAtWorkLineOf({ level: 4, waiting: 2, },),).toBe('4 agents at work or starting, 2 briefs wait',);
             expect(startsGoingLineOf({ atOnce: 4, waiting: 2, },),).toBe('4 starts going, 2 briefs wait',);
             expect(memoryShortLineOf({ waiting: 2, },),).toBe('memory is short: ZFS gives its file cache away, 2 briefs wait',);
             expect(emptyQueueLineOf(),).toBe('the queue is empty',);
@@ -492,7 +478,6 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 1,
               queue: ['/w/free-brief',],
               agentLines: [],
               launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
@@ -502,7 +487,7 @@ await describe({
              */
             const ran = await runFiller({ folder, untilLine: 'the queue is empty', },);
             expect(ran.endedByTheTest,).toBe(true,);
-            expect(ran.stdout,).toContain('starting free-brief | 1 of 1, cache target 20 GiB',);
+            expect(ran.stdout,).toContain('starting free-brief | cache target 20 GiB',);
             expect(ran.stdout,).toContain('started free-brief | after ',);
             expect(ran.stdout,).toContain('other starts going',);
             expect(ran.stdout,).toContain('the queue is empty',);
@@ -520,15 +505,15 @@ await describe({
             /**
              The queued briefs, more than one start and more than the old level of twenty-four agents.
              */
-            const queue = Array.from({ length: 6, }, function brief(_, index,) {
-              return `/w/many-brief-${String(index + 1,)}`;
+            const queue = Array.from({ length: MANY_BRIEFS, }, function brief(_, index,) {
+              return `/w/many-slow-brief-${String(index + 1,)}`;
             },);
             await using folder = await makeFolder({
               queue,
-              agentLines: Array.from({ length: 30, }, function agent(_, index,) {
+              agentLines: Array.from({ length: MANY_AGENTS_RUNNING, }, function agent(_, index,) {
                 return `pi-busy-${String(index + 1,)}.service loaded active running a brief`;
               },),
-              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+              launcherBody: A_LAUNCHER_SLOW_FOR_SLOW,
             },);
             /**
              What the command printed.
@@ -543,6 +528,23 @@ await describe({
               expect(ran.stdout,).toContain(`starting ${name} | cache target 20 GiB`,);
             }
             expect(ran.stdout,).not.toContain('agents at work or starting',);
+            /**
+             When each launcher began and ended.
+             */
+            const events = await eventsOf({ folder, },);
+            /**
+             The first moment a launcher ended.
+             */
+            const firstEnd = events.find(function isAnEnd(event,) {
+              return event.kind === 'end';
+            },);
+            expect(firstEnd,).toBeDefined();
+            expect(events.filter(function isAStart(event,) {
+              return (event.kind === 'start') && (event.at < (firstEnd?.at ?? 0));
+            },).length,).toBeGreaterThan(1,);
+            expect(events.filter(function isAStart(event,) {
+              return event.kind === 'start';
+            },),).toHaveLength(queue.length,);
             expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
             expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe(
               queue.map(function line(folderLine,) {
@@ -576,11 +578,11 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 0,
               queue: ['/w/level-zero-brief',],
               agentLines: [],
               launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
             },);
+            await writeFile(join(folder.state, 'level.txt',), '0\n',);
             /**
              What the command printed.
              */
@@ -592,32 +594,10 @@ await describe({
           },
         },),
         it({
-          name: 'starts nothing while the agents running fill the level, and says how many briefs wait',
-          timeout: 20_000,
-          fn: async () => {
-            await using folder = await makeFolder({
-              level: 1,
-              queue: ['/w/held-brief',],
-              agentLines: ['pi-a-busy.service loaded active running a brief',],
-              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
-            },);
-            /**
-             What the command printed.
-             */
-            const ran = await runFiller({ folder, untilLine: '1 agents at work or starting, 1 briefs wait', },);
-            expect(ran.endedByTheTest,).toBe(true,);
-            expect(ran.stdout,).toContain('1 agents at work or starting, 1 briefs wait',);
-            expect(ran.stdout,).not.toContain('starting held-brief',);
-            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('/w/held-brief\n',);
-            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('',);
-          },
-        },),
-        it({
           name: 'starts a fast brief beside a slow one while the slow start is still going',
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 2,
               queue: ['/w/slow-brief', '/w/fast-brief',],
               agentLines: [],
               launcherBody: A_LAUNCHER_SLOW_FOR_SLOW,
@@ -645,8 +625,8 @@ await describe({
             expect(atOf('end', 'slow-brief',),).toBeGreaterThan(0,);
             expect(atOf('start', 'fast-brief',),).toBeLessThan(atOf('end', 'slow-brief',),);
             expect(atOf('end', 'fast-brief',),).toBeLessThan(atOf('end', 'slow-brief',),);
-            expect(ran.stdout,).toContain('starting slow-brief | 1 of 2',);
-            expect(ran.stdout,).toContain('starting fast-brief | 2 of 2',);
+            expect(ran.stdout,).toContain('starting slow-brief | cache target 20 GiB',);
+            expect(ran.stdout,).toContain('starting fast-brief | cache target 20 GiB',);
             expect(ran.stdout.indexOf('started fast-brief | after ',),).toBeGreaterThan((-1),);
             expect(ran.stdout.indexOf('started slow-brief | after ',),).toBeGreaterThan((-1),);
             expect(ran.stdout.indexOf('started fast-brief | after ',),).toBeLessThan(
@@ -663,7 +643,6 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 1,
               queue: ['/w/failed-brief',],
               agentLines: [],
               launcherBody: A_LAUNCHER_THAT_FAILS,
@@ -691,7 +670,6 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 1,
               queue: ['/w/marker-failed-brief',],
               agentLines: [],
               launcherBody: `console.log('marker-failed-brief add began 1.0 s, agent started   -1.0 s, ENDED WITHOUT AN AGENT');`,
@@ -711,7 +689,6 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 5,
               queue: ['/w/brief-in-short-memory',],
               agentLines: [],
               launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
@@ -732,7 +709,6 @@ await describe({
           timeout: 20_000,
           fn: async () => {
             await using folder = await makeFolder({
-              level: 1,
               queue: ['/w/brief-behind-a-refusal',],
               agentLines: [],
               launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
