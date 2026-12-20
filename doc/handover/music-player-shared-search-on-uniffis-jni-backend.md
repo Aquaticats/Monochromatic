@@ -18,14 +18,64 @@ which also numbers the plan's steps.
    `package/music-player/PROPOSAL.shared-core.md`,
    not yet revised for this plan.
 
-## State (2026-12-20T09:36:03-05:00)
+## State (2026-12-20T09:43:25-05:00)
 
-Nothing is built.
-Steps 1 to 6 may be built in order;
-steps 1,
-2 and 4 are serial,
-because they share the crate,
-the catalog and tables `file-enforcer` generates.
+Nothing is merged yet.
+Eight Pi runs were started on 2026-12-20,
+each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
+with its run folder `<name>-1` in the runs folder `pi-runs` under the account's agent scratch folder.
+When one ends,
+the session reads its report,
+checks its branch,
+merges it into `main` and removes its worktree.
+
+- `music-player-search-core-holds-the-desktops-search`
+   (branch `feat/music-player-search-core-holds-the-desktops-search`):
+   step 1,
+   the move and the desktop's imports.
+   Steps 2 and 4 start only after it has merged,
+   because they share the crate,
+   the catalog and tables `file-enforcer` generates.
+- `music-player-android-app-kotlin-generator-crate-for-uniffis-jni-backend`
+   (branch `feat/music-player-android-app-kotlin-generator-crate-for-uniffis-jni-backend`):
+   step 3.
+   Its report says what the catalog's trust policy made of the UniFFI crates.
+- `uniffi-jni-backend-findings-of-the-shared-search-prototype-get-troubleshooting-records`
+   (branch `docs/troubleshooting-uniffi-jni-backend-findings-of-the-shared-search-prototype`):
+   one record per UniFFI finding.
+   Its report says whether UniFFI offers any way to name the library loader.
+- `music-player-shared-search-plan-and-prototype-results-enter-the-planning-records`
+   (branch `docs/planning-music-player-shared-search-plan-and-prototype-results`):
+   the plan and the prototype's results in `doc/planning/`.
+- `vet-icu4x-collator-for-the-shared-search-tie-order`,
+   `vet-feruca-for-the-shared-search-tie-order` and `vet-rust-icu-ucol-for-the-shared-search-tie-order`
+   (branches `docs/audit-<name>`):
+   one evidence file each in `doc/audit/` for the collator research the owner chose.
+   Measuring the candidates that pass,
+   and the vet report with its ranking,
+   are rounds still to start.
+- `triple-buckets-measured-on-the-real-music-library`
+   (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
+   pairs against triples on the real library,
+   for the owner's decision on Android's triple buckets.
+
+Not started,
+and what each waits for:
+
+- Listing `search-core` for releases and caches:
+   step 1 merged.
+- Step 2,
+   with the path swap Android needs (`prepare_replacement` and `apply_replacement`):
+   step 1 merged.
+- Step 4:
+   steps 2 and 3 merged.
+- Steps 5 and 6:
+   step 4 merged.
+- The revision of `package/music-player/PROPOSAL.shared-core.md`,
+   the decision's entry in `doc/decision/music-player-android-port.md`
+   and the cleanup of `doc/handover/music-player-android-port.md`:
+   the planning records merged,
+   so the proposal can cite them.
 
 ## What waits, and for what
 
