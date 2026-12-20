@@ -167,7 +167,7 @@ mod clearing_the_registration_and_underlay_an_unfinished_add_leaves;
 mod unfinished_add_rollback;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
-pub mod unfinished_add_recovery;
+pub(crate) mod unfinished_add_recovery;
 
 /// The end of one add,
 /// after the fill.

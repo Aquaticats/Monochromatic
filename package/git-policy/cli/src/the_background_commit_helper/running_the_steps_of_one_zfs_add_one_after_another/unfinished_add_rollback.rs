@@ -20,6 +20,7 @@
 
 use super::add_proof_unmount::{
     AddedCloneUnmount,
+    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
 use super::add_proof_retry::remove_settle_marker;
@@ -124,10 +125,6 @@ pub(super) fn roll_back_the_unfinished_add(
         None => return Err(String::from("the record names no slot path")),
     };
     let device: OpenedDevice = OpenedDevice::open()?;
-    let mounted: bool = {
-        let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
-        found.is_some()
-    };
     let live_clone: Option<(DatasetGuid, u64)> =
         match device.identity_of(record.clone_dataset.as_str()) {
             Ok(identity) => Some((identity.guid, identity.createtxg)),
@@ -145,6 +142,13 @@ pub(super) fn roll_back_the_unfinished_add(
         &mut record,
         live_clone,
     )?;
+    if live_clone.is_some() {
+        cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
+    }
+    let mounted: bool = {
+        let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
+        found.is_some()
+    };
     if mounted {
         let (answer, _lines) =
             match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {

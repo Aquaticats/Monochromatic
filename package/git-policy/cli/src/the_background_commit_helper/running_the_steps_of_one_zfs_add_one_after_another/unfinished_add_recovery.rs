@@ -342,7 +342,7 @@ fn settle_one(
 /// A slot's claim could not be taken while inside its folder,
 /// a record's home cannot be listed,
 /// or settling the add refused.
-pub fn recover_unfinished_adds_before_a_command(
+pub(crate) fn recover_unfinished_adds_before_a_command(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     command_start: Option<&Path>,
