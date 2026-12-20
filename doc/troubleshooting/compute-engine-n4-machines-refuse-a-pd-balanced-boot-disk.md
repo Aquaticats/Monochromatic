@@ -25,12 +25,10 @@ and creates a 20 GiB boot disk of type `hyperdisk-balanced`.
 
 On 2026-12-20 a live `mvm --backend gcloud run-commit` attempt chose
 `n4a-highcpu-1` from the price list and got the same rule:
-`pd-balanced disk type cannot be used by n4a-highcpu-1 machine type.`
-The N4A family is Hyperdisk-only too,
+`pd-balanced disk type cannot be used by n4a-highcpu-1 machine type.` The N4A family is Hyperdisk-only too,
 so the backend now maps the C4D,
 C4N,
-N4A and N4D fourth-generation families to `hyperdisk-balanced` along with
-C3,
+N4A and N4D fourth-generation families to `hyperdisk-balanced` along with C3,
 C4,
 C4A and N4.
 The installed client lists `pd-balanced` among the zone's disk types,
@@ -47,8 +45,7 @@ The gcloud 596.0.1 client does not check the machine series against
 so the refusal arrives as a request error from the API.
 
 The N4 high-CPU machine type's own description
-(`gcloud compute machine-types describe n4-highcpu-4 --zone=northamerica-northeast1-a`)
-reports 4 vCPUs and 8192 MiB,
+(`gcloud compute machine-types describe n4-highcpu-4 --zone=northamerica-northeast1-a`) reports 4 vCPUs and 8192 MiB,
 and does not describe disk compatibility.
 
 ## Verification
@@ -60,15 +57,13 @@ against the Compute Engine API on 2026-12-19.
 
 What fails:
 
-- `--machine-type=n4-highcpu-4 --boot-disk-type=pd-balanced`
-  fails with the error quoted in section `Symptom`.
+- `--machine-type=n4-highcpu-4 --boot-disk-type=pd-balanced` fails with the error quoted in section `Symptom`.
 - The same failure repeated on all three probe attempts.
 
 What works:
 
 - `--machine-type=n4-highcpu-4 --boot-disk-type=hyperdisk-balanced`
-  with `--boot-disk-size=20GB` and `--provisioning-model=SPOT`
-  creates the instance and reports it `RUNNING`.
+  with `--boot-disk-size=20GB` and `--provisioning-model=SPOT` creates the instance and reports it `RUNNING`.
 - `gcloud compute disks list --filter=name=<name>`
   reports the boot disk with `sizeGb: "20"` and `type: hyperdisk-balanced`.
 
@@ -91,10 +86,8 @@ The full readings are in the probe record
 
 ## What does not work
 
-- Passing `--boot-disk-type=pd-balanced` to an N4 create
-  is refused by the API every time.
-- `gcloud compute disk-types list` in the zone listing `pd-balanced`
-  does not mean the machine series accepts it.
+- Passing `--boot-disk-type=pd-balanced` to an N4 create is refused by the API every time.
+- `gcloud compute disk-types list` in the zone listing `pd-balanced` does not mean the machine series accepts it.
 
 ## Upstream filing decision
 

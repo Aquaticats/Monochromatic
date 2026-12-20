@@ -5,8 +5,7 @@ unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T05:05:00-05:00,
 and its report cites no owner acceptance.
 What is done:
-the provider-neutral `run-commit` core under
-`package/mvm/cli/src/backend/run-commit/` owns the commit preflight,
+the provider-neutral `run-commit` core under `package/mvm/cli/src/backend/run-commit/` owns the commit preflight,
 guest script,
 template lock,
 teardown and exit status rules;
@@ -14,8 +13,7 @@ Beam and Google Cloud supply ports over it,
 and the virtual provider runs the shared preflight once and orders the cheapest
 offer of the declared kind after this workstation while `LXO` admits it.
 What is checked:
-the unit tests in `package/mvm/cli/src/run-commit.unit.test.ts`
-against the Beam and Google Cloud stand-ins,
+the unit tests in `package/mvm/cli/src/run-commit.unit.test.ts` against the Beam and Google Cloud stand-ins,
 the probe record `doc/what-the-google-cloud-probe-measured.md`,
 the live billed run of 2026-12-20 recorded in section `The live run`,
 and the package's build,
@@ -27,8 +25,7 @@ and no live run has checked an arm64 image or a named `provision.expensive` size
 
 ## The template
 
-The owner answered
-"A kept disk (Recommended)"
+The owner answered "A kept disk (Recommended)"
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "The design's questions,
 answered at about 18:40").
@@ -39,28 +36,23 @@ and it carries labels `mvm=true` and `mvm-template=<template name>`.
 The first run creates the disk from `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`
 and attaches it as the instance's boot disk.
 A later run attaches the same disk with `auto-delete=no`,
-so deleting the
-ephemeral instance leaves the kept disk.
+so deleting the ephemeral instance leaves the kept disk.
 The kept disk's zone is tried first;
 a capacity refusal tries the standard provisioning model in that zone,
 then another zone that prepares from the start.
-On a later run the older zone's template disk is removed once the new one is
-saved,
+On a later run the older zone's template disk is removed once the new one is saved,
 so one kept disk remains.
 A failed command saves the template disk;
 a create failure,
 an interrupted first run or a run interrupted before the
 template was saved removes the unclaimed candidate disk it made.
 A second machine attaching the same disk is refused by Compute Engine's
-single-writer attachment and reported as a busy template without deleting the
-disk.
+single-writer attachment and reported as a busy template without deleting the disk.
 The local lock under `~/.local/share/mvm/run-commit-locks/` keeps two callers on
 one host apart before either asks a provider.
 
-`mvm --backend gcloud leftovers` names kept template disks with their zone and
-label,
-and `mvm --backend gcloud destroy --all` reports them as kept templates
-rather than deleting a warm cache.
+`mvm --backend gcloud leftovers` names kept template disks with their zone and label,
+and `mvm --backend gcloud destroy --all` reports them as kept templates rather than deleting a warm cache.
 
 ## The guest command and disk weight
 
@@ -81,33 +73,28 @@ with the lowest disk weight `10` that `@monochromatic-dev/container-limit-core`
 defines (`package/container-limit/core/src/index.ts:35`,
 rule `RXI`).
 When a guest lacks `io.weight`,
-the helper returns the unwrapped words and
-writes the one `container-limit-core` absence line to standard error;
+the helper returns the unwrapped words and writes the one `container-limit-core` absence line to standard error;
 the unit test holds both branches.
 
 ## The live run
 
-On 2026-12-20T13:30:56Z a live
-`mvm --backend gcloud run-commit --vcpus 1 --memory 1 -- uname -a`
+On 2026-12-20T13:30:56Z a live `mvm --backend gcloud run-commit --vcpus 1 --memory 1 -- uname -a`
 ran on a pushed commit and wrote to standard output:
 
 ```console
 # node package/mvm/cli/dist/final/node/cli.mjs --backend gcloud run-commit --vcpus 1 --memory 1 -- uname -a
-Linux mvm-wt-ecf985160 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Linux mvm-wt-… 7.0.0-1021-gcp #23~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 17:45:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 ```
 
 It took `n4-highcpu-2` (2 vCPUs,
-4 GiB) in `northamerica-northeast1-a`
-at 0.01482 USD per hour spot,
+4 GiB) in `northamerica-northeast1-a` at 0.01482 USD per hour spot,
 waited for the machine to register for IAP SSH,
 ran the command and destroyed the machine in 138176 ms.
-The listings after it showed no instance and one kept template disk
-`mvm-wt-56abd784b4fd` in `northamerica-northeast1-a`
+The listings after it showed no instance and one kept template disk `mvm-wt-…` in `northamerica-northeast1-a`
 (20 GiB `hyperdisk-balanced`,
-labels `mvm=true` and `mvm-template=wt-56abd784b4fd`),
+labels `mvm=true` and `mvm-template=wt-…`),
 which `mvm --backend gcloud leftovers` named.
 The live run also showed the refusals recorded in
 `doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`,
 `doc/troubleshooting/compute-engine-arm64-machine-types-need-an-arm64-image.md`
-and
-`doc/troubleshooting/compute-engine-iap-ssh-reports-no-instance-until-registration.md`.
+and `doc/troubleshooting/compute-engine-iap-ssh-reports-no-instance-until-registration.md`.

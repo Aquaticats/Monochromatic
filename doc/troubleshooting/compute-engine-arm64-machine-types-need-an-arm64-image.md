@@ -7,17 +7,15 @@ the owner declares completion.
 ## Symptom
 
 Creating a spot `n4a-highcpu-1` instance with the default
-`ubuntu-2404-lts-amd64` image fails with exit status 1 before any instance
-exists:
+`ubuntu-2404-lts-amd64` image fails with exit status 1 before any instance exists:
 
 ```console
-# gcloud compute instances create mvm-wt-e00ccf035 ...
+# gcloud compute instances create mvm-wt-… ...
 ERROR: (gcloud.compute.instances.create) Could not fetch resource:
  - Invalid resource usage: 'Requested boot disk architecture (X86_64) is not compatible with machine type architecture (ARM64).'
 ```
 
-The create also removed the candidate boot disk `mvm-wt-...` it had made in
-`us-east1-b` before removing the instance,
+The create also removed the candidate boot disk `mvm-wt-...` it had made in `us-east1-b` before removing the instance,
 and the listings showed neither.
 
 ## Root cause
@@ -26,20 +24,15 @@ and the listings showed neither.
 for N4A types and omits the field for X86_64 types.
 The default Ubuntu image family `ubuntu-2404-lts-amd64` is X86_64
 (`ubuntu-2404-noble-amd64-v20261217`),
-while the ARM64 family is
-`ubuntu-2404-lts-arm64`.
+while the ARM64 family is `ubuntu-2404-lts-arm64`.
 The price list holds ARM64 types cheaper than many X86_64 types,
-so a choice by
-floors took `n4a-highcpu-1` and handed it an amd64 image.
+so a choice by floors took `n4a-highcpu-1` and handed it an amd64 image.
 
 ## Fix
 
-`gcloudImageArchitectureOf` reads `arm64` from the image name or family and
-defaults to `X86_64`.
-`floorAttempts` and the Google Cloud size listing keep only machine types whose
-reported architecture matches it,
-so the default create takes the cheapest
-X86_64 fitting type and an `arm64` image name takes ARM64 types.
+`gcloudImageArchitectureOf` reads `arm64` from the image name or family and defaults to `X86_64`.
+`floorAttempts` and the Google Cloud size listing keep only machine types whose reported architecture matches it,
+so the default create takes the cheapest X86_64 fitting type and an `arm64` image name takes ARM64 types.
 A machine type named outright is still taken exactly as typed.
 
 ## Verification
