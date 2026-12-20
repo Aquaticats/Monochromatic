@@ -75,79 +75,61 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **The reboot:**
-  the owner allowed it between 20:08:35 and 20:10:01,
-  before the held issues start;
-  [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md) says what the session does after it.
-  Reboot only with no landing,
-  release or root install running,
-  with mvm's round 3 ended and its cloud machine gone,
-  and after a push.
-- **mvm round 3 paused for the reboot**:
-  `mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
-  (round 3 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`)
-  was asked at 20:47:46 to stop at a safe point and ended `idle` at 20:49:57,
-  with its work pushed on branch `feat/mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
-  and no Google Cloud instance or disk standing.
-  After the boot,
-  resume it from its own session
-  (its run folder's `summary.json` names the session file)
-  in a worktree made again from that branch;
-  it still owes the round's checks and the real create and destroy.
-  Round 2 landed at 20:06:08.
-- **Landed between 19:46 and 20:15:50**:
-  the fuzz build steps keep their Pants timeout,
-  chromapm makes no link for a tool it takes from the distribution,
-  the landing-lock test waits for the ticket it means,
-  mvm's Google Cloud backend base,
-  and the owed-clone destroy's three gaps (`fc73021cd11`).
-  The landing of that last one reported red only because its check named `git-policy/cli:test`,
-  which is no target;
-  the wrapper's targets are `build`,
-  `lint.clippy` and `test.unit`.
-  Build and clippy passed on `main` at 20:14,
-  and `test.unit` runs before the release.
+- **After the reboot of 2026-12-19 20:51:57**:
+  the after-reboot page's checks are done but for the ones it still lists
+  ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
+  the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
+- **Agents running at 21:11:12**:
+  `mvm-google-cloud-round-4-virtual-provider-record-and-lxo`
+  (round 4 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
+  it also tells the owner when local,
+  Beam and Google Cloud all refuse for capacity,
+  the moment AWS joins the lineup)
+  and `wrapper-staging-claim-survives-a-reboot-renumbering-its-device`
+  (a removal claimed before a reboot refuses because the boot renumbered the staging folder's device,
+  65 to 64 with inode and birth time unchanged;
+  nothing is destroyed).
+  mvm round 3 landed at 21:09:15;
+  rounds 5 to 7 follow round 4.
+- **Queueing a brief**:
+  the helper every `queue-*.py` script read,
+  `queue-cargo-shadow-reload-free-install.py`,
+  expired with the state folder's scratch on 2026-12-19;
+  round 4 was queued by copying the newest folder under `~/temp/agent/waiting-briefs-of-2026-12-16/`
+  (its brief's standing header and closing sections around a new title and task,
+  its `.branch` and `names.txt`)
+  and appending that folder to `queue.txt`.
+  A brief-writing command that lives in the repository is the lasting home:
+  `package/pi-shared/subagent-driver` has `write-a-prompt-and-its-batch-entry-from-a-frame`.
 - **chromapm:**
   `0.3.0-alpha.10` is released,
-  locked and installed (20:07:35):
-  a `sudo` launch installs distribution packages,
+  locked (`abd5c5c5476`) and installed:
+  a `sudo` launch installs distribution packages
+  (the released binary passed in a throwaway CachyOS container),
   and the checkout's `node`,
   `npm` and `npx` links are gone.
-  Installed units that named a removed link were changed by hand,
-  as the after-reboot page's section "Unit files changed by hand on 2026-12-19 from 20:12:05" records,
-  and the daily update's stand-in timers are stopped until the boot.
-  The released binary passed in a throwaway CachyOS container at 20:21:56:
-  a launch as by `sudo` installed `nodejs 26.15.0-1` and left the lock and work folder the caller's
-  (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-released-alpha-10.log`).
-  Not done:
-  `chromapm install -g`,
-  which the daily update runs after the boot.
-  Agent `chromapm-keeps-a-link-a-systemd-unit-names` was stopped at 20:39:53:
-  the owner read keeping a link a unit names as backwards,
-  and the fix belongs to the callers
-  (the decision record's section "No link for a tool chromapm takes from the distribution").
-  Its unfinished work is kept as commit `60dad7fe0f3` on branch `fix/chromapm-keeps-a-link-a-systemd-unit-names`,
-  never to be merged;
-  that commit was made with `--no-verify`,
-  a bypass of the repository's commit checks that rule `CLG` forbids,
-  so its contents are unchecked.
-  Its worktree stays until the reboot:
-  the wrapper refused its removal because that worktree's own idle `pantsd` holds the clone,
-  and the reboot ends it;
-  remove the worktree with `git worktree remove .claude/worktrees/pi-chromapm-keeps-a-link-a-systemd-unit-names` after the boot.
+  The daily update's global install at 01:29:56 removes the global links of distribution tools;
+  the units that named them now name the programs.
+  Branch `fix/chromapm-keeps-a-link-a-systemd-unit-names` holds a withdrawn,
+  unchecked commit (`60dad7fe0f3`,
+  made with `--no-verify`,
+  which rule `CLG` forbids),
+  never to be merged.
+  Its worktree waits for the staging fix:
+  remove it with `git worktree remove .claude/worktrees/pi-chromapm-keeps-a-link-a-systemd-unit-names` once that fix is released.
 - **The Git wrapper:**
-  the clone-destruction fix and its follow-up landed,
-  and `test.unit` passes on `main` after `a8a3ec27adf`
-  (its ts-checks test put Node's own folder on `PATH` to leave `git` out,
-  and that folder is now `/usr/bin`).
-  Release the next wrapper alpha after the reboot:
-  the release script's `chromapm update --global` would remove the global `kopia` link
-  while the loaded backup unit still names it.
-  That release also carries `ca707552658`;
-  after it,
+  `0.6.1-alpha.119` was published at 21:09:44;
+  its lock,
+  install for the account and root,
+  and gate after release run in unit `release-git-wrapper-continue-after-publish-20261219`.
+  After it,
   remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`,
   and watch the commit service destroy the two owed clones of 2026-12-17.
   Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+- **Dependabot**:
+  alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
+  that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
+  and nothing ships or runs it.
 - **Pi:**
   the stale-context crash fix is live;
   Vercel Token Pass is installed (the owner adds its key with `/login vercel-token-pass`).
