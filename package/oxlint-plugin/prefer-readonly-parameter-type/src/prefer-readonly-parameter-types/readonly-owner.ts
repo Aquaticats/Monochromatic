@@ -1,4 +1,4 @@
-import type { Type, } from 'typescript/sync';
+import type { Type, } from 'tsrs/sync';
 
 /**
  Returns owner symbol name for resolved type.

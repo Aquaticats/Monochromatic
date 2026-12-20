@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { isFunctionLikeDeclaration, } from 'typescript/ast/is';
+import { isFunctionLikeDeclaration, } from 'tsrs/ast/is';
 import { readFileSync, } from 'node:fs';
 import { fileURLToPath, } from 'node:url';
 

@@ -4,7 +4,7 @@
  @module
  */
 
-import type { SourceFile, } from 'typescript/ast';
+import type { SourceFile, } from 'tsrs/ast';
 
 import { scanDirectSummaries, } from './direct-source-scan.ts';
 import type {

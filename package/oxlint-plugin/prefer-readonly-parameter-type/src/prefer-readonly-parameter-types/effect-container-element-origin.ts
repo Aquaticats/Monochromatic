@@ -7,12 +7,12 @@
 import type {
   Expression,
   Node,
-} from 'typescript/ast';
-import { isCallExpression, } from 'typescript/ast/is';
+} from 'tsrs/ast';
+import { isCallExpression, } from 'tsrs/ast/is';
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   bindingDeclarationInitializer,

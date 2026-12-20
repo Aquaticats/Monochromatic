@@ -23,8 +23,8 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+import type { Node, } from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import {
   addOpaqueEffect,

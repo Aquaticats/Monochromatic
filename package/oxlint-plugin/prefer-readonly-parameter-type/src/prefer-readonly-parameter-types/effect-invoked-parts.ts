@@ -29,14 +29,14 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isCallExpression,
   isDecorator,
   isNewExpression,
   isTaggedTemplateExpression,
   isTemplateExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 /**
  Sentinel for a node that invokes nothing.

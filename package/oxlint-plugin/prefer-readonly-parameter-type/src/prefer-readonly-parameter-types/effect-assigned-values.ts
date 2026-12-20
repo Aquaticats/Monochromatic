@@ -41,14 +41,14 @@
 import {
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isBinaryExpression,
   isIdentifier,
   isSourceFile,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import {
   collectAstNodes,

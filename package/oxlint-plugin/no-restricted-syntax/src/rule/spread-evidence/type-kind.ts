@@ -9,7 +9,7 @@ import {
   TypeFlags,
   type Checker,
   type Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { TYPED_ARRAY_NAMES, } from './typed-array-names.ts';
 

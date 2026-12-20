@@ -14,7 +14,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { isParameterDeclaration, } from 'typescript/ast/is';
+import { isParameterDeclaration, } from 'tsrs/ast/is';
 
 import {
   classifyReadonlyType,

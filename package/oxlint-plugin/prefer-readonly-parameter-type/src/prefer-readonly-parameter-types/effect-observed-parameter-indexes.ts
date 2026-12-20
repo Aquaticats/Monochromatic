@@ -4,12 +4,12 @@
  @module
  */
 
-import type { CallExpression, } from 'typescript/ast';
+import type { CallExpression, } from 'tsrs/ast';
 import {
   type Checker,
   SignatureKind,
   type Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   asParameterIndex,

@@ -37,7 +37,7 @@ import {
   type Identifier,
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isAssertionExpression,
   isBinaryExpression,
@@ -53,8 +53,8 @@ import {
   isSatisfiesExpression,
   isShorthandPropertyAssignment,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { callableDeclaration, } from './effect-call-resolution.ts';
 import {

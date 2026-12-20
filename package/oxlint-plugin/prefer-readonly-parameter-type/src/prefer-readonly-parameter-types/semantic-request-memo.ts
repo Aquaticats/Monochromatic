@@ -14,8 +14,8 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { version as typescriptVersion, } from 'typescript';
-import type { API, } from 'typescript/sync';
+import { version as typescriptVersion, } from 'tsrs';
+import type { API, } from 'tsrs/sync';
 
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
 

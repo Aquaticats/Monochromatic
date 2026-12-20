@@ -32,7 +32,7 @@ import type {
   CallExpression,
   Expression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 
 import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {
@@ -42,13 +42,13 @@ import {
   isMethodDeclaration,
   isMethodSignatureDeclaration,
   isSetAccessorDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import {
   type Checker,
   type Project,
   SignatureKind,
   type Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 //region Reader result relations
 // The two verified result relations, the sentinel for a call this module has
