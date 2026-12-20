@@ -1621,8 +1621,9 @@ const STEP10_PLANT_REFUSAL = 'no longer names the slot folder';
  a 1 GiB encrypted image,
  the checkout dataset whose leaf name the route reads,
  and its sibling container, kept unmounted with a legacy mountpoint.
- The checkout's mount is made private, because the design's attach requires a
- parent that shares nothing, and the arm mounts the clone below it.
+ The checkout's mount is made shared, as the real setup's propagation step leaves it,
+ so a mount below it reaches the other mount namespaces and an unmount at the slot reaches
+ their copies; the arm mounts the clone below it.
  */
 function step10Pool(options: Options): void {
   const script = [
@@ -1659,7 +1660,7 @@ function step10Pool(options: Options): void {
     `zfs allow -d -u 0 mount ${STEP10_CONTAINER}`,
     `zfs allow -d -u 0 userprop ${STEP10_CONTAINER}`,
     `zfs allow -d -u 0 destroy ${STEP10_CONTAINER}`,
-    `mount --make-rprivate ${STEP10_CHECKOUT_PATH}`,
+    `mount --make-shared ${STEP10_CHECKOUT_PATH}`,
     // The handler's readiness report the route's preflight requires, as the
     // boot unit would publish it; the test itself rewrites it with this boot's
     // identifier and time once it runs, and this line only makes the directory.
