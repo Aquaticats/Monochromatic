@@ -551,8 +551,8 @@ fn metadata_of_a_file_in_hand_is_judged_like_its_path() {
 }
 
 /// Which kinds a reset can undo:
-/// ordinary changes,
-/// and neither an operation in progress nor an entry Git keeps outside the files.
+/// ordinary changes and a held `index.lock`,
+/// and neither any other operation in progress nor an entry Git keeps outside the files.
 #[test]
 fn only_ordinary_changes_are_restorable() {
     let restorable = [
@@ -562,9 +562,10 @@ fn only_ordinary_changes_are_restorable() {
         CleanRefusalKind::StatStale,
         CleanRefusalKind::Racy,
         CleanRefusalKind::Untracked,
+        CleanRefusalKind::OperationInProgress("index.lock"),
     ];
     let kept = [
-        CleanRefusalKind::OperationInProgress("index.lock"),
+        CleanRefusalKind::OperationInProgress("MERGE_HEAD"),
         CleanRefusalKind::Unreadable,
         CleanRefusalKind::Unmerged,
         CleanRefusalKind::IntentToAdd,
@@ -585,7 +586,8 @@ fn only_ordinary_changes_are_restorable() {
 /// assume-unchanged or submodule entry that comes later,
 /// and an operation in progress is never restorable;
 /// an ordinary change is,
-/// and names `HEAD` with no index bytes.
+/// and so is a held `index.lock`, whose whole index file the restore reads;
+/// an ordinary change names `HEAD` with no index bytes.
 #[test]
 fn a_dirty_source_is_found_only_when_nothing_a_reset_cannot_undo_hides_in_it() {
     let root: PathBuf = fixture("clean-dirty-source");
@@ -663,6 +665,20 @@ staged
         dirty_source(git_dir.as_path(), git_dir.as_path(), merging.clone()),
         Err(merging),
         "an operation in progress stays a refusal"
+    );
+    std::fs::remove_file(repo.join(".git/MERGE_HEAD")).expect("merge mark goes");
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("lock");
+    let locked = why(repo.as_path());
+    assert_eq!(
+        locked.kind,
+        CleanRefusalKind::OperationInProgress("index.lock")
+    );
+    let held: DirtySource = dirty_source(git_dir.as_path(), git_dir.as_path(), locked)
+        .expect("a held index.lock is restorable");
+    assert_eq!(
+        held.source.index_bytes,
+        std::fs::read(git_dir.join("index")).expect("index"),
+        "the whole index file is the source's to restore from"
     );
     remove(root.as_path());
 }

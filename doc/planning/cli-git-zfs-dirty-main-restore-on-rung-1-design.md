@@ -702,9 +702,10 @@ with path and line.
 - The restore's promise:
 `package/git-policy/cli/SPEC.md:1253` says "the new worktree is restored to what `git worktree add` makes from a clean checkout".
 - The refusals that survive a dirty source:
-`SPEC.md:1264` to `:1282`,
-"an operation in progress or a held `index.lock`;
-any unmerged,
+`SPEC.md`, "Snapshot of a main checkout with uncommitted changes",
+"an operation in progress other than a held `index.lock`" (a held lock is snapshotted like a source with changes,
+its copied lock goes with the copied Git administration into the trash and the restore's proof decides),
+"any unmerged,
 intent-to-add,
 skip-worktree or assume-unchanged entry,
 or a submodule,
@@ -1380,15 +1381,19 @@ and a ref moved in the window is reported rather than refused:
 the commit the restore writes is the one Git registered.
 - A split or sparse index is refused from C1's extension signatures (F34),
 so the rung ends before anything is written rather than after the mount.
-- The refusal set of `SPEC.md:1264` to `:1282` is re-run against these bytes and against the source immediately before the capture is written:
+- The source check's refusal set runs once in the preflight before the claim:
 the index-entry kinds from C1's bytes,
-an operation in progress or a held `index.lock`,
+an operation in progress other than a held `index.lock` (a held lock is a source the snapshot and restore serve,
+because Git writes a whole new index into the lock and renames it over `index`,
+and the copied lock leaves with the copied Git administration in the trash),
 the untracked `.gitattributes` listing,
 whose pathspec is `:(glob)**/.gitattributes`,
-run by real Git with `--no-literal-pathspecs` (`SPEC.md:1274` to `:1276`),
+run by real Git with `--no-literal-pathspecs`,
 a sparse checkout,
 and a linked source.
-A refusal here leaves no managed object.
+The frozen capture taken before the snapshot records the index's bytes and every tracked path's facts and digests,
+and the proof compares the clone with them;
+no refusal set is re-run beside the capture in this code.
 
 It is taken twice,
 and the two readings are different objects:

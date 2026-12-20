@@ -61,9 +61,15 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::{
     Answered,
@@ -74,6 +80,11 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::process::{
+    Command,
+    Stdio,
+};
+use std::time::Instant;
 
 /// What:
 ///  A main checkout in the shape the route serves,
@@ -995,4 +1006,186 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         "the sentence names the container: {}",
         refusal.message
     );
+}
+
+/// What:
+///  Assert that the preflight served a source whose `index.lock` stands,
+///  by reaching the device seam that follows the source check,
+///  with no claim and no slot written.
+/// Why:
+///  Every lock control asks the same question of the preflight,
+///  and the seam's own sentence is how a host control knows the source check let the source through
+///  without opening this machine's `/dev/zfs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(preflight(route, plan).message).toBe(NO_DEVICE);
+/// expect(existsSync(homeFolder(route.commonDir))).toBe(false);
+/// expect(existsSync(route.destination)).toBe(false);
+/// ```
+fn the_preflight_serves_a_held_index_lock(
+    route: &RouteFacts,
+    plan: &AddPlan,
+) {
+    let refusal: StepRefusal = match preflight_the_add(route, plan, &git_context(), &no_device()) {
+        Ok(_) => panic!("this fixture has no pool, so the preflight cannot prove the datasets"),
+        Err(refusal) => refusal,
+    };
+    assert_eq!(
+        refusal.message, NO_DEVICE,
+        "the preflight served the source whose index.lock is held: {}",
+        refusal.message
+    );
+}
+
+/// What:
+///  An add whose main checkout holds the commit service's marked `index.lock` is served as a dirty source,
+///  with no wait and no refusal.
+/// Why:
+///  Issue 7120: a commit landing in the checkout holds this marked lock,
+///  and the wrapper refused the add's source before the restore's own proof could decide.
+///  The marker is written by the service's own builder,
+///  so the lock carries the shape the service writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(repo.join('.git/index.lock'), markerText(0, ownIdentity));
+/// expect(preflight(route, plan).message).toBe(NO_DEVICE);
+/// ```
+#[test]
+fn a_commit_services_marked_index_lock_is_served_as_a_dirty_source() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_the_route_serves("preflight-lock-marked");
+    let marker: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+        0,
+        &crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+    )
+    .expect("this process has a marker identity");
+    std::fs::write(route.common_dir.join("index.lock"), marker.as_bytes())
+        .expect("the commit service's marked lock");
+    the_preflight_serves_a_held_index_lock(&route, &plan);
+    assert!(
+        !home_folder(route.common_dir.as_path()).exists(),
+        "the claim is not taken when the preflight reaches the device seam"
+    );
+    assert!(!route.destination.exists(), "the slot stays empty");
+    remove(root.as_path());
+}
+
+/// What:
+///  An add whose main checkout is held by another program's live Git `index.lock` is served as a dirty source,
+///  with no wait and no refusal.
+/// Why:
+///  The live commit writes its whole index into `index.lock` through its editor and is still running when the add
+///  reaches the preflight;
+///  the lock is real Git's own and its holder is alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(fixture, repo);
+/// expect(existsSync(repo.join('.git/index.lock'))).toBe(true);
+/// expect(preflight(route, plan).message).toBe(NO_DEVICE);
+/// release(live); expect(await live.child).toBe(0);
+/// ```
+#[test]
+fn a_live_git_holding_index_lock_is_served_as_a_dirty_source() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_the_route_serves("preflight-lock-live");
+    git(
+        route.source_root.as_path(),
+        &["config", "core.lockfilePid", "true"],
+    );
+    std::fs::write(route.source_root.join("tracked.txt"), b"first\n").expect("the tracked file");
+    git(route.source_root.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        route.source_root.as_path(),
+        &["commit", "--quiet", "--message=first"],
+    );
+    std::fs::write(route.source_root.join("tracked.txt"), b"second\n")
+        .expect("the edit the live commit holds");
+    let ready: PathBuf = root.join("editor-ready");
+    let let_go: PathBuf = root.join("editor-let-go");
+    let editor: PathBuf = root.join("editor.sh");
+    executable(
+        editor.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'the live commit\\n' > \"$1\"\ntouch '{}'\nwhile [ ! -e '{}' ]; do sleep 0.05; done\nexit 0\n",
+            ready.display(),
+            let_go.display()
+        )
+        .as_bytes(),
+    );
+    let mut command: Command = Command::new(REAL_GIT);
+    command
+        .current_dir(route.source_root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .env("GIT_EDITOR", editor.as_path())
+        .env("EDITOR", editor.as_path())
+        .args(["commit", "--all", "--quiet"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let child: std::process::Child = spawn_owned(&mut command).expect("the live commit starts");
+    let began: Instant = Instant::now();
+    while !ready.exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the live commit never opened its editor"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(
+        route.common_dir.join("index.lock").exists(),
+        "the live commit holds index.lock through its editor"
+    );
+    the_preflight_serves_a_held_index_lock(&route, &plan);
+    std::fs::write(let_go.as_path(), b"go\n").expect("the editor finishes");
+    let ended: std::process::ExitStatus =
+        wait_within(child, FIXTURE_GIT_BOUND).expect("the live commit ends");
+    assert!(ended.success(), "the live commit landed: {ended}");
+    remove(root.as_path());
+}
+
+/// What:
+///  An add over an `index.lock` whose holder has gone is served as a dirty source,
+///  with no wait and no refusal.
+/// Why:
+///  A killed Git leaves its lock behind with no process to release it;
+///  the add must not wait for a holder that cannot act,
+///  and the source check now serves the whole index the killed command left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runToEnd('sh', ['-c', `printf gone > '${lock}'`]);
+/// expect(existsSync(lock)).toBe(true);
+/// expect(preflight(route, plan).message).toBe(NO_DEVICE);
+/// ```
+#[test]
+fn an_index_lock_whose_holder_is_gone_is_served_as_a_dirty_source() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_the_route_serves("preflight-lock-gone");
+    let lock: PathBuf = route.common_dir.join("index.lock");
+    let writer: PathBuf = root.join("write-lock-and-exit.sh");
+    executable(
+        writer.as_path(),
+        b"#!/bin/sh\nprintf 'a lock left by a process that has gone\\n' > \"$1\"\nexit 0\n",
+    );
+    let status: std::process::ExitStatus = Command::new(writer.as_path())
+        .arg(lock.as_path())
+        .status()
+        .expect("the short-lived writer runs");
+    assert!(
+        status.success(),
+        "the writer left the lock and ended: {status}"
+    );
+    assert!(lock.exists(), "the lock the ended writer left stands");
+    the_preflight_serves_a_held_index_lock(&route, &plan);
+    remove(root.as_path());
 }

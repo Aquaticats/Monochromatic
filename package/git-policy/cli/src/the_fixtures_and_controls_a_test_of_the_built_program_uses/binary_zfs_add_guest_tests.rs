@@ -2358,6 +2358,214 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     fixture.restore_the_proof_retry_file();
 }
 
+//region An add that meets a held index lock
+
+/// What:
+///  Issue 7120's own case:
+///  an add whose main checkout holds an `index.lock` ends with the worktree made as a ZFS clone,
+///  whether the lock is the commit service's marked lock,
+///  a live Git command's,
+///  a lock whose holder has gone,
+///  or a lock another command took after the preflight had passed.
+/// Why:
+///  The preflight looked at the live checkout before the snapshot existed,
+///  so a lock taken after it is already inside the window the route proves;
+///  the source check now serves a held lock as a dirty source and the restore's proof decides,
+///  and the copied lock must leave with the administrative directory the add sets aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(lock, marked); expect(runAdd('lock-marked').status).toBe(0);
+/// ```
+#[test]
+fn an_add_goes_through_while_another_command_holds_the_index_lock() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let lock: PathBuf = fixture.common().join("index.lock");
+    // Arm 1: the commit service's marked lock, built by the service's own writer.
+    let marked: String =
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+            0,
+            &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+        )
+        .expect("this process has a marker identity");
+    std::fs::write(lock.as_path(), marked.as_bytes()).expect("the marked lock");
+    let marked_output: Output = fixture.run_add("lock-marked");
+    let marked_said: String = String::from_utf8_lossy(marked_output.stderr.as_slice()).into_owned();
+    assert!(
+        marked_output.status.success(),
+        "the add with the commit service's marked lock failed: {marked_said}"
+    );
+    assert!(
+        marked_said.contains("made the worktree as a ZFS clone"),
+        "the marked-lock add made the clone: {marked_said}"
+    );
+    assert_eq!(
+        fixture.binding("lock-marked").expect("the binding").phase,
+        Phase::Filled
+    );
+    assert_eq!(
+        fixture.porcelain("lock-marked"),
+        "",
+        "the worktree the marked-lock add made is clean"
+    );
+    assert!(
+        fixture.slot("lock-marked").join(".git").is_file(),
+        "the copied administration, with its lock, was set aside and the slot holds the pointer"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the marked lock goes");
+    fixture.clear_the_slot("lock-marked");
+    // Arm 2: a lock whose holder has gone, left by a short-lived child that exited.
+    let mut writer: Command = Command::new("/bin/sh");
+    writer
+        .args([
+            "-c",
+            "printf 'a lock left by a process that has gone\\n' > \"$1\"",
+            "sh",
+        ])
+        .arg(lock.as_path());
+    let writer_child: Child = spawn_owned(&mut writer).expect("the short-lived lock writer starts");
+    let writer_ended: std::process::ExitStatus =
+        wait_within(writer_child, COMMAND_CEILING).expect("the lock writer ends");
+    assert!(writer_ended.success(), "the lock writer exited 0");
+    assert!(
+        lock.exists(),
+        "the lock its ended writer left stands with no holder"
+    );
+    let gone_output: Output = fixture.run_add("lock-gone");
+    let gone_said: String = String::from_utf8_lossy(gone_output.stderr.as_slice()).into_owned();
+    assert!(
+        gone_output.status.success(),
+        "the add over a lock whose holder is gone failed: {gone_said}"
+    );
+    assert!(
+        gone_said.contains("made the worktree as a ZFS clone"),
+        "the gone-holder add made the clone: {gone_said}"
+    );
+    assert_eq!(
+        fixture.binding("lock-gone").expect("the binding").phase,
+        Phase::Filled
+    );
+    assert_eq!(fixture.porcelain("lock-gone"), "");
+    std::fs::remove_file(lock.as_path()).expect("the gone holder's lock goes");
+    fixture.clear_the_slot("lock-gone");
+    // Arm 3: a live Git command holding index.lock through its editor, still running while the add finishes.
+    let head_before: String = fixture.head_commit();
+    std::fs::write(fixture.root.join("plain.txt"), b"live edit\\n")
+        .expect("the edit the live commit holds");
+    let ready: PathBuf = fixture.home_folder().join("live-index-editor-ready");
+    let let_go: PathBuf = fixture.home_folder().join("live-index-editor-go");
+    let editor: PathBuf = fixture.home_folder().join("live-index-editor.sh");
+    let _stale_ready: std::io::Result<()> = std::fs::remove_file(ready.as_path());
+    let _stale_go: std::io::Result<()> = std::fs::remove_file(let_go.as_path());
+    std::fs::write(
+        editor.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'the live commit\\n' > \"$1\"\ntouch '{}'\nwhile [ ! -e '{}' ]; do sleep 0.05; done\nexit 0\n",
+            ready.display(),
+            let_go.display()
+        )
+        .as_bytes(),
+    )
+    .expect("the live editor");
+    std::fs::set_permissions(editor.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the live editor's mode");
+    let mut commit: Command = Command::new("/usr/bin/git");
+    commit
+        .current_dir(fixture.root.as_path())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.home_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .env("GIT_EDITOR", editor.as_path())
+        .env("EDITOR", editor.as_path())
+        .args(["commit", "--all", "--quiet"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let live_child: Child = spawn_owned(&mut commit).expect("the live commit starts");
+    let live_began: Instant = Instant::now();
+    while !ready.exists() {
+        assert!(
+            live_began.elapsed() < WAIT,
+            "the live commit never opened its editor"
+        );
+        std::thread::sleep(POLL);
+    }
+    assert!(
+        lock.exists(),
+        "the live Git command holds index.lock through its editor"
+    );
+    let live_output: Output = fixture.run_add("lock-live");
+    let live_said: String = String::from_utf8_lossy(live_output.stderr.as_slice()).into_owned();
+    assert!(
+        live_output.status.success(),
+        "the add while a live Git held index.lock failed: {live_said}"
+    );
+    assert!(
+        live_said.contains("made the worktree as a ZFS clone"),
+        "the live-lock add made the clone: {live_said}"
+    );
+    assert_eq!(
+        fixture.binding("lock-live").expect("the binding").phase,
+        Phase::Filled
+    );
+    assert_eq!(fixture.porcelain("lock-live"), "");
+    std::fs::write(let_go.as_path(), b"go\n").expect("the live editor finishes");
+    let live_ended: std::process::ExitStatus =
+        wait_within(live_child, COMMAND_CEILING).expect("the live commit ends");
+    assert!(live_ended.success(), "the live commit landed: {live_ended}");
+    fixture.clear_the_slot("lock-live");
+    fixture.git(&["reset", "--hard", head_before.as_str()]);
+    // Arm 4: index.lock taken after the preflight passed and the capture was written, before the snapshot.
+    let release: PathBuf = PathBuf::from("/root/zfs-index-lock-after-capture-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut held: Command = fixture.add_command("lock-after-preflight", None);
+    held.env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let held_child: Child = spawn_owned(&mut held).expect("the held add starts");
+    let _previous: String = wait_for_waiting_change(&held_child, release.as_path(), "");
+    std::fs::write(
+        lock.as_path(),
+        b"a lock taken after the preflight passed and the capture was written\n",
+    )
+    .expect("the lock taken after the capture");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.mount_when_the_clone_appears("lock-after-preflight", &held_child);
+    let after_output: Output = output_of_the_started_child(held_child);
+    let after_said: String = String::from_utf8_lossy(after_output.stderr.as_slice()).into_owned();
+    assert!(
+        after_output.status.success(),
+        "the add with a lock taken after the preflight failed: {after_said}"
+    );
+    assert!(
+        after_said.contains("made the worktree as a ZFS clone"),
+        "the after-preflight lock add made the clone: {after_said}"
+    );
+    assert_eq!(
+        fixture
+            .binding("lock-after-preflight")
+            .expect("the binding")
+            .phase,
+        Phase::Filled
+    );
+    assert_eq!(fixture.porcelain("lock-after-preflight"), "");
+    std::fs::remove_file(lock.as_path()).expect("the after-preflight lock goes");
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot("lock-after-preflight");
+}
+
+//endregion An add that meets a held index lock
+
 /// The slot the refused-settle next-add control fills.
 const PROOF_RETRY_NEXT_SLOT: &str = "proof-retry-next";
 

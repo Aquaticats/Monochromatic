@@ -271,13 +271,16 @@ pub fn source_refusal(
 
 /// What:
 ///  `source_refusal`,
-/// except that a main checkout with only ordinary uncommitted changes is a source too,
+/// except that a main checkout with only ordinary uncommitted changes or a held `index.lock` is a source too,
 /// carrying the list of its changes;
 /// every other refusal stays.
 /// Why:
 ///   The ladder snapshots such a source and restores the copy to the new worktree's `HEAD`;
-/// the clone rung takes the same source and clones the paths its proof settles while Git writes the rest,
-/// and the other callers of the clean answer see clean sources only.
+/// the clone rung takes the same source and clones the paths its proof settles while Git writes the rest;
+/// a held `index.lock` is no reason to wait or refuse because the index file is whole,
+/// the copied lock leaves with the administration the add sets aside,
+/// and the restore's proof settles the finished tree;
+/// the other callers of the clean answer see clean sources only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
