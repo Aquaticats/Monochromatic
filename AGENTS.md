@@ -106,7 +106,7 @@ including "I",
 as the human typing,
 even in handovers.
 
-OWC:
+OWV:
 Treat each word the owner chose as possibly deliberate:
 before rewording it,
 find what it implies (scope,

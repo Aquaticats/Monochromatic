@@ -925,6 +925,10 @@ the owner wrote,
 before 22:49:00:
 "Add an AGENTS.md rule to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
 That became rule `OWC` in `AGENTS.md`.
+(Renamed `OWV` on 2026-12-19,
+after the owner wrote "Hey,
+OWC is Other World Computing.":
+a code must not read first as a company.)
 
 ## Two held issues fixed by mistake stay fixed
 

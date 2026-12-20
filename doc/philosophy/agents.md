@@ -1275,7 +1275,7 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
-#### Communication style: why a reworded instruction keeps what each word implied (OWC)
+#### Communication style: why a reworded instruction keeps what each word implied (OWV)
 
 On 2026-12-19 the owner asked that `ASK` say blocking on the owner is almost always better than "going down a wrong rabbit hole".
 The session wrote "waiting almost always beats a wrong path",
