@@ -75,22 +75,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the after-reboot page's checks are done but for the ones it still lists
   ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
-- **A merge saved under the daily update's run lock does not land by itself (issue 7116,
-  at 2026-12-20T09:33:09-05:00)**:
-  the wrapper saves such a merge on a ref under `refs/cli-git/kept/`,
-  and once a plain commit moves `main` it never lands,
-  because the wrapper does not make a signed saved merge again and this repository signs.
-  Until that is mended,
-  land the branch again with the landing tool after the update has ended and delete that one ref.
-  Round 7 of mvm met it on 2026-12-20;
-  its ref is deleted.
-- **mvm's Google Cloud rounds are all on `main`**:
-  round 7 landed at 09:26:15 and the fixes of round 6's live run at 09:29:51 on 2026-12-20,
-  each with its build,
-  type check and unit tests green.
+- **mvm's Google Cloud rounds are all on `main`**.
   Left:
-  issue 7038 closes after the next ZFS run at Beam from `main`,
-  and issue 7115 asks for the `mvm` command that removes a kept template.
+  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes,
+  and no Beam run is started only to close it.
 - **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
   `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
   the owner's "Ignore Win and mac until I say so."
@@ -226,6 +214,9 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   otherwise land,
   release a wrapper alpha with it,
   and close issue 7116 after a merge has landed during a daily update.
+  Until then,
+  a merge the wrapper saved under the run lock is landed again with the landing tool once the update has ended,
+  and its one ref under `refs/cli-git/kept/` is deleted.
 - **New worktrees whose package links were not made (issue 7122,
   at 2026-12-20T11:10:29-05:00)**:
   from 10:16 to 10:42 on 2026-12-20 the wrapper's offline relink of a new worktree failed twelve times,
@@ -276,6 +267,35 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   section "No old issue is started for now").
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
   for twelve hours from 09:18.
+- **Two defects a real run met on 2026-12-20,
+  each with its round (at 2026-12-20T11:15:13-05:00)**:
+  a commit message of this session quoted the owner's sentence on issue 7120,
+  which begins with a closing word,
+  and GitHub closed that issue when the commit reached `main`;
+  it is reopened,
+  the commit carries a correcting comment,
+  and the round `wrapper-refuses-a-commit-message-whose-closing-word-would-close-an-issue-7124` makes the wrapper refuse such a message (issue 7124).
+  Until it is released,
+  quote no sentence in a commit message in which such a word stands before an issue's number.
+  A unit test of `package/oxlint-plugin/prefer-readonly-parameter-type` makes folders in its fixture tree,
+  so a watching Pants starts the run again;
+  the round `plugin-unit-test-makes-its-folders-outside-the-watched-workspace-issue-7125` mends it (issue 7125).
+  When each ends:
+  read and land;
+  issue 7124 closes after a released wrapper refused such a message,
+  issue 7125 after the suite ran once to its end under Pants' default watching on `main`.
+- **Kept,
+  and no work of its own (at 2026-12-20T11:15:13-05:00)**:
+  three reminders the task list held are kept here instead.
+  The handover's cut sections are read once,
+  now that the driver's issue on the wait after `SIGKILL` exists,
+  before their content is taken as living elsewhere.
+  The questions that are left for the owner are in [questions for the owner](questions-for-the-owner.md),
+  to be asked in one sitting when the owner opens one.
+  Issue 6358's commit shapes are all inside the cost rule since the rounds of 2026-12-04;
+  what remains is the owner's question of 2026-12-07 in that file,
+  whether the bound for a commit that corrects 20,000 files stands,
+  which waits for the owner's review of the wrapper's split.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -306,32 +326,16 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  `0.6.1-alpha.120` is released and installed for the account and root (22:06:04,
-  no gate,
-  by the owner's word on alpha gates).
-  With it the worktrees made before the reboot came out:
-  73 checks worktrees landings left,
-  `pi-chromapm-keeps-a-link-a-systemd-unit-names`,
-  `ban-intel-mac-lock`,
-  `pi-the-last-patterns-that-need-none-are-gone`
-  (its draft was the body of ieviev/resharp#5;
-  copies under `~/temp/agent/landing-checks-leftovers-removal-2026-12-19/keep`),
-  and nine more whose content `main` holds;
-  11 worktrees and 11 clones stand at 22:16,
-  the pool at 45%.
-  Left:
-  `pi-tests-keep-their-throwaway-repositories-to-themselves` goes with `0.6.1-alpha.121`,
-  which carries the indexless removal and was started at 22:56:51 as unit `release-wrapper-alpha-121`;
-  `november-fixes-tried-together` waits for the round that settles five branches of 2026-12-15 to 17 that never reached `main`;
-  one clone of 2026-12-17 stands unmounted with no worktree,
-  left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
-  so read `zfs list` for it on the next pass.
-  Issue 7055 is closed:
-  the ZFS landing `f0f3c934599` met its case and raised nothing.
-  Close issue 7054 after reading a merge that landed while the daily update held its run lock (the update runs at 01:29).
-  Close issue 7038 (ZFS on Beam,
-  landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
-  no Beam run is started only to close it.
+  the toolchain lock names `0.6.1-alpha.121`,
+  installed for the account and for root.
+  Four rounds change the package on 2026-12-20 (issues 7120,
+  7116,
+  7122 and 7124);
+  one alpha can carry what has landed of them,
+  released and installed for both without a gate by the owner's word on alpha gates.
+  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`;
+  its worktree is gone,
+  and what `main` still lacks of it was not read again on 2026-12-20.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
@@ -344,23 +348,6 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and `evilsocket/opensnitch#1727` with pull request `#1728`,
   are all ready for review.
   A maintainer's reply is the owner's to answer.
-- **Two worktrees with stale locks:**
-  chromapm's install of 19:08 named `.claude/worktrees/ban-intel-mac-lock` and `.claude/worktrees/pi-the-last-patterns-that-need-none-are-gone` as worktrees whose lock is behind,
-  which keeps two old Rust nightlies installed.
-  Read at 19:28:
-  `ban-intel-mac-lock` is a ZFS clone on a detached commit already in `main` (2026-12-17),
-  still registered by the wrapper,
-  where Git sees 40,699 changed files,
-  which looks like a clone whose index is gone;
-  `pi-the-last-patterns-that-need-none-are-gone` is a mounted ZFS dataset with no `.git`,
-  left by an unfinished removal,
-  whose branch is merged,
-  holding a few ignored files including `resharp-merged-issue.local.md`,
-  whose content is not known to live elsewhere.
-  Neither is removed by hand:
-  remove both through the wrapper after its next release,
-  which carries `ca707552658` (a worktree whose index is gone can be removed),
-  after reading that file.
 - **Unchanged from earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
