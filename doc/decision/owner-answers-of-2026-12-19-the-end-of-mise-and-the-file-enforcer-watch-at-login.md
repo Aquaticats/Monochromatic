@@ -744,6 +744,27 @@ and starts the held issues after the boot,
 from [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md).
 The reboot is also the next login that the unit files changed without a manager reload wait for.
 
+## AWS joins the lineup when local, Beam and Google Cloud are all full
+
+Between 20:56:48 and 20:58:01 the owner wrote:
+"Whenever local,
+beam,
+google are all filled,
+tell me and add aws to the lineup."
+So when the virtual provider of
+[mvm's Google Cloud backend plan](../planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md)
+finds no room on this machine,
+at Beam or at Google Cloud for a create,
+it tells the owner,
+and that refusal is when an AWS backend is built and added after Google Cloud.
+The plan's round 4,
+which builds the virtual provider,
+carries the telling as part of what it must do.
+How AWS works in mvm (credentials,
+regions,
+machine kinds) is not decided;
+it is designed and put to the owner when that refusal first comes.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

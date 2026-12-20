@@ -1626,7 +1626,13 @@ name-taken,
 timeout,
 signal and unreadable-answer cases,
 quota wait on gcloud,
-and destroy sweeping all three providers.
+destroy sweeping all three providers,
+and a create that every provider refuses for capacity telling the owner so
+(a desktop notification and a line in the provider record),
+because that refusal is when the owner adds AWS to the lineup
+(the decision record of 2026-12-19,
+"AWS joins the lineup when local,
+Beam and Google Cloud are all full").
 The red controls are shown by taking away each guard in turn:
 the atomic rename test fails when the rename is removed,
 the 60% boundary test fails at 59% or 61%,
