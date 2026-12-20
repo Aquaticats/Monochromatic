@@ -12,7 +12,7 @@
 
 /// Import the bounded reply sender used by held finish and settle waiters.
 use std::sync::mpsc::SyncSender;
-/// Import thread spawning for the worker that makes the first quiet keystore call.
+/// Import thread spawning for the workers that ask and reseal the quiet keystore.
 use std::thread;
 
 /// Import the four-way keystore answer shared with the cache crate.
@@ -88,6 +88,60 @@ impl ActorState {
         // this.startQuietKeystoreAsk(null, null);
         // ```
         self.start_quiet_keystore_ask(None, None);
+    }
+
+    /// What:
+    ///     `spawn_keystore_reseal` sends one best-effort keystore seal to a worker thread.
+    /// Why:
+    ///     sealing is a platform keystore call too,
+    ///     so it must stay off the cache actor thread and never delay a lookup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// spawnKeystoreReseal(secret: Uint8Array): void {
+    ///   if (this.keystoreIsTest) return;
+    ///   thread.spawn(() => log.debug({ sealedOk: keystore.seal(secret) }));
+    /// }
+    /// ```
+    pub(super) fn spawn_keystore_reseal(
+        &self,
+        secret: [u8; 32],
+    ) {
+        // What:     Skip sealing when the actor uses a test keystore source.
+        // Why:      tests must never ask or write this machine's real keyring.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.keystoreIsTest) return;
+        // ```
+        if self.keystore_is_test {
+            return;
+        }
+        // What:     Run the platform seal on a detached worker thread.
+        // Why:      the bounded D-Bus or keychain call must not block the actor's queue.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // thread.spawn(() => keystore.seal(secret));
+        // ```
+        let _detached = thread::spawn(move || {
+            // What:     Seal the recovered secret and keep the boolean result for the log.
+            // Why:      the best-effort seal reports through the existing debug line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sealedOk = keystore.seal(secret);
+            // ```
+            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
+            // What:     Log the seal outcome on the worker.
+            // Why:      production diagnostics keep the same fact without blocking the actor.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // log.debug({ sealedOk }, "peak cache keystore reseal attempt finished");
+            // ```
+            tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+        });
     }
 
     /// What:

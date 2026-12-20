@@ -223,9 +223,15 @@ impl ActorState {
             Some(lib) => lib.cache().secret(),
             None => None,
         };
+        // What:     Send the lock-recovered secret to a worker for its best-effort reseal.
+        // Why:      no keystore seal may run on the cache actor thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (recoveredSecret) this.spawnKeystoreReseal(recoveredSecret);
+        // ```
         if let Some(secret) = recovered_secret {
-            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
-            tracing::debug!(sealed_ok, "peak cache keystore reseal after lock finished");
+            self.spawn_keystore_reseal(secret);
         }
     }
 
@@ -362,11 +368,15 @@ impl ActorState {
                 if opened_by_lock {
                     self.opened_by_lock = true;
                 }
-                if !self.keystore_is_test
-                    && let Some(secret) = reseal
-                {
-                    let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
-                    tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+                // What:     Send any recovered fallback secret to a worker for its best-effort reseal.
+                // Why:      no keystore seal may run on the cache actor thread.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (reseal) this.spawnKeystoreReseal(reseal);
+                // ```
+                if let Some(secret) = reseal {
+                    self.spawn_keystore_reseal(secret);
                 }
                 tracing::info!(opened = ?opened, previous_open, "peak cache listing fallback unlock finished");
                 let older_exists: bool = match self.library.as_ref() {

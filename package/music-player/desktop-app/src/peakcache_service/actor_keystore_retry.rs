@@ -231,11 +231,15 @@ impl ActorState {
         if outcome.opened != PrivacyCacheOpened::Keystore {
             return false;
         }
-        if !self.keystore_is_test
-            && let Some(reseal_secret) = outcome.reseal
-        {
-            let sealed_ok: bool = crate::peakcache::keystore::seal(reseal_secret);
-            tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+        // What:     Send any recovered reseal secret to a worker thread.
+        // Why:      sealing is a keystore call and must not run on the actor thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (outcome.reseal) this.spawnKeystoreReseal(outcome.reseal);
+        // ```
+        if let Some(reseal_secret) = outcome.reseal {
+            self.spawn_keystore_reseal(reseal_secret);
         }
         tracing::info!(
             opened = ?outcome.opened,
