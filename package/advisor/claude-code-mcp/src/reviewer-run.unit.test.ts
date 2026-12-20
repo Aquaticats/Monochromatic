@@ -680,6 +680,36 @@ function rateLimitErrorResult(): Record<string, unknown> {
 }
 
 /**
+ Stand-in reset time the plan-limit refusal fixture names in its result text.
+
+ The measurements record withheld the real reset time because reset times the
+ harness gives are unreliable; this string stands in for the withheld time so a
+ test can show the reason drops it.
+ */
+const PLAN_LIMIT_STAND_IN_RESET_TIME = '2026-12-21T00:00:00Z';
+
+/**
+ Build the plan-limit refusal result fixture.
+
+ Every field and value except the stand-in reset time inside `result` is copied
+ from "The plan-limit refusal" of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`,
+ which withheld the reset time.
+ */
+function planLimitRefusalResult(): Record<string, unknown> {
+  return {
+    is_error: true,
+    subtype: 'success',
+    terminal_reason: 'api_error',
+    api_error: 'usage_limit_reached',
+    api_error_status: 429,
+    api_error_type: 'rate_limit_error',
+    total_cost_usd: 0,
+    result: `You've hit your Fable limit · resets ${PLAN_LIMIT_STAND_IN_RESET_TIME}. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.`,
+  };
+}
+
+/**
  Build an empty-answer result fixture.
 
  Field shape is the successful result above; the blank result text is a
@@ -1240,6 +1270,18 @@ await describe({
         outcome: 'error-result',
       },
       {
+        name: 'falls back with error-result for a usage_limit_reached refusal missing the recorded fields',
+        behavior: {
+          kind: 'json',
+          result: {
+            ...planLimitRefusalResult(),
+            api_error_status: 500,
+          },
+          exitCode: 1,
+        } satisfies StandInBehavior,
+        outcome: 'error-result',
+      },
+      {
         name: 'falls back after a prompt_too_long terminal reason lacking the recorded API status',
         behavior: {
           kind: 'json',
@@ -1297,6 +1339,52 @@ await describe({
         },
         timeout: 15_000,
       },);
+    },),
+
+    it({
+      name: 'classifies the measured plan-limit refusal by its fields and drops its reset time',
+      fn: async () => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-plan-limit-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'json',
+              result: planLimitRefusalResult(),
+              exitCode: 1,
+            },
+            [OPUS_MODEL]: {
+              kind: 'json',
+              result: successfulResult({
+                answer: FALLBACK_ANSWER,
+                reportedModel: OPUS_REPORTED_MODEL,
+              },),
+            },
+          },
+        },);
+        const result = await runReviewer(runOptions({ fixture, },),);
+        expect(result.status,).toBe('answered',);
+        if (result.status !== 'answered')
+          throw new Error('expected an answered result',);
+        expect(result.requestedModel,).toBe(OPUS_MODEL,);
+        expect(result.fallbacks.length,).toBe(1,);
+        expect(result.fallbacks[0]?.model,).toBe(FABLE_MODEL,);
+        expect(result.fallbacks[0]?.outcome,).toBe('plan-limit-reached',);
+        expect(result.attempts[0]?.outcome,).toBe('plan-limit-reached',);
+        expect(result.attempts[0]?.reason,).toBe(
+          "the plan's usage limit for model fable is reached",
+        );
+        expect(result.attempts[0]?.reason,).not.toContain(PLAN_LIMIT_STAND_IN_RESET_TIME,);
+        expect(result.fallbacks[0]?.reason,).toBe(result.attempts[0]?.reason,);
+        const invocations = fixture.invocations();
+        expect(invocations.length,).toBe(2,);
+        expect(modelArgumentOf(invocations[0]?.args ?? [],),).toBe(FABLE_MODEL,);
+        expect(modelArgumentOf(invocations[1]?.args ?? [],),).toBe(OPUS_MODEL,);
+      },
+      timeout: 15_000,
     },),
 
     //endregion Fallback cases

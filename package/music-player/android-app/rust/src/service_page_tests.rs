@@ -174,19 +174,14 @@ fn prepare_closed_store(
 fn open_actor(cache_root: &Path) -> ActorState {
     let library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
         .expect("privacy cache library reopens");
-    return ActorState {
-        library: Some(library),
-        unlocked: false,
-        opened: None,
-        views: std::collections::HashMap::new(),
-        keystore: KeystoreAnswer::Opened(SECRET),
-        pending_reseal: None,
-        dirty: std::collections::HashMap::new(),
-        first_dirty: None,
-        last_dirty: None,
-        pending_read_ahead: None,
-        track_lookups: 0,
-    };
+    return ActorState::new(
+        Some(library),
+        KeystoreAnswer::Opened(SECRET),
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Opened(SECRET)),
+        KeystoreRetryClock::manual(),
+        crate::service_keystore::noop_answer_sink(),
+    );
 }
 
 /// Total lock and record store reads the actor's library has performed.

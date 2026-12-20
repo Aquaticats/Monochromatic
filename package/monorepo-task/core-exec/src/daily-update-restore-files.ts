@@ -105,6 +105,55 @@ export function snapshotFilesOf(snapshot: ReadonlyMap<string, FileText>,): reado
 }
 
 /**
+ The text one snapshot file is put back to: the branch's own text when a merge landed since the snapshot, and the
+ snapshot text otherwise.
+
+ @param effects - the outside world
+
+ @param baseHead - the branch head the snapshot was taken at, when the caller named it
+
+ @param currentHead - the branch head now, when the caller named it
+
+ @param repositoryPath - repository-relative path, empty for a file outside the repository
+
+ @param snapshotText - the file's text when the snapshot was taken
+
+ @returns the text to put back
+ */
+async function restoreTextOf({
+  effects,
+  baseHead,
+  currentHead,
+  repositoryPath,
+  snapshotText,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly baseHead?: string;
+  readonly currentHead?: string;
+  readonly repositoryPath: string;
+  readonly snapshotText: FileText;
+},): Promise<FileText> {
+  if (baseHead === undefined)
+    return snapshotText;
+  if (currentHead === undefined)
+    return snapshotText;
+  if (currentHead === baseHead)
+    return snapshotText;
+  if (repositoryPath === '')
+    return snapshotText;
+  /**
+   The effects' Git read.
+   */
+  const { textAtCommit, } = effects;
+  if (textAtCommit === undefined)
+    throw new Error('the effects cannot read a file at a commit, which the merge guard needs');
+  return await textAtCommit({
+    commit: currentHead,
+    path: repositoryPath,
+  },);
+}
+
+/**
  Puts files back to the state they had before the group began: a file that was there gets its text back, and a file that
  was not there is removed again, so a group that created one leaves the machine as it found it.
 
@@ -113,6 +162,9 @@ export function snapshotFilesOf(snapshot: ReadonlyMap<string, FileText>,): reado
  @param snapshot - absolute path to the text or the absence it had
 
  @param selector - which files to put back; absent means every file in the snapshot, external ones included
+
+ @param baseHead - the branch head the snapshot was taken at; when the branch moved since, a tracked file is put back to
+   the branch's own text rather than the pre-merge snapshot so a merge's change is not overwritten
 
  @returns the absolute paths that had to be written back or removed
 
@@ -125,11 +177,17 @@ export async function restoreFiles({
   effects,
   snapshot,
   selector,
+  baseHead,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly snapshot: ReadonlyMap<string, FileText>;
   readonly selector?: PathSelector;
+  readonly baseHead?: string;
 },): Promise<readonly string[]> {
+  /**
+   The branch head now, when the caller named the head the snapshot was taken at.
+   */
+  const currentHead = (baseHead === undefined) ? undefined : await effects.headCommit();
   /**
    Snapshot files among those to put back.
    */
@@ -152,16 +210,34 @@ export async function restoreFiles({
     absolutePath,
     text,
   }: SnapshotFile,): Promise<readonly string[]> {
+    /**
+     Repository-relative path, empty for a file outside the repository.
+     */
+    const repositoryPath = relativeOf({
+      repository: effects.repository,
+      absolutePath,
+    },);
+    /**
+     The text to put back: the branch's own version of a tracked file when a merge landed since the snapshot, and the
+     snapshot itself otherwise.
+     */
+    const desired = await restoreTextOf({
+      effects,
+      repositoryPath,
+      snapshotText: text,
+      ...(baseHead === undefined ? {} : { baseHead, }),
+      ...(currentHead === undefined ? {} : { currentHead, }),
+    },);
     // Reading before writing keeps untouched files untouched, so their modification times stay.
-    if (await effects.readText(absolutePath,) === text)
+    if (await effects.readText(absolutePath,) === desired)
       return [];
-    if (text === FILE_NOT_THERE) {
+    if (desired === FILE_NOT_THERE) {
       await effects.removeFile(absolutePath,);
       return [absolutePath,];
     }
     await effects.writeText({
       absolutePath,
-      text,
+      text: desired,
     },);
     return [absolutePath,];
   },),);

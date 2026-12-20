@@ -63,15 +63,50 @@ impl CacheHandle {
     }
 
     /// Start the actor on a throwaway test folder without touching real config files or keyring.
+    /// What:
+    ///     `open_at` waits for the actor's first quiet answer from the constant test secret once after spawning it.
+    /// Why:
+    ///     lookups no longer open the store on the actor thread,
+    ///     so callers that read a freshly reopened test store must see that answer already settled.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const cache = CacheHandle.openAt(path);
+    /// cache.unlockKeystore();
+    /// return cache;
+    /// ```
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
-        return CacheHandle {
+        // What:     Build the handle over the spawned actor's senders.
+        // Why:      the handle needs both senders before it can ask the worker for the test secret.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const handle = new CacheHandle(readTx, writeTx, clock);
+        // ```
+        let handle = CacheHandle {
             read_tx,
             write_tx,
             retry_clock: clock,
         };
+        // What:     Ask the worker for the constant test answer and wait for it to settle.
+        // Why:      the previous synchronous unlock made a reopened test store readable on its first lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handle.unlockKeystore();
+        // ```
+        let _ = handle.unlock_keystore();
+        // What:     Return the handle with its test answer settled. Tail expression.
+        // Why:      the caller starts with the same unlocked state the old synchronous lookup left behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return handle;
+        // ```
+        return handle;
     }
 
     /// Start a test actor with a chosen keystore answer and notice-event callback.

@@ -13,7 +13,7 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries two suppressions.
+This crate carries four suppressions.
 Every other closure that the rule found was replaced by a named function passed by path
 (`PlayerError::no_audio_track`,
 `OsStr::to_str`,
@@ -73,6 +73,28 @@ nor can a loop or a `match` produce the lent `Env`.
 A control run that removed the attribute made the rule report the closure at `service_view_jni.rs`,
 the `let outcome = self.vm.attach_current_thread(...)` statement,
 so the suppression is needed and used.
+
+## `JavaVM::attach_current_thread` in `service_keystore_jni.rs`
+
+`JniKeystoreAsker::answer` asks Kotlin's `PeakKeystoreLoader.loadQuietly` for one quiet keystore answer
+from the Rust worker thread.
+The actor thread calls `JavaVM::attach_current_thread` to enter the JVM,
+whose signature has the same unconstrained callable as above.
+The callable must carry the Kotlin loader global reference into the call,
+and a named function,
+loop or `match` cannot provide that state or the lent `Env`.
+The attribute is on the `let outcome = self.vm.attach_current_thread(...)` statement,
+and the repository linter reports no closure there while it stays present.
+
+## `Arc::new` in `service_run.rs`
+
+The actor's answer sink is an `Arc`-held callable that queues each worker answer on the shared actor queue.
+`Arc::new` takes its value by a generic parameter without a `'static` bound in the lint's view,
+while the closure captures the shared queue owner the actor keeps for its whole lifetime.
+A named function cannot carry that captured owner,
+and no loop or `match` produces the closure value.
+The attribute is on the `let sink: KeystoreAnswerSink = Arc::new(...)` statement,
+and the repository linter reports no closure there while it stays present.
 
 ## Build configuration
 

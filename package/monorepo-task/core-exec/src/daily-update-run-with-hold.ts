@@ -31,8 +31,8 @@ import {
 } from './daily-update-hold-record.ts';
 import {
   commandFailureText,
+  currentTextOf,
   liftHold,
-  snapshotTextOf,
   type CommandRun,
 } from './daily-update-peer-hold.ts';
 import {
@@ -55,8 +55,6 @@ import {
 
  @param command - the command to run
 
- @param snapshot - the text each of the group's files had before it began
-
  @param record - what the machine held back on earlier nights
 
  @returns the problem to report, empty when the command went through, the sentence about the family it held back, which
@@ -64,20 +62,18 @@ import {
 
  @example
  ```ts
- const run = await runWithHold({ effects, group, command, snapshot, record, },);
+ const run = await runWithHold({ effects, group, command, record, },);
  ```
  */
 export async function runWithHold({
   effects,
   group,
   command,
-  snapshot,
   record,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly group: UpdateGroup;
   readonly command: UpdateCommand;
-  readonly snapshot: ReadonlyMap<string, FileText>;
   readonly record: HoldRecord;
 },): Promise<CommandRun> {
   effects.log(`running: ${command.label}`,);
@@ -86,12 +82,25 @@ export async function runWithHold({
    */
   const { peerHold, } = group;
   /**
-   The workspace as the group found it, which names the patch entries a dependency update must hold; a file the group
-   does not track is treated as absent here, and the peer hold still reports a missing snapshot entry.
+   The workspace as it stands just before the command, which names the patch entries a dependency update must hold; a
+   file the group does not track is treated as absent here, and the peer hold later reports a missing file.
    */
   const workspaceBefore = peerHold === undefined
     ? FILE_NOT_THERE
-    : (snapshot.get(`${effects.repository}/${peerHold.declarations}`,) ?? FILE_NOT_THERE);
+    : await currentTextOf({
+      effects,
+      repositoryPath: peerHold.declarations,
+    },);
+  /**
+   The lock as it stands just before the command runs, which says which version the family last resolved to; the command
+   itself may rewrite the lock before it fails.
+   */
+  const lockBefore = peerHold === undefined
+    ? FILE_NOT_THERE
+    : await currentTextOf({
+      effects,
+      repositoryPath: peerHold.lock,
+    },);
   /**
    The command's patch hold state.
    */
@@ -169,22 +178,18 @@ export async function runWithHold({
     };
   }
   /**
-   What the conflict became, read from the lock and the workspace as the group found them.
+   What the conflict became, read from the lock before the command ran and the workspace just before the hold writes,
+   so an entry a merge added since the group began is carried into the hold's text.
    */
   /**
-   The lock as the group found it, which says which version the family last resolved to.
+   The lock as it stood before the command ran, which says which version the family last resolved to.
    */
-  const lockText = snapshotTextOf({
-    effects,
-    snapshot,
-    repositoryPath: peerHold.lock,
-  },);
+  const lockText = lockBefore;
   /**
-   The declarations as the group found them, which say what the family's floor is.
+   The declarations as they stand now, which say what the family's floor is.
    */
-  const workspaceText = snapshotTextOf({
+  const workspaceText = await currentTextOf({
     effects,
-    snapshot,
     repositoryPath: peerHold.declarations,
   },);
   if ((lockText === FILE_NOT_THERE) || (workspaceText === FILE_NOT_THERE)) {

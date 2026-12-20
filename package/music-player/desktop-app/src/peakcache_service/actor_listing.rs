@@ -176,6 +176,14 @@ impl ActorState {
                 self.reseal_after_lock();
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
                 wake_waiters(waiters, true);
+                // What:     Replay writes held while the store was closed before ending the retry state.
+                // Why:      the lock opened the store, so those writes can land now through the normal write path.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.replayPendingWrites();
+                // ```
+                self.replay_pending_writes();
                 self.cancel_keystore_retry_for_lock();
             }
             Ok(false) => {}
@@ -215,9 +223,15 @@ impl ActorState {
             Some(lib) => lib.cache().secret(),
             None => None,
         };
+        // What:     Send the lock-recovered secret to a worker for its best-effort reseal.
+        // Why:      no keystore seal may run on the cache actor thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (recoveredSecret) this.spawnKeystoreReseal(recoveredSecret);
+        // ```
         if let Some(secret) = recovered_secret {
-            let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
-            tracing::debug!(sealed_ok, "peak cache keystore reseal after lock finished");
+            self.spawn_keystore_reseal(secret);
         }
     }
 
@@ -354,11 +368,15 @@ impl ActorState {
                 if opened_by_lock {
                     self.opened_by_lock = true;
                 }
-                if !self.keystore_is_test
-                    && let Some(secret) = reseal
-                {
-                    let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
-                    tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
+                // What:     Send any recovered fallback secret to a worker for its best-effort reseal.
+                // Why:      no keystore seal may run on the cache actor thread.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (reseal) this.spawnKeystoreReseal(reseal);
+                // ```
+                if let Some(secret) = reseal {
+                    self.spawn_keystore_reseal(secret);
                 }
                 tracing::info!(opened = ?opened, previous_open, "peak cache listing fallback unlock finished");
                 let older_exists: bool = match self.library.as_ref() {
@@ -368,9 +386,29 @@ impl ActorState {
                 report_opened(&self.events, opened, older_exists);
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
                 wake_waiters(waiters, opened_by_lock);
+                // What:     Replay held writes when the fallback opened the store, or drop them when it stayed closed.
+                // Why:      a waiting store must not keep writes in memory, while an opened store must let them land.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (this.unlocked) this.replayPendingWrites(); else this.clearPendingWrites();
+                // ```
+                if self.unlocked {
+                    self.replay_pending_writes();
+                } else {
+                    self.clear_pending_writes();
+                }
             }
             Err(error) => {
                 tracing::warn!(%error, "peak cache listing fallback unlock failed");
+                // What:     Drop held writes because this failed fallback left the store closed.
+                // Why:      no unlock will replay them and the queue must not grow.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.clearPendingWrites();
+                // ```
+                self.clear_pending_writes();
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
                 wake_waiters(waiters, false);
             }

@@ -105,6 +105,11 @@ export type RunAdvisorCallOptions = Readonly<{
    */
   readonly deadlineMs: number;
   /**
+   Optional reviewer effort level passed as `--effort` to every attempt,
+   omitted when absent.
+   */
+  readonly effort?: string;
+  /**
    Optional reviewer executable override; defaults to `claude` on `PATH`.
    */
   readonly executable?: string;

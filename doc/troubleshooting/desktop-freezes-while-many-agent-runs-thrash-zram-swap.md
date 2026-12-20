@@ -2138,6 +2138,14 @@ What the six guests would have returned with it is not measured.
 - Whether the stall at 03:51:23 had the same unit at its centre:
   nobody read the unit's own counters then.
 
+## A freeze of 2026-12-20 with a different cause
+
+The freeze of 2026-12-20 from about 16:31 to 16:43 (offset -05:00) looked like the ones this doc records,
+but its memory went to one program:
+OpenSnitch's daemon grew to 40 GiB resident while an agent's runaway chain of waiting shell processes stood.
+Its record is
+[`opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md).
+
 ## What is not known
 
 Each of these is a question with the measurement that answers it.
