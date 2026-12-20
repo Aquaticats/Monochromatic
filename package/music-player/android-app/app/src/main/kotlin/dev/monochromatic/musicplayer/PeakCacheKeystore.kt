@@ -6,13 +6,92 @@
 
 package dev.monochromatic.musicplayer
 
+// What:     `Context` supplies the app-private files directory the sealed secret lives in.
+// Why:      The wrapper only needs that directory, never an activity or service reference.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
 import android.content.Context
+// What:     `Build.VERSION.SDK_INT` names the release level whose exception methods exist.
+// Why:      The newer `android.security.KeyStoreException` accessors exist only from API 33,
+//           while `minSdk` is 26 and earlier releases carry the same error as message text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const sdkInt = Build.VERSION.SDK_INT;
+// ```
+import android.os.Build
+// What:     The keystore exception classes name the concrete failures reading and using a key throw.
+// Why:      Each class means either a key gone for good or a keystore temporarily unavailable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import {
+//   KeyExpiredException, KeyNotYetValidException, KeyPermanentlyInvalidatedException,
+//   UserNotAuthenticatedException,
+// } from "android/security/keystore";
+// ```
+import android.security.keystore.KeyExpiredException
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyNotYetValidException
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import android.security.keystore.UserNotAuthenticatedException
+// What:     `KeyStoreException` is the framework class carrying an internal keystore error code.
+// Why:      Provider failures often wrap it as the cause of an unrecoverable-key exception.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { KeyStoreException as AndroidKeyStoreException } from "android/security";
+// ```
+import android.security.KeyStoreException as AndroidKeyStoreException
+// What:     `File` is the JVM path type for the sealed secret file.
+// Why:      The wrapped blob is a plain app-private file beside the cache generations.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { File } from "node:fs";
+// ```
 import java.io.File
+// What:     `IOException` can be thrown while loading a keystore from data.
+// Why:      An I/O load failure means the keystore did not answer, so it is Unreachable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { IOException } from "java/io";
+// ```
+import java.io.IOException
+// What:     The JCA security exceptions name key-store and key-use failures.
+// Why:      Their class and cause decide whether retrying or a new store is right.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import {
+//   InvalidAlgorithmParameterException, InvalidKeyException, KeyStoreException,
+//   NoSuchAlgorithmException, ProviderException, UnrecoverableKeyException,
+// } from "java/security";
+// ```
+import java.security.InvalidAlgorithmParameterException
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.KeyStoreException
+import java.security.NoSuchAlgorithmException
+import java.security.ProviderException
+import java.security.UnrecoverableKeyException
+import java.security.cert.CertificateException
+// What:     The cipher exceptions name decryption and parameter failures.
+// Why:      A failed authentication tag or padding means the sealed blob is unusable under this key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AEADBadTagException, BadPaddingException, IllegalBlockSizeException } from "javax/crypto";
+// ```
+import javax.crypto.AEADBadTagException
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
+import javax.crypto.IllegalBlockSizeException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -69,10 +148,8 @@ object PeakCacheKeystore {
         /** Existing wrapping key, or null when the keystore has none. */
         val key = try {
             getExistingKey()
-        } catch (_: KeyStoreException) {
-            return PeakKeystoreAnswer.Unreachable
-        } catch (_: Exception) {
-            return PeakKeystoreAnswer.Lost
+        } catch (error: Exception) {
+            return classifyKeystoreFailure(error)
         } ?: return PeakKeystoreAnswer.Lost
 
         return try {
@@ -90,8 +167,8 @@ object PeakCacheKeystore {
             } else {
                 PeakKeystoreAnswer.Lost
             }
-        } catch (_: Exception) {
-            PeakKeystoreAnswer.Lost
+        } catch (error: Exception) {
+            classifyKeystoreFailure(error)
         }
     }
 
@@ -164,5 +241,124 @@ object PeakCacheKeystore {
             .build()
         generator.init(spec)
         return generator.generateKey()
+    }
+}
+
+// What:     `classifyKeystoreFailure(error)` maps one thrown keystore failure to the
+//           cache's four-way answer.
+// Why:      Loading, reading a key and using it throw different classes, and only
+//           temporary unavailability may become `Unreachable` while a key gone for good is `Lost`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function classifyKeystoreFailure(error: Error): PeakKeystoreAnswer {
+//   return error instanceof KeyStoreException ? "UNREACHABLE" : "LOST";
+// }
+// ```
+internal fun classifyKeystoreFailure(error: Throwable): PeakKeystoreAnswer {
+    /** Answer the failure itself or its nearest recognized cause gives, or null when unrecognized. */
+    val direct: PeakKeystoreAnswer? = classifyDirectKeystoreFailure(error)
+    if (direct != null) {
+        return direct
+    }
+    return PeakKeystoreAnswer.Unreachable
+}
+
+// What:     `classifyDirectKeystoreFailure(error)` answers one throwable without walking its
+//           own cause first.
+// Why:      A wrapper exception asks its cause chain, while a direct key or provider error
+//           gives its answer at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function classifyDirectKeystoreFailure(error: Error): PeakKeystoreAnswer | null { /* when chain */ }
+// ```
+private fun classifyDirectKeystoreFailure(error: Throwable): PeakKeystoreAnswer? {
+    return when (error) {
+        is AndroidKeyStoreException -> classifyAndroidKeyStoreException(error)
+        is KeyPermanentlyInvalidatedException -> PeakKeystoreAnswer.Lost
+        is KeyExpiredException -> PeakKeystoreAnswer.Lost
+        is KeyNotYetValidException -> PeakKeystoreAnswer.Unreachable
+        is UserNotAuthenticatedException -> PeakKeystoreAnswer.Unreachable
+        is UnrecoverableKeyException -> classifyCauseChain(error.cause) ?: PeakKeystoreAnswer.Lost
+        is InvalidKeyException -> classifyCauseChain(error.cause) ?: PeakKeystoreAnswer.Lost
+        is AEADBadTagException -> PeakKeystoreAnswer.Lost
+        is BadPaddingException -> PeakKeystoreAnswer.Lost
+        is IllegalBlockSizeException -> classifyCauseChain(error.cause) ?: PeakKeystoreAnswer.Lost
+        is InvalidAlgorithmParameterException -> PeakKeystoreAnswer.Lost
+        is IllegalArgumentException -> PeakKeystoreAnswer.Lost
+        is ProviderException -> PeakKeystoreAnswer.Unreachable
+        is IllegalStateException -> PeakKeystoreAnswer.Unreachable
+        is IOException -> PeakKeystoreAnswer.Unreachable
+        is CertificateException -> PeakKeystoreAnswer.Unreachable
+        is NoSuchAlgorithmException -> PeakKeystoreAnswer.Unreachable
+        is KeyStoreException -> PeakKeystoreAnswer.Unreachable
+        else -> null
+    }
+}
+
+// What:     `classifyCauseChain(cause)` walks a throwable's causes for the first recognized
+//           failure.
+// Why:      Android wraps its internal keystore error in `UnrecoverableKeyException`,
+//           `InvalidKeyException` and `IllegalBlockSizeException`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function classifyCauseChain(cause: Error | null): PeakKeystoreAnswer | null {
+//   for (let current = cause; current !== null; current = current.cause) {
+//     const answer = classifyDirectKeystoreFailure(current);
+//     if (answer !== null) return answer;
+//   }
+//   return null;
+// }
+// ```
+private fun classifyCauseChain(cause: Throwable?): PeakKeystoreAnswer? {
+    /** Current throwable while walking the cause chain from nearest to root. */
+    var current: Throwable? = cause
+    while (current != null) {
+        /** Answer of the current cause, or null when its class is unknown. */
+        val answer: PeakKeystoreAnswer? = classifyDirectKeystoreFailure(current)
+        if (answer != null) {
+            return answer
+        }
+        current = current.cause
+    }
+    return null
+}
+
+// What:     `classifyAndroidKeyStoreException(error)` separates a system or busy keystore
+//           from a key that is missing, corrupted or permanently invalidated.
+// Why:      Before API 33 the public accessors do not exist, so earlier releases use the
+//           exact messages the framework maps its error codes to.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function classifyAndroidKeyStoreException(error: AndroidKeyStoreException): PeakKeystoreAnswer {
+//   if (Build.VERSION.SDK_INT >= 33) return isGoneCode(error.getNumericErrorCode()) ? "LOST" : "UNREACHABLE";
+//   return isGoneMessage(error.message) ? "LOST" : "UNREACHABLE";
+// }
+// ```
+private fun classifyAndroidKeyStoreException(error: AndroidKeyStoreException): PeakKeystoreAnswer {
+    if (Build.VERSION.SDK_INT >= 33) {
+        /** Numeric public error code the framework publishes for this internal code. */
+        val code: Int = error.getNumericErrorCode()
+        return when (code) {
+            AndroidKeyStoreException.ERROR_KEY_DOES_NOT_EXIST,
+            AndroidKeyStoreException.ERROR_KEY_CORRUPTED,
+            AndroidKeyStoreException.ERROR_KEY_NOT_TEMPORALLY_VALID,
+            -> PeakKeystoreAnswer.Lost
+            else -> PeakKeystoreAnswer.Unreachable
+        }
+    }
+    /** Message the pre-33 framework wrote when mapping the internal error code. */
+    val message: String = error.message.orEmpty()
+    return when (message) {
+        "Key not found",
+        "Key blob corrupted",
+        "Key permanently invalidated",
+        "Invalid key blob",
+        "Key expired",
+        -> PeakKeystoreAnswer.Lost
+        else -> PeakKeystoreAnswer.Unreachable
     }
 }
