@@ -4,8 +4,9 @@
  The walk follows `parentUuid` links back to the start or to the latest
  compaction boundary, whichever comes first, never follows the boundary's
  `logicalParentUuid`, adds tool results whose calls sit on the selected chain
- (side-by-side calls branch off their call record), and orders the selected
- records by file order with a compaction summary first.
+ (side-by-side calls branch off their call record), and keeps the preserved
+ records a compaction boundary names in file order between the summary and the
+ records written after it.
 
  @module
  */
@@ -19,6 +20,7 @@ import type { ConversationSkip, } from './conversation-types.ts';
 import {
   NO_PARENT_UUID,
   NO_RECORD_UUID,
+  compactBoundaryPreservedUuidsOf,
   isCompactBoundaryRecord,
   isCompactSummaryRecord,
   recordParentUuidOf,
@@ -41,7 +43,7 @@ type SelectedConversationChain = Readonly<{
    */
   readonly stoppedAtCompaction: boolean;
   /**
-   Record-layer skips followed by the parent-link skips met on the walk.
+   Record-layer skips followed by the selection skips met on the walk.
    */
   readonly skipped: readonly ConversationSkip[];
 }>;
@@ -67,10 +69,81 @@ type SelectConversationChainOptions = Readonly<{
    */
   readonly skipped: readonly ConversationSkip[];
   /**
-   Logger receiving missing-parent and loop warnings.
+   Logger receiving missing-parent, loop and missing-preserved-record warnings.
    */
   readonly logger?: Logger;
 }>;
+
+/**
+ Sorts file indexes in ascending order.
+
+ @param indexes - file indexes to sort
+
+ @returns sorted copy
+
+ @example
+ ```ts
+ ascendingIndexes([3, 1, 2]); // [1, 2, 3]
+ ```
+ */
+function ascendingIndexes(indexes: Iterable<number>,): number[] {
+  return [...indexes,].toSorted(function compare(
+    left,
+    right,
+  ) {
+    return left - right;
+  },);
+}
+
+/**
+ Collects the file indexes of tool results whose tool calls sit on one index set.
+
+ @param records - known records in file order
+
+ @param callIndexes - file indexes of assistant records whose calls count
+
+ @returns indexes of user records answering a call in {@link callIndexes}
+
+ @example
+ ```ts
+ toolResultIndexesForCalls({ records, callIndexes: new Set([1]) });
+ ```
+ */
+function toolResultIndexesForCalls({
+  records,
+  callIndexes,
+}: {
+  readonly records: readonly KnownSessionRecord[];
+  readonly callIndexes: ReadonlySet<number>;
+}): ReadonlySet<number> {
+  /**
+   Tool use identifiers of calls made by the model on this index set.
+   */
+  const callIds = new Set<string>();
+  for (const index of callIndexes) {
+    /**
+     Record at this file index.
+     */
+    const record = records[index];
+    if (record === undefined) continue;
+    if ((record.type === 'assistant') && (record.madeBy === 'other')) continue;
+    for (const id of toolUseIdsOfAssistantRecord(record,)) callIds.add(id,);
+  }
+  /**
+   User record indexes whose tool results answer one of those calls.
+   */
+  const resultIndexes = new Set<number>();
+  for (const [index, record,] of records.entries()) {
+    if (callIndexes.has(index)) continue;
+    if (toolResultIdsOfUserRecord(record,)
+      .some(function answersCall(id,) {
+        return callIds.has(id,);
+      },)) {
+      resultIndexes.add(index,);
+    }
+  }
+  return resultIndexes;
+}
 
 /**
  Selects the records on the parent chain from the end record back to the start or the latest compaction.
@@ -79,7 +152,9 @@ type SelectConversationChainOptions = Readonly<{
  {@link ConversationEndRecordNotFoundError}. A parent link naming an absent
  record and a parent link that revisits a record stop the walk and are recorded
  as skips. A user record whose `tool_result` answers a tool call on the chain is
- selected as a side branch so side-by-side calls keep every result.
+ selected as a side branch so side-by-side calls keep every result. At a
+ compaction boundary, the preserved records its metadata names join the context
+ between the summary and the records written after the summary.
 
  @param transcriptPath - path of the session file, named in the missing-end-record error
 
@@ -89,15 +164,15 @@ type SelectConversationChainOptions = Readonly<{
 
  @param skipped - skips the record read already reported
 
- @param logger - logger receiving missing-parent and loop warnings
+ @param logger - logger receiving missing-parent, loop and missing-preserved-record warnings
 
- @returns selected records in conversation order with parent-link skips
+ @returns selected records in conversation order with selection skips
 
  @throws ConversationEndRecordNotFoundError when `endRecordUuid` names no record in the file
 
  @example
  ```ts
- const chain = selectConversationChain({ records, skipped: [], endRecordUuid: 'u3' });
+ const chain = selectConversationChain({ transcriptPath: '/session.jsonl', records, skipped: [], endRecordUuid: 'u3' });
  ```
  */
 function selectConversationChain({
@@ -174,7 +249,7 @@ function selectConversationChain({
    */
   const visitedUuids = new Set<string>();
   /**
-   Skips met while walking parent links.
+   Skips met while walking parent links and reading preserved identifiers.
    */
   const walkSkips: ConversationSkip[] = [];
   /**
@@ -185,9 +260,9 @@ function selectConversationChain({
     index: end.index,
   };
   /**
-   Whether the walk reached a compact boundary.
+   File index of the compact boundary that stopped the walk, when one did.
    */
-  const compaction = { stopped: false, };
+  const boundary: { index?: number; } = {};
   while (walk.active) {
     /**
      Record at the walk cursor; absent only for an impossible index.
@@ -204,7 +279,7 @@ function selectConversationChain({
     const uuid = recordUuidOf({ record, },);
     if (uuid !== NO_RECORD_UUID) visitedUuids.add(uuid,);
     if (isCompactBoundaryRecord(record,)) {
-      compaction.stopped = true;
+      boundary.index = walk.index;
       break;
     }
     /**
@@ -237,98 +312,121 @@ function selectConversationChain({
     walk.index = parentIndex;
   }
   /**
-   File indexes selected for the conversation, starting with the chain.
+   Tool results branching off calls on the selected chain.
    */
-  const selectedIndexes = new Set<number>(chainIndexes,);
+  const sideResultIndexes = toolResultIndexesForCalls({
+    records,
+    callIndexes: chainIndexes,
+  },);
   /**
-   Smallest file index on the selected chain, the window where parentless queue records may sit.
+   File indexes selected for the conversation, in conversation order.
    */
-  const windowStart = [...chainIndexes,].reduce(
-    function smaller(
-      left,
-      right,
-    ) {
-      return Math.min(
-        left,
-        right,
-      );
-    },
-    end.index,
-  );
-  for (const [index, record,] of records.entries()) {
-    if ((index < windowStart) || (index > end.index)) continue;
-    if (record.type === 'queue-operation') selectedIndexes.add(index,);
+  const orderedIndexes: number[] = [];
+  if (boundary.index === undefined) {
+    orderedIndexes.push(...ascendingIndexes([
+      ...chainIndexes,
+      ...sideResultIndexes,
+    ],),);
   }
-  /**
-   Tool use identifiers of every tool call on the selected chain.
-   */
-  const chainToolUseIds = new Set<string>();
-  for (const index of chainIndexes) {
+  else {
     /**
-     Chain record at this file index.
+     Boundary record that stopped the walk.
      */
-    const record = records[index];
-    if (record === undefined) continue;
-    for (const id of toolUseIdsOfAssistantRecord(record,)) chainToolUseIds.add(id,);
-  }
-  for (const [index, record,] of records.entries()) {
-    if (selectedIndexes.has(index,)) continue;
+    const boundaryRecord = records[boundary.index];
     /**
-     Tool use identifiers this user record's results answer.
+     File indexes of records the boundary's preserved list names.
      */
-    const resultIds = toolResultIdsOfUserRecord(record,);
-    for (const id of resultIds) {
-      if (chainToolUseIds.has(id,)) {
-        selectedIndexes.add(index,);
+    const keptIndexes = new Set<number>();
+    /**
+     Preserved identifiers already reported missing.
+     */
+    const missingPreserved = new Set<string>();
+    /**
+     Preserved identifiers the boundary names, in list order.
+     */
+    const preservedUuids = boundaryRecord === undefined
+      ? []
+      : compactBoundaryPreservedUuidsOf(boundaryRecord,);
+    for (const preservedUuid of preservedUuids) {
+      /**
+       File index of the preserved record, or undefined when the file does not hold it.
+       */
+      const keptIndex = indexByUuid.get(preservedUuid,);
+      if (keptIndex === undefined) {
+        if (!missingPreserved.has(preservedUuid,)) {
+          log.warn(`compact boundary names a preserved record the file does not hold: ${preservedUuid}`,);
+          walkSkips.push({
+            reason: 'missing-preserved-record',
+            preservedUuid,
+          },);
+          missingPreserved.add(preservedUuid,);
+        }
+        continue;
+      }
+      keptIndexes.add(keptIndex,);
+    }
+    /**
+     File index of the compaction summary record on the chain, when present.
+     */
+    const summary: { index?: number; } = {};
+    for (const index of ascendingIndexes(chainIndexes,)) {
+      /**
+       Chain record at this file index.
+       */
+      const record = records[index];
+      if ((record !== undefined) && isCompactSummaryRecord(record,)) {
+        summary.index = index;
         break;
       }
     }
+    /**
+     Chain records between the boundary and the summary, in file order.
+     */
+    const beforeSummary: number[] = [];
+    /**
+     Chain and side-result records after the summary, in file order.
+     */
+    const afterSummary: number[] = [];
+    for (const index of ascendingIndexes(chainIndexes,)) {
+      if (index <= boundary.index) continue;
+      if ((summary.index !== undefined) && (index === summary.index)) continue;
+      if ((summary.index === undefined) || (index < summary.index)) beforeSummary.push(index,);
+      else afterSummary.push(index,);
+    }
+    for (const index of sideResultIndexes) {
+      if ((summary.index !== undefined) && (index < summary.index)) beforeSummary.push(index,);
+      else afterSummary.push(index,);
+    }
+    orderedIndexes.push(...ascendingIndexes(beforeSummary,),);
+    if (summary.index !== undefined) orderedIndexes.push(summary.index,);
+    orderedIndexes.push(
+      ...ascendingIndexes(keptIndexes,),
+      ...ascendingIndexes(afterSummary,),
+    );
   }
   /**
-   Selected file indexes in ascending file order.
+   Ordered file indexes with duplicates removed while keeping their first position.
    */
-  const orderedIndexes = [...selectedIndexes,].toSorted(function ascending(
-    left,
-    right,
-  ) {
-    return left - right;
-  },);
+  const uniqueIndexes = [...new Set(orderedIndexes),];
   /**
-   Selected records in file order.
+   Selected records in conversation order.
    */
   const orderedRecords: KnownSessionRecord[] = [];
-  for (const index of orderedIndexes) {
+  for (const index of uniqueIndexes) {
     /**
      Selected record at this file index.
      */
     const record = records[index];
     if (record !== undefined) orderedRecords.push(record,);
   }
-  if (compaction.stopped) {
-    /**
-     Position of the compact summary record in the ordered records, or -1.
-     */
-    const summaryAt = orderedRecords.findIndex(function isSummary(record,) {
-      return isCompactSummaryRecord(record,);
-    },);
-    if (summaryAt > 0) {
-      /**
-       Summary record moved ahead of records written before it.
-       */
-      const summaryRecord = orderedRecords[summaryAt];
-      if (summaryRecord !== undefined) {
-        orderedRecords.splice(
-          summaryAt,
-          1,
-        );
-        orderedRecords.unshift(summaryRecord,);
-      }
-    }
-  }
-  log.debug(`selected ${orderedRecords.length} records, stopped at compaction: ${compaction.stopped}`,);
+  /**
+   Whether the walk reached a compact boundary.
+   */
+  const stoppedAtCompaction = boundary.index !== undefined;
+  log.debug(`selected ${orderedRecords.length} records, stopped at compaction: ${stoppedAtCompaction}`,);
   return {
     records: orderedRecords,
-    stoppedAtCompaction: compaction.stopped,
+    stoppedAtCompaction,
     skipped: [
       ...skipped,
       ...walkSkips,

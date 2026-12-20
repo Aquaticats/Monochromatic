@@ -19,8 +19,7 @@ import { join, } from 'node:path';
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import { toolUseIdsOfAssistantRecord, } from './conversation-record-reading.ts';
 import type { FindSessionTranscriptFileWithToolCallOptions, } from './conversation-types.ts';
-import { parseTranscriptLine, } from './parse-transcript-line.ts';
-import { readCompleteTranscriptLines, } from './read-complete-lines.ts';
+import { readSessionTranscript, } from './read-session-transcript.ts';
 import type { KnownSessionRecord, } from './record-types.ts';
 import {
   SUBAGENTS_FOLDER_NAME,
@@ -98,24 +97,24 @@ async function transcriptFileHoldsToolCall({
   readonly toolUseId: string;
   readonly logger: Logger;
 },): Promise<boolean> {
-  for await (const line of readCompleteTranscriptLines({ transcriptPath, },)) {
-    if (line.length === 0) continue;
-    /**
-     Classified entry of this complete line.
-     */
-    const entry = parseTranscriptLine({
-      line,
-      logger,
-    },);
-    if ((entry.kind === 'known')
-      && recordHoldsToolCallId({
+  /**
+   Mutable match flag set while the file's records stream past.
+   */
+  const match = { found: false, };
+  await readSessionTranscript({
+    transcriptPath,
+    logger,
+    onEntry: function checkEntry(entry,) {
+      if (match.found || (entry.kind !== 'known')) return;
+      if (recordHoldsToolCallId({
         record: entry.record,
         toolUseId,
       },)) {
-      return true;
-    }
-  }
-  return false;
+        match.found = true;
+      }
+    },
+  },);
+  return match.found;
 }
 
 /**

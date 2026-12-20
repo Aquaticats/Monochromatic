@@ -33,7 +33,7 @@ export type OperatorName =
 /**
  Final classification of one executed (or filtered) mutant.
  
- `compileError` comes from the per-mutant tsgo check; `runtimeError`
+ `compileError` comes from the per-mutant tsrs check; `runtimeError`
  marks infrastructure failures, never test-detected kills.
  */
 export type MutantStatus =
