@@ -14,8 +14,7 @@ the owner's requirements and the evidence:
   read `summary.json` there,
   read what it committed with `git log`,
   and link the record from the planning record's bullet on the 0.52 s run.
-- Pi unit `pi-vet-bash-line-editors-for-independent-prompt-segments-1` writes the vet report
-  on Flyline,
+- Pi unit `pi-vet-bash-line-editors-for-independent-prompt-segments-1` vets Flyline,
   ble.sh and readline kept with a repaint of our own,
   through targeted source evidence and no further.
   Its run folder is `~/temp/agent/pi-runs/vet-bash-line-editors-for-independent-prompt-segments-1`.
