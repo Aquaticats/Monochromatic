@@ -1,13 +1,21 @@
 # Pi Advisor 0.0.1 with Pi 0.82.1: long compacted sessions duplicate failed calls and render unreadable errors
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Note 2026-12-16T23:25:58-05:00:
-`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+`package/advisor/core/src/advisor-client.ts`
 moved 2026-10-20 in `093f32832a`.
-`package/pi-plugin/advisor/src/config.ts` is now `package/agent-harness-shared/advisor/src/config.ts`,
+`package/advisor/core/src/config.ts`
 moved 2026-10-20 in `093f32832a`.
-`package/pi-plugin/advisor/src/rendering-summary.ts` is now `package/agent-harness-shared/advisor/src/rendering-summary.ts`,
+`package/advisor/core/src/rendering-summary.ts`
 moved 2026-10-20 in `093f32832a`.
-`package/pi-plugin/advisor/src/tool-context-selection.ts` is now `package/agent-harness-shared/advisor/src/tool-context-selection.ts`,
+`package/advisor/core/src/tool-context-selection.ts`
 moved 2026-10-20 in `093f32832a`.
 
 Note 2026-11-09T16:51:44-05:00:
@@ -65,7 +73,7 @@ commit `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
 
 ### Advisor bypasses Pi's compaction-aware context boundary
 
-`package/pi-plugin/advisor/src/tool.ts:273-277` passes the complete active path from `getBranch()`:
+`package/advisor/pi-plugin/src/tool.ts:273-277` passes the complete active path from `getBranch()`:
 
 ```typescript
 const selectionContext = selectAdvisorRunContext({
@@ -76,8 +84,8 @@ const selectionContext = selectAdvisorRunContext({
 
 Note 2026-12-15T17:57:55-05:00:
 this excerpt records the pre-fix revision cited above.
-The current selection uses `buildContextEntries()` in `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`,
-and `package/pi-plugin/advisor/src/tool.ts` is now the Pi host adapter.
+The current selection uses `buildContextEntries()` in `package/advisor/core/src/run-preparation.ts:73-80`,
+and `package/advisor/pi-plugin/src/tool.ts` is now the Pi host adapter.
 
 Pi documents `getBranch()` as the full path and directs LLM consumers to the resolved context.
 Upstream `packages/coding-agent/src/core/session-manager.ts:1255-1277` says:
@@ -131,7 +139,7 @@ This explains the oversized Task 8 request,
 but the later Luna reproduction shows it is not the sole precondition for a provider failure.
 
 The default also retains prior Advisor results.
-`package/pi-plugin/advisor/src/config.ts:37-42` sets:
+`package/advisor/core/src/config.ts:37-42` sets:
 
 ```typescript
 export const DEFAULT_CONFIG: Omit<AdvisorConfig, 'source'> = {
@@ -142,8 +150,8 @@ export const DEFAULT_CONFIG: Omit<AdvisorConfig, 'source'> = {
 };
 ```
 
-The `package/pi-plugin/advisor/src/` paths this record names moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/` in `093f32832a`
+The paths this record names moved on 2026-10-20 to
+`package/advisor/core/src/` in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 `package/pi-shared/model-selection/src/cost-ranking.ts` moved on 2026-10-20 to
@@ -180,7 +188,7 @@ This is a documented Pi API contract,
 not an upstream defect.
 
 Advisor checks only for text before retrying.
-`package/pi-plugin/advisor/src/advisor-client.ts:319-345` does not inspect the terminal state:
+`package/advisor/core/src/advisor-client.ts:319-345` does not inspect the terminal state:
 
 ```typescript
 const firstResponse = await completeModel({
@@ -208,7 +216,7 @@ Both caused two provider invocations:
 ```
 
 Each attempt receives a fresh timeout signal.
-`package/pi-plugin/advisor/src/advisor-client.ts:275-290` states and implements that reset:
+`package/advisor/core/src/advisor-client.ts:275-290` states and implements that reset:
 
 ```typescript
 /**
@@ -230,7 +238,7 @@ That produced both approximately 240-second failures in this session.
 
 ### Advisor turns a terminal `error` into a successful empty result
 
-`package/pi-plugin/advisor/src/tool.ts:322-358` replaces missing text and stores the provider stop reason only
+`package/advisor/pi-plugin/src/tool.ts:322-358` replaces missing text and stores the provider stop reason only
 in details:
 
 ```typescript
@@ -249,11 +257,11 @@ return {
 
 Note 2026-12-15T17:57:55-05:00:
 this excerpt records the pre-fix revision cited above.
-`extractAdvisorText` is now `package/agent-harness-shared/advisor/src/advisor-client.ts:592-605`,
-an empty answer throws after two attempts at `package/agent-harness-shared/advisor/src/advisor-completion.ts:157-159`,
-and request settlement stores `stopReason` and `usage` at `package/agent-harness-shared/advisor/src/advisor-client.ts:483-487`.
+`extractAdvisorText` is now `package/advisor/core/src/advisor-client.ts:592-605`,
+an empty answer throws after two attempts at `package/advisor/core/src/advisor-completion.ts:157-159`,
+and request settlement stores `stopReason` and `usage` at `package/advisor/core/src/advisor-client.ts:483-487`.
 
-`package/pi-plugin/advisor/src/tool.ts:147-158` throws only for `aborted`:
+`package/advisor/pi-plugin/src/tool.ts:147-158` throws only for `aborted`:
 
 ```typescript
 if (result.details.stopReason === 'aborted')
@@ -267,8 +275,8 @@ return {
 
 Note 2026-12-15T17:57:55-05:00:
 this excerpt records the pre-fix revision cited above.
-The current host adapter calls `runAdvisor` and rethrows `AdvisorOperationError` at `package/pi-plugin/advisor/src/tool.ts:161-201`;
-`package/agent-harness-shared/advisor/src/advisor-completion.ts:278-297` throws for `error`,
+The current host adapter calls `runAdvisor` and rethrows `AdvisorOperationError` at `package/advisor/pi-plugin/src/tool.ts:161-201`;
+`package/advisor/core/src/advisor-completion.ts:278-297` throws for `error`,
 `aborted`,
 and `toolUse`.
 
@@ -298,7 +306,7 @@ function createErrorToolResult(message: string): AgentToolResult<any> {
 
 Advisor's manual-message renderer validates details,
 but its tool renderer does not.
-`package/pi-plugin/advisor/src/rendering.ts:128-140` passes the empty object directly:
+`package/advisor/pi-plugin/src/rendering.ts:128-140` passes the empty object directly:
 
 ```typescript
 return new Text(
@@ -310,7 +318,7 @@ return new Text(
   }),
 ```
 
-`package/pi-plugin/advisor/src/rendering-summary.ts:264-310` reads absent fields and divides an absent duration:
+`package/advisor/core/src/rendering-summary.ts:264-310` reads absent fields and divides an absent duration:
 
 ```typescript
 const model = theme.fg('accent', details.selectedSlug,);
@@ -329,17 +337,17 @@ That directly produces `undefined NaNs undefined undefined/undefined chars undef
 ### Nested Advisor usage is not included in Pi session accounting
 
 Successful Advisor responses keep provider usage inside `details`,
-but `package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
+but `package/advisor/pi-plugin/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
 Every inspected Advisor tool result in the session therefore had persisted `usage: null`,
 even when `details.usage` reported provider input and output tokens.
 Retries also discard the first attempt's usage.
 
 Note 2026-12-15T17:57:55-05:00:
-`package/pi-plugin/advisor/src/tool.ts:182-192` now returns `result.details.usage` as the tool result's top-level `usage` field.
+`package/advisor/pi-plugin/src/tool.ts:182-192` now returns `result.details.usage` as the tool result's top-level `usage` field.
 
 ### Default selection rewards larger requests
 
-`package/pi-plugin/advisor/src/tool-context-selection.ts:226-265` builds a differently truncated context for every
+`package/advisor/core/src/tool-context-selection.ts:226-265` builds a differently truncated context for every
 candidate and sends each candidate's input estimate into selection.
 `package/pi-shared/model-selection/src/cost-ranking.ts:245-259` computes:
 
@@ -407,8 +415,8 @@ The compaction comparison uses Pi's real `SessionManager` and Advisor's real ser
 ```bash
 # doc/troubleshooting/pi-advisor-long-session-provider-failure.md
 node --input-type=module -e '
-import { SessionManager, buildContextEntries } from "./package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/index.js";
-import { buildAdvisorContext, DEFAULT_CONFIG } from "./package/pi-plugin/advisor/dist/final/node/index.mjs";
+import { SessionManager, buildContextEntries } from "./package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent/dist/index.js";
+import { buildAdvisorContext, DEFAULT_CONFIG } from "./package/advisor/pi-plugin/dist/final/node/index.mjs";
 const session = `${process.env.HOME}/.pi/agent/sessions/--var-home-user-Monochromatic--/2026-07-30T13-51-12-804Z_019fb34b-1fa3-7b1e-b6bf-e4ce7f632feb.jsonl`;
 const manager = SessionManager.open(session);
 const leaf = "f8e6f369";
@@ -616,15 +624,15 @@ the same persisted session produced three different provider failures after the 
 - Qwen returned HTTP 400 with `Context limit exceeded`.
 
 The current compaction path was active.
-`package/pi-plugin/advisor/src/tool.ts:271` calls:
+`package/advisor/pi-plugin/src/tool.ts:271` calls:
 
 ```typescript
 .buildContextEntries(),
 ```
 
 Note 2026-12-15T17:57:55-05:00:
-the host adapter exposes `buildContextEntries()` at `package/pi-plugin/advisor/src/run-context.ts:141-143`,
-called from `package/agent-harness-shared/advisor/src/run-preparation.ts:73-80`.
+the host adapter exposes `buildContextEntries()` at `package/advisor/pi-plugin/src/run-context.ts:141-143`,
+called from `package/advisor/core/src/run-preparation.ts:73-80`.
 
 At the Qwen call,
 the full branch contained `2597` entries while the compaction-aware branch contained `847`.
@@ -661,7 +669,7 @@ Issue `#412` closed the two provider-variability outcomes this page records,
 and both are decided per request rather than per model:
 
 - A transient failure of one request is retried once by the provider adapter,
-   per `package/agent-harness-shared/advisor/src/provider-transient-retry.ts`,
+   per `package/advisor/core/src/provider-transient-retry.ts`,
    with the delay a server states capped at the time the operation has left.
    Pi's own classifier bounds what that retry covers:
    a transport failure,
@@ -676,7 +684,7 @@ and both are decided per request rather than per model:
    404 or 413 is returned at once.
 - A successful answer with no visible text is asked again,
    one supported reasoning level lower,
-   per `package/agent-harness-shared/advisor/src/advisor-reasoning-level.ts`,
+   per `package/advisor/core/src/advisor-reasoning-level.ts`,
    and a model advertising no lower level is not asked twice.
 
 Every attempt and every request now records why it was sent as `recovery`,
@@ -698,7 +706,7 @@ Open and closed issue and pull-request searches in `earendil-works/pi` for
 2.  **Can upstream fix it?**
      Upstream could change contracts,
      but no upstream change is required.
-    The complete correction is inside `package/pi-plugin/advisor`.
+    The complete correction is inside `package/advisor/pi-plugin`.
 3.  **Are they supporting this use case?**
      Yes,
      Pi supports nested provider calls and custom tools.

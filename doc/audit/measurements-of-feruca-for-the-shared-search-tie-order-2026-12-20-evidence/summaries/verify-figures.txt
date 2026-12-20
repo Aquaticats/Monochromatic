@@ -1,0 +1,12 @@
+Running as unit: run-p1571685-i14141502.scope; invocation ID: bcf2e6876e594b6a9033144b4a0607e4
+PASS: every figure checked against raw logs
+size host 270776 + 1817568 -> 2088344
+size android 277672 + 1810752 -> 2088424
+timing spread pct 5.86
+timing key1m ratios feruca/desktop 1.946 [1.836,2.256] icu4j/desktop 0.858 [0.844,0.977]
+timing sort500 ratios feruca/desktop 44.832 [39.580,105.925] icu4j/desktop 21.033 [19.330,25.300]
+timing sort100000 ratios feruca/desktop 7.799 [6.840,8.046] icu4j/desktop 1.641 [1.307,2.289]
+order ('feruca', 'desktop') compare a=feruca b=desktop total=1000331 different=1000331 hard_total=331 hard_different=331
+order ('feruca', 'icu4j') compare a=feruca b=icu4j total=1000331 different=813910 hard_total=331 hard_different=226
+order ('desktop', 'icu4j') compare a=desktop b=icu4j total=1000331 different=1000329 hard_total=331 hard_different=329
+hard lists checked 25 pairs checked

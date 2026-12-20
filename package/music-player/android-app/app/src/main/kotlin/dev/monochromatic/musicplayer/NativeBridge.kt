@@ -61,6 +61,21 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
+    /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
+    external fun nativeKeystoreNoticeCreate(): Long
+
+    /** Releases a decider handle returned by [nativeKeystoreNoticeCreate]. */
+    external fun nativeKeystoreNoticeRelease(handle: Long)
+
+    /** Applies one encoded event at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeObserve(handle: Long, eventKind: Int, detail: Int, nowMs: Long): Int
+
+    /** Re-evaluates the decider at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeDecide(handle: Long, nowMs: Long): Int
+
+    /** Returns the shared notice delay in milliseconds for the Kotlin timer. */
+    external fun nativeKeystoreNoticeDelayMs(): Long
+
     // What:     `init { loadPlayerLibrary() }` is an INITIALIZER BLOCK that
     //           runs once when the object is first used. `System.loadLibrary("musicplayer_native")`
     //           asks the JVM to load the native shared library named `libmusicplayer_native.so`

@@ -251,6 +251,7 @@ object TrackMeasures {
             meta.size,
             meta.mtimeNs,
         )
+        TruePeakGain.noteCacheAccess(context)
         return measurePeakFromReply(reply)
     }
 

@@ -2,7 +2,7 @@
 
 Note 2026-12-15T18:55:06-05:00:
 This plan has landed.
-`package/dsh-plugin/advisor` is in the tree,
+`package/advisor/dsh-plugin` is in the tree,
 and the `Completion status (2026-10-20)` section records it implemented,
 fixture-verified,
 and installed in the live `web` profile.
@@ -12,8 +12,8 @@ The repository does not hold the commit `40eef920` cited under `Build order`
 as the shared-core series' fork point.
 
 Purpose:
-the implementation plan for `package/dsh-plugin/advisor`,
-the in-process DSH adapter of the pi advisor on the shared core `package/agent-harness-shared/advisor`.
+the implementation plan for `package/advisor/dsh-plugin`,
+the in-process DSH adapter of the pi advisor on the shared core `package/advisor/core`.
 This is a design-only document;
 implementation follows in a later series.
 
@@ -368,9 +368,9 @@ From host `Event` `listEvents`:
 
 ## Advisor tool definition
 
-Behavior transcribed read-only from `package/pi-plugin/advisor/src/tool.ts`,
+Behavior transcribed read-only from `package/advisor/pi-plugin/src/tool.ts`,
 `tool-params.ts` (shared core),
-and `package/pi-plugin/advisor/README.md`.
+and `package/advisor/pi-plugin/README.md`.
 
 ### Parameters
 
@@ -405,7 +405,7 @@ and `package/pi-plugin/advisor/README.md`.
   eligible non-current model and recover through other scoped models on failure.
   Optional configured overlap collects completed reviews together after bounded straggler grace.
   Explicit model requests never switch models."
-- `promptSnippet` and the four `promptGuidelines` carry over from `package/pi-plugin/advisor/src/tool.ts` unchanged.
+- `promptSnippet` and the four `promptGuidelines` carry over from `package/advisor/pi-plugin/src/tool.ts` unchanged.
 - `executionMode: 'sequential'` carries over as the tool's call policy.
 
 ### Execution semantics (parity)
@@ -440,7 +440,7 @@ and `package/pi-plugin/advisor/README.md`.
 
 ## `/advisor` command parity surface
 
-Behavior transcribed read-only from `package/pi-plugin/advisor/src/commands.ts`,
+Behavior transcribed read-only from `package/advisor/pi-plugin/src/commands.ts`,
 `command-message.ts`,
 `status.ts`,
 and `index.ts`.
@@ -753,7 +753,7 @@ and keeps state under `$DSH_HOME/profiles/<fixture>`.
 - host `Tool` `listTools`:
   `advisor` is present with `model` and `question` parameters
   and the JSON output schema.
-- host `Config` `listConfigs` (entry for `@monochromatic-dev/dsh-plugin-advisor`):
+- host `Config` `listConfigs` (entry for `@monochromatic-dev/advisor-dsh-plugin`):
   `status: "schema"` and the projected Config schema contains only structural fields.
 - host `Service` `listService`:
   `tools`,
@@ -812,7 +812,7 @@ while `/advisor status` config echo needs command dispatch.
 ### Q10 live install and rollback
 
 1.  After fixture checks pass:
-    `plugin_manager` `install_bundle` with `target` set to the absolute `package/dsh-plugin/advisor` directory.
+    `plugin_manager` `install_bundle` with `target` set to the absolute `package/advisor/dsh-plugin` directory.
 2.  Read `application` and `warnings` from the result;
     `application: applied` is the live signal.
 3.  Confirm the new rows.
@@ -831,7 +831,7 @@ while `/advisor status` config echo needs command dispatch.
 
 Gate (Q1 and the adopted order):
 implementation starts only after the shared-core extraction lands
-(`package/agent-harness-shared/advisor` plus the pi rewiring,
+(`package/advisor/core` plus the pi rewiring,
 the in-flight series forked at `40eef920`),
 and after the Q9 model-selection move (`b710410e81`).
 Two shared-core additions are prerequisites of the adapter:
@@ -841,8 +841,8 @@ Two shared-core additions are prerequisites of the adapter:
   with no schema default.
 - The `selectAdvisorModel` ranking seam described in the model selection section.
 
-Then `package/dsh-plugin/advisor`
-(`@monochromatic-dev/dsh-plugin-advisor`,
+Then `package/advisor/dsh-plugin`
+(`@monochromatic-dev/advisor-dsh-plugin`,
 `private: true`,
 directory per `AP1`,
 name per `SGD`,
@@ -851,7 +851,7 @@ name per `SGD`,
 
 ### Imports from the shared core
 
-From `@monochromatic-dev/agent-harness-shared-advisor/ts`
+From `@monochromatic-dev/advisor-core/ts`
 (the Q7 middle split;
 every name below is exported by its `index.ts`):
 
@@ -1055,7 +1055,7 @@ measured and recorded:
 and the web app has no CLI task mode,
 so the live tool catalog is confirmed in a fresh GUI chat.
 The Q5 end-of-series picks report closed the series in the session record;
-the picks live in `package/dsh-plugin/advisor/README.md`.
+the picks live in `package/advisor/dsh-plugin/README.md`.
 Remaining at the user boundary (issue `#1792`):
 `/advisor status`,
 `/advisor off`,

@@ -91,6 +91,7 @@ export {
 } from './server-result.ts';
 export { registerTools, } from './server-tool-registry.ts';
 export {
+  type DispatchOptions,
   type DispatchResult,
   type McpServerConfig,
   type McpServerHandle,

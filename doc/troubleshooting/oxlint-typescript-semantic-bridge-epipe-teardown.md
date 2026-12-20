@@ -513,7 +513,7 @@ and the upstream items stay on record in section `Out-of-scope check`.
 
 This is a separate observation from the declaration-transpilation and alias-symbol incidents.
 During Pi Advisor verification,
-`mise run //package/pi-plugin/advisor:lint:oxlint`
+`mise run //package/advisor/pi-plugin:lint:oxlint`
 reported zero lint findings but the TypeScript `7.1.0-beta` native worker crashed:
 
 ```text
@@ -526,7 +526,7 @@ github.com/microsoft/TypeScript/tsc/internal/project.(*configFileRegistryBuilder
 
 The bridge then reported
 `TypeScript 7.1.0-beta synchronous API stopped accepting requests: Error: Unexpected EOF while reading from child process`
-for `package/pi-plugin/advisor/task.ts`
+for `package/advisor/pi-plugin/task.ts`
 and retired semantic checking for later files.
 The command exited zero despite that lost evidence.
 `OXLINT_THREADS=1` reproduced the worker failure;
@@ -539,7 +539,7 @@ or equate it with another native-worker panic merely because the bridge emits EO
 
 ### Verified source-check boundary
 
-`package/pi-plugin/advisor/mise.toml` now provides `verify:source-lint`.
+`package/advisor/pi-plugin/mise.toml` now provides `verify:source-lint`.
 It invokes the existing `oxlint-wrapper` with `src`,
 using the normal configuration and rules.
 The task passed all 17 source files with 489 rules,
@@ -549,7 +549,7 @@ and no native-worker or semantic-unavailable diagnostic:
 
 ```sh
 # Repository root
-mise run //package/pi-plugin/advisor:verify:source-lint
+mise run //package/advisor/pi-plugin:verify:source-lint
 ```
 
 This supplemental task excludes `task.ts` and `rolldown.node.config.ts`.

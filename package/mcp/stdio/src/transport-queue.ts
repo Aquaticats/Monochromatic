@@ -40,7 +40,7 @@ export const NO_FRAME: unique symbol = Symbol('mcp-stdio no outbound frame',);
  Runs one queued entry and yields its serialized frame.
  
  Called at most once per entry, and never at all when cancellation arrives before
- this entry reaches the front of the queue.
+ this entry reaches the front of the serial queue.
  */
 export type FrameProducer = () => Promise<string | typeof NO_FRAME>;
 
@@ -50,7 +50,30 @@ export type FrameProducer = () => Promise<string | typeof NO_FRAME>;
 export type QueuedId = JsonRpcId | typeof UNCANCELLABLE;
 
 /**
- FIFO queue running one entry at a time and writing every frame through one path.
+ One accepted entry.
+ */
+export type QueueEntry = {
+  /**
+   Identity this entry is cancelled by.
+   */
+  readonly id: QueuedId;
+  /**
+   Work producing this entry's outbound frame.
+   */
+  readonly produce: FrameProducer;
+  /**
+   Whether this entry starts on arrival instead of waiting its turn in the serial queue.
+   */
+  readonly concurrent?: boolean;
+  /**
+   Action run once when a cancellation names this live entry, such as aborting a signal.
+   */
+  readonly onCancel?: () => void;
+};
+
+/**
+ Queue running serial entries one at a time, optional side-by-side entries on arrival,
+ and writing every frame through one path.
  
  @example
  ```ts
@@ -63,10 +86,7 @@ export type SerialRequestQueue = {
   /**
    Accepts one entry and returns immediately, leaving the caller free to keep reading.
    */
-  readonly enqueue: (entry: {
-    readonly id: QueuedId;
-    readonly produce: FrameProducer;
-  },) => void;
+  readonly enqueue: (entry: QueueEntry,) => void;
 
   /**
    Cancels a queued or running entry, reporting whether any entry matched.
@@ -84,7 +104,7 @@ export type SerialRequestQueue = {
 //region Queue internals
 
 /**
- One accepted entry awaiting its turn.
+ One accepted entry awaiting its turn or already running.
  */
 type QueuedEntry = {
   /**
@@ -101,6 +121,16 @@ type QueuedEntry = {
    Work producing this entry's outbound frame.
    */
   readonly produce: FrameProducer;
+
+  /**
+   Whether this entry starts on arrival instead of waiting its turn in the serial queue.
+   */
+  readonly concurrent: boolean;
+
+  /**
+   Action run when a cancellation names this live entry.
+   */
+  readonly onCancel?: () => void;
 };
 
 //endregion
@@ -108,21 +138,42 @@ type QueuedEntry = {
 //region Queue construction
 
 /**
- Creates a queue that serializes execution and output for one stdio connection.
+ Keeps a serialized write chain usable after one frame's write fails.
+
+ @param settledWrite - Earlier frame's write result
+ */
+async function keepWriteChainAlive(settledWrite: Promise<void>,): Promise<void> {
+  // Deliberate catch-and-log: that frame's own caller still receives the rejection,
+  // while other frames continue after this link.
+  try {
+    await settledWrite;
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: keepWriteChainAlive.name,
+      l: queueLogger,
+    },)
+      .warn(`serialized frame write failed: ${caughtValueText(error,)}`,);
+  }
+}
+
+/**
+ Creates a queue for one stdio connection, with a serial lane and an on-arrival lane.
  
  The read loop calls {@link SerialRequestQueue.enqueue} and moves on, so a tool running
  for half an hour no longer stops the server from reading `notifications/cancelled`.
- Execution itself stays strictly serial: exactly one producer runs at a time, which is
- what the transport did before by accident and now does by design, so no two tool
- handlers can interleave against a shared backend.
+ Entries without `concurrent` run strictly one at a time in arrival order, which is
+ what the transport did before by accident and now does by design, so no two such tool
+ handlers can interleave against a shared backend. An entry with `concurrent` starts
+ as soon as it arrives, beside both the serial lane and other side-by-side entries;
+ one side-by-side failure is logged without touching its siblings.
  
  Cancellation follows the revision 2026-07-28 schema, which states a cancellation
  "MAY arrive after the request has already finished" and that "the result will be
  unused, so any associated processing SHOULD cease". An entry cancelled before it runs
- is dropped without ever being produced; one cancelled while running is allowed to
- finish, because aborting a half-created VM is worse than completing it, and its frame
- is discarded unwritten. A cancellation naming an unknown or already-settled id is
- ignored.
+ is dropped without ever being produced; one cancelled while running runs its
+ `onCancel` action once, is allowed to finish, and its frame is discarded unwritten.
+ A cancellation naming an unknown or already-settled id is ignored.
  
  @param write - Sink for one serialized frame, awaited before the next entry runs
  
@@ -162,6 +213,21 @@ export function createSerialRequestQueue(
   const cancelled = new Set<number>();
 
   /**
+   Every live entry by ticket, so cancellation can run its `onCancel` action.
+   */
+  const entriesByTicket = new Map<number, QueuedEntry>();
+
+  /**
+   Side-by-side entries still running, keyed by ticket so each removes itself on settle.
+   */
+  const concurrentTasks = new Map<number, Promise<void>>();
+
+  /**
+   Tail of the serialized outbound write path, so concurrent replies never interleave.
+   */
+  const writeTail = { tail: Promise.resolve(), };
+
+  /**
    Source of ticket numbers, held in a `const` so no function-root `let` is needed.
    */
   const tickets = { issued: 0, };
@@ -199,6 +265,7 @@ export function createSerialRequestQueue(
    */
   function release(entry: QueuedEntry,): void {
     cancelled.delete(entry.ticket,);
+    entriesByTicket.delete(entry.ticket,);
     if (entry.id === UNCANCELLABLE)
       return;
     /**
@@ -210,6 +277,38 @@ export function createSerialRequestQueue(
     siblings.delete(entry.ticket,);
     if (siblings.size === 0)
       liveTickets.delete(entry.id,);
+  }
+
+  /**
+   Writes one frame after every earlier frame write has settled.
+
+   Side-by-side replies finish in any order, so the write sink is given one frame at a
+   time even though their producers overlap.
+
+   @param frame - Serialized JSON-RPC frame to write
+
+   @throws Whatever the write sink threw
+   */
+  function writeFrame(frame: string,): Promise<void> {
+    /**
+     Earlier write this frame must wait behind.
+     */
+    const previous = writeTail.tail;
+
+    /**
+     Performs this frame's write once the previous frame has finished.
+     */
+    async function performWrite(): Promise<void> {
+      await previous;
+      await write(frame,);
+    }
+
+    /**
+     This frame's write, reported to its own caller.
+     */
+    const run = performWrite();
+    writeTail.tail = keepWriteChainAlive(run,);
+    return run;
   }
 
   /**
@@ -242,7 +341,7 @@ export function createSerialRequestQueue(
        */
       const frame = await entry.produce();
       if ((frame !== NO_FRAME) && (!cancelled.has(entry.ticket,)))
-        await write(frame,);
+        await writeFrame(frame,);
     }
     catch (error: unknown) {
       release(entry,);
@@ -319,10 +418,52 @@ export function createSerialRequestQueue(
     );
   }
 
+  /**
+   Starts one side-by-side entry immediately, isolating its failure from siblings.
+
+   @param entry - Entry whose tool asked for side-by-side calls
+   */
+  function startConcurrent(entry: QueuedEntry,): void {
+    /**
+     Runs the entry and logs a failure instead of stopping other lanes.
+     */
+    async function runConcurrentEntry(): Promise<void> {
+      /**
+       Clears active-task state even when the entry fails.
+       */
+      using _taskCleanup = {
+        [Symbol.dispose](): void {
+          concurrentTasks.delete(entry.ticket,);
+        },
+      };
+      try {
+        await settle(entry,);
+      }
+      catch (error: unknown) {
+        tagged({
+          tag: runConcurrentEntry.name,
+          l: queueLogger,
+        },)
+          .error(`side-by-side call stopped: ${caughtValueText(error,)}`,);
+      }
+    }
+    /**
+     Active task held so {@link SerialRequestQueue.idle} waits for it.
+     */
+    const task = runConcurrentEntry();
+    concurrentTasks.set(
+      entry.ticket,
+      task,
+    );
+    void task;
+  }
+
   return {
     enqueue({
       id,
       produce,
+      concurrent = false,
+      onCancel,
     },): void {
       tickets.issued += 1;
       /**
@@ -340,11 +481,25 @@ export function createSerialRequestQueue(
           siblings,
         );
       }
-      waiting.push({
+      /**
+       Normalized entry shared by both dispatch lanes.
+       */
+      const entry: QueuedEntry = {
         ticket,
         id,
         produce,
-      },);
+        concurrent,
+        ...((onCancel === undefined) ? {} : { onCancel, }),
+      };
+      entriesByTicket.set(
+        ticket,
+        entry,
+      );
+      if (concurrent) {
+        startConcurrent(entry,);
+        return;
+      }
+      waiting.push(entry,);
       startDraining();
     },
 
@@ -357,8 +512,22 @@ export function createSerialRequestQueue(
       // rather than exceptional: the schema allows one to arrive after completion.
       if (targets === undefined)
         return false;
-      for (const ticket of targets)
-        cancelled.add(ticket,);
+      /**
+       Snapshot so bookkeeping can drop the whole id while every ticket is signalled.
+       */
+      const matched = [...targets,];
+      liveTickets.delete(id,);
+      for (const ticket of matched) {
+        if (!cancelled.has(ticket,)) {
+          cancelled.add(ticket,);
+          /**
+           Live entry whose cancellation action runs once.
+           */
+          const entry = entriesByTicket.get(ticket,);
+          entry?.onCancel?.();
+        }
+        entriesByTicket.delete(ticket,);
+      }
 
       // Dropping cancelled entries here rather than skipping them at the front releases
       // whatever their producers captured immediately, which matters when the running
@@ -379,12 +548,22 @@ export function createSerialRequestQueue(
     },
 
     async idle(): Promise<void> {
-      /**
-       Active drain, if one is running.
-       */
-      const active = draining.get('active',);
-      if (active !== undefined)
-        await active;
+      while (draining.has('active',) || (concurrentTasks.size > 0)) {
+        /**
+         Promises this wait observes: the serial drain and every side-by-side call.
+         */
+        const tasks: Promise<void>[] = [];
+        /**
+         Active serial drain, if one is running.
+         */
+        const active = draining.get('active',);
+        if (active !== undefined)
+          tasks.push(active,);
+        for (const task of concurrentTasks.values())
+          tasks.push(task,);
+        // oxlint-disable-next-line eslint/no-await-in-loop -- idle waits until every running lane settles before reporting
+        await Promise.all(tasks,);
+      }
       if (!failure.has('error',))
         return;
       /**

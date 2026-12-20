@@ -931,7 +931,7 @@ package/pi-shared/
 infrastructure and not a Pi extension itself.
 Current measured consumers are:
 
-- `package/pi-plugin/advisor`
+- `package/advisor/pi-plugin`
 - `package/pi-plugin/auto-mode`
 - `package/pi-plugin/thinking-default`
 

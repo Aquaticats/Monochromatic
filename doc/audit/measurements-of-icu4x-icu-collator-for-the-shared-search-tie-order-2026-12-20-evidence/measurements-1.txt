@@ -1,0 +1,316 @@
+Running as unit: run-p1014528-i13565859.scope; invocation ID: 19bf07472d4b4cd18df8f2079d05604f
+=== environment ===
+Linux 5ca033642c21 7.3.9-2-cachyos #1 SMP PREEMPT_DYNAMIC Wed, 16 Dec 2026 12:40:33 +0000 x86_64 GNU/Linux
+rustc 1.103.0-nightly (1e69bab43 2026-12-19)
+cargo 1.103.0-nightly (27b02cce6 2026-12-18)
+openjdk version "27.0.1.1" 2026-11-17
+OpenJDK Runtime Environment (build 27.0.1.1)
+OpenJDK 64-Bit Server VM (build 27.0.1.1, mixed mode, sharing)
+=== resolved Rust dependency versions ===
+harness v0.0.0 (/var/lib/rust-src/harness)
+├── icu_collator v2.4.1
+│   ├── icu_collator_data v2.4.0
+│   ├── icu_collections v2.4.0
+│   ├── icu_locale_core v2.4.0
+│   ├── icu_locale_fallback v2.4.0
+│   ├── icu_normalizer v2.4.0
+│   ├── icu_properties v2.4.0
+│   ├── icu_provider v2.4.0
+│   ├── smallvec v1.16.7
+│   ├── utf16_iter v1.1.0
+│   ├── utf8_iter v1.1.0
+│   └── zerovec v0.11.9
+└── unicode-normalization v0.1.26
+    └── tinyvec v1.13.3
+=== artifacts ===
+28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar
+24cb0205c419b2036da3f9082964905d6849b3f2130dd4a517940c45899a544b  /opt/provenance/icu_collator-2.4.0.crate
+fb9ddb9150d5c3ea1c74fd405798038b0a1700e1fef8cc75b0cdc37e97805b4b  /opt/provenance/icu_collator-2.4.1.crate
+/opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so 1488440
+/opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so 271048
+/opt/artifacts/search_tie_key_with-aarch64-linux-android.so 1484016
+/opt/artifacts/search_tie_key_without-aarch64-linux-android.so 277936
+7216db9e719abccea3eb719047ccf5bbfe84a020cec7a48225ef75e000f8ec7f  /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so
+af37ccd9cf679236ea5413983f7daf85656da357511caa5a98f9fe33935e1650  /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so
+d8dc9d5e3fd9f6441a51e353c95d0c6d2612909d970cc0c8eee584740320a817  /opt/artifacts/search_tie_key_with-aarch64-linux-android.so
+1a7b3b5ae62415dbdb2bd042d418af453afab1e77e178625ddc1faa6f4ec2eda  /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+=== ICU4J version ===
+ICU4J_FIELD UNICODE_1_0 1.0.0.0
+ICU4J_FIELD UNICODE_1_0_1 1.0.1.0
+ICU4J_FIELD UNICODE_1_1_0 1.1.0.0
+ICU4J_FIELD UNICODE_1_1_5 1.1.5.0
+ICU4J_FIELD UNICODE_2_0 2.0.0.0
+ICU4J_FIELD UNICODE_2_1_2 2.1.2.0
+ICU4J_FIELD UNICODE_2_1_5 2.1.5.0
+ICU4J_FIELD UNICODE_2_1_8 2.1.8.0
+ICU4J_FIELD UNICODE_2_1_9 2.1.9.0
+ICU4J_FIELD UNICODE_3_0 3.0.0.0
+ICU4J_FIELD UNICODE_3_0_1 3.0.1.0
+ICU4J_FIELD UNICODE_3_1_0 3.1.0.0
+ICU4J_FIELD UNICODE_3_1_1 3.1.1.0
+ICU4J_FIELD UNICODE_3_2 3.2.0.0
+ICU4J_FIELD UNICODE_4_0 4.0.0.0
+ICU4J_FIELD UNICODE_4_0_1 4.0.1.0
+ICU4J_FIELD UNICODE_4_1 4.1.0.0
+ICU4J_FIELD UNICODE_5_0 5.0.0.0
+ICU4J_FIELD UNICODE_5_1 5.1.0.0
+ICU4J_FIELD UNICODE_5_2 5.2.0.0
+ICU4J_FIELD UNICODE_6_0 6.0.0.0
+ICU4J_FIELD UNICODE_6_1 6.1.0.0
+ICU4J_FIELD UNICODE_6_2 6.2.0.0
+ICU4J_FIELD UNICODE_6_3 6.3.0.0
+ICU4J_FIELD UNICODE_7_0 7.0.0.0
+ICU4J_FIELD UNICODE_8_0 8.0.0.0
+ICU4J_FIELD UNICODE_9_0 9.0.0.0
+ICU4J_FIELD UNICODE_10_0 10.0.0.0
+ICU4J_FIELD UNICODE_11_0 11.0.0.0
+ICU4J_FIELD UNICODE_12_0 12.0.0.0
+ICU4J_FIELD UNICODE_12_1 12.1.0.0
+ICU4J_FIELD UNICODE_13_0 13.0.0.0
+ICU4J_FIELD UNICODE_14_0 14.0.0.0
+ICU4J_FIELD UNICODE_15_0 15.0.0.0
+ICU4J_FIELD UNICODE_15_1 15.1.0.0
+ICU4J_FIELD UNICODE_16_0 16.0.0.0
+ICU4J_FIELD UNICODE_17_0 17.0.0.0
+ICU4J_FIELD UNICODE_18_0 18.0.0.0
+ICU4J_FIELD ICU_VERSION 79.1.0.0
+ICU4J_FIELD ICU_DATA_VERSION_PATH 79b
+ICU4J_FIELD ICU_DATA_VERSION 79.1.0.0
+ICU4J_FIELD UCOL_RUNTIME_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_BUILDER_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_TAILORINGS_VERSION 1.0.0.0
+ICU4J_UNICODE 18.0.0.0
+=== provenance 2.4.1 ===
+archive-2.4.0-vcs-info:
+{
+  "git": {
+    "sha1": "031d9e89f6a3fd26a14491e090729d46094328fd"
+  },
+  "path_in_vcs": "components/collator"
+}
+archive-2.4.1-vcs-info:
+{
+  "git": {
+    "sha1": "3d5634b4091910082a0ef19ac96e47a65cb10a85"
+  },
+  "path_in_vcs": "components/collator"
+}
+compare-main-to-241:
+{
+  "status": "diverged",
+  "ahead_by": 3,
+  "behind_by": 148,
+  "total_commits": 3
+}
+compare-release24-to-241:
+{
+  "status": "behind",
+  "ahead_by": 0,
+  "behind_by": 5,
+  "total_commits": 0
+}
+commits-from-tag-to-241:
+6d7ba7667170e46a1b82fd5e3b27ea5536c4c26b 2026-10-22T09:17:54Z Update libc (#8635)
+2afd436cced83fef0eb2402d05f0133961c7b7e6 2026-10-22T11:10:08Z Rebuild artifacts on workflow_dispatch (#8638)
+aa671d569a248cad057cc7dcfec8786dca6182ed 2026-10-22T12:56:23Z Bump NPM (#8637)
+51f138436f50f8110f854252f9a506ccfe06ef1e 2026-10-22T12:57:04Z Bump Dart (#8636)
+be7d901f04a60f19a4a6aa639d757b6bee551bfb 2026-12-03T18:54:12Z Fix canonical combining class sorting in the collator's maybe_gather_combining() (#8759)
+9b516a50340d66b5e731e6ce032efa99973fae68 2026-12-03T18:54:12Z Fix primary ignorable handling after identical prefix
+3d5634b4091910082a0ef19ac96e47a65cb10a85 2026-12-03T18:54:12Z Bump collator version to 2.4.1
+files-changed-from-tag-to-241:
+modified .github/workflows/artifacts-build.yml +10 -33
+modified CHANGELOG.md +9 -0
+modified Cargo.lock +3 -3
+modified components/collator/Cargo.toml +1 -1
+modified components/collator/src/comparison.rs +123 -11
+modified components/collator/src/elements.rs +79 -15
+modified components/collator/src/provider.rs +9 -0
+modified components/collator/tests/tests.rs +14 -0
+modified ffi/dart/lib/src/hook_helpers/hashes.dart +46 -46
+modified ffi/dart/pubspec.yaml +1 -1
+modified ffi/npm/package-lock.json +2 -2
+modified ffi/npm/package.json +1 -1
+crate-src-differing-files-240-vs-241:
+Files /opt/provenance/crate-2.4.0/icu_collator-2.4.0/src/comparison.rs and /opt/provenance/crate-2.4.1/icu_collator-2.4.1/src/comparison.rs differ
+Files /opt/provenance/crate-2.4.0/icu_collator-2.4.0/src/elements.rs and /opt/provenance/crate-2.4.1/icu_collator-2.4.1/src/elements.rs differ
+Files /opt/provenance/crate-2.4.0/icu_collator-2.4.0/src/provider.rs and /opt/provenance/crate-2.4.1/icu_collator-2.4.1/src/provider.rs differ
+crate-src-diff-lines-240-vs-241:
+421 /tmp/crate-diff.patch
+registry-crate-dir=/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/icu_collator-2.4.1
+registry-src-matches-archive=yes
+=== names and hard cases ===
+GENERATED names=1000000 out=/tmp/names.txt
+1000000 /tmp/names.txt
+f41127a1a6fcff358d61a06c62efd52df00d489cbf8a0e09d47566965c3e6036  /tmp/names.txt
+HARD_CASES_EXTRACTED count=101 out=/tmp/hard.txt
+101 /tmp/hard.txt
+cca0384c72b70cd9d32e2453eeda1990e6441515fd88932eeea90b75a08cae17  /tmp/hard.txt
+=== concurrency ===
+CONCURRENCY type=CollatorBorrowed<'static> send_sync=yes shared_type=immutable_reference lock_used=no threads=4 rounds_per_thread=20 sample_names=5000 checksums=[3885257882509312212, 3885257882509312212, 3885257882509312212, 3885257882509312212]
+=== timing ===
+TIMING arm=icu task=keygen names=1000000 round=1 elapsed_ns=957983922 value=9416985282343513613
+TIMING arm=icu task=sort names=500 round=1 elapsed_ns=364556 total_ns=182278178 repeats=500 value=5990264724615094363
+TIMING arm=icu task=sort names=100000 round=1 elapsed_ns=86075286 total_ns=172150573 repeats=2 value=4314981758230029431
+TIMING arm=desktop task=keygen names=1000000 round=1 elapsed_ns=572275783 value=3305798280938777966
+TIMING arm=desktop task=sort names=500 round=1 elapsed_ns=229237 total_ns=114618627 repeats=500 value=5990264724615094363
+TIMING arm=desktop task=sort names=100000 round=1 elapsed_ns=56450006 total_ns=112900012 repeats=2 value=5597819449654497143
+TIMING arm=icu4j task=keygen names=1000000 round=1 elapsed_ns=506238788 value=-6991360238731991182
+TIMING arm=icu4j task=sort names=500 round=1 elapsed_ns=297279 total_ns=148639786 repeats=500 value=-5302899847316490839
+TIMING arm=icu4j task=sort names=100000 round=1 elapsed_ns=50489197 total_ns=100978394 repeats=2 value=-6822853301366746750
+TIMING arm=desktop task=keygen names=1000000 round=2 elapsed_ns=600759565 value=3305798280938777966
+TIMING arm=desktop task=sort names=500 round=2 elapsed_ns=278009 total_ns=139004631 repeats=500 value=5990264724615094363
+TIMING arm=desktop task=sort names=100000 round=2 elapsed_ns=58547099 total_ns=117094198 repeats=2 value=5597819449654497143
+TIMING arm=icu4j task=keygen names=1000000 round=2 elapsed_ns=546258499 value=-6991360238731991182
+TIMING arm=icu4j task=sort names=500 round=2 elapsed_ns=441255 total_ns=220627585 repeats=500 value=-5302899847316490839
+TIMING arm=icu4j task=sort names=100000 round=2 elapsed_ns=46825905 total_ns=93651810 repeats=2 value=-6822853301366746750
+TIMING arm=icu task=keygen names=1000000 round=2 elapsed_ns=964515329 value=9416985282343513613
+TIMING arm=icu task=sort names=500 round=2 elapsed_ns=347454 total_ns=173727170 repeats=500 value=5990264724615094363
+TIMING arm=icu task=sort names=100000 round=2 elapsed_ns=86524846 total_ns=173049692 repeats=2 value=4314981758230029431
+TIMING arm=icu4j task=keygen names=1000000 round=3 elapsed_ns=449710320 value=-6991360238731991182
+TIMING arm=icu4j task=sort names=500 round=3 elapsed_ns=214030 total_ns=107015214 repeats=500 value=-5302899847316490839
+TIMING arm=icu4j task=sort names=100000 round=3 elapsed_ns=40014159 total_ns=80028319 repeats=2 value=-6822853301366746750
+TIMING arm=icu task=keygen names=1000000 round=3 elapsed_ns=843537149 value=9416985282343513613
+TIMING arm=icu task=sort names=500 round=3 elapsed_ns=485391 total_ns=242695988 repeats=500 value=5990264724615094363
+TIMING arm=icu task=sort names=100000 round=3 elapsed_ns=93051773 total_ns=186103547 repeats=2 value=4314981758230029431
+TIMING arm=desktop task=keygen names=1000000 round=3 elapsed_ns=519270968 value=3305798280938777966
+TIMING arm=desktop task=sort names=500 round=3 elapsed_ns=200009 total_ns=100004659 repeats=500 value=5990264724615094363
+TIMING arm=desktop task=sort names=100000 round=3 elapsed_ns=53261413 total_ns=106522826 repeats=2 value=5597819449654497143
+TIMING arm=icu task=keygen names=1000000 round=4 elapsed_ns=849035753 value=9416985282343513613
+TIMING arm=icu task=sort names=500 round=4 elapsed_ns=339424 total_ns=169712015 repeats=500 value=5990264724615094363
+TIMING arm=icu task=sort names=100000 round=4 elapsed_ns=82335891 total_ns=164671783 repeats=2 value=4314981758230029431
+TIMING arm=desktop task=keygen names=1000000 round=4 elapsed_ns=471653937 value=3305798280938777966
+TIMING arm=desktop task=sort names=500 round=4 elapsed_ns=227062 total_ns=113531352 repeats=500 value=5990264724615094363
+TIMING arm=desktop task=sort names=100000 round=4 elapsed_ns=57946527 total_ns=115893054 repeats=2 value=5597819449654497143
+TIMING arm=icu4j task=keygen names=1000000 round=4 elapsed_ns=708652337 value=-6991360238731991182
+TIMING arm=icu4j task=sort names=500 round=4 elapsed_ns=373348 total_ns=186674397 repeats=500 value=-5302899847316490839
+TIMING arm=icu4j task=sort names=100000 round=4 elapsed_ns=44517884 total_ns=89035768 repeats=2 value=-6822853301366746750
+TIMING arm=desktop task=keygen names=1000000 round=5 elapsed_ns=548012202 value=3305798280938777966
+TIMING arm=desktop task=sort names=500 round=5 elapsed_ns=191772 total_ns=95886044 repeats=500 value=5990264724615094363
+TIMING arm=desktop task=sort names=100000 round=5 elapsed_ns=51206591 total_ns=102413182 repeats=2 value=5597819449654497143
+TIMING arm=icu4j task=keygen names=1000000 round=5 elapsed_ns=450641083 value=-6991360238731991182
+TIMING arm=icu4j task=sort names=500 round=5 elapsed_ns=218319 total_ns=109159548 repeats=500 value=-5302899847316490839
+TIMING arm=icu4j task=sort names=100000 round=5 elapsed_ns=38225801 total_ns=76451602 repeats=2 value=-6822853301366746750
+TIMING arm=icu task=keygen names=1000000 round=5 elapsed_ns=818123259 value=9416985282343513613
+TIMING arm=icu task=sort names=500 round=5 elapsed_ns=352175 total_ns=176087694 repeats=500 value=5990264724615094363
+TIMING arm=icu task=sort names=100000 round=5 elapsed_ns=106556332 total_ns=213112665 repeats=2 value=4314981758230029431
+=== order ===
+ORDER arm=icu names=1000000 elapsed_ns=1059158888 value=8579573232065273465 out=/tmp/names.icu.idx
+ORDER arm=desktop names=1000000 elapsed_ns=680767432 value=8328642120106823751 out=/tmp/names.desktop.idx
+ORDER arm=icu4j names=1000000 elapsed_ns=541575979 value=8579573232065273465 out=/tmp/names.icu4j.idx
+ORDER arm=icu names=101 elapsed_ns=43210 value=16558304693257488965 out=/tmp/hard.icu.idx
+ORDER arm=desktop names=101 elapsed_ns=38900 value=13902659489007128163 out=/tmp/hard.desktop.idx
+ORDER arm=icu4j names=101 elapsed_ns=3723907 value=-1888439380452062651 out=/tmp/hard.icu4j.idx
+NAMES_COUNT 1000000
+PAIR candidate_vs_desktop 914640
+PAIR candidate_vs_icu4j 0
+PAIR desktop_vs_icu4j 914640
+HARD_CASES_COUNT 101
+HARD_PAIR candidate_vs_desktop 97
+HARD_PAIR candidate_vs_icu4j 0
+HARD_PAIR desktop_vs_icu4j 97
+HARD_CASE_TABLE_BEGIN
+label	pos_candidate	pos_desktop	pos_icu4j	differing_pairs	name_escaped
+marks_precomposed_e_acute	46	36	46	candidate_vs_desktop,desktop_vs_icu4j	\u{C9}
+marks_lower_e_acute	47	37	47	candidate_vs_desktop,desktop_vs_icu4j	\u{E9}
+marks_decomposed_e_acute	45	35	45	candidate_vs_desktop,desktop_vs_icu4j	e\u{301}
+marks_precomposed_a_ring	32	26	32	candidate_vs_desktop,desktop_vs_icu4j	\u{C5}
+marks_precomposed_n_tilde	54	41	54	candidate_vs_desktop,desktop_vs_icu4j	\u{F1}
+marks_decomposed_n_tilde	53	40	53	candidate_vs_desktop,desktop_vs_icu4j	n\u{303}
+marks_precomposed_c_cedilla	43	34	43	candidate_vs_desktop,desktop_vs_icu4j	\u{C7}
+marks_precomposed_a_macron	33	27	33	candidate_vs_desktop,desktop_vs_icu4j	\u{100}
+marks_combining_order_acute_diaeresis	30	24	30	candidate_vs_desktop,desktop_vs_icu4j	a\u{301}\u{308}
+marks_combining_order_diaeresis_acute	31	25	31	candidate_vs_desktop,desktop_vs_icu4j	a\u{308}\u{301}
+marks_greek_alpha_tonos	64	58	64	candidate_vs_desktop,desktop_vs_icu4j	\u{3AC}
+marks_greek_alpha	65	59	65	candidate_vs_desktop,desktop_vs_icu4j	\u{3B1}
+no_decomp_sharp_s	61	46	61	candidate_vs_desktop,desktop_vs_icu4j	\u{DF}
+no_decomp_sharp_s_upper	62	47	62	candidate_vs_desktop,desktop_vs_icu4j	\u{1E9E}
+no_decomp_ae_lower	39	49	39	candidate_vs_desktop,desktop_vs_icu4j	\u{E6}
+no_decomp_ae_upper	38	48	38	candidate_vs_desktop,desktop_vs_icu4j	\u{C6}
+no_decomp_o_slash_lower	58	51	58	candidate_vs_desktop,desktop_vs_icu4j	\u{F8}
+no_decomp_o_slash_upper	57	50	57	candidate_vs_desktop,desktop_vs_icu4j	\u{D8}
+no_decomp_l_stroke_lower	52	56	52	candidate_vs_desktop,desktop_vs_icu4j	\u{142}
+no_decomp_l_stroke_upper	51	55	51	candidate_vs_desktop,desktop_vs_icu4j	\u{141}
+no_decomp_oe_lower	59	57	59	candidate_vs_desktop,desktop_vs_icu4j	\u{153}
+no_decomp_d_stroke_lower	44	53	44	candidate_vs_desktop,desktop_vs_icu4j	\u{111}
+no_decomp_thorn_lower	63	52	63	candidate_vs_desktop,desktop_vs_icu4j	\u{FE}
+no_decomp_dotless_i	49	54	49	candidate_vs_desktop,desktop_vs_icu4j	\u{131}
+no_decomp_plain_ss	60	44	60	candidate_vs_desktop,desktop_vs_icu4j	ss
+no_decomp_plain_ae	37	30	37	candidate_vs_desktop,desktop_vs_icu4j	ae
+no_decomp_plain_o	56	43	56	candidate_vs_desktop,desktop_vs_icu4j	o
+no_decomp_plain_l	50	39	50	candidate_vs_desktop,desktop_vs_icu4j	l
+case_ascii_lower	42	33	42	candidate_vs_desktop,desktop_vs_icu4j	apple
+case_ascii_title	41	32	41	candidate_vs_desktop,desktop_vs_icu4j	Apple
+case_ascii_upper	40	31	40	candidate_vs_desktop,desktop_vs_icu4j	APPLE
+case_single_lower	29	23	29	candidate_vs_desktop,desktop_vs_icu4j	a
+case_single_upper	28	22	28	candidate_vs_desktop,desktop_vs_icu4j	A
+case_accent_word_lower	48	38	48	candidate_vs_desktop,desktop_vs_icu4j	\u{E9}clair
+case_cyrillic_lower	67	61	67	candidate_vs_desktop,desktop_vs_icu4j	\u{430}
+case_cyrillic_upper	66	60	66	candidate_vs_desktop,desktop_vs_icu4j	\u{410}
+kana_hiragana_a	82	78	82	candidate_vs_desktop,desktop_vs_icu4j	\u{3042}
+kana_katakana_a	84	84	84	none	\u{30A2}
+kana_hiragana_ka	86	79	86	candidate_vs_desktop,desktop_vs_icu4j	\u{304B}
+kana_katakana_ka	88	85	88	candidate_vs_desktop,desktop_vs_icu4j	\u{30AB}
+kana_hiragana_ga	87	80	87	candidate_vs_desktop,desktop_vs_icu4j	\u{304C}
+kana_katakana_ga	89	86	89	candidate_vs_desktop,desktop_vs_icu4j	\u{30AC}
+kana_halfwidth_a	85	100	85	candidate_vs_desktop,desktop_vs_icu4j	\u{FF71}
+kana_small_katakana_a	83	83	83	none	\u{30A1}
+kana_small_hiragana_a	81	77	81	candidate_vs_desktop,desktop_vs_icu4j	\u{3041}
+kana_prolonged_sound	19	88	19	candidate_vs_desktop,desktop_vs_icu4j	\u{30FC}
+kana_hiragana_tsu	93	82	93	candidate_vs_desktop,desktop_vs_icu4j	\u{3064}
+kana_small_tsu	92	81	92	candidate_vs_desktop,desktop_vs_icu4j	\u{3063}
+width_fullwidth_A	34	99	34	candidate_vs_desktop,desktop_vs_icu4j	\u{FF21}
+width_fullwidth_ka_plus_na	91	87	91	candidate_vs_desktop,desktop_vs_icu4j	\u{30AB}\u{30CA}
+width_halfwidth_ka	90	101	90	candidate_vs_desktop,desktop_vs_icu4j	\u{FF76}
+width_fullwidth_digit_1	25	98	25	candidate_vs_desktop,desktop_vs_icu4j	\u{FF11}
+width_fullwidth_exclamation	7	97	7	candidate_vs_desktop,desktop_vs_icu4j	\u{FF01}
+width_ascii_exclamation	6	3	6	candidate_vs_desktop,desktop_vs_icu4j	!
+width_fullwidth_space_name	3	76	3	candidate_vs_desktop,desktop_vs_icu4j	\u{3000}Name
+han_night	96	91	96	candidate_vs_desktop,desktop_vs_icu4j	\u{591C}
+han_light	95	90	95	candidate_vs_desktop,desktop_vs_icu4j	\u{5149}
+han_wind	101	96	101	candidate_vs_desktop,desktop_vs_icu4j	\u{98A8}
+han_sea	98	93	98	candidate_vs_desktop,desktop_vs_icu4j	\u{6D77}
+han_sky	100	95	100	candidate_vs_desktop,desktop_vs_icu4j	\u{7A7A}
+han_moon	97	92	97	candidate_vs_desktop,desktop_vs_icu4j	\u{6708}
+han_kanji	99	94	99	candidate_vs_desktop,desktop_vs_icu4j	\u{6F22}
+han_one	94	89	94	candidate_vs_desktop,desktop_vs_icu4j	\u{4E00}
+cyrillic_ye	70	64	70	candidate_vs_desktop,desktop_vs_icu4j	\u{435}
+cyrillic_yo	71	65	71	candidate_vs_desktop,desktop_vs_icu4j	\u{451}
+cyrillic_Ye	69	63	69	candidate_vs_desktop,desktop_vs_icu4j	\u{415}
+cyrillic_Yo	68	62	68	candidate_vs_desktop,desktop_vs_icu4j	\u{401}
+cyrillic_yo_word	73	67	73	candidate_vs_desktop,desktop_vs_icu4j	\u{451}\u{436}
+cyrillic_ye_word	72	66	72	candidate_vs_desktop,desktop_vs_icu4j	\u{435}\u{436}
+cyrillic_e_acute	74	68	74	candidate_vs_desktop,desktop_vs_icu4j	\u{44D}
+hangul_ga	76	71	76	candidate_vs_desktop,desktop_vs_icu4j	\u{AC00}
+hangul_gag	77	72	77	candidate_vs_desktop,desktop_vs_icu4j	\u{AC01}
+hangul_na	79	74	79	candidate_vs_desktop,desktop_vs_icu4j	\u{B098}
+hangul_da	80	75	80	candidate_vs_desktop,desktop_vs_icu4j	\u{B2E4}
+hangul_decomposed_ga	75	70	75	candidate_vs_desktop,desktop_vs_icu4j	\u{1100}\u{1161}
+hangul_decomposed_na	78	73	78	candidate_vs_desktop,desktop_vs_icu4j	\u{1102}\u{1161}
+digit_1	23	16	23	candidate_vs_desktop,desktop_vs_icu4j	1
+digit_01	22	15	22	candidate_vs_desktop,desktop_vs_icu4j	01
+digit_2	27	18	27	candidate_vs_desktop,desktop_vs_icu4j	2
+digit_10	26	17	26	candidate_vs_desktop,desktop_vs_icu4j	10
+digit_001	21	14	21	candidate_vs_desktop,desktop_vs_icu4j	001
+digit_arabic_1	24	69	24	candidate_vs_desktop,desktop_vs_icu4j	\u{661}
+punct_space_name	2	2	2	none	\u{20}Name
+punct_two_spaces_name	1	1	1	none	\u{20}\u{20}Name
+punct_plain_name	55	42	55	candidate_vs_desktop,desktop_vs_icu4j	Name
+punct_bang_name	8	4	8	candidate_vs_desktop,desktop_vs_icu4j	!Name
+punct_hash_name	16	6	16	candidate_vs_desktop,desktop_vs_icu4j	#Name
+punct_dollar_name	20	7	20	candidate_vs_desktop,desktop_vs_icu4j	$Name
+punct_hyphen_name	5	12	5	candidate_vs_desktop,desktop_vs_icu4j	-Name
+punct_dot_name	9	13	9	candidate_vs_desktop,desktop_vs_icu4j	.Name
+punct_underscore_name	4	21	4	candidate_vs_desktop,desktop_vs_icu4j	_Name
+punct_apostrophe_name	10	9	10	candidate_vs_desktop,desktop_vs_icu4j	'Name
+punct_quote_name	11	5	11	candidate_vs_desktop,desktop_vs_icu4j	"Name
+punct_paren_name	12	10	12	candidate_vs_desktop,desktop_vs_icu4j	(Name)
+punct_bracket_name	13	20	13	candidate_vs_desktop,desktop_vs_icu4j	[Name]
+punct_tilde_name	18	45	18	candidate_vs_desktop,desktop_vs_icu4j	~Name
+punct_plus_name	17	11	17	candidate_vs_desktop,desktop_vs_icu4j	+Name
+punct_at_name	14	19	14	candidate_vs_desktop,desktop_vs_icu4j	@Name
+punct_ampersand_name	15	8	15	candidate_vs_desktop,desktop_vs_icu4j	&Name
+mixed_accented_word	36	29	36	candidate_vs_desktop,desktop_vs_icu4j	\u{C1}bc
+mixed_plain_word	35	28	35	candidate_vs_desktop,desktop_vs_icu4j	abc
+HARD_CASE_TABLE_END
+=== done ===
+run_status=0

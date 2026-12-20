@@ -1,0 +1,19 @@
+spread desktop key 1M: runs=7 min_ms=492.672 median_ms=503.390 max_ms=522.157 spread_pct=5.86
+task key1m:
+  desktop: min_ns=494020437 median_ns=524370023.0 max_ns=564730891 min=494.020 median=524.370 max=564.731
+  feruca: min_ns=1020427574 median_ns=1036967886.0 max_ns=1114635645 min=1020.428 median=1036.968 max=1114.636
+  icu4j: min_ns=442452637 median_ns=482551160.0 max_ns=484575178 min=442.453 median=482.551 max=484.575
+  ratio feruca/desktop: median=1.946 min=1.836 max=2.256
+  ratio icu4j/desktop: median=0.858 min=0.844 max=0.977
+task sort500:
+  desktop: min_ns=12510 median_ns=13660.0 max_ns=15270 min=12.5 median=13.7 max=15.3
+  feruca: min_ns=563327 median_ns=604388.0 max_ns=1446934 min=563.3 median=604.4 max=1446.9
+  icu4j: min_ns=273589 median_ns=284478.0 max_ns=327209 min=273.6 median=284.5 max=327.2
+  ratio feruca/desktop: median=44.832 min=39.580 max=105.925
+  ratio icu4j/desktop: median=21.033 min=19.330 max=25.300
+task sort100000:
+  desktop: min_ns=4779580 median_ns=5153387.0 max_ns=6100373 min=4.780 median=5.153 max=6.100
+  feruca: min_ns=37977826 median_ns=41127652.0 max_ns=46912507 min=37.978 median=41.128 max=46.913
+  icu4j: min_ns=6704551 median_ns=8389164.0 max_ns=11796919 min=6.705 median=8.389 max=11.797
+  ratio feruca/desktop: median=7.799 min=6.840 max=8.046
+  ratio icu4j/desktop: median=1.641 min=1.307 max=2.289
