@@ -915,3 +915,56 @@ fn a_relink_whose_online_install_fails_too_retries_naming_both_failures() {
     assert_eq!(named.lines().count(), 2, "{named}");
     remove(scene.root.as_path());
 }
+
+/// What:
+///  Two relinks running side by side both finish with their package note.
+/// Why:
+///  The online run adds no lock and shares no mutable state between relinks,
+///  so two worktrees whose offline metadata is missing must both settle done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [first, second] = await Promise.all([relink(a), relink(b)]); assert(both doneWithNote);
+/// ```
+#[test]
+fn two_relinks_side_by_side_both_finish_with_their_package_note() {
+    let first_scene: Scene = scene("relink-job-side-by-side-first");
+    let second_scene: Scene = scene("relink-job-side-by-side-second");
+    missing_metadata_tool(&first_scene, 0);
+    missing_metadata_tool(&second_scene, 0);
+    let first_item: WorkItem = item_of_the_scene(&first_scene, vec![RelinkTool::Pnpm]);
+    let second_item: WorkItem = item_of_the_scene(&second_scene, vec![RelinkTool::Pnpm]);
+    let (first_verdict, second_verdict): (Verdict, Verdict) = std::thread::scope(|scope| {
+        let first = scope.spawn(|| {
+            return relink(&first_scene, &first_item);
+        });
+        let second = scope.spawn(|| {
+            return relink(&second_scene, &second_item);
+        });
+        return (
+            first.join().expect("the first relink finished"),
+            second.join().expect("the second relink finished"),
+        );
+    });
+    for (scene, verdict) in [(&first_scene, first_verdict), (&second_scene, second_verdict)] {
+        let Verdict::DoneWithNote(note) = verdict else {
+            panic!("the online install finishes the relink: {verdict:?}")
+        };
+        assert!(note.contains("@napi-rs/tar-freebsd-x64"), "{note}");
+        assert!(note.contains("with the network"), "{note}");
+        let named: String = starts(scene);
+        let lines: Vec<&str> = named.lines().collect();
+        assert_eq!(lines.len(), 2, "{named}");
+        assert!(
+            lines[0].starts_with("pnpm install --offline --frozen-lockfile"),
+            "{named}"
+        );
+        assert!(
+            lines[1].starts_with("pnpm install --frozen-lockfile")
+                && !lines[1].contains("--offline"),
+            "{named}"
+        );
+    }
+    remove(first_scene.root.as_path());
+    remove(second_scene.root.as_path());
+}
