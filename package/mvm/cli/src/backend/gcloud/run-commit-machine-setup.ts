@@ -170,29 +170,26 @@ export async function resolveGcloudRunCommitSetup({
     rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first`,);
   }
   /**
-   Zones tried in order, the kept disk's zone first when one exists.
+   Priced options with the kept disk's zone first when one exists, so its spot
+   and standard options are tried before another zone while every later option
+   keeps its price order.
    */
-  const zoneOrder = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-    ? zones
+  const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    ? plan.options
     : [
-      keptDisk.zone,
-      ...zones.filter(function other(zone,) {
-        return zone !== keptDisk.zone;
-      },),
+      ...plan.options
+        .filter(function inKeptZone(option,) {
+          return option.attempt
+            .zone
+            === keptDisk.zone;
+        },),
+      ...plan.options
+        .filter(function outsideKeptZone(option,) {
+          return option.attempt
+            .zone
+            !== keptDisk.zone;
+        },),
     ];
-  /**
-   Options ordered by zone, the kept disk's zone first, then each zone's own
-   priced options so a spot refusal tries standard in the same zone before
-   moving to the next zone.
-   */
-  const ordered = zoneOrder.flatMap(function optionsInZone(zone,) {
-    return plan.options
-      .filter(function sameZone(option,) {
-        return option.attempt
-          .zone
-          === zone;
-      },);
-  },);
   return {
     fullName,
     keptDisk,
