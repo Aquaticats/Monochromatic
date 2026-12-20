@@ -50,6 +50,9 @@ owner quotes and incidents behind these rules:
 - Run every non-trivial command in its own cgroup (`RXI`);
   pass `--slice=agent-work.slice` to every `systemd-run --user` scope or service,
   or it lands in `app.slice` outside the count.
+- To end a runaway scope or unit your run started,
+  run `systemctl --user kill --signal=SIGKILL <unit>`:
+  it signals the whole control group rather than processes found one by one.
 - A `systemd-run` command loses every `${NAME}` before the shell reads it and `$$` arrives as `$`:
   pass `--expand-environment=no` to a `--scope` run or give the script as a file.
   Read status through `$?` or `pipefail`,

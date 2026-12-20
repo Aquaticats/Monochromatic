@@ -111,12 +111,12 @@ export function passesTheCallOnScript({ entry, }: { readonly entry: string },): 
 # shell keeps both, so the guard's decision is a child's, with three private descriptors, and this shell is what becomes the tool.
 # Written by arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts on every start of a run; there is nothing here to edit.
 
-# What the guard answers, as the lines of its standard output when its status is 0: the real tool's path, and then the one word to
-# put in front of this call's own words, when it has one to put there. Any other status is a refusal, and the same line carries the
-# sentence a run reads.
+# What the guard answers, as the lines of its standard output when its status is 0: the real tool's path, and then the words to
+# put in front of this call's own words, one per line, when it has any to put there. Any other status is a refusal, and the same
+# lines carry the sentence a run reads.
 #
-# The words this call was given are \`"\${@}"\` and stay so: the tool is handed them as they are, and the guard's own word, where
-# there is one, stands in front of them. The tool's \`argv[0]\` becomes its own path rather than the name the call used, because a
+# The words this call was given are \`"\${@}"\` and stay so: the tool is handed them as they are, and the guard's own words, where
+# there are any, stand in front of them. The tool's \`argv[0]\` becomes its own path rather than the name the call used, because a
 # POSIX shell cannot set \`argv[0]\`, and neither tool reads it for what it does: \`systemctl --version\` answers the same through
 # either name.
 answered=$(${quotedForTheShell(entry,)} "\${0}" "\${@}" </dev/null 2>/dev/null)
@@ -124,7 +124,10 @@ status=$?
 newline='
 '
 realTool=\${answered%%"\${newline}"*}
-inFront=\${answered#*"\${newline}"}
+inFront=\${answered#"\${realTool}"}
+case "\${inFront}" in
+  "\${newline}"*) inFront=\${inFront#"\${newline}"} ;;
+esac
 
 if [ "\${status}" -eq 0 ]; then
   if [ -z "\${answered}" ]; then
@@ -138,10 +141,20 @@ if [ "\${status}" -eq 0 ]; then
     printf '%s\\n' "the guard of this run found the real tool at \${realTool} and could not become it: that path is not a program this account may run" >&2
     exit 1
   fi
-  if [ "\${inFront}" = "\${answered}" ] || [ -z "\${inFront}" ]; then
+  if [ -z "\${inFront}" ]; then
     exec "\${realTool}" "\${@}"
   fi
-  exec "\${realTool}" "\${inFront}" "\${@}"
+  first=\${inFront%%"\${newline}"*}
+  afterFirst=\${inFront#"\${first}"}
+  if [ "\${afterFirst}" = "\${inFront}" ]; then
+    exec "\${realTool}" "\${first}" "\${@}"
+  fi
+  second=\${afterFirst#"\${newline}"}
+  if [ -z "\${second}" ]; then
+    exec "\${realTool}" "\${first}" "\${@}"
+  fi
+  second=\${second%%"\${newline}"*}
+  exec "\${realTool}" "\${first}" "\${second}" "\${@}"
 fi
 
 if [ -z "\${answered}" ]; then

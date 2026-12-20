@@ -23,6 +23,7 @@ import type {
   RecordOfPiRun,
   RunSummary,
 } from './driver-types.ts';
+import { endTheUnitsOfARun, } from './ending-the-units-a-run-started.ts';
 import { finalEndReason, } from './end-reasons.ts';
 import { keepsNoSession, } from './free-form-arguments-of-pi.ts';
 import type { RunPutAway, } from './put-the-run-away.ts';
@@ -168,6 +169,25 @@ export async function whatARunLeavesBehindWhenItEnds(
       mask: writeMasking.masking,
     },);
   }
+  /**
+   What ending the run's scopes and units left: the units ended and any problem that kept one from ending.
+   */
+  const {
+    ended,
+    problems,
+  } = await endTheUnitsOfARun({ runFolder: options.runFolder, },);
+  if (
+    (ended.length > 0)
+      || (problems.length > 0)
+  ) {
+    record.note({
+      kind: 'units-ended',
+      units: ended,
+      ...((problems.length === 0)
+        ? {}
+        : { problems, }),
+    },);
+  }
   await record.close();
   /**
    The error Pi settled on, when nothing after it recovered.
@@ -214,6 +234,9 @@ export async function whatARunLeavesBehindWhenItEnds(
     ...(startFailures.length === 0 ? {} : { piStartFailures: startFailures, }),
     ...(startStoppedBy === undefined ? {} : { piStartStoppedBy: startStoppedBy, }),
     ...(startThatEndedWithoutARun === undefined ? {} : { startThatEndedWithoutARun, }),
+    ...((ended.length === 0)
+      ? {}
+      : { endedUnits: ended, }),
   },);
   await writeSummary({
     runFolder: options.runFolder,

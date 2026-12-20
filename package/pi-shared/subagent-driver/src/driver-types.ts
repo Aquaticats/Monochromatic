@@ -420,6 +420,12 @@ export type RunSummary = {
    ended none has no field, so a reader counts over a runs folder the runs that needed one.
    */
   readonly endedCommands?: readonly EndedCommand[];
+
+  /**
+   Every scope and unit of this run the driver ended when the run ended, in the order the guard recorded them. A run that ended
+   none has no field.
+   */
+  readonly endedUnits?: readonly string[];
 };
 
 /**
@@ -513,6 +519,11 @@ export type RunEnding = {
    and what to do next.
    */
   readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
+
+  /**
+   The scope and unit names the driver ended when the run ended, in the order the guard recorded them.
+   */
+  readonly endedUnits?: readonly string[];
 };
 
 /**
