@@ -579,11 +579,49 @@ fn a_folder_precedes_an_equal_track_across_parts_matches_the_whole_index() {
     }
 }
 
-// What: Builds the one-million-name generated library as 16 parts and as 100 parts beside one whole index,
-//       then times the five queries in alternating arm order, with a whole-index control repeat in each pair.
-// Why:  A person compares the immutable-parts search with the whole index at the scale the apps load,
-//       and the control repeat shows the spread an unchanged arm has in the same round;
-//       it is ignored by default because it builds a million names and allocates hundreds of megabytes.
+// What: The median of a list of finite timings.
+// Why: The measurement summarizes repeated pairs by their middle value rather than one outlier.
+fn median_f64(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    let middle: usize = values.len() / 2;
+    if values.len() % 2 == 1 {
+        return values[middle];
+    }
+    return (values[middle - 1] + values[middle]) / 2.0;
+}
+
+// What: Builds a parts index from one whole library cut into the given consecutive part sizes.
+// Why: Every measured shape is produced by the public append a real caller uses, and the sizes must cover every name exactly once.
+fn parts_with_sizes(
+    names: &[String],
+    sizes: &[usize],
+) -> SearchIndexParts {
+    let expected_total: usize = sizes.iter().sum();
+    assert_eq!(
+        expected_total,
+        names.len(),
+        "the part sizes cover every name of the library"
+    );
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    let mut position: usize = 0;
+    for &size in sizes {
+        let end: usize = position + size;
+        assert!(
+            parts.append(1, position, prepare_batch(&names[position..end])),
+            "the parts index accepts the part of {size} names at {position}"
+        );
+        position = end;
+    }
+    assert_eq!(parts.track_count(), names.len(), "the parts index holds every name");
+    return parts;
+}
+
+// What: Builds the one-million-name generated library in the shapes this round measures beside one whole index,
+//       then times the five queries in alternating arm order, with a whole-index control repeat in each pair,
+//       and prints each pair plus its shape-and-query summary of ratio range and difference against the control's spread.
+// Why:  A person compares searches over parts of unequal or many sizes with the whole index at the scale the apps load,
+//       the control repeat shows the spread an unchanged arm has in the same round,
+//       and the test is ignored by default because it builds a million names and allocates hundreds of megabytes.
 #[test]
 #[ignore = "builds a million generated names; run alone in release to compare parts with the whole index"]
 fn parts_search_against_whole_index_at_one_million_tracks() {
@@ -591,7 +629,7 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
     let library = scale_library_tests::build_library(1000, 1000);
     let names: Vec<String> = library.names;
     assert_eq!(names.len(), 1_000_000, "one million generated names");
-    // Build the whole index once from the 65,536-name batches, so both part layouts share the same control.
+    // Build the whole index once from the 65,536-name batches, so every part shape shares the same control.
     let mut whole: SearchIndex = SearchIndex::new(1);
     let path_bytes: usize = names.iter().map(String::len).sum();
     whole.reserve(names.len(), path_bytes, path_bytes / 2);
@@ -599,32 +637,29 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
         whole.append(prepare_batch(chunk));
     }
     assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
-    // The two layouts the round measures: the Android batch makes 16 parts and the desktop batch makes 100 parts.
-    let layouts: [(&str, usize); 2] = [("16parts", ANDROID_BATCH), ("100parts", DESKTOP_FEED_BATCH)];
-    // The five queries the round compares, including one with no match.
+    // The shapes this round compares: one part, one large part with one small one, four unequal size tiers,
+    // and equal parts at 16, 100 and 400.
+    let shapes: Vec<(&str, Vec<usize>)> = vec![
+        ("one-part", vec![1_000_000]),
+        ("one-large-one-small", vec![990_000, 10_000]),
+        ("four-size-tiers", vec![640_000, 160_000, 160_000, 40_000]),
+        ("16-equal-parts", vec![62_500; 16]),
+        ("100-equal-parts", vec![10_000; 100]),
+        ("400-equal-parts", vec![2_500; 400]),
+    ];
+    // The five queries the crate's parts measurement compares, including one with no match.
     let queries: [&str; 5] = ["k", "ka", "kal", "Beltekli", "qzxjvk"];
     let rounds: usize = 5;
-    // Alternate which arm runs first in each pair across every query and round.
+    // Alternate which arm runs first in each pair across every query, round and shape.
     let mut order_toggle: bool = false;
-    for (label, batch_size) in layouts {
-        // Build this layout's parts from the same names at the requested batch size.
-        let parts: SearchIndexParts = SearchIndexParts::new(1);
-        let mut position: usize = 0;
-        let mut part_count: usize = 0;
-        for chunk in names.chunks(batch_size) {
-            assert!(
-                parts.append(1, position, prepare_batch(chunk)),
-                "the parts index accepts the batch at {position}"
-            );
-            position += chunk.len();
-            part_count += 1;
-        }
-        // The part count is the layout's own expectation: 16 for 65,536-name batches and 100 for 10,000-name batches.
-        let expected_parts: usize = names.len().div_ceil(batch_size);
-        assert_eq!(part_count, expected_parts, "{label}: the names sit in the expected parts");
+    for (label, sizes) in shapes {
+        // Build this shape's parts from the same names at the requested sizes.
+        let parts: SearchIndexParts = parts_with_sizes(&names, &sizes);
         assert_eq!(parts.track_count(), names.len(), "{label}: the parts index holds every name");
+        // Each query keeps its paired timings so the shape-and-query summary can be printed after the rounds.
+        let mut pairs_by_query: Vec<Vec<(f64, f64, f64)>> = vec![Vec::new(); queries.len()];
         for round in 0..rounds {
-            for query in queries {
+            for (query_index, query) in queries.iter().enumerate() {
                 // Alternate which arm runs first in each pair.
                 order_toggle = !order_toggle;
                 let whole_first: bool = order_toggle;
@@ -655,12 +690,14 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
                     parts_state, whole_state,
                     "{label} round {round}: parts and the whole index answer {query:?} the same"
                 );
+                let whole_ms: f64 = whole_time.as_secs_f64() * 1000.0;
+                let control_ms: f64 = control_time.as_secs_f64() * 1000.0;
+                let parts_ms: f64 = parts_time.as_secs_f64() * 1000.0;
+                pairs_by_query[query_index].push((whole_ms, control_ms, parts_ms));
                 println!(
-                    "pair parts={label} round={round} query={query:?} order={} whole_ms={:.3} control_ms={:.3} parts_ms={:.3} rows={}",
+                    "pair shape={label} parts={} round={round} query={query:?} order={} whole_ms={whole_ms:.3} control_ms={control_ms:.3} parts_ms={parts_ms:.3} rows={}",
+                    sizes.len(),
                     if whole_first { "whole-first" } else { "parts-first" },
-                    whole_time.as_secs_f64() * 1000.0,
-                    control_time.as_secs_f64() * 1000.0,
-                    parts_time.as_secs_f64() * 1000.0,
                     match &parts_state {
                         SearchState::Results {
                             items,
@@ -670,6 +707,26 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
                     }
                 );
             }
+        }
+        // Summarize each query's ratios and paired difference against the spread the repeated whole-index control shows.
+        for (query_index, query) in queries.iter().enumerate() {
+            let pairs: &Vec<(f64, f64, f64)> = &pairs_by_query[query_index];
+            let ratios: Vec<f64> = pairs.iter().map(|&(whole_ms, _, parts_ms)| parts_ms / whole_ms).collect();
+            let ratio_min: f64 = ratios.iter().copied().fold(f64::INFINITY, f64::min);
+            let ratio_max: f64 = ratios.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let ratio_median: f64 = median_f64(ratios);
+            let differences: Vec<f64> = pairs.iter().map(|&(whole_ms, _, parts_ms)| parts_ms - whole_ms).collect();
+            let difference_median: f64 = median_f64(differences);
+            let control_differences: Vec<f64> = pairs.iter().map(|&(whole_ms, control_ms, _)| control_ms - whole_ms).collect();
+            let control_min: f64 = control_differences.iter().copied().fold(f64::INFINITY, f64::min);
+            let control_max: f64 = control_differences.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let control_spread: f64 = control_max - control_min;
+            let clears_control_spread: bool = difference_median.abs() > control_spread;
+            println!(
+                "summary shape={label} parts={} query={query:?} pairs={} median_ratio={ratio_median:.3} ratio_min={ratio_min:.3} ratio_max={ratio_max:.3} median_diff_ms={difference_median:.3} control_spread_ms={control_spread:.3} clears_control_spread={clears_control_spread}",
+                sizes.len(),
+                pairs.len()
+            );
         }
     }
 }
