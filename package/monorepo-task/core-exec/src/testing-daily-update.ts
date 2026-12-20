@@ -29,11 +29,12 @@ export {
   type GroupReport,
   relativeOf,
   restoreFiles,
-  runDailyUpdate,
   runGroup,
   runStep,
   runSteps,
 } from './daily-update-run.ts';
+export { runDailyUpdate, } from './daily-update-run-daily.ts';
+export { runWithHold, } from './daily-update-run-with-hold.ts';
 export {
   type CatalogEntry,
   catalogEntryOf,
@@ -70,6 +71,17 @@ export {
   recordText,
   withHolds,
 } from './daily-update-hold-record.ts';
+export {
+  type PatchedPackage,
+  patchEntriesOf,
+} from './daily-update-patch-entries.ts';
+export {
+  type PatchHoldPlan,
+  type PatchOverridePin,
+  pinPatchOverrides,
+  unpinPatchOverrides,
+} from './daily-update-patch-overrides.ts';
+export { patchHoldSentence, } from './daily-update-patch-hold-words.ts';
 export {
   installedPackages,
   NO_PEER_CONFLICT,
@@ -147,6 +159,12 @@ export {
 } from './daily-update-issue-text.ts';
 export { publishIssues, } from './daily-update-issue-publish.ts';
 export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
+export {
+  failedStepEnding,
+  failedStepMarker,
+  renderFailedStepIssue,
+  reportFailedSteps,
+} from './daily-update-failed-step-issue.ts';
 export {
   firstWord,
   heldToolOf,

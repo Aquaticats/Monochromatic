@@ -18,10 +18,8 @@ import type {
   DailyUpdateEffects,
   HeldTools,
 } from './daily-update-run-types.ts';
-import {
-  commandFailureText,
-  runWithHold,
-} from './daily-update-peer-hold.ts';
+import { commandFailureText, } from './daily-update-peer-hold.ts';
+import { runWithHold, } from './daily-update-run-with-hold.ts';
 import type { holdRecordOf, } from './daily-update-hold-record.ts';
 import {
   runHoldingTools,
@@ -183,10 +181,16 @@ async function runPlain({
   const outcome = await effects.runCommand(command,);
   if (outcome.exitCode === 0)
     return { problem: '', };
-  return { problem: commandFailureText({
-    command,
-    outcome,
-  },), };
+  return {
+    problem: commandFailureText({
+      command,
+      outcome,
+    },),
+    failure: {
+      command,
+      outcome,
+    },
+  };
 }
 
 //endregion One step

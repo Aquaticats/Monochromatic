@@ -103,6 +103,11 @@ export type UpdateCommand = {
    `installSaysThePlanIsAhead` in `daily-update-run-steps.ts`).
    */
   readonly refusesAPlanAheadOfTheLock?: boolean;
+  /**
+   Whether this command updates dependencies and holds every package a `patchedDependencies` entry keys to one exact
+   version at that version for the run, so pnpm does not refuse the update over a patch the move would leave unused.
+   */
+  readonly holdsPatchedVersions?: boolean;
 };
 
 /**

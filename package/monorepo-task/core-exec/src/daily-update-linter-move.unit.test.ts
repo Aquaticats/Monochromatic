@@ -416,6 +416,7 @@ await describe({
                 commit: 'c1',
                 problems: [],
                 heldTools: [],
+                failedSteps: [],
               },],
               problems,
             },);

@@ -230,6 +230,9 @@ export function dailyUpdateGroups({
             // `pnpm update --recursive --no-save` (`package/deps-update/cli/src/update.ts:51-55`) lays the tree down before
             // it can fail, so a night that fails here leaves an install the files put back do not name.
             installsDependencies: true,
+            // An exact-version patch entry would make pnpm refuse the whole update once a newer version resolves, so
+            // each patched package stays at the version its patch names for this run.
+            holdsPatchedVersions: true,
           },],
           soft: true,
           touches: PNPM_FILES,

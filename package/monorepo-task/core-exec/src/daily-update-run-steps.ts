@@ -19,9 +19,10 @@ import {
 } from './daily-update-plan.ts';
 import type {
   DailyUpdateEffects,
+  FailedStep,
   HeldTools,
 } from './daily-update-run-types.ts';
-import type { HeldPackage, } from './daily-update-catalog-hold.ts';
+import type { HeldAtVersion, } from './daily-update-catalog-hold.ts';
 import { commandFailureText, } from './daily-update-peer-hold.ts';
 import {
   absoluteOf,
@@ -94,7 +95,7 @@ async function writeHoldRecord({
   readonly effects: DailyUpdateEffects;
   readonly peerHold: NonNullable<UpdateGroup['peerHold']>;
   readonly record: ReturnType<typeof holdRecordOf>;
-  readonly held: readonly HeldPackage[];
+  readonly held: readonly HeldAtVersion[];
 },): Promise<void> {
   /**
    Absolute path of the record.
@@ -230,11 +231,11 @@ function problemText({
 
  @param snapshot - the text each file had before the group began, or `FILE_NOT_THERE` where nothing was
 
- @returns the problems found, whether a hard step ended the group, and the tools the steps held apart
+ @returns the problems found, whether a hard step ended the group, the tools the steps held apart and the failed steps
 
  @example
  ```ts
- const { problems, ended, heldTools, } = await runSteps({ effects, group, snapshot, },);
+ const { problems, ended, heldTools, failedSteps, } = await runSteps({ effects, group, snapshot, },);
  ```
  */
 export async function runSteps({
@@ -249,6 +250,7 @@ export async function runSteps({
   readonly problems: readonly string[];
   readonly ended: boolean;
   readonly heldTools: readonly HeldTools[];
+  readonly failedSteps: readonly FailedStep[];
 }> {
   /**
    Problems found so far.
@@ -258,6 +260,10 @@ export async function runSteps({
    The tools the steps held apart, one entry per command that held any.
    */
   const heldTools: HeldTools[] = [];
+  /**
+   The steps that failed on a command, in the order they ran.
+   */
+  const failedSteps: FailedStep[] = [];
   /**
    The record as the machine left it, which says when a hold this run meets first started.
    */
@@ -271,7 +277,7 @@ export async function runSteps({
   /**
    Every family this run put back, in the order the commands met them.
    */
-  const held: HeldPackage[] = [];
+  const held: HeldAtVersion[] = [];
   /**
    Names already reported, so a family met twice is still said once.
    */
@@ -299,6 +305,28 @@ export async function runSteps({
         snapshot,
         record,
       },);
+      if ((run.problem !== '') && (run.failure !== undefined)) {
+        /**
+         The command and outcome that failed.
+         */
+        const failed = run.failure;
+        /**
+         The failed command, as the run logs it.
+         */
+        const failedCommand = failed.command;
+        /**
+         What the failed command answered.
+         */
+        const failedOutcome = failed.outcome;
+        failedSteps.push({
+          groupName: group.name,
+          stepName: step.name,
+          commandLabel: failedCommand.label,
+          exitCode: failedOutcome.exitCode,
+          timedOut: failedOutcome.timedOut,
+          outputTail: failedOutcome.outputTail,
+        },);
+      }
       /**
        Whether this problem is a family the owner has already been told about by an earlier command of this run.
        */
@@ -406,6 +434,7 @@ export async function runSteps({
         problems,
         ended: true,
         heldTools,
+        failedSteps,
       };
     }
   }
@@ -423,6 +452,7 @@ export async function runSteps({
     problems,
     ended: false,
     heldTools,
+    failedSteps,
   };
 }
 

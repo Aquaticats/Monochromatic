@@ -17,6 +17,7 @@ import {
 } from './daily-update-check-after-update.ts';
 import { checkBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
+import { reportFailedSteps, } from './daily-update-failed-step-issue.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
 import type {
   Attempt,
@@ -24,10 +25,8 @@ import type {
   CheckReport,
 } from './daily-update-package-check-types.ts';
 import type { UpdateGroup, } from './daily-update-plan.ts';
-import {
-  groupProblems,
-  runGroups,
-} from './daily-update-run.ts';
+import { groupProblems, } from './daily-update-run-daily.ts';
+import { runGroups, } from './daily-update-run.ts';
 import type {
   DailyUpdateEffects,
   GroupReport,
@@ -158,6 +157,21 @@ export async function runUpdateWithChecks({
   const reports = await runGroups({
     effects,
     groups,
+  },);
+  // A failed step is reported in the tracker before the second pass runs, so a night whose only news is a failed
+  // step still opens or comments on its issue.
+  await attemptStep({
+    effects,
+    problems,
+    name: 'Reporting the failed steps',
+    run: function failedSteps() {
+      return reportFailedSteps({
+        effects,
+        checkEffects,
+        reports,
+        problems,
+      },);
+    },
   },);
   // A tool a group held is told to the owner and kept in the tracker before the second pass runs: the second pass is
   // skipped on a night that moved nothing, and a night whose only news is a held tool still opens or comments on its

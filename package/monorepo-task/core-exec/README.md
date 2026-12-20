@@ -509,6 +509,21 @@ its files go back to the state read before it began (a file that was not there i
 the notification names the group,
 the groups after it run,
 and the exit status is the failed-group status.
+A step whose command failed opens one issue in this repository,
+labeled `needs-triage`,
+or comments on the open issue carrying the same hidden failed-step marker instead of opening a second one.
+The issue names the group and step,
+the failed command,
+its exit status and the last lines of its output;
+a night that cannot publish it keeps it for the next run as a pending issue.
+
+A package whose exact version a `patchedDependencies` entry of `pnpm-workspace.yaml` names is held at that exact version
+for the dependency update through a temporary `overrides` entry written before pnpm runs and lifted afterwards.
+The update reports the held package,
+the patch key and file that hold it and that moving past the patched version would leave its patch unused,
+and records the first night of the hold in the same hold record a peer conflict uses;
+the rest of the dependency update goes on and the lock lands.
+The controls are `src/daily-update-patch-hold.unit.test.ts`.
 
 The repository toolchain group writes two files from rows of `chromapm.lock.json` in the commit that lands the lock,
 because neither of them can read the lock where it is used:
