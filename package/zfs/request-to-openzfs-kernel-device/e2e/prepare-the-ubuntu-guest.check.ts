@@ -494,7 +494,19 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   writeFileSync(join(trees.root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
   const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
   ok(result.status !== 0, 'a digest list without the release must stop the build phase',);
+  ok(result.err.includes(`names no linux-${KERNEL_RELEASE}.tar.xz`), 'the refusal names the missing digest line',);
   ok(!readText(trees.calls,).includes('tar '), 'nothing was extracted without a digest line for the release',);
+}
+
+// A kernel tarball whose bytes do not match the release's digest stops before extraction.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'kernel-digest-mismatch', writesKernelTarball: false, };
+  const trees = makeTrees(scenario,);
+  writeFileSync(join(trees.root, 'zfs-kernel-headers-source',), 'kernel.org\n',);
+  writeFileSync(join(trees.root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
+  const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
+  ok(result.status !== 0, 'a kernel tarball with another digest must stop the build phase',);
+  ok(!readText(trees.calls,).includes('tar '), 'nothing was extracted after the failed kernel digest check',);
 }
 
 // A kernel built with CONFIG_MODVERSIONS stops before any config edit or build.
