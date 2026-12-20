@@ -72,9 +72,10 @@ fn waiting_at_zero() -> AppKeystoreNotices {
 /// Why:
 /// the row-classification tests vary only whether the store is open and whether a measure exists.
 fn one_screen_row() -> ScreenState {
-    let mut state = ScreenState::default();
-    state.paths = vec![std::path::PathBuf::from("/music/album/one.flac")];
-    state.names = std::sync::Arc::new(vec!["album/one.flac".to_string()]);
+    let mut state = ScreenState {
+        paths: vec![std::path::PathBuf::from("/music/album/one.flac")],
+        ..ScreenState::default()
+    };
     state.set_names(&["album/one.flac".to_string()]);
     return state;
 }
@@ -354,8 +355,8 @@ fn screen_rows_classify_waiting_measuring_measured_and_unplayable() {
         "an exact peak marks the row measured"
     );
     let mut unplayable = one_screen_row();
-    let path = unplayable.paths[0].clone();
-    unplayable.unplayable.insert(path);
+    let unplayable_path = unplayable.paths[0].clone();
+    unplayable.unplayable.insert(unplayable_path);
     assert_eq!(
         screen_rows(&unplayable, true),
         KeystoreScreenRows::Measured,

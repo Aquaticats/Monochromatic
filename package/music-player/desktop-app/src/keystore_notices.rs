@@ -393,8 +393,8 @@ fn step(
     let mut notice = notice_cell().borrow_mut();
     let old = notice.ui.decision();
     let mut may_ask = false;
-    if let Some(event) = event {
-        let decision = notice.ui.observe(event, at);
+    if let Some(incoming_event) = event {
+        let decision = notice.ui.observe(incoming_event, at);
         may_ask = may_ask || decision.may_ask_unlock;
     }
     if rows != notice.ui.rows() {
@@ -570,8 +570,8 @@ pub(crate) fn note_track_picked() {
         .borrow()
         .as_ref()
         .and_then(slint::Weak::upgrade);
-    if let Some(window) = window {
-        apply(&window, old, next, may_ask);
+    if let Some(active) = window {
+        apply(&active, old, next, may_ask);
     }
 }
 
@@ -704,7 +704,7 @@ fn start_prompt(window: &AppWindow) {
         .spawn(move || {
             let outcome: KeystorePromptResult = prompt_unlock();
             let _ = slint::invoke_from_event_loop(move || match weak.upgrade() {
-                Some(window) => prompt_finished(&window, outcome),
+                Some(found_window) => prompt_finished(&found_window, outcome),
                 None => {
                     notice_cell().borrow_mut().prompt_in_flight = false;
                 }
@@ -746,8 +746,8 @@ fn prompt_finished(
             observe_event(window, KeystoreNoticeEvent::KeystoreAnswered(answer));
             if opened {
                 let sender = notice_cell().borrow().retry_sender.clone();
-                if let Some(sender) = sender {
-                    sender.send(Command::RetryKeystoreUnlock);
+                if let Some(retry_sender) = sender {
+                    retry_sender.send(Command::RetryKeystoreUnlock);
                 }
             }
         }
