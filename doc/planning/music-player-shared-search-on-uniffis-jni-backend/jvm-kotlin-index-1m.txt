@@ -1,0 +1,10 @@
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== today's Kotlin SearchIndex: appendPaths 1000000 paths ==
+Kotlin SearchIndex.appendPaths (one call)    pack      0.0  call    843.7  total    843.7 ms (median of 5; min total 729.5)
+Kotlin index retained heap, approx: 154.5 MB
+query "a"        rows 500   Kotlin search   2.036 ms
+query "ka"       rows 500   Kotlin search  14.271 ms
+query "lind"     rows 500   Kotlin search  16.732 ms
+query "quin dom" rows 500   Kotlin search  10.428 ms
+query "アア"       rows 500   Kotlin search   4.271 ms
+query "zzqx"     rows   0   Kotlin search   0.032 ms

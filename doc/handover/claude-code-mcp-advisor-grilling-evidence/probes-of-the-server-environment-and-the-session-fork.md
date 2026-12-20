@@ -141,6 +141,58 @@ claude --print --resume "${SESSION_ID}" --fork-session --no-session-persistence 
 
 - The run answered "/export isn't available in this environment." and wrote no file.
 
+## Probe four, the whole path from inside a live session, 2026-12-20T09:43:23-05:00
+
+The probe server offered a tool named `advisor` with `"anthropic/alwaysLoad": true` in its `_meta`.
+On a call it waited for the `assistant` record holding the call,
+wrote the session as text with probe three's `jq` program,
+and started the reviewer itself,
+with its own environment handed on:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+claude --print --system-prompt "$(cat advisor-system-prompt.txt)" --tools '' --safe-mode \
+  --strict-mcp-config --no-session-persistence --output-format json \
+  --model fable --fallback-model opus < serialized.txt
+```
+
+The calling session was `claude --print --model sonnet`,
+asked to consult the advisor before choosing between two ways to delete old files.
+
+The first run,
+with the owner's settings as they are:
+
+- The session answered "The advisor agreed with `find`" after one turn,
+  and the probe server recorded no call.
+  The built-in advisor had answered.
+
+The second run,
+with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session's environment and in the reviewer's:
+
+- The session's first record was a call to `mcp__advisor__advisor` with a `question`,
+  with no `ToolSearch` before it.
+- The reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`.
+- Its reply opened
+  "**Verdict:** commit to the single `find … -delete`; your plan is sound, with three fixes to make first."
+- The calling session then wrote "I added `-H`",
+  and "I left out the suggested `-xdev` (stay on one filesystem) and the rejection of `/`, to keep the change small".
+- A small run with the server's environment handed on got a session id different from the caller's,
+  and the same run with every `CLAUDE` variable removed answered the same.
+
+Two runs from a shell:
+
+- `--model claude-nonexistent-model-9 --fallback-model haiku` was answered by `claude-haiku-5-5`,
+  named under `modelUsage`,
+  with a line tagged `claude-code:unrecognized_model` on standard error.
+  Standard error also said "Advisor disabled",
+  which is how the probe learned that a reviewer run has the built-in advisor attached.
+- Nine megabytes of filler text on standard input for `--model haiku` came back after 466 ms:
+  `result` "Prompt is too long",
+  `is_error` true,
+  `terminal_reason` `blocking_limit`,
+  cost zero,
+  exit status 1.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

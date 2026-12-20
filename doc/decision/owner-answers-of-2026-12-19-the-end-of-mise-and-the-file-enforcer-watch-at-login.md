@@ -989,6 +989,12 @@ how "what the update moved" is found and where "already failing" is recorded wer
 so each is explained in that write-up and needs its own yes.
 The measurements are in issue 7117.
 
+The first cause measured was the unit's CPU cap of two threads.
+Its fix renders the cap from the machine's threads less four,
+and installing it reloads the user's service manager,
+so the owner was asked on 2026-12-20 and chose "Install now (Recommended)";
+it was installed at 2026-12-20T09:41:34-05:00.
+
 The two options not chosen were "Both" (the run in about a minute and no single check over a minute)
 and "Each single check" (each check within a minute while the run may take longer).
 
@@ -1028,6 +1034,62 @@ So the order is settled and each step is its own landing.
 The plan pages are `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
 and `doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`.
 The two options not chosen were "Move now on rc.5" and "Hold".
+
+## What we ship is hardened against misuse deterministically, before and after
+
+Recorded at 2026-12-20T10:02:01-05:00.
+On 2026-12-20,
+told that eight Pi starts of another session had died of a launch option read in another unit than its caller meant
+(`--cpu=2`,
+two processors to the caller and two percent to the launcher),
+the owner wrote:
+"We need to make our stuff better against potential misuse.
+Both before and after."
+
+The coordinating session answered with two rules in `AGENTS.md` and a third on a Pants goal.
+The owner rejected that:
+"No do not add the misuse rules to agents .md .
+I said about our stuff better against misuse deterministically."
+The three rules were taken out the same hour,
+and their codes are retired in the local list of forbidden strings.
+
+What holds:
+the hardening is made in what we ship itself,
+by a program and not by an instruction to an agent.
+Before a misuse,
+that is a refusal in the code,
+a name that carries its unit,
+or a test or lint that fails;
+after one,
+it is what the program reports,
+how it exits and what it leaves behind.
+A rule for agents is no answer to a misuse.
+
+One correction stayed in `AGENTS.md`:
+its rule on installing tools named `pants --no-pantsd export-codegen //:chromapm.install`,
+under which Pants matches nothing for that target and exits 0;
+it names `pants --no-pantsd run //:chromapm.install` now.
+
+## As few concurrency locks as possible
+
+Recorded at 2026-12-20T10:10:07-05:00.
+On 2026-12-20 the owner wrote:
+"Add use as few concurrency locks as possible to AGENTS.md".
+
+The repository already had a rule on locks,
+`NLK` ("lock-free first",
+and an unavoidable lock covers the smallest unit with its reason beside it).
+The owner's words were put at its head and no second rule was added,
+so one rule says it:
+"Use as few concurrency locks as possible:
+lock-free first ...".
+The reason is in `doc/philosophy/agents.md`.
+
+Not decided by these words:
+which existing locks go.
+The daily update's run lock,
+under which the Git wrapper parks merges (issues 7054 and 7116),
+is the first to weigh against the rule.
 
 ## Two held issues fixed by mistake stay fixed
 

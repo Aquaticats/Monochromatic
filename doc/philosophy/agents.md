@@ -1275,6 +1275,21 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Before editing code: why concurrency locks are kept as few as possible (NLK)
+
+The rule said "lock-free first" and bounded a lock that could not be avoided;
+it did not say that the count of locks is itself a cost.
+On 2026-12-20 the daily update held its run lock for 43 minutes,
+and three finished branches waited behind it,
+because the Git wrapper installs no merge while that lock has a live holder;
+one merge saved under it was then given up when a plain commit moved `main`.
+The lock had been added to keep the update from writing a stale catalog over a merge's entry;
+issue 7054 had named a second way,
+a guard in the update against writing back a stale read,
+which holds nothing up and was not built.
+The owner asked that day to add "use as few concurrency locks as possible" to `AGENTS.md`,
+and the rule now opens with those words.
+
 #### Communication style: why a reworded instruction keeps what each word implied (OWV)
 
 On 2026-12-19 the owner asked that `ASK` say blocking on the owner is almost always better than "going down a wrong rabbit hole".
@@ -1555,3 +1570,22 @@ and doing without it loses a piece that already exists.
 Splitting it into a package of its own gives every consumer the piece
 without the dependencies that made it untouchable,
 and moves every consumer onto that one source.
+
+#### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
+
+On 2026-12-20 a session carried a precedent to a case its reason did not cover.
+The Pi and DSH advisors keep their settings in the Pi settings folder,
+and the session proposed that same folder for a Claude Code tool.
+The owner answered:
+
+> Settings obviously shouldn't live in pi?
+
+The session proposed a new rule.
+The owner answered:
+
+> Prefer tightening existing rules.
+
+A precedent's answer was right for the reason its maker had.
+It is carried to a new case only where that reason holds.
+Where it does not,
+the answer is open again and is asked.

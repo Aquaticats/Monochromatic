@@ -11,6 +11,23 @@ which removed that API.
 It is also why `pnpm-workspace.yaml` overrides `@bytecodealliance/weval>tar` to `8.0.5`
 and patches that one call.
 
+## Current state
+
+Resolved on 2026-12-20 by `@bytecodealliance/weval` 0.5.2,
+published 2026-12-17T18:11:20.949Z.
+`weval-0.5.2.tgz`,
+`package/archive.js:4` imports `Archive` and `EntryType` from `@napi-rs/tar`,
+and `package/archive.js:9` reads the tar.xz archive with `new Archive(buf)`.
+Its `package/package.json` declares `@napi-rs/tar: ^1.1.3` and `fflate: ^0.8.3`,
+and `package/index.js:8` imports only `./archive.js`,
+so weval no longer reads node-tar 7 or 8.
+`pnpm-workspace.yaml` therefore drops the override `@bytecodealliance/weval>tar`,
+the `patchedDependencies` entry for `@bytecodealliance/weval@0.5.1`,
+and `patches/@bytecodealliance__weval@0.5.1.patch`.
+`@fastly/js-compute` 4.4.2 asks for `@bytecodealliance/weval: ^0.5.1`,
+so a normal dependency update resolves 0.5.2.
+The record below keeps its 2026-12-03 text.
+
 ## Symptom
 
 A fresh install of the Fastly Compute app

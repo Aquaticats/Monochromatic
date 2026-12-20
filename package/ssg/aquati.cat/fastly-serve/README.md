@@ -38,25 +38,17 @@ which is the only place this repository writes a version;
 `package.json` reads `catalog:`.
 This app is a pnpm workspace member so that CI's one frozen install brings the publisher's CLI with it.
 
-One transitive dependency is pinned too,
-and patched.
-`@fastly/js-compute` 4.4.2 brings `@bytecodealliance/weval` 0.5.1,
-which asks for `tar: ^7.5.19` and so resolved `tar@7.5.24`,
-the release 19 Dependabot advisories are open on;
-every patched node-tar is 8.0.0 or later,
-and tar 8 replaced `extract()` returning a stream with an async `extract()` that takes the archive as `input`.
-weval's one call therefore fails against it,
-and `npm run build` writes no `bin/main.wasm`.
-So `pnpm-workspace.yaml` overrides `@bytecodealliance/weval>tar` to `8.0.5`,
-and patches that single call (`patches/@bytecodealliance__weval@0.5.1.patch`).
-Measured on 2026-12-03 in a throwaway install of this app's three dependencies:
-the build writes `bin/main.wasm`,
-and `publish:fastly -- --build <id> --local` completes over a fresh `dist/`.
-Both entries go when weval 0.5.2 or later resolves,
-since weval's own repository removed node-tar on 2026-12-02 (its pull request 39),
-and only the release is missing.
-Root cause,
-verification and tradeoffs:
+`@fastly/js-compute` 4.4.2 brings `@bytecodealliance/weval`,
+which it asks for as `^0.5.1`.
+The dependency update resolves weval 0.5.2,
+published 2026-12-17T18:11:20.949Z.
+weval 0.5.2 reads the tar.xz release asset through `@napi-rs/tar`
+(`package/archive.js:4` and `:9`),
+not node-tar,
+so `pnpm-workspace.yaml` holds no node-tar override or patch for it.
+The earlier node-tar 8 override and patch for weval 0.5.1,
+and the build that measured them on 2026-12-03,
+are recorded in
 `doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`.
 
 ## The cache classes, which the publisher cannot send
