@@ -47,6 +47,15 @@ import android.security.keystore.UserNotAuthenticatedException
 // import type { KeyStoreException as AndroidKeyStoreException } from "android/security";
 // ```
 import android.security.KeyStoreException as AndroidKeyStoreException
+// What:     `RequiresApi` marks the helper that uses the API 33 keystore error accessors.
+// Why:      the hidden framework class's public accessors exist only from API 33,
+//           while earlier releases classify the same error by its message.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No annotation needed; the runtime branch checks the platform version.
+// ```
+import androidx.annotation.RequiresApi
 // What:     `File` is the JVM path type for the sealed secret file.
 // Why:      The wrapped blob is a plain app-private file beside the cache generations.
 //
@@ -148,8 +157,8 @@ object PeakCacheKeystore {
         /** Existing wrapping key, or null when the keystore has none. */
         val key = try {
             getExistingKey()
-        } catch (error: Exception) {
-            return classifyKeystoreFailure(error)
+        } catch (expectedFailure: Exception) {
+            return classifyKeystoreFailure(expectedFailure)
         } ?: return PeakKeystoreAnswer.Lost
 
         return try {
@@ -167,8 +176,8 @@ object PeakCacheKeystore {
             } else {
                 PeakKeystoreAnswer.Lost
             }
-        } catch (error: Exception) {
-            classifyKeystoreFailure(error)
+        } catch (expectedFailure: Exception) {
+            classifyKeystoreFailure(expectedFailure)
         }
     }
 
@@ -255,6 +264,7 @@ object PeakCacheKeystore {
 //   return error instanceof KeyStoreException ? "UNREACHABLE" : "LOST";
 // }
 // ```
+/** Maps one thrown keystore failure to its cache answer. */
 internal fun classifyKeystoreFailure(error: Throwable): PeakKeystoreAnswer {
     /** Answer the failure itself or its nearest recognized cause gives, or null when unrecognized. */
     val direct: PeakKeystoreAnswer? = classifyDirectKeystoreFailure(error)
@@ -273,9 +283,12 @@ internal fun classifyKeystoreFailure(error: Throwable): PeakKeystoreAnswer {
 // ```ts
 // function classifyDirectKeystoreFailure(error: Error): PeakKeystoreAnswer | null { /* when chain */ }
 // ```
+/** Answers one throwable without walking its own cause first. */
 private fun classifyDirectKeystoreFailure(error: Throwable): PeakKeystoreAnswer? {
+    if (isAndroidKeyStoreException(error)) {
+        return classifyAndroidKeyStoreException(error)
+    }
     return when (error) {
-        is AndroidKeyStoreException -> classifyAndroidKeyStoreException(error)
         is KeyPermanentlyInvalidatedException -> PeakKeystoreAnswer.Lost
         is KeyExpiredException -> PeakKeystoreAnswer.Lost
         is KeyNotYetValidException -> PeakKeystoreAnswer.Unreachable
@@ -312,6 +325,7 @@ private fun classifyDirectKeystoreFailure(error: Throwable): PeakKeystoreAnswer?
 //   return null;
 // }
 // ```
+/** Walks a throwable's causes for the first recognized failure. */
 private fun classifyCauseChain(cause: Throwable?): PeakKeystoreAnswer? {
     /** Current throwable while walking the cause chain from nearest to root. */
     var current: Throwable? = cause
@@ -326,6 +340,31 @@ private fun classifyCauseChain(cause: Throwable?): PeakKeystoreAnswer? {
     return null
 }
 
+// What:     `ANDROID_KEY_STORE_EXCEPTION_CLASS` is the binary class name of the framework's
+//           internal keystore error.
+// Why:      public API metadata exposes that class only from API 33,
+//           so earlier releases recognize its cause by name and message without naming the type.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ANDROID_KEY_STORE_EXCEPTION_CLASS = "android.security.KeyStoreException";
+// ```
+/** Binary name of the framework's internal keystore error class. */
+private const val ANDROID_KEY_STORE_EXCEPTION_CLASS: String = "android.security.KeyStoreException"
+
+// What:     `isAndroidKeyStoreException(error)` tells whether `error` is the framework's
+//           internal keystore error.
+// Why:      checking the class name works on every supported release without a NewApi reference.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const isAndroidKeyStoreException = (error: Error): boolean => error.constructor.name === "KeyStoreException";
+// ```
+/** Returns whether [error] is the framework's internal keystore error. */
+private fun isAndroidKeyStoreException(error: Throwable): Boolean {
+    return error.javaClass.name == ANDROID_KEY_STORE_EXCEPTION_CLASS
+}
+
 // What:     `classifyAndroidKeyStoreException(error)` separates a system or busy keystore
 //           from a key that is missing, corrupted or permanently invalidated.
 // Why:      Before API 33 the public accessors do not exist, so earlier releases use the
@@ -338,17 +377,10 @@ private fun classifyCauseChain(cause: Throwable?): PeakKeystoreAnswer? {
 //   return isGoneMessage(error.message) ? "LOST" : "UNREACHABLE";
 // }
 // ```
-private fun classifyAndroidKeyStoreException(error: AndroidKeyStoreException): PeakKeystoreAnswer {
-    if (Build.VERSION.SDK_INT >= 33) {
-        /** Numeric public error code the framework publishes for this internal code. */
-        val code: Int = error.getNumericErrorCode()
-        return when (code) {
-            AndroidKeyStoreException.ERROR_KEY_DOES_NOT_EXIST,
-            AndroidKeyStoreException.ERROR_KEY_CORRUPTED,
-            AndroidKeyStoreException.ERROR_KEY_NOT_TEMPORALLY_VALID,
-            -> PeakKeystoreAnswer.Lost
-            else -> PeakKeystoreAnswer.Unreachable
-        }
+/** Separates a system or busy keystore failure from a key gone for good. */
+private fun classifyAndroidKeyStoreException(error: Throwable): PeakKeystoreAnswer {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        return classifyModernAndroidKeyStoreException(error)
     }
     /** Message the pre-33 framework wrote when mapping the internal error code. */
     val message: String = error.message.orEmpty()
@@ -358,6 +390,31 @@ private fun classifyAndroidKeyStoreException(error: AndroidKeyStoreException): P
         "Key permanently invalidated",
         "Invalid key blob",
         "Key expired",
+        -> PeakKeystoreAnswer.Lost
+        else -> PeakKeystoreAnswer.Unreachable
+    }
+}
+
+// What:     `classifyModernAndroidKeyStoreException(error)` reads the API 33 numeric error code.
+// Why:      the numeric code separates key-gone codes from system and transient keystore failures.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function classifyModernAndroidKeyStoreException(error: AndroidKeyStoreException): PeakKeystoreAnswer {
+//   return [6, 7, 14].includes(error.getNumericErrorCode()) ? "LOST" : "UNREACHABLE";
+// }
+// ```
+/** Classifies an API 33 keystore error by its numeric public code. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun classifyModernAndroidKeyStoreException(error: Throwable): PeakKeystoreAnswer {
+    /** Typed framework exception whose numeric code this release exposes. */
+    val keyStoreError: AndroidKeyStoreException = error as AndroidKeyStoreException
+    /** Numeric public error code the framework publishes for this internal code. */
+    val code: Int = keyStoreError.getNumericErrorCode()
+    return when (code) {
+        AndroidKeyStoreException.ERROR_KEY_DOES_NOT_EXIST,
+        AndroidKeyStoreException.ERROR_KEY_CORRUPTED,
+        AndroidKeyStoreException.ERROR_KEY_NOT_TEMPORALLY_VALID,
         -> PeakKeystoreAnswer.Lost
         else -> PeakKeystoreAnswer.Unreachable
     }

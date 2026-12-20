@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicReference
 // ```ts
 // const KEYSTORE_CALL_BOUND_MS = 3_000;
 // ```
+/** Bound in milliseconds for one quiet keystore call. */
 internal const val KEYSTORE_CALL_BOUND_MS: Long = 3_000L
 
 // What:     `KEYSTORE_KIND_OPENED` is the native wire code for an opened secret.
@@ -35,6 +36,7 @@ internal const val KEYSTORE_CALL_BOUND_MS: Long = 3_000L
 // ```ts
 // const KEYSTORE_KIND_OPENED = 0;
 // ```
+/** Wire code for an opened keystore secret. */
 internal const val KEYSTORE_KIND_OPENED: Int = 0
 
 // What:     `KEYSTORE_KIND_NEEDS_YOU` is the native wire code for a keystore waiting on the person.
@@ -44,6 +46,7 @@ internal const val KEYSTORE_KIND_OPENED: Int = 0
 // ```ts
 // const KEYSTORE_KIND_NEEDS_YOU = 1;
 // ```
+/** Wire code for a keystore waiting on the person. */
 internal const val KEYSTORE_KIND_NEEDS_YOU: Int = 1
 
 // What:     `KEYSTORE_KIND_UNREACHABLE` is the native wire code for a keystore that did not answer.
@@ -53,6 +56,7 @@ internal const val KEYSTORE_KIND_NEEDS_YOU: Int = 1
 // ```ts
 // const KEYSTORE_KIND_UNREACHABLE = 2;
 // ```
+/** Wire code for a keystore that did not answer. */
 internal const val KEYSTORE_KIND_UNREACHABLE: Int = 2
 
 // What:     `KEYSTORE_KIND_LOST` is the native wire code for a key gone for good.
@@ -62,6 +66,7 @@ internal const val KEYSTORE_KIND_UNREACHABLE: Int = 2
 // ```ts
 // const KEYSTORE_KIND_LOST = 3;
 // ```
+/** Wire code for a key gone for good. */
 internal const val KEYSTORE_KIND_LOST: Int = 3
 
 // What:     `class PeakKeystoreLoader` performs one bounded quiet keystore call and reports
@@ -77,6 +82,7 @@ internal const val KEYSTORE_KIND_LOST: Int = 3
 //   takeSecret(): Uint8Array | null { /* return and clear */ }
 // }
 // ```
+/** Runs one bounded quiet keystore call on a worker thread and reports its answer. */
 class PeakKeystoreLoader(
     /** Produces one keystore answer; production asks the AndroidKeyStore wrapper. */
     private val loadAnswer: () -> PeakKeystoreAnswer,
