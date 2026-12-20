@@ -143,10 +143,19 @@ the probe record measured that `--setting-sources ''` removes the owner's auto-m
 and that the built-in advisor is removed by the environment variable below.
 `--fallback-model`, `--max-budget-usd`, `--bare` and resume flags are never passed;
 the server drives the ordered fallback itself so it can name why an earlier model did not answer,
-and no cost cap is implemented.
+and a call has no money cap,
+as the owner decided (Q43 in `doc/handover/claude-code-mcp-advisor-grilling.md`).
 The deadline is an input of the code that composes a call;
-the entry file passes a named ten-minute constant whose comment cites the one measured 5 min 22 s read of 348,000 tokens,
-and step nine of the planning document replaces it with the measured deadline.
+the entry file passes `ADVISOR_CALL_DEADLINE_MS`,
+twice the longest advisor call measured on a recorded long session
+(332.4 s;
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`).
+The reviewer effort is an optional input of `createAdvisorServer` and `runAdvisorCall`,
+passed to every attempt;
+the entry file passes the named constant `ADVISOR_REVIEWER_EFFORT` (`xhigh`) beside the deadline constant;
+one comparison of `high` and `xhigh` is recorded beside it,
+and the spread between repeated runs that would let it decide is not measured.
+When no effort is given, no `--effort` argument is passed.
 
 The reviewer's environment is built from the base environment,
 with every inherited variable whose name starts with `CLAUDE` removed
@@ -398,7 +407,8 @@ because probe eight measured all cleared files carrying the calling process's id
 - `advisorSettingsFilePath`, `advisorLedgerFilePath` and the
   `AdvisorUserPathOptions` type from `src/advisor-user-paths.ts`;
 - `createAdvisorServer` and `CreateAdvisorServerOptions` from `src/advisor-server.ts`,
-  which takes the call deadline in milliseconds and optional environment, home, working folder and executable overrides;
+  which takes the call deadline in milliseconds and optional effort, environment,
+  home, working folder and executable overrides;
 - the server name, title, tool name, instructions, description, question description and `_meta` constants from `src/advisor-server-text.ts`;
 - the `AdvisorCallOutcome` type from `src/advisor-call-types.ts`;
 - the `AdvisorSettings`, `AdvisorLedgerEntry`, `AdvisorLedgerEntryInput`,
@@ -433,6 +443,8 @@ a size refusal followed by whole-message cuts and an answer with the cut notice 
 a first model failing and the second answering with reasons in the last line,
 every model failing,
 a deadline,
+passing the configured effort to the first attempt, the attempt after a size refusal and the second model,
+passing no `--effort` when no effort is given,
 a cancel ending the reviewer process,
 two calls side by side each with its own answer and ledger line,
 and the ledger line of each case.
@@ -450,6 +462,7 @@ the real-result shapes are copied from the probe records and the stand-in itself
 
 The tests cover every listed outcome,
 the exact arguments,
+an effort passed as `--effort` and no `--effort` when none is given,
 the environment added and removed,
 a text larger than a pipe buffer,
 a text of quotes,
@@ -502,9 +515,8 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 
 - The real `claude` and real Claude Code session check against the built server is the coordinating session's later step;
   this package registers nothing and edits no owner setting.
-- Reviewer effort and the shipped deadline are still unmeasured;
-  the entry's ten-minute constant is pending step nine of the planning document.
-- How the cutter shares the room between head and tail is still the proposal in `@monochromatic-dev/advisor-evidence-size`.
+- The spread between repeated reviews is not measured,
+  so the comparison of reviewer efforts decides nothing yet.
 - The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
   or nested and duplicate-call-id subagent files, as the section above states.
 - Whether a size refusal reports a context window is unmeasured; the retry uses a reported window when present, the refusal's stated request size and limit when it names both, and halving when it names neither.

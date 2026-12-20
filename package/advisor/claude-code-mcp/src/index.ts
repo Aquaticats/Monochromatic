@@ -23,16 +23,44 @@ import { createAdvisorServer, } from './advisor-server.ts';
 //region Constants
 
 /**
+ Wall time of the longest advisor call measured on a recorded long session.
+
+ A Fable reviewer at effort `xhigh` read a conversation of 1,178 messages that
+ was refused once for size and cut to about 898,000 tokens, and answered after
+ 332.4 s in all, on 2026-12-20
+ (`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`).
+ The other measured Fable reads at `xhigh` took 176.5 s, 199.6 s and 322.2 s.
+ */
+const LONGEST_MEASURED_ADVISOR_CALL_MS = 332_400;
+
+/**
+ How many times the longest measured call the deadline allows.
+
+ A review's time follows how long the reviewer thinks, not how much it reads:
+ across the measured reads the time varied almost twofold with no order by input
+ size. Twice the longest call leaves room for a review that thinks that much
+ longer than the longest one seen.
+ */
+const ADVISOR_CALL_DEADLINE_MARGIN = 2;
+
+/**
  Deadline in milliseconds one advisor call shares across every reviewer model
  attempt and size retry.
-
- No deadline has been measured yet. One read of 348,000 tokens by Fable took
- 5 min 22 s (`doc/planning/claude-code-mcp-advisor.md`, "The deadline"), so this
- entry passes ten minutes (600,000 ms) pending measurement. Step nine of the
- planning document's order of work measures recorded long sessions and replaces
- this constant with the measured deadline.
  */
-const ADVISOR_CALL_DEADLINE_MS = 600_000;
+const ADVISOR_CALL_DEADLINE_MS = LONGEST_MEASURED_ADVISOR_CALL_MS * ADVISOR_CALL_DEADLINE_MARGIN;
+
+/**
+ Reviewer effort level passed as `--effort` to every reviewer attempt.
+
+ On the one conversation read at both levels, `high` took 108.5 s with 7,975
+ thinking tokens and `xhigh` 199.6 s with 16,966; both reviews named the same
+ two leading problems and the `xhigh` review named three more specific ones.
+ The spread between repeated runs is not measured, because the plan's Fable
+ limit refused the repeats, so the comparison decides nothing and this stays at
+ `xhigh`, the highest level below `max`, as the Pi advisor uses
+ (`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`).
+ */
+const ADVISOR_REVIEWER_EFFORT = 'xhigh';
 
 //endregion Constants
 
@@ -200,6 +228,7 @@ if (isBinLaunch) {
    */
   const server: McpServerHandle = createAdvisorServer({
     deadlineMs: ADVISOR_CALL_DEADLINE_MS,
+    effort: ADVISOR_REVIEWER_EFFORT,
   },);
   await serve({ server, },);
   l.debug('advisor-mcp server exited',);

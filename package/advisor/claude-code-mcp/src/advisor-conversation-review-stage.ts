@@ -44,7 +44,7 @@ import { joinSerializedConversation, } from './serialized-conversation-join.ts';
 
  @param found - located transcript file, end record and how it was traced
 
- @param options - call inputs carrying question, signal, executable and environment
+ @param options - call inputs carrying question, signal, effort, executable and environment
 
  @param projectFolder - caller project folder the reviewer runs in
 
@@ -136,6 +136,7 @@ export async function reviewFoundConversation(
     attempts,
     ...(options.executable === undefined ? {} : { executable: options.executable, }),
     environment: options.environment,
+    ...(options.effort === undefined ? {} : { effort: options.effort, }),
   },);
   if (reviewOutcome.kind === 'too-large') {
     l.warn(`refused call: conversation too large after whole-message cuts: ${reviewOutcome.reason}`,);

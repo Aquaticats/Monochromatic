@@ -109,6 +109,14 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   dimmed and with a mark:
   the owner chose "Last value,
   marked old".
+- The branch is read from Git's `HEAD` file when the prompt appears:
+  "Read HEAD instead."
+  In a repository that keeps its references in reftable it waits for the status call's own branch line,
+  which replaces what `HEAD` gave wherever the two differ:
+  the owner chose "Wait for status".
+- The segment for an operation in progress reads Git's marker files in the folder found for `HEAD`,
+  with no `git` call of its own:
+  the owner chose "Reuse the folder".
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -569,24 +577,6 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- Which built-in tool versions need code beside their entry.
-  The survey names the tools,
-  in section `Which Starship modules show in the owner's projects`:
-  `bun`,
-  `nodejs`,
-  `rust`,
-  `python`,
-  `kotlin`,
-  `c`,
-  `java`,
-  `gradle`,
-  `deno`,
-  `terraform` and `typst`,
-  and beside them `package`,
-  a package's own version.
-  `cmake` showed only in a clone of someone else's repository and is left to the declared kind.
-  Starship does more for some of them than run one command:
-  `terraform` printed a workspace name and `kotlin` a symbol alone.
 - Colours,
   symbols,
   the text between a segment's values and the gap between segments,
