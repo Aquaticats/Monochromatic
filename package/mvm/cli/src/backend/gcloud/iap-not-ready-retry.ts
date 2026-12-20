@@ -13,7 +13,9 @@
  */
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { VM_PREFIX, } from '../../config.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   runGcloud,
@@ -36,6 +38,11 @@ const IAP_NOT_READY_MARKERS: readonly string[] = [
   'failed to lookup instance',
   'failed to connect to backend',
 ];
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
 
@@ -73,6 +80,8 @@ export function isIapNotReadyFailure(said: string,): boolean {
 
  @param forwardStdin - whether the command reads this process's own input
 
+ @param name - VM name without mvm's prefix, for the waiting line
+
  @param project - project record whose id is masked in the answer's words
 
  @param signal - abort signal that stops the wait
@@ -85,6 +94,7 @@ export function isIapNotReadyFailure(said: string,): boolean {
  const answer = await runGcloudWaitingForIap({
    args: ['compute', 'ssh', 'ubuntu@mvm-dev', '--command=true'],
    deadlineMs: 60_000,
+   name: 'dev',
    project,
  });
  ```
@@ -94,6 +104,7 @@ export async function runGcloudWaitingForIap({
   deadlineMs,
   formatJson,
   forwardStdin,
+  name,
   project,
   signal,
 }: {
@@ -101,14 +112,27 @@ export async function runGcloudWaitingForIap({
   readonly deadlineMs: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
+  readonly name: string;
   readonly project: GcloudProject;
   readonly signal?: AbortSignal;
 },): Promise<GcloudAnswer> {
   /**
+   Logger scoped to this wait.
+   */
+  const rl = tagged({
+    tag: runGcloudWaitingForIap.name,
+    l,
+  },);
+  /**
    When this run's wait for IAP to know the fresh instance began.
    */
   const startedAt = Date.now();
+  /**
+   Attempts made so far.
+   */
+  const state = { attempts: 0, };
   for (;;) {
+    state.attempts += 1;
     /**
      What one attempt answered.
      */
@@ -120,8 +144,12 @@ export async function runGcloudWaitingForIap({
       ...(forwardStdin === undefined ? {} : { forwardStdin, }),
       ...(signal === undefined ? {} : { signal, }),
     },);
-    if (answer.timedOut || (answer.status === 0))
+    if (answer.timedOut || (answer.status === 0)) {
+      if (state.attempts > 1) {
+        rl.info(`Google Cloud machine ${VM_PREFIX}${name} answered through IAP after ${String(Date.now() - startedAt,)}ms`);
+      }
       return answer;
+    }
     /**
      The attempt's own words, masked before matching.
      */
@@ -139,6 +167,9 @@ export async function runGcloudWaitingForIap({
       return answer;
     if (signal?.aborted === true)
       return answer;
+    if (state.attempts === 1) {
+      rl.info(`waiting for Google Cloud machine ${VM_PREFIX}${name} to register for IAP before running its command`);
+    }
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval while IAP lacks the fresh instance
     await wait(gcloudSshReadyPollMs(),);
   }

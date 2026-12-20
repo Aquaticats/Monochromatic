@@ -131,6 +131,7 @@ export async function gcloudPush({
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
+    name,
     project: target.project,
   },);
   assertTransferSucceeded({
@@ -215,6 +216,7 @@ export async function gcloudPull({
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
+    name,
     project: target.project,
   },);
   assertTransferSucceeded({

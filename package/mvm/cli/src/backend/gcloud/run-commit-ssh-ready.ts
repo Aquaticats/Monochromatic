@@ -25,8 +25,14 @@ import {
 //region Constants
 
 /**
- Longest this wait polls for the machine's first SSH answer: four times the
- probe's measured 31.335 s, rounded to two minutes.
+ Longest this wait polls for the machine's first SSH answer.
+
+ The probe measured its first successful SSH 31.335 s after the create returned
+ (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`, section `2.
+ Startup`), and a real default `mvm run` on 2026-12-20 answered through IAP
+ 31.729 s after its first attempt, 35.998 s after the machine reported ready.
+ Two minutes is 3.8 times the slower measured wait, rounded from four times the
+ probe's figure.
  */
 export const GCLOUD_SSH_READY_TIMEOUT_MS = 120_000;
 

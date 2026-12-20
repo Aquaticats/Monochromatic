@@ -105,6 +105,7 @@ export async function gcloudExec({
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
     forwardStdin: standardInput === 'forward',
+    name,
     project: target.project,
   },);
   if (answer.timedOut) {

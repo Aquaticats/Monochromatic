@@ -813,10 +813,13 @@ poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
-up to 120 seconds, four times the 31.335-second first IAP connection the probe
-measured in [what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
-section `2. Startup`;
-any other SSH failure ends at once with its own words.
+up to 120 seconds;
+the probe's first IAP connection took 31.335 seconds
+([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
+section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
+seconds from its first attempt, 35.998 seconds after the machine was ready;
+120 seconds is 3.8 times the slower measured wait.
+Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
