@@ -73,8 +73,8 @@ checks and measurements live in the round's report.
   rows and UTF-16 highlight offsets,
   and free `search_terms(query)` returns the normalized query terms.
   Warm-up is not exported yet:
-  parts hold no one-character answers,
-  and how they are held is not chosen.
+  each parts snapshot holds its one-character answers,
+  but that surface exports no warm-up call.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:
