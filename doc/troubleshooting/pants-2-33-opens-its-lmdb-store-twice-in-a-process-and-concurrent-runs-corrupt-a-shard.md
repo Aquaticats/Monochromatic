@@ -511,7 +511,7 @@ and done while other Pants processes run without a holder of shared locks it bri
 Run the walk afterwards:
 a second shard was damaged here and only the walk showed it before a run met it.
 
-### A process that holds a shared lock on each lock file, in place since 2026-12-20T08:19:30-05:00
+### A process that holds a shared lock on each lock file, in place from 2026-12-20T08:19:30-05:00 to 09:31:12-05:00
 
 While another process holds a shared `fcntl` lock on byte 0 of a shard's `lock.mdb`,
 neither open of a Pants run is granted the exclusive lock
@@ -532,13 +532,92 @@ then started as the capped user unit `pants-store-shared-lock-holder.service`,
 which held 48 shared locks at its start
 (`lslocks --pid <its process>` listed 48 read locks)
 and took the lock of each of the five shards that were made again at 08:25-05:00.
-What it has been seen to carry so far is small:
-one check passed at 08:25:35-05:00,
-then three plugin builds run at once passed at 08:26:04-05:00,
-and the walk after them read 48 shards `whole`.
-The daily update's load has not been run under it.
-Its script lives in the coordinating session's state folder and is not part of the repository,
-because it goes when the repository runs Pants 2.34.0.
+What it carried:
+one check at 08:25:35-05:00,
+three plugin builds run at once at 08:26:04-05:00,
+and the daily update that ran from 08:40:19-05:00 to 09:24:05-05:00 on Pants 2.34.0,
+whose journal holds no `MDB_` line.
+It was stopped at 09:31:12-05:00,
+once the repository ran Pants 2.34.0 and no tree on 2.33.2 was left.
+Its script was never part of the repository;
+it is kept here for a tree that still runs Pants 2.33:
+
+```python
+# hold-a-shared-lock-on-every-shard-of-the-pants-store.py
+"""Stopgap for Pants 2.33.2 until the checkout runs Pants 2.34.0: holds a shared fcntl lock on byte 0 of every
+`lock.mdb` of Pants' local store, so no Pants process is granted the exclusive lock and none sets a lock file up again
+under a running writer (doc/troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md).
+
+It locks only a lock file LMDB has already set up (its first four bytes are LMDB's magic), opens each file once and
+never closes a descriptor it holds a lock through, because closing any descriptor of a file drops every lock the
+process holds on it. A shard that is made again under the same name is picked up at the next scan.
+
+Known limit: with no set-up of the lock file ever happening again, the reader slots of crashed Pants processes are no
+longer wiped, so a shard can in time answer MDB_READERS_FULL. Stopping this unit ends that state.
+
+Usage: python3 -I hold-a-shared-lock-on-every-shard-of-the-pants-store.py <lmdb_store folder>
+"""
+import fcntl
+import os
+import sys
+import time
+
+LMDB_MAGIC_BYTES = bytes.fromhex('dec0efbe')
+SECONDS_BETWEEN_SCANS = 0.2
+
+
+def say(*words):
+    print(time.strftime('%H:%M:%S'), *words, flush=True)
+
+
+def lock_files_of(store):
+    """Every shard's lock file path under the store."""
+    for family in sorted(os.listdir(store)):
+        family_folder = os.path.join(store, family)
+        if not os.path.isdir(family_folder):
+            continue
+        for shard in sorted(os.listdir(family_folder)):
+            yield os.path.join(family_folder, shard, 'lock.mdb')
+
+
+def main():
+    store = sys.argv[1]
+    held = {}
+    while True:
+        for path in lock_files_of(store):
+            try:
+                status = os.stat(path)
+            except FileNotFoundError:
+                continue
+            identity = (status.st_dev, status.st_ino)
+            known = held.get(path)
+            if known is not None and known[0] == identity:
+                continue
+            if known is not None:
+                os.close(known[1])
+                del held[path]
+                say('released the lock on the file that stood at', path, 'before it was made again')
+            if status.st_size < len(LMDB_MAGIC_BYTES):
+                continue
+            descriptor = os.open(path, os.O_RDWR)
+            taken = False
+            try:
+                if os.pread(descriptor, len(LMDB_MAGIC_BYTES), 0) == LMDB_MAGIC_BYTES:
+                    fcntl.lockf(descriptor, fcntl.LOCK_SH | fcntl.LOCK_NB, 1, 0, os.SEEK_SET)
+                    taken = True
+            except BlockingIOError:
+                # A process holds the exclusive lock while it sets the file up; the next scan tries again.
+                taken = False
+            if taken:
+                held[path] = (identity, descriptor)
+                say('holding a shared lock on', path, '| held now:', len(held))
+            else:
+                os.close(descriptor)
+        time.sleep(SECONDS_BETWEEN_SCANS)
+
+
+main()
+```
 
 ## What does not work
 
@@ -635,5 +714,11 @@ Two things a move of the Pants version meets:
 - `pants run //:chromapm.install` cannot start under the old program for the same reason;
   `node package/monorepo-task/core-exec/src/chromapm.ts install` is the same entry without Pants.
 
-The unit that holds the shared locks runs until no tree on 2.33.2 is in use.
-[The handover](../handover/cli-git-rust-implementation.md) says where that stands.
+The unit that held the shared locks was stopped at 2026-12-20T09:31:12-05:00.
+A trace of one run right after,
+with four other Pants processes running,
+showed one open of the lock file and no close,
+and the walk at 09:31:17-05:00 read 48 shards `whole`.
+What is not yet shown is a heavy load without that unit:
+the first is the daily update of 2026-12-21,
+and [the handover](../handover/cli-git-rust-implementation.md) says what to read after it.
