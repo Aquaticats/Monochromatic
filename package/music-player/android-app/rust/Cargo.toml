@@ -30,6 +30,20 @@ paired-text = { path = "../../paired-text", version = "=0.1.0" }
 jni = { workspace = true }
 tracing = { workspace = true }
 
+# Shared true-peak core: the Catmull-Rom meter and whole-buffer helper (src/truepeak.rs),
+# plus, behind the `service` feature, the persistent encrypted peak cache, the
+# policy resolvers (`resolve_decision`, `resolve_full_scan`), and the decision types that
+# src/service.rs (the native true-peak service handle) drives. A path dependency (not a
+# version) because it is an unpublished in-repo crate; it carries its own empty [workspace]
+# table, so this path dep does not pull this Gradle-island crate into a shared cargo
+# workspace. The `fingerprint` feature adds the shared `track_fingerprint` (XXH3-64 through
+# `twox-hash`, run-time AVX2/SSE2/NEON selection, no `-C target-feature` flag) behind
+# src/fingerprint.rs, the same function the desktop crate calls. See
+# ../../../doc/decision/music-player-fingerprint-hash.md. Common to host and Android so
+# the service actor's host tests and the notice decider's JNI export compile the same
+# library code.
+truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
+
 # The host JVM runs the same text-layout bridge. Only Android loads the engine.
 [target.'cfg(target_os = "android")'.dependencies]
 
@@ -53,21 +67,6 @@ ndk = { workspace = true, features = ["audio"] }
 # data callback (consumer), so the realtime callback never decodes or allocates.
 # Same major version as the desktop crate, whose engine this one ports.
 ringbuf = { workspace = true }
-
-# Shared true-peak core: the Catmull-Rom meter and whole-buffer helper (src/truepeak.rs),
-# plus, behind the `service` feature, the persistent decision cache (`DecisionCache`), the
-# policy resolvers (`resolve_decision`, `resolve_full_scan`), and the decision types that
-# src/service.rs (the native true-peak service handle) drives. A path dependency (not a
-# version) because it is an unpublished in-repo crate; it carries its own empty [workspace]
-# table, so this path dep does not pull this Gradle-island crate into a shared cargo
-# workspace. The `service` feature pulls `rusqlite` with `bundled` SQLite 3 (synchronous,
-# no async runtime needed); the cache schema, its exact-over-probe precedence, and the gain
-# math all live in the shared crate, so Kotlin no longer owns a JSON peak cache or the gain
-# calculation. The `fingerprint` feature adds the shared `track_fingerprint` (XXH3-64 through
-# `twox-hash`, run-time AVX2/SSE2/NEON selection, no `-C target-feature` flag) behind
-# src/fingerprint.rs, the same function the desktop crate calls. See
-# ../../../doc/decision/music-player-fingerprint-hash.md.
-truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
 
 # The logging facade, its subscriber, and the Android logcat layer (src/logging.rs). Android
 # stderr never reaches logcat, so tracing events (this crate's and truepeak-core's, now

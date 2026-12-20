@@ -669,6 +669,12 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
         volume: 0.0,
         playback_mode: PlaybackMode::InOrder,
     });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while controller.restore_run.is_some() && std::time::Instant::now() < deadline {
+        controller.poll_restore_events();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(controller.restore_run.is_none(), "the background restore finished");
     assert_eq!(controller.queue.current_index(), Some(1));
     assert!(controller.source.is_some());
     assert!(!controller.playing);

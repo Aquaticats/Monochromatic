@@ -4,12 +4,12 @@ Purpose:
 record the design interview for an MCP server that gives Claude Code an `advisor` tool,
 with the facts measured for it and the decisions settled so far.
 Status:
-interview open.
-Seven rounds were answered on 2026-12-20.
-The planning document is written and waits for the later answers to be worked in,
-then for a design review,
-then the owner is asked to confirm.
-Nothing is authorized to be built.
+interview complete.
+The owner confirmed shared understanding on 2026-12-20 (Q33 and Q34),
+and the work is authorized and underway (Q38).
+This file is also the working handover:
+what is done,
+what runs and what is next live under "Work underway".
 
 ## Request
 
@@ -284,6 +284,42 @@ after the session first read `claude -p` as the session that hosts the server:
   Two sessions,
   this one included,
   wrote scratch folders into it by pasting the filtered home path back as a path.
+- Q33 and Q34,
+  shared understanding:
+  confirmed.
+  The owner was shown the design in ten numbered points,
+  led by the statement that a call made from a script in Code Mode is unmeasured,
+  and answered "Confirmed (Recommended)" to each half.
+  [The planning document](../planning/claude-code-mcp-advisor.md) holds the design.
+- Q35,
+  the folder the reviewer runs in:
+  the caller's project folder.
+  The owner's answer:
+  "The caller's project folder",
+  against the session's recommendation of an empty folder of the server's own.
+  No probe has run a reviewer there yet.
+- Q37,
+  the time between 2027-01-05 and the day the server has passed its checks:
+  no bridge.
+  `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR` is not set,
+  and sessions run without an advisor in between.
+  The owner's answer:
+  "No bridge",
+  against the session's recommendation to set the variable.
+- Q38,
+  the start of the work:
+  now,
+  in the planning document's order,
+  asking the owner only where a step says the choice is the owner's.
+  The owner's answer:
+  "Start now, in that order (Recommended)".
+- Q39 and Q40,
+  the session's proposals:
+  they stand,
+  each of them.
+  The owner's answer to both halves:
+  "They stand (Recommended)".
+  They are the items under "Proposals the owner accepted".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -515,6 +551,12 @@ on 2026-12-20.
   and a server cannot wait for it.
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
   not `user` records.
+- Measured by probe six in an interactive Code Mode session:
+  the server's `_meta` for a call made from a script holds an id that starts `repl_`,
+  no record holds that id while the call runs,
+  and two records hold it half a second after the answer.
+  The script's own call is the newest `call-started` record while the call runs,
+  and the `assistant` record that holds the script is already in the file 11 ms into the call.
 - `api-request` records name a base request,
   a count of its messages to keep,
   and hashes of the messages added,
@@ -535,9 +577,6 @@ on 2026-12-20.
 The probe record lists what the probes did not cover.
 The cases that bear on design:
 
-- a call made from a script in an interactive Code Mode session,
-  where the record of the call cannot be waited for;
-- what the server's `_meta` holds for such a call;
 - a compacted session,
   and a session near the reviewer's context limit;
 - a session id made stale by `/clear` or a resume;
@@ -604,42 +643,114 @@ both are recorded here and in the probe record.
 No one has rerun the probes.
 The owner's answers so far are quoted under Settled decisions.
 
-## Proposals of the session that the owner has not decided
+## Proposals the owner accepted
 
-The planning document labels each a proposal,
-and the confirmation puts them to the owner.
+The owner saw these as Q39 and Q40 and answered that they stand.
 
 - The server is named `advisor`,
   so the tool is `mcp__advisor__advisor`,
-  and the tool asks to be loaded upfront.
-- A record kind the parser does not know is skipped,
-  counted,
-  logged,
-  and named in the result's last line.
-- A cancelled call ends its reviewer's process.
+  and it asks Claude Code to load it without a tool search.
 - The settings file is `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
-  with keys for on or off and the ordered reviewer model list.
-- An empty answer counts as a failure of that model,
-  and the next model in the list is asked.
-- The server drives the fallback itself,
-  one model after another,
-  so it can say why the first did not answer.
-- The session,
-  not the owner,
-  makes the edits to the owner's `~/.claude.json` and user settings and shows them.
-- The serialized text is written in a data format,
-  in which conversation content cannot pass for the server's own headings.
+  holding on or off and the ordered model list and nothing else.
+- The server tries the models itself,
+  one run after another,
+  so it can say why the first did not answer,
+  unless a probe shows `--fallback-model` reports the reason.
+  An empty or cut-off answer counts as that model failing.
+- Once a deadline exists,
+  all attempts of one call share it.
+- A kind of record the parser does not know is skipped,
+  counted,
+  logged and named in the answer's last line.
+- The conversation reaches the reviewer in a data format,
+  so text inside it cannot pass for the server's own headings.
+- Earlier advisor answers in the conversation stay in the text the reviewer reads.
+- A cancelled call ends its reviewer.
+- The MCP library's additions are things a server asks for:
+  the call's id and a cancel reaching a tool,
+  a tool's `_meta`,
+  and calls running side by side.
+  `package/mcp/mvm` and `package/search-fetch/mcp` keep today's behaviour.
+- The guidance text written for Pi moves from the shared core to the Pi adapter.
+- The session makes the final edits to the owner's `~/.claude.json` and user settings and shows the diff.
+- The other readers of session files in the repository each move onto the parser,
+  or are left out with a reason,
+  decided when the parser exists.
 
-## Still to do before the design is confirmed
+## Work underway
 
-- The owner's confirmation of [the planning document](../planning/claude-code-mcp-advisor.md),
-  which now answers each finding of the independent review and holds Q30 to Q32.
-- The owner's word on the proposals listed under "Proposals of the session that the owner has not decided".
+The order is the planning document's "Order of work".
+The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
+Started 2026-12-20.
 
-## Next step
+### Landed on main
 
-Ask the owner to confirm shared understanding,
-and whether the work then starts in the planning document's order.
+- Step one,
+  the probe of a call made from a script in an interactive Code Mode session:
+  probe six in the probe record,
+  and "Finding the calling conversation" in the planning document holds what it measured.
+  The session proposes there that the server serializes the conversation up to the newest record,
+  once the newest `call-started` record's call has its `assistant` record,
+  whichever way the tool was called.
+- Step three,
+  tests that pin the cost-dismissal reader's present output
+  (`git log --grep="pin cost-dismissal transcript reader"` finds the commit).
+  They pin that a user row's text is collected,
+  that a tool result block contributes nothing,
+  and that a row that is neither a user row nor an assistant row contributes its blocks.
+- Step six,
+  first half:
+  a tool of `@monochromatic-dev/mcp-stdio` can carry `_meta`,
+  and a tool that sets `receivesRequestMeta` gets the request's `_meta` as a second argument
+  (`git log --grep="request _meta" -- package/mcp/stdio` finds the commit).
+  A tool that asks and is sent no `_meta` object is refused with an invalid-parameters error.
+
+### Running
+
+- Step two,
+  the probes that need no built server,
+  as two Pi runs that each write one record beside the probe record:
+  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`,
+  and user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`.
+  Still without a probe:
+  a session id made stale by `/clear` or a resume,
+  several scripts at once in Code Mode,
+  and a refusal for a plan limit.
+- Step four,
+  the move of the three advisor packages,
+  without the split:
+  user unit `pi-move-advisor-packages-into-package-advisor`,
+  on branch `refactor/advisor-move-the-three-advisor-packages-into-package-advisor`.
+  When it lands,
+  the session edits the owner's Pi settings and DSH profiles that name the old paths.
+- Step six,
+  second half,
+  a cancel reaching a tool that asks and calls side by side for a tool that asks:
+  user unit `pi-mcp-stdio-cancel-signal-and-side-by-side-calls`,
+  on branch `feat/mcp-stdio-cancel-signal-and-side-by-side-calls-for-a-tool-that-asks`.
+- Each run's report is `summary.json` in its run folder under the owner's scratch.
+  When a unit ends:
+  read its report and its diff,
+  merge its branch into `main`,
+  and remove its worktree and branch.
+
+### Left behind, to remove
+
+- The worktrees `.claude/worktrees/pin-the-cost-dismissal-transcript-reader` and
+  `.claude/worktrees/mcp-stdio-tool-meta-and-request-meta`,
+  with their local branches.
+  Their branches are merged.
+  `git worktree remove` cancelled itself each time,
+  because the clone's mount was still held in other sessions' mount namespaces.
+
+### Not started
+
+- The split of `reviewer-prompt` and `evidence-size` out of the core,
+  after the move.
+- Step five,
+  the parser,
+  after the probes.
+- Steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

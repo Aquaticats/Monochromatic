@@ -52,6 +52,28 @@ pub fn file_name_of(display_path: &str) -> &str {
 }
 
 /// What:
+///      `fn title_of(display_path: &str) -> &str`.
+///  The title part of a display path,
+///  borrowed directly from the path's file-name slice.
+/// Why:
+///       Building a title and comparing two titles use the same slice rule,
+///  so one function owns the rule and a title check allocates nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const titleOf = (p: string) => { const f = p.split("/").pop()!; const i = f.lastIndexOf("."); return i <= 0 ? f : f.slice(0, i); };
+/// ```
+fn title_of(display_path: &str) -> &str {
+    // Borrow the file name so the title stays a view into the original path.
+    let file_name: &str = file_name_of(display_path);
+    // Return the slice before the last dot unless the dot starts a hidden name.
+    return match file_name.rfind(EXTENSION_SEPARATOR) {
+        Some(dot_index) if dot_index > 0 => &file_name[..dot_index],
+        _ => file_name,
+    };
+}
+
+/// What:
 ///      `pub fn track_title_for(display_path: &str) -> String`.
 ///  The file name without its last extension.
 /// Why:
@@ -64,9 +86,25 @@ pub fn file_name_of(display_path: &str) -> &str {
 /// const trackTitleFor = (p: string) => { const f = p.split("/").pop()!; const i = f.lastIndexOf("."); return i <= 0 ? f : f.slice(0, i); };
 /// ```
 pub fn track_title_for(display_path: &str) -> String {
-    let file_name = file_name_of(display_path);
-    return match file_name.rfind(EXTENSION_SEPARATOR) {
-        Some(dot_index) if dot_index > 0 => file_name[..dot_index].to_string(),
-        _ => file_name.to_string(),
-    };
+    // Copy the borrowed title slice into an owned `String` for display callers.
+    return title_of(display_path).to_string();
+}
+
+/// What:
+///      `pub(crate) fn same_title(left: &str, right: &str) -> bool`.
+///  Whether two display paths have the same title text.
+/// Why:
+///       Preparing a path replacement refuses any new path whose title changed,
+///  and comparing borrowed slices avoids building one title string per track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sameTitle = (left: string, right: string): boolean => titleOf(left) === titleOf(right);
+/// ```
+pub(crate) fn same_title(
+    left: &str,
+    right: &str,
+) -> bool {
+    // Compare the two borrowed title slices byte for byte.
+    return title_of(left) == title_of(right);
 }

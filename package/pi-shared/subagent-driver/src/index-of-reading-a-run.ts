@@ -80,7 +80,17 @@ export {
   MINIMUM_CPU_PERCENT_OF_A_RUN,
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
+  oldCpuFieldRefusalOf,
+  oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
+export {
+  carriedOverOldCpuOptionIn,
+} from './old-cpu-option-of-a-resumed-run.ts';
+export {
+  type BatchListRewrite,
+  rewriteBatchListAt,
+  rewriteBatchListsInFolder,
+} from './rewriting-batch-lists-from-cpu-to-cpu-percent.ts';
 
 /**
  The record a run writes of the Pi session file it keeps, as soon as Pi names it, and the reader a start takes it from: a run whose

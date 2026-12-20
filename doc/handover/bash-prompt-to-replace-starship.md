@@ -1,9 +1,26 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:50:00-05:00.
+State on 2026-12-20T11:21:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
+
+## The vets of reading Git status are in
+
+[The vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) holds `gix`,
+and links the evidence files for `git2` and for running the `git` program.
+Each stopped at source evidence;
+none was run for it.
+
+- `gix` stops a read through a flag the caller sets,
+  and an interrupted read ends like a finished one unless the caller keeps that flag.
+- `git2` cannot stop a read at all,
+  and binds a C library under `GPL-2.0-only` with a linking exception.
+- Running `git` gives every state the first version needs from one call,
+  can be ended at any moment,
+  and is judged finished by its exit status.
+
+The way of reading Git was put to the owner on 2026-12-20.
 
 ## The Flyline vet is in
 
@@ -66,13 +83,9 @@ not in OdyTTY.
 
 ## Next
 
-- The owner chose readline kept,
-  with a repaint of our own,
-  as the line editor,
-  and the answers of `before-enter` are adopted where it has them.
-  What is left is in the planning record,
-  section `What is still to choose`;
-  the segments were put to the owner on 2026-12-20.
+- With the owner's answer on reading Git,
+  go on through the planning record's section `What is still to choose`,
+  one question each.
 
 ## Not started
 

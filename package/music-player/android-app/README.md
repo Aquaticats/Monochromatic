@@ -548,6 +548,58 @@ and the per-frame count of glyph pixels inside the band,
 are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
 
+## Keystore notices
+
+The shared rule for broken-keystore notices lives in
+[`truepeak-core/src/cache_keystore_notices.rs`](../truepeak-core/src/cache_keystore_notices.rs),
+and the Android app asks that Rust decider through the JNI export in
+[`rust/src/keystore_notice_decider_jni.rs`](rust/src/keystore_notice_decider_jni.rs).
+The Kotlin side,
+[`core/KeystoreNotices.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/KeystoreNotices.kt),
+[`NativeKeystoreNoticeDecider.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/NativeKeystoreNoticeDecider.kt),
+and [`KeystoreNotices.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/KeystoreNotices.kt),
+forwards facts and the monotonic clock;
+it writes no notice rule of its own.
+The process-wide owner keeps every decider call on the main looper,
+so no mutex was added around its handle.
+
+Android's keystore answers `Opened`,
+`Unreachable`,
+or `Lost`
+([`PeakCacheKeystore.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PeakCacheKeystore.kt)),
+never `NeedsYou`,
+because its wrapping key needs no user authentication.
+So the waiting-for-keyring notice,
+and its Unlock button,
+cannot occur on Android.
+The other three section 8a notices do:
+
+- The measuring-again notice is a neutral feedback pill with a warning glyph,
+  in the `KEYSTORE_NOTICE` slot of the feedback queue.
+  `TruePeakGain.finishGenerationCheck` reports `NewGenerationStarted` after the first view registration reveals a new generation beside an older store,
+  and `PlayerHost` reports `RowsChanged` from the visible page's measures.
+  Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
+  The same check reports `LockOpened` when that registration opens the old store through its folder locks without starting a new generation.
+- The last-track line is a neutral feedback pill with a warning glyph,
+  in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
+  `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
+  then `FirstAlbumListed` after the first library delivery,
+  and `PlayerController` reports `TrackPicked` through its callback.
+  `TruePeakGain.openSelected` reports `SecretOpened` when a retained secret reopens a sealed payload.
+  Its wording is `KEYSTORE_NOTICE_LAST_TRACK_TEXT` in the core file.
+- The no-keystore line appears only in Settings,
+  as a tonal row with a warning glyph and the text from `KEYSTORE_NOTICE_NO_KEYSTORE_TEXT`.
+  `TruePeakGain.handle` reports `KeystoreAnswered` from `PeakCacheKeystore.load`,
+  and the settings line shows while that answer is `Unreachable`.
+
+The two feedback kinds use the overlay's inverse pill roles,
+and the Settings row uses the theme's secondary container role,
+so both follow the system light and dark scheme and show each state through text and a warning shape rather than colour alone.
+`KeystoreNoticeControllerTest` drives every Android-reachable notice through the real Rust decider with a clock the test moves,
+and `KeystoreNoticeWiringTest` renders the pill and the Settings line in both schemes.
+The prompt-dismissed event has an entry point on `KeystoreNotices`,
+but Android never emits it because Android has no system keystore prompt.
+
 ## The feedback overlay
 
 The transient feedback messages

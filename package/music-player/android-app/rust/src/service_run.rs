@@ -46,6 +46,12 @@ fn decoder_stack_id() -> u64 {
     return stack_id(DECODER_STACK_DESCRIPTION);
 }
 
+/// Cache identity of the Android service,
+/// shared with host tests of the actor.
+pub(crate) fn android_identity() -> CacheIdentity {
+    return default_policy().cache_identity(decoder_stack_id());
+}
+
 /// Next event popped from the actor queues or save timer.
 enum NextWork {
     /// Serve one queued read request.
@@ -176,11 +182,13 @@ pub(crate) fn run(
     keystore: KeystoreAnswer,
     shared: Arc<SharedQueues>,
 ) {
-    let identity = default_policy().cache_identity(decoder_stack_id());
+    let identity = android_identity();
     let library = open_library(&cache_root, identity);
     let mut actor = ActorState {
         library,
         unlocked: false,
+        opened: None,
+        views: std::collections::HashMap::new(),
         keystore,
         pending_reseal: None,
         dirty: std::collections::HashMap::new(),
@@ -192,10 +200,17 @@ pub(crate) fn run(
         match next_work(&shared, actor.save_deadline()) {
             NextWork::Read(request) => match request {
                 Read::Get {
+                    unit,
                     listed,
                     reply,
                 } => {
-                    let _ = reply.send(actor.get(&listed));
+                    let _ = reply.send(actor.get(&unit, &listed));
+                }
+                Read::RegisterView {
+                    payload,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.register_view(payload));
                 }
                 Read::SealSelected {
                     plaintext,

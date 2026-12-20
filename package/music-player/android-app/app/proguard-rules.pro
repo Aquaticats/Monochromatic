@@ -11,3 +11,8 @@
     float[] advances(int, java.lang.String);
     void place(int, java.lang.String, int, int, int, float);
 }
+
+# The cache actor asks this opener for a detached descriptor while trying Opus locks.
+-keepclassmembers class dev.monochromatic.musicplayer.PeakCacheFileOpener {
+    int openFd(java.lang.String);
+}

@@ -61,6 +61,21 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
+    /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
+    external fun nativeKeystoreNoticeCreate(): Long
+
+    /** Releases a decider handle returned by [nativeKeystoreNoticeCreate]. */
+    external fun nativeKeystoreNoticeRelease(handle: Long)
+
+    /** Applies one encoded event at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeObserve(handle: Long, eventKind: Int, detail: Int, nowMs: Long): Int
+
+    /** Re-evaluates the decider at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeDecide(handle: Long, nowMs: Long): Int
+
+    /** Returns the shared notice delay in milliseconds for the Kotlin timer. */
+    external fun nativeKeystoreNoticeDelayMs(): Long
+
     // What:     `init { loadPlayerLibrary() }` is an INITIALIZER BLOCK that
     //           runs once when the object is first used. `System.loadLibrary("musicplayer_native")`
     //           asks the JVM to load the native shared library named `libmusicplayer_native.so`
@@ -228,6 +243,25 @@ object NativeBridge {
      */
     external fun nativeTruePeakServiceRelease(handle: Long)
 
+    /**
+     * Registers one Android unit view's metadata and attempts unlock through its time and Opus locks.
+     */
+    external fun nativeRegisterView(
+        handle: Long,
+        unit: String,
+        folders: Array<String>,
+        names: Array<String>,
+        sizes: LongArray,
+        mtimes: LongArray,
+        uris: Array<String>,
+        opener: PeakCacheFileOpener,
+    ): Boolean
+
+    /**
+     * Appends locks for one registered Android unit view after the view's lookups finish.
+     */
+    external fun nativeFinishViewLookups(handle: Long, unit: String)
+
     // What:     `external fun nativeResolveGain(handle: Long, fd: Int, fingerprint: Long): Float`
     //           resolves the FOREGROUND normalization gain for the current track: a cache hit returns
     //           its stored gain, a miss decodes the `fd` (probe-or-full per the shared policy), caches
@@ -246,6 +280,7 @@ object NativeBridge {
     external fun nativeResolveGain(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -268,6 +303,7 @@ object NativeBridge {
     external fun nativeWarmTrack(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -336,6 +372,7 @@ object NativeBridge {
      */
     external fun nativePeekPeak(
         handle: Long,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -357,6 +394,7 @@ object NativeBridge {
     external fun nativeInvalidateTrack(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,

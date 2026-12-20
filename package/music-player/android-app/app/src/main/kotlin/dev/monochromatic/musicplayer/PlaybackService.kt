@@ -641,6 +641,7 @@ class PlaybackService : MediaSessionService() {
         // this.controller.onPersist = () => this.saveSession();
         // ```
         controller.onPersist = { saveSession() }
+        controller.onTrackPicked = { KeystoreNotices.trackPicked() }
         controller.searchHost = searchHost
         scanner = LibraryScanner(controller, searchHost)
         // What:     `val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(controller = controller,
@@ -839,6 +840,13 @@ class PlaybackService : MediaSessionService() {
         // PeakSweepScheduler.enqueue(this);
         // ```
         PeakSweepScheduler.enqueue(this)
+        /** Whether this launch closes a saved folder with a sealed track to reopen. */
+        val launchReopened: Boolean = SessionStore.hasStoredSealedSelection(this)
+        if (launchReopened) {
+            KeystoreNotices.launchFolderReopened()
+        } else {
+            KeystoreNotices.folderOpened()
+        }
         // What:     `val session = SessionStore.load(this)` reads the persisted session (selected
         //           track URI + settings + position), or the model defaults when none was saved.
         //           Read UP FRONT, synchronously on the main thread, so the saved settings are
@@ -941,6 +949,7 @@ class PlaybackService : MediaSessionService() {
             val final = outcome.final
             /** The source's own sorted list, used when the ingest could not be trusted. */
             val tracks: List<Track> = outcome.returned
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -978,6 +987,9 @@ class PlaybackService : MediaSessionService() {
             // this.sessionRestored = true;
             // ```
             sessionRestored = true
+            if (launchReopened && controller.uiState.queueSize > 0) {
+                KeystoreNotices.firstAlbumListed()
+            }
             analyzeNewTracks()
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
@@ -1022,6 +1034,7 @@ class PlaybackService : MediaSessionService() {
      * explain its call shape and effects.
      */
     fun reloadFromRoot(treeUri: Uri) {
+        KeystoreNotices.folderOpened()
         // What:     `libraryLoaded = true` sets the guard (an explicit re-pick is also a
         //           "load has happened").
         // Why:      Mark a load as active; unlike `ensureLibraryLoaded` there is no early
@@ -1092,6 +1105,7 @@ class PlaybackService : MediaSessionService() {
             )
             /** The source's own sorted list of the picked folder. */
             val tracks: List<Track> = outcome.returned
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
             // Why:      A folder pick has no saved session to read first; flipping before
@@ -1207,6 +1221,7 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val tracks = LibrarySource.load(this@PlaybackService)
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
             //           scan, preserving the playing track by URI WITHOUT restarting playback.
             // Why:      The live update: added/removed/renamed files show up, the current track

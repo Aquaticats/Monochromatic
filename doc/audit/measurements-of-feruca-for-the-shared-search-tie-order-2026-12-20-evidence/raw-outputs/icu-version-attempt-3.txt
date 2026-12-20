@@ -1,0 +1,6 @@
+Running as unit: run-p307734-i12919660.scope; invocation ID: 23165df0f1c84142b46f0c36e1314e4c
+icu=79.1.0.0
+root_bundle_err=java.lang.IllegalStateException: pool.res is not a pool bundle
+coll_bundle_err=java.util.MissingResourceException: Could not find the bundle com.ibm.icu.impl.data.icudata.coll_
+coll=153.144.0.0
+uca=18.0.0.0

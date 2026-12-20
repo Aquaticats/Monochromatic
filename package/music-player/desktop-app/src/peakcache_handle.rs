@@ -118,6 +118,16 @@ impl CacheHandle {
         });
     }
 
+    /// Try to unlock the cache from the OS keystore alone.
+    /// False leaves time and Opus locks for later.
+    pub(crate) fn unlock_keystore(&self) -> bool {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::UnlockKeystore { reply: reply_tx }) {
+            return false;
+        }
+        return reply_rx.recv().unwrap_or(false);
+    }
+
     /// Seal a selected track path as lowercase hex using the unlocked working generation secret.
     pub(crate) fn seal_selected(
         &self,
