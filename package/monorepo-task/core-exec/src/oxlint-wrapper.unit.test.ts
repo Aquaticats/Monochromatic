@@ -37,12 +37,25 @@ const CLEAN_SUMMARY = 'Found 0 warnings and 0 errors.';
  */
 const FINDINGS_SUMMARY = 'Found 0 warnings and 1 errors.';
 /**
- Crash report the real TypeScript 7.1 API server printed under Oxlint, minus the frames.
+ Rust panic report the real tsrs-lint 7.1.0 backend printed under Oxlint with
+ `TSRS_CHECKER_ASSIGNMENT=bogus`, quoted in
+ `doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md`.
  */
-const CRASH_REPORT = 'panic: runtime error: invalid memory address or nil pointer dereference\n'
-  + '[signal SIGSEGV: segmentation violation code=0x1 addr=0x8 pc=0xbf31dc]\n'
-  + 'goroutine 215 [running]:\n'
-  + 'github.com/microsoft/TypeScript/tsc/internal/project/dirty.(*SyncMapEntry[...]).ChangeIf(...)\n';
+const CRASH_REPORT = "\nthread 'lint-program-0' (1705693) panicked at crates/tsrs_compiler/src/checkerpool.rs:2242:9:\n"
+  + 'unknown checker assignment "bogus" (locality, go, file:<path>, random:<seed>)\n'
+  + 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n'
+  + "\nthread 'tsrs-lint' (1705639) panicked at crates/tsrs_lint/src/engine.rs:472:5:\n"
+  + 'a scoped thread panicked\ntsrs-lint panicked\n';
+/**
+ First line of the captured Rust panic report, which the wrapper names in its failure.
+ */
+const CRASH_HEADER
+  = "thread 'lint-program-0' (1705693) panicked at crates/tsrs_compiler/src/checkerpool.rs:2242:9:";
+/**
+ Captured report with every single quote shell-escaped for embedding in the stand-in's single-quoted
+ `printf` argument.
+ */
+const CRASH_REPORT_SHELL = CRASH_REPORT.replaceAll("'", String.raw`'\''`,);
 /**
  Text the wrapper must print when the run's analysis crashed, which names the consequence.
  */
@@ -91,13 +104,13 @@ const STUB = `#!/bin/sh
 case "$${STUB_MODE_VARIABLE}" in
   clean) echo '${CLEAN_SUMMARY}'; exit 0 ;;
   findings) echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
-  crash-clean) printf '%s' '${CRASH_REPORT}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
-  crash-findings) printf '%s' '${CRASH_REPORT}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
-  half-report) echo 'panic: runtime error: not a report on its own' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  crash-clean) printf '%s' '${CRASH_REPORT_SHELL}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  crash-findings) printf '%s' '${CRASH_REPORT_SHELL}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
+  half-report) printf '%s\n' "thread 'tsrs-lint' panicked at a.ts:1:1:" >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   evidence-loss-clean) printf '%s' '${LOST_EVIDENCE_WARNINGS}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   evidence-loss-findings) printf '%s' '${LOST_EVIDENCE_WARNINGS}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
   known-gap-clean) printf '%s' '${KNOWN_GAP_WARNING}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
-  crash-and-evidence) printf '%s%s' '${CRASH_REPORT}' '${LOST_EVIDENCE_WARNING}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  crash-and-evidence) printf '%s%s' '${CRASH_REPORT_SHELL}' '${LOST_EVIDENCE_WARNING}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   echo-args) printf '%s\\n' "$@"; echo '${CLEAN_SUMMARY}'; exit 0 ;;
 esac
 echo "unknown STUB_MODE: $${STUB_MODE_VARIABLE}" >&2
@@ -247,7 +260,7 @@ await describe({
         const run = await runWrapper({ mode: 'crash-and-evidence', },);
         expect(run.exitCode,).toBe(FINDINGS_EXIT,);
         expect(run.stderr,).toContain(LOST_SOURCE_FILE,);
-        expect(run.stderr,).toContain('panic: runtime error: invalid memory address or nil pointer dereference',);
+        expect(run.stderr,).toContain(CRASH_HEADER,);
         expect(run.stderr,).toContain('UnjudgedAnalysisError:');
         expect(run.stderr,).not.toContain('AnalysisCrashError:');
         expect(

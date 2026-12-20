@@ -188,6 +188,14 @@ pub(crate) fn project(app: &AppWindow) {
     app.set_folded_title(header_title.as_str().into());
     app.set_folder_title(screen.folder_title.as_str().into());
     let view_ms = started.elapsed().as_millis();
+    // What:     Store the projected rows before publishing the layout so the viewport callback maps them at once.
+    // Why:      Publishing the layout bumps its generation and can fire the viewport callback before projection ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // screenState.shownRows = screen.rows;
+    // ```
+    write_screen().shown_rows = screen.rows.clone();
     app.set_track_rows(model_of(screen.rows.iter().map(track_row).collect()));
     crate::ui_lists::publish_track_layout(app, &screen.rows);
     apply_scroll_request(app, request, &screen.rows);
@@ -213,7 +221,6 @@ pub(crate) fn project(app: &AppWindow) {
     app.set_current_cell(screen.picker.current_cell.as_str().into());
     {
         let mut state = write_screen();
-        state.shown_rows = screen.rows.clone();
         state.shown_names = screen.picker.names.clone();
         state.shown_folder = screen.folder_title.clone();
     }
