@@ -1,4 +1,4 @@
-// What:     Unit tests for `display_path.rs`, pulled in by
+// What:     Unit tests for the shared crate's `display_path.rs`, pulled in by
 //           `#[cfg(test)] #[path = "display_path_tests.rs"] mod tests;` at the bottom of
 //           `display_path.rs`. Cases mirror the `sanitizeComponent` and `joinDisplayPath`
 //           cases of `DisplayPathTest.kt`. Reaches the module items (including private ones)

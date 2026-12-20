@@ -5,14 +5,14 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import type { SourceFile, } from 'typescript/ast';
-import { isCallExpression, } from 'typescript/ast/is';
+import type { SourceFile, } from 'tsrs/ast';
+import { isCallExpression, } from 'tsrs/ast/is';
 
 import { callersAreEnumerable, } from './effect-caller-enumeration.ts';
 import type {
   Project,
   SignatureUsage,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import type { EffectAnalysisBudget, } from './effect-analysis-budget.ts';
 import { parameterSlotTable, } from './effect-parameter-slots.ts';

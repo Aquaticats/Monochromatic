@@ -9,7 +9,7 @@ import type {
   LineColumn,
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
-import type { Project, } from 'typescript/sync';
+import type { Project, } from 'tsrs/sync';
 
 import {
   collectAstNodes,

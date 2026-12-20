@@ -1,7 +1,7 @@
 //! Tests for the pure Search model in `ui_search_model`.
 
 use super::*;
-use music_player::search_matcher::SearchHighlight;
+use search_core::search_matcher::SearchHighlight;
 
 /// What:
 /// `library()` builds three tracks in two folders for the search tests.

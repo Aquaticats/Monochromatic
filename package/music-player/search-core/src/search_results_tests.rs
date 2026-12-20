@@ -1,4 +1,4 @@
-// What:     Unit tests for `search_results.rs`, pulled in by
+// What:     Unit tests for the shared crate's `search_results.rs`, pulled in by
 //           `#[cfg(test)] #[path = "search_results_tests.rs"] mod tests;` at the bottom of
 //           `search_results.rs`. Mirrors the state, scope D, folder, track, and context cases of
 //           `SearchResultsTest.kt`. The ordering and limit cases live in `search_results_order_tests.rs`.

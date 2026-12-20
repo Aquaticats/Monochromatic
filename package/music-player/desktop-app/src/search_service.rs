@@ -47,14 +47,14 @@ use std::thread::{
 };
 
 /// Imports the index that the service guards.
-use crate::search_index::SearchIndex;
+use search_core::search_index::SearchIndex;
 /// Imports the prepared batch and the function that prepares it.
-use crate::search_index_batch::{
+use search_core::search_index_batch::{
     PreparedBatch,
     prepare_batch,
 };
 /// Imports the search state that an answer carries.
-use crate::search_results::SearchState;
+use search_core::search_results::SearchState;
 /// Imports the stream thread's loop,
 /// request type and helpers.
 use crate::search_stream::{

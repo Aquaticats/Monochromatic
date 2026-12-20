@@ -8,8 +8,8 @@ import type {
   CallExpression,
   Node,
   SourceFile,
-} from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import {
   callableKey,

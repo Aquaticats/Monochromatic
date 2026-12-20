@@ -6,11 +6,11 @@
 
 import { dirname, } from 'node:path';
 
-import type { SourceFile, } from 'typescript/ast';
+import type { SourceFile, } from 'tsrs/ast';
 import {
   API,
   type Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { effectProjectFingerprint, } from './effect-project-fingerprint.ts';
 import { externalProjectConfigPath, } from './external-project-config.ts';

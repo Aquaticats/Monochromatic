@@ -1,4 +1,4 @@
-//! Search results for the Search page:
+//! Shared Search results for the Search page:
 //!  the five page states and the ranked list of folder and track matches.
 //!
 //! Ported from `core/SearchResults.kt`.
@@ -188,10 +188,10 @@ pub fn search_library(
 }
 
 /// The replaced matcher,
-/// kept as the oracle for index parity tests.
-#[cfg(test)]
+/// kept as the oracle for index parity tests and behind `testing` for the desktop scale tests.
+#[cfg(any(test, feature = "testing"))]
 #[path = "search_results_oracle.rs"]
-pub(crate) mod oracle;
+pub mod oracle;
 
 /// Unit tests in `search_results_tests.rs`,
 ///  pulled in at this point.

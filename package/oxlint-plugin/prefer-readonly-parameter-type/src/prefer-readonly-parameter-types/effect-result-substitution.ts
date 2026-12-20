@@ -23,7 +23,7 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isAssertionExpression,
   isCallExpression,
@@ -31,7 +31,7 @@ import {
   isNonNullExpression,
   isParenthesizedExpression,
   isSatisfiesExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 import { capturedOriginsByCalleeSlot, } from './effect-captured-result-origins.ts';
 import {

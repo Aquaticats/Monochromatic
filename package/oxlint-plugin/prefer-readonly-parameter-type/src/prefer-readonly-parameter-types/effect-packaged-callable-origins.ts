@@ -23,13 +23,13 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isIdentifier,
   isShorthandPropertyAssignment,
   isTypeNode,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { expressionCanCarryMutableState, } from './effect-primitive-origin.ts';
 import type { EffectSlot, } from './effect-slot-identity.ts';
