@@ -205,6 +205,71 @@ run git on,
 and test in a terminal there,
 before anything ships."
 
+## What is kept from `before-enter`, and three choices of what the prompt shows
+
+Shown the list adopted from `before-enter`,
+the owner chose "Keep all (Recommended)".
+The list as the question gave it:
+"(1) written in Rust;
+(2) config as .jsonc under ~/.config/monochromatic-dev/,
+read with the repo's own JSONC parser;
+(3) nothing stays running between prompts;
+(4) text width counted with the unicode-width crate;
+(5) layout computed by our own code from rules in the config,
+with no layout library;
+(6) tested against real shell sessions through a pseudo-terminal;
+(7) a package under package/ built by Pants like its sibling."
+The option's text:
+"Pros:
+one language,
+parser and test style across both programs;
+nothing new to vet.
+Cons:
+item 5 keeps layout rules of our own without reading a flexbox library for Rust such as taffy,
+which nobody has vetted."
+
+Asked whether the first version shows a rebase,
+merge,
+cherry-pick,
+revert or bisect in progress,
+the owner chose "Show it (Recommended)".
+The question said how:
+"the program would make one more git call beside it to find Git's folder,
+then check the marker files Git keeps there (rebase-merge,
+MERGE_HEAD and the like),
+which is how Git's own prompt script finds it."
+The option's text:
+"Pros:
+you keep the sign that a rebase or merge is unfinished.
+Cons:
+a second git process per prompt inside a repository,
+run in the background beside the status call."
+
+Asked what one segment wider than the window shows,
+the owner chose "Cut with an ellipsis (Recommended)".
+The option's text:
+"Show what fits and mark the cut with …;
+which end is cut is a setting on the segment.
+Pros:
+the prompt keeps its height and the cut is visible.
+Cons:
+part of the text is not shown."
+
+Asked how tool-version segments such as bun's are defined,
+the owner chose "Both",
+against the recommendation of the declared kind alone.
+The option's text:
+"Built-ins for common tools plus the declared kind.
+Pros:
+nothing to write for common tools.
+Cons:
+the most code,
+and two ways to get the same segment."
+The declared kind as its own option gave it:
+"The config names the files that switch the segment on (bun.lock,
+package.json),
+the command to run (bun --version) and an optional regex for its output."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

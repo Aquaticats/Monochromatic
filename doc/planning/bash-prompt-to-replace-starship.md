@@ -68,6 +68,19 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - A value is transformed with regular expressions:
   "Support `regex`,
   like before-enter does."
+- It shows when a rebase,
+  merge,
+  cherry-pick,
+  revert or bisect is in progress:
+  the owner chose "Show it".
+- One segment wider than the window is cut and the cut marked with `…`,
+  and which end is cut is a setting on the segment:
+  the owner chose "Cut with an ellipsis".
+- A tool's version comes from both kinds of segment,
+  built-ins for common tools and a kind the configuration declares:
+  the owner chose "Both".
+  The declared kind names the files that switch the segment on,
+  the command to run and an optional regular expression for its output.
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -197,13 +210,25 @@ The claims about the others come from their documentation on 2026-12-20.
   The evidence behind it:
   [the vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) with its two evidence files.
 
+- **An operation in progress is found from Git's own marker files.**
+  One more `git` call beside the status call finds Git's folder,
+  and the program checks the files Git keeps there,
+  `rebase-merge`,
+  `MERGE_HEAD` and the like,
+  as `git-prompt.sh` does.
+  The owner chose showing it on 2026-12-20
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `What is kept from before-enter, and three choices of what the prompt shows`).
+
 ## What is adopted from precedent
 
 Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
 `before-enter` is that precedent,
 read in [the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md).
-These are adopted without a question to the owner,
-who may veto any of them:
+These were adopted without a question to the owner,
+who was then shown the list and chose "Keep all" on 2026-12-20
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `What is kept from before-enter, and three choices of what the prompt shows`):
 
 - The program is written in Rust,
   with the release profile `before-enter` uses for a short start.
@@ -302,20 +327,17 @@ Each record's section `Case results` holds the screens these lines are read from
 None of these is chosen,
 and the candidates named are unvetted:
 
-- How the segments beside Git status get their values:
-  reading the Google Cloud configuration file,
-  asking a tool for its version,
+- How the Google Cloud segment and the duration segment get their values:
+  reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- How an operation in progress is found,
-  which the chosen `git status` call does not print.
+- Which tools get a built-in version segment in the first version.
 - How PowerShell lets a prompt be repainted,
   on Linux and on Windows,
   and what Windows changes:
   the build,
   starting and ending processes,
   and the terminal.
-- What a segment wider than the window shows.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
