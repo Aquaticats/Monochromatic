@@ -15,7 +15,7 @@ import {
   checkAfterUpdate,
   NO_CHECK_REPORT,
 } from './daily-update-check-after-update.ts';
-import { checkBeforeUpdate, } from './daily-update-check-before-update.ts';
+import { prepareBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
 import type {
@@ -142,9 +142,9 @@ export async function runUpdateWithChecks({
   const before = await attemptStep({
     effects,
     problems,
-    name: 'Checking the packages before the update',
+    name: 'Preparing the package checks before the update',
     run: function first() {
-      return checkBeforeUpdate({
+      return prepareBeforeUpdate({
         effects,
         checkEffects,
         groups,
@@ -181,7 +181,7 @@ export async function runUpdateWithChecks({
   const second = before.failed ? before : await attemptStep({
     effects,
     problems,
-    name: 'Checking the packages after the update',
+    name: 'Checking the packages the update moved',
     run: function afterwards() {
       return checkAfterUpdate({
         effects,
@@ -192,18 +192,54 @@ export async function runUpdateWithChecks({
       },);
     },
   },);
-  // One notification for the whole run: the groups' problems and the checks' problems together.
+  // One notification for the whole run: the groups' problems and the checks' problems together, then what the check
+  // pass selected and skipped and when the last full Rust pass ran.
   /**
-   Everything the owner is told, the update's own problems first.
+   Everything the owner is told when a notification fires: the groups' problems and the checks' problems.
    */
   const told = [
     ...groupProblems(reports,),
     ...problems,
   ];
+  /**
+   The notice of a check report, empty when the attempt failed.
+
+   @param attempt - the check pass attempt
+
+   @returns the notice text, or the empty string
+
+   @example
+   ```ts
+   noticeOf(second,);
+   ```
+   */
+  function noticeOf(attempt: typeof second,): string {
+    if (attempt.failed) return '';
+    /**
+     The check report the attempt returned.
+     */
+    const { value: report, } = attempt;
+    return report.notice;
+  }
+  /**
+   What the check pass selected and skipped, empty when it did not run.
+   */
+  const checkNotice = noticeOf(second,);
+  // A notification fires only for the reasons it fires on main; when it fires, it also carries what this check pass
+  // selected, skipped and left unknown and when the last full Rust pass ran. A clean night stays silent.
   if (told.length > 0) {
+    /**
+     Everything the notification carries, the selection notice last when there is one.
+     */
+    const bodyParts = checkNotice === ''
+      ? told
+      : [
+        ...told,
+        checkNotice,
+      ];
     await effects.notify({
       title: 'Daily update needs a look',
-      body: `${told.join('\n\n',)}\n\nThe journal has the full output: journalctl --user --unit toolchain-daily-update`,
+      body: `${bodyParts.join('\n\n',)}\n\nThe journal has the full output: journalctl --user --unit toolchain-daily-update`,
     },);
   }
   return {

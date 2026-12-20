@@ -1,0 +1,74 @@
+file has 7618 lines; the compact_boundary record is line 7270
+boundary: parentUuid null; logicalParentUuid names line 7252
+compactMetadata.trigger is one of the strings the harness writes; preTokens 917903, postTokens 105043
+compactMetadata.preservedSegment: headUuid names line 5545, tailUuid names line 7252, anchorUuid names line 7280
+compactMetadata.preservedMessages: anchorUuid names line 7280; uuids has 527 ids, allUuids has 527; the two lists are equal
+preservedMessages.uuids: 527 name records in the file, on lines 5545 to 7252; listed in an order that is not rising line order; first id is line 5545, last id is line 7252
+kinds of the preserved records: 119 x assistant / model / tool_use; 119 x attachment / hook_success; 119 x user / tool_result; 57 x assistant / model / thinking; 54 x attachment / poll_events; 23 x attachment / queued_command / rendered-as-system; 13 x attachment / task_reminder / rendered-as-system; 11 x assistant / model / text; 5 x attachment / silent_turn_reminder / rendered-as-system; 3 x attachment / critical_system_reminder / rendered-as-system; 2 x attachment / edited_text_file / rendered-as-system; 2 x attachment / environment / rendered-as-system
+records with a uuid on lines 5545 to 7252: 709; of them not in preservedMessages.uuids: 91 x assistant / other / tool_use; 91 x user / tool_result
+the head record (line 5545, assistant / model / thinking) has parentUuid naming line 5530
+
+records from the boundary to the end of the file, one per line: line, kind, what its parentUuid names
+7270 | system / compact_boundary | uuid yes | parentUuid names line null | logicalParentUuid names line 7252
+7271 | data-flow-records | uuid no | parentUuid names line absent
+7272 | attachment / compact_file_reference / rendered-as-user | uuid yes | parentUuid names line 7270
+7273 | attachment / compact_file_reference / rendered-as-user | uuid yes | parentUuid names line 7272
+7274 | attachment / compact_file_reference / rendered-as-user | uuid yes | parentUuid names line 7273
+7275 | attachment / compact_file_reference / rendered-as-user | uuid yes | parentUuid names line 7274
+7276 | attachment / compact_file_reference / rendered-as-user | uuid yes | parentUuid names line 7275
+7277 | attachment / instructions / rendered-as-user | uuid yes | parentUuid names line 7276
+7278 | attachment / session_context / rendered-as-user | uuid yes | parentUuid names line 7277
+7279 | attachment / date / rendered-as-system | uuid yes | parentUuid names line 7278
+7280 | user / isCompactSummary / isVisibleInTranscriptOnly / string | uuid yes | parentUuid names line 7279
+7281 | attachment / task_status / rendered-as-system | uuid yes | parentUuid names line 7280
+7282 | attachment / task_status / rendered-as-system | uuid yes | parentUuid names line 7281
+7283 | attachment / invoked_skills / rendered-as-system | uuid yes | parentUuid names line 7282
+7284 | attachment / agent_listing_delta / rendered-as-system | uuid yes | parentUuid names line 7283
+7285 | attachment / skill_listing / rendered-as-system | uuid yes | parentUuid names line 7284
+7286 | attachment / mcp_instructions_delta / rendered-as-system | uuid yes | parentUuid names line 7285
+7287 | attachment / environment / rendered-as-system | uuid yes | parentUuid names line 7286
+7288 | attachment / model / rendered-as-system | uuid yes | parentUuid names line 7287
+7289 | attachment / credential_org | uuid yes | parentUuid names line 7288
+7290 | attachment / repl_mcp_servers / rendered-as-system | uuid yes | parentUuid names line 7289
+7291 | attachment / advisor_tool / rendered-as-system | uuid yes | parentUuid names line 7290
+7292 | attachment / prompt_snapshot | uuid yes | parentUuid names line 7291
+7293 | api-request-shape | uuid no | parentUuid names line absent
+7294 | api-request-blob / text+text+text+text+text+text+text+text | uuid no | parentUuid names line absent
+7295 | api-request-blob / string | uuid no | parentUuid names line absent
+7296 | api-request-blob / thinking+thinking+tool_use+tool_use | uuid no | parentUuid names line absent
+7297 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7298 | api-request-blob / tool_use | uuid no | parentUuid names line absent
+7299 | api-request-blob / tool_result | uuid no | parentUuid names line absent
+7300 | api-request-blob / tool_use | uuid no | parentUuid names line absent
+7301 | api-request-blob / tool_result | uuid no | parentUuid names line absent
+7302 | api-request-blob / string | uuid no | parentUuid names line absent
+7303 | api-request-blob / tool_use+tool_use | uuid no | parentUuid names line absent
+7304 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7305 | api-request-blob / thinking+text+tool_use+tool_use | uuid no | parentUuid names line absent
+7306 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7307 | api-request-blob / tool_use | uuid no | parentUuid names line absent
+7308 | api-request-blob / tool_result | uuid no | parentUuid names line absent
+7309 | api-request-blob / string | uuid no | parentUuid names line absent
+7310 | api-request-blob / tool_use+tool_use | uuid no | parentUuid names line absent
+7311 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7312 | api-request-blob / thinking+text+tool_use+tool_use | uuid no | parentUuid names line absent
+7313 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7314 | api-request-blob / thinking+tool_use+tool_use | uuid no | parentUuid names line absent
+7315 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7316 | api-request-blob / thinking+tool_use+tool_use | uuid no | parentUuid names line absent
+7317 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7318 | api-request-blob / text+tool_use | uuid no | parentUuid names line absent
+7319 | api-request-blob / tool_result | uuid no | parentUuid names line absent
+7320 | api-request-blob / tool_use+tool_use | uuid no | parentUuid names line absent
+7321 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7322 | api-request-blob / thinking+thinking+tool_use+tool_use | uuid no | parentUuid names line absent
+7323 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7324 | api-request-blob / tool_use | uuid no | parentUuid names line absent
+7325 | api-request-blob / tool_result | uuid no | parentUuid names line absent
+7326 | api-request-blob / tool_use+tool_use | uuid no | parentUuid names line absent
+7327 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+7328 | api-request-blob / thinking+tool_use+tool_use | uuid no | parentUuid names line absent
+7329 | api-request-blob / tool_result+tool_result | uuid no | parentUuid names line absent
+
+a walk of parentUuid from the newest record with a uuid (line 7609) visits 71 records and ends at line 7270; it passes the summary: true; it passes the boundary: true; lines it visits below the boundary line: 0; preserved records it visits: 0
+the first line below the boundary that the walk visits: none; the last line the walk visits before it: n/a

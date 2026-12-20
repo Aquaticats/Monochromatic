@@ -34,6 +34,8 @@ use std::sync::{
 
 /// Imports the index type that the cache answers for.
 use crate::search_index::SearchIndex;
+/// Imports the track fields that ranking a bucket's members reads.
+use crate::search_index_view::TrackView;
 /// Imports the ranked candidate type,
 /// the cheap tier test and the best-first selection.
 use crate::search_index_rank::{
@@ -172,27 +174,65 @@ impl TopCache {
 }
 
 /// What:
-///      `fn rank_members(index: &SearchIndex, members: &[u32], terms: &[String], joined: &str) -> Vec<Ranked>`.
+///      `pub(crate) fn rank_members(view: &impl TrackView, members: &[u32], terms: &[String], joined: &str) -> Vec<Ranked>`.
 ///  Tiers the bucket members that match.
 /// Why:
-///       Both a rebuild and a merge rank a list of bucket members the same way.
-fn rank_members(
-    index: &SearchIndex,
+///       A rebuild,
+/// the tracks added since a cached answer,
+/// and a part with no cache all rank a list of bucket members the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rankMembers(view: TrackView, members: number[], terms: string[], joined: string): Ranked[] { /* fast_tier each member */ }
+/// ```
+pub(crate) fn rank_members<V: TrackView + ?Sized>(
+    view: &V,
     members: &[u32],
     terms: &[String],
     joined: &str,
 ) -> Vec<Ranked> {
+    // Collect the bucket members that match every term, in bucket order.
     let mut ranked: Vec<Ranked> = Vec::with_capacity(members.len());
     for member in members {
-        if let Some(tier) = fast_tier(index.norm(*member as usize), terms, joined) {
+        // Test one member's normalized title and keep its tier and ordering keys.
+        if let Some(tier) = fast_tier(view.norm(*member as usize), terms, joined) {
             ranked.push(Ranked {
                 tier,
-                nlen: index.nlen(*member as usize),
+                nlen: view.nlen(*member as usize),
                 id: *member,
             });
         }
     }
     return ranked;
+}
+
+/// What:
+///      `pub(crate) fn single_character_matches_uncached(view: &impl TrackView, character: char) -> (Vec<Ranked>, usize)`.
+///  Ranks every matching track of a one-character query without storing or reading a cached answer.
+/// Why:
+///       The parts shape may not write a shared cache while searching,
+/// so it computes the same answer each time;
+/// the ranking is the one `single_character_tracks` uses when its cache misses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function singleCharacterMatchesUncached(view: TrackView, c: string): [Ranked[], number] {
+///   const everything = rankMembers(view, view.bucketFirst(c), [c], c);
+///   return [everything, everything.length];
+/// }
+/// ```
+pub(crate) fn single_character_matches_uncached<V: TrackView + ?Sized>(
+    view: &V,
+    character: char,
+) -> (Vec<Ranked>, usize) {
+    // A one-character query has one term whose normalized and joined forms are that character.
+    let terms: Vec<String> = vec![character.to_string()];
+    let joined: String = character.to_string();
+    // Rank every member of the character's bucket; no cache entry is read or written.
+    let everything: Vec<Ranked> = rank_members(view, view.bucket_first(character), &terms, &joined);
+    let matched: usize = everything.len();
+    // Return the ranked matches and their count.
+    return (everything, matched);
 }
 
 /// What:
@@ -271,6 +311,7 @@ pub(crate) fn single_character_tracks(
         if delta.len() <= REBUILD_ABOVE {
             let mut combined: Vec<Ranked> = entry.best.clone();
             let fresh: Vec<Ranked> = rank_members(index, delta, &terms, &joined);
+
             let matched: usize = entry.matched + fresh.len();
             combined.extend(fresh);
             let best: Vec<Ranked> = select_best(index, combined, TRACK_KEEP);

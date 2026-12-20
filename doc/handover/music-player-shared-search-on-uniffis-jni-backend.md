@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T12:02:20-05:00)
+## State (2026-12-20T12:13:37-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -59,15 +59,23 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`
-   (branch `feat/music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`):
-   the core of the shape the owner chose,
-   with tests that keep a search over parts equal to a search over the whole index.
-   Nothing uses it yet.
-   Not in it:
-   the rule for merging parts,
-   a cache for one-character answers,
-   the path swap across parts.
+- `music-player-search-core-scans-its-parts-in-parallel`
+   (branch `feat/music-player-search-core-scans-its-parts-in-parallel`):
+   the core of the shape is on `main` as `SearchIndexParts`,
+   with tests that keep a search over parts equal to the whole index and to the oracle,
+   and nothing uses it yet.
+   As built it walks the parts one after another:
+   at a million generated names in 16 parts under two processors,
+   `ka` took 12.8 ms against 7.1 ms on the whole index.
+   The owner was told longer searches would not differ,
+   so this run makes the parts scan in parallel and measures again.
+- `shared-search-parts-one-character-answers-and-merging-measured`
+   (branch `docs/planning-shared-search-parts-one-character-answers-and-merging`):
+   the choices for holding one-character answers and for merging parts,
+   measured,
+   for the owner to decide.
+   As built a repeated `k` took 12.1 ms against 1.5 ms,
+   because a part has no cache.
 - `icu4x-collator-measured-against-what-ships-with-root-data-and-the-longer-hard-cases`
    (branch `docs/audit-icu4x-collator-measured-against-what-ships`):
    the measurements a reviewer from another model vendor asked for after reading
@@ -107,10 +115,6 @@ The peak cache:
    and the session looks at its captures.
    The host had about 15 GB of memory available when it started;
    it stops and reports if the emulator does not start.
-- `shared-search-matching-text-on-android-and-in-the-crate-what-differs`
-   (branch `docs/planning-shared-search-matching-text-on-android-and-in-the-crate`):
-   the record the owner decides Rust's Unicode tables on Android from.
-
 ## What a brief for these rounds says that the frame does not
 
 - The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
@@ -121,6 +125,10 @@ The peak cache:
 - The tests of `package/monorepo-task/core-exec` read the package's built files:
    on `main` after a merge,
    `:build` runs before `:test`.
+- A Pants build can exit 0 and write nothing,
+   answered from the cache of another checkout that built the same sources (issue 7129, found 2026-12-20).
+   A build whose files a test or a program is about to read takes `--no-local-cache`,
+   and what it built is checked by what the built program does.
 - A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
    The test `repository-document-claims.unit.test.ts` of `core-exec` refuses a pointer by position there,
    and the repository linter does not catch one.
@@ -144,8 +152,12 @@ The peak cache:
    holding one-character answers without the cache's mutex,
    swapping display paths across parts,
    and what makes the writer one writer.
-   They wait for the parts' core to merge;
-   then each is measured and put to the owner.
+   The first two are being measured and go to the owner with their figures.
+   The path swap,
+   and replacing and clearing a library,
+   are a build round after the parallel scan has merged,
+   because both change `src/search_index_parts.rs`;
+   an append already refuses another track count than it expects.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
 - The desktop's Search service moving onto the parts:
@@ -170,8 +182,12 @@ The peak cache:
    and the owner is asked which account holds it.
 - Step 7:
    the owner's decisions on the order of names and on Rust's Unicode tables on Android,
-   asked together once the proposal is revised for its review
-   and the record of what differs between Kotlin's matching text and the crate's is in.
+   asked together once the proposal is revised for its review.
+   The record of what differs between Kotlin's matching text and the crate's is on `main`
+   (`doc/planning/music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md`):
+   the generated names and both hard-case lists come out alike on both sides,
+   and what differs is characters newer than a device's Unicode tables,
+   which are older the older the Android release.
    Reading the collator of a phone and of an emulator at the lowest supported release
    would show how far a device's order is from ICU4X's;
    nobody has done it.
