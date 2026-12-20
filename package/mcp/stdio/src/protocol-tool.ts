@@ -262,6 +262,8 @@ export type ToolCallResult = {
  
  @param requestMeta - Request `_meta`, delivered only when the entry sets `receivesRequestMeta`.
  
+ @param signal - Call cancellation signal, delivered only when the entry sets `receivesAbortSignal`.
+ 
  @returns Tool execution result containing content items.
  
  @example
@@ -274,6 +276,7 @@ export type ToolCallResult = {
 export type ToolHandler = (
   args: Readonly<Record<string, unknown>>,
   requestMeta?: RequestMeta,
+  signal?: AbortSignal,
 ) => ToolCallResult | Promise<ToolCallResult>;
 
 //endregion
