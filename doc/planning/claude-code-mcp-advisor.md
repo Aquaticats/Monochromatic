@@ -801,8 +801,10 @@ Not flags of the design:
   while naming no flag to turn it off (record fact).
 - `--max-budget-usd`:
   the probes passed it as their own safety cap;
-  no per-call money cap is decided,
-  and whether to have one is an owner question (proposal).
+  a call has no money cap (settled,
+  Q43,
+  "No cap (Recommended)"),
+  so the deadline is its only bound and the ledger records what it used.
 
 The reviewer runs in the caller's project folder (settled,
 Q35),

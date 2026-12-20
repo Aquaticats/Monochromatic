@@ -330,6 +330,30 @@ after the session first read `claude -p` as the session that hosts the server:
   The owner's answer to both halves:
   "They stand (Recommended)".
   They are the items under "Proposals the owner accepted".
+- Q41,
+  how much of the plan's usage the measurement of the deadline may spend
+  (asked 2026-12-20T16:01-05:00,
+  after an asking two hours earlier ended with no answer):
+  seven runs,
+  about three million tokens.
+  Three recorded conversations of about 140,000,
+  500,000 and 750,000 tokens are each read by Fable at effort `xhigh`;
+  the middle one is read twice more for the spread between runs and once at effort `high`;
+  the short one is read once by Opus.
+  The owner's answer:
+  "Seven runs, about 3M tokens (Recommended)".
+- Q42,
+  how the cutter shares the room between the head and the tail of a conversation:
+  as built,
+  each next message goes to the end that so far holds fewer characters.
+  The owner's answer:
+  "Half and half, as built (Recommended)".
+- Q43,
+  whether one call has a money cap:
+  none.
+  The deadline is a call's only bound and the ledger records what each call used.
+  The owner's answer:
+  "No cap (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -950,7 +974,12 @@ Started 2026-12-20.
   `two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder holds the shapes).
 ### Running
 
-Nothing.
+Step nine,
+the seven measurement runs the owner chose in Q41,
+as user unit `claude-advisor-step-nine-deadline-measurement`.
+It writes one line for each run to `step9/results.jsonl` under the `keep` folder of the session's scratch,
+and the reviews themselves beside it,
+which stay out of the repository.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
@@ -965,14 +994,11 @@ and merge again from the main checkout.
 
 ### Not started
 
-- Step nine,
-  the measurement of the deadline and the reviewer's effort on recorded long sessions.
-  It waits for the owner:
-  see "Waiting for the owner".
-  How it can be run without the MCP transport:
-  `runAdvisorCall` in `package/advisor/claude-code-mcp/src/advisor-call.ts` takes an environment,
-  so a script can name a recorded session's id and a settings folder of its own,
-  as the session's scratch script for the too-large case did.
+- What follows step nine's runs:
+  the deadline constant and the reviewer's effort set from them,
+  with the measurement beside each.
+  The server's call path passes no effort to the reviewer yet;
+  `runReviewer` takes one.
 - Step eleven,
   the owner's settings,
   on the owner's word after step nine:
@@ -991,37 +1017,10 @@ and merge again from the main checkout.
 
 ### Waiting for the owner
 
-Asked through the question tool on 2026-12-20T13:49-05:00;
-the tool ended two hours later with no answer,
-which is no decision.
-
-- **Blocks step nine.**
-  How much of the plan's usage the measurement may spend.
-  One Fable read of 348,000 tokens took 5 min 22 s and cost 6.77 USD at list price.
-  The session recommends seven runs,
-  about three million tokens:
-  three recorded conversations of about 140,000,
-  500,000 and 750,000 tokens read by Fable at effort `xhigh`,
-  the middle one twice more for the spread between runs and once at effort `high`,
-  and the short one once by Opus.
-  The other choices put to the owner:
-  three runs,
-  one for each length;
-  the planning document's full matrix,
-  about fifteen million tokens;
-  or not now.
-- Blocks nothing,
-  and stands as built until the owner says otherwise:
-  how the cutter shares the room between the head and the tail of a conversation
-  (as built,
-  each next message goes to the end that holds fewer characters;
-  `package/advisor/evidence-size/README.md` marks it a proposal).
-- Blocks nothing,
-  and stands as built until the owner says otherwise:
-  whether a call has a money cap
-  (as built,
-  none:
-  the deadline is the only bound and the ledger records what each call used).
+Nothing now.
+Step eleven,
+the change to the owner's user settings,
+is put to the owner when step nine has set the deadline.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

@@ -49,7 +49,7 @@ left out whole rather than split, whether it sits at the head, at the tail, or
 in the middle. String content is never inspected, so quotes, newlines, and text
 that looks like the marker itself stay ordinary item text.
 
-**Proposal the owner has not decided:** the room is shared between the two ends
+The room is shared between the two ends
 by giving each next whole item to whichever end currently holds fewer
 characters. The kept prefix and suffix then hold roughly equal character
 amounts from the start and the end, and an oversized item at one end does not
