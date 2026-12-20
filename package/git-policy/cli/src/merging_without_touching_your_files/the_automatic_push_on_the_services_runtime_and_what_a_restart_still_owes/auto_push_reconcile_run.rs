@@ -58,6 +58,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     Integrated,
     Reconcile,
     Wording,
+    with_closing_keyword_warnings,
     wording_of,
 };
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
@@ -115,6 +116,8 @@ struct WaitingForTheMergePush {
     /// The files the word pass merged,
     /// which the words of a published merge list.
     merged: Vec<Merged>,
+    /// The warning sentences for closing words before issue references in the merge message.
+    warnings: Vec<String>,
 }
 
 /// What:
@@ -360,6 +363,7 @@ impl Reconciling {
             remote_tip,
             merge_oid: merge_oid.clone(),
             merged: committed.merged,
+            warnings: committed.warnings,
         });
         return Ok(ReconcileStep::PushMerge {
             destination,
@@ -383,7 +387,7 @@ impl Reconciling {
     /// A query of Git failed in a way the run reports as its own failure.
     pub(crate) async fn answer(
         &mut self,
-        pushed: PushAttempt,
+        mut pushed: PushAttempt,
     ) -> Result<ReconcileStep, SingleFlightError> {
         let Some(waiting) = self.waiting.take() else {
             return Err(SingleFlightError::Start(std::io::Error::other(
@@ -397,6 +401,8 @@ impl Reconciling {
         let label: &str = self.plan.label.as_str();
         let line_prefix: &str = wording.line_prefix.as_str();
         let short: &str = wording.short.as_str();
+        // One warning line for each closing word found in the merge message, shown with the push's words.
+        pushed.output = with_closing_keyword_warnings(&waiting.warnings, pushed.output.as_str());
         if pushed.exit_code == 0 {
             let branch: &str = match self.plan.branch_ref.as_deref() {
                 Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),

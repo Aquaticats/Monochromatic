@@ -13,6 +13,12 @@
  @module
  */
 
+import {
+  LAUNCH_UNIT_CPU_PERCENT,
+  LAUNCH_UNIT_MEMORY,
+  LAUNCH_UNIT_TASK_COUNT,
+} from './send-back-launch-command.ts';
+
 /**
  Minutes in an hour, which sizes the service's bound.
  */
@@ -195,6 +201,12 @@ export function containerCleanupCommandLineOf({
 export function containerServicePropertiesOf(request: ContainerServicePropertiesRequest,): readonly string[] {
   return [
     `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+    // The guard of a run refuses a unit that carries no caps, and this hand-over is a unit a run's own program starts: it carries the
+    // same caps as a send-back launch unit, which is the other program-starting unit of this package.
+    `--property=MemoryMax=${LAUNCH_UNIT_MEMORY}`,
+    `--property=MemorySwapMax=${LAUNCH_UNIT_MEMORY}`,
+    `--property=CPUQuota=${String(LAUNCH_UNIT_CPU_PERCENT,)}%`,
+    `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
     '--property=Type=exec',
     `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
     ...(request.startsAContainer ? [

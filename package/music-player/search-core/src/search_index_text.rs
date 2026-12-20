@@ -60,6 +60,47 @@ impl TextArena {
     }
 
     /// What:
+    /// `with_capacity` makes an empty arena whose buffer and offset vector are sized for exactly
+    /// `entries` entries and `bytes` text bytes.
+    /// Why:
+    /// merging parts copies every source arena into one new arena whose buffer must hold exactly
+    /// the merged text without reserving growth room the arena never fills.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const arena = TextArena.withCapacity(entries, bytes);
+    /// ```
+    pub(crate) fn with_capacity(
+        entries: usize,
+        bytes: usize,
+    ) -> TextArena {
+        // Allocate the text buffer and the end-offset vector at the exact merged sizes.
+        return TextArena {
+            buf: String::with_capacity(bytes),
+            ends: Vec::with_capacity(entries),
+        };
+    }
+
+    /// What:
+    /// `byte_len` is the number of text bytes the arena holds.
+    /// Why:
+    /// a merge sums its source arenas' byte lengths to size the new buffer exactly.
+    pub(crate) fn byte_len(&self) -> usize {
+        // The buffer's length is the exact number of stored text bytes.
+        return self.buf.len();
+    }
+
+    /// What:
+    /// `buffers_are_exact` reports whether the buffer and offset vector have no spare capacity.
+    /// Why:
+    /// the merge tests must show merged buffers reserve nothing beyond what they fill.
+    #[cfg(test)]
+    pub(crate) fn buffers_are_exact(&self) -> bool {
+        // Both allocations must hold exactly the bytes and entries they store.
+        return self.buf.capacity() == self.buf.len() && self.ends.capacity() == self.ends.len();
+    }
+
+    /// What:
     /// `heap_bytes` estimates the memory the arena holds on the heap:
     /// the text buffer's capacity and the end-offset vector's capacity.
     /// Why:

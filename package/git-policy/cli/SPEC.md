@@ -12603,16 +12603,6 @@ in the main checkout one no resolver settles is parked on a side ref and the com
 and in a linked worktree it stops as Git stops with the conflict recorded and the conflicting paths named.
 The ways each of these can still exit nonzero are listed under "Merging" in `README.md`.
 
-A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock`
-is read as another program that owns the checkout's files:
-the merge,
-a fast-forward one included,
-is saved on a side ref and the command exits 0,
-and no command finishes that saved merge while the lock lives,
-so the update's later write of a catalog it read before the merge cannot replace the merge's entry.
-A lock naming no live process holds nothing,
-as the daily update's own lock reader decides.
-
 A lock another program takes at any instant between a merge's look at the index and its last step
 is no exception to that bar.
 It ends in one of two states:
@@ -21145,6 +21135,26 @@ reported a conflict.
 separated by newlines,
 each naming the file and the part.
 It does not block the commit and does not change the exit code.
+
+### Warning event
+
+```ts
+export type WarningEvent = EventBase & {
+  readonly type: 'warning';
+  readonly code: string;
+  readonly message: string;
+};
+```
+
+A warning reports something a person or agent should know without blocking the command.
+It does not change the exit status.
+For a commit or merge message that holds a closing word before an issue reference,
+`code` is `commit-message/closing-keyword-warning` and `message` is the plain sentence naming the word,
+the reference,
+that GitHub closes that issue when the commit reaches the default branch,
+and `Refs #N` as the form that names it without closing it.
+One warning is emitted for each closing word found,
+on the command's standard error.
 
 ### Stream and exit contract
 

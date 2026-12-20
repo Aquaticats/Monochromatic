@@ -216,6 +216,8 @@ export async function prepareBeamWorld({
  */
 export function beamEnv({ state, }: { readonly state: string; },): {
   readonly MVM_BEAM_COMMAND: string;
+  readonly MVM_BEAM_DESTROY_POLL_MS: string;
+  readonly MVM_BEAM_QUOTA_RETRY_MS: string;
   readonly MVM_FAKE_BEAM_DIR: string;
 } {
   return {
@@ -223,6 +225,8 @@ export function beamEnv({ state, }: { readonly state: string; },): {
       process.execPath,
       BEAM_STAND_IN_PATH,
     ],),
+    MVM_BEAM_DESTROY_POLL_MS: '1',
+    MVM_BEAM_QUOTA_RETRY_MS: '1',
     MVM_FAKE_BEAM_DIR: state,
   };
 }

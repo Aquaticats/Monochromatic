@@ -1,25 +1,14 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:48:00-05:00.
+State on 2026-12-20T17:50:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## The design is accepted
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
-
-- `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
-  which blocked a stop announcing a step that waited on a running job,
-  in the worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job`
-  on the branch `fix/claude-code-plugin-source-stop-hook-releases-a-step-that-waits-on-a-running-job`.
-  The owner asked:
-  "Fix the hook too."
-  When it ends,
-  read its report and measurements,
-  run the compile check after merging `main` into the branch,
-  merge it,
-  and remove the worktree.
+The owner accepted the design on 2026-12-20.
+Its section `How it is built` lists the pieces in order.
 
 
 ## The PowerShell prototypes are in
@@ -113,12 +102,53 @@ the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
+## Runs still going
+
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+in a worktree under `.claude/worktrees/` on the branch of the same name with `feat/` before it.
+When one ends:
+read its report,
+merge `main` into its branch,
+run its lint and tests,
+merge,
+and remove its worktree from the main checkout.
+
+- `pi-build-async-prompt-layout-2` in `async-prompt-cli-layout-of-the-lines`.
+- `pi-build-async-prompt-text-1` in `async-prompt-cli-text-made-safe-for-each-shell`.
+- `pi-build-async-prompt-config-1` in `async-prompt-cli-config`.
+- `pi-build-async-prompt-fast-1` in `async-prompt-cli-segments-known-at-once`.
+- `pi-build-async-prompt-gcloud-1` in `async-prompt-cli-google-cloud-account-and-region`.
+- `pi-build-async-prompt-state-1` in `async-prompt-cli-state-files`.
+- `pi-record-which-shells-emit-csi-s-and-csi-u-1` records whether the shells the tests drive emit `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  which decides whether `vt100`'s failed gate bears on the use;
+  the three screen-reading vets are in under `doc/audit/`.
+
+## Worktrees the Git wrapper could not remove
+
+- `async-prompt-cli-the-package-and-its-version`:
+  its branch is merged;
+  system services' mount namespaces hold its clone mounted
+  (`systemd-userdbd`,
+  `systemd-udevd`,
+  `systemd-resolved`,
+  `systemd-timesyncd`).
+- `async-prompt-cli-layout`:
+  the add failed twice because the clone's copied index could not be read (`TooLarge`),
+  and the slot holds a copy of the main checkout as it stood,
+  including an older copy of another session's draft,
+  so it is kept rather than removed with `--force`.
+  Its branch `feat/async-prompt-cli-layout` has no commit of its own.
+
+
 ## Next
 
-- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` has every section written.
-  It goes to its gate review,
-  then to the owner for acceptance;
-  nothing is built before that.
+- With the package merged,
+  start the pieces of step 2 of the design's section `How it is built`,
+  each in its own worktree.
+- With the three vets read,
+  put the choice of library to the owner.
 
 ## Not started
 

@@ -60,7 +60,8 @@ export async function main(argv: readonly string[],): Promise<number> {
       'chromapm.lock.json',
     );
   /**
-   The run lock, released when this function ends.
+   The run lock, released when this function ends; it is kept only so two updates never run at once and no run waits for
+   another, and the Git wrapper does not read it.
    */
   await using lock = await takeRunLock(join(
     repository,

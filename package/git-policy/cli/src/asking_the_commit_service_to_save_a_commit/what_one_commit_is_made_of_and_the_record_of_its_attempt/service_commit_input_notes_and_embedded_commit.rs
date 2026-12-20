@@ -239,6 +239,9 @@ pub(crate) struct Embedded {
     pub(crate) committer: String,
     pub(crate) source: Option<AmendSource>,
     pub(crate) quiet: bool,
+    /// The warning sentences for closing words before issue references in the message,
+    /// in the order they stand.
+    pub(crate) warnings: Vec<String>,
 }
 
 /// What:
@@ -305,12 +308,16 @@ pub(crate) fn embedded_commit(
             }
         },
     };
+    let warnings: Vec<String> = crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_warning_sentences(
+        built.message.as_bytes(),
+    );
     return Ok(Some(Embedded {
         message: built.message,
         author,
         committer,
         source,
         quiet: parsed.quiet,
+        warnings,
     }));
 }
 

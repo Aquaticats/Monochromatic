@@ -9,6 +9,6 @@
     "crate": "cli",
     "folder": "rules_about_what_a_commit_may_contain",
     "file": "rule_commit_message_closing_keyword",
-    "why": "It is the pure closing-keyword rule that refuses a commit or merge message before an issue reference."
+    "why": "It is the pure closing-keyword rule that warns about a commit or merge message before an issue reference."
   }
 }

@@ -1,0 +1,74 @@
+=== gh release list --repo evilsocket/opensnitch ===
+v1.8.0	Latest	v1.8.0	2025-12-15T00:54:11Z
+v1.7.2		v1.7.2	2025-08-12T10:49:57Z
+v1.7.1		v1.7.1	2025-07-02T19:13:32Z
+v1.7.0.0		v1.7.0.0	2025-05-30T22:34:12Z
+v1.7.0-rc.2	Pre-release	v1.7.0-rc.2	2025-04-02T20:03:59Z
+v1.7.0-rc.1	Pre-release	v1.7.0-rc.1	2025-03-02T15:30:19Z
+v1.6.8		v1.6.8	2025-02-24T19:20:50Z
+v1.6.7		v1.6.7	2024-12-29T00:30:12Z
+v1.6.6		v1.6.6	2024-07-02T00:33:57Z
+v1.6.5.1		v1.6.5.1	2024-02-09T16:48:03Z
+v1.6.5		v1.6.5	2024-02-09T00:32:09Z
+v1.6.4		v1.6.4	2023-11-08T23:57:28Z
+v1.6.3		v1.6.3	2023-08-17T14:10:17Z
+v1.6.2		v1.6.2	2023-08-10T13:51:15Z
+v1.6.1		v1.6.1	2023-07-28T15:29:27Z
+v1.6.0		v1.6.0	2023-06-21T12:30:23Z
+v1.6.0-rc.5	Pre-release	v1.6.0-rc.5	2023-02-26T22:18:13Z
+v1.6.0-rc.4	Pre-release	v1.6.0-rc.4	2023-01-07T21:24:26Z
+v1.6.0-rc.3	Pre-release	v1.6.0-rc.3	2022-12-13T12:01:49Z
+v1.5.2		v1.5.2	2022-07-28T09:09:38Z
+v1.6.0-rc.2	Pre-release	v1.6.0-rc.2	2022-07-15T23:46:13Z
+v1.6.0-rc.1	Pre-release	v1.6.0-rc.1	2022-06-20T23:10:04Z
+v1.5.1		v1.5.1	2022-04-18T13:41:56Z
+v1.5.0		v1.5.0	2022-02-03T23:35:03Z
+v1.5.0-rc.2	Pre-release	v1.5.0-rc.2	2022-01-21T17:18:58Z
+v1.4.3		v1.4.3	2021-11-24T18:29:56Z
+v1.5.0-rc.1	Pre-release	v1.5.0-rc.1	2021-12-11T18:28:50Z
+v1.4.2		v1.4.2	2021-11-04T23:32:18Z
+v1.4.1		v1.4.1	2021-09-30T23:54:12Z
+v1.4.0		v1.4.0	2021-09-10T07:21:57Z
+v1.4.0-rc.4	Pre-release	v1.4.0-rc.4	2021-08-19T11:33:55Z
+v1.4.0-rc.3	Pre-release	v1.4.0-rc.3	2021-07-18T22:33:52Z
+v1.4.0-rc.2	Pre-release	v1.4.0-rc.2	2021-05-19T13:24:55Z
+v1.4.0-rc.1	Pre-release	v1.4.0-rc.1	2021-04-01T20:32:03Z
+v1.3.6		v1.3.6	2021-02-14T22:56:58Z
+v1.3.5		v1.3.5	2021-01-14T09:14:17Z
+v1.3.0		v1.3.0	2020-12-16T22:38:40Z
+v1.3.0-rc.2	Pre-release	v1.3.0-rc.2	2020-12-09T17:33:20Z
+v1.2.0		v1.2.0	2020-12-09T17:31:46Z
+
+=== releases: tag, published_at, target, prerelease ===
+v1.8.0	2025-12-15T00:54:11Z	master	false
+v1.7.2	2025-08-12T10:49:57Z	master	false
+v1.7.1	2025-07-02T19:13:32Z	master	false
+v1.7.0.0	2025-05-30T22:34:12Z	master	false
+v1.7.0-rc.2	2025-04-02T20:03:59Z	master	true
+v1.7.0-rc.1	2025-03-02T15:30:19Z	master	true
+v1.6.8	2025-02-24T19:20:50Z	master	false
+v1.6.7	2024-12-29T00:30:12Z	master	false
+v1.6.6	2024-07-02T00:33:57Z	master	false
+v1.6.5.1	2024-02-09T16:48:03Z	master	false
+v1.6.5	2024-02-09T00:32:09Z	master	false
+v1.6.4	2023-11-08T23:57:28Z	master	false
+v1.6.3	2023-08-17T14:10:17Z	master	false
+v1.6.2	2023-08-10T13:51:15Z	master	false
+v1.6.1	2023-07-28T15:29:27Z	master	false
+
+=== branches (name, head sha, head commit date, head subject) ===
+1.4.0	6b2a8296d4516cdc11ba3c95c6dc4109ecb0fb0c	2023-01-23T12:46:08Z	updated translations
+1.5.0	a4862f8a363b7de760fe539a8a17e6263efc3bff	2024-11-05T23:30:46Z	updated/new translations
+1.6.0	d423e7addc501738bccd663497bd374bf8bd3166	2025-04-27T23:39:04Z	Bump versions to v1.6.9
+gh-pages	4e6a489137ef471a3d4dd980d6eaa713aac563b1	2018-07-24T11:45:23Z	css fix
+legacy	2b49871a2d1b8346eba169343b29d099a9e5c355	2019-10-09T14:05:04Z	Create FUNDING.yml
+master	a1353848ba1b660320e90cefea782c3fba272c00	2026-07-26T23:33:38Z	ui: fixed crash calling undefined variable
+multiple-nfqueues	f032575af0a19780ba9e272984a5a8f8f1ad120f	2024-04-05T16:09:23Z	allow to configure multiple queues
+passive-tls-query	65e49e78b5b1cafda9af5e02a60095a9dd708dab	2018-04-17T10:16:45Z	misc: small fix or general refactoring i did not bother commenting
+python-poc	4e49a6ed5db91b399b857480b9a749bc26cd0ff7	2017-07-24T11:16:21Z	Merge pull request #99 from ei8fdb/issue#95
+send-recv-bytes	4cdf709606972f9098166664b3bff1786a4187c0	2024-04-23T09:59:11Z	collect and display bytes sent/recv per process
+wiki	4d63a0264b329e3f8ef43fbcd64645bdc4886b27	2026-07-03T18:22:17Z	Merge pull request #1600 from tredondo/wiki
+
+=== tag commit shas ===
+v1.8.0	commit=b404c4c6316760fa7bc415509d3f8d747f7dc9cc date=2025-12-13T10:58:40Z
+v1.7.2	commit=8c3fa40cf476d1a68df04d49bb98509437a47b4f date=2025-08-08T11:45:26Z

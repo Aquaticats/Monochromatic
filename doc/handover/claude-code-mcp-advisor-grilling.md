@@ -1016,16 +1016,20 @@ Started 2026-12-20.
 - A refusal for a plan's limit is an outcome of its own whose reason names no reset time,
   and four record kinds of older session files are known
   (`git log --grep="classify plan-limit refusals apart"`).
+- Step twelve is done:
+  every new or moved package has its README,
+  `//:check.files` passes,
+  and five troubleshooting docs under `doc/troubleshooting/` record the Claude Code behaviors this work diagnosed:
+  `claude-code-print-json-refusal-shapes.md`,
+  `claude-code-mcp-session-id-stays-on-the-cleared-conversation-after-clear.md`,
+  `claude-code-compaction-preserved-messages-are-off-the-parent-chain.md`,
+  `claude-code-code-mode-session-records-differ-from-what-reaches-the-model.md`
+  and `claude-code-session-request-log-cannot-rebuild-a-request.md`.
+  Every step of "Order of work" is done.
+
 ### Running
 
-Step twelve,
-two Pi runs that write troubleshooting docs through the skill `troubleshooting-doc`:
-
-- `pi-troubleshooting-claude-print-refusals-and-session-id-after-clear`,
-  on branch `docs/troubleshooting-claude-print-refusals-and-session-id-after-clear`.
-- `pi-troubleshooting-claude-code-session-files`,
-  on branch `docs/troubleshooting-claude-code-session-files`.
-
+Nothing.
 When a merge collides,
 the Git wrapper parks it and leaves `main` as it was:
 merge `main` into the branch in the branch's own worktree,
@@ -1033,7 +1037,6 @@ settle it there,
 regenerate the lockfile with `pnpm install --lockfile-only --offline`,
 commit,
 and merge again from the main checkout.
-
 ### Not started
 
 - The two repeats of step nine that the plan limit refused,

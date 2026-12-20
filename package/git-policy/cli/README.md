@@ -177,7 +177,8 @@ run the real Git unchanged.
   `fixed`,
   `resolve`,
   `resolves`,
-  `resolved`) stands before an issue reference is refused before the commit lands,
+  `resolved`) stands before an issue reference prints one warning on standard error
+  for each closing word found and the commit or merge goes through,
   wherever in the message it stands,
   a quotation included.
   GitHub's documentation names the three reference forms:
@@ -186,10 +187,11 @@ run the real Git unchanged.
   and a GitHub issue or pull link;
   it allows uppercase and an optional colon,
   and it is silent on a keyword inside a code span,
-  which the stricter reading also refuses.
-  The refusal names the word,
+  which the stricter reading also warns about.
+  The warning names the word,
   the reference,
-  and `Refs #N` as the form to write instead.
+  that GitHub closes that issue when the commit reaches the default branch,
+  and that `Refs #N` names it without closing it.
   It holds on the command line,
   in a file,
   in an editor,
@@ -7053,13 +7055,6 @@ Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
-A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock` is read the same way:
-the daily update names its live holder by process number there,
-a fast-forward merge as well as an isolated one is saved on `refs/cli-git/kept/<n>` and exits 0,
-and no command finishes that saved merge while the lock lives,
-so the update's write of the catalog it read before the merge does not replace the merge's entry.
-A lock that names no live process holds nothing,
-which is the rule the daily update's own lock reader applies.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,

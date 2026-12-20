@@ -1,0 +1,8 @@
+Running as unit: run-p105767-i33651174.scope; invocation ID: a4735b56305c49518c055b7232c07de4
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=2794 max_tree_entries=32 cache_len=100 feed_duration=13.164996ms feed_duration_ns=13164996 heap_inuse_after=2408448 heap_inuse_delta=-663552 heap_alloc_after=1546680 heap_alloc_delta=-670904
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=5994 max_tree_entries=32 cache_len=200 feed_duration=24.812436ms feed_duration_ns=24812436 heap_inuse_after=2859008 heap_inuse_delta=-1212416 heap_alloc_after=1915904 heap_alloc_delta=-1252208
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=12394 max_tree_entries=32 cache_len=400 feed_duration=27.506609ms feed_duration_ns=27506609 heap_inuse_after=3661824 heap_inuse_delta=-2351104 heap_alloc_after=2576368 heap_alloc_delta=-2505224
+--- PASS: TestProcessTreeCopyGrowth (8.02s)
+PASS
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.026s

@@ -69,6 +69,8 @@ A trailing question takes precedence so the agent gets one instruction to ask th
 ## Jev situation check
 
 The hook sends six questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
+When Claude Code reports a running background job,
+the same request also asks a seventh `step_dependency` question.
 The response must identify `typesafe/jev-1.14.0`,
 the version that won the [comparison with Luna](doc/jev-comparison.md).
 The hook key must allow that model.
@@ -148,6 +150,15 @@ a deliberate handoff,
 a closed task or a block based on the combined probability.
 The [additional question comparison](doc/additional-stop-questions.md) describes the measured tradeoffs.
 
+When Claude Code reports a running background job,
+the `step_dependency` question asks whether the reply's next action waits on that job.
+A `dependent` answer at 0.60 or higher releases a block whose situation is
+`announces_own_next_step` or `waits_on_background_work`,
+including the actionable-work rescue from the pairs.
+It leaves `leaves_open_work`, `waits_on_user` and other situations unchanged.
+The [running-job dependency measurement](doc/running-job-step-dependency.md)
+records the real-message rates, the case-set replay and the alternatives measured.
+
 The `ownership` question distinguishes a promise to act from a report of what remains.
 Only an existing `announces_own_next_step` or `leaves_open_work` block can use that answer.
 When the chosen option reaches 0.60,
@@ -183,7 +194,8 @@ verdict and up to the last 600 characters of the proposed reply.
 Accepted judgments have `outcome: "jev"` and a `model` field naming the serving version.
 The optional `ownership` field records the wording answer even if the decision was to release.
 The `evidence` field stores the selected options and probabilities for the two pairs.
-It omits refused answers.
+The optional `stepDependency` field stores the running-job dependency answer when it was asked.
+Both omit refused answers.
 The `detail` field explains a change of decision or reminder.
 Older `luna` rows stay in place.
 

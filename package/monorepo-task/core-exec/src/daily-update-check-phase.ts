@@ -15,6 +15,10 @@ import {
   checkAfterUpdate,
   NO_CHECK_REPORT,
 } from './daily-update-check-after-update.ts';
+import {
+  landedCommitsLogLines,
+  landedCommitsOf,
+} from './daily-update-landed-commits.ts';
 import { prepareBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportFailedSteps, } from './daily-update-failed-step-issue.ts';
@@ -123,6 +127,10 @@ export async function runUpdateWithChecks({
    Problems of the check phase, told to the owner at the end.
    */
   const problems: string[] = [];
+  /**
+   Commit the run started at, where commits that landed during the run are counted from.
+   */
+  const startHead = await effects.headCommit();
   await attemptStep({
     effects,
     problems,
@@ -203,13 +211,31 @@ export async function runUpdateWithChecks({
         before: before.value,
         reports,
         problems,
+        startHead,
       },);
     },
   },);
   // One notification for the whole run: the groups' problems and the checks' problems together, then what the check
   // pass selected and skipped and when the last full Rust pass ran.
   /**
-   Everything the owner is told when a notification fires: the groups' problems and the checks' problems.
+   Commits that landed on the branch during the run, not made by the update.
+   */
+  const landed = await landedCommitsOf({
+    effects,
+    startHead,
+    updateCommits: reports.map(function commitOf(report,) {
+      return report.commit;
+    },),
+  },);
+  /**
+   Lines naming those commits, empty when none landed.
+   */
+  const landedLines = landedCommitsLogLines(landed,);
+  for (const line of landedLines)
+    effects.log(line,);
+  /**
+   Everything that fires a notification: the groups' problems and the checks' problems; a commit that landed during
+   the run is no reason of its own for one.
    */
   const told = [
     ...groupProblems(reports,),
@@ -243,14 +269,14 @@ export async function runUpdateWithChecks({
   // selected, skipped and left unknown and when the last full Rust pass ran. A clean night stays silent.
   if (told.length > 0) {
     /**
-     Everything the notification carries, the selection notice last when there is one.
+     Everything the notification carries: the reasons it fires, the commits that landed during the run, then the
+     selection notice when there is one.
      */
-    const bodyParts = checkNotice === ''
-      ? told
-      : [
-        ...told,
-        checkNotice,
-      ];
+    const bodyParts = [
+      ...told,
+      ...landedLines,
+      ...(checkNotice === '' ? [] : [checkNotice,]),
+    ];
     await effects.notify({
       title: 'Daily update needs a look',
       body: `${bodyParts.join('\n\n',)}\n\nThe journal has the full output: journalctl --user --unit toolchain-daily-update`,

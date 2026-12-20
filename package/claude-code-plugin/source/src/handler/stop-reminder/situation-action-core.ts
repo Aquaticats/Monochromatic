@@ -22,7 +22,9 @@ import type {
 
  Interim: no labeled ground truth exists for the 5.5 series because the
  restart nudges that served as labels are 8 of 439 stops and mostly pauses, so
- the value is revisited from the verdict log.
+ the value is revisited from the verdict log. The running-job step-dependency
+ answer uses the same 0.60 threshold; measured before and after on real stops in
+ `package/claude-code-plugin/stop-reminder/doc/running-job-step-dependency.md`.
  */
 const ACT_PROBABILITY = 0.6;
 

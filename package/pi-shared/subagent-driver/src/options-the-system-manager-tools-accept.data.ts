@@ -607,6 +607,133 @@ export const OPTIONS_OF_SYSTEMD_RUN: readonly OptionOfATool[] = [
 ];
 
 /**
+ Groups a tool's option table by the long name each row is written with.
+
+ @param options - one tool's table
+
+ @returns each long name, and the row it is written as
+
+ @example
+ ```ts
+ const longs = longsOf({ options: OPTIONS_OF_SYSTEMCTL, });
+ ```
+ */
+function longsOf({ options }: { readonly options: readonly OptionOfATool[] },): ReadonlyMap<string, OptionOfATool> {
+  return new Map(options.flatMap(function longsOne(row,) {
+    return (row.long === undefined) ? [] : [[
+      row.long,
+      row,
+    ] as const];
+  },),);
+}
+
+/**
+ Groups a tool's option table by the short letter each row is written with.
+
+ @param options - one tool's table
+
+ @returns each short letter, and the row it is written as
+
+ @example
+ ```ts
+ const shorts = shortsOf({ options: OPTIONS_OF_SYSTEMD_RUN, });
+ ```
+ */
+function shortsOf({ options }: { readonly options: readonly OptionOfATool[] },): ReadonlyMap<string, OptionOfATool> {
+  return new Map(options.flatMap(function shortsOne(row,) {
+    return (row.short === undefined) ? [] : [[
+      row.short,
+      row,
+    ] as const];
+  },),);
+}
+
+/**
+ The long options of `systemctl`, by the name each is written as.
+ */
+export const LONGS_OF_SYSTEMCTL: ReadonlyMap<string, OptionOfATool> = longsOf({ options: OPTIONS_OF_SYSTEMCTL, },);
+
+/**
+ The long options of `systemd-run`, by the name each is written as.
+ */
+export const LONGS_OF_SYSTEMD_RUN: ReadonlyMap<string, OptionOfATool> = longsOf({ options: OPTIONS_OF_SYSTEMD_RUN, },);
+
+/**
+ The short letters of `systemctl`.
+ */
+export const SHORTS_OF_SYSTEMCTL: ReadonlyMap<string, OptionOfATool> = shortsOf({ options: OPTIONS_OF_SYSTEMCTL, },);
+
+/**
+ The short letters of `systemd-run`.
+ */
+export const SHORTS_OF_SYSTEMD_RUN: ReadonlyMap<string, OptionOfATool> = shortsOf({ options: OPTIONS_OF_SYSTEMD_RUN, },);
+
+/**
+ What a lookup of one option answered: the option, or this sentinel when this table has none of that name.
+
+ A sentinel rather than `undefined`, because this repository models absence without a nullish union and a lookup of a name that is
+ not in a table is absence travelling onward as a value.
+ */
+export const NO_OPTION_OF_THIS_TABLE: unique symbol = Symbol(
+  'a word of a call named an option this table of installed options does not hold',
+);
+
+/**
+ What one lookup of an option answered.
+ */
+export type LookupOfAnOption = OptionOfATool | typeof NO_OPTION_OF_THIS_TABLE;
+
+/**
+ Reads the long option one word names, the way the tool's parser resolves one: an exact name first, and otherwise the single
+ name it is a prefix of (`--syst` is `--system` to the tool, and `--use` names two options and is an error there).
+
+ @param program - the tool the word is given to
+
+ @param name - the word after the two dashes, and before any `=`
+
+ @returns the option, or the sentinel when this table has no name that word can be
+
+ @example
+ ```ts
+ const option = optionOfALongName({ program: 'systemctl', name: 'syst', });
+ ```
+ */
+export function optionOfALongName({
+  program,
+  name,
+}: {
+  readonly program: 'systemctl' | 'systemd-run';
+  readonly name: string;
+},): LookupOfAnOption {
+  /**
+   The tool's own long options.
+   */
+  const longs = (program === 'systemctl') ? LONGS_OF_SYSTEMCTL : LONGS_OF_SYSTEMD_RUN;
+  /**
+   The exact name, when the tool has it.
+   */
+  const exact = longs.get(name,);
+  if (exact !== undefined) {
+    return exact;
+  }
+  /**
+   Every option the word is a prefix of.
+   */
+  const prefixed = [...longs.entries(),].filter(function startsWithTheWord(entry: readonly [
+    string,
+    OptionOfATool
+  ],) {
+    return entry[0]
+      .startsWith(name,);
+  },);
+  /**
+   The one option the word can be, which the entries above hold when there is exactly one.
+   */
+  const only = prefixed.at(0,);
+  return ((prefixed.length === 1) && (only !== undefined)) ? only[1] : NO_OPTION_OF_THIS_TABLE;
+}
+
+/**
  The verbs of `systemctl` whose D-Bus methods never consult polkit, from the manager's method table and the handlers behind it
  (`src/core/dbus-manager.c` at v262); `ListUnits` says so itself, in the comment `Anyone can call this method` above it.
 

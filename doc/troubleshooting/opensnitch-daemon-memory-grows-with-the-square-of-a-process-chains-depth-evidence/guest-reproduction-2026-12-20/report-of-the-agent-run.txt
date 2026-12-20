@@ -1,0 +1,392 @@
+# OpenSnitch daemon memory against process chain depth in a guest
+
+Reproduction run: 2026-12-20T21:57Z to 2026-12-20T22:27Z.
+Scratch folder: `/home/user/temp/agent/opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-2026-12-20`.
+Files kept:
+- `keep/report.md` (this report)
+- `keep/chain-generator.sh` (the chain generator)
+- `keep/sibling-generator.sh` (the sibling control generator)
+- `keep/opensnitchd-default-config.json` (the daemon configuration used)
+- `keep/opensnitchd.service` (the guest systemd unit used)
+- `keep/measurements/chain-250.txt`, `chain-500.txt`, `chain-1000.txt`, `chain-2000.txt`
+- `keep/measurements/sibling-250.txt`, `sibling-500.txt`, `sibling-1000.txt`, `sibling-2000.txt`
+- `keep/measurements/versions-and-final-state.txt`
+
+## Versions and environment
+
+- Host Go: `go version go1.27.5-X:nodwarf5 linux/amd64`.
+- OpenSnitch source commit: `a1353848ba1b660320e90cefea782c3fba272c00` (`2026-07-27T01:33:38+02:00`, subject `ui: fixed crash calling undefined variable`).
+- OpenSnitch binary version: `1.9.0` from `/root/opensnitchd --version`.
+- Guest kernel: `Linux osnitch-mem-repro-2026-12-20 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:33:16 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux`.
+- Guest OS: Ubuntu 24.04.5 LTS.
+- Guest resources: 4 vCPUs, 8192 MiB RAM (8 GiB), 20 GiB disk, no swap. Half of guest memory is 4096 MiB.
+- Guest clang: `Ubuntu clang version 18.1.3 (1ubuntu1)`.
+- Guest LLVM: `Ubuntu LLVM version 18.1.3`.
+- Guest `getconf CLK_TCK`: `100`.
+- VM made with `mvm --backend libvirt create --vcpus 4 --memory 8 osnitch-mem-repro-2026-12-20`; it was destroyed at the end.
+
+## Daemon configuration and unit
+
+The daemon ran as the guest systemd unit `opensnitchd.service` with `--debug`, because the `events queue full` line is a debug line. The configuration set `ProcMonitorMethod` to `ebpf`, `DefaultAction` to `allow`, `Ebpf.EventsWorkers` to 8, `Ebpf.QueueEventsSize` to 0, `LogLevel` to 0, `Ebpf.ModulesPath` to `/usr/lib/opensnitchd/ebpf`, and no UI connected. Full files: `keep/opensnitchd-default-config.json` and `keep/opensnitchd.service`.
+
+The `Tasks` configuration key was omitted from the config: setting `Tasks.ConfigPath` in a config file loaded by `ui.NewClient` caused a nil pointer panic in `TaskManager.LoadTaskFile` at `daemon/ui/config_utils.go:276` before `TaskManager` was created at `daemon/ui/client.go`. This is unrelated to the memory measurements and was left out of the configuration.
+
+Every case restarted `opensnitchd.service`, waited for `Running on netfilter queue #0`, waited 2 seconds with bash builtins, and only then recorded the baseline. The eBPF log showed both `opensnitch.o` and `opensnitch-procs.o` loaded and `Process monitor method ebpf`; it never fell back to `/proc`.
+
+## Generators
+
+`keep/chain-generator.sh` is a POSIX `sh` script that takes remaining depth as `$1`. While depth is greater than 0 it runs `$(exec /bin/sh "$0" "$((depth - 1))")` and then, at depth 0, runs `sleep 100000`. For depth N this produces N+1 `sh` processes plus one `sleep` process, all in one systemd service cgroup. Expected count verified in every case: N+2 processes.
+
+`keep/sibling-generator.sh` is a POSIX `sh` script that takes N as `$1` and starts N background `sleep 100000` children, then waits. Expected count verified in every case: N+1 processes (parent `sh` plus N sleeps).
+
+Each generator unit was started inside the guest with:
+
+```sh
+# guest command for each case
+systemd-run --unit="$UNIT" --property=TasksMax=2500 --property=MemoryMax=3G --property=CPUQuota=100% --property=IOWeight=1 --property=RuntimeMaxSec=900 -- /root/"$KIND"-generator.sh "$N" >/dev/null
+```
+
+Each generator was ended by ending its whole cgroup, never by `pkill`:
+
+```sh
+# guest command after during_chain measurement
+systemctl kill --no-ask-password --signal=SIGKILL --kill-whom=all "$UNIT.service" 2>/dev/null || true
+systemctl stop --no-ask-password "$UNIT.service" 2>/dev/null || true
+systemctl reset-failed --no-ask-password "$UNIT.service" 2>/dev/null || true
+```
+
+## Build and guest setup commands
+
+The host clone and build:
+
+```sh
+# host, inside the scratch folder
+git clone https://github.com/evilsocket/opensnitch.git opensnitch-src
+cd opensnitch-src
+git remote set-url --push origin DISABLED
+git checkout a1353848ba1b660320e90cefea782c3fba272c00
+# protoc plugins installed into SCRATCH/gobin with GOCACHE, GOMODCACHE, TMPDIR under SCRATCH
+go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
+go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
+# generated ui.pb.go and ui_grpc.pb.go from proto/ui.proto
+cd proto
+PATH="$SCRATCH/gobin:$PATH" protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative
+# CGO_ENABLED=1 because daemon/netfilter uses cgo libnetfilter_queue
+cd ../daemon
+env GOCACHE="$SCRATCH/gocache" GOMODCACHE="$SCRATCH/gomodcache" TMPDIR="$SCRATCH/gotmp" GOTOOLCHAIN=local go build -o "$SCRATCH/opensnitchd" .
+```
+
+The guest was provisioned with:
+
+```sh
+# guest commands run through mvm --backend libvirt exec
+DEBIAN_FRONTEND=noninteractive apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq clang llvm make linux-headers-$(uname -r)
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libnetfilter-queue1 libnfnetlink0 libmnl0
+# opensnitchd, source tar, config, unit and generators were copied with mvm push
+# eBPF programs compiled in the guest against the guest kernel headers
+cd /root/ebpf_prog
+make KERNEL_DIR=/lib/modules/$(uname -r)/build KERNEL_HEADERS=/usr/src/linux-headers-$(uname -r)/
+cp /root/ebpf_prog/opensnitch-procs.o /root/ebpf_prog/opensnitch.o /root/ebpf_prog/opensnitch-dns.o /usr/lib/opensnitchd/ebpf/
+```
+
+Guest `apt-daily`, `apt-daily-upgrade`, `unattended-upgrades`, `packagekit` timers/services were stopped after setup, because an unattended upgrade restarted `qemu-guest-agent.service` during an early smoke run and killed the command under measurement. The measured cases ran with those stopped.
+
+## Measurement command
+
+Every case used the same guest bash script, with `N`, `KIND`, `UNIT`, and `EXPECTED` as arguments after a dummy `$0` word (`measure`):
+
+```sh
+# guest command template, run via
+# mvm --backend libvirt exec osnitch-mem-repro-2026-12-20 -- bash -c '<script>' measure N KIND UNIT EXPECTED
+N=$1; KIND=$2; UNIT=$3; EXPECTED=$4
+LOG=/var/log/opensnitchd.log
+CGROOT=/sys/fs/cgroup/system.slice
+CG=$CGROOT/opensnitchd.service
+systemctl stop --no-ask-password opensnitchd.service 2>/dev/null || true
+systemctl reset-failed --no-ask-password opensnitchd.service 2>/dev/null || true
+while [ -e "$CG/cgroup.procs" ]; do sleep 0.1; done
+truncate -s 0 "$LOG"
+if [ ! -p /root/wait.fifo ]; then mkfifo /root/wait.fifo; fi
+exec 7<> /root/wait.fifo
+sleep_builtin() { read -r -t "$1" -u 7 dummy || true; }
+systemctl start --no-ask-password opensnitchd.service
+ready=0; i=0
+while [ $i -lt 600 ]; do
+  ready=0
+  while IFS= read -r line; do
+    if [[ "$line" == *"Running on netfilter queue #0"* ]]; then ready=1; break; fi
+  done < "$LOG"
+  if [ "$ready" = 1 ]; then break; fi
+  sleep_builtin 0.1; i=$((i+1))
+done
+if [ "$ready" != 1 ]; then echo "ERROR daemon not ready"; tail -20 "$LOG"; exit 1; fi
+sleep_builtin 2
+mapfile -t procs < "$CG/cgroup.procs"
+PID=${procs[0]}
+read_stats() {
+  label=$1
+  ts=NA
+  printf -v ts "%(%Y-%m-%dT%H:%M:%SZ)T" -1
+  rss=NA; hwm=NA
+  while IFS= read -r line; do
+    case "$line" in
+      "VmRSS:"*) set -- $line; rss=$2;;
+      "VmHWM:"*) set -- $line; hwm=$2;;
+    esac
+  done < "/proc/$PID/status"
+  read -r -a sf < "/proc/$PID/stat"
+  ut=${sf[13]}; st=${sf[14]}
+  peak=NA; cur=NA
+  if [ -r "$CG/memory.peak" ]; then read -r peak < "$CG/memory.peak"; fi
+  if [ -r "$CG/memory.current" ]; then read -r cur < "$CG/memory.current"; fi
+  printf "MEASURE case=%s N=%s phase=%s ts=%s pid=%s VmRSS_kB=%s VmHWM_kB=%s utime_ticks=%s stime_ticks=%s unit_memory_peak_bytes=%s unit_memory_current_bytes=%s\n" "$KIND" "$N" "$label" "$ts" "$PID" "$rss" "$hwm" "$ut" "$st" "$peak" "$cur"
+}
+wait_idle() {
+  min=$1; t0=$SECONDS; idle=0; hit=0
+  while [ $((SECONDS - t0)) -lt 300 ]; do
+    read -r -a sf < "/proc/$PID/stat"
+    c1=$(( sf[13] + sf[14] ))
+    sleep_builtin 2
+    read -r -a sf < "/proc/$PID/stat"
+    c2=$(( sf[13] + sf[14] ))
+    delta=$(( c2 - c1 ))
+    if [ "$delta" -le 4 ]; then idle=$((idle+1)); else idle=0; fi
+    if [ "$idle" -ge 2 ] && [ $((SECONDS - t0)) -ge "$min" ]; then hit=1; break; fi
+  done
+  echo "IDLE_WAIT min=$min elapsed=$((SECONDS - t0)) hit=$hit"
+}
+read_stats baseline
+systemd-run --unit="$UNIT" --property=TasksMax=2500 --property=MemoryMax=3G --property=CPUQuota=100% --property=IOWeight=1 --property=RuntimeMaxSec=900 -- /root/"$KIND"-generator.sh "$N" >/dev/null
+i=0; CNT=0
+while [ $i -lt 3000 ]; do
+  CNT=0
+  if [ -r "$CGROOT/$UNIT.service/cgroup.procs" ]; then
+    mapfile -t gprocs < "$CGROOT/$UNIT.service/cgroup.procs"
+    CNT=${#gprocs[@]}
+  fi
+  if [ "$CNT" -eq "$EXPECTED" ]; then break; fi
+  sleep_builtin 0.1; i=$((i+1))
+done
+echo "WAITED case=$KIND N=$N chain_create_polls=$i chain_procs=$CNT"
+wait_idle 6
+read_stats during_chain
+systemctl kill --no-ask-password --signal=SIGKILL --kill-whom=all "$UNIT.service" 2>/dev/null || true
+systemctl stop --no-ask-password "$UNIT.service" 2>/dev/null || true
+systemctl reset-failed --no-ask-password "$UNIT.service" 2>/dev/null || true
+k=0
+while [ -e "$CGROOT/$UNIT.service/cgroup.procs" ] && [ $k -lt 100 ]; do sleep_builtin 0.1; k=$((k+1)); done
+t_end=$SECONDS
+wait_idle 6
+echo "AFTER_WAIT case=$KIND N=$N total_after_kill=$((SECONDS - t_end))"
+read_stats after_end
+echo "DAEMON_LOG_STATS case=$KIND N=$N log_bytes=$(stat -c %s "$LOG") queue_full_lines=$(grep -c "\\[eBPF\\] events queue full (" "$LOG" || true) exec_event_lines=$(grep -c "\\[eBPF exec event\\]" "$LOG" || true) exit_event_lines=$(grep -c "\\[eBPF exit event\\]" "$LOG" || true) daemon_active=$(systemctl is-active opensnitchd.service)"
+if grep -q "\\[eBPF\\] events queue full (" "$LOG"; then
+  echo "QUEUE_FULL_FIRST case=$KIND N=$N"
+  grep -m 3 "\\[eBPF\\] events queue full (" "$LOG"
+fi
+echo "DAEMON_LOG_HEAD case=$KIND N=$N"
+grep -E "Starting|module loaded|Process monitor method|not available|error starting|Running on netfilter|panic|FATAL" "$LOG" | head -n 15
+echo "DAEMON_LOG_TAIL case=$KIND N=$N"
+tail -n 3 "$LOG"
+```
+
+Host-side wrapper for every case:
+
+```sh
+# host, one wrapper per case, changed UNIT and arguments
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  --unit="guest-measure-<case>" \
+  --property=TasksMax=128 --property=MemoryMax=512M --property=CPUQuota=100% \
+  --property=IOWeight=1 --property=RuntimeMaxSec=600 \
+  mvm --backend libvirt exec osnitch-mem-repro-2026-12-20 -- bash -c '<script above>' \
+  measure <N> <chain|sibling> <unit name> <expected processes> \
+  2>&1 | tee keep/measurements/<case>.txt
+```
+
+The queue-full grep pattern deliberately escapes the brackets (`\[eBPF\] events queue full (`) so the grep process's own logged command line does not match itself. Lines matching that pattern are the daemon's own debug lines from `daemon/procmon/ebpf/events.go:197`.
+
+`memory.peak` was read from `/sys/fs/cgroup/system.slice/opensnitchd.service/memory.peak` (bytes). `VmRSS` and `VmHWM` came from `/proc/<pid>/status` (kB). `utime_ticks` and `stime_ticks` came from fields 14 and 15 of `/proc/<pid>/stat`; CLK_TCK is 100, so seconds = ticks / 100. Because `opensnitchd.service` was restarted for every case, every case started from a fresh cache and a fresh unit `memory.peak`.
+
+All measurement polling and reads between baseline and `during_chain` used bash builtins and a FIFO opened read-write (`read -t` timeouts) rather than separate child processes, so the measurements themselves did not create new eBPF exec events during that window. Commands after `during_chain` (`systemctl kill`, `systemctl stop`, `systemctl reset-failed`) and the diagnostic greps after `after_end` do create events, and the daemon's own 1-second UI poller logs two debug lines per second because no UI is connected; both are noted as limits of the numbers.
+
+## Results: chain (depth N)
+
+Values are raw readings in the order `baseline`, `during_chain`, and `after_end`. MiB conversions and CPU seconds are derived from the raw values. `after_end` was recorded about 6 seconds after the generator cgroup was killed and after the daemon CPU returned to idle.
+
+### Chain N = 250
+
+Raw lines from `keep/measurements/chain-250.txt`:
+
+```text
+# keep/measurements/chain-250.txt
+MEASURE case=chain N=250 phase=baseline ts=2026-12-20T22:22:36Z pid=7988 VmRSS_kB=100752 VmHWM_kB=100752 utime_ticks=3 stime_ticks=19 unit_memory_peak_bytes=71159808 unit_memory_current_bytes=70643712
+WAITED case=chain N=250 chain_create_polls=5 chain_procs=252
+MEASURE case=chain N=250 phase=during_chain ts=2026-12-20T22:22:43Z pid=7988 VmRSS_kB=140720 VmHWM_kB=140720 utime_ticks=52 stime_ticks=84 unit_memory_peak_bytes=114450432 unit_memory_current_bytes=114036736
+MEASURE case=chain N=250 phase=after_end ts=2026-12-20T22:22:49Z pid=7988 VmRSS_kB=141132 VmHWM_kB=141132 utime_ticks=54 stime_ticks=87 unit_memory_peak_bytes=114561024 unit_memory_current_bytes=113152000
+DAEMON_LOG_STATS case=chain N=250 log_bytes=1402413 queue_full_lines=146 exec_event_lines=435 exit_event_lines=133 daemon_active=active
+```
+
+- Baseline: VmRSS 100752 kB (98.39 MiB), VmHWM 100752 kB (98.39 MiB), unit memory.peak 71159808 B (67.86 MiB), CPU 3 utime + 19 stime ticks = 0.22 s.
+- While chain stands: VmRSS 140720 kB (137.42 MiB), VmHWM 140720 kB (137.42 MiB), unit memory.peak 114450432 B (109.15 MiB), CPU 52 utime + 84 stime ticks = 1.36 s.
+- After chain ended: VmRSS 141132 kB (137.82 MiB), VmHWM 141132 kB (137.82 MiB), unit memory.peak 114561024 B (109.25 MiB), CPU 54 utime + 87 stime ticks = 1.41 s.
+- Delta VmRSS while standing vs baseline: +39968 kB (+39.03 MiB).
+- Queue-full debug lines: 146. Process count while standing: 252.
+
+### Chain N = 500
+
+Raw lines from `keep/measurements/chain-500.txt`:
+
+```text
+# keep/measurements/chain-500.txt
+MEASURE case=chain N=500 phase=baseline ts=2026-12-20T22:23:09Z pid=8285 VmRSS_kB=100664 VmHWM_kB=100664 utime_ticks=3 stime_ticks=20 unit_memory_peak_bytes=71057408 unit_memory_current_bytes=70799360
+WAITED case=chain N=500 chain_create_polls=10 chain_procs=502
+MEASURE case=chain N=500 phase=during_chain ts=2026-12-20T22:23:16Z pid=8285 VmRSS_kB=216536 VmHWM_kB=216536 utime_ticks=112 stime_ticks=195 unit_memory_peak_bytes=193142784 unit_memory_current_bytes=192638976
+MEASURE case=chain N=500 phase=after_end ts=2026-12-20T22:23:22Z pid=8285 VmRSS_kB=218416 VmHWM_kB=218416 utime_ticks=115 stime_ticks=201 unit_memory_peak_bytes=194109440 unit_memory_current_bytes=192589824
+DAEMON_LOG_STATS case=chain N=500 log_bytes=859209 queue_full_lines=450 exec_event_lines=610 exit_event_lines=205 daemon_active=active
+```
+
+- Baseline: VmRSS 100664 kB (98.30 MiB), VmHWM 100664 kB (98.30 MiB), unit memory.peak 71057408 B (67.77 MiB), CPU 3 utime + 20 stime ticks = 0.23 s.
+- While chain stands: VmRSS 216536 kB (211.46 MiB), VmHWM 216536 kB (211.46 MiB), unit memory.peak 193142784 B (184.20 MiB), CPU 112 utime + 195 stime ticks = 3.07 s.
+- After chain ended: VmRSS 218416 kB (213.30 MiB), VmHWM 218416 kB (213.30 MiB), unit memory.peak 194109440 B (185.12 MiB), CPU 115 utime + 201 stime ticks = 3.16 s.
+- Delta VmRSS while standing vs baseline: +115872 kB (+113.16 MiB).
+- Queue-full debug lines: 450. Process count while standing: 502.
+
+### Chain N = 1000
+
+Raw lines from `keep/measurements/chain-1000.txt`:
+
+```text
+# keep/measurements/chain-1000.txt
+MEASURE case=chain N=1000 phase=baseline ts=2026-12-20T22:23:35Z pid=8832 VmRSS_kB=100700 VmHWM_kB=100700 utime_ticks=3 stime_ticks=30 unit_memory_peak_bytes=70901760 unit_memory_current_bytes=70647808
+WAITED case=chain N=1000 chain_create_polls=104 chain_procs=1002
+MEASURE case=chain N=1000 phase=during_chain ts=2026-12-20T22:23:56Z pid=8832 VmRSS_kB=458752 VmHWM_kB=458752 utime_ticks=1059 stime_ticks=1977 unit_memory_peak_bytes=447868928 unit_memory_current_bytes=447545344
+MEASURE case=chain N=1000 phase=after_end ts=2026-12-20T22:24:02Z pid=8832 VmRSS_kB=471068 VmHWM_kB=471068 utime_ticks=1067 stime_ticks=1985 unit_memory_peak_bytes=457879552 unit_memory_current_bytes=455802880
+DAEMON_LOG_STATS case=chain N=1000 log_bytes=5106216 queue_full_lines=1248 exec_event_lines=975 exit_event_lines=183 daemon_active=active
+```
+
+- Baseline: VmRSS 100700 kB (98.34 MiB), VmHWM 100700 kB (98.34 MiB), unit memory.peak 70901760 B (67.62 MiB), CPU 3 utime + 30 stime ticks = 0.33 s.
+- While chain stands: VmRSS 458752 kB (448.00 MiB), VmHWM 458752 kB (448.00 MiB), unit memory.peak 447868928 B (427.12 MiB), CPU 1059 utime + 1977 stime ticks = 30.36 s.
+- After chain ended: VmRSS 471068 kB (460.03 MiB), VmHWM 471068 kB (460.03 MiB), unit memory.peak 457879552 B (436.67 MiB), CPU 1067 utime + 1985 stime ticks = 30.52 s.
+- Delta VmRSS while standing vs baseline: +358052 kB (+349.66 MiB).
+- Queue-full debug lines: 1248. Process count while standing: 1002.
+
+### Chain N = 2000
+
+Raw lines from `keep/measurements/chain-2000.txt`:
+
+```text
+# keep/measurements/chain-2000.txt
+MEASURE case=chain N=2000 phase=baseline ts=2026-12-20T22:24:21Z pid=9884 VmRSS_kB=100876 VmHWM_kB=100876 utime_ticks=2 stime_ticks=16 unit_memory_peak_bytes=70967296 unit_memory_current_bytes=70725632
+WAITED case=chain N=2000 chain_create_polls=29 chain_procs=2002
+MEASURE case=chain N=2000 phase=during_chain ts=2026-12-20T22:24:30Z pid=9884 VmRSS_kB=606464 VmHWM_kB=606464 utime_ticks=343 stime_ticks=608 unit_memory_peak_bytes=599134208 unit_memory_current_bytes=598704128
+MEASURE case=chain N=2000 phase=after_end ts=2026-12-20T22:24:36Z pid=9884 VmRSS_kB=612500 VmHWM_kB=612500 utime_ticks=348 stime_ticks=613 unit_memory_peak_bytes=603705344 unit_memory_current_bytes=596848640
+DAEMON_LOG_STATS case=chain N=2000 log_bytes=1341869 queue_full_lines=1845 exec_event_lines=792 exit_event_lines=667 daemon_active=active
+```
+
+- Baseline: VmRSS 100876 kB (98.51 MiB), VmHWM 100876 kB (98.51 MiB), unit memory.peak 70967296 B (67.68 MiB), CPU 2 utime + 16 stime ticks = 0.18 s.
+- While chain stands: VmRSS 606464 kB (592.25 MiB), VmHWM 606464 kB (592.25 MiB), unit memory.peak 599134208 B (571.38 MiB), CPU 343 utime + 608 stime ticks = 9.51 s.
+- After chain ended: VmRSS 612500 kB (598.14 MiB), VmHWM 612500 kB (598.14 MiB), unit memory.peak 603705344 B (575.74 MiB), CPU 348 utime + 613 stime ticks = 9.61 s.
+- Delta VmRSS while standing vs baseline: +505588 kB (+493.74 MiB).
+- Queue-full debug lines: 1845. Process count while standing: 2002.
+
+## Results: sibling control (depth 1, N children under one parent)
+
+### Sibling N = 250
+
+Raw lines from `keep/measurements/sibling-250.txt`:
+
+```text
+# keep/measurements/sibling-250.txt
+MEASURE case=sibling N=250 phase=baseline ts=2026-12-20T22:24:55Z pid=11933 VmRSS_kB=100664 VmHWM_kB=100664 utime_ticks=2 stime_ticks=17 unit_memory_peak_bytes=71045120 unit_memory_current_bytes=70533120
+WAITED case=sibling N=250 chain_create_polls=2 chain_procs=251
+MEASURE case=sibling N=250 phase=during_chain ts=2026-12-20T22:25:01Z pid=11933 VmRSS_kB=106396 VmHWM_kB=106396 utime_ticks=11 stime_ticks=23 unit_memory_peak_bytes=78446592 unit_memory_current_bytes=77680640
+MEASURE case=sibling N=250 phase=after_end ts=2026-12-20T22:25:08Z pid=11933 VmRSS_kB=105908 VmHWM_kB=105936 utime_ticks=12 stime_ticks=27 unit_memory_peak_bytes=78446592 unit_memory_current_bytes=76292096
+DAEMON_LOG_STATS case=sibling N=250 log_bytes=311778 queue_full_lines=145 exec_event_lines=436 exit_event_lines=153 daemon_active=active
+```
+
+- Baseline: VmRSS 100664 kB (98.30 MiB), VmHWM 100664 kB (98.30 MiB), unit memory.peak 71045120 B (67.75 MiB), CPU 2 utime + 17 stime ticks = 0.19 s.
+- While siblings stand: VmRSS 106396 kB (103.90 MiB), VmHWM 106396 kB (103.90 MiB), unit memory.peak 78446592 B (74.81 MiB), CPU 11 utime + 23 stime ticks = 0.34 s.
+- After siblings ended: VmRSS 105908 kB (103.43 MiB), VmHWM 105936 kB (103.45 MiB), unit memory.peak 78446592 B (74.81 MiB), CPU 12 utime + 27 stime ticks = 0.39 s.
+- Delta VmRSS while standing vs baseline: +5732 kB (+5.60 MiB).
+- Queue-full debug lines: 145. Process count while standing: 251.
+
+### Sibling N = 500
+
+Raw lines from `keep/measurements/sibling-500.txt`:
+
+```text
+# keep/measurements/sibling-500.txt
+MEASURE case=sibling N=500 phase=baseline ts=2026-12-20T22:25:19Z pid=12235 VmRSS_kB=101052 VmHWM_kB=101052 utime_ticks=2 stime_ticks=19 unit_memory_peak_bytes=70840320 unit_memory_current_bytes=70569984
+WAITED case=sibling N=500 chain_create_polls=4 chain_procs=501
+MEASURE case=sibling N=500 phase=during_chain ts=2026-12-20T22:25:26Z pid=12235 VmRSS_kB=105472 VmHWM_kB=105472 utime_ticks=7 stime_ticks=28 unit_memory_peak_bytes=76189696 unit_memory_current_bytes=75931648
+MEASURE case=sibling N=500 phase=after_end ts=2026-12-20T22:25:32Z pid=12235 VmRSS_kB=106604 VmHWM_kB=106604 utime_ticks=10 stime_ticks=31 unit_memory_peak_bytes=77000704 unit_memory_current_bytes=76742656
+DAEMON_LOG_STATS case=sibling N=500 log_bytes=292550 queue_full_lines=745 exec_event_lines=170 exit_event_lines=192 daemon_active=active
+```
+
+- Baseline: VmRSS 101052 kB (98.68 MiB), VmHWM 101052 kB (98.68 MiB), unit memory.peak 70840320 B (67.56 MiB), CPU 2 utime + 19 stime ticks = 0.21 s.
+- While siblings stand: VmRSS 105472 kB (103.00 MiB), VmHWM 105472 kB (103.00 MiB), unit memory.peak 76189696 B (72.66 MiB), CPU 7 utime + 28 stime ticks = 0.35 s.
+- After siblings ended: VmRSS 106604 kB (104.11 MiB), VmHWM 106604 kB (104.11 MiB), unit memory.peak 77000704 B (73.43 MiB), CPU 10 utime + 31 stime ticks = 0.41 s.
+- Delta VmRSS while standing vs baseline: +4420 kB (+4.32 MiB).
+- Queue-full debug lines: 745. Process count while standing: 501.
+
+### Sibling N = 1000
+
+Raw lines from `keep/measurements/sibling-1000.txt`:
+
+```text
+# keep/measurements/sibling-1000.txt
+MEASURE case=sibling N=1000 phase=baseline ts=2026-12-20T22:25:48Z pid=12805 VmRSS_kB=100896 VmHWM_kB=100896 utime_ticks=6 stime_ticks=39 unit_memory_peak_bytes=71081984 unit_memory_current_bytes=70676480
+WAITED case=sibling N=1000 chain_create_polls=18 chain_procs=1001
+MEASURE case=sibling N=1000 phase=during_chain ts=2026-12-20T22:25:56Z pid=12805 VmRSS_kB=109240 VmHWM_kB=113212 utime_ticks=46 stime_ticks=81 unit_memory_peak_bytes=87752704 unit_memory_current_bytes=83070976
+MEASURE case=sibling N=1000 phase=after_end ts=2026-12-20T22:26:02Z pid=12805 VmRSS_kB=108188 VmHWM_kB=113212 utime_ticks=55 stime_ticks=83 unit_memory_peak_bytes=87752704 unit_memory_current_bytes=79400960
+DAEMON_LOG_STATS case=sibling N=1000 log_bytes=804758 queue_full_lines=782 exec_event_lines=989 exit_event_lines=736 daemon_active=active
+```
+
+- Baseline: VmRSS 100896 kB (98.53 MiB), VmHWM 100896 kB (98.53 MiB), unit memory.peak 71081984 B (67.79 MiB), CPU 6 utime + 39 stime ticks = 0.45 s.
+- While siblings stand: VmRSS 109240 kB (106.68 MiB), VmHWM 113212 kB (110.56 MiB), unit memory.peak 87752704 B (83.69 MiB), CPU 46 utime + 81 stime ticks = 1.27 s.
+- After siblings ended: VmRSS 108188 kB (105.65 MiB), VmHWM 113212 kB (110.56 MiB), unit memory.peak 87752704 B (83.69 MiB), CPU 55 utime + 83 stime ticks = 1.38 s.
+- Delta VmRSS while standing vs baseline: +8344 kB (+8.15 MiB). Delta VmHWM: +12316 kB (+12.03 MiB).
+- Queue-full debug lines: 782. Process count while standing: 1001.
+
+### Sibling N = 2000
+
+Raw lines from `keep/measurements/sibling-2000.txt`:
+
+```text
+# keep/measurements/sibling-2000.txt
+MEASURE case=sibling N=2000 phase=baseline ts=2026-12-20T22:26:13Z pid=13856 VmRSS_kB=100580 VmHWM_kB=100580 utime_ticks=2 stime_ticks=16 unit_memory_peak_bytes=71028736 unit_memory_current_bytes=70356992
+WAITED case=sibling N=2000 chain_create_polls=18 chain_procs=2001
+MEASURE case=sibling N=2000 phase=during_chain ts=2026-12-20T22:26:21Z pid=13856 VmRSS_kB=109088 VmHWM_kB=109088 utime_ticks=26 stime_ticks=29 unit_memory_peak_bytes=85217280 unit_memory_current_bytes=84701184
+MEASURE case=sibling N=2000 phase=after_end ts=2026-12-20T22:26:28Z pid=13856 VmRSS_kB=108564 VmHWM_kB=110440 utime_ticks=33 stime_ticks=34 unit_memory_peak_bytes=86749184 unit_memory_current_bytes=80015360
+DAEMON_LOG_STATS case=sibling N=2000 log_bytes=1234821 queue_full_lines=1841 exec_event_lines=1451 exit_event_lines=468 daemon_active=active
+```
+
+- Baseline: VmRSS 100580 kB (98.22 MiB), VmHWM 100580 kB (98.22 MiB), unit memory.peak 71028736 B (67.74 MiB), CPU 2 utime + 16 stime ticks = 0.18 s.
+- While siblings stand: VmRSS 109088 kB (106.53 MiB), VmHWM 109088 kB (106.53 MiB), unit memory.peak 85217280 B (81.27 MiB), CPU 26 utime + 29 stime ticks = 0.55 s.
+- After siblings ended: VmRSS 108564 kB (106.02 MiB), VmHWM 110440 kB (107.85 MiB), unit memory.peak 86749184 B (82.73 MiB), CPU 33 utime + 34 stime ticks = 0.67 s.
+- Delta VmRSS while standing vs baseline: +8508 kB (+8.31 MiB). Delta VmHWM: +9860 kB (+9.63 MiB).
+- Queue-full debug lines: 1841. Process count while standing: 2001.
+
+## Observations and limits
+
+- All four requested N values were measured for both chain and siblings. The largest daemon reading was at chain N=2000: VmRSS 612500 kB (598.14 MiB) after the chain ended and 606464 kB (592.25 MiB) while standing, with unit memory.peak 603705344 B (575.74 MiB). This is well below half of the guest's 8192 MiB (4096 MiB), so no N was skipped. The host incident's 40 GiB resident growth was not reached in an 8 GiB guest limited to N=2000; N above 2000 was outside this task.
+- Memory while standing grows much faster with chain depth than with the same number of siblings. Chain VmRSS deltas over baseline were +39968 kB at N=250, +115872 kB at N=500, +358052 kB at N=1000, and +505588 kB at N=2000. Sibling VmRSS deltas were +5732, +4420, +8344, and +8508 kB for the same N values. The chain-to-sibling delta ratio rises from about 7.0 at N=250 to 59.4 at N=2000.
+- The growth from N=1000 to N=2000 is not the clean factor of four a pure square law would predict, and CPU time at N=2000 (951 ticks, 9.51 s while standing) is lower than at N=1000 (3036 ticks, 30.36 s while standing). The cause visible in the logs is the large number of dropped events: queue-full debug lines were 1248 at chain N=1000 and 1845 at chain N=2000, and logged exec events at N=2000 were 792, far below the 2002 processes in the chain. With `QueueEventsSize` 0 and 8 workers, events are discarded before the daemon processes them, which limits both processing work and tree growth at the higher depth. The exact number of lost records is not derivable from the line count alone, because one full-queue debug line can accompany multiple drained records.
+- Queue-full debug lines appeared for every case, including N=10 smoke runs and sibling cases (for example 146 at chain N=250, 145 at sibling N=250). Dropped events are therefore part of the observed behavior of this exact configuration.
+- After the chain was ended, memory did not fall below the while-standing value. For chain N=1000, VmRSS went from 458752 kB while standing to 471068 kB after ending; for chain N=2000, from 606464 kB to 612500 kB. That is consistent with the recorded behavior of keeping live process records, delayed exit handling, and Go heap retention; the slight increase between the two readings is not separated from the 1-second no-UI poller and the `systemctl` commands run between phases.
+- VmRSS and unit cgroup memory did not have equal absolute values at baseline in this guest (roughly 98 MiB VmRSS versus roughly 68 MiB unit memory.peak). Both are reported raw, and both grew by similar deltas during each chain.
+- Debug logging was required to see `events queue full`. The debug line `[eBPF exec event] reusing parent tree` prints the whole parent tree for each event, so debug logging itself adds CPU, allocations and file I/O to the measurements, and the log file is a major reason the queue drops at high burst rates.
+- The generator scripts are POSIX `sh`. The measurement script used bash builtins only for the polling window (to avoid generating extra exec events); `systemd-run` starting the generator and `systemctl` stopping it are outside that window and add a few shallow events.
+- Full daemon logs for each case were not copied out of the guest and the guest was destroyed; the kept measurement files contain the raw phase readings, log size, queue-full line counts, exec and exit event line counts, three sample queue-full lines, and daemon startup head lines.
+
+## VM destruction and cleanup
+
+The guest was destroyed with:
+
+```sh
+# host
+mvm --backend libvirt destroy osnitch-mem-repro-2026-12-20
+```
+
+The destroy answered `VM osnitch-mem-repro-2026-12-20 destroyed`, and a following `mvm --backend libvirt list` no longer listed that machine (it listed other sessions' `recovery-1` and `cfc-audit-20261220`, which this run did not touch). Before destruction, all generator units in the guest were inactive and `opensnitchd.service` was stopped; `systemctl list-units --all "osnitch*" "chain*" "sib*"` in the guest listed 0 loaded units. On the host, the three failed smoke-test scopes started by this run were reset with `systemctl --user reset-failed --no-ask-password guest-smoke-measure2.scope guest-smoke-measure3.scope guest-smoke-measure4.scope`; no process or scope started by this run remains.

@@ -69,10 +69,12 @@ Each is asked through the question tool when the step it decides is next
    its text,
    which the owner reads before it is opened.
    The fork under the owner's account and its one commit come first.
-- Before the tail merging in the crate is settled:
-   the size at which the small parts at the end are merged,
-   chosen by the session from the run's figures and recorded,
-   open to the owner's veto.
+- Open to the owner's veto,
+   no answer needed:
+   the shared index merges the small parts at its end once they hold 10,000 names,
+   the size the session chose from the run's figures
+   (`doc/planning/music-player-shared-search-parts-one-character-answers-and-merging.md`,
+   the heading on tail merging as built).
 
 ## What the coordinating session did with the live entries outside the hold (2026-12-19T16:50:15-05:00)
 
