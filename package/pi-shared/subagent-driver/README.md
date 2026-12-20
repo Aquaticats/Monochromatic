@@ -5955,6 +5955,10 @@ and the command exits `1` when any refused.
 A name with a leading dot,
 a name holding `/`,
 and a name already standing in the inbox are each refused rather than written over.
+When the rename onto the note's own name fails,
+the dotted file it wrote is removed,
+so the inbox keeps no entry that would block the next note of that name,
+and the command names the run that did not get its note and exits `1`.
 The note's own words are kept exactly as the file holds them:
 a note is a prompt.
 

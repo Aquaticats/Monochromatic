@@ -17,6 +17,7 @@ import { constants, } from 'node:fs';
 import {
   access,
   rename,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -135,9 +136,11 @@ function refuseANameThatIsNoEntry(name: string,): void {
 
  @param text - the note, kept exactly as it was given
 
+ @param renameFile - how the kept name is renamed onto the published name, which a test may replace to fail
+
  @returns the line that says the note is published
 
- @throws NoteNotPublishedError when the run's feed is not there, the name is no single entry of an inbox, or the name is taken
+ @throws NoteNotPublishedError when the run's feed is not there, the name is no single entry of an inbox, the name is taken, or the rename fails
 
  @example
  ```ts
@@ -148,10 +151,12 @@ export async function publishNote({
   runFolder,
   name,
   text,
+  renameFile = rename,
 }: {
   readonly runFolder: string;
   readonly name: string;
   readonly text: string;
+  readonly renameFile?: (from: string, to: string) => Promise<void>;
 },): Promise<string> {
   refuseANameThatIsNoEntry(name,);
   /**
@@ -202,15 +207,22 @@ export async function publishNote({
     throw error;
   }
   try {
-    await rename(
+    await renameFile(
       kept,
       published,
     );
   }
   catch (error) {
+    try {
+      await unlink(kept,);
+    }
+    catch (removeError) {
+      throw new NoteNotPublishedError(
+        `${kept} was written and could not be renamed onto ${name}, and its dotted file could not be removed either, so the driver reads no note of this name until a person removes it: rename failed: ${String(error,)}; removal failed: ${String(removeError,)}`,
+      );
+    }
     throw new NoteNotPublishedError(
-      `${kept} was written and could not be renamed onto ${name}, so the driver reads no note of this name until it is renamed: ${
-         String(error,)}`,
+      `${kept} was written and could not be renamed onto ${name}, so the note is not published and its dotted file was removed: ${String(error,)}`,
     );
   }
   return `PUBLISHED: ${runFolder} ${name} (${String(text.length,)} characters)`;
