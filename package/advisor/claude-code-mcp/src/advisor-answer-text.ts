@@ -15,11 +15,12 @@ import type { ReviewerFallback, } from './reviewer-types.ts';
 //region Helpers
 
 /**
- Collapse newlines and carriage returns so a reason stays on one line.
+ Collapse newlines and carriage returns so a reason stays on one line,
+ and drop the full stops it ends with so the sentence it is placed in ends once.
 
  @param text - reason text that may carry line breaks
 
- @returns one-line text with surrounding whitespace removed
+ @returns one-line text with surrounding whitespace and final full stops removed
 
  @example
  ```ts
@@ -27,12 +28,24 @@ import type { ReviewerFallback, } from './reviewer-types.ts';
  ```
  */
 function singleLineReason(text: string,): string {
-  return text
+  /**
+   Reason on one line with outer white space removed.
+   */
+  const oneLine = text
     .split('\n',)
     .join(' ',)
     .split('\r',)
     .join(' ',)
     .trim();
+  for (let end = oneLine.length; end > 0; end -= 1) {
+    if (oneLine[end - 1] !== '.') {
+      return oneLine.slice(
+        0,
+        end,
+      );
+    }
+  }
+  return '';
 }
 
 /**
@@ -76,7 +89,7 @@ function pluralNoun(
 function fallbackReasonsText(fallbacks: readonly ReviewerFallback[],): string {
   return fallbacks
     .map(function describeFallback(fallback,): string {
-      return `${fallback.model} did not answer (${fallback.outcome}): ${singleLineReason(fallback.reason,)}`;
+      return `${fallback.model} (${fallback.outcome}): ${singleLineReason(fallback.reason,)}`;
     },)
     .join('; ',);
 }

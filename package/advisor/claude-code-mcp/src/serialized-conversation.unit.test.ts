@@ -141,6 +141,11 @@ function conversationOf({
     skipped,
     unknownKindCounts,
     unreadableLineCount,
+    nonConversationKindCounts: new Map<string, number>(),
+    readByteRange: {
+      startByte: 0,
+      endByte: 0,
+    },
   };
 }
 
@@ -819,7 +824,7 @@ await describe({
         expect(serialized.closing,).toContain(`<<< ADVISOR-SERIALIZED FOCUS QUESTION BEGIN nonce="${FRAME_NONCE}" >>>`,);
         expect(serialized.closing,).toContain('Is the fixture plan sound?',);
         expect(serialized.closing,).toContain(`<<< ADVISOR-SERIALIZED FOCUS QUESTION END nonce="${FRAME_NONCE}" >>>`,);
-        expect(serialized.closing,).not.toContain('No focus question was supplied.',);
+        expect(serialized.closing,).not.toContain('No focus question was supplied,',);
       },
     },),
     it({
@@ -834,7 +839,7 @@ await describe({
           },),
           frameNonce: FRAME_NONCE,
         },);
-        expect(serialized.closing,).toContain('No focus question was supplied.',);
+        expect(serialized.closing,).toContain('No focus question was supplied,',);
         expect(serialized.closing,).not.toContain('FOCUS QUESTION BEGIN',);
       },
     },),
@@ -849,7 +854,7 @@ await describe({
           question: '  \n\t ',
           frameNonce: FRAME_NONCE,
         },);
-        expect(serialized.closing,).toContain('No focus question was supplied.',);
+        expect(serialized.closing,).toContain('No focus question was supplied,',);
         expect(serialized.closing,).not.toContain('FOCUS QUESTION BEGIN',);
       },
     },),
