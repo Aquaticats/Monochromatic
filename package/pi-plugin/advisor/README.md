@@ -194,7 +194,15 @@ and ancestor context instructions remain available even when conversation
 messages containing earlier file reads were compacted.
 The selected model's context budget includes this expanded system prompt.
 
-Project config overrides global scalar values.
+Project config overrides global values whole,
+so a project `defaultReviewerModel` replaces the global string or array completely.
+`defaultReviewerModel` is optional and user config only;
+it is either a string or an ordered array of strings.
+A string keeps the existing configured-reviewer behavior.
+An array restricts the initial reviewer and every serial fallback and overlap to its entries in array order,
+skips unresolvable or capacity-ineligible entries with their reasons in the selection reason,
+and fails when no entry can answer, including an empty array.
+An explicit `model` tool argument or `/advisor <slug>` remains exact and wins over the array.
 Preference ranking is not configurable here.
 The initial model comes from empty params or the explicit `model` tool parameter;
 default failure recovery remains constrained by the operation's scoped candidates.

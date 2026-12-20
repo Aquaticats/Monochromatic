@@ -18,6 +18,12 @@ import {
   scopeIncludingConfiguredReviewer,
   selectAdvisorModel,
 } from './advisor-selection.ts';
+import {
+  NO_CONFIGURED_REVIEWER_ARRAY,
+  buildConfiguredReviewerArrayContextSelection,
+  resolveConfiguredReviewerArray,
+} from './configured-reviewer-array.ts';
+import { contextForSelectedModel, } from './context-for-selected-model.ts';
 import { rankDefaultAdvisorCandidates, } from './default-ranking.ts';
 import type {
   AdvisorModelResolution,
@@ -192,50 +198,6 @@ function selectedContextCandidate(
   );
 }
 
-/**
- Return the context built for an explicitly requested model.
-
- @param contexts - context built per canonical slug
-
- @param unsizedDiagnostics - capacity diagnostic per canonical slug
-
- @param canonicalSlug - canonical slug of the explicitly requested model
-
- @returns serialized context using the requested model's own budget
-
- @throws {@link AdvisorOutputCapacityError} when the requested model cannot size a review
-
- @example
- ```typescript
- contextForSelectedModel({ contexts, unsizedDiagnostics, canonicalSlug: 'provider/model' });
- ```
- */
-function contextForSelectedModel(
-  {
-    contexts,
-    unsizedDiagnostics,
-    canonicalSlug,
-  }: {
-    readonly contexts: ReadonlyMap<string, AdvisorContext>;
-    readonly unsizedDiagnostics: ReadonlyMap<string, string>;
-    readonly canonicalSlug: string;
-  },
-): AdvisorContext {
-  /**
-   Context built for the requested model, absent when its cap cannot size a review.
-   */
-  const advisorContext = contexts.get(canonicalSlug,);
-  if (advisorContext !== undefined)
-    return advisorContext;
-  /**
-   Capacity diagnostic the requested model raised, absent when it was never sized.
-   */
-  const diagnostic = unsizedDiagnostics.get(canonicalSlug,);
-  throw new AdvisorOutputCapacityError(
-    diagnostic ?? `${canonicalSlug}: requested model has no context budget`,
-  );
-}
-
 //endregion Candidate lookup
 
 //region Public API
@@ -328,6 +290,22 @@ export function selectAdvisorRunContext(
           .canonicalSlug,
       },),
     };
+  }
+  /**
+   Ordered configured array resolution; when present it fixes every candidate.
+   */
+  const configuredArray = resolveConfiguredReviewerArray({
+    config: options.config,
+    scope: options.scope,
+    modelRegistry: options.modelRegistry,
+    capacityDiagnostics: unsizedDiagnostics,
+  },);
+  if (configuredArray
+    !== NO_CONFIGURED_REVIEWER_ARRAY) {
+    return buildConfiguredReviewerArrayContextSelection({
+      resolution: configuredArray,
+      contexts,
+    },);
   }
   /**
    Scoped models whose own caps size a review.
