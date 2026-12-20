@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@monochromatic-dev/advisor-core": "workspace:*",
+    "@monochromatic-dev/advisor-evidence-size": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/pi-plugin-rate-limit-fallback": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
