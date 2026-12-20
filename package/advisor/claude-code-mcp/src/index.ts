@@ -10,6 +10,29 @@
  */
 
 export {
+  AdvisorLedgerError,
+  appendAdvisorLedgerEntry,
+  readAdvisorLedger,
+} from './advisor-call-ledger.ts';
+export type {
+  AdvisorLedgerEntry,
+  AdvisorLedgerEntryInput,
+  AdvisorLedgerRead,
+  AppendAdvisorLedgerEntryOptions,
+} from './advisor-call-ledger.ts';
+export {
+  AdvisorSettingsError,
+  DEFAULT_ADVISOR_SETTINGS,
+  parseAdvisorSettings,
+  readAdvisorSettings,
+} from './advisor-settings.ts';
+export type { AdvisorSettings, } from './advisor-settings.ts';
+export {
+  advisorLedgerFilePath,
+  advisorSettingsFilePath,
+} from './advisor-user-paths.ts';
+export type { AdvisorUserPathOptions, } from './advisor-user-paths.ts';
+export {
   ADVISOR_REVIEWER_MARKER_VALUE,
   ADVISOR_REVIEWER_MARKER_VARIABLE,
   REVIEWER_DISABLE_ADVISOR_VALUE,
@@ -41,3 +64,15 @@ export type {
   ReviewerRunResult,
   ReviewerUsage,
 } from './reviewer-types.ts';
+export { serializeConversation, } from './serialized-conversation.ts';
+export { joinSerializedConversation, } from './serialized-conversation-join.ts';
+export { AdvisorSerializedConversationError, } from './serialized-conversation-error.ts';
+export type {
+  AdvisorSerializedConversationErrorKind,
+} from './serialized-conversation-error.ts';
+export type {
+  JoinSerializedConversationOptions,
+  SerializeConversationOptions,
+  SerializedConversation,
+  SerializedConversationItem,
+} from './serialized-conversation-types.ts';
