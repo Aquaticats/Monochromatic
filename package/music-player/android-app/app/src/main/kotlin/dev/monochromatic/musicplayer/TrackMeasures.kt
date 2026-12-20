@@ -252,6 +252,7 @@ object TrackMeasures {
     //   /* build arrays, nativePeekPeaks, decode pairs */
     // }
     // ```
+    /** Reads one page's metadata, asks the cache once for its peaks, and decodes the reply keyed by URI. */
     private suspend fun peekPage(
         context: Context,
         tracks: List<Track>,
@@ -325,6 +326,7 @@ object TrackMeasures {
     //   return [rows.indexOf(visible[0]), visible.length];
     // }
     // ```
+    /** Maps the visible window of page positions onto the filtered metadata array's positions. */
     private fun metadataWindow(
         rows: List<PageRowMeta>,
         trackCount: Int,

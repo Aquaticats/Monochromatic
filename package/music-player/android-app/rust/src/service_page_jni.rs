@@ -186,12 +186,12 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     let decisions = service.get_page(request.unit, request.listed, request.screen);
     let mut slots: Vec<f32> = vec![f32::NAN; decisions.len() * PAGE_REPLY_SLOTS];
     for (index, decision) in decisions.into_iter().enumerate() {
-        let Some(decision) = decision else {
+        let Some(cached) = decision else {
             continue;
         };
         let base = index * PAGE_REPLY_SLOTS;
-        slots[base] = peak_dbtp(f64::from(decision.measured_peak)) as f32;
-        slots[base + 1] = match decision.peak_kind() {
+        slots[base] = peak_dbtp(f64::from(cached.measured_peak)) as f32;
+        slots[base + 1] = match cached.peak_kind() {
             PeakKind::Exact => KIND_CODE_EXACT,
             PeakKind::Sampled => KIND_CODE_SAMPLED,
         };

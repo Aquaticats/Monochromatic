@@ -61,7 +61,9 @@ internal suspend fun reportFirstVisibleTrack(
 // In TS you'd write (pseudocode):
 // ```ts
 // async function reportVisibleTrackWindow(
-//   windows: AsyncIterable<[number, number]>, entries: TrackListEntry[], report: (index: number, count: number) => void,
+//   windows: AsyncIterable<[number, number]>,
+//   entries: TrackListEntry[],
+//   report: (index: number, count: number) => void,
 // ) {
 //   for await (const [position, count] of windows) {
 //     const index = libraryIndexNear(entries, position) ?? NO_VISIBLE_TRACK;

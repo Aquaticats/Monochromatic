@@ -89,10 +89,31 @@ fn page_listing() -> Vec<PrivacyCacheListed> {
     return listed;
 }
 
+/// Build a balanced page of two folders with `per_folder` synthetic tracks each.
+fn split_page_listing(per_folder: usize) -> Vec<PrivacyCacheListed> {
+    let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(per_folder * 2);
+    for folder in ["Album A", "Album B"] {
+        for track in 0..per_folder {
+            let index = listed.len();
+            listed.push(PrivacyCacheListed {
+                folder: vec![folder.to_owned()],
+                name: format!("track-{track:04}.mp3"),
+                size: 3_000_000 + index as u64,
+                mtime_ns: BASE_MTIME_NS + index as i128 * MTIME_STEP_NS,
+                btime_ns: None,
+            });
+        }
+    }
+    return listed;
+}
+
 /// Build a closed cache whose page measurements sit under the page's clusters.
-fn prepare_closed_store(scratch: &Scratch) -> (PathBuf, Vec<PrivacyCacheListed>) {
-    let cache_root = scratch.path().join("peak-cache");
-    let page = page_listing();
+fn prepare_closed_store(
+    scratch: &Scratch,
+    label: &str,
+    page: Vec<PrivacyCacheListed>,
+) -> (PathBuf, Vec<PrivacyCacheListed>) {
+    let cache_root = scratch.path().join(format!("peak-cache-{label}"));
     let mut library =
         PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
             .expect("privacy cache library opens");
@@ -176,7 +197,7 @@ fn open_page_actor(cache_root: &Path, page: &[PrivacyCacheListed]) -> ActorState
 #[test]
 fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
     let scratch = Scratch::new("fit");
-    let (cache_root, page) = prepare_closed_store(&scratch);
+    let (cache_root, page) = prepare_closed_store(&scratch, "fit", page_listing());
     let mut actor = open_page_actor(&cache_root, &page);
     let before = total_reads(&actor);
     let got = actor.get_page(UNIT, &page, Some((0, 10)));
@@ -184,7 +205,7 @@ fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
     println!("page screen lookup reads: {reads:?}");
     assert_eq!(got.len(), PAGE_TRACKS, "the page lookup returns every page row");
     assert!(
-        got.iter().all(|decision| *decision == Some(TEST_DECISION)),
+        got.iter().all(|decision| return *decision == Some(TEST_DECISION)),
         "every page row returns its cached exact decision"
     );
     assert_eq!(reads.0, 1, "the screen rows come from one store read; reads={reads:?}");
@@ -195,7 +216,7 @@ fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
     let scroll_reads = delta(scroll_before, total_reads(&actor));
     println!("scroll within the page reads: {scroll_reads:?}");
     assert!(
-        scrolled.iter().all(|decision| *decision == Some(TEST_DECISION)),
+        scrolled.iter().all(|decision| return *decision == Some(TEST_DECISION)),
         "scrolling within the page returns the same decisions"
     );
     assert_eq!(scroll_reads.0, 0, "scrolling within the page reads nothing; reads={scroll_reads:?}");
@@ -207,4 +228,36 @@ fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
     assert_eq!(single, Some(TEST_DECISION));
     assert_eq!(single_reads.0, 0, "a playing-track lookup after the page reads nothing; reads={single_reads:?}");
     assert_eq!(actor.track_lookups, 1, "the single-track path still makes one lookup");
+}
+
+/// A page too wide for one read looks up only the rows on screen and leaves the rest of the page alone.
+#[test]
+fn a_page_too_wide_for_one_read_looks_up_only_the_screen_rows() {
+    let scratch = Scratch::new("wide");
+    let per_folder: usize = 6_000;
+    let page = split_page_listing(per_folder);
+    let total_stat_bytes: u64 = page.len() as u64 * 47;
+    let (cache_root, page) = prepare_closed_store(&scratch, "wide", page);
+    let mut actor = open_page_actor(&cache_root, &page);
+    let before = total_reads(&actor);
+    let got = actor.get_page(UNIT, &page, Some((0, 10)));
+    let reads = delta(before, total_reads(&actor));
+    println!("wide page screen reads: {reads:?}");
+    assert!(
+        got[..10]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "the ten screen rows return their cached decisions"
+    );
+    assert!(
+        got[per_folder..]
+            .iter()
+            .all(|decision| return decision.is_none()),
+        "the other folder on the page is not read"
+    );
+    assert!(
+        reads.1 < total_stat_bytes,
+        "the screen read is smaller than the whole page; reads={reads:?} page={total_stat_bytes}"
+    );
+    assert_eq!(actor.track_lookups, 0, "the wide page path makes no per-track lookup");
 }

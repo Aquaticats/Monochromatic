@@ -222,7 +222,7 @@ impl ActorState {
                     .library
                     .as_mut()
                     .and_then(|lib| return lib.lookup(view, &[cluster]).ok())
-                    .map(|found| (found, vec![cluster])),
+                    .map(|found| return (found, vec![cluster])),
                 None => self
                     .library
                     .as_mut()
