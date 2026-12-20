@@ -531,7 +531,7 @@ features,
 destructive actions,
 values.
 Block on the answer:
-waiting almost always beats a wrong path.
+waiting almost always beats a rabbit hole.
 Decide internal test choices.
 
 QGR:

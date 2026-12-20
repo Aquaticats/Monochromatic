@@ -909,7 +909,13 @@ After two runs that went down wrong paths the same evening
 the owner wrote,
 before 22:46:11:
 "Update the rule about asking me to say it's almost always better to block on me rather than going down a wrong rabbit hole."
-So rule `ASK` in `AGENTS.md` now says to block on the answer to a choice no measurement or record settles.
+So rule `ASK` in `AGENTS.md` now says to block on the answer to a choice no measurement or record settles,
+because waiting almost always beats a rabbit hole.
+The first wording said "a wrong path";
+the owner corrected it,
+before 22:47:43:
+"There is a reason I used 'rabbit hole' instead of path:
+You're supposed to make the wording imply only long paths are included."
 
 ## Two held issues fixed by mistake stay fixed
 
