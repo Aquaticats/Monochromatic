@@ -4,7 +4,7 @@
   "description": "Harness-neutral NeuralWatt listing core: listing-to-facts mapping, thinking-level expansion, the checked-in snapshot, and the bounded listing fetch shared by the DSH and pi NeuralWatt plugins",
   "type": "module",
   "private": true,
-  "version": "0.0.74",
+  "version": "0.0.75",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -34,8 +34,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/node": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/agent-harness-shared/neuralwatt-listing"
 }

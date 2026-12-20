@@ -1154,7 +1154,7 @@ and crash-reproduction guidance.
 The package's TypeScript is the crate's `bin` tooling
 and the pattern conversions in `src`.
 The package `lint` task runs `cargo check`,
-then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
+then `lint:scripts:types` (`tsrs --build` over the `tsconfig.json` include list),
 then `lint:scripts:oxlint` over `src` and `bin`.
 `pants --no-pantsd export-codegen //package/forbidden-strings/cli:lint.types` runs the same type check directly;
 `lint:scripts:types` remains the script-lint alias.
