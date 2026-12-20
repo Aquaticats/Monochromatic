@@ -1,0 +1,176 @@
+/**
+ The provider port the provider-neutral `run-commit` core drives: one provider's
+ template store, machine create, command streaming, file pull and destroy.
+
+ The Beam backend, the Google Cloud backend and the virtual provider each
+ implement this port, so the preflight, guest script, lock, teardown and exit
+ status rules live once in {@link runCommitWithPorts}.
+
+ @module
+ */
+
+import type {
+  CreatedMachine,
+} from '../types.ts';
+
+//region Shapes
+
+/**
+ What one provider is asked to create for one `run-commit` run.
+
+ @example
+ ```ts
+ const request: RunCommitCreateRequest = { name: 'wt-e1a2b3c4', templateName: 'wt-0123456789ab', templatePresent: false };
+ ```
+ */
+export type RunCommitCreateRequest = {
+  /**
+   Machine name without mvm's prefix.
+   */
+  readonly name: string;
+  /**
+   Worktree template name the machine may boot from.
+   */
+  readonly templateName: string;
+  /**
+   Whether the worktree template already exists on this provider.
+   */
+  readonly templatePresent: boolean;
+  /**
+   Fewest virtual CPUs the machine may have.
+   */
+  readonly vcpus?: number;
+  /**
+   Least memory the machine may have, in gibibytes.
+   */
+  readonly memoryGiB?: number;
+  /**
+   Longest a quota wait may last, in seconds, or omitted for the provider's default.
+   */
+  readonly quotaWaitSeconds?: number;
+  /**
+   Beam capacity tier pinned by an offer, when the virtual provider chose one.
+   */
+  readonly cpuTier?: 'performance' | 'shared' | 'spot';
+  /**
+   Zone or region an offer pinned.
+   */
+  readonly location?: string;
+  /**
+   Machine type an offer pinned.
+   */
+  readonly serverType?: string;
+  /**
+   Google Cloud provisioning model an offer pinned.
+   */
+  readonly provisioningModel?: 'SPOT' | 'STANDARD';
+};
+
+/**
+ What one provider port supplies to {@link runCommitWithPorts}.
+
+ @example
+ ```ts
+ const port: RunCommitPort = beamRunCommitPort;
+ ```
+ */
+export type RunCommitPort = {
+  /**
+   Concrete provider behind this port, for the answer.
+   */
+  readonly kind: string;
+  /**
+   Full provider machine name of one unprefixed name.
+   */
+  readonly fullNameOf: (name: string,) => string;
+  /**
+   Validates one machine or template name for this provider.
+   */
+  readonly validateName: (name: string,) => void;
+  /**
+   Lists the worktree templates this provider holds.
+   */
+  readonly listTemplates: () => Promise<readonly string[]>;
+  /**
+   Saves the machine as the named worktree template.
+   */
+  readonly createTemplate: (input: {
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly templatePresent: boolean;
+  },) => Promise<void>;
+  /**
+   Removes the named worktree template, on providers that replace it by removing.
+   */
+  readonly removeTemplate: (input: {
+    readonly templateName: string;
+  },) => Promise<void>;
+  /**
+   Whether the template is the machine's own boot disk and is updated in place.
+   */
+  readonly templateIsTheMachineDisk?: boolean;
+  /**
+   Creates the ephemeral machine, optionally from the worktree template.
+   */
+  readonly createMachine: (request: RunCommitCreateRequest,) => Promise<CreatedMachine>;
+  /**
+   Streams one guest command line and answers its exit code.
+   */
+  readonly streamCommand: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<number>;
+  /**
+   Pulls one file out of the machine.
+   */
+  readonly pullFile: (input: {
+    readonly name: string;
+    readonly guestPath: string;
+  },) => Promise<Buffer>;
+  /**
+   Destroys the ephemeral machine and answers only when confirmed gone, or throws.
+   */
+  readonly destroyMachine: (input: {
+    readonly name: string;
+    readonly templatePresent: boolean;
+    readonly templateSaved: boolean;
+  },) => Promise<void>;
+  /**
+   The sentence naming a machine a failed destroy may have left standing.
+   */
+  readonly mayStillStandSentence: (name: string,) => string;
+  /**
+   Whether one create failure may move the run to the next priced offer.
+   */
+  readonly isRecoverableCreateFailure: (error: unknown,) => boolean;
+};
+
+/**
+ One provider attempt, its create arguments and the line naming its answer.
+
+ @example
+ ```ts
+ const attempt: RunCommitAttempt = { create: { vcpus: 4 }, port: beamRunCommitPort, provider: 'beam' };
+ ```
+ */
+export type RunCommitAttempt = {
+  /**
+   Port to create and drive the machine through.
+   */
+  readonly port: RunCommitPort;
+  /**
+   Provider word named in the answer.
+   */
+  readonly provider: string;
+  /**
+   Create arguments beyond the name and template.
+   */
+  readonly create: Omit<RunCommitCreateRequest, 'name' | 'templateName' | 'templatePresent'>;
+  /**
+   Line naming the offer the answer prints when this attempt wins.
+   */
+  readonly answerLine?: string;
+};
+
+//endregion Shapes

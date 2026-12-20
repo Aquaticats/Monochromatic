@@ -1,8 +1,8 @@
 /**
  Bringing named files back from a `run-commit` machine.
 
- The host pulls each named file out of the still-running machine through
- `beam vm exec` before the machine is destroyed, and writes it under the
+ The host pulls each named file out of the still-running machine through the
+ chosen provider port before the machine is destroyed, and writes it under the
  caller's working folder beside the command's own output.
 
  @module
@@ -14,7 +14,6 @@ import { basename, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
-import { beamPull, } from './exec.ts';
 
 //region Shapes
 
@@ -111,6 +110,8 @@ function resolvedGuestPathOf(guestPath: string,): string {
  Copies every named result file out of the machine into the caller's working
  folder, answering the files that could not be copied.
 
+ @param pullFile - chosen provider port's file pull
+
  @param targets - guest paths and their host file names
 
  @param machineName - ephemeral machine name without mvm's prefix
@@ -119,14 +120,19 @@ function resolvedGuestPathOf(guestPath: string,): string {
 
  @example
  ```ts
- const failures = await bringBackRunCommitResults({ machineName: 'wt-e1a2b3c4', targets });
+ const failures = await bringBackRunCommitResults({ machineName: 'wt-e1a2b3c4', pullFile, targets });
  ```
  */
 export async function bringBackRunCommitResults({
   machineName,
+  pullFile,
   targets,
 }: {
   readonly machineName: string;
+  readonly pullFile: (input: {
+    readonly name: string;
+    readonly guestPath: string;
+  },) => Promise<Buffer>;
   readonly targets: readonly RunCommitResultTarget[];
 },): Promise<readonly RunCommitResultFailure[]> {
   /**
@@ -139,7 +145,7 @@ export async function bringBackRunCommitResults({
       /**
        File bytes pulled out of the guest.
        */
-      const bytes = await beamPull({
+      const bytes = await pullFile({
         guestPath: resolvedGuestPathOf(target.guestPath,),
         name: machineName,
       },);

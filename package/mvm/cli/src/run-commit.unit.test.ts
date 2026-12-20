@@ -34,14 +34,23 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  acquireRunCommitLock,
   anonymousRemoteUrlOf,
+  GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
+  gcloudGuestCommandWords,
   isFullCommitHashOf,
   readToolchainPins,
   resultTargetsOf,
+  RUN_COMMIT_DISK_WEIGHT,
   RUN_COMMIT_REPOSITORY_DIR,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
+  worktreeMachineNameOf,
+  createLocalBeamGcloudBackend,
+  createProviderRecordStore,
+  type RunCommitCreateRequest,
+  type RunCommitPort,
 } from '../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -54,6 +63,16 @@ import {
   prepareBeamWorld,
   readBeamWorld,
 } from './backend/beam/fixture.beam-world.ts';
+import {
+  gcloudCalls,
+  gcloudEnv,
+  prepareGcloudWorld,
+  readGcloudWorld,
+} from './backend/gcloud/fixture.gcloud-world.ts';
+import {
+  fixtureBeamPriceListRead,
+  fixtureCloudRunPriceListRead,
+} from './backend/price-lists/fixture.price-lists.ts';
 
 //region Helpers
 
@@ -564,6 +583,210 @@ async function waitForNewStarted(state: string,): Promise<void> {
     }
   }
   throw new Error('the stand-in never reported a create started',);
+}
+
+/**
+ A stand-in public key line, shaped like `ssh-keygen`'s output and marked as a
+ stand-in: no `ssh` reads it in these cases.
+ */
+const GCLOUD_STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in';
+
+/**
+ Writes a disposable Google Cloud host keypair under the sandbox and answers the
+ environment variable naming its folder.
+
+ @param sandbox - sandbox whose state holds the keypair
+
+ @returns `MVM_GCLOUD_DATA_DIR` for the child
+ */
+async function gcloudHostKeyEnv({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<Readonly<Record<string, string>>> {
+  const dir = join(
+    sandbox.state,
+    'gcloud-host',
+  );
+  await mkdir(dir, { recursive: true, },);
+  await writeFile(
+    join(dir, 'id_ed25519',),
+    'stand-in private key; no ssh reads it in this case\n',
+    { mode: 0o600, },
+  );
+  await writeFile(
+    join(dir, 'id_ed25519.pub',),
+    `${GCLOUD_STAND_IN_PUBLIC_KEY}\n`,
+  );
+  return { MVM_GCLOUD_DATA_DIR: dir, };
+}
+
+/**
+ The environment a Google Cloud run-commit child needs: stand-in commands, a
+ host keypair, disposable records and the host's Git.
+
+ @param sandbox - sandbox supplying the home
+
+ @param state - Google Cloud stand-in state directory
+
+ @returns environment variables for the child
+ */
+async function gcloudCliEnv({
+  sandbox,
+  state,
+}: {
+  readonly sandbox: Sandbox;
+  readonly state: string;
+},): Promise<Record<string, string>> {
+  return {
+    ...gcloudEnv({ state, }),
+    ...await gcloudHostKeyEnv({ sandbox, }),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    MVM_PROVIDER_RECORDS_DIR: join(
+      sandbox.home,
+      'provider-records',
+    ),
+    PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
+  };
+}
+
+/**
+ The standard zones a Google Cloud run-commit stand-in offers, Montreal first.
+ */
+function gcloudStandardZones() {
+  return [
+    { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+    { name: 'northamerica-northeast1-b', region: 'northamerica-northeast1', status: 'UP', },
+  ] as const;
+}
+
+/**
+ The machine types the Google Cloud run-commit stand-in offers.
+ */
+function gcloudStandardMachineTypes() {
+  return [
+    { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+    { guestCpus: 4, memoryMb: 16_384, name: 'n4-standard-4', zone: 'northamerica-northeast1-a', },
+    { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-b', },
+  ] as const;
+}
+
+/**
+ Starts one Google Cloud run-commit CLI child from a fixture worktree.
+
+ @param args - words after the backend words
+
+ @param sandbox - sandbox whose home and PATH the child gets
+
+ @param state - Google Cloud stand-in state directory
+
+ @param work - fixture worktree folder
+
+ @returns the child and a promise of its ending
+ */
+async function startGcloudRunCommitChild({
+  args,
+  sandbox,
+  state,
+  work,
+}: {
+  readonly args: readonly string[];
+  readonly sandbox: Sandbox;
+  readonly state: string;
+  readonly work: string;
+},): Promise<{
+  readonly child: ReturnType<typeof startProcess>;
+  readonly ended: Promise<{
+    readonly code: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  }>;
+}> {
+  const child = startProcess(
+    process.execPath,
+    [
+      join(import.meta.dirname, '..', 'dist', 'final', 'node', 'cli.mjs'),
+      '--backend',
+      'gcloud',
+      ...args,
+    ],
+    {
+      cwd: work,
+      env: {
+        HOME: sandbox.home,
+        MVM_QEMU_IMG_COMMAND: '',
+        MVM_VIRSH_COMMAND: '',
+        ...await gcloudCliEnv({ sandbox, state, }),
+      },
+      stdio: ['ignore', 'pipe', 'pipe',],
+    },
+  );
+  const stdout: Buffer[] = [];
+  const stderr: Buffer[] = [];
+  child.stdout?.on('data', (chunk: Buffer,) => {
+    stdout.push(chunk,);
+  },);
+  child.stderr?.on('data', (chunk: Buffer,) => {
+    stderr.push(chunk,);
+  },);
+  const closed = once(child, 'close',);
+  const ended = (async function waitForClose() {
+    const result: readonly unknown[] = await closed;
+    return {
+      code: ((typeof result[0]) === 'number') ? result[0] : 1,
+      stderr: Buffer.concat(stderr,).toString('utf8',),
+      stdout: Buffer.concat(stdout,).toString('utf8',),
+    };
+  })();
+  return { child, ended, };
+}
+
+/**
+ Waits until the Google Cloud stand-in recorded one `compute ssh` call.
+
+ @param state - stand-in state directory
+ */
+async function waitForGcloudSshCall(state: string,): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- bounded poll of the stand-in's call log
+    const calls = await gcloudCalls({ state, },);
+    if (calls.some(function isSsh(call,) {
+      return (call[0] === 'compute') && (call[1] === 'ssh');
+    },))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate short poll
+    await wait(20,);
+  }
+  throw new Error('the stand-in never recorded a compute ssh call',);
+}
+
+/**
+ Calls of the Google Cloud stand-in with one subcommand pair.
+
+ @param state - stand-in state directory
+
+ @param first - first word, such as `compute`
+
+ @param second - second word, such as `instances`
+
+ @param third - third word, such as `create`
+
+ @returns matching argument vectors
+ */
+async function gcloudCallsOf({
+  first,
+  second,
+  state,
+  third,
+}: {
+  readonly first: string;
+  readonly second?: string;
+  readonly state: string;
+  readonly third?: string;
+},): Promise<readonly (readonly string[])[]> {
+  return (await gcloudCalls({ state, },)).filter(function matches(call,) {
+    return (call[0] === first)
+      && ((second === undefined) || (call[1] === second))
+      && ((third === undefined) || (call[2] === third));
+  },);
 }
 
 //endregion Helpers
@@ -1893,7 +2116,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses run-commit on a backend other than beam and does not touch the machine',
+          name: 'refuses run-commit on a backend without a port and names the backends that have one',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -1910,8 +2133,547 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs only on the beam backend',);
+            expect(result.stderr,).toContain('runs on the beam, gcloud and local-beam-gcloud backends',);
           },
+        },),
+      ],
+    },),
+    describe({
+      name: 'gcloud run-commit through the built command',
+      concurrency: 1,
+      children: [
+        it({
+          name: 'wraps the guest command in the root-started disk-weight scope when io.weight is offered and omits it with one note when not',
+          fn: async () => {
+            expect(GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,).toBe(true,);
+            expect(RUN_COMMIT_DISK_WEIGHT,).toBe(10,);
+            /**
+             Stderr chunks the absent branch wrote.
+             */
+            const notes: string[] = [];
+            const omitted = gcloudGuestCommandWords({
+              ioWeightAvailable: false,
+              stderr: {
+                write(chunk: string,) {
+                  notes.push(chunk,);
+                  return true;
+                },
+              },
+              words: ['sh', '-c', 'true',],
+            },);
+            expect(omitted,).toEqual(['sh', '-c', 'true',],);
+            expect(notes.join('',),).toContain('offer no io.weight disk weight',);
+            const weighted = gcloudGuestCommandWords({ words: ['sh', '-c', 'true',], },);
+            expect(weighted.slice(0, 3,),).toEqual(['sudo', '--non-interactive', '--',],);
+            expect(weighted,).toContain('systemd-run',);
+            expect(weighted,).toContain('--scope',);
+            expect(weighted,).toContain('--expand-environment=no',);
+            expect(weighted,).toContain('--slice=workload.slice',);
+            expect(weighted,).toContain('--property=IOWeight=10',);
+            expect(weighted.at(-4,),).toBe('--',);
+          },
+        },),
+        it({
+          name: 'makes a first run from a candidate Ubuntu boot disk and keeps the labelled template disk after destroying the instance',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Environment naming the stand-in, host key and disposable records.
+             */
+            const env = await gcloudCliEnv({ sandbox, state, },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env,
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            const [disk] = world.disks ?? [];
+            const templateName = disk?.labels?.['mvm-template'] ?? '';
+            expect(isWorktreeTemplateName(templateName),).toBe(true,);
+            expect(disk?.name,).toBe(`mvm-${templateName}`,);
+            expect(disk?.labels?.mvm,).toBe('true',);
+            const diskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            expect(diskCreates,).toHaveLength(1,);
+            const diskCreateText = diskCreates[0]?.join(' ',) ?? '';
+            expect(diskCreateText,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+            expect(diskCreateText,).toContain('--image-project=ubuntu-os-cloud',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            const createText = creates[0]?.join(' ',) ?? '';
+            expect(createText,).toContain(`--disk=name=${disk?.name ?? ''},boot=yes,auto-delete=no`,);
+            expect(createText,).toContain('--no-service-account',);
+            expect(createText,).toContain('--no-scopes',);
+            const sshCalls = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
+            const command = sshCalls[0]?.find(function isCommand(arg,) {
+              return arg.startsWith('--command=',);
+            },) ?? '';
+            expect(command,).toContain('sudo',);
+            expect(command,).toContain('systemd-run',);
+            expect(command,).toContain('--expand-environment=no',);
+            expect(command,).toContain('--property=IOWeight=10',);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
+              .toHaveLength(1,);
+            const leftovers = await runCli({
+              args: ['leftovers',],
+              backendWords: ['--backend', 'gcloud',],
+              env,
+              sandbox: { ...sandbox, },
+            },);
+            expect(leftovers.exitCode,).toBe(0,);
+            expect(leftovers.stdout,).toContain(`run-commit template disk ${disk?.name ?? ''}`,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'later run attaches the kept template disk without creating another and keeps it after destroy',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
+              .toEqual([],);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates[0]?.join(' ',),).toContain(`--disk=name=mvm-${templateName},boot=yes,auto-delete=no`,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'keeps the command status, pulls a named result, and saves the template disk after a failed command',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                pullContents: 'the report\n',
+                sshExitCode: 0,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--pull', 'report.txt', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
+            const scpCalls = await gcloudCallsOf({ first: 'compute', second: 'scp', state, },);
+            expect(scpCalls).toHaveLength(1,);
+            expect(scpCalls[0]?.join(' ',),).toContain('ubuntu@mvm-',);
+            expect(scpCalls[0]?.join(' ',),).toContain(':/root/mvm-run-commit/repository/report.txt',);
+            const failedFixture = await gitFixture({ label: 'gcloud-failed', sandbox, },);
+            const failedState = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshExitCode: 7,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const failed = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state: failedState, },),
+              sandbox: { ...sandbox, },
+              cwd: failedFixture.work,
+            },);
+            expect(failed.exitCode,).toBe(7,);
+            const failedWorld = await readGcloudWorld({ state: failedState, },);
+            expect(failedWorld.instances ?? [],).toEqual([],);
+            expect(failedWorld.disks ?? [],).toHaveLength(1,);
+            const [failedDisk] = failedWorld.disks ?? [];
+            expect(isWorktreeTemplateName(failedDisk?.labels?.['mvm-template'] ?? ''),).toBe(true,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'removes the instance and the unclaimed first-run disk when SIGTERM ends a running run-commit',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshDelayMs: 5_000,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const env = await gcloudCliEnv({ sandbox, state, },);
+            const { child, ended, } = await startGcloudRunCommitChild({
+              args: ['run-commit', '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForGcloudSshCall(state,);
+            child.kill('SIGTERM',);
+            const ending = await ended;
+            expect(ending.code,).not.toBe(0,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
+              .toHaveLength(1,);
+            expect(env.MVM_GCLOUD_COMMAND,).toContain('fixture.gcloud-cli-stand-in',);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'refuses a busy template lock before asking Google Cloud anything',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            await using _lock = await acquireRunCommitLock({
+              lockDirectory: join(sandbox.home, '.local', 'share', 'mvm', 'run-commit-locks',),
+              name: 'gq-lock',
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--name', 'gq-lock', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('already running another command',);
+            expect(await gcloudCalls({ state, },),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'refuses a full Google Cloud quota at once at zero, removes its candidate disk, and names the quota',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                createQuotaRefusals: 1,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('Google Cloud\'s project quota refused the request',);
+            expect(result.stderr,).toContain('The wait was zero seconds',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
+              .toHaveLength(1,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'falls back from a spot capacity refusal to the standard model in the same zone on the same candidate disk',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+                ],
+                spotCapacityZones: ['northamerica-northeast1-a',],
+                zones: [{ name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates.length,).toBeGreaterThanOrEqual(2,);
+            expect(creates[0]?.join(' ',),).toContain('--provisioning-model=SPOT',);
+            expect(creates[1]?.join(' ',),).toContain('--provisioning-model=STANDARD',);
+            expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
+            expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
+              .toHaveLength(1,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'cleans up its candidate disk when the create fails',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                createFails: 'boom',
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
+              .toHaveLength(1,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'reports a busy template disk as busy without deleting it',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const diskName = `mvm-${templateName}`;
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                attachedDiskNames: [diskName,],
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: diskName,
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('busy',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect((world.disks ?? [])[0]?.name,).toBe(diskName,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
+              .toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+      ],
+    },),
+    describe({
+      name: 'virtual run-commit order records the provider that ran',
+      concurrency: 1,
+      children: [
+        it({
+          name: 'runs a container job on this workstation Podman first, records podman, and destroys it',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Provider records the virtual run writes.
+             */
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            /**
+             Calls the fake ports recorded.
+             */
+            const calls: string[] = [];
+            /**
+             Provider each fake create observed in the record written before it.
+             */
+            const recordedProviders: string[] = [];
+            const fakePort = (kind: 'beam' | 'gcloud' | 'podman',): RunCommitPort => (
+              {
+                kind,
+                fullNameOf: (name) => `mvm-${name}`,
+                validateName: (name) => { calls.push(`${kind}:validate:${name}`,); },
+                listTemplates: () => Promise.resolve([],),
+                createTemplate: async () => { calls.push(`${kind}:createTemplate`,); },
+                removeTemplate: async () => { calls.push(`${kind}:removeTemplate`,); },
+                createMachine: async (request: RunCommitCreateRequest,) => {
+                  calls.push(`${kind}:createMachine`,);
+                  const held = await records.read(request.name,);
+                  recordedProviders.push(((typeof held) === 'symbol') ? 'none' : held.provider,);
+                  return { provider: kind, providerName: `mvm-${request.name}`, sizeLine: `${kind} size`, };
+                },
+                streamCommand: async () => {
+                  calls.push(`${kind}:stream`,);
+                  return 0;
+                },
+                pullFile: () => Promise.resolve(Buffer.from('',),),
+                destroyMachine: async () => { calls.push(`${kind}:destroy`,); },
+                mayStillStandSentence: (name) => `may still stand: ${name}`,
+                isRecoverableCreateFailure: () => false,
+              }
+            );
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakePort('beam',),],
+                ['gcloud', fakePort('gcloud',),],
+                ['podman', fakePort('podman',),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(outcome?.machineGone,).toBe(true,);
+            expect(recordedProviders,).toEqual(['podman',],);
+            expect(calls,).toContain('podman:createMachine',);
+            expect(calls,).toContain('podman:stream',);
+            expect(calls,).toContain('podman:destroy',);
+            expect(calls.some(function isBeamOrCloud(call,) {
+              return call.startsWith('beam:',) || call.startsWith('gcloud:',);
+            },),).toBe(false,);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'runs a virtual-machine job on a cloud virtual-machine offer and never on Podman',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const recordedProviders: string[] = [];
+            const fakePort = (kind: 'beam' | 'gcloud' | 'podman',): RunCommitPort => (
+              {
+                kind,
+                fullNameOf: (name) => `mvm-${name}`,
+                validateName: (name) => { calls.push(`${kind}:validate:${name}`,); },
+                listTemplates: () => Promise.resolve([],),
+                createTemplate: async () => { calls.push(`${kind}:createTemplate`,); },
+                removeTemplate: async () => { calls.push(`${kind}:removeTemplate`,); },
+                createMachine: async (request: RunCommitCreateRequest,) => {
+                  calls.push(`${kind}:createMachine`,);
+                  const held = await records.read(request.name,);
+                  recordedProviders.push(((typeof held) === 'symbol') ? 'none' : held.provider,);
+                  return { provider: kind, providerName: `mvm-${request.name}`, sizeLine: `${kind} size`, };
+                },
+                streamCommand: async () => {
+                  calls.push(`${kind}:stream`,);
+                  return 0;
+                },
+                pullFile: () => Promise.resolve(Buffer.from('',),),
+                destroyMachine: async () => { calls.push(`${kind}:destroy`,); },
+                mayStillStandSentence: (name) => `may still stand: ${name}`,
+                isRecoverableCreateFailure: () => false,
+              }
+            );
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakePort('beam',),],
+                ['gcloud', fakePort('gcloud',),],
+                ['podman', fakePort('podman',),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(outcome?.machineGone,).toBe(true,);
+            expect(recordedProviders,).toEqual(['beam',],);
+            expect(calls.some(function isPodman(call,) {
+              return call.startsWith('podman:',);
+            },),).toBe(false,);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
         },),
       ],
     },),

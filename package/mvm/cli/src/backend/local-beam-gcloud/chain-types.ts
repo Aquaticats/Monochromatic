@@ -23,6 +23,7 @@ import type {
   ProviderRecord,
   ProviderRecordStore,
 } from '../provider-records.ts';
+import type { RunCommitPort, } from '../run-commit/port.ts';
 import type { Backend, } from '../types.ts';
 import type { VirtualCreateRequest, } from './create-offers.ts';
 import type { OwnerNotificationOutcome } from './notify-owner.ts';
@@ -68,6 +69,7 @@ export type LocalBeamGcloudDeps = {
     readonly args: VirtualCreateRequest;
     readonly prices: CloudRunPriceListRead;
   },) => Promise<readonly CloudRunPricedOffer[]>;
+  readonly runCommitPorts?: ReadonlyMap<ProviderName, RunCommitPort>;
 };
 
 /**
@@ -96,6 +98,7 @@ export type VirtualContext = {
     readonly args: VirtualCreateRequest;
     readonly prices: CloudRunPriceListRead;
   },) => Promise<readonly CloudRunPricedOffer[]>;
+  readonly runCommitPorts: ReadonlyMap<ProviderName, RunCommitPort>;
 };
 
 /**

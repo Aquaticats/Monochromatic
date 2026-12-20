@@ -61,6 +61,7 @@ import {
   notifyOwnerAllFull,
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
+import { defaultRunCommitPorts, } from './run-commit-ports.ts';
 import type {
   ChainProviders,
   LocalBeamGcloudDeps,
@@ -437,6 +438,10 @@ function defaultListCloudRunOffers({
  ```
  */
 export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
+  /**
+   Provider backends this context reaches.
+   */
+  const providers = deps.providers ?? defaultProviders();
   return {
     containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
@@ -448,11 +453,12 @@ export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
     now: deps.now ?? now,
     platform: deps.platform ?? process.platform,
     probeResources: deps.probeResources ?? defaultProbe,
-    providers: deps.providers ?? defaultProviders(),
+    providers,
     readBeamPriceList: deps.readBeamPriceList ?? defaultReadBeamPriceList,
     readCloudRunPriceList: deps.readCloudRunPriceList ?? defaultReadCloudRunPriceList,
     readGcloudPriceList: deps.readGcloudPriceList ?? defaultReadGcloudPriceList,
     records: deps.records ?? createProviderRecordStore(),
+    runCommitPorts: deps.runCommitPorts ?? defaultRunCommitPorts(providers,),
     toolchain: deps.toolchain ?? defaultToolchain,
   };
 }

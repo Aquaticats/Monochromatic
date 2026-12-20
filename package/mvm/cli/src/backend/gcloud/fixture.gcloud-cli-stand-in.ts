@@ -20,6 +20,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 //region State
 
@@ -116,6 +117,9 @@ type StandInWorld = {
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
+  readonly diskCreateFails?: string;
+  readonly diskUpdateFails?: string;
+  readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -134,6 +138,7 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  readonly sshDelayMs?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };
@@ -695,6 +700,24 @@ async function createInstance({
       === 0) ? {} : { labels, }),
   };
   /**
+   The `--disk=` word, when this create attaches an existing disk.
+   */
+  const diskWord = argv.find(function isDisk(arg,) {
+    return arg.startsWith('--disk=',);
+  },);
+  /**
+   Name of the attached disk, when one was named.
+   */
+  const attachedDiskName = (diskWord === undefined)
+    ? ''
+    : (diskWord.slice('--disk='.length,)
+      .split(',',)
+      .find(function isName(part,) {
+        return part.startsWith('name=',);
+      },)
+      ?.slice('name='.length,)
+      ?? '');
+  /**
    Disk record the world adds alongside the instance.
    */
   const newDisk = {
@@ -728,6 +751,11 @@ async function createInstance({
       || ((model === 'STANDARD') && (world.standardCapacityZones ?? []).includes(zone,))
   ) {
     fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
+    return;
+  }
+  if ((attachedDiskName !== '')
+    && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - The disk resource ${attachedDiskName} is already attached to another instance`,);
     return;
   }
   if (world.createFails !== undefined) {
@@ -765,10 +793,12 @@ async function createInstance({
   }
   await writeWorld({
     ...world,
-    disks: [
-      ...(world.disks ?? []),
-      newDisk,
-    ],
+    disks: (attachedDiskName === '')
+      ? [
+        ...(world.disks ?? []),
+        newDisk,
+      ]
+      : (world.disks ?? []),
     instances: [
       ...(world.instances ?? []),
       newInstance,
@@ -783,6 +813,155 @@ async function createInstance({
     selfLink: `${API_BASE}/${project}/zones/${zone}/instances/${name}`,
     status: newInstance.status,
     zone: `${API_BASE}/${project}/zones/${zone}`,
+  },);
+}
+
+/**
+ Answers `gcloud compute disks create`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+async function createDisk({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `create` stands among the words.
+   */
+  const at = argv.indexOf('create',);
+  /**
+   Disk name after `create`.
+   */
+  const name = argv[at + 1] ?? '';
+  /**
+   Zone named after `--zone=`.
+   */
+  const zone = flagValue({
+    argv,
+    name: 'zone',
+  },);
+  if (world.diskCreateFails !== undefined) {
+    fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  if ((world.disks ?? []).some(function same(disk,) {
+    return (disk.name === name) && (disk.zone === zone);
+  },)) {
+    fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/zones/${zone}/disks/${name}' already exists`,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    disks: [
+      ...(world.disks ?? []),
+      {
+        labels: labelsFromArgs(argv,),
+        name,
+        type: flagValue({
+          argv,
+          name: 'type',
+        },) || 'hyperdisk-balanced',
+        zone,
+      },
+    ],
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+/**
+ Answers `gcloud compute disks update`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+async function updateDisk({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `update` stands among the words.
+   */
+  const at = argv.indexOf('update',);
+  /**
+   Disk name after `update`.
+   */
+  const name = argv[at + 1] ?? '';
+  /**
+   Zone named after `--zone=`.
+   */
+  const zone = flagValue({
+    argv,
+    name: 'zone',
+  },);
+  if (world.diskUpdateFails !== undefined) {
+    fail(`(gcloud.compute.disks.update) Could not fetch resource: - ${world.diskUpdateFails}`,);
+    return;
+  }
+  /**
+   The `--update-labels=` word, when this update labels a disk.
+   */
+  const labelsWord = argv.find(function isLabels(arg,) {
+    return arg.startsWith('--update-labels=',);
+  },);
+  /**
+   Parsed labels to add to this disk.
+   */
+  const extra: Record<string, string> = {};
+  for (const pair of (labelsWord ?? '')
+    .slice('--update-labels='.length,)
+    .split(',',)) {
+    if (pair === '')
+      continue;
+    /**
+     Where the equals sign separates this label's key from its value.
+     */
+    const atEquals = pair.indexOf('=',);
+    if (atEquals === (-1))
+      continue;
+    extra[pair.slice(
+      0,
+      atEquals,
+    )] = pair.slice(atEquals + 1,);
+  }
+  /**
+   The disk this update names, when the world holds it.
+   */
+  const target = (world.disks ?? []).find(function same(disk,) {
+    return (disk.name === name) && ((zone === '') || (disk.zone === zone));
+  },);
+  if (target === undefined) {
+    fail(`The resource was not found: ${name} in ${zone}`,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    disks: (world.disks ?? []).map(function withLabels(disk,) {
+      return ((disk.name === name) && ((zone === '') || (disk.zone === zone)))
+        ? {
+          ...disk,
+          labels: {
+            ...disk.labels,
+            ...extra,
+          },
+        }
+        : disk;
+    },),
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
   },);
 }
 
@@ -935,7 +1114,9 @@ function imageDescribe(world: StandInWorld,): void {
 
  @param world - the scenario's world
  */
-function computeSsh(world: StandInWorld,): void {
+async function computeSsh(world: StandInWorld,): Promise<void> {
+  if ((world.sshDelayMs ?? 0) > 0)
+    await delay(world.sshDelayMs,);
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
@@ -1076,6 +1257,22 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
+  && (argv[2] === 'create')) {
+  await createDisk({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'disks')
+  && (argv[2] === 'update')) {
+  await updateDisk({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'disks')
   && (argv[2] === 'delete')) {
   await deleteDisk({
     argv,
@@ -1101,7 +1298,7 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'ssh')) {
-  computeSsh(world,);
+  await computeSsh(world,);
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'scp')) {

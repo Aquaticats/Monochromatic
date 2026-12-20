@@ -32,6 +32,9 @@ import {
   listGcloudMachineTypes,
   waitUntilGcloudGone,
 } from './machine-presence.ts';
+import {
+  gcloudRunCommitTemplateLines,
+} from './run-commit-templates.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   resolveGcloudProject,
@@ -447,6 +450,12 @@ export async function gcloudDestroyAll(): Promise<void> {
   if (leftovers.length === 0) {
     rl.info('this host keeps no folder for a machine the project no longer holds',);
   }
+  for (const line of await gcloudRunCommitTemplateLines({
+    project,
+    zones,
+  },)) {
+    rl.info(`keeping ${line}`,);
+  }
 }
 
 /**
@@ -520,34 +529,6 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
   },);
 }
 
-/**
- Names the folders under this host's `vms` directory that no Google Cloud machine
- is behind, and removes nothing.
-
- @returns the folder names, in the order the directory holds them
-
- @example
- ```ts
- const leftovers = await gcloudLeftovers();
- ```
- */
-export async function gcloudLeftovers(): Promise<readonly string[]> {
-  /**
-   The project the commands run in.
-   */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones searched for machines.
-   */
-  const zones = await resolveGcloudZones({ project, },);
-  return cloudLeftoverNames({
-    machines: (await listGcloudMachines({
-      project,
-      zones,
-    },)).map(function unprefixed(machine,) {
-      return unprefixedName(machine,);
-    },),
-  },);
-}
+export { gcloudLeftovers, } from './leftovers.ts';
 
 //endregion Destroy and list

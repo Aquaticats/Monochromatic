@@ -1,0 +1,209 @@
+/**
+ Resolving one Google Cloud `run-commit` create: its project, zones, route,
+ host key, price list, priced options and the kept template disk whose zone is
+ tried first.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  memoryGiBArgument,
+  overrideWords,
+  refuseSizeAndOverride,
+  sizeRequest,
+  vcpusArgument,
+} from '../size-request.ts';
+import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
+import {
+  GCLOUD_MACHINE_TYPE_ENV,
+  gcloudMachineTypeOverride,
+  gcloudNetworkRoute,
+  type GcloudNetworkRoute,
+} from './config.ts';
+import {
+  chooseGcloudCreatePlan,
+  type GcloudCreateOption,
+  type GcloudCreatePlan,
+} from './create-size.ts';
+import type { GcloudLog, } from './machine-presence.ts';
+import {
+  findGcloudRunCommitTemplateDisk,
+  NO_RUN_COMMIT_TEMPLATE_DISK,
+  templateDiskNameOf,
+} from './run-commit-templates.ts';
+import { readGcloudPublicKey, } from './ssh-key.ts';
+import {
+  resolveGcloudProject,
+  type GcloudProject,
+} from './runner.ts';
+import type { GcloudDisk, } from './types.ts';
+import { resolveGcloudZones, } from './zones.ts';
+import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
+
+//region Shapes
+
+/**
+ Everything one Google Cloud `run-commit` create resolves before its attempts.
+ */
+export type GcloudRunCommitSetup = {
+  readonly fullName: string;
+  readonly templateDiskName: string;
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+  readonly route: GcloudNetworkRoute;
+  readonly publicKey: string;
+  readonly plan: GcloudCreatePlan;
+  readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
+  readonly ordered: readonly GcloudCreateOption[];
+};
+
+//endregion Shapes
+
+//region Setup
+
+/**
+ Resolves one Google Cloud `run-commit` create's project, zones, options and
+ kept disk, ordering the kept disk's zone first and each zone's options in price
+ order.
+
+ @param request - machine name, template state and offer arguments
+
+ @param rl - logger
+
+ @returns the resolved setup
+
+ @throws Error on an invalid or contradictory size request, or a template disk
+ listed but no longer found
+
+ @example
+ ```ts
+ const setup = await resolveGcloudRunCommitSetup({ request, rl });
+ ```
+ */
+export async function resolveGcloudRunCommitSetup({
+  request,
+  rl,
+}: {
+  readonly request: RunCommitCreateRequest;
+  readonly rl: GcloudLog;
+},): Promise<GcloudRunCommitSetup> {
+  /**
+   Full machine name Compute Engine knows the machine by.
+   */
+  const fullName = `${VM_PREFIX}${request.name}`;
+  /**
+   Disk name the worktree template keeps.
+   */
+  const templateDiskName = templateDiskNameOf(request.templateName,);
+  /**
+   The project the commands run in.
+   */
+  const project: GcloudProject = await resolveGcloudProject();
+  /**
+   Ordered zones this create searches.
+   */
+  const zones = await resolveGcloudZones({
+    ...(request.location === undefined ? {} : { location: request.location, }),
+    project,
+  },);
+  /**
+   Network route chosen by the owner's answer.
+   */
+  const route = gcloudNetworkRoute();
+  /**
+   The host's public key, read before any machine is made.
+   */
+  const publicKey = await readGcloudPublicKey();
+  /**
+   Google Cloud's price list read at this choice.
+   */
+  const prices = await readGcloudPriceList();
+  /**
+   Floors this create wrote.
+   */
+  const requestSize = sizeRequest({
+    memoryGiB: memoryGiBArgument(request.memoryGiB,),
+    vcpus: vcpusArgument(request.vcpus,),
+  },);
+  /**
+   Machine type named outright by an offer or environment, or empty.
+   */
+  const named = gcloudMachineTypeOverride(request.serverType,);
+  /**
+   How a caller names a type outright, for refusals.
+   */
+  const overrideOptions = overrideWords({ environmentVariable: GCLOUD_MACHINE_TYPE_ENV, },);
+  refuseSizeAndOverride({
+    override: named,
+    overrideOptions,
+    request: requestSize,
+  },);
+  /**
+   Ordered priced options this create tries.
+   */
+  const plan = await chooseGcloudCreatePlan({
+    ...(request.provisioningModel === undefined ? {} : { model: request.provisioningModel, }),
+    named,
+    overrideOptions,
+    prices,
+    project,
+    request: requestSize,
+    zones,
+  },);
+  /**
+   The kept template disk, when the worktree already has one.
+   */
+  const keptDisk = (request.templatePresent)
+    ? await findGcloudRunCommitTemplateDisk({
+      project,
+      templateName: request.templateName,
+      zones,
+    },)
+    : NO_RUN_COMMIT_TEMPLATE_DISK;
+  if ((request.templatePresent) && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)) {
+    throw new Error(
+      `the worktree template ${request.templateName} was listed but its disk is no longer found in ${zones.join(', ',)}`,
+    );
+  }
+  if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
+    rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first`,);
+  }
+  /**
+   Zones tried in order, the kept disk's zone first when one exists.
+   */
+  const zoneOrder = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    ? zones
+    : [
+      keptDisk.zone,
+      ...zones.filter(function other(zone,) {
+        return zone !== keptDisk.zone;
+      },),
+    ];
+  /**
+   Options ordered by zone, the kept disk's zone first, then each zone's own
+   priced options so a spot refusal tries standard in the same zone before
+   moving to the next zone.
+   */
+  const ordered = zoneOrder.flatMap(function optionsInZone(zone,) {
+    return plan.options
+      .filter(function sameZone(option,) {
+        return option.attempt
+          .zone
+          === zone;
+      },);
+  },);
+  return {
+    fullName,
+    keptDisk,
+    ordered,
+    plan,
+    project,
+    publicKey,
+    route,
+    templateDiskName,
+    zones,
+  };
+}
+
+//endregion Setup

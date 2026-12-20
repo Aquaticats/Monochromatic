@@ -11,7 +11,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { fullBeamNameOf, } from './commit-source.ts';
+import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   isRecord,
   parseBeamJson,

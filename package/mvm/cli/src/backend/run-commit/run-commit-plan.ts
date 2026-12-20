@@ -1,0 +1,170 @@
+/**
+ The local preflight and guest script of one `run-commit` call: which pushed
+ commit is run, the derived template and ephemeral machine names, what the
+ guest preparation installs, and the files to bring back.
+
+ The preflight refuses a dirty worktree or an unpushed commit before any
+ provider is asked anything, for every port and every virtual chain step.
+
+ @module
+ */
+
+import { runCommitScriptOf, } from './commit-checkout.ts';
+import { commitSourceOf, } from './commit-source.ts';
+import {
+  ephemeralRunCommitMachineNameOf,
+  worktreeMachineNameOf,
+} from './run-commit-machine-name.ts';
+import {
+  resultTargetsOf,
+  type RunCommitResultTarget,
+} from './run-commit-results.ts';
+import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
+import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
+import { readToolchainPins, } from './toolchain-pins.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
+
+//region Shapes
+
+/**
+ The parsed arguments one `run-commit` call carries.
+ */
+export type RunCommitArguments = {
+  readonly name?: string;
+  readonly prefix?: string;
+  readonly quotaWaitSeconds?: number;
+  readonly vcpus?: number;
+  readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
+  readonly pull?: readonly string[];
+  readonly words: readonly string[];
+};
+
+/**
+ Everything the local preflight decides before a provider is chosen.
+ */
+export type RunCommitPlan = {
+  /**
+   Worktree root the run starts in.
+   */
+  readonly root: string;
+  /**
+   Name of the worktree template and lock key.
+   */
+  readonly templateName: string;
+  /**
+   Ephemeral machine name this run uses.
+   */
+  readonly machineName: string;
+  /**
+   Named result files and their host paths.
+   */
+  readonly results: readonly RunCommitResultTarget[];
+  /**
+   Guest script checking out the commit, preparing the toolchain and running the command.
+   */
+  readonly script: string;
+};
+
+//endregion Shapes
+
+//region Plan
+
+/**
+ Reads the worktree preflight, derives both names and builds the guest script.
+
+ @param args - parsed run-commit arguments
+
+ @param root - worktree folder the run starts in
+
+ @param validateName - validates one template or machine name for the chosen provider
+
+ @returns the template name, machine name, result targets and guest script
+
+ @throws Error when the worktree is dirty, the commit is unpushed, or a name is invalid
+
+ @example
+ ```ts
+ const plan = await prepareRunCommitPlan({ args: { words: ['true'] }, root: process.cwd(), validateName: validateBeamName });
+ ```
+ */
+export async function prepareRunCommitPlan({
+  args,
+  root,
+  validateName,
+}: {
+  readonly args: RunCommitArguments;
+  readonly root: string;
+  readonly validateName: (name: string,) => void;
+},): Promise<RunCommitPlan> {
+  /**
+   Named result files and the host paths they are copied to.
+   */
+  const results = resultTargetsOf(args.pull ?? [],);
+  /**
+   Worktree whose HEAD is run.
+   */
+  const source = await commitSourceOf({ root, },);
+  /**
+   Name of the worktree's persistent template and lock key.
+   */
+  const templateName = args.name ?? await worktreeMachineNameOf({
+    root,
+    ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+  },);
+  validateName(templateName,);
+  /**
+   Ephemeral machine name this run uses, never reused.
+   */
+  const machineName = ephemeralRunCommitMachineNameOf(
+    (args.prefix === undefined) ? {} : { prefix: args.prefix, },
+  );
+  validateName(machineName,);
+  /**
+   What the command line asks the guest preparation for.
+   */
+  const needs = await runCommitNeedsOf({
+    root,
+    words: args.words,
+  },);
+  /**
+   Prepared toolchain lines, or none when the command needs no toolchain.
+   */
+  const preparationLines = await (async function toolchainLinesOf(): Promise<readonly string[]> {
+    if ((!needs.needsToolchain) || (needs.lockRoot === undefined))
+      return [];
+    /**
+     Pins and digest read from the worktree's lock file.
+     */
+    const {
+      androidDigest,
+      digest,
+      pins,
+    } = await readToolchainPins({ root: needs.lockRoot, },);
+    return runCommitPreparationScriptOf({
+      androidDigest,
+      digest,
+      needsAndroidSdk: needs.needsAndroidSdk,
+      needsCCompiler: needs.needsCCompiler,
+      needsWorkspace: needs.needsWorkspace,
+      pins,
+    },);
+  })();
+  /**
+   Guest script checking out that commit, preparing the toolchain and running the command line.
+   */
+  const script = runCommitScriptOf({
+    preparation: preparationLines,
+    source,
+    words: args.words,
+  },);
+  return {
+    machineName,
+    results,
+    root,
+    script,
+    templateName,
+  };
+}
+
+//endregion Plan

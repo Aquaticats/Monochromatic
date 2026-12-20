@@ -15,6 +15,7 @@ import {
   createContext,
   type LocalBeamGcloudDeps,
 } from './chain.ts';
+import { runCommitOverChain, } from './run-commit-chain.ts';
 import { createOverChain, } from './create.ts';
 import {
   cloneOverChain,
@@ -107,6 +108,19 @@ export function createLocalBeamGcloudBackend(deps: LocalBeamGcloudDeps = {},): B
         ctx,
       },);
     },
+    runCommit: async function runCommit(args,) {
+      /**
+       Outcome the core answered, naming the provider that ran.
+       */
+      const outcome = await runCommitOverChain({
+        args,
+        ctx,
+      },);
+      return {
+        exitCode: outcome.exitCode,
+        machineGone: outcome.machineGone,
+      };
+    },
     shell: async function shell(args,): Promise<void> {
       await shellOverChain({
         args,
@@ -198,3 +212,10 @@ export {
   sizesOverChain,
   updateOverChain,
 } from './operations.ts';
+export {
+  runCommitOverChain,
+  type VirtualRunCommitArgs,
+} from './run-commit-chain.ts';
+export {
+  RUN_COMMIT_PODMAN_IMAGE,
+} from './run-commit-ports.ts';
