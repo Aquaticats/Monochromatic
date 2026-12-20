@@ -47,7 +47,7 @@ The trigger is the default in-process gitoxide status path
 (`use_git_executable = false`) on a working tree whose status scan outlasts `command_timeout`.
 A fixture of 40,000 tracked files with one modified and one deleted file shows the cutoff:
 the module prints `[✘!]` at 5000 and 500 ms,
-and prints nothing at 20 ms or below.
+and prints nothing at 20 ms or less.
 The cutoff depends on how long the scan takes on that host at that moment.
 
 ## Root cause
@@ -178,7 +178,7 @@ The cutoff depends on how long the scan takes on that host at that moment.
 The investigation notes said the harness wrote nothing on stderr at `STARSHIP_LOG=trace`.
 Trace logging does write trace lines to stderr;
 what is absent is a timeout warning.
-The harness below records trace lines and zero `[WARN]` lines.
+The harness in section `Harness` records trace lines and zero `[WARN]` lines.
 
 ## Verification
 
@@ -198,10 +198,10 @@ The source links in section `Root cause` pin release tag `v1.28.0`
 at commit `ba231256ab937d08262f9081103eae88081d343f`.
 The GitHub releases list read on 2026-12-20 names `v1.28.1` as the latest release,
 published 2026-12-19T17:42:17Z,
-and `v1.28.0` as the previous one,
+and `v1.28.0` as the release before it,
 published 2026-12-06T14:16:52Z.
 Tag `v1.28.1` is commit `0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b`.
-Earlier 1.x releases were not run.
+Releases older than 1.28.0 were not run.
 
 ### Harness
 
@@ -296,7 +296,7 @@ It is not Starship output.
 
 ### Failing catalog: in-process scan with no warning
 
-- `command_timeout` 20 ms and below:
+- `command_timeout` of 20 ms or less:
   the module prints nothing,
   with zero stderr lines on every run.
 - `command_timeout = 1` with `STARSHIP_LOG=trace`:
@@ -320,7 +320,7 @@ and patched at `command_timeout = 1` prints nothing with the two warning lines.
 
 ## Verified workarounds
 
-### Raise `command_timeout` above the scan's duration
+### Raise `command_timeout` past the scan's duration
 
 ```toml
 # ~/.config/starship.toml
@@ -465,7 +465,7 @@ The pull request was still open on 2026-12-20.
 
 Because issue `#6840` is a duplicate and pull request `#7796` is an in-progress fix,
 a new issue is not warranted.
-An additive comment draft for the pull request is kept below.
+An additive comment draft for the pull request is kept in section `Additive comment draft, do not file as-is`.
 
 ### The six constraints
 
@@ -479,7 +479,7 @@ An additive comment draft for the pull request is kept below.
 2.  **Can upstream fix it?**
     Yes.
     The warning fits inside the existing reset block,
-    as the prototype below and pull request #7796 show.
+    as the prototype in section `Prototype at v1.28.1` and pull request #7796 show.
 3.  **Are they supporting this use case?**
     Yes.
     `git_status` is on by default with `use_git_executable = false`,
@@ -513,7 +513,7 @@ An additive comment draft for the pull request is kept below.
     (commit `0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b`,
     push URL disabled),
     built the unpatched binary,
-    added the four lines below inside the existing reset block,
+    added four lines inside the existing reset block,
     rebuilt and ran both binaries against the 40,000-file fixture.
     The diff is one hunk in `src/modules/git_status.rs` based on tag `v1.28.1`:
 
@@ -544,7 +544,7 @@ An additive comment draft for the pull request is kept below.
     cd /work/build/starship
     cargo build --locked
     cp target/debug/starship /work/out/starship-unpatched
-    # apply the diff above, then:
+    # apply the diff of section `Prototype at v1.28.1`, then:
     cargo build --locked
     cp target/debug/starship /work/out/starship-patched
     # run each binary against the fixture at command_timeout 5000 and 1
@@ -592,7 +592,7 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     names `v1.28.1` as the latest release and `v1.28.0` as the prior one.
     The harness reproduced the failure on 1.28.0;
     the unpatched container build reproduced it on 1.28.1.
-    Earlier 1.x releases were not run.
+    Releases older than 1.28.0 were not run.
 2.  **Read prior art in the code the bug touches.**
     Read pull request #6476 and its task list,
     issue #6840 with both 2026-10-12 comments,
@@ -720,7 +720,7 @@ The warning added in this pull request in that block addresses the silent clean 
 The test at `command_timeout = 0` asserts `None` but does not assert the warning output;
 a test with a timeout that expires after the walk starts could cover that.
 
-Disclosure: AI-assisted investigation; every command and output above was run and checked.
+Disclosure: AI-assisted investigation; every command and output in this comment was run and checked.
 ~~~
 
 ## What stays open
