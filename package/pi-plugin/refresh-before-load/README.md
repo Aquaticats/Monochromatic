@@ -324,7 +324,8 @@ which is deliberate:
 this package declares no build task,
 and a test of a built copy would prove nothing about what Pi runs.
 The second runs the install target in a disposable home with its own settings file,
-covering an entry that is missing, one that is present but not first,
+covering an entry that is missing,
+one that is present but not first,
 and one that is already first,
 with unrelated settings kept and no read or write of the account's own file.
 
