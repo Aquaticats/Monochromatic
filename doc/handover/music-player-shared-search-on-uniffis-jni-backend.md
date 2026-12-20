@@ -119,8 +119,10 @@ each from the bundle's `DESIGN.md` and `REPO_PLAN.md`:
 - `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
    (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
    resume on the desktop where the keystore gives the secret.
-   Resume from a folder's locks needs locks tried while the folder is listed,
-   which the owner did not name.
+   Resume from a folder's locks needs locks tried while the folder is listed.
+   The owner chose to have that built once page reads have merged
+   ([owner answers of 2026-12-20 on the cache](../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md));
+   its round is not started.
 - `music-player-android-app-writes-and-tries-time-and-opus-locks`
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
    Android's locks.
