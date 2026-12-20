@@ -15,8 +15,7 @@ binary,
 script,
 or status read was run by this task,
 no timing was taken,
-and the execution manifest in section "Execution manifest written and not run"
-was not run.
+and the execution manifest in section "Execution manifest written and not run" was not run.
 Only the project declares work complete (rule `SGO`).
 
 ## What was done, checked and left open
@@ -104,8 +103,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   version `0.21.0`,
   commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`,
   with its `libgit2-sys` workspace member at version `0.18.4+1.9.3`,
-  and its libgit2 source submodule pinned at commit
-  `1affb8b19346c4f90e163a9a0364959ff1410f64`
+  and its libgit2 source submodule pinned at commit `1affb8b19346c4f90e163a9a0364959ff1410f64`
   (tag `v1.9.3`).
   The newest libgit2 release cloned for this task is `v2.0.0`,
   commit `b12839275d3de04acc82014fd689c507afd8d416`.
@@ -125,10 +123,8 @@ Every evidence record in this file inherits these fields unless it states otherw
   Clone paths are process records of where the read-only inspection ran,
   not lasting source references.
   In this file,
-  references beginning `git2-0.21.0:`
-  are relative to that git2-rs clone root,
-  references beginning `v1.9.8:` or `v2.0.0:`
-  are relative to the matching libgit2 clone root,
+  references beginning `git2-0.21.0:` are relative to that git2-rs clone root,
+  references beginning `v1.9.8:` or `v2.0.0:` are relative to the matching libgit2 clone root,
   and repository references begin with `doc/`,
   `package/`,
   or `.agents/`.
@@ -172,12 +168,9 @@ Every evidence record in this file inherits these fields unless it states otherw
 - Overlays:
   native and prebuilt binary boundary;
   human-auditability overlay for code that would run inside the prompt.
-  The incumbent dependency replacement overlay is not applicable to a repository
-  dependency removal;
-  the high-trust credential/CI overlay is not applicable to a local read of
-  repository state,
-  while the optional network and credential features are recorded in section
-  "License,
+  The incumbent dependency replacement overlay is not applicable to a repository dependency removal;
+  the high-trust credential/CI overlay is not applicable to a local read of repository state,
+  while the optional network and credential features are recorded in section "License,
   dependency surface and build additions".
   Managed-service,
   proprietary,
@@ -189,8 +182,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   metadata,
   and installed package evidence;
   category fit,
-  license for the combined LGPL-3.0-or-later program under the written
-  linking exception,
+  license for the combined LGPL-3.0-or-later program under the written linking exception,
   source availability,
   inspectability,
   native and build provenance on the upstream mapping,
@@ -198,8 +190,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   reproducible validation path,
   and required Linux x86-64 platform pass,
   each with the limits recorded in its gate record;
-  hard-constraint fit passes as a capability with recorded limits and no
-  runtime validation;
+  hard-constraint fit passes as a capability with recorded limits and no runtime validation;
   targeted source evidence is recorded in this file.
   Lifecycle:
   screened with targeted evidence recorded,
@@ -216,8 +207,7 @@ Every evidence record in this file inherits these fields unless it states otherw
   commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`,
   binding `libgit2-sys` `0.18.4+1.9.3` and libgit2.
 - Claim and decision relevance:
-  the subject is a way for a Rust program to read the status of a Git working
-  tree for a shell prompt;
+  the subject is a way for a Rust program to read the status of a Git working tree for a shell prompt;
   the candidate is a Rust library binding the libgit2 C library.
 - Base gate and status:
   screening hard gate,
@@ -251,8 +241,7 @@ pub struct StatusOptions {
 ```
 
 - Counterevidence and corroboration:
-  the crate's `status` module and `Repository::statuses` expose the status
-  operation directly;
+  the crate's `status` module and `Repository::statuses` expose the status operation directly;
   `git2-0.21.0:src/repo.rs:985-1001` calls `git_status_list_new`.
   No other responsibility is required for the status-reading category.
 - Outcome:
@@ -264,17 +253,14 @@ pub struct StatusOptions {
 
 - Candidate and version:
   `git2` `0.21.0` with `libgit2-sys` `0.18.4+1.9.3` and libgit2 1.9.x;
-  installed system libgit2 `1:1.9.8-1.1` is within its build script's
-  accepted range.
+  installed system libgit2 `1:1.9.8-1.1` is within its build script's accepted range.
 - Claim and decision relevance:
   the owner requires asynchronous prompt segments,
   the first version shows Git status among its segments,
   the program is written in Rust,
   nothing stays running between prompts,
-  and the Starship timeout incident requires that an unfinished status read
-  not look like a finished clean read.
-  The owner's Git status segment is named in the brief as
-  "The stash,
+  and the Starship timeout incident requires that an unfinished status read not look like a finished clean read.
+  The owner's Git status segment is named in the brief as "The stash,
   deleted,
   modified and untracked markers",
   beside "Folder and git branch".
@@ -329,15 +315,13 @@ pub struct StatusOptions {
 - Source findings that bear on each constraint:
   - Rust:
     pass;
-    `git2-0.21.0:Cargo.toml:1-5` declares the Rust crate `git2` version
-    `0.21.0`,
+    `git2-0.21.0:Cargo.toml:1-5` declares the Rust crate `git2` version `0.21.0`,
     and `git2-0.21.0:src/status.rs` exposes `StatusOptions`,
     `Statuses`,
     and `StatusEntry`.
   - Deleted,
     modified and untracked markers:
-    pass with the option limits in section "Status states reported and from
-    what work".
+    pass with the option limits in section "Status states reported and from what work".
     Per-file `Status` flags cover index and working-tree new,
     modified,
     deleted,
@@ -345,32 +329,27 @@ pub struct StatusOptions {
     typechange,
     unreadable,
     ignored and conflicted states.
-    Untracked files are reported only when the caller sets
-    `include_untracked(true)` or passes a null options pointer
+    Untracked files are reported only when the caller sets `include_untracked(true)` or passes a null options pointer
     (`v1.9.8:src/libgit2/status.c:271-274`,
     `git2-0.21.0:src/status.rs:117-123`).
     `StatusOptions::new()` leaves the C flags at zero,
-    so `Some(&mut StatusOptions::new())` without `include_untracked(true)`
-    excludes untracked files.
+    so `Some(&mut StatusOptions::new())` without `include_untracked(true)` excludes untracked files.
   - Stash marker:
     pass as separate work;
     stash is not a `Status` flag.
     `git2-0.21.0:src/repo.rs:3110-3129` exposes `stash_foreach`,
-    and `v1.9.8:src/libgit2/stash.c:1176-1217` reads `refs/stash` and its
-    reflog and calls the callback per entry.
+    and `v1.9.8:src/libgit2/stash.c:1176-1217` reads `refs/stash` and its reflog and calls the callback per entry.
     The caller counts the callback calls.
   - Ahead and behind:
     separate work;
     `git2-0.21.0:src/repo.rs:2697-2716` exposes `graph_ahead_behind`,
-    and `v1.9.8:src/libgit2/graph.c:146-175` walks commits from both
-    tips with a revwalk.
+    and `v1.9.8:src/libgit2/graph.c:146-175` walks commits from both tips with a revwalk.
     It is not part of the status list.
   - Branch or detached HEAD:
     separate work;
     `git2-0.21.0:src/repo.rs:823-830` exposes `head()`,
     `:868-878` exposes `head_detached()`,
-    and `git2-0.21.0:src/reference.rs:229-248` exposes `shorthand()` and
-    `target()`.
+    and `git2-0.21.0:src/reference.rs:229-248` exposes `shorthand()` and `target()`.
   - Operation in progress:
     separate work;
     `git2-0.21.0:src/repo.rs:481-507` exposes `state()` with merge,
@@ -378,15 +357,11 @@ pub struct StatusOptions {
     cherry-pick,
     bisect,
     rebase and apply-mailbox variants,
-    backed by marker-file checks at
-    `v1.9.8:src/libgit2/repository.c:3699-3736`.
+    backed by marker-file checks at `v1.9.8:src/libgit2/repository.c:3699-3736`.
   - Asynchronous display:
-    the status operation is a synchronous blocking call from Rust to
-    `git_status_list_new`;
-    `git2-0.21.0:src/repo.rs:991-1001` returns only after the C function
-    returns,
-    and `v1.9.8:src/libgit2/status.c:261-393` computes both diffs and the
-    paired vector before returning.
+    the status operation is a synchronous blocking call from Rust to `git_status_list_new`;
+    `git2-0.21.0:src/repo.rs:991-1001` returns only after the C function returns,
+    and `v1.9.8:src/libgit2/status.c:261-393` computes both diffs and the paired vector before returning.
     The candidate supplies no async executor and no cancellation callback;
     a prompt program must run it off the display path itself
     (a thread,
@@ -400,13 +375,10 @@ pub struct StatusOptions {
     the caller chooses whether a process or thread per prompt exists.
   - Unfinished versus finished read:
     the API returns `Ok(Statuses)` or `Err(Error)` only;
-    `v1.9.8:src/libgit2/status.c:380-392` frees the whole status list on
-    error;
+    `v1.9.8:src/libgit2/status.c:380-392` frees the whole status list on error;
     there is no partial list and no finished/unfinished flag.
-    A caller that wants a deadline must impose it outside this API and
-    discard an abandoned result.
-    The Starship incident shows why a caller must not present an abandoned
-    scan as clean;
+    A caller that wants a deadline must impose it outside this API and discard an abandoned result.
+    The Starship incident shows why a caller must not present an abandoned scan as clean;
     this candidate's API gives the caller no in-band completion marker.
 - Corroboration and counterevidence:
   the candidate does not itself make a prompt async,
@@ -415,8 +387,7 @@ pub struct StatusOptions {
   branch name,
   or in-progress operation state from one status call;
   those are separate source calls the prompt program would make.
-  No hard-constraint failure is proven for a Rust program that calls the
-  library on its own thread or process,
+  No hard-constraint failure is proven for a Rust program that calls the library on its own thread or process,
   and no runtime timing or display test was performed here.
 - Outcome:
   hard gate,
@@ -521,25 +492,20 @@ and licenses with field-of-use or non-commercial limits can never be added.
 ```
 
 - Findings:
-  - The Rust crates `git2` and `libgit2-sys` each declare
-    `MIT OR Apache-2.0`
+  - The Rust crates `git2` and `libgit2-sys` each declare `MIT OR Apache-2.0`
     (`git2-0.21.0:Cargo.toml:5`,
     `git2-0.21.0:libgit2-sys/Cargo.toml:8`),
-    which the repository decision record accepts as compatible with
-    GPL version 3 and therefore LGPL version 3
+    which the repository decision record accepts as compatible with GPL version 3 and therefore LGPL version 3
     (`doc/decision/music-player-third-party-licenses.md:225-236`).
   - The libgit2 C library itself is `GPL-2.0-only` with the linking
     exception quoted in `COPYING:10-19` and `README.md:568-571`.
-    The installed package reports the same as
-    `LicenseRef-GPL-2.0-only-with-linking-exception`.
+    The installed package reports the same as `LicenseRef-GPL-2.0-only-with-linking-exception`.
     The exception grants unlimited permission to link the compiled library
     into combinations with other programs and to distribute those combinations
     without restriction coming from libgit2's GPL terms;
-    modifications to libgit2 and distribution not linked into a combined
-    executable remain under GPL version 2 terms.
+    modifications to libgit2 and distribution not linked into a combined executable remain under GPL version 2 terms.
   - Bundled dependencies carry their own terms:
-    xdiff source headers declare `LGPL-2.1-or-later`
-    except `xhistogram.c` under the Eclipse Distribution License 1.0
+    xdiff source headers declare `LGPL-2.1-or-later` except `xhistogram.c` under the Eclipse Distribution License 1.0
     (`v1.9.8:deps/xdiff/xhistogram.c:1-10`);
     bundled llhttp is MIT,
     the tag's bundled PCRE release 8 is under its BSD licence;
@@ -553,27 +519,22 @@ and licenses with field-of-use or non-commercial limits can never be added.
     "The COPYING file does not mention xdiff which is LGPL.
     And questioning the linking exception..",
     read on 2026-12-20,
-    reports that `COPYING` does not list xdiff and that a static build would
-    carry xdiff's LGPL obligations;
+    reports that `COPYING` does not list xdiff and that a static build would carry xdiff's LGPL obligations;
     an issue comment dated 2026-12-17 says the same for `v1.9.7`.
     The issue is open,
-    and this file records the source headers and the unresolved question
-    rather than deciding it.
-  - The repository decision record's desktop allow-list says `GPL-2.0-only`
-    can never be added
+    and this file records the source headers and the unresolved question rather than deciding it.
+  - The repository decision record's desktop allow-list says `GPL-2.0-only` can never be added
     (`doc/decision/music-player-third-party-licenses.md:239-243`).
     That record is in the music-player desktop crate context;
     libgit2's installed expression is a linking-exception license,
     not plain `GPL-2.0-only`,
     and the repository's own program is LGPL-3.0-or-later.
 - Counterevidence and corroboration:
-  the linking exception and the installed package metadata agree that linking
-  a program to libgit2 is permitted;
+  the linking exception and the installed package metadata agree that linking a program to libgit2 is permitted;
   the xdiff headers and open issue `#7104` show that a vendored static build
   also carries LGPL-2.1-or-later obligations and notice work;
   `COPYING` does not list xdiff,
-  so any notices generated for a release must take the license from the source
-  headers or wait for the upstream answer.
+  so any notices generated for a release must take the license from the source headers or wait for the upstream answer.
 - Outcome:
   pass for linking under libgit2's written linking exception,
   with recorded limits:
@@ -585,10 +546,8 @@ and licenses with field-of-use or non-commercial limits can never be added.
 ### Required source availability
 
 - Candidate and version:
-  `git2` `0.21.0` tag `git2-0.21.0` at
-  commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`;
-  `libgit2-sys` submodule gitlink
-  `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
+  `git2` `0.21.0` tag `git2-0.21.0` at commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`;
+  `libgit2-sys` submodule gitlink `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
   libgit2 `v2.0.0` commit `b12839275d3de04acc82014fd689c507afd8d416`
   and `v1.9.8` commit `22ebbe6b04048de51b74d4735de48503f9f3a7b6`.
 - Claim and decision relevance:
@@ -602,8 +561,7 @@ and licenses with field-of-use or non-commercial limits can never be added.
   `https://github.com/rust-lang/git2-rs`,
   `https://github.com/libgit2/libgit2`,
   `git2-0.21.0:.gitmodules:1-3`,
-  and the clone command records in section "Upstream source and version
-  provenance".
+  and the clone command records in section "Upstream source and version provenance".
 - Clone command records:
 
 ```text
@@ -614,43 +572,33 @@ gh repo clone libgit2/libgit2 libgit2-v1.9.8 -- --depth 1 --branch v1.9.8
 ```
 
 - Findings:
-  - `git2-rs` tag `git2-0.21.0` is commit
-    `dffaf272eb0e62ac15b74283c4e488252db9afc3`,
+  - `git2-rs` tag `git2-0.21.0` is commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`,
     dated 2026-05-18;
     `git describe --tags --exact-match` printed `git2-0.21.0`.
-  - libgit2 tag `v2.0.0` is commit
-    `b12839275d3de04acc82014fd689c507afd8d416`,
+  - libgit2 tag `v2.0.0` is commit `b12839275d3de04acc82014fd689c507afd8d416`,
     dated 2026-12-19;
     `git describe --tags --exact-match` printed `v2.0.0`.
-  - libgit2 tag `v1.9.8` is commit
-    `22ebbe6b04048de51b74d4735de48503f9f3a7b6`,
+  - libgit2 tag `v1.9.8` is commit `22ebbe6b04048de51b74d4735de48503f9f3a7b6`,
     dated 2026-12-14;
     `git describe --tags --exact-match` printed `v1.9.8`.
-  - The git2-rs tag tree records
-    `160000 commit 1affb8b19346c4f90e163a9a0364959ff1410f64 libgit2-sys/libgit2`
+  - The git2-rs tag tree records `160000 commit 1affb8b19346c4f90e163a9a0364959ff1410f64 libgit2-sys/libgit2`
     in `git2-0.21.0:.gitmodules:1-3`.
     The shallow clone did not check out the submodule,
     so `git2-rs-git2-0.21.0/libgit2-sys/libgit2` is empty in this clone.
-    The libgit2 source was read from the separate `v1.9.8` and `v2.0.0`
-    clones.
-  - GitHub metadata read on 2026-12-20 shows
-    `git2-0.22.0-rc.1` at commit
-    `b6cc67970864e713be300287a8a5478135fa406c`
-    and `libgit2-sys-0.18.9+1.9.8` at commit
-    `e70361a89da19dac5225530639a147e78d3081fd`;
+    The libgit2 source was read from the separate `v1.9.8` and `v2.0.0` clones.
+  - GitHub metadata read on 2026-12-20 shows `git2-0.22.0-rc.1` at commit `b6cc67970864e713be300287a8a5478135fa406c`
+    and `libgit2-sys-0.18.9+1.9.8` at commit `e70361a89da19dac5225530639a147e78d3081fd`;
     the stable release tag is `git2-0.21.0`.
 - Counterevidence and corroboration:
   the libgit2 upstream repository and tags are public;
-  the repository's `v2.0.0` release is newer than the pinned `v1.9.3`
-  submodule;
+  the repository's `v2.0.0` release is newer than the pinned `v1.9.3` submodule;
   no source is missing for the read claims,
   but the exact vendored `v1.9.3` tree is not checked out in the git2 clone
   and was not read line by line.
 - Outcome:
   pass;
   source is available at tags and commits;
-  the vendored submodule checkout and `v1.9.3` line-level inspection remain
-  recorded limits.
+  the vendored submodule checkout and `v1.9.3` line-level inspection remain recorded limits.
 
 ### High-trust inspectability
 
@@ -659,8 +607,7 @@ gh repo clone libgit2/libgit2 libgit2-v1.9.8 -- --depth 1 --branch v1.9.8
   `libgit2-sys` `0.18.4+1.9.3`,
   libgit2 `v1.9.8` and `v2.0.0` source trees.
 - Claim and decision relevance:
-  the candidate would run inside the user's prompt and read the user's
-  repository,
+  the candidate would run inside the user's prompt and read the user's repository,
   so its relevant code must be inspectable and not proprietary.
 - Base gate and status:
   screening hard gate,
@@ -697,8 +644,7 @@ gh repo clone libgit2/libgit2 libgit2-v1.9.8 -- --depth 1 --branch v1.9.8
   the crate's default features are empty
   (`git2-0.21.0:Cargo.toml:53-57`),
   so optional network and credential bindings are not enabled by default;
-  the installed system libgit2 is a distro binary whose build recipe was not
-  read,
+  the installed system libgit2 is a distro binary whose build recipe was not read,
   recorded in the native and build provenance gates.
 - Outcome:
   pass;
@@ -708,8 +654,7 @@ gh repo clone libgit2/libgit2 libgit2-v1.9.8 -- --depth 1 --branch v1.9.8
 
 - Candidate and version:
   `git2` `0.21.0` with `libgit2-sys` `0.18.4+1.9.3`;
-  vendored libgit2 source submodule at commit
-  `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
+  vendored libgit2 source submodule at commit `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
   installed system package `libgit2 1:1.9.8-1.1`,
   `x86_64_v4`.
 - Claim and decision relevance:
@@ -726,7 +671,7 @@ gh repo clone libgit2/libgit2 libgit2-v1.9.8 -- --depth 1 --branch v1.9.8
   `git2-0.21.0:libgit2-sys/build.rs:7-125`,
   `git2-0.21.0:libgit2-sys/build.rs:148-187`,
   `v1.9.8:COPYING:1-23`,
-  and the installed package records below.
+  and the installed package records in this evidence record.
 - Command and output records:
 
 ```text
@@ -755,16 +700,13 @@ Build Date      : Tue Dec 15 07:37:41 2026
 ```
 
 - Findings:
-  - The tag's `libgit2-sys` manifest says
-    `version = "0.18.4+1.9.3"` and `links = "git2"`
+  - The tag's `libgit2-sys` manifest says `version = "0.18.4+1.9.3"` and `links = "git2"`
     (`git2-0.21.0:libgit2-sys/Cargo.toml:1-8`).
     Its changelog says it updated to libgit2 `1.9.3`
     (`git2-0.21.0:libgit2-sys/CHANGELOG.md:3-9`).
-  - `libgit2-sys/build.rs` probes system libgit2 with
-    `range_version = "1.9.3".."1.10.0"`
+  - `libgit2-sys/build.rs` probes system libgit2 with `range_version = "1.9.3".."1.10.0"`
     (`:12`),
-    returns early when a system library is found unless the `vendored` or
-    `zlib-ng-compat` feature is active
+    returns early when a system library is found unless the `vendored` or `zlib-ng-compat` feature is active
     (`:112-117`),
     and otherwise compiles the vendored C sources
     (`:119-187`).
@@ -776,8 +718,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
     (`git2-0.21.0:libgit2-sys/build.rs:121-125`).
     That is a build-time subprocess that can need network access;
     it is not part of a status read.
-  - The build script writes a `git2_features.h` with
-    `GIT_THREADS 1`,
+  - The build script writes a `git2_features.h` with `GIT_THREADS 1`,
     `GIT_TRACE 1`,
     `GIT_HTTPPARSER_BUILTIN 1`,
     `GIT_USE_NSEC 1` on non-Android,
@@ -794,22 +735,18 @@ Build Date      : Tue Dec 15 07:37:41 2026
     `openssl`,
     `pcre2`.
     Its build recipe and distro patch set were not read.
-  - The newest libgit2 release `v2.0.0` is not accepted by the `0.21.0`
-    build script range:
+  - The newest libgit2 release `v2.0.0` is not accepted by the `0.21.0` build script range:
     its `git_status_options` layout and status API changed in `v2.0.0`
     (`v2.0.0:include/git2/status.h:264-319`,
     `v2.0.0:docs/changelog.md:38-43`),
     and the installed system library is 1.9.8.
 - Counterevidence and corroboration:
-  the installed package license and version are consistent with the 1.9.x
-  source tree;
+  the installed package license and version are consistent with the 1.9.x source tree;
   the crate's `v1.9.3` submodule is older than installed `1.9.8`,
-  and the repository also has later `libgit2-sys` tags such as
-  `libgit2-sys-0.18.9+1.9.8`
+  and the repository also has later `libgit2-sys` tags such as `libgit2-sys-0.18.9+1.9.8`
   (`e70361a89da19dac5225530639a147e78d3081fd`,
   2026-12-16),
-  which is semver-compatible with the `0.18.4` requirement but was not
-  resolved by this task.
+  which is semver-compatible with the `0.18.4` requirement but was not resolved by this task.
 - Outcome:
   pass on the upstream source mapping and observed system package;
   recorded limits:
@@ -823,12 +760,10 @@ Build Date      : Tue Dec 15 07:37:41 2026
 - Candidate and version:
   `git2` `0.21.0`,
   `libgit2-sys` `0.18.4+1.9.3`,
-  libgit2 `v1.9.3` submodule commit
-  `1affb8b19346c4f90e163a9a0364959ff1410f64`,
+  libgit2 `v1.9.3` submodule commit `1affb8b19346c4f90e163a9a0364959ff1410f64`,
   installed system libgit2 `1:1.9.8-1.1`.
 - Claim and decision relevance:
-  build provenance must be known for the native C code and for any later
-  execution manifest.
+  build provenance must be known for the native C code and for any later execution manifest.
 - Base gate and status:
   screening hard gate,
   build provenance unknown;
@@ -841,10 +776,8 @@ Build Date      : Tue Dec 15 07:37:41 2026
   `v1.9.8:COPYING:1-23`,
   and `v2.0.0:docs/changelog.md:1-43`.
 - Findings:
-  - The vendored source commit is pinned by the git submodule gitlink
-    `1affb8b19346c4f90e163a9a0364959ff1410f64`,
-    which GitHub reports as tag `v1.9.3` and commit subject
-    "Final final v1.9.3 updates (#7250)" dated 2026-05-04.
+  - The vendored source commit is pinned by the git submodule gitlink `1affb8b19346c4f90e163a9a0364959ff1410f64`,
+    which GitHub reports as tag `v1.9.3` and commit subject "Final final v1.9.3 updates (#7250)" dated 2026-05-04.
   - libgit2 `v2.0.0` release notes record SHA256 support,
     reftables support,
     the new `git_status_workdir` API,
@@ -859,16 +792,13 @@ Build Date      : Tue Dec 15 07:37:41 2026
     and build source repository `cachyos-extra-znver4`;
     its exact PKGBUILD and patches were not read.
 - Counterevidence and corroboration:
-  both upstream repositories are public Git repositories with tagged
-  commits;
+  both upstream repositories are public Git repositories with tagged commits;
   the installed 1.9.8 package is newer than the pinned 1.9.3 submodule,
   and the newest upstream release is 2.0.0,
-  so the exact binary or vendored artifact depends on which build path a
-  later task chooses.
+  so the exact binary or vendored artifact depends on which build path a later task chooses.
 - Outcome:
   pass on upstream provenance;
-  distro build recipe and exact `v1.9.3` line-level source remain recorded
-  limits for later validation.
+  distro build recipe and exact `v1.9.3` line-level source remain recorded limits for later validation.
 
 ### Security boundary
 
@@ -885,8 +815,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
 - Base gate and status:
   screening hard gate,
   security boundary required by the use cannot be established;
-  pass for local status reading with the native-memory and open-question limits
-  recorded.
+  pass for local status reading with the native-memory and open-question limits recorded.
 - Primary source:
   `git2-0.21.0:src/status.rs:68-236`,
   `git2-0.21.0:src/repo.rs:985-1001`,
@@ -904,24 +833,19 @@ Build Date      : Tue Dec 15 07:37:41 2026
     object database,
     ignore files,
     and worktree directory entries and contents when hashing.
-    It does not execute a shell command or open a network connection in the
-    status path;
-    the only `git` process call found in the candidate source is the build
-    script's submodule initialization,
+    It does not execute a shell command or open a network connection in the status path;
+    the only `git` process call found in the candidate source is the build script's submodule initialization,
     not the status path
     (`git2-0.21.0:libgit2-sys/build.rs:121-125`).
   - The library's credential helper code can run commands,
     but it is behind the `cred` feature and not used by status
     (`git2-0.21.0:src/cred.rs:336-419`,
     `git2-0.21.0:Cargo.toml:53-57`).
-  - The C code parses repository-controlled data with manual memory
-    management;
+  - The C code parses repository-controlled data with manual memory management;
     untrusted repositories are a parser and memory-safety boundary,
     not a sandboxed one.
-    libgit2 publishes a security policy at
-    `v1.9.8:SECURITY.md:1-14`,
-    and `v1.9.8:docs/changelog.md:1-75` records several security fixes in the
-    1.9.8 release.
+    libgit2 publishes a security policy at `v1.9.8:SECURITY.md:1-14`,
+    and `v1.9.8:docs/changelog.md:1-75` records several security fixes in the 1.9.8 release.
   - Optional `status` options can write the index:
     `GIT_STATUS_OPT_UPDATE_INDEX` sets `GIT_DIFF_UPDATE_INDEX` and
     `git_diff_index_to_workdir` writes the index when changed
@@ -935,8 +859,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
 - Counterevidence and corroboration:
   the status path has no process spawn or network client;
   native C memory safety remains a boundary,
-  and the xdiff license question is a distribution term rather than a
-  runtime privilege.
+  and the xdiff license question is a distribution term rather than a runtime privilege.
 - Outcome:
   pass for local read-only status use with recorded limits;
   no runtime security test was performed.
@@ -948,8 +871,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
   `libgit2-sys` `0.18.4+1.9.3`,
   libgit2 `v1.9.8` and `v2.0.0`.
 - Claim and decision relevance:
-  there must be an inspectable path to reproduce the candidate's build and
-  behavior validation.
+  there must be an inspectable path to reproduce the candidate's build and behavior validation.
 - Base gate and status:
   screening hard gate,
   reproducible validation has no inspectable path;
@@ -972,8 +894,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
     `cargo test -p git2-curl`,
     `cargo run -p systest`,
     `cargo run -p systest --features unstable-sha256`,
-    and `cargo fmt -- --check`
-    over a stable/beta/nightly/macOS/Windows matrix
+    and `cargo fmt -- --check` over a stable/beta/nightly/macOS/Windows matrix
     (`git2-0.21.0:.github/workflows/main.yml:11-53`).
   - libgit2 CI configures `-DENABLE_WERROR=ON`
     and builds tests,
@@ -987,14 +908,12 @@ Build Date      : Tue Dec 15 07:37:41 2026
     and fuzzers when selected
     (`v1.9.8:.github/workflows/main.yml:24-186`,
     `v1.9.8:ci/test.sh:474-481`).
-  - The execution manifest in section
-    "Execution manifest written and not run" records the commands and
+  - The execution manifest in section "Execution manifest written and not run" records the commands and
     isolation a later task would use;
     this evidence task executed none of them.
 - Counterevidence and corroboration:
   a path exists in source and CI configuration;
-  validating the installed `1.9.8` library and the pinned `1.9.3` submodule
-  remains unrun.
+  validating the installed `1.9.8` library and the pinned `1.9.3` submodule remains unrun.
 - Outcome:
   pass on an inspectable validation path;
   execution is a separate task and this file stops before it.
@@ -1027,8 +946,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
     the build script selects Unix and Linux compilation paths
     (`git2-0.21.0:libgit2-sys/build.rs:192-206`).
   - The installed libgit2 package is `x86_64_v4`,
-    and the host `uname -srm` printed
-    `Linux 7.3.9-2-cachyos x86_64`.
+    and the host `uname -srm` printed `Linux 7.3.9-2-cachyos x86_64`.
   - No build,
     status read or platform test was run on any platform.
 - Counterevidence and corroboration:
@@ -1055,8 +973,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
   retention and geography:
   not applicable to a local status read;
   the library contains optional credential and network code behind features,
-  but the status path reads local repository state and starts no network
-  client.
+  but the status path reads local repository state and starts no network client.
 - Multi-platform and browser baseline:
   not applicable to this task's Linux x86-64 deployment context;
   Windows and macOS are out of scope.
@@ -1073,8 +990,7 @@ Build Date      : Tue Dec 15 07:37:41 2026
   issues and pull requests were read publicly.
 - Human-auditability overlay:
   applicable to code that would run inside the prompt;
-  measurements are recorded in section
-  "Human-auditability measurements".
+  measurements are recorded in section "Human-auditability measurements".
 
 ## Upstream source and version provenance
 
@@ -1127,20 +1043,16 @@ libgit2 tag v1.9.3  1affb8b19346c4f90e163a9a0364959ff1410f64  2026-05-04T21:25:5
   - The newest libgit2 release `v2.0.0` is outside that build script's
     accepted range and changes the status options ABI;
     `git2` `0.21.0` does not link it.
-    The pre-release tag `git2-0.22.0-rc.1` names
-    `libgit2-sys` `=0.19.0-rc.1`,
-    whose manifest version is
-    `0.19.0-rc.1+2.0.0-rc.1`;
+    The pre-release tag `git2-0.22.0-rc.1` names `libgit2-sys` `=0.19.0-rc.1`,
+    whose manifest version is `0.19.0-rc.1+2.0.0-rc.1`;
     that is not the newest stable release.
 - Counterevidence and corroboration:
   GitHub has no GitHub Release objects for `git2-rs`
   (`gh api repos/rust-lang/git2-rs/releases/latest` returned HTTP 404),
   so its tags are the release identities;
-  libgit2 GitHub releases list `v2.0.0` as latest and `v1.9.8` as prior
-  published 2026-12-15;
+  libgit2 GitHub releases list `v2.0.0` as latest and `v1.9.8` as prior published 2026-12-15;
   the installed package is `1:1.9.8-1.1`,
-  newer than the tag's `v1.9.3`
-  submodule.
+  newer than the tag's `v1.9.3` submodule.
 - Outcome:
   upstream versions and clone identities are recorded;
   the crate's default path on this machine is system libgit2 1.9.8,
@@ -1224,8 +1136,7 @@ libgit2 tag v1.9.3  1affb8b19346c4f90e163a9a0364959ff1410f64  2026-05-04T21:25:5
 ```
 
 - Findings:
-  - The status list compares HEAD to the index and the index to the working
-    directory
+  - The status list compares HEAD to the index and the index to the working directory
     (`v1.9.8:src/libgit2/status.c:342-361`).
     `StatusShow::Index` omits the workdir comparison,
     `StatusShow::Workdir` omits the HEAD comparison,
@@ -1243,8 +1154,7 @@ libgit2 tag v1.9.3  1affb8b19346c4f90e163a9a0364959ff1410f64  2026-05-04T21:25:5
     renamed and unreadable states.
     `GIT_STATUS_CONFLICTED` is set when either diff delta is conflicted
     (`v1.9.8:src/libgit2/status.c:49-51` and `:110-112`).
-    Tests cover these paths at
-    `git2-0.21.0:tests/end_to_end.rs:332-385`,
+    Tests cover these paths at `git2-0.21.0:tests/end_to_end.rs:332-385`,
     `v1.9.8:tests/libgit2/status/worktree.c:704-743`,
     and `v1.9.8:tests/libgit2/status/renames.c:93-116`.
   - `StatusEntry::status()` returns the bitflags,
@@ -1257,15 +1167,13 @@ libgit2 tag v1.9.3  1affb8b19346c4f90e163a9a0364959ff1410f64  2026-05-04T21:25:5
     deleted,
     modified and untracked summary.
   - `v1.9.8` maps `GIT_DELTA_COPIED` to index new or workdir new;
-    `v2.0.0` adds `GIT_STATUS_INDEX_COPIED` and
-    `GIT_STATUS_WORKDIR_COPIED`
+    `v2.0.0` adds `GIT_STATUS_INDEX_COPIED` and `GIT_STATUS_WORKDIR_COPIED`
     and renames the `WT_*` C constants to `WORKDIR_*` with the same bit positions
     (`v2.0.0:include/git2/status.h:34-52`,
     `v2.0.0:src/libgit2/status.c:29-120`).
     git2 `0.21.0` bindings expose the 1.9.x names and flags.
 - Counterevidence and corroboration:
-  `git2-0.21.0:tests/end_to_end.rs:362-364` notes that its status test does
-  not cover `WT_UNREADABLE` or `CONFLICTED`,
+  `git2-0.21.0:tests/end_to_end.rs:362-364` notes that its status test does not cover `WT_UNREADABLE` or `CONFLICTED`,
   while libgit2 has separate conflict and unreadable tests
   (`v1.9.8:tests/libgit2/status/worktree.c:704-743`,
   `:1086-1194`).
@@ -1282,8 +1190,7 @@ libgit2 tag v1.9.3  1affb8b19346c4f90e163a9a0364959ff1410f64  2026-05-04T21:25:5
   `git2` `0.21.0` with libgit2 `1.9.x`.
 - Claim and decision relevance:
   untracked and deleted markers are part of the prompt requirement,
-  and the default option choice changes both what is reported and what is
-  scanned.
+  and the default option choice changes both what is reported and what is scanned.
 - Base gate or overlay:
   targeted source evidence for hard-constraint fit;
   source read.
@@ -1324,8 +1231,7 @@ impl StatusOptions {
 ```
 
 - Findings:
-  - Passing `None` to `Repository::statuses` passes a null options pointer
-    to libgit2,
+  - Passing `None` to `Repository::statuses` passes a null options pointer to libgit2,
     which uses `GIT_STATUS_OPT_DEFAULTS`,
     namely include ignored,
     include untracked,
@@ -1337,20 +1243,17 @@ impl StatusOptions {
     whose flags field is zero
     (`v1.9.8:include/git2/status.h:267-268`,
     `git2-0.21.0:src/status.rs:70-79`).
-    In `1.9.x` the caller must explicitly call
-    `include_untracked(true)` and optionally `recurse_untracked_dirs(true)`
+    In `1.9.x` the caller must explicitly call `include_untracked(true)` and optionally `recurse_untracked_dirs(true)`
     or `include_ignored(true)`;
     an empty `StatusOptions::new()` excludes untracked and ignored files.
   - In `v2.0.0`,
     the legacy options path still excludes untracked files
     unless included
     (`v2.0.0:src/libgit2/status.c:252-264`),
-    and the newer `git_status_workdir` normalization consults
-    `status.showUntrackedFiles`
+    and the newer `git_status_workdir` normalization consults `status.showUntrackedFiles`
     (`v2.0.0:src/libgit2/status.c:677-716`).
     That newer path belongs to libgit2 `2.0.0`,
-    not to the stable `git2`
-    `0.21.0` bindings.
+    not to the stable `git2` `0.21.0` bindings.
 - Counterevidence and corroboration:
   the `git2` status test calls `repo.statuses(None)` for the smoke case
   and sets `include_untracked(true)` for its filter case
@@ -1382,27 +1285,22 @@ impl StatusOptions {
   and `v1.9.8:tests/libgit2/status/renames.c:93-116`.
 - Findings:
   - In `1.9.x`,
-    rename detection happens only when the caller enables
-    `GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX` or
+    rename detection happens only when the caller enables `GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX` or
     `GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR`
     (`git2-0.21.0:src/status.rs:166-175`,
     `v1.9.8:src/libgit2/status.c:347-360`).
     Without those flags,
     a rename is reported as a delete and a new file.
-    Rename detection calls `git_diff_find_similar` and may hash or compare
-    file contents;
+    Rename detection calls `git_diff_find_similar` and may hash or compare file contents;
     `rename_threshold` defaults to 50
     (`v1.9.8:include/git2/status.h:257-261`).
   - In `v2.0.0`,
-    default rename behavior follows `status.renames` or
-    `diff.renames`,
+    default rename behavior follows `status.renames` or `diff.renames`,
     falling back to HEAD-to-index rename detection
     (`v2.0.0:src/libgit2/status.c:652-675`).
     That configuration path is not present in `v1.9.8`
-    (source search found no `status.renames` or `showUntrackedFiles` in
-    `v1.9.8`;
-    section "What plain Git reads in this checkout" records the
-    counts).
+    (source search found no `status.renames` or `showUntrackedFiles` in `v1.9.8`;
+    section "What plain Git reads in this checkout" records the counts).
   - Conflict detection is independent of rename flags:
     `maybe_modified` reports `GIT_DELTA_CONFLICTED` when either index entry
     is conflicted (`v1.9.8:src/libgit2/diff_generate.c:834-837`),
@@ -1429,8 +1327,7 @@ impl StatusOptions {
 - Claim and decision relevance:
   the prompt's Git status segment is defined by the brief as including stash
   and upstream markers,
-  and the prompt also shows a branch or detached HEAD and an operation in
-  progress.
+  and the prompt also shows a branch or detached HEAD and an operation in progress.
   These are separate API calls in this candidate.
 - Base gate or overlay:
   targeted source evidence for hard-constraint fit;
@@ -1529,15 +1426,13 @@ int git_repository_state(git_repository *repo)
   - Ahead and behind:
     `Branch::upstream()` returns the upstream branch or an error
     (`git2-0.21.0:src/branch.rs:101-109`),
-    and `Repository::graph_ahead_behind(local, upstream)` returns the two
-    counts via a revwalk
+    and `Repository::graph_ahead_behind(local, upstream)` returns the two counts via a revwalk
     (`git2-0.21.0:src/repo.rs:2697-2716`,
     `v1.9.8:src/libgit2/graph.c:146-175`).
     The caller resolves local and upstream commits first.
   - Branch or detached HEAD:
     `Repository::head()` resolves HEAD and returns the reference,
-    with `GIT_EUNBORNBRANCH` from the C path when HEAD points to an
-    unborn branch
+    with `GIT_EUNBORNBRANCH` from the C path when HEAD points to an unborn branch
     (`git2-0.21.0:src/repo.rs:823-830`,
     `v1.9.8:src/libgit2/repository.c:2963-2982`);
     `head_detached()` returns a boolean
@@ -1570,8 +1465,7 @@ int git_repository_state(git_repository *repo)
   ahead,
   behind,
   branch or operation state;
-  `git2-0.21.0:src/status.rs` and `v1.9.8:src/libgit2/status.c` have no
-  such fields.
+  `git2-0.21.0:src/status.rs` and `v1.9.8:src/libgit2/status.c` have no such fields.
   The prompt segment thus needs several separate calls,
   with separate work and separate failure modes.
 - Outcome:
@@ -1625,8 +1519,7 @@ int git_repository_state(git_repository *repo)
     (`v1.9.8:src/libgit2/diff_generate.c:738-797`).
     A dirty worktree or a moved HEAD marks the submodule delta modified,
     which status converts to `GIT_STATUS_WT_MODIFIED`.
-    The status list does not expose the submodule's own dirty/untracked
-    detail as separate flags;
+    The status list does not expose the submodule's own dirty/untracked detail as separate flags;
     `Repository::submodule_status` is a separate call
     (`git2-0.21.0:src/repo.rs:1896-1911`).
   - `exclude_submodules(true)` sets `GIT_DIFF_IGNORE_SUBMODULES`
@@ -1636,8 +1529,7 @@ int git_repository_state(git_repository *repo)
     index and HEAD (`v1.9.8:src/libgit2/submodule.c:1866-1894`),
     so submodules add nested repository work when not excluded.
   - On 2026-12-20 in this checkout `.gitmodules` exists with zero bytes,
-    and `git config --file .gitmodules --get-regexp '^submodule\..*\.path$'`
-    printed no path,
+    and `git config --file .gitmodules --get-regexp '^submodule\..*\.path$'` printed no path,
     so no submodule entries are configured here.
 - Counterevidence and corroboration:
   libgit2 tests cover moved submodule HEAD and the exclude-submodules option
@@ -1657,8 +1549,7 @@ int git_repository_state(git_repository *repo)
   `libgit2-sys` `0.18.4+1.9.3`,
   libgit2 `v1.9.8` source.
 - Claim and decision relevance:
-  the prompt has an asynchronous segment budget and this checkout has many
-  tracked files and linked worktrees;
+  the prompt has an asynchronous segment budget and this checkout has many tracked files and linked worktrees;
   the design cost decides what the status call must read and walk.
 - Base gate or overlay:
   targeted source evidence for hard-constraint fit;
@@ -1736,22 +1627,18 @@ int git_repository_state(git_repository *repo)
     `git_status_list_new` requires a non-bare repository,
     obtains the index,
     resolves the HEAD tree unless a baseline tree is given,
-    and refreshes the index from disk unless `GIT_STATUS_OPT_NO_REFRESH`
-    is set
+    and refreshes the index from disk unless `GIT_STATUS_OPT_NO_REFRESH` is set
     (`v1.9.8:src/libgit2/status.c:281-299`).
     `git_index_read_safely` calls `git_index_read(index, false)`,
-    which checks the index file's filestamp and last checksum and parses the
-    whole index only when changed or forced
+    which checks the index file's filestamp and last checksum and parses the whole index only when changed or forced
     (`v1.9.8:src/libgit2/index.c:664-725`).
   - HEAD-to-index diff:
     `git_diff_tree_to_index` walks the HEAD tree and the index entries
     (`v1.9.8:src/libgit2/status.c:342-350`).
   - Index-to-workdir diff and worktree walk:
-    `git_diff_index_to_workdir` builds an index iterator and a workdir
-    iterator and runs the diff over them
+    `git_diff_index_to_workdir` builds an index iterator and a workdir iterator and runs the diff over them
     (`v1.9.8:src/libgit2/diff_generate.c:1465-1491`).
-    The workdir iterator uses directory iteration and stats every candidate
-    entry,
+    The workdir iterator uses directory iteration and stats every candidate entry,
     and skips `.git`
     (`v1.9.8:src/libgit2/iterator.c:1399-1465`,
     `:1883-1898`).
@@ -1765,26 +1652,22 @@ int git_repository_state(git_repository *repo)
     mtime and optionally ctime,
     inode,
     uid and gid,
-    and whether the entry is newer than the index (racy)
-    (`v1.9.8:src/libgit2/diff_generate.c:886-903`).
+    and whether the entry is newer than the index (racy) (`v1.9.8:src/libgit2/diff_generate.c:886-903`).
     Only when the stat looks different or racy does it hash the file
     (`:911-929`);
     hashing opens the file,
     runs clean filters from attributes,
     and computes the object ID
     (`:687-700`).
-    With `update_index` it can add the refreshed stat entry and write the
-    index
+    With `update_index` it can add the refreshed stat entry and write the index
     (`:706-720`,
     `:1493-1495`).
   - Untracked directories:
     even when not recursing into untracked directories,
-    the diff inserts a directory record and scans inside it to see whether it
-    contains a non-ignored untracked file,
+    the diff inserts a directory record and scans inside it to see whether it contains a non-ignored untracked file,
     unless a fast untracked-dir flag is set
     (`v1.9.8:src/libgit2/diff_generate.c:1085-1128`).
-    With `recurse_untracked_dirs(true)` it walks every file in untracked
-    directories and reports each one.
+    With `recurse_untracked_dirs(true)` it walks every file in untracked directories and reports each one.
   - Ignore and attributes:
     the workdir iterator always sets `GIT_ITERATOR_HONOR_IGNORES`,
     and the ignore setup reads `.gitignore` files and `core.excludesfile`
@@ -1800,8 +1683,7 @@ int git_repository_state(git_repository *repo)
   - Submodule entries add nested submodule status work unless excluded
     (section "Submodule state").
 - Counterevidence and corroboration:
-  libgit2's own test records stat and object-ID calculation counts for a
-  fixture:
+  libgit2's own test records stat and object-ID calculation counts for a fixture:
   first call 16 stat calls and 5 OID calculations,
   then after an `UPDATE_INDEX` call 0 OID calculations
   (`v1.9.8:tests/libgit2/status/worktree.c:1041-1083`);
@@ -1892,8 +1774,7 @@ sparse: 0
     and `maybe_modified` compares those fields before hashing
     (`v1.9.8:src/libgit2/diff_generate.c:886-903`).
   - Untracked cache:
-    no source match for `untrackedCache` or `untracked_cache` exists in
-    either libgit2 source tree;
+    no source match for `untrackedCache` or `untracked_cache` exists in either libgit2 source tree;
     libgit2 does not read or write Git's untracked cache.
   - File-system monitor:
     no source match for `fsmonitor` exists in either libgit2 source tree;
@@ -1921,8 +1802,7 @@ not a configuration listing.
 - Outcome:
   source read and command output;
   index stat data is used for tracked files,
-  while the untracked cache and file-system monitor are absent from libgit2
-  in both versions.
+  while the untracked cache and file-system monitor are absent from libgit2 in both versions.
 
 ### Threads and processes
 
@@ -1956,20 +1836,17 @@ rg -n 'git_thread_create|pthread_create|thrd_create' src/
 ```
 
 - Findings:
-  - In both libgit2 source trees the only source call that creates a thread
-    is in `src/libgit2/pack-objects.c`,
+  - In both libgit2 source trees the only source call that creates a thread is in `src/libgit2/pack-objects.c`,
     a pack-objects path not called by status.
     A status read starts no libgit2 thread and no child process.
   - The bundled libgit2 build defines `GIT_THREADS 1`
     (`git2-0.21.0:libgit2-sys/build.rs:217`),
     so mutex and thread abstractions are enabled in the compiled library,
     but the status path does not call `git_thread_create`.
-  - The `git2` Rust crate calls `git_status_list_new` synchronously in the
-    caller's thread and starts no thread itself
+  - The `git2` Rust crate calls `git_status_list_new` synchronously in the caller's thread and starts no thread itself
     (`git2-0.21.0:src/repo.rs:991-1001`).
   - The only process call found in the candidate source is the build script's
-    `git submodule update --init libgit2` fallback when vendoring source is
-    missing
+    `git submodule update --init libgit2` fallback when vendoring source is missing
     (`git2-0.21.0:libgit2-sys/build.rs:121-125`).
     The credential helper path can spawn a shell or helper process,
     but it is optional and outside status
@@ -1981,8 +1858,7 @@ rg -n 'git_thread_create|pthread_create|thrd_create' src/
 - Outcome:
   source read;
   a status read starts no threads and no child processes;
-  thread and process isolation for asynchronous display is the caller's
-  choice.
+  thread and process isolation for asynchronous display is the caller's choice.
 
 ## Stopping a status read before it finishes and what the caller gets
 
@@ -1990,10 +1866,8 @@ rg -n 'git_thread_create|pthread_create|thrd_create' src/
   `git2` `0.21.0` with libgit2 `v1.9.8` and `v2.0.0` source.
 - Claim and decision relevance:
   the prompt needs to bound a slow status read,
-  and the Starship incident records a clean-looking prompt after a status
-  scan was cut off.
-  The caller must know whether an unfinished read can be told from a
-  finished one.
+  and the Starship incident records a clean-looking prompt after a status scan was cut off.
+  The caller must know whether an unfinished read can be told from a finished one.
 - Base gate or overlay:
   targeted source evidence for hard-constraint fit;
   source read.
@@ -2088,31 +1962,24 @@ int git_status_foreach_ext(
     timeout,
     or cancel field
     (`v1.9.8:include/git2/status.h:222-268`),
-    and `git_status_list_new` builds both diffs and the paired list before
-    returning
+    and `git_status_list_new` builds both diffs and the paired list before returning
     (`v1.9.8:src/libgit2/status.c:342-378`).
     A source search for `interrupt` in libgit2 `src/libgit2/` found only the
     word inside an OpenSSL license comment in `v1.9.8`,
-    and none in
-    `v2.0.0`;
+    and none in `v2.0.0`;
     no interrupt flag exists.
-  - A `git_diff_options` structure has `notify_cb` and `progress_cb`
-    fields
+  - A `git_diff_options` structure has `notify_cb` and `progress_cb` fields
     (`v1.9.8:include/git2/diff.h:400-413`),
-    but `git_status_list_new` initializes its own `diffopt` and sets only
-    flags,
+    but `git_status_list_new` initializes its own `diffopt` and sets only flags,
     pathspec and rename options;
     it never exposes or sets those callbacks
     (`v1.9.8:src/libgit2/status.c:268-340`).
-  - `git_status_foreach_ext` invokes its callback only after
-    `git_status_list_new` has completed the whole status list;
+  - `git_status_foreach_ext` invokes its callback only after `git_status_list_new` has completed the whole status list;
     returning nonzero stops the callback loop,
     not the scan
     (`v1.9.8:src/libgit2/status.c:423-452`).
-    The libgit2 test named
-    `test_status_worktree__interruptable_foreach`
-    returns a custom error on the eighth callback and checks that the callback
-    stopped
+    The libgit2 test named `test_status_worktree__interruptable_foreach`
+    returns a custom error on the eighth callback and checks that the callback stopped
     (`v1.9.8:tests/libgit2/status/worktree.c:650-672`);
     the status computation has already finished by then.
   - On success,
@@ -2132,30 +1999,24 @@ int git_status_foreach_ext(
   - Therefore a caller that imposes a deadline must run the call in a thread
     or process and drop or kill it;
     the caller gets no result from an abandoned read,
-    and cannot tell from this API whether an unfinished read would have
-    reported changes.
-    If a prompt program presents a default or empty status for an abandoned
-    call,
+    and cannot tell from this API whether an unfinished read would have reported changes.
+    If a prompt program presents a default or empty status for an abandoned call,
     that presentation is the caller's design,
     not a value returned by git2 or libgit2.
-    The Starship record shows the incident where a cut-off scan produced a
-    clean-looking prompt
+    The Starship record shows the incident where a cut-off scan produced a clean-looking prompt
     ([`doc/troubleshooting/starship-git-status-drops-status-without-warning-past-command-timeout.md:10-36`](../troubleshooting/starship-git-status-drops-status-without-warning-past-command-timeout.md)).
 - Counterevidence and corroboration:
   `git2` has no timeout option in `StatusOptions`
   (`git2-0.21.0:src/status.rs:14-236`);
   libgit2 `v2.0.0` still has no cancellation field in its status options
   (`v2.0.0:include/git2/status.h:264-319`).
-  The only early-stop mechanism found is a pathspec filter or dropping the
-  whole call externally;
+  The only early-stop mechanism found is a pathspec filter or dropping the whole call externally;
   neither returns an unfinished-read marker.
 - Outcome:
   source read;
   a status read cannot be stopped before it finishes through this API,
-  and a finished result is distinguished from an error only by the returned
-  `Result`;
-  an abandoned or killed read yields no result and cannot be told from a
-  completed clean read inside the API.
+  and a finished result is distinguished from an error only by the returned `Result`;
+  an abandoned or killed read yields no result and cannot be told from a completed clean read inside the API.
 
 ## What plain Git reads in this checkout
 
@@ -2174,7 +2035,7 @@ int git_status_foreach_ext(
   targeted source evidence and command output;
   source read and checkout probes.
 - Primary source:
-  checkout probe commands below,
+  the checkout probe commands of this evidence record,
   `v1.9.8:src/libgit2/repository.c:45-66`,
   `v1.9.8:src/libgit2/repository.c:200-248`,
   `v1.9.8:src/libgit2/repository.c:519-552`,
@@ -2244,36 +2105,28 @@ git worktree list --porcelain | grep -c '^worktree '
     (`:1084-1105`).
     Per-worktree refs,
     including pseudorefs such as HEAD and `refs/worktree/`,
-    are read from the worktree git directory while shared refs come from the
-    common directory
+    are read from the worktree git directory while shared refs come from the common directory
     (`v1.9.8:src/libgit2/refdb_fs.c:402-432`).
-    The source supports opening a linked worktree and reading its index and
-    refs.
+    The source supports opening a linked worktree and reading its index and refs.
     The checkout has linked worktrees:
-    `.git/worktrees` exists and `git worktree list --porcelain` printed
-    worktree entries.
+    `.git/worktrees` exists and `git worktree list --porcelain` printed worktree entries.
   - Submodules:
     supported as recorded in section "Submodule state";
-    this checkout's `.gitmodules` is zero bytes with no configured submodule
-    path.
+    this checkout's `.gitmodules` is zero bytes with no configured submodule path.
   - Sparse checkouts:
     partial source support only.
     The index entry extension flag `SKIP_WORKTREE` exists,
     and `maybe_modified` treats an index entry with that flag as unmodified
     (`v1.9.8:src/libgit2/diff_generate.c:843-845`).
-    A source search for `sparse` found zero occurrences in `v1.9.8` and
-    `v2.0.0` source and include trees;
-    libgit2 reads no sparse-checkout patterns or sparse-index directory
-    entries.
+    A source search for `sparse` found zero occurrences in `v1.9.8` and `v2.0.0` source and include trees;
+    libgit2 reads no sparse-checkout patterns or sparse-index directory entries.
     The checkout has `core.sparseCheckout` unset and `index.sparse` unset.
   - Split index:
     not supported.
-    The index parser treats a lowercase-first extension signature as
-    mandatory and fails with
+    The index parser treats a lowercase-first extension signature as mandatory and fails with
     `unsupported mandatory extension: 'link'`
     (`v1.9.8:src/libgit2/index.c:2707-2727`).
-    The libgit2 test named
-    `test_index_splitindex__fail_on_open`
+    The libgit2 test named `test_index_splitindex__fail_on_open`
     expects `git_repository_index` to fail with that exact message
     (`v1.9.8:tests/libgit2/index/splitindex.c:16-20`,
     `v2.0.0:tests/libgit2/index/splitindex.c:16-20`).
@@ -2300,14 +2153,12 @@ git worktree list --porcelain | grep -c '^worktree '
     system config,
     and ProgramData on Windows
     (`v1.9.8:src/libgit2/repository.c:1261-1338`).
-    It reads `include.path` and conditional `includeIf` conditions for
-    `gitdir:`,
+    It reads `include.path` and conditional `includeIf` conditions for `gitdir:`,
     `gitdir/i:` and `onbranch:`
     (`v1.9.8:src/libgit2/config_file.c:712-719`,
     `:825-830`).
     It reads `core.excludesfile`
-    (`v1.9.8:src/libgit2/ignore.c:362-368`)
-    and attribute configuration
+    (`v1.9.8:src/libgit2/ignore.c:362-368`) and attribute configuration
     (`v1.9.8:src/libgit2/attrcache.c:425`).
     It reads `diff.ignoresubmodules`
     (`v1.9.8:src/libgit2/diff_generate.c:560-569`).
@@ -2318,13 +2169,11 @@ git worktree list --porcelain | grep -c '^worktree '
     `:1362-1400`,
     `git2-0.21.0:src/repo.rs:134-143`,
     `:160-177`);
-    the Rust `Repository::open` path uses
-    `git_repository_open` with `GIT_REPOSITORY_OPEN_NO_SEARCH`
+    the Rust `Repository::open` path uses `git_repository_open` with `GIT_REPOSITORY_OPEN_NO_SEARCH`
     (`v1.9.8:src/libgit2/repository.c:1188-1192`),
     while `open_from_env` passes `FROM_ENV`.
     `GIT_CONFIG_COUNT`,
-    `GIT_CONFIG_KEY` and `GIT_CONFIG_PARAMETERS` had zero source matches in
-    both versions.
+    `GIT_CONFIG_KEY` and `GIT_CONFIG_PARAMETERS` had zero source matches in both versions.
     `status.showUntrackedFiles`,
     `status.renames` and `diff.renames` are read by `v2.0.0`
     (`v2.0.0:src/libgit2/status.c:652-675`,
@@ -2334,8 +2183,7 @@ git worktree list --porcelain | grep -c '^worktree '
     so libgit2 would read `config.worktree` for the worktree;
     `core.untrackedCache` and `core.fsmonitor` are not read by libgit2.
 - Counterevidence and corroboration:
-  the checkout's `extensions.worktreeConfig=true` is read by libgit2
-  `load_config`;
+  the checkout's `extensions.worktreeConfig=true` is read by libgit2 `load_config`;
   the checkout's `core.untrackedCache=true` has no effect on libgit2;
   the checkout's files backend matches `v1.9.8`;
   the split index and sparse examples are source/test evidence,
@@ -2400,8 +2248,7 @@ git worktree list --porcelain | grep -c '^worktree '
     `libc` feature),
     optional `libssh2-sys`,
     optional `openssl-sys`,
-    and build dependencies `pkg-config` `0.3.15` and `cc` `1.0.43` with
-    the `parallel` feature
+    and build dependencies `pkg-config` `0.3.15` and `cc` `1.0.43` with the `parallel` feature
     (`git2-0.21.0:libgit2-sys/Cargo.toml:23-33`).
   - `Cargo.lock` also lists the build crates `cmake`,
     `jobserver`,
@@ -2419,8 +2266,7 @@ git worktree list --porcelain | grep -c '^worktree '
     The tag's `v1.9.3` tree has bundled `pcre`,
     while `v1.9.8` has `pcre2`;
     the build script names `libgit2/deps/pcre`.
-  - The installed system libgit2 package pulls runtime libraries
-    `libgcc`,
+  - The installed system libgit2 package pulls runtime libraries `libgcc`,
     `glibc`,
     `llhttp`,
     `zlib`,
@@ -2433,12 +2279,10 @@ git worktree list --porcelain | grep -c '^worktree '
     `git2-curl`,
     `systest` and `libgit2-sys` are workspace members of `git2-rs`
     (`git2-0.21.0:Cargo.toml:62-63`);
-    `libgit2-sys` is the same project's binding crate and the main native
-    surface.
+    `libgit2-sys` is the same project's binding crate and the main native surface.
   - Downloaded or generated artifacts:
     no downloaded binary is named by the crate;
-    the build script may fetch the libgit2 submodule through `git submodule
-    update --init` if source is absent,
+    the build script may fetch the libgit2 submodule through `git submodule update --init` if source is absent,
     and generates `git2_features.h`
     (`git2-0.21.0:libgit2-sys/build.rs:121-125`,
     `:213-305`).
@@ -2476,12 +2320,10 @@ git worktree list --porcelain | grep -c '^worktree '
   `git2-0.21.0:.github/workflows/main.yml:1-70`,
   `git2-0.21.0:.github/workflows/publish.yml:1-40`,
   `v1.9.8:ci/build.sh:78-79`,
-  and the installed package metadata record in section
-  "Native and prebuilt provenance".
+  and the installed package metadata record in section "Native and prebuilt provenance".
 - Findings:
   - Source-to-artifact mapping for the vendored path is the submodule commit
-    `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`) plus the
-    `libgit2-sys` build script.
+    `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`) plus the `libgit2-sys` build script.
   - The build script uses `cc` with C source lists and defines:
     `GIT_THREADS`,
     `GIT_TRACE`,
@@ -2494,11 +2336,9 @@ git worktree list --porcelain | grep -c '^worktree '
     (`git2-0.21.0:libgit2-sys/build.rs:213-305`).
     It sets `-fvisibility=hidden` on non-Windows Unix
     (`:204-206`).
-  - The build script's system path uses `pkg-config` for `libgit2` or
-    `libgit2-experimental` in `1.9.3..1.10.0`
+  - The build script's system path uses `pkg-config` for `libgit2` or `libgit2-experimental` in `1.9.3..1.10.0`
     (`:7-75`).
-    The release workflow publishes crates through
-    `git2-0.21.0:.github/workflows/publish.yml:1-40` and
+    The release workflow publishes crates through `git2-0.21.0:.github/workflows/publish.yml:1-40` and
     `git2-0.21.0:ci/publish.sh`,
     and uses `cargo publish --no-verify`
     (`git2-0.21.0:ci/publish.sh:36`).
@@ -2509,10 +2349,8 @@ git worktree list --porcelain | grep -c '^worktree '
     macOS and Windows matrices;
     no build or artifact validation was run here.
 - Counterevidence and corroboration:
-  the published crate may include vendored libgit2 source in its Cargo
-  package;
-  this task did not download a crates.io archive and did not resolve a
-  published dependency graph,
+  the published crate may include vendored libgit2 source in its Cargo package;
+  this task did not download a crates.io archive and did not resolve a published dependency graph,
   recording that as an untested limit.
   The version range does not accept libgit2 2.0.0,
   so the newest libgit2 release is not the library this stable crate builds.
@@ -2562,8 +2400,7 @@ git worktree list --porcelain | grep -c '^worktree '
     (`git2-0.21.0:src/status.rs:375-432`),
     and integration tests for status states and a clean repository
     (`git2-0.21.0:tests/end_to_end.rs:245-430`).
-    The status integration test explicitly notes it does not cover
-    `WT_UNREADABLE` or `CONFLICTED`
+    The status integration test explicitly notes it does not cover `WT_UNREADABLE` or `CONFLICTED`
     (`git2-0.21.0:tests/end_to_end.rs:362-364`).
     There are 5 test files at the top-level `tests/` directory,
     plus `systest` and `git2-curl` test programs.
@@ -2577,10 +2414,8 @@ git worktree list --porcelain | grep -c '^worktree '
     conflicts,
     skip-worktree fixture open and update-stat-cache behavior,
     and a split-index failure test.
-    `git2-0.21.0:src/repo.rs:4791-4798` tests opening a worktree through
-    `open_from_worktree`;
-    a targeted search found no status test under
-    `libgit2/tests/libgit2/worktree/`.
+    `git2-0.21.0:src/repo.rs:4791-4798` tests opening a worktree through `open_from_worktree`;
+    a targeted search found no status test under `libgit2/tests/libgit2/worktree/`.
   - `git2-rs` CI matrix:
     stable,
     beta and nightly on Ubuntu,
@@ -2631,14 +2466,12 @@ git worktree list --porcelain | grep -c '^worktree '
     mutation,
     proptest and quickcheck in `.github`,
     `ci`,
-    CMake and fuzzers found only the fuzz coverage instructions in
-    `docs/fuzzing.md`;
+    CMake and fuzzers found only the fuzz coverage instructions in `docs/fuzzing.md`;
     no mutation harness or committed coverage threshold was found.
   - No test or CI job was run by this task.
 - Counterevidence and corroboration:
   the upstream CI and test sources are inspectable and broad;
-  the status test coverage has the named gaps in `git2` and no status
-  worktree test was found for linked worktrees;
+  the status test coverage has the named gaps in `git2` and no status worktree test was found for linked worktrees;
   a test gap is not a hard-gate failure for static screening,
   but validation remains unrun.
 - Outcome:
@@ -2647,8 +2480,7 @@ git worktree list --porcelain | grep -c '^worktree '
   recorded gaps:
   no linked-worktree status test found,
   no status fuzzer found,
-  and `git2` status integration test excludes unreadable and conflicted
-  states.
+  and `git2` status integration test excludes unreadable and conflicted states.
 
 ## Source quality
 
@@ -2708,8 +2540,7 @@ submodule.c 2499
 
 - Findings:
   - Size and module shape:
-    the Rust binding crate has 64 files and 28,883 lines of top-level Rust
-    source,
+    the Rust binding crate has 64 files and 28,883 lines of top-level Rust source,
     with `repo.rs` at 4,978 lines and `src/status.rs` at 433 lines;
     the raw C binding file `libgit2-sys/lib.rs` alone is 4,769 lines.
     libgit2's top-level `src/libgit2` C and headers total 92,270 lines,
@@ -2717,8 +2548,7 @@ submodule.c 2499
     the status path spans eight files totaling 19,512 lines.
   - Type strictness:
     the Rust side has Rust's type system and `Result<_, Error>` APIs;
-    the C side is portable C99 according to
-    `v1.9.8:docs/conventions.md:15-40` (C89 public API,
+    the C side is portable C99 according to `v1.9.8:docs/conventions.md:15-40` (C89 public API,
     C99 subset internal),
     with no memory-safety type system.
     The C library uses manual allocation and pointer handling.
@@ -2731,15 +2561,13 @@ submodule.c 2499
     (`v1.9.8:ci/build.sh:78-79`);
     no repository lint rule beyond the C compiler warnings was found.
   - Control flow and error handling:
-    the Rust wrappers use `try_call!` to turn C return codes into
-    `Result`,
+    the Rust wrappers use `try_call!` to turn C return codes into `Result`,
     and `panic::wrap` around C callbacks;
     `Repository::state()` panics on an unknown numeric state
     (`git2-0.21.0:src/repo.rs:484-490`),
     and `stash_cb` unwraps UTF-8 conversion of the stash message
     (`git2-0.21.0:src/stash.rs:163`).
-    The C code has manual error returns and `goto` cleanup paths
-    throughout status,
+    The C code has manual error returns and `goto` cleanup paths throughout status,
     diff and index code.
   - Generated-code boundary:
     `libgit2-sys/lib.rs` contains the raw C binding declarations
@@ -2748,17 +2576,14 @@ submodule.c 2499
     The build script generates `git2_features.h`.
     No generated-code boundary was found inside the status computation.
   - Native safety boundary:
-    libgit2 is native C compiled into or dynamically linked with the Rust
-    program;
-    the native boundary is the FFI declarations in
-    `libgit2-sys/lib.rs`,
+    libgit2 is native C compiled into or dynamically linked with the Rust program;
+    the native boundary is the FFI declarations in `libgit2-sys/lib.rs`,
     with manual C memory management behind it.
     The status path uses no Wasm or interpreter sandbox.
   - Unreachable state and syntax boundaries:
     status source uses `GIT_ASSERT` and explicit error returns;
     `Repository::state()` panics for an unknown state;
-    no syntax-boundary test was found for the status output because status
-    returns structs,
+    no syntax-boundary test was found for the status output because status returns structs,
     not a serialized textual syntax.
 - Counterevidence and corroboration:
   the Nul-terminated paths and FFI strings cross the Rust/C boundary,
@@ -2784,8 +2609,7 @@ submodule.c 2499
 - Base gate or overlay:
   maintenance audit.
 - Primary source:
-  GitHub API reads of `rust-lang/git2-rs` and `libgit2/libgit2`
-  on 2026-12-20,
+  GitHub API reads of `rust-lang/git2-rs` and `libgit2/libgit2` on 2026-12-20,
   `https://github.com/rust-lang/git2-rs`,
   `https://github.com/libgit2/libgit2`,
   `v1.9.8:SECURITY.md:1-20`,
@@ -2874,8 +2698,7 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
 - Findings:
   - `git2-rs` maintenance:
     active commits and merges in the last 12 months,
-    with `weihanglo` authoring most recent default-branch commits and
-    `rust-triage[bot]` merging many PRs.
+    with `weihanglo` authoring most recent default-branch commits and `rust-triage[bot]` merging many PRs.
     The stable tag `git2-0.21.0` is dated 2026-05-18,
     and GitHub has no release objects for the repository;
     a pre-release tag `git2-0.22.0-rc.1` exists dated 2026-12-05.
@@ -2890,23 +2713,19 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
     Of the ten most recently updated PRs,
     nine were merged and one open with changes requested;
     several merged PRs had no review object,
-    and issues are often closed by `rust-triage[bot]` after linked PR
-    activity.
+    and issues are often closed by `rust-triage[bot]` after linked PR activity.
   - `libgit2` maintenance:
     very active release and review flow around the 2.0.0 release;
     `ethomson` authored most recent default-branch commits,
     reviewed and merged recent PRs,
     and released v2.0.0 on 2026-12-19.
-    `v1.9.8` is a security release dated 2026-12-15 with several GHSA
-    fixes in `docs/changelog.md:1-75`;
+    `v1.9.8` is a security release dated 2026-12-15 with several GHSA fixes in `docs/changelog.md:1-75`;
     security reports are directed to GitHub advisories
     (`SECURITY.md:11-18`).
-    The issue sample mixes responsive maintainer closures with open
-    low-comment issues;
+    The issue sample mixes responsive maintainer closures with open low-comment issues;
     `#7122` has been open since 2025-08-18,
     and `#5564` since 2020-06-18.
-    The ten most recently updated PRs include recent merges and four open
-    PRs with no review objects;
+    The ten most recently updated PRs include recent merges and four open PRs with no review objects;
     five of the recent merged PRs touched release or backport work.
   - Maintainer concentration:
     high in both projects in the recent 100-commit sample:
@@ -2917,8 +2736,7 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
     for the latest two released minor versions;
     the release changelogs record fixed security issues.
     No abandonment signal was found,
-    but low-comment open issues and reviewed-versus-unreviewed merge mix are
-    recorded limits.
+    but low-comment open issues and reviewed-versus-unreviewed merge mix are recorded limits.
 - Counterevidence and corroboration:
   issue count alone is not a maintenance signal;
   the sample records maintainer comments and actions separately from issue
@@ -2937,8 +2755,7 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
   `libgit2-sys` `0.18.4+1.9.3`,
   libgit2 `v1.9.8`.
 - Claim and decision relevance:
-  code that would run inside the prompt should be auditable for feature
-  breadth,
+  code that would run inside the prompt should be auditable for feature breadth,
   dependency count,
   control-flow shape,
   and filesystem,
@@ -2962,13 +2779,11 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
 - Measurement record:
   - Non-test Rust source:
     64 files and 28,883 lines in `git2-rs/src`,
-    plus 4,769 lines of raw bindings in
-    `git2-rs/libgit2-sys/lib.rs`;
+    plus 4,769 lines of raw bindings in `git2-rs/libgit2-sys/lib.rs`;
     `repo.rs` is 4,978 lines and `status.rs` is 433 lines.
   - Non-test C and header source:
     top-level `src/libgit2` is 92,270 lines and `src/util` is 18,346 lines;
-    the eight status-path files named in section "Source quality" total
-    19,512 lines.
+    the eight status-path files named in section "Source quality" total 19,512 lines.
   - Runtime dependencies:
     default Rust direct dependencies are four:
     bitflags,
@@ -2992,8 +2807,7 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
     no event bus or plugin handshake exists in status.
     The workdir iterator is a recursive directory-frame walk
     (`v1.9.8:src/libgit2/iterator.c:1399-1465`);
-    the status path has no threads or child process as recorded in section
-    "Threads and processes".
+    the status path has no threads or child process as recorded in section "Threads and processes".
   - Credential,
     network,
     filesystem and process concentration:
@@ -3006,8 +2820,7 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
     The wider crate includes remote,
     credential-helper and network APIs,
     with default features empty;
-    the credential helper process path is at
-    `git2-0.21.0:src/cred.rs:366-419`.
+    the credential helper process path is at `git2-0.21.0:src/cred.rs:366-419`.
   - Platform and UI surface:
     POSIX and Windows filesystem and stat handling,
     no TUI or rendering surface;
@@ -3015,12 +2828,10 @@ v2.0.0-rc.1 pre-release published 2026-10-14T20:46:33Z
   - Feature breadth versus verifiability:
     the library covers a broad Git implementation,
     not just status;
-    a status-only consumer pays the dependency and native surface of the
-    wider library.
+    a status-only consumer pays the dependency and native surface of the wider library.
 - Counterevidence and corroboration:
   the status path itself is a smaller subset of the candidate,
-  but the library's whole source and dependency graph are carried by the
-  build;
+  but the library's whole source and dependency graph are carried by the build;
   no static audit tool or runtime profiling was run.
 - Outcome:
   measured;
@@ -3037,22 +2848,17 @@ nothing in it was executed for this evidence file.
 - Candidate and pinned revision:
   `git2` tag `git2-0.21.0`,
   commit `dffaf272eb0e62ac15b74283c4e488252db9afc3`;
-  `libgit2-sys` `0.18.4+1.9.3`
-  with libgit2 submodule commit
-  `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
+  `libgit2-sys` `0.18.4+1.9.3` with libgit2 submodule commit `1affb8b19346c4f90e163a9a0364959ff1410f64` (tag `v1.9.3`);
   installed system libgit2 `1:1.9.8-1.1`.
   Clone origins:
-  `https://github.com/rust-lang/git2-rs` and
-  `https://github.com/libgit2/libgit2`.
+  `https://github.com/rust-lang/git2-rs` and `https://github.com/libgit2/libgit2`.
   Artifact checksums:
-  the source revisions are pinned by Git commit IDs above;
+  the source revisions are pinned by the Git commit IDs this file names;
   no downloaded binary archive or release checksum was selected.
 - Exact top-level commands proposed:
   not yet approved.
-  In a disposable copy of the tagged git2-rs tree with the libgit2 submodule
-  checked out at its pinned commit,
-  the upstream CI-equivalent commands from
-  `git2-0.21.0:.github/workflows/main.yml:36-44` would be:
+  In a disposable copy of the tagged git2-rs tree with the libgit2 submodule checked out at its pinned commit,
+  the upstream CI-equivalent commands from `git2-0.21.0:.github/workflows/main.yml:36-44` would be:
 
 ```sh
 # proposed commands, not run
@@ -3070,25 +2876,20 @@ because the prompt program does not exist yet;
 a later task must add that command and inspect it before execution.
 - Statically discovered command tree:
   `cargo` builds the Rust workspace and invokes `rustc`;
-  `libgit2-sys/build.rs` probes `pkg-config` for `libgit2` in
-  `1.9.3..1.10.0`,
+  `libgit2-sys/build.rs` probes `pkg-config` for `libgit2` in `1.9.3..1.10.0`,
   compiles C sources with `cc`,
-  and can invoke `git submodule update --init libgit2` when
-  `libgit2/src` is absent and vendoring is chosen
+  and can invoke `git submodule update --init libgit2` when `libgit2/src` is absent and vendoring is chosen
   (`git2-0.21.0:libgit2-sys/build.rs:7-125`,
   `:148-305`).
   `git2-rs` `.github/workflows/main.yml` runs `cargo fmt -- --check`
-  and the test commands above.
-  The files inspected to establish that tree are
-  `git2-0.21.0:Cargo.toml`,
+  and the test commands this manifest lists.
+  The files inspected to establish that tree are `git2-0.21.0:Cargo.toml`,
   `git2-0.21.0:libgit2-sys/Cargo.toml`,
   `git2-0.21.0:libgit2-sys/build.rs`,
   `git2-0.21.0:.github/workflows/main.yml`,
   and `git2-0.21.0:README.md:28-57`.
-  `git2-0.21.0:git2-curl/tests/all.rs:7,67` invokes `git` for the
-  git2-curl test target;
-  `git2-0.21.0:src/cred.rs:366-419` can spawn a credential helper only if
-  the credential feature is exercised.
+  `git2-0.21.0:git2-curl/tests/all.rs:7,67` invokes `git` for the git2-curl test target;
+  `git2-0.21.0:src/cred.rs:366-419` can spawn a credential helper only if the credential feature is exercised.
 - Expected reads:
   the disposable source copy,
   the pinned libgit2 submodule source or installed system libgit2 1.9.8,
@@ -3107,15 +2908,13 @@ a later task must add that command and inspect it before execution.
   `cc` or the compiler driver,
   `pkg-config`,
   `git` only for the submodule fetch phase or git2-curl tests,
-  and the test binaries and shell commands reached by the upstream test
-  suite.
+  and the test binaries and shell commands reached by the upstream test suite.
   No service manager,
   system bus,
   container runtime outside the chosen isolation boundary,
   or network client is expected after dependency setup.
 - Expected network endpoints:
-  none during build or status validation after the pinned source and
-  toolchain are present;
+  none during build or status validation after the pinned source and toolchain are present;
   any submodule fetch or dependency fetch is a separate inspected phase
   before network is disabled.
 - Expected outputs:
@@ -3146,15 +2945,13 @@ a later task must add that command and inspect it before execution.
   build and test wall-clock ceiling 600 seconds,
   and status probe wall-clock ceiling 30 seconds.
   These ceilings are proposed for approval and are not measurements.
-  The process or container boundary enforces wall-clock limits rather than
-  an external routine timeout command.
+  The process or container boundary enforces wall-clock limits rather than an external routine timeout command.
 - Credential and environment policy:
   no ambient credentials,
   no repository credential file,
   disposable `HOME` and `XDG_RUNTIME_DIR`,
   and no inherited session bus address;
-  each run gets one scratch folder under `${HOME}/temp/agent` and keeps
-  only a named `keep/`.
+  each run gets one scratch folder under `${HOME}/temp/agent` and keeps only a named `keep/`.
 - Success conditions:
   build exits 0;
   upstream tests exit 0 and the expected suite and test names appear;
@@ -3165,13 +2962,11 @@ a later task must add that command and inspect it before execution.
   conflicted,
   stash,
   branch and operation states,
-  and records how an unfinished call is handled without treating it as
-  clean.
+  and records how an unfinished call is handled without treating it as clean.
 - Failure conditions:
   any undeclared command,
   write,
-  network endpoint or native boundary stops the run and requires a manifest
-  update and inspection before continuing;
+  network endpoint or native boundary stops the run and requires a manifest update and inspection before continuing;
   any relevant test failure stops validation;
   any timeout or abandoned read is recorded rather than hidden.
 - Cleanup conditions:
@@ -3180,8 +2975,7 @@ a later task must add that command and inspect it before execution.
   remove the disposable scratch tree except its named evidence files;
   leave repository files and real home untouched.
 - Status:
-  written by this evidence task for the external execution gate and not run
-  by it;
+  written by this evidence task for the external execution gate and not run by it;
   execution remains a separate task from this evidence task.
 
 ## Other readings checked against source
@@ -3198,8 +2992,7 @@ a later task must add that command and inspect it before execution.
   <https://github.com/romkatv/gitstatus>.
   It's at least 10x faster than any other Git prompt.
   40 times faster than libgit2 that Starship uses."
-  The same comment says Starship took 1.8 seconds in a chromium Git repo and
-  Powerlevel10k took 45 milliseconds.
+  The same comment says Starship took 1.8 seconds in a chromium Git repo and Powerlevel10k took 45 milliseconds.
   It is a 2019 comparison about Starship's libgit2 use and gitstatus,
   not a measurement of `git2` `0.21.0` or libgit2 `1.9.8`;
   no timing was run here,
@@ -3222,20 +3015,16 @@ a later task must add that command and inspect it before execution.
   Other sessions commit and add worktrees concurrently,
   so the counts differ from the brief's measured context;
   this file does not use those counts as a candidate behavior claim.
-  The named settings `core.untrackedCache=true` and
-  `core.fsmonitor=false` matched the brief.
+  The named settings `core.untrackedCache=true` and `core.fsmonitor=false` matched the brief.
 - Git status marker wording:
-  the planning record at lines 54 to 61 names the `Git status` segment and
-  says the owner chose every segment;
+  the planning record at lines 54 to 61 names the `Git status` segment and says the owner chose every segment;
   the exact phrase "The stash,
   deleted,
-  modified and untracked markers"
-  appears in the brief and not in the planning record text read here.
+  modified and untracked markers" appears in the brief and not in the planning record text read here.
   This file treats that phrase as the task's requirement for the segment.
 - No source read by the brief's writer:
   this file records the actual source citations and clone identities;
-  no disagreement with the candidate source is asserted from the brief's
-  unread state.
+  no disagreement with the candidate source is asserted from the brief's unread state.
 
 ### Source readings corrected or qualified
 
@@ -3244,26 +3033,20 @@ a later task must add that command and inspect it before execution.
   the stable tag is `git2-0.21.0`,
   while tag `git2-0.22.0-rc.1` is a pre-release.
   This evidence clones and records the stable tag as the newest release,
-  and records the pre-release tag separately in section
-  "Upstream source and version provenance".
+  and records the pre-release tag separately in section "Upstream source and version provenance".
 - Which libgit2 is linked:
   the brief asks to record which libgit2 the crate builds or links.
-  The tag's own `libgit2-sys` source is `0.18.4+1.9.3` with submodule
-  `v1.9.3`,
+  The tag's own `libgit2-sys` source is `0.18.4+1.9.3` with submodule `v1.9.3`,
   but the build script accepts a system library in `1.9.3..1.10.0`,
   and this machine has system libgit2 `1.9.8`.
   The newest libgit2 release `v2.0.0` is not accepted by `git2` `0.21.0`.
   This is a version-boundary qualification,
-  not a rejection of the task's
-  request to clone the newest releases:
-  both `git2-0.21.0` and libgit2
-  `v2.0.0` were cloned,
-  and `v1.9.8` was additionally cloned to read the 1.9.x library that the
-  build would link here.
+  not a rejection of the task's request to clone the newest releases:
+  both `git2-0.21.0` and libgit2 `v2.0.0` were cloned,
+  and `v1.9.8` was additionally cloned to read the 1.9.x library that the build would link here.
 - No status timeout or partial result:
   the source shows no cancellation or progress callback in the status API;
-  an unfinished read is not marked as unfinished because no unfinished result
-  is returned.
+  an unfinished read is not marked as unfinished because no unfinished result is returned.
   A prompt program must impose any timeout outside this API and must not
   present an abandoned call as a finished clean status.
 
@@ -3277,11 +3060,9 @@ a later task must add that command and inspect it before execution.
   no runtime timing or display behavior was measured;
   the execution manifest was not run.
 - The installed distro libgit2 `1.9.8` build recipe and patches were not read.
-- The vendored libgit2 `v1.9.3` source tree was not separately cloned or read
-  line by line;
+- The vendored libgit2 `v1.9.3` source tree was not separately cloned or read line by line;
   source lines are cited from `v1.9.8` and `v2.0.0`.
-- libgit2 issue `#7104` about xdiff in `COPYING` and the linking exception is
-  open;
+- libgit2 issue `#7104` about xdiff in `COPYING` and the linking exception is open;
   its resolution was not known on 2026-12-20.
 - Linked-worktree status behavior,
   split-index failure,
