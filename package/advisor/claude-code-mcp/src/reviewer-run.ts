@@ -27,7 +27,7 @@ import type {
 /**
  Run a reviewer over the ordered model list until one model answers.
 
- @param options - text, ordered models, folder, signal, shared deadline and injectable executable and environment
+ @param options - text, ordered models, folder, signal, shared deadline, optional effort and injectable executable and environment
 
  @returns answer with reported model, earlier fallback reasons and every attempt, or a size refusal
 
