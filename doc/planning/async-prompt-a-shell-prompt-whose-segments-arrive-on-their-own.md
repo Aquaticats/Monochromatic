@@ -360,10 +360,14 @@ and a manifest can hold an escape sequence.
   ([the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md),
   section `How the width of text is counted`).
 - Text that goes into a prompt the shell expands is encoded for that shell at the point it is written:
-  in bash `PS1`,
-  `\`,
-  `$` and `` ` `` are escaped,
-  because `promptvars` expands them;
+  in bash,
+  the text reaches `PS1` through a shell variable that `PS1` names,
+  as Git's own `git-prompt.sh` passes a branch name,
+  because bash expands the variable and neither decodes nor expands its value;
+  escaping is not enough there,
+  since in a probe with bash 5.3 on 2026-12-20 `\$` showed as `#` in a root shell,
+  and an octal `\044` was decoded and then expanded,
+  so `\044(echo HACKED)` ran the command;
   in zsh `PROMPT`,
   `%` is doubled and our text is never subject to `PROMPT_SUBST`;
   fish and PowerShell print the text and never evaluate it.
