@@ -130,31 +130,20 @@ pub(crate) fn mechanism_of(name: MechanismName) -> Mechanism {
 }
 
 /// What:
-///  The worktree's link to `cargo-shadow`,
-///  under the new exposure folder when it is there and under the older folder
-///  while the checkout has not yet been changed by the new chromapm release.
+///  The worktree's link to `cargo-shadow` in its chromapm-named exposure folder.
 /// Why:
-///  The unit names one absolute path,
-///  and a checkout that only the older chromapm has changed keeps its link in the older folder.
+///  The unit names one absolute path, and step two retired the older folder name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function shadowBinary(repository: string): string {
-///   const next = join(repository, '.cache/chromapm-bin/cargo-shadow')
-///   return existsSync(next) ? next : join(repository, '.cache/toolchain-bin/cargo-shadow')
+///   return join(repository, '.cache/chromapm-bin/cargo-shadow')
 /// }
 /// ```
-fn shadow_binary(repository: &Path) -> PathBuf {
-    let next: PathBuf = repository
-        .join(".cache")
-        .join("chromapm-bin")
-        .join("cargo-shadow");
-    if next.exists() {
-        return next;
-    }
+pub(crate) fn shadow_binary(repository: &Path) -> PathBuf {
     return repository
         .join(".cache")
-        .join("toolchain-bin")
+        .join("chromapm-bin")
         .join("cargo-shadow");
 }
 
