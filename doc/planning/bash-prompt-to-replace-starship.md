@@ -1,0 +1,118 @@
+# A bash prompt to replace Starship
+
+State on 2026-12-20T08:45:00-05:00:
+a proposal with nothing accepted.
+No program was installed and no configuration was changed.
+A Claude Code session gathered the evidence for the owner;
+no second reviewer checked it.
+
+## What the owner requires
+
+Each requirement is in the owner's words from the conversation of 2026-12-20.
+
+- Asynchronous rendering:
+  "A prompt should be (almost) completely async,
+  even if displayed weirdly."
+  And:
+  "It's fine if the display is very broken - I know there has to be some sacrifices
+  and I'm willing to sacrifice that for async."
+- A masked account in place of the Google Cloud email address:
+  "show my email masked?
+  (only the length,
+  first char,
+  last char)".
+  And:
+  "Length of email needs to be preserved."
+- No script to get that mask:
+  "So we need to write our own turing complete lang just to mask an email.
+  That's a no no."
+- A segment that does not fit moves as a whole:
+  "I would expect a better prompt to be able to intelligently wrap the entire clock."
+- bash stays and the prompt alone changes:
+  "I'm not moving to fish and I'm not changing anything other than the prompt."
+
+The owner's reasons for leaving Starship,
+chosen in a question on the same day:
+clutter or wrapping,
+the email address showing in screenshots,
+speed or lag,
+and past breakage.
+
+## What was measured
+
+All in the `Monochromatic` checkout,
+41,834 tracked files,
+with Starship 1.28.0 and runs interleaved.
+
+- Starship renders the whole prompt in 0.078 to 0.086 s.
+- Git's own `git-prompt.sh` with its dirty,
+  stash,
+  untracked and upstream flags takes 0.68 to 0.83 s through the `git` first on `PATH`,
+  the git-policy wrapper,
+  and 0.16 s through `/usr/bin/git`.
+- One Starship run took 0.52 s and showed `[$]` while files were deleted and modified.
+  It overlapped a search of the whole checkout,
+  and it did not recur in the runs after it,
+  three of them with that search running again.
+  Its cause is unknown.
+- The clock that wraps by one character is Starship's own fill:
+  [the troubleshooting record](../troubleshooting/starship-fill-prints-its-symbol-with-no-column-left-and-wraps-an-exact-fit-line.md).
+- Starship's bash integration sets `PS1` from `starship prompt` before every prompt,
+  so bash waits for the whole render.
+  Upstream issues 301,
+  "Fetch git status asynchronously",
+  and 1617,
+  "Starship takes over 50 seconds to load with some git repos",
+  were open on that day.
+- The `gcloud` module can alias a region or a project and cannot change the account.
+  A `custom` module whose `command` is a bash script printed the mask at the same length and the same speed;
+  the owner rejected a script for this.
+
+## Candidates against the requirements
+
+None of these was run except Starship.
+The claims about the others come from their documentation on 2026-12-20.
+
+- **Starship.**
+  It renders synchronously,
+  masks only through a script,
+  and has nothing that moves a segment which does not fit.
+- **Flyline.**
+  Its prompt widgets run in the background and show their previous output meanwhile.
+  It replaces readline,
+  which the owner ruled out.
+- **Tide,
+  Oh My Posh streaming,
+  `fish-async-prompt` and powerlevel10k.**
+  Each needs fish or zsh,
+  which the owner ruled out.
+  Oh My Posh's documentation says of streaming:
+  "For any other shell,
+  the setting has no effect".
+- **Oh My Posh in bash.**
+  Its templates carry string functions,
+  a regular-expression replace among them,
+  its `gcp` segment exposes the account,
+  and a right-aligned block takes `overflow` with `break` or `hide`.
+  In bash it renders synchronously.
+- **A prompt program of this repository's own.**
+  Not designed.
+
+## What is not known
+
+- Whether plain bash,
+  with readline kept,
+  can show a prompt at once and repaint its first line when a background render finishes.
+  The idea rests on the prompt having two lines:
+  readline owns the second,
+  and a background process writes the first with the cursor saved and restored.
+- Whether Oh My Posh's `overflow` works for a right-aligned block in bash,
+  what its render costs in this checkout,
+  and whether one template line gives the mask at the same length.
+- Why one Starship run took 0.52 s and showed a wrong status.
+
+## Next step
+
+The owner chooses what to prototype.
+The repaint in plain bash comes first under either remaining candidate,
+because Oh My Posh in bash and a program of our own both need it.
