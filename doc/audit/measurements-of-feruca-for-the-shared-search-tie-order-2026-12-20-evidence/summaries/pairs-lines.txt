@@ -1,0 +1,50 @@
+pair	a	A	desktop=0	feruca=-1
+pair	a	á	desktop=0	feruca=-1
+pair	A	á	desktop=0	feruca=-1
+pair	e	é	desktop=0	feruca=-1
+pair	e	E	desktop=0	feruca=-1
+pair	é	É	desktop=0	feruca=-1
+pair	o	ö	desktop=0	feruca=-1
+pair	o	O	desktop=0	feruca=-1
+pair	n	ñ	desktop=0	feruca=-1
+pair	n	N	desktop=0	feruca=-1
+pair	ß	ss	desktop=1	feruca=1
+pair	ß	ẞ	desktop=0	feruca=-1
+pair	æ	ae	desktop=1	feruca=1
+pair	ø	o	desktop=1	feruca=1
+pair	ł	l	desktop=1	feruca=1
+pair	あ	ア	desktop=-1	feruca=-1
+pair	ア	ｱ	desktop=-1	feruca=-1
+pair	海	空	desktop=-1	feruca=-1
+pair	е	ё	desktop=0	feruca=-1
+pair	Е	Ё	desktop=0	feruca=-1
+pair	га	가	desktop=-1	feruca=-1
+pair	!	！	desktop=-1	feruca=-1
+pair	 song	song	desktop=-1	feruca=-1
+pair	 song	  song	desktop=1	feruca=1
+pair	a	B	desktop=-1	feruca=-1
+pair	a	A	icu=0
+pair	a	?	icu=0
+pair	A	?	icu=0
+pair	e	?	icu=0
+pair	e	E	icu=0
+pair	?	?	icu=0
+pair	o	?	icu=0
+pair	o	O	icu=0
+pair	n	?	icu=0
+pair	n	N	icu=0
+pair	?	ss	icu=0
+pair	?	?	icu=0
+pair	?	ae	icu=0
+pair	?	o	icu=0
+pair	?	l	icu=0
+pair	?	?	icu=0
+pair	?	?	icu=0
+pair	?	?	icu=-1
+pair	?	?	icu=0
+pair	?	?	icu=0
+pair	??	?	icu=-1
+pair	!	?	icu=0
+pair	 song	song	icu=-1
+pair	 song	  song	icu=1
+pair	a	B	icu=-1

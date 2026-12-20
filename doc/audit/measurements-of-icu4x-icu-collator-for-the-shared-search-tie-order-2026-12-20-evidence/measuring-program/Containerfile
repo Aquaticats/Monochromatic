@@ -1,0 +1,78 @@
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
+FROM ${CACHYOS_IMAGE}
+SHELL ["/bin/bash", "-c"]
+
+RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed \
+      gcc git curl jdk-openjdk tar diffutils findutils ca-certificates \
+    && rm --recursive --force /var/cache/pacman/pkg/*
+
+ENV RUSTUP_HOME=/rustup
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
+          --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+
+RUN mkdir --parents /opt/icu4j /opt/java /opt/provenance \
+    && curl --fail --location --show-error --silent \
+         --output /opt/icu4j/icu4j-79.1.jar \
+         https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar \
+    && echo "e9625cd26b59e7929978f649d0e7152a99a3de35  /opt/icu4j/icu4j-79.1.jar" | sha1sum --check --strict \
+    && curl --fail --location --show-error --silent \
+         --output /opt/provenance/icu_collator-2.4.1.crate \
+         https://static.crates.io/crates/icu_collator/icu_collator-2.4.1.crate \
+    && echo "fb9ddb9150d5c3ea1c74fd405798038b0a1700e1fef8cc75b0cdc37e97805b4b  /opt/provenance/icu_collator-2.4.1.crate" | sha256sum --check --strict \
+    && mkdir --parents /opt/provenance/crate-2.4.1 \
+    && tar --extract --file=/opt/provenance/icu_collator-2.4.1.crate --directory=/opt/provenance/crate-2.4.1
+
+COPY java /opt/java
+RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java \
+    && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+
+COPY ndk /opt/android-ndk
+
+RUN pacman --disable-sandbox --sync --noconfirm --needed jq \
+    && rm --recursive --force /var/cache/pacman/pkg/* \
+    && curl --fail --location --show-error --silent \
+         --output /opt/provenance/icu_collator-2.4.0.crate \
+         https://static.crates.io/crates/icu_collator/icu_collator-2.4.0.crate \
+    && echo "24cb0205c419b2036da3f9082964905d6849b3f2130dd4a517940c45899a544b  /opt/provenance/icu_collator-2.4.0.crate" | sha256sum --check --strict \
+    && mkdir --parents /opt/provenance/crate-2.4.0 \
+    && tar --extract --file=/opt/provenance/icu_collator-2.4.0.crate --directory=/opt/provenance/crate-2.4.0 \
+    && curl --fail --location --show-error --silent \
+         --header "Accept: application/vnd.github+json" \
+         --header "User-Agent: icu-collator-measure-2026-12-20" \
+         --output /opt/provenance/compare-main-to-241.json \
+         "https://api.github.com/repos/unicode-org/icu4x/compare/main...3d5634b4091910082a0ef19ac96e47a65cb10a85" \
+    && curl --fail --location --show-error --silent \
+         --header "Accept: application/vnd.github+json" \
+         --header "User-Agent: icu-collator-measure-2026-12-20" \
+         --output /opt/provenance/compare-release24-to-241.json \
+         "https://api.github.com/repos/unicode-org/icu4x/compare/release/2.4...3d5634b4091910082a0ef19ac96e47a65cb10a85" \
+    && curl --fail --location --show-error --silent \
+         --header "Accept: application/vnd.github+json" \
+         --header "User-Agent: icu-collator-measure-2026-12-20" \
+         --output /opt/provenance/compare-240-to-241.json \
+         "https://api.github.com/repos/unicode-org/icu4x/compare/icu@2.4.0...3d5634b4091910082a0ef19ac96e47a65cb10a85"
+
+COPY rust /var/lib/rust-src
+RUN cd /var/lib/rust-src \
+    && cargo fetch \
+    && cargo build --release --offline --locked \
+         --package search_tie_key_with --package search_tie_key_without --package harness \
+         --target x86_64-unknown-linux-gnu \
+    && mkdir --parents /opt/artifacts /opt/bin \
+    && cp target/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so \
+    && cp target/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so \
+    && cp target/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness
+
+ENV CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+RUN cd /var/lib/rust-src \
+    && cargo build --release --offline --locked \
+         --package search_tie_key_with --package search_tie_key_without \
+         --target aarch64-linux-android \
+    && cp target/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-aarch64-linux-android.so \
+    && cp target/aarch64-linux-android/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+
+COPY data /data
+COPY run-measurements.sh /opt/run-measurements.sh
+RUN chmod 755 /opt/run-measurements.sh
