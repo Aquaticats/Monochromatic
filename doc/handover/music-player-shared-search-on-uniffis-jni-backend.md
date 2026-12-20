@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:36:39-05:00)
+## State (2026-12-20T10:37:09-05:00)
 
-Twelve Pi runs are going,
+Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -76,9 +76,6 @@ Started at 10:23 (-05:00),
 on files other runs are also changing,
 so each was told which files are whose:
 
-- `music-player-proposal-shared-core-is-revised-for-shared-search-on-uniffis-jni-backend`
-   (branch `docs/music-player-proposal-shared-core-revised-for-shared-search`):
-   the revision of `package/music-player/PROPOSAL.shared-core.md`.
 - `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
    (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
    release selection and cache pruning name the new crate.
