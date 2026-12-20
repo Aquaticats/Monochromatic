@@ -34,6 +34,17 @@ import { createAdvisorServer, } from './advisor-server.ts';
  */
 const ADVISOR_CALL_DEADLINE_MS = 600_000;
 
+/**
+ Reviewer effort level passed as `--effort` to every reviewer attempt.
+
+ No reviewer effort has been measured yet. The recorded long-conversation run passed
+ `--effort xhigh` (`doc/planning/claude-code-mcp-advisor.md`, "Starting the reviewer"
+ and "The deadline"), so this value is a placeholder until the measurement of step
+ nine of the planning document's order of work is recorded, which replaces it with
+ the measured effort beside the deadline constant.
+ */
+const ADVISOR_REVIEWER_EFFORT = 'xhigh';
+
 //endregion Constants
 
 //region Logger
@@ -200,6 +211,7 @@ if (isBinLaunch) {
    */
   const server: McpServerHandle = createAdvisorServer({
     deadlineMs: ADVISOR_CALL_DEADLINE_MS,
+    effort: ADVISOR_REVIEWER_EFFORT,
   },);
   await serve({ server, },);
   l.debug('advisor-mcp server exited',);
