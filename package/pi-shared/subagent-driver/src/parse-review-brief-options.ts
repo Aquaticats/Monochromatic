@@ -8,6 +8,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredText,
 } from './required-option-values.ts';
@@ -199,6 +200,24 @@ export function parseReviewBriefOptions({
   readonly commandLine: readonly string[];
   readonly checkoutFolder: string;
 }): ReviewBriefOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      review: { type: 'string', },
+      commit: { type: 'string', },
+      range: {
+        type: 'string',
+        multiple: true,
+      },
+      source: { type: 'string', },
+      focus: { type: 'string', },
+      'reviews-folder': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'rules-file': { type: 'string', },
+    },
+    usage: REVIEW_BRIEF_USAGE,
+    errorOf: reviewBriefOptionsErrorOf,
+  },);
   /**
    The change the review reads.
    */

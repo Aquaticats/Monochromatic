@@ -148,8 +148,6 @@ async function addRecordCandidates({
 
  @param report - where a failed listing line goes
 
- @returns whether the worktree listing was read
-
  @example
  ```ts
  await addListedWorktrees({ checkoutFolder: '/repo', git, prefix: '/repo/.claude/worktrees/landing-checks-', listedPaths: new Set(), candidates: new Map(), report, });
@@ -169,7 +167,7 @@ async function addListedWorktrees({
   readonly listedPaths: Set<string>;
   readonly candidates: Map<string, ChecksWorktreeCandidate>;
   readonly report: Report;
-},): Promise<boolean> {
+},): Promise<void> {
   /**
    What `git worktree list --porcelain` answered.
    */
@@ -183,7 +181,7 @@ async function addListedWorktrees({
   },);
   if (listed.status !== 0) {
     report(`${timedLineOf({ line: `earlier checks worktrees could not be listed: ${refusalTextOf({ answered: listed, },)}`, },)}\n`,);
-    return false;
+    return;
   }
   for (const worktree of worktreesIn({ shown: listed.stdout, },)) {
     /**
@@ -205,7 +203,6 @@ async function addListedWorktrees({
       );
     }
   }
-  return true;
 }
 
 /**
@@ -223,11 +220,9 @@ async function addListedWorktrees({
 
  @param listedPaths - the folders Git lists as worktrees now
 
- @param listingSucceeded - whether the worktree listing was read
-
  @example
  ```ts
- await removeOneChecksWorktree({ checkoutFolder: '/repo', git, worktree: '/repo/.claude/worktrees/landing-checks-1-a', candidate: { pid: 1, }, report, listedPaths: new Set(), listingSucceeded: true, });
+ await removeOneChecksWorktree({ checkoutFolder: '/repo', git, worktree: '/repo/.claude/worktrees/landing-checks-1-a', candidate: { pid: 1, }, report, listedPaths: new Set(), });
  ```
  */
 async function removeOneChecksWorktree({
@@ -237,7 +232,6 @@ async function removeOneChecksWorktree({
   candidate,
   report,
   listedPaths,
-  listingSucceeded,
 }: {
   readonly checkoutFolder: string;
   readonly git: GitRunner;
@@ -245,7 +239,6 @@ async function removeOneChecksWorktree({
   readonly candidate: ChecksWorktreeCandidate;
   readonly report: Report;
   readonly listedPaths: ReadonlySet<string>;
-  readonly listingSucceeded: boolean;
 },): Promise<void> {
   /**
    The landing process number named for this worktree.
@@ -286,33 +279,7 @@ async function removeOneChecksWorktree({
     report(`${timedLineOf({ line: `earlier landing's checks worktree gone: ${worktree}`, },)}\n`,);
     return;
   }
-  if (listingSucceeded && (!listedPaths.has(worktree,))) {
-    // A failed forced removal can leave a folder Git has already dropped from its registrations; no worktree command removes
-    // such a folder, and the checks worktree of an ended landing holds no one's work.
-    try {
-      await rm(
-        worktree,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-      if (candidate.recordFile !== undefined) {
-        await rm(
-          candidate.recordFile,
-          { force: true, },
-        );
-      }
-      report(`${timedLineOf({ line: `earlier landing's checks worktree gone: ${worktree}`, },)}\n`,);
-      return;
-    }
-    catch (error) {
-      report(`${timedLineOf({ line: `earlier landing's checks worktree could not be removed: ${worktree}: ${caughtValueText(error,)}`, },)}\n`,);
-    }
-  }
-  else {
-    report(`${timedLineOf({ line: `earlier landing's checks worktree could not be removed: ${worktree}: ${refusalTextOf({ answered: removed, },)}`, },)}\n`,);
-  }
+  report(`${timedLineOf({ line: `earlier landing's checks worktree could not be removed: ${worktree}: ${refusalTextOf({ answered: removed, },)}`, },)}\n`,);
   if (candidate.recordFile === undefined) {
     try {
       await recordChecksWorktreeLeft({
@@ -373,10 +340,7 @@ export async function removeChecksWorktreesOfEndedLandings({
    The folders Git lists as worktrees now.
    */
   const listedPaths = new Set<string>();
-  /**
-   Whether the worktree listing was read.
-   */
-  const listingSucceeded = await addListedWorktrees({
+  await addListedWorktrees({
     checkoutFolder,
     git,
     prefix,
@@ -417,7 +381,6 @@ export async function removeChecksWorktreesOfEndedLandings({
       candidate,
       report,
       listedPaths,
-      listingSucceeded,
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */

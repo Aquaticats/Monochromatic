@@ -4,7 +4,10 @@
  @module
  */
 
-import { parseArgs, } from 'node:util';
+import {
+  parseCommandLine,
+  textsOfOption,
+} from './parse-command-line-options.ts';
 import { unitNameOfGiven, } from './running-pi-units.ts';
 import {
   type RequiredOption,
@@ -109,10 +112,8 @@ export function parseCheckInOptions(commandLine: readonly string[],): CheckInOpt
     /**
      The options as written.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         'runs-folder': { type: 'string', },
         unit: {
@@ -120,11 +121,16 @@ export function parseCheckInOptions(commandLine: readonly string[],): CheckInOpt
           multiple: true,
         },
       },
+      usage: CHECK_IN_USAGE,
+      errorOf: checkInOptionsErrorOf,
     },);
     /**
      The units named, which the command describes one by one.
      */
-    const units = values.unit ?? [];
+    const units = textsOfOption({
+      values,
+      name: 'unit',
+    },);
     if (units.length === 0) {
       throw new CheckInOptionsError(`--unit is required.\nUsage: ${CHECK_IN_USAGE}`,);
     }
