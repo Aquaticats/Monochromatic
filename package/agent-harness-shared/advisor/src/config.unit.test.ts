@@ -236,6 +236,125 @@ await describe({
       },
     },),
     it({
+      name: 'accepts an ordered default reviewer array and lets project replace it whole',
+      fn: async () => {
+        await using directory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'pi-advisor-test-',
+        ),);
+        const root = directory.path;
+        const home = join(
+          root,
+          'home',
+        );
+        const cwd = join(
+          root,
+          'repo',
+        );
+        const globalConfigDir = join(
+          home,
+          '.pi',
+          'agent',
+          'extensions',
+        );
+        const projectConfigDir = join(
+          cwd,
+          '.pi',
+          'extensions',
+        );
+        await Promise.all([
+          mkdir(
+            globalConfigDir,
+            { recursive: true, },
+          ),
+          mkdir(
+            projectConfigDir,
+            { recursive: true, },
+          ),
+        ],);
+        await writeFile(
+          join(
+            globalConfigDir,
+            'pi-advisor.json',
+          ),
+          JSON.stringify({ defaultReviewerModel: 'global-provider/global-model', },),
+        );
+        await writeFile(
+          join(
+            projectConfigDir,
+            'pi-advisor.json',
+          ),
+          JSON.stringify({ defaultReviewerModel: [
+            'first-provider/first-model',
+            'second-provider/second-model',
+          ], },),
+        );
+        const merged = await loadMergedConfig({ cwd, home, },);
+        expect(merged.defaultReviewerModel,).toEqual([
+          'first-provider/first-model',
+          'second-provider/second-model',
+        ],);
+        await writeFile(
+          join(
+            projectConfigDir,
+            'pi-advisor.json',
+          ),
+          JSON.stringify({ defaultReviewerModel: [], },),
+        );
+        const mergedEmpty = await loadMergedConfig({ cwd, home, },);
+        expect(mergedEmpty.defaultReviewerModel,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'rejects a default reviewer array holding a non-string entry',
+      fn: async () => {
+        await using directory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'pi-advisor-test-',
+        ),);
+        const root = directory.path;
+        const home = join(
+          root,
+          'home',
+        );
+        const globalConfigDir = join(
+          home,
+          '.pi',
+          'agent',
+          'extensions',
+        );
+        await mkdir(
+          globalConfigDir,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            globalConfigDir,
+            'pi-advisor.json',
+          ),
+          JSON.stringify({ defaultReviewerModel: [
+            'provider/model',
+            42,
+          ], },),
+        );
+        let caught: unknown;
+        try {
+          await loadMergedConfig({
+            cwd: join(
+              root,
+              'repo',
+            ),
+            home,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('pi-advisor.json',);
+      },
+    },),
+    it({
       name: 'rejects a non-string default reviewer key',
       fn: async () => {
         await using directory = await mkdtempDisposable(join(

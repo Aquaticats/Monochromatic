@@ -262,8 +262,6 @@ function standInPiForLocalFiles(): StandInPi {
       on(event, handler,) {
         handlers.push({ event, handler, },);
       },
-      registerCommand() {},
-      sendUserMessage() {},
     },
   };
 }
@@ -291,9 +289,6 @@ function standInContextForLocalFiles({
 },): PiExtensionContext {
   return {
     ...(cwd === undefined ? {} : { cwd, }),
-    isIdle() {
-      return true;
-    },
     ui: {
       notify(message: string, kind: 'info' | 'warning',) {
         shown.push({ message, kind, },);
@@ -319,18 +314,14 @@ const STALE_CONTEXT_MESSAGE = 'This extension ctx is stale after session replace
 
  @param cwd - the folder the session opened in
 
- @param mode - the Pi mode the context belongs to, `--print` or RPC
-
  @returns the context and the way to retire it
  */
 function standInContextThatAgesForLocalFiles({
   shown,
   cwd,
-  mode,
 }: {
   readonly shown: { readonly message: string; readonly kind: 'info' | 'warning' }[];
   readonly cwd: string;
-  readonly mode: 'print' | 'rpc';
 },): {
   readonly context: PiExtensionContext;
   readonly retire: () => void;
@@ -349,7 +340,6 @@ function standInContextThatAgesForLocalFiles({
   return {
     context: {
       cwd,
-      mode,
       get ui() {
         assertLive();
         return {
@@ -358,10 +348,6 @@ function standInContextThatAgesForLocalFiles({
             shown.push({ message, kind, },);
           },
         };
-      },
-      isIdle() {
-        assertLive();
-        return true;
       },
     },
     retire() {
@@ -914,7 +900,7 @@ await describe({
                 return await delayed.promise;
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             /**
              What the session_start handler returns to Pi.
              */
@@ -939,7 +925,7 @@ await describe({
             expect(shown,).toHaveLength(1,);
             expect(shown[0]?.kind,).toBe('warning',);
             expect(shown[0]?.message,).toContain('file-enforcer was not found on PATH',);
-            expect(pi.handlers,).toHaveLength(3,);
+            expect(pi.handlers,).toHaveLength(2,);
           },
         },),
         it({
@@ -956,7 +942,6 @@ await describe({
             const aged = standInContextThatAgesForLocalFiles({
               shown,
               cwd: checkout,
-              mode: 'print',
             },);
             const delayed = Promise.withResolvers<LocalGeneratedFilesRun>();
             const started = Promise.withResolvers<void>();
@@ -970,7 +955,7 @@ await describe({
                 return await delayed.promise;
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             handlerOfForLocalFiles({
               pi,
               event: 'session_start',
@@ -999,12 +984,10 @@ await describe({
             const oldSession = standInContextThatAgesForLocalFiles({
               shown: shownBefore,
               cwd: checkout,
-              mode: 'rpc',
             },);
             const freshSession = standInContextThatAgesForLocalFiles({
               shown: shownAfter,
               cwd: checkout,
-              mode: 'rpc',
             },);
             const delayed = Promise.withResolvers<LocalGeneratedFilesRun>();
             const started = Promise.withResolvers<void>();
@@ -1018,7 +1001,7 @@ await describe({
                 return await delayed.promise;
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             /**
              The session_start handler Pi calls again for a reload.
              */
@@ -1041,7 +1024,7 @@ await describe({
           },
         },),
         it({
-          name: 'starts no local write when Pi reloads the session, which is the guard against a reload loop',
+          name: 'starts no local write when Pi reloads the session',
           fn: async () => {
             await using workspace = await makeWorkspace();
             /**
@@ -1065,7 +1048,7 @@ await describe({
                 return { ran: true, status: 0, stdout: '', stderr: '', };
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             /**
              The session_start handler a reload calls again.
              */
@@ -1102,7 +1085,7 @@ await describe({
                 return { ran: true, status: 0, stdout: '', stderr: '', };
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             handlerOfForLocalFiles({
               pi,
               event: 'session_start',
@@ -1138,7 +1121,7 @@ await describe({
                 throw new Error('the stand-in runner threw',);
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             handlerOfForLocalFiles({
               pi,
               event: 'session_start',

@@ -1,6 +1,6 @@
 /**
- One run of the command that starts each waiting brief as a place frees, reading the queue, started and level files on every look
- and starting the launcher without waiting for it, so a slow start holds up no other.
+ One run of the command that starts each waiting brief as soon as it is queued, reading the queue and started files on every
+ look and starting the launcher without waiting for it, so a slow start holds up no other.
 
  @module
  */
@@ -21,15 +21,12 @@ import {
   AT_ONCE,
   FREE_GIB,
   GIB_FOR_A_START,
-  LEVEL_FILE_NAME,
   QUEUE_FILE_NAME,
   READINGS_BEFORE_A_START,
   STARTED_FILE_NAME,
-  agentsAtWorkLineOf,
   basenameOfFolder,
   clockTextOf,
   emptyQueueLineOf,
-  levelOf,
   memoryShortLineOf,
   queueTextWithoutLine,
   startedWaitingBriefLineOf,
@@ -40,7 +37,6 @@ import {
 import { WAITING_BRIEF_FILLER_COMMAND, } from './parse-waiting-brief-filling-options.ts';
 import {
   type GoingStart,
-  agentsNow,
   cacheTargetNow,
   logFileOf,
   queueLines,
@@ -52,7 +48,7 @@ import {
  */
 export type WaitingBriefsFilling = {
   /**
-   The folder holding `queue.txt`, `started.txt`, `level.txt` and the starts' logs.
+   The folder holding `queue.txt`, `started.txt` and the starts' logs.
    */
   readonly folder: string;
 
@@ -105,7 +101,7 @@ function printLine(line: string,): void {
 /**
  Runs the filler until its deadline has passed and every start is done.
 
- @param folder - the folder holding the queue, started and level files
+ @param folder - the folder holding the queue and started files
 
  @param launcher - the file that starts one waiting brief
 
@@ -146,13 +142,6 @@ export async function fillWaitingBriefs({
   const startedFile = join(
     folder,
     STARTED_FILE_NAME,
-  );
-  /**
-   The file holding how many agents may run at once.
-   */
-  const levelFile = join(
-    folder,
-    LEVEL_FILE_NAME,
   );
   /**
    The environment every launcher gets, with this command named as its starter.
@@ -270,45 +259,10 @@ export async function fillWaitingBriefs({
     let startedOne = false;
     if ((Date.now() < deadline) && (lines.length > 0)) {
       /**
-       The agents that systemd lists as active or activating.
-       */
-      const agents = await agentsNow();
-      /**
-       Everything already holding a place: the agents running and the starts going.
-       */
-      const atWork = new Set([
-        ...agents,
-        ...Array.from(
-          going.values(),
-          function nameOfStart(record,) {
-            return record.name;
-          },
-        ),
-      ],);
-      /**
-       How many places are taken now.
-       */
-      const taken = atWork.size;
-      /**
-       How many agents the level allows.
-       */
-      const most = levelOf({
-        text: await readFile(
-          levelFile,
-          'utf8',
-        ),
-      },);
-      /**
        The smallest of the latest cache target readings.
        */
       const room = Math.min(...recent,);
-      if (taken >= most) {
-        say(agentsAtWorkLineOf({
-          level: most,
-          waiting: lines.length,
-        },),);
-      }
-      else if (going.size >= AT_ONCE) {
+      if (going.size >= AT_ONCE) {
         say(startsGoingLineOf({
           atOnce: AT_ONCE,
           waiting: lines.length,
@@ -372,8 +326,6 @@ export async function fillWaitingBriefs({
           );
           printLine(`${clockTextOf({ date: new Date(), },)} ${startingWaitingBriefLineOf({
             name,
-            count: taken + 1,
-            level: most,
             room,
           },)}`,);
           said.value = '';

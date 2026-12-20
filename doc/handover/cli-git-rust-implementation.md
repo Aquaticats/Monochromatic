@@ -54,9 +54,10 @@ move its durable facts to their canonical doc and delete it from this page.
 This section supersedes the open-work sections written at 15:58:27,
 16:35:52,
 18:24:28 and 18:48:58.
-The state folder is `~/temp/agent/small-code-repairs-2026-12-15`,
-and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs;
-its `level.txt` count is being removed by the owner's word (agent `starter-keeps-no-agent-count`).
+The state folder is `~/temp/agent/small-code-repairs-2026-12-15`.
+There is no agent count,
+and where work runs follows `AGENTS.md` rule `LXO`:
+the starter unit `start-each-waiting-brief-without-a-count-20261219-1925.service` starts queued briefs as soon as they are queued.
 The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
 #### The old-issue hold
@@ -74,20 +75,29 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **Agents running at 19:13**,
+- **Agents running at 19:46**,
   each landed when it ends and its report is read:
-  `advisor-default-reviewer-model-may-be-an-ordered-list` (notify the owner when it is live in Pi;
-  the owner asked),
-  `refresh-before-load-rebuilds-before-pi-loads`,
-  `starter-keeps-no-agent-count`,
-  `chromapm-links-no-tool-it-takes-from-the-distribution`,
-  `chromapm-sudo-launch-runs-the-package-manager-as-root`,
+  `chromapm-links-no-tool-it-takes-from-the-distribution`
+  (then release chromapm `0.3.0-alpha.10` with it and the landed `sudo` fix,
+  lock and install),
   `clone-destruction-splits-checks-guids-and-stays-quiet-when-blind`,
-  `mvm-google-cloud-round-1-setup-and-probe` (read its report before mvm's round 2),
-  `cargo-shadow-tests-left-out-under-pants-run` and `fuzz-targets-keep-their-pants-timeout`.
-- **The virtual model's expiry order with Ember last** is being landed
-  (`feat/writer-uses-neuralwatt-free-daily-energy-first`);
-  then check from the Pi session files that Synthetic takes writer requests while its credits sit full.
+  `mvm-google-cloud-round-2-backend-base-records-and-listing`,
+  `landing-lock-test-waits-for-the-doomed-ticket-it-means`
+  (the driver's landing-lock test failed once in the landing check at 19:42 and passed at 19:24)
+  and `fuzz-targets-keep-their-pants-timeout`.
+- **Landed between 19:25 and 19:46**:
+  chromapm's `sudo` launch installs distribution packages
+  (a container run installed `nodejs` and left the lock the caller's),
+  and the Pi plugin refresh rebuilds only plugins whose own folder,
+  workspace dependencies,
+  lock or catalog changed.
+- **Landed between 19:13 and 19:25**:
+  the expiry order with Ember last (Synthetic answered 9 calls against Qwen's 6 in its first minute),
+  the advisor's ordered reviewer list (the owner was notified),
+  rebuild-before-load for Pi,
+  the starter without a count,
+  cargo-shadow's 175 tests under Pants,
+  and mvm's round-1 probe record.
 - **chromapm:**
   `0.3.0-alpha.9` is released,
   locked and installed,
@@ -118,8 +128,21 @@ task 1126 then starts the held issues.
   A maintainer's reply is the owner's to answer.
 - **Two worktrees with stale locks:**
   chromapm's install of 19:08 named `.claude/worktrees/ban-intel-mac-lock` and `.claude/worktrees/pi-the-last-patterns-that-need-none-are-gone` as worktrees whose lock is behind,
-  which keeps two old Rust nightlies installed;
-  find whose they are before touching them.
+  which keeps two old Rust nightlies installed.
+  Read at 19:28:
+  `ban-intel-mac-lock` is a ZFS clone on a detached commit already in `main` (2026-12-17),
+  still registered by the wrapper,
+  where Git sees 40,699 changed files,
+  which looks like a clone whose index is gone;
+  `pi-the-last-patterns-that-need-none-are-gone` is a mounted ZFS dataset with no `.git`,
+  left by an unfinished removal,
+  whose branch is merged,
+  holding a few ignored files including `resharp-merged-issue.local.md`,
+  whose content is not known to live elsewhere.
+  Neither is removed by hand:
+  remove both through the wrapper after its next release,
+  which carries `ca707552658` (a worktree whose index is gone can be removed),
+  after reading that file.
 - **Unchanged from earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;

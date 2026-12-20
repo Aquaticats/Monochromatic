@@ -110,8 +110,10 @@ merged global under project:
   `.pi/extensions/pi-advisor.json` under the session working directory.
 
 The merged document includes `enabled` and `defaultReviewerModel`.
-The `defaultReviewerModel` value is user-owned configuration (for example `opencode-go/kimi-k3`);
+The `defaultReviewerModel` value is user-owned configuration,
+either one key string (for example `opencode-go/kimi-k3`) or an ordered array of key strings;
 it is never a schema default and never written to `~/.pi/agent/settings.json`.
+A project value replaces the global value whole.
 The plugin enablement seed is read once at activation from `process.cwd()`;
 each operation re-reads the merged config for the session's own working directory.
 
@@ -122,10 +124,14 @@ in order:
 
 1. An explicit `model` argument or `<slug>` command form:
    exact scoped match only,
-   never a fallback.
+   never a fallback,
+   even when it names a model outside a configured array.
 2. `defaultReviewerModel` when it resolves inside the current scope:
-   it picks the initial reviewer of a default call.
-3. The variant fallback ranking supplied through the Stage 2b seam
+   a string picks the initial reviewer of a default call and leads the fallback order;
+   an array restricts the initial reviewer and every fallback or overlap to its usable entries in array order,
+   with skipped entries named in the selection reason and no candidate outside the array asked.
+3. The variant fallback ranking supplied through the Stage 2b seam,
+   only when `defaultReviewerModel` is absent or a string:
    (`rankDefaultAdvisorCandidates` in the shared core):
    DSH ranks scoped candidates by largest `contextWindow`,
    then model `name`,

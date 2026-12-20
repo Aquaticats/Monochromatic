@@ -93,8 +93,8 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   leaving out empty fields and any column with no finite value in that range.
 - `systemd/claude-cpu-watch.service`:
   the unit;
-  `ExecStart` runs `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with the machine-global toolchain
-  node exposure link.
+  `ExecStart` runs `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with `node`,
+  which systemd finds by name in its fixed search path.
 
 ## Overrides
 
@@ -723,10 +723,8 @@ The unit file in `~/.config/systemd/user/` is a regular copy of the file in `sys
 not a link into the repository:
 the user manager reads it while loading units,
 and a copy stays loadable whatever happens to the checkout.
-`ExecStart` runs `%h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with
-`%h/.local/share/monochromatic-dev/toolchain-global/exposure/node`,
-the machine-global exposure link the toolchain
-lock pins.
+`ExecStart` runs `%h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with `node`,
+which systemd resolves by name in its fixed search path.
 `Restart=on-failure` with `RestartSec=30` and no start limit starts the watcher again after it fails,
 so it never ends in a failed state.
 Until the 2026-11-17 move to CachyOS the unit also ran the repository link check before each start,

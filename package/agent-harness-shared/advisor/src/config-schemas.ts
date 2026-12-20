@@ -6,6 +6,7 @@
 
 import * as v from 'valibot';
 import { MAX_ADVISOR_TIMER_MS, } from './constants.ts';
+import type { AdvisorDefaultReviewerModel, } from './types.ts';
 
 //region Types
 
@@ -51,8 +52,9 @@ export type AdvisorConfigFile = {
   readonly systemPrompt?: string;
   /**
    Initial reviewer for default calls: user config only, never a schema default.
+   A string keeps today's behavior; an array restricts default calls in array order.
    */
-  readonly defaultReviewerModel?: string;
+  readonly defaultReviewerModel?: AdvisorDefaultReviewerModel;
 };
 
 /**
@@ -94,6 +96,14 @@ const SchedulingDurationSchema = v.pipe(
 );
 
 /**
+ Configured default reviewer key or ordered array of keys.
+ */
+const DefaultReviewerModelSchema: v.GenericSchema<AdvisorDefaultReviewerModel> = v.union([
+  v.string(),
+  v.array(StringSchema,),
+],);
+
+/**
  Advisor configuration file schema.
  */
 export const AdvisorConfigFileSchema: v.GenericSchema<AdvisorConfigFile> = v.object({
@@ -106,7 +116,7 @@ export const AdvisorConfigFileSchema: v.GenericSchema<AdvisorConfigFile> = v.obj
   maxAdvisorOutputTokens: v.exactOptional(PositiveNumberSchema,),
   includePriorAdvisorResults: v.exactOptional(v.boolean(),),
   systemPrompt: v.exactOptional(v.string(),),
-  defaultReviewerModel: v.exactOptional(v.string(),),
+  defaultReviewerModel: v.exactOptional(DefaultReviewerModelSchema,),
 },);
 
 /**

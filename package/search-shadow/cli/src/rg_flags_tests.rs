@@ -263,7 +263,7 @@ fn real_ripgrep() -> Option<PathBuf> {
 /// ```
 fn manual_or_fail() -> String {
     // The sentence every failure carries: what the test needs, and the two ways to give it one.
-    const NO_RIPGREP: &str = "this test holds the shadow's ripgrep flag lists against ripgrep's own manual, which only a real ripgrep on PATH writes with `rg --generate man`; none was found. Install ripgrep (this repository's toolchain keeps one at `.cache/chromapm-bin/rg`), or run the suite where one is installed";
+    const NO_RIPGREP: &str = "this test holds the shadow's ripgrep flag lists against ripgrep's own manual, which only a real ripgrep on PATH writes with `rg --generate man`; none was found. Install ripgrep (the distribution package supplies `rg` on PATH, or `chromapm install` links one where it installs the tool itself), or run the suite where one is installed";
     let program: Option<PathBuf> = real_ripgrep();
     if program.is_none() {
         // What:     `panic!` stops the test and prints the sentence as the failure.
