@@ -249,6 +249,7 @@ fn the_parent_answers(
 ///   return refusal;
 /// }
 /// ```
+#[cfg(test)]
 pub(super) fn destroy_an_owed_clone_with(
     device: &dyn OwedCloneDevice,
     probe: &dyn DatasetReader,
