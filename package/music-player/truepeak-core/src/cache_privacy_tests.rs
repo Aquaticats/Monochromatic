@@ -1041,6 +1041,30 @@ fn at_most_two_generations() {
     assert_eq!(generation_names(root).len(), 2, "the oldest goes when a third would start");
 }
 
+/// Build one listed-file record for the pass-through comparison test.
+/// What:
+///     `listed_row` puts `name` in `folder` with placeholder listing values.
+/// Why:
+///     The test checks folder grouping only,
+///     so fixed size and time values keep the rows simple.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listedRow = (folder: string[], name: string): Listed => ({ folder, name, size: 1, mtimeNs: 1, btimeNs: null });
+/// ```
+fn listed_row(
+    folder: &[&str],
+    name: &str,
+) -> Listed {
+    return Listed {
+        folder: folder.iter().map(|part| return (*part).to_string()).collect(),
+        name: name.to_string(),
+        size: 1,
+        mtime_ns: 1,
+        btime_ns: None,
+    };
+}
+
 /// A folder holding only one subfolder is skipped by listing lock attempts and by the full build.
 /// What:
 ///     `pass_through_folder_matches_full_build_skips` compares the single-folder helper against
@@ -1056,20 +1080,13 @@ fn at_most_two_generations() {
 /// ```
 #[test]
 fn pass_through_folder_matches_full_build_skips() {
-    let listed = |folder: &[&str], name: &str| Listed {
-        folder: folder.iter().map(|part| return (*part).to_string()).collect(),
-        name: name.to_string(),
-        size: 1,
-        mtime_ns: 1,
-        btime_ns: None,
-    };
     let view = vec![
-        listed(&["Chain", "Album"], "one.flac"),
-        listed(&["Chain", "Album"], "two.flac"),
-        listed(&["Own", "Sub"], "three.flac"),
-        listed(&["Own"], "four.flac"),
-        listed(&["Branch", "Left"], "five.flac"),
-        listed(&["Branch", "Right"], "six.flac"),
+        listed_row(&["Chain", "Album"], "one.flac"),
+        listed_row(&["Chain", "Album"], "two.flac"),
+        listed_row(&["Own", "Sub"], "three.flac"),
+        listed_row(&["Own"], "four.flac"),
+        listed_row(&["Branch", "Left"], "five.flac"),
+        listed_row(&["Branch", "Right"], "six.flac"),
     ];
     let all_groups = crate::cache_flow::groups(&view);
     let skipped = crate::cache_flow::pass_through(&view, &all_groups);
@@ -1113,11 +1130,12 @@ fn listing_locks_open_a_folder_and_after_listing_skips_time_locks() {
     drop(lib1);
 
     let folder: Vec<String> = vec!["Album 0".to_string()];
-    let files: Vec<Listed> = view
-        .iter()
-        .filter(|file| return file.folder == folder)
-        .cloned()
-        .collect();
+    let mut files: Vec<Listed> = Vec::new();
+    for file in &view {
+        if file.folder == folder {
+            files.push(file.clone());
+        }
+    }
     let mut lib2 = Library::open(root, TEST_ID, 16 << 20, 4 << 20).expect("lib2");
     assert!(
         lib2.try_folder_locks(&folder, &files)

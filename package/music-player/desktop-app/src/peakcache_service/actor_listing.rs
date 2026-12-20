@@ -202,18 +202,18 @@ impl ActorState {
         if self.test_answer.is_some() {
             return;
         }
-        let should_reseal: bool = match self.keystore_answer {
-            Some(KeystoreAnswer::Lost) | Some(KeystoreAnswer::Unreachable) => true,
-            _ => false,
-        };
+        let should_reseal: bool = matches!(
+            self.keystore_answer,
+            Some(KeystoreAnswer::Lost) | Some(KeystoreAnswer::Unreachable)
+        );
         if !should_reseal {
             return;
         }
-        let secret: Option<[u8; 32]> = match self.library.as_ref() {
+        let recovered_secret: Option<[u8; 32]> = match self.library.as_ref() {
             Some(lib) => lib.cache().secret(),
             None => None,
         };
-        if let Some(secret) = secret {
+        if let Some(secret) = recovered_secret {
             let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
             tracing::debug!(sealed_ok, "peak cache keystore reseal after lock finished");
         }
