@@ -5205,7 +5205,10 @@ so no host test reads this account's `/run/user/<uid>` or its session bus.
 Where the question has no host answer,
 the task runs the tests it left out in a rootless `podman` container
 (`docker.io/cachyos/cachyos-v4:latest`,
-4 CPUs, 6 GiB memory, 8,192 processes, disk weight 10;
+4 CPUs,
+6 GiB memory,
+8,192 processes,
+disk weight 10;
 the limits are the recipe of [the route question document][route-question-doc])
 whose system manager is PID 1 and whose own user manager runs as uid 1000
 with `/run/user/1000` and a private session bus.
@@ -5262,7 +5265,8 @@ until the writer's number is the one it is handed.
 and the control must pass with it.
 The record is `doc/the-recycled-time-namespace-control-builds-its-own-schedule.md`.
 
-Before the own-runtime change of 2026-12-19, the tests ran where this account has a user manager on a cgroup v2 mount:
+Before the own-runtime change of 2026-12-19,
+the tests ran where this account has a user manager on a cgroup v2 mount:
 
 ```sh
 # package/cargo-shadow/cli/README.md

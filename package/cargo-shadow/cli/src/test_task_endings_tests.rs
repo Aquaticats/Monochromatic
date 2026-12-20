@@ -162,7 +162,8 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`), named by `BUILD`.
+/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`),
+/// named by `BUILD`.
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -254,7 +255,8 @@ struct Ran {
     /// Every ending of this task is printed on standard error.
     stderr: String,
     /// What:
-    /// `calls: String` is the stand-in cargo's record, including the runtime directory and bus address it was given.
+    /// `calls: String` is the stand-in cargo's record,
+    /// including the runtime directory and bus address it was given.
     /// Why:
     /// A control reads the environment the host cargo run received without depending on this process's environment.
     calls: String,
@@ -267,7 +269,8 @@ struct Ran {
 
 /// What:
 /// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` and
-/// `test:push-check` tasks run, whether the target carries the script inline or names `bin/test-suite.ts`.
+/// `test:push-check` tasks run,
+/// whether the target carries the script inline or names `bin/test-suite.ts`.
 /// Why:
 /// The controls must drive the words a person's run runs,
 /// and a copy of the script here would pass after the target had changed.
@@ -410,7 +413,8 @@ exit 0\n",
 /// `fn the_standin_for_podman() -> String` builds a stand-in for `podman` that records the call and answers 127,
 /// which no podman run answers.
 /// Why:
-/// A control of the own-runtime marker must not start a real container, and the record shows that the task asked for one.
+/// A control of the own-runtime marker must not start a real container,
+/// and the record shows that the task asked for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1201,7 +1201,8 @@ fn refusing_systemd_run(directory: &Path) -> PathBuf {
 
 /// Acceptance row "Weaker path" (certification group 3),
 /// the capability classes the other tests omit:
-/// a manager group whose directory has no `cgroup.kill` (or, where a container's cgroup namespace root has one,
+/// a manager group whose directory has no `cgroup.kill` (or,
+/// where a container's cgroup namespace root has one,
 /// a root group that names no slice) is refused and the run takes the weaker path with its record before the start;
 /// and a scope that the manager refuses to start (an actual delegation failure,
 /// after discovery succeeded) is not the weaker path and not a program that ran:
