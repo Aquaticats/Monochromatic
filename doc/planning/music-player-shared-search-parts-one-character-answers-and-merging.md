@@ -771,9 +771,24 @@ the finding holds until the record is revised.
   while the whole index scanned on four.
   No arm called `SearchIndexParts::search`.
   The crate now sums the work of all parts before it decides,
-  and the round that built that found no difference from the whole index beyond the control's spread,
-  at 16 parts and at 100.
+  and the round that built that reports no difference from the whole index beyond the control's spread,
+  at 16 equal parts and at 100
+  (its median ratios run from 0.972 to 1.059,
+  where the control's own repeats run from 0.65 to 1.31);
+  the session has not run that measurement itself.
   Every statement here that never merging adds about 7 ms to longer searches therefore falls.
+- The crate's scan across parts gives each thread a run of whole parts,
+  cut by the count of parts,
+  and no thread splits a part.
+  With parts of unequal size most of the work therefore lands on one thread:
+  size tiers that end as 640,000,
+  160,000,
+  160,000 and 40,000 names,
+  and equally a library replaced as one part and then appended to,
+  which the crate builds today.
+  Longer searches over such shapes may be slower than over equal parts or over the whole index;
+  nobody has measured it,
+  and it could turn the ranking of the merging rules over.
 - What is left of the case for merging:
   under part-carried answers,
   a one-character search that is 0.5 to 1.0 ms slower and 3.6 to 21 MB of answers at 16 to 100 parts.
