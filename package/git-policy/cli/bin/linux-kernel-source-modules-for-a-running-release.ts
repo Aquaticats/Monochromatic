@@ -14,7 +14,7 @@
 
  The series is read from the running kernel's release, so no kernel version is written here as a fixed number.
  */
-export const KERNEL_SOURCE_SITE = 'https://cdn.kernel.org/pub/linux/kernel';
+export const KERNEL_SOURCE_SITE: string = 'https://cdn.kernel.org/pub/linux/kernel';
 
 /**
  Every option one running-release kernel source preparation takes.
@@ -37,7 +37,7 @@ export const KERNEL_SOURCE_SITE = 'https://cdn.kernel.org/pub/linux/kernel';
  });
  ```
  */
-export interface RunningReleaseKernelSourceOptions {
+export type RunningReleaseKernelSourceOptions = {
   /**
    The prefix every message this script prints starts with, such as `RENTED-MACHINE` or `zfs prepare`.
    */
@@ -97,7 +97,7 @@ export interface RunningReleaseKernelSourceOptions {
    How often `curl` retries a download that failed mid-transfer.
    */
   readonly downloadRetries?: number;
-}
+};
 
 /**
  The shell lines that download, check, extract and prepare one running kernel's source tree.
@@ -124,22 +124,26 @@ export interface RunningReleaseKernelSourceOptions {
  });
  ```
  */
-export function runningReleaseKernelSourceLines({
-  label,
-  hintReference,
-  sourceDirectory,
-  tarballPath,
-  sumsPath,
-  configEdits,
-  subject,
-  site = KERNEL_SOURCE_SITE,
-  defineRelease = true,
-  procDirectory = '/proc',
-  bootDirectory = '/boot',
-  downloadTimeoutSeconds = 900,
-  sumsTimeoutSeconds = 120,
-  downloadRetries = 2,
-}: RunningReleaseKernelSourceOptions,): readonly string[] {
+export function runningReleaseKernelSourceLines(options: RunningReleaseKernelSourceOptions,): readonly string[] {
+  /**
+   The options read here, with the defaults for the fields a caller may leave out.
+   */
+  const {
+    label,
+    hintReference,
+    sourceDirectory,
+    tarballPath,
+    sumsPath,
+    configEdits,
+    subject,
+    site = KERNEL_SOURCE_SITE,
+    defineRelease = true,
+    procDirectory = '/proc',
+    bootDirectory = '/boot',
+    downloadTimeoutSeconds = 900,
+    sumsTimeoutSeconds = 120,
+    downloadRetries = 2,
+  } = options;
   return [
     ...(defineRelease ? ['KERNEL_RELEASE=$(uname -r)',] : []),
     'KERNEL_SERIES=$(uname -r | cut --delimiter=. --fields=1)',
@@ -156,7 +160,7 @@ export function runningReleaseKernelSourceLines({
     `  echo "${label}: kernel.org sha256sums.asc names no linux-$KERNEL_RELEASE.tar.xz, so the ${subject} for kernel $KERNEL_RELEASE cannot be checked. ${hintReference}" >&2`,
     '  exit 1',
     'fi',
-    String.raw`printf '%s  %s\n' "$KERNEL_SHA256" ` + `${tarballPath} | sha256sum --check --strict -`,
+    String.raw`printf '%s  %s\n' "$KERNEL_SHA256" ${tarballPath} | sha256sum --check --strict -`,
     `if test -d ${sourceDirectory}; then`,
     `  rm --recursive --force ${sourceDirectory}`,
     'fi',

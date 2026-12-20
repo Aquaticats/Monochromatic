@@ -24,6 +24,7 @@ import {
   type UbuntuGuestInstallOptions,
 } from './prepare-the-ubuntu-guest-install.ts';
 import {
+  type TheHomeACheckWritesUnder,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
 
@@ -37,17 +38,17 @@ export const KERNEL_TARBALL_BYTES = 'kernel-tarball-bytes-for-the-check';
 export const OPENZFS_TARBALL_BYTES = 'openzfs-tarball-bytes-for-the-check';
 
 /** The sha256 of the stand-in kernel tarball's bytes. */
-export const KERNEL_TARBALL_SHA256 = createHash('sha256',)
+export const KERNEL_TARBALL_SHA256: string = createHash('sha256',)
   .update(KERNEL_TARBALL_BYTES,)
   .digest('hex',);
 
 /** The sha256 of the stand-in OpenZFS tarball's bytes. */
-export const OPENZFS_TARBALL_SHA256 = createHash('sha256',)
+export const OPENZFS_TARBALL_SHA256: string = createHash('sha256',)
   .update(OPENZFS_TARBALL_BYTES,)
   .digest('hex',);
 
 /** The check's own home and folders. */
-export const folders = await useTheHomeACheckWritesUnder({ name: 'prepare-the-ubuntu-guest', },);
+export const folders: TheHomeACheckWritesUnder = await useTheHomeACheckWritesUnder({ name: 'prepare-the-ubuntu-guest', },);
 
 /** What one scenario hands its two preparation phases and its stand-in programs. */
 export type Scenario = {

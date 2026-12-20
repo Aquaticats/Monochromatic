@@ -140,7 +140,7 @@ export const RENTED_BTRFS_MODULES_ROOT = '/opt/btrfs-modules';
 
  The series is read from the running kernel's release, so no kernel version is written here as a fixed number.
  */
-export const RENTED_KERNEL_SOURCE_SITE = KERNEL_SOURCE_SITE;
+export const RENTED_KERNEL_SOURCE_SITE: string = KERNEL_SOURCE_SITE;
 
 /**
  Where the Git this preparation builds is installed, which the action's script puts first on its search path.

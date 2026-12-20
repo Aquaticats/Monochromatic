@@ -11,7 +11,7 @@
 /**
  Where the running OpenZFS module exposes its device.
  */
-export const GUEST_ZFS_DEVICE_PATH = '/dev/zfs';
+export const GUEST_ZFS_DEVICE_PATH: string = '/dev/zfs';
 
 /**
  Every option the device-mode lines take.
