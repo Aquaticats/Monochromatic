@@ -1,13 +1,59 @@
+#!/usr/bin/env node
 /**
- Starting a Claude Code reviewer and falling back across an ordered model list.
+ The Claude Code advisor MCP server and the pieces it joins: the reviewer
+ process boundary, settings reader, call ledger, calling-conversation finder
+ and serialized conversation writer.
 
- The package holds the reviewer process boundary only:
- the MCP tool,
- settings file,
- ledger and session-file reading belong to later runs.
+ When launched as the `advisor-mcp` bin the module serves MCP over stdio with
+ one `advisor` tool; when imported for its exports it serves nothing.
 
  @module
  */
+
+import { realpath, } from 'node:fs/promises';
+import { resolve, } from 'node:path';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import {
+  serve,
+  type McpServerHandle,
+} from '@monochromatic-dev/mcp-stdio/ts';
+
+import { createAdvisorServer, } from './advisor-server.ts';
+
+//region Constants
+
+/**
+ Deadline in milliseconds one advisor call shares across every reviewer model
+ attempt and size retry.
+
+ No deadline has been measured yet. One read of 348,000 tokens by Fable took
+ 5 min 22 s (`doc/planning/claude-code-mcp-advisor.md`, "The deadline"), so this
+ entry passes ten minutes (600,000 ms) pending measurement. Step nine of the
+ planning document's order of work measures recorded long sessions and replaces
+ this constant with the measured deadline.
+ */
+const ADVISOR_CALL_DEADLINE_MS = 600_000;
+
+//endregion Constants
+
+//region Logger
+
+/**
+ Logger root for the advisor MCP entry point.
+ */
+const advisorMcpLogger = tagged({ tag: 'advisor-mcp', },);
+
+/**
+ Module logger.
+ */
+const l = tagged({
+  tag: 'index',
+  l: advisorMcpLogger,
+},);
+
+//endregion Logger
+
+//region Public re-exports
 
 export {
   AdvisorLedgerError,
@@ -20,6 +66,18 @@ export type {
   AdvisorLedgerRead,
   AppendAdvisorLedgerEntryOptions,
 } from './advisor-call-ledger.ts';
+export { createAdvisorServer, } from './advisor-server.ts';
+export type { CreateAdvisorServerOptions, } from './advisor-server.ts';
+export {
+  ADVISOR_QUESTION_DESCRIPTION,
+  ADVISOR_SERVER_INSTRUCTIONS,
+  ADVISOR_SERVER_NAME,
+  ADVISOR_SERVER_TITLE,
+  ADVISOR_TOOL_DESCRIPTION,
+  ADVISOR_TOOL_META,
+  ADVISOR_TOOL_NAME,
+} from './advisor-server-text.ts';
+export type { AdvisorCallOutcome, } from './advisor-call-types.ts';
 export {
   AdvisorSettingsError,
   DEFAULT_ADVISOR_SETTINGS,
@@ -76,3 +134,72 @@ export type {
   SerializedConversation,
   SerializedConversationItem,
 } from './serialized-conversation-types.ts';
+
+//endregion Public re-exports
+
+//region Helpers
+
+/**
+ Report whether this module is the launched executable.
+
+ @returns true when the process was started as the built bin
+
+ @example
+ ```ts
+ await isDirectlyExecuted();
+ ```
+ */
+async function isDirectlyExecuted(): Promise<boolean> {
+  /**
+   Path the process was launched through, when launched at all.
+   */
+  const [, launchedPath,] = process.argv;
+  if (launchedPath === undefined)
+    return false;
+  /**
+   Real path of this module in the built output.
+   */
+  const modulePath = await realpath(import.meta.filename,);
+  try {
+    /**
+     Real path the process was launched through.
+     */
+    const launched = await realpath(launchedPath,);
+    /**
+     Built launcher a shim an older install wrote, which imports this source beside the build.
+     */
+    const launcherPath = resolve(
+      import.meta.dirname,
+      '../dist/final/node/index.mjs',
+    );
+    return (launched === modulePath) || (launched === await realpath(launcherPath,));
+  }
+  catch (error: unknown) {
+    l.debug(`could not resolve launch path ${launchedPath}: ${String(error,)}`,);
+    return false;
+  }
+}
+
+//endregion Helpers
+
+//region Bin entry: runs only when executed directly
+
+/**
+ Whether this module was launched as the executable rather than imported for its exports.
+
+ Compares real paths because bin shims reach the built file through symlinks.
+ */
+const isBinLaunch = await isDirectlyExecuted();
+
+if (isBinLaunch) {
+  /**
+   Server handle serving the one advisor tool over stdio.
+   */
+  const server: McpServerHandle = createAdvisorServer({
+    deadlineMs: ADVISOR_CALL_DEADLINE_MS,
+  },);
+  await serve({ server, },);
+  l.debug('advisor-mcp server exited',);
+}
+
+//endregion Bin entry
