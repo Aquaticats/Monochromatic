@@ -328,6 +328,11 @@ export async function makeChecksWorktreeOfTheMergedCommit({
     ],
     silenceWindows: quietWindowsOf({ environment: process.env, },),
   },);
+  if (added.leftRunning === true) {
+    throw new ChecksWorktreeError(
+      `git worktree add for the checks worktree ${worktree} was left running after it showed no sign of work: ${added.problem ?? ''}`,
+    );
+  }
   if (added.status !== 0) {
     throw new ChecksWorktreeError(
       `git worktree add could not make the worktree ${worktree} at ${commit} to run the checks in: ${added.stderr

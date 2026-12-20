@@ -2,13 +2,18 @@
  The worktree an ended agent's branch is sent back in: if the worktree is gone while the branch exists, it is made here through
  Git before the launch unit starts, and a failure is reported as one refusal sentence.
 
+ The add is waited for as long as the wrapper says it is working and is never killed: when the silence window passes the command
+ stops waiting, says the add was left running, and leaves it to finish on its own. When the add has ended the worktree is judged
+ by whether it stands registered on the branch, not by the add's exit status alone.
+
  @module
  */
 
 import {
   join,
 } from 'node:path';
-import type { RunCommand, } from './run-command.ts';
+import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
+import type { GitRunner, } from './worktree-of-a-run.ts';
 import { SendBackOfAnEndedAgentError, } from './send-back-of-an-ended-agent.ts';
 
 /**
@@ -88,6 +93,42 @@ function worktreeIsListed({
 }
 
 /**
+ Says whether a worktree list names one worktree path standing on one branch.
+
+ @param shown - what `git worktree list` printed
+
+ @param worktree - the worktree's path
+
+ @param branch - the branch the worktree should stand on
+
+ @returns whether a line names that path on that branch
+
+ @example
+ ```ts
+ const listed = worktreeIsListedOnBranch({ shown: '/repo/.claude/worktrees/pi-a abc123 [fix/a]\\n', worktree: '/repo/.claude/worktrees/pi-a', branch: 'fix/a', });
+ ```
+ */
+function worktreeIsListedOnBranch({
+  shown,
+  worktree,
+  branch,
+}: {
+  readonly shown: string;
+  readonly worktree: string;
+  readonly branch: string;
+}): boolean {
+  return shown.split('\n',)
+    .some(function namesIt(line,) {
+      /**
+       The line with its surrounding white space removed.
+       */
+      const trimmed = line.trim();
+      return trimmed.startsWith(`${worktree} `)
+        && trimmed.endsWith(`[${branch}]`);
+    },);
+}
+
+/**
  Reads whether a branch exists in the checkout's refs.
 
  @param refs - what `git for-each-ref` printed for refs/heads
@@ -123,25 +164,25 @@ function branchIsInRefs({
 
  @param branch - the branch the ended agent works on
 
- @param run - how one command is run
+ @param git - how one git question is asked, with the wrapper's quiet windows for the add
 
- @throws SendBackOfAnEndedAgentError when Git refuses to make the worktree
+ @throws SendBackOfAnEndedAgentError when the add was left running, or the worktree is not registered on the branch after it
 
  @example
  ```ts
- await ensureWorktreeOfAnEndedAgent({ checkoutFolder: '/repo', name: 'a', branch: 'fix/a', run: runCommandWithChildProcess, });
+ await ensureWorktreeOfAnEndedAgent({ checkoutFolder: '/repo', name: 'a', branch: 'fix/a', git, });
  ```
  */
 export async function ensureWorktreeOfAnEndedAgent({
   checkoutFolder,
   name,
   branch,
-  run,
+  git,
 }: {
   readonly checkoutFolder: string;
   readonly name: string;
   readonly branch: string;
-  readonly run: RunCommand;
+  readonly git: GitRunner;
 }): Promise<void> {
   /**
    The worktree folder this run uses.
@@ -153,11 +194,9 @@ export async function ensureWorktreeOfAnEndedAgent({
   /**
    What `git worktree list` printed.
    */
-  const listed = await run({
-    command: 'git',
+  const listed = await git({
+    folder: checkoutFolder,
     words: [
-      '-C',
-      checkoutFolder,
       'worktree',
       'list',
     ],
@@ -171,11 +210,9 @@ export async function ensureWorktreeOfAnEndedAgent({
   /**
    What the checkout's branches printed.
    */
-  const refs = await run({
-    command: 'git',
+  const refs = await git({
+    folder: checkoutFolder,
     words: [
-      '-C',
-      checkoutFolder,
       'for-each-ref',
       '--format=%(refname:short)',
       'refs/heads',
@@ -191,29 +228,50 @@ export async function ensureWorktreeOfAnEndedAgent({
     return;
   }
   /**
-   What `git worktree add` answered.
+   What `git worktree add` answered, judged by the wrapper's progress and never by a clock.
    */
-  const added = await run({
-    command: 'git',
+  const added = await git({
+    folder: checkoutFolder,
     words: [
-      '-C',
-      checkoutFolder,
       'worktree',
       'add',
       worktree,
       branch,
     ],
+    silenceWindows: quietWindowsOf({ environment: process.env, },),
   },);
-  if (added.status !== 0) {
-    /**
-     The refusal as one line.
-     */
-    const refusal = `${added.stdout}${added.stderr}`.trim()
-      .split('\n',)
-      .join(' | ')
-      .slice(-REFUSAL_CHARACTERS,);
+  if (added.leftRunning === true) {
     throw new SendBackOfAnEndedAgentError(
-      `the branch ${branch} exists but its worktree ${worktree} could not be made: ${refusal}`,
+      `the worktree add for ${worktree} was left running: ${added.problem ?? added.stderr.trim()}`,
     );
   }
+  /**
+   What `git worktree list` printed after the add ended.
+   */
+  const after = await git({
+    folder: checkoutFolder,
+    words: [
+      'worktree',
+      'list',
+    ],
+  },);
+  if ((after.status === 0) && worktreeIsListedOnBranch({
+    shown: after.stdout,
+    worktree,
+    branch,
+  },)) {
+    return;
+  }
+  /**
+   The refusal as one line.
+   */
+  const refusal = ((added.status === 0)
+    ? `git worktree add ended 0 but git worktree list does not show ${worktree} on ${branch}`
+    : `${added.stdout}${added.stderr}${(added.problem === undefined) ? '' : `\n${added.problem}`}`).trim()
+    .split('\n',)
+    .join(' | ')
+    .slice(-REFUSAL_CHARACTERS,);
+  throw new SendBackOfAnEndedAgentError(
+    `the branch ${branch} exists but its worktree ${worktree} could not be made: ${refusal}`,
+  );
 }

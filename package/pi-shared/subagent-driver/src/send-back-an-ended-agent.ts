@@ -44,6 +44,7 @@ import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { sendBackLaunchCommandOf, } from './send-back-launch-command.ts';
 import { branchOfAnAgent, } from './branch-of-an-ended-agent.ts';
+import { gitRunnerOf, } from './git-command.ts';
 import { ensureWorktreeOfAnEndedAgent, } from './worktree-of-an-ended-agent.ts';
 import {
   keyOfRunName,
@@ -246,7 +247,7 @@ async function branchOrRefusal({
       checkoutFolder: checkout,
       name: commandOptions.name,
       branch,
-      run: runCommandWithChildProcess,
+      git: gitRunnerOf({ run: runCommandWithChildProcess, },),
     },);
     return branch;
   }

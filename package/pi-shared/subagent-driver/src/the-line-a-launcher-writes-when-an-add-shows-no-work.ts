@@ -93,12 +93,13 @@ export function theQuietEndingLine({ ending, }: { readonly ending: QuietEnding }
   const doing = (ending.stepWords === undefined)
     ? 'and it printed no notice naming a step it is in'
     : `while ${ending.stepWords}`;
-  return `\`git worktree add\` showed no sign of work for ${windowInWords(ending.quietMilliseconds,)}, ${doing}, so it was ended `
-    + `after ${windowInWords(ending.ranMilliseconds,)}. The ${windowInWords(ending.windowMilliseconds,)} is the window the Git `
-    + `policy wrapper gives ${classWordsOf({ stepClass: ending.stepClass, })}, the rule it applies to every Git process it starts, `
-    + `and ${QUIET_WINDOW_VARIABLE} changes both of its windows. A step is working while its lines move (another step, another `
+  return `\`git worktree add\` showed no sign of work for ${windowInWords(ending.quietMilliseconds,)}, ${doing}, so this command `
+    + `stopped waiting after ${windowInWords(ending.ranMilliseconds,)} and left the add running to its end. The `
+    + `${windowInWords(ending.windowMilliseconds,)} is the window the Git policy wrapper gives `
+    + `${classWordsOf({ stepClass: ending.stepClass, })}, the rule it applies to every Git process it starts, and `
+    + `${QUIET_WINDOW_VARIABLE} changes both of its windows. A step is working while its lines move (another step, another `
     + 'process it waits for, a count that restarts) or while it moves bytes on the disk; a notice that is only a clock counting '
     + 'is not work, or a copy that stopped would print one for ever. If this add was only slow, start it again with a longer '
-    + `${QUIET_WINDOW_VARIABLE}: the launcher clears what a killed add left before its next attempt, and the last attempt leaves `
-    + 'its worktree and its branch for a reader to check with `git worktree list` and `git branch`.';
+    + `${QUIET_WINDOW_VARIABLE}: this command killed nothing, so the add still running will finish on its own, and the `
+    + 'worktree and branch it makes are left for a reader to check with `git worktree list` and `git branch`.';
 }
