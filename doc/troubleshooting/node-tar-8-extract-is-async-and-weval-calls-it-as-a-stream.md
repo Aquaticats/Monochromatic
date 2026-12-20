@@ -8,8 +8,8 @@ This record covers one failure:
 `@bytecodealliance/weval@0.5.1` reads node-tar's version 7 stream API,
 and the only node-tar line carrying a fix for the 19 advisories Dependabot opened on `tar@7.5.24` is version 8,
 which removed that API.
-It is also why `pnpm-workspace.yaml` overrode `@bytecodealliance/weval>tar` to `8.0.5`
-and patched that one call for weval 0.5.1.
+It is also why `pnpm-workspace.yaml` overrides `@bytecodealliance/weval>tar` to `8.0.5`
+and patches that one call.
 
 ## Current state
 
@@ -310,10 +310,12 @@ Tradeoffs:
   The lock pins the exact resolution,
 and `--frozen-lockfile` keeps it there.
 
-Removal (done 2026-12-20):
-weval 0.5.2 is published and resolves through `@fastly/js-compute@4.4.2`'s `^0.5.1`.
-The override, the `patchedDependencies` entry and the patch file are removed
-("Current state").
+Removal:
+weval's own repository already holds the fix and only a release is missing
+(see "Upstream filing decision").
+Drop both entries when `@bytecodealliance/weval` 0.5.2 or later resolves:
+`@fastly/js-compute@4.4.2` asks for `^0.5.1`,
+so a normal dependency update picks it up.
 
 ## What does not work
 
