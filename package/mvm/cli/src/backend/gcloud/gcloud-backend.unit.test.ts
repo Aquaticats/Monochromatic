@@ -2228,7 +2228,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('<beam|gcloud|hetzner|libvirt|local-beam-gcloud|ovh>',);
+        expect(result.stdout,).toContain('<beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman>',);
       },
     },),
     it({

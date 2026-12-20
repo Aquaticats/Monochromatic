@@ -7,7 +7,16 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 - **list_vms**:
    lists all managed VMs with their current state
 - **create_vm**:
-   creates and starts a new VM (image plus,
+   creates and starts a new machine:
+   a container unless `needs_vm` declares a
+   need only a virtual machine meets,
+   with `needs_vm` one of `own-kernel`,
+   `kernel-modules`,
+   `kvm`,
+   `nested-podman` or `container-kernel-missing-system-call`;
+   under `local-beam-gcloud` the cheapest offer of that kind wins,
+   and container offers never include a virtual machine
+   (image plus,
    for hetzner,
    `server_type`/`location`),
    with optional `vcpus` and `memory` floors that each backend sizes as the CLI's `--vcpus` and `--memory` do:
@@ -18,8 +27,12 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    On gcloud it takes the cheapest fitting machine type by the spot or standard
    rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
    and under `local-beam-gcloud` the virtual provider tries this workstation
-   first while the `LXO` threshold admits it and then orders every fitting Beam
-   and Google Cloud machine offer by hourly price,
+   first while the `LXO` threshold admits it and then orders every fitting offer
+   of the kind the job needs by hourly price:
+   containers on Podman,
+   Beam container sandboxes and Google Cloud Run jobs,
+   or virtual machines on libvirt,
+   Beam and Google Cloud Compute Engine,
    moving to the next price up
    after a capacity or quota refusal and naming every choice's price,
    region and price-list read date.
@@ -129,11 +142,14 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and image refresh
 
 Every tool requires a `backend` argument (`beam`,
+`beam-container`,
 `gcloud`,
+`gcloud-run`,
 `hetzner`,
 `libvirt`,
 `local-beam-gcloud`,
-or `ovh`).
+`ovh`,
+or `podman`).
 There is no default,
 and a call that names none is refused before any backend is resolved:
 neither a local guest nor a rented machine starts by omission,
@@ -146,7 +162,7 @@ so a call that leaned on it would make a machine on a backend its transcript nev
 The refusal names the argument and every kind there is:
 
 ```text
-no backend named: every mvm tool call names one with its `backend` argument, one of beam, gcloud, hetzner, libvirt, local-beam-gcloud, ovh
+no backend named: every mvm tool call names one with its `backend` argument, one of beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman
 ```
 
 The advertised schema lists `backend` as required,
@@ -162,8 +178,9 @@ landed on,
 names it in its answer and its listing,
 and sweeps all three providers
 on destroy and cleanup;
-a create orders every fitting Beam and Google Cloud
-machine by hourly price after this workstation while `LXO` admits it.
+a create orders every fitting offer of the kind the job needs by hourly price
+after this workstation while `LXO` admits it:
+containers unless `needs_vm` declares a need only a virtual machine meets.
 Under `gcloud` the server carries the full backend:
 list,
 create,

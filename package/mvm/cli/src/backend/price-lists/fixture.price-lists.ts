@@ -22,10 +22,14 @@ import { join, } from 'node:path';
 import {
   BEAM_PRICE_LIST_NAME,
   BEAM_PRICE_LIST_URL,
+  CLOUDRUN_BILLING_CATALOG_URL,
+  CLOUDRUN_PRICE_LIST_NAME,
   GCLOUD_BILLING_CATALOG_URL,
   GCLOUD_PRICE_LIST_NAME,
   type BeamPriceListRead,
   type BeamTierRatesMap,
+  type CloudRunPriceEntries,
+  type CloudRunPriceListRead,
   type GcloudPriceEntries,
   type GcloudPriceListRead,
   type PriceListStatus,
@@ -56,6 +60,55 @@ export const FIXTURE_BEAM_RATES: BeamTierRatesMap = {
     memoryGiBHour: 0.00135,
   },
 };
+
+/**
+ Stand-in Cloud Run Jobs CPU and RAM rates, normalized from the Cloud Billing
+ Catalog API's Cloud Run SKUs (`services/152E-C115-5142/skus`) response read on
+ 2026-12-20T03:xx-05:00; the rows were copied from that response and no test
+ claim about the live service rests on them.
+ */
+export const FIXTURE_CLOUDRUN_RATES: CloudRunPriceEntries = [
+  {
+    region: 'europe-west1',
+    resource: 'CPU',
+    usdPerHour: 0.0648,
+  },
+  {
+    region: 'europe-west1',
+    resource: 'RAM',
+    usdPerHour: 0.0072,
+  },
+  {
+    region: 'northamerica-northeast1',
+    resource: 'CPU',
+    usdPerHour: 0.07776,
+  },
+  {
+    region: 'northamerica-northeast1',
+    resource: 'RAM',
+    usdPerHour: 0.00864,
+  },
+  {
+    region: 'us-central1',
+    resource: 'CPU',
+    usdPerHour: 0.0648,
+  },
+  {
+    region: 'us-central1',
+    resource: 'RAM',
+    usdPerHour: 0.0072,
+  },
+  {
+    region: 'us-west4',
+    resource: 'CPU',
+    usdPerHour: 0.07776,
+  },
+  {
+    region: 'us-west4',
+    resource: 'RAM',
+    usdPerHour: 0.00864,
+  },
+];
 
 /**
  Stand-in Compute Engine CPU and RAM rates, normalized from the Cloud Billing
@@ -655,6 +708,49 @@ export function fixtureGcloudPriceListRead({
 }
 
 /**
+ Builds a current Cloud Run price list stand-in, allowing a stale date or
+ missing entries in one test.
+
+ @param entries - rate list to use, defaulting to the stand-in rates
+
+ @param readOn - calendar day to state, defaulting to the stand-in read date
+
+ @param reason - fallback reason to state
+
+ @param source - where the entries came from
+
+ @param status - price list status, defaulting to current
+
+ @returns Cloud Run price list answer
+
+ @example
+ ```ts
+ const cloudRunPrices = fixtureCloudRunPriceListRead();
+ ```
+ */
+export function fixtureCloudRunPriceListRead({
+  entries,
+  readOn,
+  reason,
+  source,
+  status,
+}: {
+  readonly entries?: CloudRunPriceEntries;
+  readonly readOn?: string;
+  readonly reason?: string;
+  readonly source?: 'dated-copy' | 'live';
+  readonly status?: PriceListStatus;
+} = {},): CloudRunPriceListRead {
+  return {
+    entries: entries ?? FIXTURE_CLOUDRUN_RATES,
+    readOn: readOn ?? FIXTURE_PRICE_READ_ON,
+    ...((reason === undefined) ? {} : { reason, }),
+    ...((source === undefined) ? {} : { source, }),
+    status: status ?? 'current',
+  };
+}
+
+/**
  Writes fresh dated copies of both stand-in price lists into one folder.
 
  @param dir - price-list folder to write
@@ -710,6 +806,24 @@ export async function writeFixturePriceLists({
       readOn,
       savedAt: now.toISOString(),
       source: GCLOUD_BILLING_CATALOG_URL,
+      version: 1,
+    },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  await writeFile(
+    join(
+      dir,
+      `${CLOUDRUN_PRICE_LIST_NAME}.json`,
+    ),
+    `${JSON.stringify(
+      {
+      entries: FIXTURE_CLOUDRUN_RATES,
+      readOn,
+      savedAt: now.toISOString(),
+      source: CLOUDRUN_BILLING_CATALOG_URL,
       version: 1,
     },
       null,

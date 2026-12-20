@@ -41,9 +41,12 @@ import {
   OWNER_NOTIFICATION_TITLE,
   type Backend,
   type CreatedMachine,
+  type LocalContainerToolchainCheck,
   type LocalResourceProbe,
   type LocalToolchainCheck,
   type OwnerNotice,
+  type CloudRunPricedOffer,
+  type CloudRunPriceListRead,
   type GcloudPricedOffer,
   type GcloudPriceListRead,
   type BeamPriceListRead,
@@ -52,6 +55,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   fixtureBeamPriceListRead,
+  fixtureCloudRunPriceListRead,
   fixtureGcloudPriceListRead,
   FIXTURE_PRICE_READ_ON,
 } from '../price-lists/fixture.price-lists.ts';
@@ -75,8 +79,10 @@ type StandInScenario = {
 /**
  Calls and machines one stand-in provider holds.
  */
+type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+
 type StandIn = {
-  readonly kind: 'beam' | 'gcloud' | 'libvirt';
+  readonly kind: StandInKind;
   readonly backend: Backend;
   readonly machines: Map<string, VmInfo>;
   readonly calls: {
@@ -107,7 +113,7 @@ type StandIn = {
  const beam = createStandIn('beam');
  ```
  */
-function createStandIn(kind: 'beam' | 'gcloud' | 'libvirt',): StandIn {
+function createStandIn(kind: StandInKind,): StandIn {
   /**
    Held machines by unprefixed name.
    */
@@ -330,13 +336,54 @@ function unusableToolchain(): LocalToolchainCheck {
 }
 
 /**
+ The container toolchain answer of a test where Podman is not found.
+
+ @returns unusable container check
+
+ @example
+ ```ts
+ unusableContainerToolchain();
+ ```
+ */
+function unusableContainerToolchain(): LocalContainerToolchainCheck {
+  return {
+    platform: 'linux',
+    podman: false,
+    reason: 'podman is not found',
+    usable: false,
+  };
+}
+
+/**
+ The container toolchain answer of a machine with Podman.
+
+ @returns usable container check
+
+ @example
+ ```ts
+ usableContainerToolchain();
+ ```
+ */
+function usableContainerToolchain(): LocalContainerToolchainCheck {
+  return {
+    platform: 'linux',
+    podman: true,
+    reason: '',
+    usable: true,
+  };
+}
+
+/**
  Everything one virtual-provider case works with.
  */
 type World = {
   readonly backend: Backend;
   readonly beam: StandIn;
+  readonly beamContainer: StandIn;
   readonly gcloud: StandIn;
+  readonly gcloudRun: StandIn;
   readonly local: StandIn;
+  readonly podman: StandIn;
   readonly logs: LocalResourceProbe[];
   readonly notifications: OwnerNotice[];
   readonly records: ReturnType<typeof createProviderRecordStore>;
@@ -359,6 +406,9 @@ type World = {
  */
 async function buildWorld({
   beamPrices,
+  cloudRunOffers,
+  cloudRunPrices,
+  containerToolchain = unusableContainerToolchain(),
   gcloudOffers,
   gcloudPrices,
   isLocalCustomTemplate,
@@ -366,6 +416,12 @@ async function buildWorld({
   toolchain = usableToolchain(),
 }: {
   readonly beamPrices?: () => Promise<BeamPriceListRead>;
+  readonly cloudRunOffers?: (input: {
+    readonly args: Parameters<Backend['create']>[0];
+    readonly prices: CloudRunPriceListRead;
+  },) => Promise<readonly CloudRunPricedOffer[]>;
+  readonly cloudRunPrices?: () => Promise<CloudRunPriceListRead>;
+  readonly containerToolchain?: LocalContainerToolchainCheck;
   readonly gcloudOffers?: (input: {
     readonly args: Parameters<Backend['create']>[0];
     readonly prices: GcloudPriceListRead;
@@ -411,6 +467,18 @@ async function buildWorld({
    */
   const gcloud = createStandIn('gcloud',);
   /**
+   Stand-in local Podman route.
+   */
+  const podman = createStandIn('podman',);
+  /**
+   Stand-in Beam container route.
+   */
+  const beamContainer = createStandIn('beam-container',);
+  /**
+   Stand-in Google Cloud Run route.
+   */
+  const gcloudRun = createStandIn('gcloud-run',);
+  /**
    Notifications the owner received.
    */
   const notifications: OwnerNotice[] = [];
@@ -426,8 +494,21 @@ async function buildWorld({
    The assembled backend.
    */
   const backend = createLocalBeamGcloudBackend({
+    containerToolchain: async function containerToolchainAnswer(): Promise<LocalContainerToolchainCheck> {
+      return containerToolchain;
+    },
     isLocalCustomTemplate: isLocalCustomTemplate ?? async function notCustom(): Promise<boolean> {
       return false;
+    },
+    listCloudRunOffers: cloudRunOffers ?? async function defaultRunOffers(): Promise<readonly CloudRunPricedOffer[]> {
+      return [{
+        memoryGiB: 8,
+        priceReadOn: FIXTURE_PRICE_READ_ON,
+        priceStatus: 'current',
+        priceUsdPerHour: 0.1,
+        region: 'stand-in-run-region',
+        vcpus: 4,
+      },];
     },
     listGcloudOffers: gcloudOffers ?? async function defaultOffers(): Promise<readonly GcloudPricedOffer[]> {
       return [{
@@ -463,11 +544,17 @@ async function buildWorld({
     },
     providers: {
       beam: beam.backend,
+      'beam-container': beamContainer.backend,
       gcloud: gcloud.backend,
+      'gcloud-run': gcloudRun.backend,
       libvirt: local.backend,
+      podman: podman.backend,
     },
     readBeamPriceList: beamPrices ?? async function beamRates(): Promise<BeamPriceListRead> {
       return fixtureBeamPriceListRead();
+    },
+    readCloudRunPriceList: cloudRunPrices ?? async function cloudRunRates(): Promise<CloudRunPriceListRead> {
+      return fixtureCloudRunPriceListRead();
     },
     readGcloudPriceList: gcloudPrices ?? async function gcloudRates(): Promise<GcloudPriceListRead> {
       return fixtureGcloudPriceListRead();
@@ -480,6 +567,7 @@ async function buildWorld({
   return {
     backend,
     beam,
+    beamContainer,
     clean: async function remove(): Promise<void> {
       await rm(
         dir,
@@ -488,7 +576,9 @@ async function buildWorld({
     },
     dir,
     gcloud,
+    gcloudRun,
     local,
+    podman,
     logs,
     notifications,
     records,
@@ -630,7 +720,7 @@ await describe({
         /**
          What the repeated create made.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(world.beam.calls.create.length,).toBe(1,);
         expect(made.provider,).toBe('beam',);
         expect(recordOf(await world.records.read('dev-01',)).state,).toBe('ready',);
@@ -649,7 +739,7 @@ await describe({
         /**
          What the repeated create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(world.gcloud.calls.create.length,).toBe(0,);
         expect(made.provider,).toBe('gcloud',);
         expect(made.sizeLine,).toContain('adopted existing machine',);
@@ -696,7 +786,7 @@ await describe({
           state: 'creating',
           version: 1,
         },);
-        expect(await thrownBy(() => world.backend.create({ name: 'dev-01', },),),).toContain('still in progress',);
+        expect(await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),),).toContain('still in progress',);
         expect(await thrownBy(() => world.backend.exec({
           name: 'dev-01',
           words: ['true',],
@@ -833,7 +923,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(world.local.calls.create.length,).toBe(0,);
         expect(world.beam.calls.create.length,).toBe(1,);
         expect(world.logs.length,).toBe(1,);
@@ -922,7 +1012,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(world.local.calls.create.length,).toBe(1,);
         expect(world.beam.calls.create.length,).toBe(1,);
         expect(made.provider,).toBe('beam',);
@@ -937,7 +1027,7 @@ await describe({
         /**
          What the create refused with.
          */
-        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(said,).toContain('request reason',);
         expect(world.beam.calls.create.length,).toBe(0,);
         expect(world.gcloud.calls.create.length,).toBe(0,);
@@ -951,7 +1041,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('libvirt',);
         expect(world.beam.calls.create.length,).toBe(0,);
         expect(recordOf(await world.records.read('dev-01',)).provider,).toBe('libvirt',);
@@ -996,6 +1086,7 @@ await describe({
            */
           const made = await world.backend.create({
             name: 'dev-01',
+            needs: ['own-kernel'],
             quotaWaitSeconds: 7,
           },);
           expect(world.beam.calls.create[0]?.quotaWaitSeconds,).toBe(0,);
@@ -1018,7 +1109,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('gcloud',);
         expect(world.gcloud.calls.create.length,).toBe(1,);
         expect(recordOf(await world.records.read('dev-01',)).provider,).toBe('gcloud',);
@@ -1036,7 +1127,7 @@ await describe({
         /**
          What the create refused with.
          */
-        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(said,).toContain('another caller',);
         expect(world.gcloud.calls.create.length,).toBe(0,);
         expect(world.beam.machines.has('dev-01',),).toBe(true,);
@@ -1121,7 +1212,7 @@ await describe({
         /**
          What the create refused with.
          */
-        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(world.notifications.length,).toBe(1,);
         expect(world.notifications[0]?.name,).toBe('dev-01',);
         expect((world.notifications[0]?.refusals ?? []).join(' '),).toContain('Beam',);
@@ -1149,7 +1240,7 @@ await describe({
           kind: 'quota',
           message: 'Google Cloud quota exceeded',
         },);
-        await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(world.notifications.length,).toBe(1,);
         expect(recordOf(await world.records.read('dev-01',)).state,).toBe('refused',);
       },
@@ -1166,7 +1257,7 @@ await describe({
           kind: 'capacity',
           message: 'Google Cloud had no zone capacity',
         },);
-        await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(world.notifications.length,).toBe(0,);
         expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
       },
@@ -1495,7 +1586,7 @@ await describe({
         /**
          What the run answered.
          */
-        const outcome = await world.backend.run({ words: ['uname',], },);
+        const outcome = await world.backend.run({ needs: ['own-kernel'], words: ['uname',], },);
         expect(outcome.created.provider,).toBe('beam',);
         expect(outcome.result.stdout,).toContain('ran on beam',);
         expect(outcome.machineGone,).toBe(true,);
@@ -1562,7 +1653,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('gcloud',);
         expect(world.gcloud.calls.create.length,).toBe(1,);
         expect(world.beam.calls.create.length,).toBe(0,);
@@ -1597,7 +1688,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('beam',);
         expect(world.gcloud.calls.create.length,).toBe(1,);
         expect(world.beam.calls.create.length,).toBe(1,);
@@ -1622,7 +1713,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('libvirt',);
         expect(world.gcloud.calls.create.length,).toBe(0,);
         expect((made.notes ?? []).join(' ',),).toContain('0.0000 USD per hour',);
@@ -1652,7 +1743,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('gcloud',);
         /**
          Notes the create answered with.
@@ -1683,7 +1774,7 @@ await describe({
         /**
          What the create answered.
          */
-        const made = await world.backend.create({ name: 'dev-01', },);
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('beam',);
         expect(world.gcloud.calls.create.length,).toBe(0,);
         /**
@@ -1709,7 +1800,7 @@ await describe({
         /**
          What the create refused with.
          */
-        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', },),);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         expect(world.notifications.length,).toBe(1,);
         expect(said,).toContain('every machine offer refused',);
         expect((world.notifications[0]?.refusals ?? []).join(' ',),).toContain('Google Cloud',);

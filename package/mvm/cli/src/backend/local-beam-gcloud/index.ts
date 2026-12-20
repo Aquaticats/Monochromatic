@@ -169,6 +169,8 @@ export {
 export {
   localPriceLine,
   offerPriceLine,
+} from './create-offer-lines.ts';
+export {
   planCloudOffers,
   type CloudOffer,
   type CloudOfferPlan,

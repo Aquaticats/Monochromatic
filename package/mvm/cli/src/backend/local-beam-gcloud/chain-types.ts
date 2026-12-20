@@ -9,11 +9,14 @@ import type { VmInfo, } from '../../list.ts';
 import { validateBeamName, } from '../beam/config.ts';
 import { validateGcloudName, } from '../gcloud/config.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
+import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type {
   LocalResourceProbe,
   LocalToolchainCheck,
 } from '../local-resources.ts';
+import type { LocalContainerToolchainCheck, } from '../local-container-toolchain.ts';
 import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
+import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type {
   ProviderName,
@@ -47,6 +50,7 @@ export type LocalBeamGcloudDeps = {
   readonly records?: ProviderRecordStore;
   readonly platform?: NodeJS.Platform;
   readonly toolchain?: () => Promise<LocalToolchainCheck>;
+  readonly containerToolchain?: () => Promise<LocalContainerToolchainCheck>;
   readonly probeResources?: () => Promise<LocalResourceProbe>;
   readonly logReadings?: (probe: LocalResourceProbe,) => void;
   readonly notifyOwner?: (notice: OwnerNotice,) => Promise<OwnerNotificationOutcome>;
@@ -55,10 +59,15 @@ export type LocalBeamGcloudDeps = {
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
   readonly readBeamPriceList?: () => Promise<BeamPriceListRead>;
   readonly readGcloudPriceList?: () => Promise<GcloudPriceListRead>;
+  readonly readCloudRunPriceList?: () => Promise<CloudRunPriceListRead>;
   readonly listGcloudOffers?: (input: {
     readonly args: VirtualCreateRequest;
     readonly prices: GcloudPriceListRead;
   },) => Promise<readonly GcloudPricedOffer[]>;
+  readonly listCloudRunOffers?: (input: {
+    readonly args: VirtualCreateRequest;
+    readonly prices: CloudRunPriceListRead;
+  },) => Promise<readonly CloudRunPricedOffer[]>;
 };
 
 /**
@@ -69,6 +78,7 @@ export type VirtualContext = {
   readonly records: ProviderRecordStore;
   readonly platform: NodeJS.Platform;
   readonly toolchain: () => Promise<LocalToolchainCheck>;
+  readonly containerToolchain: () => Promise<LocalContainerToolchainCheck>;
   readonly probeResources: () => Promise<LocalResourceProbe>;
   readonly logReadings: (probe: LocalResourceProbe,) => void;
   readonly notifyOwner: (notice: OwnerNotice,) => Promise<OwnerNotificationOutcome>;
@@ -77,10 +87,15 @@ export type VirtualContext = {
   readonly isLocalCustomTemplate: (image?: string,) => Promise<boolean>;
   readonly readBeamPriceList: () => Promise<BeamPriceListRead>;
   readonly readGcloudPriceList: () => Promise<GcloudPriceListRead>;
+  readonly readCloudRunPriceList: () => Promise<CloudRunPriceListRead>;
   readonly listGcloudOffers: (input: {
     readonly args: VirtualCreateRequest;
     readonly prices: GcloudPriceListRead;
   },) => Promise<readonly GcloudPricedOffer[]>;
+  readonly listCloudRunOffers: (input: {
+    readonly args: VirtualCreateRequest;
+    readonly prices: CloudRunPriceListRead;
+  },) => Promise<readonly CloudRunPricedOffer[]>;
 };
 
 /**
@@ -156,7 +171,13 @@ export function providerLabel(provider: ProviderName,): string {
     return 'local (libvirt)';
   if (provider === 'beam')
     return 'Beam (beam)';
-  return 'Google Cloud (gcloud)';
+  if (provider === 'gcloud')
+    return 'Google Cloud (gcloud)';
+  if (provider === 'podman')
+    return 'this workstation (podman)';
+  if (provider === 'beam-container')
+    return 'Beam (beam-container)';
+  return 'Google Cloud (gcloud-run)';
 }
 
 //endregion Names and labels

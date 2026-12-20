@@ -43,7 +43,44 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
 /**
  Provider a machine was made on.
  */
-export type ProviderName = 'beam' | 'gcloud' | 'libvirt';
+export type ProviderName =
+  | 'beam'
+    | 'beam-container'
+    | 'gcloud'
+    | 'gcloud-run'
+    | 'libvirt'
+    | 'podman';
+
+/**
+ Every provider a machine record may name, in chain order.
+ */
+export const PROVIDER_NAMES: readonly ProviderName[] = [
+  'libvirt',
+  'beam',
+  'gcloud',
+  'podman',
+  'beam-container',
+  'gcloud-run',
+];
+
+/**
+ Whether `value` names one of the providers a record may carry.
+
+ @param value - candidate provider word
+
+ @returns whether it is a {@link ProviderName}
+
+ @example
+ ```ts
+ isProviderName('podman'); // true
+ isProviderName('aws'); // false
+ ```
+ */
+export function isProviderName(value: string,): value is ProviderName {
+  return PROVIDER_NAMES.some(function same(name,) {
+    return name === value;
+  },);
+}
 
 /**
  What a record says about the machine it names.
@@ -308,10 +345,7 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if ((typeof value.name) !== 'string') {
     return false;
   }
-  if (
-    (value.provider !== 'beam') && (value.provider !== 'gcloud')
-      && (value.provider !== 'libvirt')
-  ) {
+  if (((typeof value.provider) !== 'string') || (!isProviderName(value.provider,))) {
     return false;
   }
   if (

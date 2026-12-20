@@ -58,6 +58,10 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that declare the machine needs only a virtual machine meets, so the create runs on a virtual machine and never in a container.
+   */
+  readonly createMachineKindWords: readonly string[];
+  /**
    The hostname a guest `mvm` made under `name` answers on.
    */
   readonly hostnameOf: (name: string) => string;
@@ -113,6 +117,11 @@ const UBUNTU_ACCOUNT = 'ubuntu';
  (`package/mvm/cli/src/config.ts`, `GUEST_MOUNT_POINT`).
  */
 const LIBVIRT_SHARED_FOLDER = '/mnt/shared';
+
+/**
+ What this recipe's guest needs from a machine: its own kernel and kernel modules, which only a virtual machine gives the ZFS binding's kernel-facing work.
+ */
+const GUEST_VM_NEED_WORDS: readonly string[] = ['--needs-vm', 'kernel-modules',];
 
 /**
  The environment variable `mvm` reads to move the virtual provider's record folder
@@ -257,6 +266,7 @@ function virtualGuestHostnameOf(name: string, provider: string,): string {
 export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   libvirt: {
     kind: 'libvirt',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: ['--backend', 'libvirt',],
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
     hostnameOf: (name: string,): string => name,
@@ -274,6 +284,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   beam: {
     kind: 'beam',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: ['--backend', 'beam',],
     // Beam names the machine `mvm-<name>` and its own hostname is the VM's name, measured on a live run on 2026-12-16.
     hostnameOf: (name: string,): string => `mvm-${name}`,
@@ -294,6 +305,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   ovh: {
     kind: 'ovh',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: ['--backend', 'ovh',],
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
     hostnameOf: (name: string,): string => `mvm-${name}`,
@@ -316,6 +328,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   gcloud: {
     kind: 'gcloud',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: ['--backend', 'gcloud',],
     // Compute Engine names the instance `mvm-<name>`, which is the hostname its Ubuntu image answers with.
     hostnameOf: (name: string,): string => `mvm-${name}`,
@@ -336,6 +349,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   'local-beam-gcloud': {
     kind: 'local-beam-gcloud',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: ['--backend', 'local-beam-gcloud',],
     // The virtual provider lands on libvirt, Beam or Google Cloud; the record it writes names which, and so the hostname.
     hostnameOf: (name: string,): string => virtualGuestHostnameOf(name, recordedProviderOf(name,),),

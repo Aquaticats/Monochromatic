@@ -132,7 +132,7 @@ async function fetchGcloudSkuPage({
  const token = await gcloudAccessToken();
  ```
  */
-async function gcloudAccessToken(): Promise<string> {
+export async function gcloudAccessToken(): Promise<string> {
   /**
    What `gcloud auth print-access-token` answered.
    */

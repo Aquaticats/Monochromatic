@@ -309,6 +309,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
       args: [
         ...backend.mvmArgumentWords,
         'create',
+        ...backend.createMachineKindWords,
         ...((imageWord === undefined) ? [] : [
           '--image',
           imageWord,

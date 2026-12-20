@@ -64,6 +64,10 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that declare the guest needs only a virtual machine meets, so a create runs on a virtual machine and never in a container.
+   */
+  readonly createMachineKindWords: readonly string[];
+  /**
    The hostname a guest `mvm` made under `name` answers on.
    */
   readonly hostnameOf: (name: string) => string;
@@ -135,6 +139,11 @@ const UBUNTU_ACCOUNT = 'ubuntu';
  The folder inside the guest every pushed file lands in, and the one a libvirt guest mounts its virtue share at.
  */
 const SHARED_FOLDER = '/mnt/shared';
+
+/**
+ What a guest of this package needs from a machine: a kernel of its own and its kernel modules, which only a virtual machine gives a package's kernel-facing tests.
+ */
+const GUEST_VM_NEED_WORDS: readonly string[] = ['--needs-vm', 'kernel-modules',];
 
 /**
  What runs a guest command as root on a backend reached over SSH as the image's own account.
@@ -346,6 +355,7 @@ export function machineProviderNameOf({
 export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   libvirt: {
     kind: 'libvirt',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: [
       BACKEND_FLAG,
       'libvirt',
@@ -365,6 +375,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   beam: {
     kind: 'beam',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: [
       BACKEND_FLAG,
       'beam',
@@ -390,6 +401,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   ovh: {
     kind: 'ovh',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: [
       BACKEND_FLAG,
       'ovh',
@@ -413,6 +425,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   gcloud: {
     kind: 'gcloud',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: [
       BACKEND_FLAG,
       'gcloud',
@@ -434,6 +447,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   },
   'local-beam-gcloud': {
     kind: 'local-beam-gcloud',
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     mvmArgumentWords: [
       BACKEND_FLAG,
       'local-beam-gcloud',

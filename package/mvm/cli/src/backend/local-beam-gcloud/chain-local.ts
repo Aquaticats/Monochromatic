@@ -19,15 +19,25 @@ import { IMAGES, } from '../../registry.ts';
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { ExecutableNotFoundError, } from '../../spawn-errors.ts';
 import { beamBackend, } from '../beam/index.ts';
+import { beamContainerBackend, } from '../beam-container/index.ts';
 import {
   listGcloudPricedOffers,
   type GcloudPricedOffer,
 } from '../gcloud/create-offers.ts';
 import { gcloudBackend, } from '../gcloud/index.ts';
 import {
+  gcloudRunPricedOffers,
+  type CloudRunPricedOffer,
+} from '../gcloud-run/offers.ts';
+import { gcloudRunBackend, } from '../gcloud-run/index.ts';
+import {
   readBeamPriceList,
   type BeamPriceListRead,
 } from '../price-lists/beam-price-list.ts';
+import {
+  readCloudRunPriceList,
+  type CloudRunPriceListRead,
+} from '../price-lists/cloudrun-price-list.ts';
 import {
   readGcloudPriceList,
   type GcloudPriceListRead,
@@ -40,7 +50,12 @@ import {
   type LocalToolchainCheck,
   type ResourceReading,
 } from '../local-resources.ts';
+import {
+  checkLocalContainerToolchain,
+  type LocalContainerToolchainCheck,
+} from '../local-container-toolchain.ts';
 import { libvirtBackend, } from '../libvirt/index.ts';
+import { podmanBackend, } from '../podman/index.ts';
 import { createProviderRecordStore, } from '../provider-records.ts';
 import {
   notifyOwnerAllFull,
@@ -213,8 +228,11 @@ async function defaultIsLocalCustomTemplate(image?: string,): Promise<boolean> {
 export function defaultProviders(): ChainProviders {
   return {
     beam: beamBackend,
+    'beam-container': beamContainerBackend,
     gcloud: gcloudBackend,
+    'gcloud-run': gcloudRunBackend,
     libvirt: libvirtBackend,
+    podman: podmanBackend,
   };
 }
 
@@ -291,6 +309,20 @@ function defaultToolchain(): Promise<LocalToolchainCheck> {
 }
 
 /**
+ Checks this machine's local container toolchain.
+
+ @returns the container toolchain check
+
+ @example
+ ```ts
+ await defaultContainerToolchain();
+ ```
+ */
+function defaultContainerToolchain(): Promise<LocalContainerToolchainCheck> {
+  return checkLocalContainerToolchain();
+}
+
+/**
  Reads Beam's published tier prices from its dated copy or pricing list.
 
  @returns Beam price list answer
@@ -317,6 +349,20 @@ function defaultReadBeamPriceList(): Promise<BeamPriceListRead> {
  */
 function defaultReadGcloudPriceList(): Promise<GcloudPriceListRead> {
   return readGcloudPriceList();
+}
+
+/**
+ Reads Cloud Run Jobs prices from its dated copy or the Cloud Billing Catalog.
+
+ @returns Cloud Run price list answer
+
+ @example
+ ```ts
+ await defaultReadCloudRunPriceList();
+ ```
+ */
+function defaultReadCloudRunPriceList(): Promise<CloudRunPriceListRead> {
+  return readCloudRunPriceList();
 }
 
 /**
@@ -347,6 +393,38 @@ function defaultListGcloudOffers({
 }
 
 /**
+ Lists Cloud Run's priced job offers for one container request.
+
+ @param args - create request the offers answer
+
+ @param prices - Cloud Run price list read at the choice
+
+ @returns Cloud Run job offers
+
+ @example
+ ```ts
+ await defaultListCloudRunOffers({ args: { name: 'dev-01' }, prices });
+ ```
+ */
+function defaultListCloudRunOffers({
+  args,
+  prices,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly prices: CloudRunPriceListRead;
+},): Promise<readonly CloudRunPricedOffer[]> {
+  return Promise.resolve(gcloudRunPricedOffers({
+    args: {
+      name: args.name,
+      ...((args.location === undefined) ? {} : { location: args.location, }),
+      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+    },
+    prices,
+  },),);
+}
+
+/**
  Resolves the factory's dependencies into one context.
 
  @param deps - overrides handed by a test or the default composition
@@ -360,7 +438,9 @@ function defaultListGcloudOffers({
  */
 export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
   return {
+    containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
+    listCloudRunOffers: deps.listCloudRunOffers ?? defaultListCloudRunOffers,
     listGcloudOffers: deps.listGcloudOffers ?? defaultListGcloudOffers,
     logReadings: deps.logReadings ?? logLocalResourceReadings,
     newAttemptId: deps.newAttemptId ?? attemptId,
@@ -370,6 +450,7 @@ export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
     probeResources: deps.probeResources ?? defaultProbe,
     providers: deps.providers ?? defaultProviders(),
     readBeamPriceList: deps.readBeamPriceList ?? defaultReadBeamPriceList,
+    readCloudRunPriceList: deps.readCloudRunPriceList ?? defaultReadCloudRunPriceList,
     readGcloudPriceList: deps.readGcloudPriceList ?? defaultReadGcloudPriceList,
     records: deps.records ?? createProviderRecordStore(),
     toolchain: deps.toolchain ?? defaultToolchain,

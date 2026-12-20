@@ -46,26 +46,63 @@ serial console,
 and guest agent.
 
 - **beam**:
-   Beam machines provisioned through the `beam` command.
+   Beam virtual machines provisioned through the `beam` command.
    Runs on any platform;
    asks for spot capacity first and falls back to a tier that cannot be interrupted,
    and spends real money.
+- **beam-container**:
+   Beam container sandboxes provisioned through `beam container`.
+   Runs on any platform;
+   never makes a VM-backed sandbox;
+   spends real money per running second.
 - **gcloud**:
-   Google Compute Engine instances driven through the `gcloud` command.
+   Google Compute Engine virtual machines driven through the `gcloud` command.
    Runs on any platform;
    uses the existing `gcloud` login,
    asks for spot first with standard on capacity refusal,
    waits for or refuses project quota,
    runs an IAP tunnel with Cloud NAT by default and spends real money.
+- **gcloud-run**:
+   Google Cloud Run jobs driven through the `gcloud` command.
+   Runs on any platform;
+   uses the existing `gcloud` login;
+   a job is deployed,
+   executed per command and deleted,
+   billed per second with a one-minute minimum per execution.
+- **podman**:
+   local Podman containers on this workstation.
+   Linux only;
+   costs nothing by the hour.
+- **podman**,
+   **beam-container** and **gcloud-run** are the container routes;
+   `beam`,
+   `gcloud`,
+   `libvirt`,
+   `hetzner` and `ovh` are the virtual-machine routes.
 - **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
 - **local-beam-gcloud**:
-   the virtual provider that tries this machine first while the `LXO` threshold admits the work,
-   then every fitting Beam and Google Cloud machine in every region it can reach,
-   ordered cheapest first by hourly price from each provider's own price list
+   the virtual provider that runs a job on the kind of machine its declared
+   needs select,
+   cheapest first across the hosts that offer it.
+   A job that declares no need runs in a container:
+   this workstation's Podman while the `LXO` threshold admits it,
+   then Beam container sandboxes and Google Cloud Run jobs in every region
+   each host reaches,
+   ordered by hourly price from each host's own list.
+   A job that declares a need only a virtual machine meets
+   (`--needs-vm own-kernel`,
+   `kernel-modules`,
+   `kvm`,
+   `nested-podman` or `container-kernel-missing-system-call`)
+   runs only on virtual machines:
+   this workstation's libvirt while `LXO` admits it,
+   then Beam and Google Cloud Compute Engine machines in every region,
+   ordered by hourly price
    (spot before standard where spot is cheaper).
-   A capacity or quota refusal moves to the next price up;
+   A capacity or quota refusal moves to the next price up within the same kind;
+   no offer of the other kind is ever tried;
    the all-full notification fires only when every offer refused.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
@@ -73,7 +110,7 @@ and guest agent.
    names the provider,
    price,
    region and price-list read date in its answer and its listing,
-   and sweeps all three providers on destroy and cleanup.
+   and sweeps every provider of both kinds on destroy and cleanup.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -98,7 +135,94 @@ A concrete backend keeps no record,
 so pass the same `--backend` to follow-up commands that you used to create the VM on `libvirt`,
 `beam`,
 `gcloud`,
-`hetzner` or `ovh`.
+`hetzner` or `ovh`,
+or the container on `podman`,
+`beam-container` or `gcloud-run`.
+The two container routes that need a provider identifier store it in
+`~/.local/share/mvm/container-routes/<route>/<name>.json`
+(moved by `MVM_CONTAINER_ROUTES_DIR`).
+
+## Containers wherever a host offers them
+
+A job runs in a container unless it declares a need only a virtual machine
+meets.
+The declaration is `--needs-vm <need>` on `mvm create`,
+`mvm run` and
+`mvm sizes`,
+the MCP tools' `needs_vm` argument,
+or the `needs` property of a create request;
+its words are `own-kernel`,
+`kernel-modules`,
+`kvm`,
+`nested-podman` and `container-kernel-missing-system-call`.
+A local-only request (ReactOS,
+`--screen on`,
+`--network none`,
+a local custom template) is also one only a virtual machine meets.
+
+The package's own calls:
+
+```sh
+# package/mvm/cli: a container job, the default, and the same job declaring a VM need
+mvm --backend local-beam-gcloud run -- true
+mvm --backend local-beam-gcloud run --needs-vm own-kernel -- true
+mvm --backend podman run --vcpus 1 --memory 1 -- true
+mvm --backend beam-container run --vcpus 1 --memory 1 -- true
+mvm --backend gcloud-run run --vcpus 1 --memory 1 -- true
+```
+
+Each host that offers containers has its route:
+
+- **this workstation's Podman** (`podman`,
+   and first in the virtual provider):
+   Linux only;
+   `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
+   `MVM_PODMAN_COMMAND` names a stand-in command;
+   the image is Alpine unless `--image` names another.
+- **Beam's container sandbox** (`beam-container`):
+   `beam container create` with `--format json`,
+   `beam container exec`,
+   `beam container cp`,
+   `beam container list` and `beam container stop`;
+   a plain container sandbox and never `use_vm=True`;
+   the sandbox's identifier is the provider name stored in its route record;
+   Beam's CLI takes no image reference or location,
+   so both are refused there.
+- **Google Cloud Run jobs** (`gcloud-run`):
+   `gcloud run jobs create`,
+   `execute --wait`,
+   `delete` and `list`;
+   the region is the offer's region,
+   `us-central1` when none is named;
+   the job's region and name live in its route record;
+   a command line holding a comma cannot be passed as the single comma-separated
+   argument Cloud Run takes and is refused.
+
+Hetzner's documentation lists servers,
+volumes,
+firewalls,
+floating IPs and placement groups,
+and no managed container service,
+so Hetzner has no container route.
+OVHcloud's Serverless container documentation is marked coming soon and
+unopened to the public (read 2026-12-20),
+and the owner's standing word leaves OVHcloud unprovisioned;
+it has no container route.
+AWS has no mvm backend yet;
+its container route is added with its backend.
+
+Prices for container offers come from each host's own list:
+Beam's published sandbox rates (its CPU pricing tiers,
+performance tier for a
+sandbox) and Google Cloud's Cloud Billing Catalog Cloud Run SKUs
+(`services/152E-C115-5142/skus`,
+the `Jobs CPU in <region>` and
+`Jobs Memory in <region>` rows),
+kept in dated copies beside the Compute Engine and Beam ones.
+The virtual provider never includes an offer of the other kind;
+a refusal moves to the next priced offer of the same kind.
+Only a job that declares a virtual-machine need ever lands on `beam`,
+`gcloud` or `libvirt` through it.
 
 ## Prerequisites
 

@@ -13,6 +13,10 @@ import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
 import type { NetworkMode, } from '../network-mode.ts';
 import type { ScreenMode, } from '../screen-mode.ts';
+import type {
+  MachineKind,
+  VirtualMachineNeed,
+} from './machine-kind.ts';
 
 //region Backend kind
 
@@ -25,7 +29,16 @@ import type { ScreenMode, } from '../screen-mode.ts';
  const kind: BackendKind = 'hetzner';
  ```
  */
-export type BackendKind = 'beam' | 'gcloud' | 'hetzner' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+export type BackendKind =
+  | 'beam'
+    | 'beam-container'
+    | 'gcloud'
+    | 'gcloud-run'
+    | 'hetzner'
+    | 'libvirt'
+    | 'local-beam-gcloud'
+    | 'ovh'
+    | 'podman';
 
 //endregion Backend kind
 
@@ -46,6 +59,10 @@ export type CreatedMachine = {
    provider sets the concrete provider it landed on.
    */
   readonly provider?: BackendKind;
+  /**
+   Whether the machine is a container or a virtual machine, when known.
+   */
+  readonly machineKind?: MachineKind;
   /**
    Provider's own name for the machine, when the backend names one.
    */
@@ -135,6 +152,10 @@ export type SizesRequest = {
    sizes on a cloud can boot it.
    */
   readonly image?: string;
+  /**
+   Needs only a virtual machine meets, or absent to price container offers.
+   */
+  readonly needs?: readonly VirtualMachineNeed[];
   /**
    Location series or regions the create would try, in fallback order.
    */
@@ -253,6 +274,10 @@ export type Backend = {
      nothing, so a refusal names only the ways that command has.
      */
     readonly overrideFlag?: string;
+    /**
+     Needs only a virtual machine meets, or absent to run in a container.
+     */
+    readonly needs?: readonly VirtualMachineNeed[];
     /**
      Longest a Beam create refused by the account's processor quota waits for
      room, in seconds; absent waits until Beam accepts the request or a signal
@@ -399,6 +424,10 @@ export type Backend = {
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly quotaWaitSeconds?: number;
+    /**
+     Needs only a virtual machine meets, or absent to run in a container.
+     */
+    readonly needs?: readonly VirtualMachineNeed[];
     /**
      Whether the throwaway machine gets a video card, as {@link Backend.create} takes it.
      */
