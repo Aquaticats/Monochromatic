@@ -34,9 +34,12 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T14:20:44-05:00)
+## State (2026-12-20T14:24:29-05:00)
 
-Steps 1 and 3 of the shared Search plan are on `main`.
+Steps 1,
+2 and 3 of the shared Search plan are on `main`;
+step 2 is the UniFFI surface over the parts,
+with no lock and no entry for warming.
 The owner chose the shape of the shared index on 2026-12-20:
 immutable parts read as snapshots,
 the desktop moving onto it right after,
@@ -97,22 +100,29 @@ Shared Search:
    which recomputed them.
    A candidate:
    its branch is merged only if the owner chooses it.
-- `music-player-search-core-parts-fed-by-small-appends`
-   (branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append`):
-   what never merging costs at those append sizes,
-   and one rule built to compare,
-   a last part that grows until it holds a bound of names.
-   A candidate as well.
-- When both have ended and the record holds their figures,
+- Small appends are measured
+   (the run `music-player-search-core-parts-fed-by-small-appends`).
+   Never merging costs nothing a search can show at 4,100 names,
+   nor up to 200 parts at a million.
+   At Android's 128 tracks an append it costs about a millisecond a search at 100,000 names,
+   and 4 to 16 ms at a million.
+   The rule built to compare,
+   a last part that grows,
+   holds more memory than never merging and loads more slowly;
+   its branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append` stays unmerged,
+   kept until the owner has decided on merging.
+- When the candidate's run has ended and the record holds its figures,
    the two rules go to the owner through the question tool,
    one question a rule.
-- `music-player-search-core-uniffi-surface-on-the-parts-shape`
-   (branch `feat/music-player-search-core-uniffi-surface-on-the-parts-shape`):
-   step 2 of the plan,
-   the UniFFI surface over `SearchIndexParts`,
-   with no lock and no entry for warming.
-   It stops and reports if the catalog's trust policy refuses `uniffi`,
+- `music-player-android-app-jni-scaffolding-for-the-shared-search-surface`
+   (branch `feat/music-player-android-app-jni-scaffolding-for-the-shared-search-surface`):
+   step 4 of the plan,
+   the JNI scaffolding in Android's Rust crate.
+   It stops and reports if the catalog's trust policy refuses the JNI runtime crate,
    because an exclusion needs the owner's approval.
+   It runs beside the Android keystore run and does not wait for it:
+   the two meet only in that crate's manifest and `lib.rs`,
+   and a run merges `main` before its last checks.
 - [The proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
    is revised,
    and its last section holds what a second reviewer found in the revision.
@@ -150,8 +160,6 @@ The peak cache:
    so the settings line can never show on a device and a new store starts at once.
    It moves the schedule of the retries into `truepeak-core` for both apps,
    and shows the settings line on the emulator.
-   Step 4 of shared Search waits for it,
-   because both edit Android's Rust crate.
 - The desktop's notices were used in the running app,
    in a nested compositor with a session bus of the run's own and a stand-in for the keyring,
    and the session looked at the captures:
@@ -211,7 +219,7 @@ The peak cache:
    ([the answers on the shape][shape-answers]):
    merging parts and bounding their number,
    and holding one-character answers without the cache's mutex.
-   They wait for the two runs named under State.
+   They wait for the candidate's run named under State.
    The owner is told with them what a swap of display paths costs:
    it makes new parts that share the titles and buckets of the old ones,
    and at a million generated names it took about as long as on the whole index
@@ -221,12 +229,6 @@ The peak cache:
    and one compare-and-swap publishes it or refuses it.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
-- Step 4:
-   steps 2 and 3 merged,
-   and Android's cache rounds merged,
-   because both edit `android-app/rust/src/lib.rs` and `android-app/rust/Cargo.toml`.
-   The catalog's trust check has passed the generator crate only;
-   the JNI runtime and `uniffi` meet it in steps 2 and 4.
 - Steps 5 and 6:
    step 4 merged.
    Step 5 is the generator crate's first check inside the repository.

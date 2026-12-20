@@ -849,10 +849,10 @@ merge time and peaks recompute from the raw outputs;
 taking the best 500 of each part is valid;
 and the refusal of another track count covers two appenders.
 
-## What three runs on the crate measured (2026-12-20T13:53:49-05:00)
+## What the runs on the crate measured (2026-12-20T13:53:49-05:00)
 
 After the review,
-three Pi runs built and measured inside the crate,
+Pi runs built and measured inside the crate,
 through `SearchIndexParts` itself and not through a prototype.
 Each asserted every timed answer equal to the whole index's.
 Their raw outputs are in the evidence folder under `crate-runs/`.
@@ -973,9 +973,60 @@ and on Android nearly 8,000,
 or 32 for 4,100 names.
 The candidate's second run measured one-character searches and writes at those sizes;
 its figures are under the heading on the answers.
-Another run is measuring searches of two characters and more over such shapes,
-and builds a rule to compare,
-a last part that grows until it holds a bound of names.
+Another run measured every kind of search over such shapes,
+and built a rule to compare,
+a last part that grows until it holds a bound of names;
+the next heading holds its figures.
+
+### Small appends: never merging, and a last part that grows
+
+Three runs each,
+with differences against the whole index in the same binary.
+The rule built to compare is on the branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append`,
+not merged.
+
+- Never merging,
+  4,100 names in appends of 128,
+  which makes 33 parts:
+  no search differs beyond the spread by more than microseconds.
+  The parts hold 898 KB where one part holds 599 KB and the whole index 723 KB.
+- Never merging,
+  100,000 names in appends of 128,
+  782 parts:
+  a search of two characters and more takes 0.4 to 0.9 ms longer and a one-character search 1.0 to 1.5 ms longer,
+  each beyond the spread in all three runs.
+  The parts hold 18.1 MB where one part holds 13.6 MB.
+- Never merging,
+  a million names in appends of 128,
+  7,813 parts:
+  4.2 to 5.8 ms longer for two characters and more,
+  about 3 ms longer for a query that matches nothing,
+  and 15 to 16 ms longer for one character.
+  The parts hold 179.9 MB where one part holds 132.7 MB.
+- Never merging,
+  a million names in appends of 5,000,
+  200 parts:
+  two characters and more stay within the spread,
+  at 0.1 to 0.7 ms.
+  The parts hold 140.7 MB.
+- A last part that grows to 10,000 names:
+  a million names in appends of 128 end as 99 parts,
+  and searches of two characters and more return to within the spread.
+  But the load takes 1.1 to 2.0 s where never merging took 0.8 s,
+  and the snapshot holds 254.9 MB,
+  more than never merging's 179.9 MB,
+  because each rebuilt part reserves more than it fills.
+  At 4,100 names it changes nothing a search can show,
+  and holds 1.0 MB where never merging holds 0.9 MB.
+- The run would not build that rule.
+  It names another,
+  not built:
+  an append stays cheap,
+  and the small parts at the end are merged into one when together they reach a size,
+  with buffers of exact size.
+- Loads,
+  appends and memory had no control arm;
+  they are ranges over three runs.
 
 ### What a second reader found in the candidate (gate review of 2026-12-20T14:19:15-05:00)
 
@@ -1027,5 +1078,10 @@ and the candidate's run was resumed to answer them and to measure again.
   and cost a search more as parts grow in number.
   The map's cost to writers is being lowered and measured again before the choice goes to the owner.
 - Merging.
-  Not ready for the owner:
-  its case now rests on shapes nobody has measured.
+  Never merging costs nothing a search can show at 4,100 names,
+  nor up to 200 parts at a million.
+  At the size Android appends with,
+  it costs about a millisecond a search at 100,000 names,
+  and 4 to 16 ms at a million.
+  The one rule built costs more memory than never merging,
+  and a better one is not built.
