@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:58:00-05:00.
+State on 2026-12-20T17:17:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -24,17 +24,8 @@ unless it says otherwise.
   in a guest `win-prompt-repaint-2-2026-12-20` under `mvm` with the `libvirt` backend;
   `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-4` shows the PowerShell on Linux writer ended at Enter.
 
-- `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
-  which blocked a stop announcing a step that waited on a running job,
-  in the worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job`
-  on the branch `fix/claude-code-plugin-source-stop-hook-releases-a-step-that-waits-on-a-running-job`.
-  The owner asked:
-  "Fix the hook too."
-  When it ends,
-  read its report and measurements,
-  run the compile check after merging `main` into the branch,
-  merge it,
-  and remove the worktree.
+- The Stop hook fix merged on 2026-12-20.
+  Its worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job` waits for a `file-enforcer` process working in it to end before it is removed.
 
 
 ## The PowerShell prototypes are in
