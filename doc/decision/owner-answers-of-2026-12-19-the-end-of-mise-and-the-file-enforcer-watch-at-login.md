@@ -872,6 +872,33 @@ and wrote:
 just generally.
 Don't waste my money or anyone's compute."
 
+## Work that can run in a container never runs in a virtual machine
+
+Asked whether mvm's cheapest-first lineup should also offer containers for work that fits,
+the owner answered,
+before 22:37:31:
+"Oh my god I said this many many times.
+Don't waste anyone's money or compute.
+Container support was obviously necessary.
+For all hosts who provide containers.
+And work that can run containers shouldn't run in VMs!"
+So every host that offers containers gets a container route in mvm,
+this workstation's Podman included,
+and a job runs in a container unless it needs what only a virtual machine gives;
+the cheapest-first order then chooses within the kind the job needs
+([the plan](../planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md),
+round 4b).
+
+## Cutting waste is automatic
+
+Before 22:38:29 the owner wrote:
+"Make the don't waste anyone's money or compute rule stronger.
+Reducing waste should be automatic."
+So rule `BG1` in `AGENTS.md` now says to cut waste unasked,
+and the new rule `BG4` names the cheapest-first order every step takes without being told,
+a container before a virtual machine among them,
+and asks that the tools the project builds pick the cheapest by default.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

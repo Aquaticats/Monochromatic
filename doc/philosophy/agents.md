@@ -1275,6 +1275,21 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Measure-vs-ask: why waste is cut without being asked (BG1, BG4)
+
+On 2026-12-19 the owner asked again and again that no money or compute be wasted,
+and found three wastes in one evening:
+an agent briefed on an issue the project's model made invalid,
+an agent stopped by a stale record,
+and remote builds and lints sent to virtual machines when a container would do
+("Container support was obviously necessary ... work that can run containers shouldn't run in VMs!").
+The owner then wrote:
+"Make the don't waste anyone's money or compute rule stronger.
+Reducing waste should be automatic."
+So `BG1` cuts waste unasked,
+and `BG4` names the cheapest-first order so no one has to ask for it,
+and so the tools the project builds start from it.
+
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 
 On 2026-12-19 the coordinating session briefed an agent on issue 1658,

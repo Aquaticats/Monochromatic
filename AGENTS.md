@@ -310,7 +310,7 @@ work never waits for room.
 
 BG1:
 Conserve every resource,
-even free ones:
+free ones too:
 time,
 attention,
 energy,
@@ -318,8 +318,9 @@ compute,
 storage,
 bandwidth,
 money.
-Take the cheapest step that covers the risk,
-and justify extra work by what it catches.
+Cut waste unasked:
+take the cheapest step covering the risk;
+justify extra work by what it catches.
 
 BG2:
 Rerun,
@@ -334,6 +335,16 @@ a script for mechanical work,
 your own for a fix one command verifies,
 the agent that holds the context before a fresh one;
 keep briefs short.
+
+BG4:
+Cheapest first,
+unasked:
+a read before a run,
+a targeted check before a suite,
+local before rented,
+a container before a VM,
+one agent before many.
+Tools we build pick the cheapest by default.
 
 XIC:
 Keep similar or overlapping symptoms separate until their user-visible scope matches.
