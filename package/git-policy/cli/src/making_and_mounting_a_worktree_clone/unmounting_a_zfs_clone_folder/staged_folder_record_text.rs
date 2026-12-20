@@ -129,6 +129,33 @@ fn field(
     };
 }
 
+/// What:
+///  One optional decimal field,
+///  absent from a record an earlier release wrote.
+/// Why:
+///  `None` means the field was not recorded,
+///  while a malformed value is refused with its field's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function optionalNumber(map: object, key: string): bigint | undefined
+/// ```
+fn optional_number(
+    map: &Map<String, Value>,
+    key: &'static str,
+) -> Result<Option<u64>, StagedFolderRefusal> {
+    return match string_field(map, key) {
+        None | Some("none") => Ok(None),
+        Some(text) => match text.parse::<u64>() {
+            Ok(number) => Ok(Some(number)),
+            Err(_error) => Err(StagedFolderRefusal::Field {
+                field: key,
+                said: String::from("it is not a decimal number"),
+            }),
+        },
+    };
+}
+
 /// One field's number.
 fn number(
     map: &Map<String, Value>,
@@ -165,6 +192,18 @@ impl StagedFolderRecord {
             "dataset": self.dataset,
             "guid": self.guid.file_name(),
             "device": self.identity.device.to_string(),
+            // What: the filesystem's own identifier as decimal text, or `none` when unrecorded.
+            // Why:  a record of an earlier release lacks the field and reads as unrecorded,
+            //       while a new record keeps a folder on another filesystem refused after a device renumbering.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // 'filesystem-id': self.identity.filesystemId?.toString() ?? 'none',
+            // ```
+            "filesystem-id": match self.identity.filesystem_id {
+                Some(number) => number.to_string(),
+                None => String::from("none"),
+            },
             "inode": self.identity.inode.to_string(),
             "birth": birth_text(self.identity.birth),
             "owner": self.identity.owner.to_string(),
@@ -297,6 +336,7 @@ pub fn record_from_text(
         guid,
         identity: StagedFolderIdentity {
             device: number(&map, "device")?,
+            filesystem_id: optional_number(&map, "filesystem-id")?,
             inode: number(&map, "inode")?,
             birth,
             owner: match u32::try_from(number(&map, "owner")?) {

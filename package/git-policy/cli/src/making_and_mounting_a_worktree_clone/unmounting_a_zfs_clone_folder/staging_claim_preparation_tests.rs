@@ -148,6 +148,66 @@ fn a_replacement_folder_does_not_inherit_the_claim() {
     assert_eq!(places.read(), saved);
 }
 
+/// A reboot can give the same folder another device number.
+/// The claim keeps its folder,
+/// adopts the live device and a later check compares one identity,
+/// both for a claim that stores a filesystem identifier and one an earlier release wrote without one.
+#[test]
+fn a_rebooted_device_number_is_adopted_by_the_claim() {
+    for earlier in [false, true] {
+        let places = Places::fresh(format!("claim-device-reboot-{earlier}").as_str());
+        places.prepare().expect("write the claim");
+        let claims = open_claims(&places.common, false).expect("the claim folder opens");
+        let mut claim = places.read().expect("the fixture claim");
+        if earlier {
+            claim.identity.filesystem_id = None;
+        }
+        claim.identity.device = claim.identity.device.wrapping_add(1);
+        write_claim(&claims, &claim).expect("the pre-reboot claim is written");
+        let nonce = places
+            .prepare()
+            .expect("accept the same folder after the device moved");
+        let taken = places.read().expect("the rewritten claim");
+        let live = File::open(&places.folder).expect("open the published folder");
+        let live_identity =
+            StagedFolderIdentity::of(&live).expect("the published folder's identity");
+        assert_eq!(taken.identity.device, live_identity.device);
+        assert_eq!(taken.identity.filesystem_id, live_identity.filesystem_id);
+        assert_eq!(taken.identity.inode, live_identity.inode);
+        assert_eq!(taken.identity.birth, live_identity.birth);
+        assert_eq!(taken.identity.owner, live_identity.owner);
+        assert_eq!(taken.identity.mode, live_identity.mode);
+        assert_eq!(taken.nonce, nonce);
+    }
+}
+
+/// A folder that is really another one still refuses when its inode or birth time differs.
+#[test]
+fn a_folder_whose_inode_or_birth_time_differs_is_refused() {
+    for changed in ["inode", "birth"] {
+        let places = Places::fresh(format!("claim-other-folder-{changed}").as_str());
+        places.prepare().expect("write the claim");
+        let claims = open_claims(&places.common, false).expect("the claim folder opens");
+        let live = File::open(&places.folder).expect("open the published folder");
+        let live_identity =
+            StagedFolderIdentity::of(&live).expect("the published folder's identity");
+        let mut claim = places.read().expect("the fixture claim");
+        if changed == "inode" {
+            claim.identity.inode = claim.identity.inode.wrapping_add(1);
+        } else {
+            claim.identity.birth = match live_identity.birth {
+                Some((seconds, nanos)) => Some((seconds + 1, nanos)),
+                None => Some((1, 2)),
+            };
+        }
+        write_claim(&claims, &claim).expect("the other folder's claim is written");
+        let refused = places
+            .prepare()
+            .expect_err("refuse a folder whose inode or birth time differs");
+        assert!(refused.contains("differs"), "{refused}");
+    }
+}
+
 /// Reproduce an exit between syncing the claim and publishing the name.
 #[test]
 fn a_retry_finishes_the_claimed_publication_only_with_the_same_inode() {

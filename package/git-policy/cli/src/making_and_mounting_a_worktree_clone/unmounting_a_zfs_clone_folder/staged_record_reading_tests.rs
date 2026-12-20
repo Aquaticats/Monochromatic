@@ -185,6 +185,20 @@ fn a_folder_whose_identity_moved_refuses() {
     assert_eq!(BindingDecision::of(&reading), BindingDecision::Refuse);
 }
 
+/// A folder whose device number alone moved after a reboot is still the record's folder.
+#[test]
+fn a_folder_whose_device_moved_after_a_reboot_is_current() {
+    let (folder_path, cache, folder, mut record) = fixture("reading-device-moved");
+    record.identity.device = record.identity.device.wrapping_add(1);
+    write_record(&cache, &record).expect("the pre-reboot record is written");
+    let calls = RecordingCalls::default();
+    *calls.open_handle.borrow_mut() = Some(Ok(folder));
+    let reading: RecordReading =
+        read_staged_record(&cache, guid(), "this-boot", folder_path.as_path(), &calls);
+    assert_eq!(reading.word(), "current");
+    assert_eq!(BindingDecision::of(&reading), BindingDecision::Rewrite);
+}
+
 /// A malformed record is unrecorded and replaceable.
 #[test]
 fn a_malformed_record_is_unrecorded() {

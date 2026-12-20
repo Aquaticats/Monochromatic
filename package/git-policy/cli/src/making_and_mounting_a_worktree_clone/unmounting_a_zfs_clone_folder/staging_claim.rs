@@ -181,6 +181,18 @@ impl StagingClaim {
             },
             "attempt-ended": if self.attempt_ended { "true" } else { "false" },
             "device": self.identity.device.to_string(),
+            // What: the filesystem's own identifier as decimal text, or `none` when unrecorded.
+            // Why:  a claim of an earlier release lacks the field and reads as unrecorded,
+            //       while a new claim keeps a folder on another filesystem refused after a device renumbering.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // 'filesystem-id': self.identity.filesystemId?.toString() ?? 'none',
+            // ```
+            "filesystem-id": match self.identity.filesystem_id {
+                Some(number) => number.to_string(),
+                None => String::from("none"),
+            },
             "inode": self.identity.inode.to_string(),
             "birth": match self.identity.birth {
                 Some((seconds, nanos)) => format!("{seconds}:{nanos}"),

@@ -11757,6 +11757,7 @@ A claim an earlier release wrote carries no attempt token or state and is read b
 The record is one JSON object holding the folder's component,
 the clone's dataset and GUID,
 the folder's identity (device,
+filesystem identifier,
 inode,
 birth time,
 owner and mode),
@@ -11853,7 +11854,17 @@ The `staging-folder` row checks names,
 permissions and contents.
 The `staging-claims` row compares the claim,
 the parsed root record and the folder opened without crossing a mount.
-A changed device number is still an identity difference even if the inode and birth time agree.
+A device number that changed alone after a reboot is not an identity difference when the inode,
+birth time,
+owner,
+mode and filesystem identifier still agree,
+and a rewritten claim stores the live device number.
+A record from an earlier release stores no filesystem identifier,
+so its comparison uses the other fields and accepts a device-only change.
+A folder whose filesystem identifier,
+inode,
+birth time,
+owner or mode differs is kept and reported.
 
 Cancellation opens the slot and the repository's staging claim folder as directories,
 refusing a link at either name.
