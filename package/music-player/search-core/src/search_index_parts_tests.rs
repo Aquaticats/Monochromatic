@@ -11,10 +11,8 @@ use std::time::{
 };
 
 use super::*;
+use crate::scale_library_tests;
 use crate::search_index::SearchIndex;
-#[allow(dead_code)]
-#[path = "../../desktop-app/src/scale_library_tests.rs"]
-mod scale_library_tests;
 use crate::search_index_batch::prepare_batch;
 use crate::search_results::oracle::oracle_search_library;
 use crate::search_results::{
@@ -122,7 +120,7 @@ fn fill_parts(
         let wanted: usize = sizes[size_index % sizes.len()];
         assert!(wanted > 0, "batch sizes must be positive");
         let end: usize = (position + wanted).min(names.len());
-        let accepted: bool = parts.append(position, prepare_batch(&names[position..end]));
+        let accepted: bool = parts.append(1, position, prepare_batch(&names[position..end]));
         assert!(
             accepted,
             "append at {position} with expected count {position} must be accepted"
@@ -359,7 +357,7 @@ fn growing_parts_match_the_whole_index_and_the_oracle_after_each_append() {
         // The whole index receives the same batch, and the parts index accepts it at the same count.
         whole.append(prepare_batch(&names[position..end]));
         assert!(
-            parts.append(position, batch),
+            parts.append(9, position, batch),
             "an append at {position} with expected count {position} is accepted"
         );
         position = end;
@@ -387,14 +385,14 @@ fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was(
     // An empty library refuses a non-zero expected count.
     let first_batch: Vec<String> = vec!["Alpha/one.flac".to_string(), "Beta/two.flac".to_string()];
     assert!(
-        !parts.append(1, prepare_batch(&first_batch)),
+        !parts.append(7, 1, prepare_batch(&first_batch)),
         "a non-zero expected count on an empty library is refused"
     );
     assert_eq!(parts.track_count(), 0, "the refused append leaves an empty library");
     assert_eq!(parts.search("one"), SearchState::EmptyInventory);
     // The correct count is accepted.
     assert!(
-        parts.append(0, prepare_batch(&first_batch)),
+        parts.append(7, 0, prepare_batch(&first_batch)),
         "the expected count zero is accepted on an empty library"
     );
     assert_eq!(parts.track_count(), 2, "the accepted append adds both tracks");
@@ -408,11 +406,11 @@ fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was(
     // A wrong count is refused and leaves count, generation and search answer unchanged.
     let stray: Vec<String> = vec!["Gamma/three.flac".to_string()];
     assert!(
-        !parts.append(1, prepare_batch(&stray)),
+        !parts.append(7, 1, prepare_batch(&stray)),
         "expected count one for two tracks is refused"
     );
     assert!(
-        !parts.append(3, prepare_batch(&stray)),
+        !parts.append(7, 3, prepare_batch(&stray)),
         "expected count three for two tracks is refused"
     );
     assert_eq!(parts.track_count(), 2, "the count is unchanged after refusals");
@@ -425,7 +423,7 @@ fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was(
     );
     // The next append with the current count succeeds and searches as the whole index of three tracks.
     assert!(
-        parts.append(2, prepare_batch(&stray)),
+        parts.append(7, 2, prepare_batch(&stray)),
         "expected count two is accepted after two tracks"
     );
     assert_eq!(parts.track_count(), 3, "the third track is added");
@@ -457,14 +455,14 @@ fn concurrent_appends_with_the_same_expected_count_let_one_part_win() {
         let left_barrier = &barrier;
         let left_handle = scope.spawn(move || {
             left_barrier.wait();
-            return left_parts.append(0, prepare_batch(left_batch.as_slice()));
+            return left_parts.append(1, 0, prepare_batch(left_batch.as_slice()));
         });
         let right_parts = &parts;
         let right_batch = &right;
         let right_barrier = &barrier;
         let right_handle = scope.spawn(move || {
             right_barrier.wait();
-            return right_parts.append(0, prepare_batch(right_batch.as_slice()));
+            return right_parts.append(1, 0, prepare_batch(right_batch.as_slice()));
         });
         let right_result = right_handle.join().expect("right writer finishes");
         let left_result = left_handle.join().expect("left writer finishes");
@@ -615,7 +613,7 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
         let mut part_count: usize = 0;
         for chunk in names.chunks(batch_size) {
             assert!(
-                parts.append(position, prepare_batch(chunk)),
+                parts.append(1, position, prepare_batch(chunk)),
                 "the parts index accepts the batch at {position}"
             );
             position += chunk.len();
