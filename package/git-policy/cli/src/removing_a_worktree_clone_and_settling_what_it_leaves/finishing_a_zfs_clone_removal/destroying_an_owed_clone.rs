@@ -22,7 +22,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
     OwedCloneDestroyer,
     OwedDestruction,
     TheLiveOwedCloneDestroyer,
-    destroy_an_owed_clone_with,
+    destroy_a_visible_owed_clone_with,
+    the_owed_clone_is_unseen,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
@@ -90,6 +91,11 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
         plan: &DestructionPlan,
         probe: &dyn DatasetReader,
     ) -> OwedDestruction {
+        match the_owed_clone_is_unseen(probe, plan) {
+            Ok(true) => return OwedDestruction::CloneNotVisible,
+            Err(outcome) => return outcome,
+            Ok(false) => {}
+        }
         let device: ZfsDevice = match ZfsDevice::open() {
             Ok(device) => device,
             Err(error) => {
@@ -98,7 +104,7 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
                 };
             }
         };
-        if let Err(outcome) = destroy_an_owed_clone_with(&device, probe, plan) {
+        if let Err(outcome) = destroy_a_visible_owed_clone_with(&device, probe, plan) {
             return outcome;
         }
         let now: String = now_with_offset();

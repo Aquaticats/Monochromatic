@@ -179,25 +179,57 @@ fn the_name_holds_the_plans_guid(
 ) -> Result<(), OwedDestruction> {
     let recorded: &str = plan.facts.clone_dataset.as_str();
     let planned_guid: String = plan.facts.clone_guid.file_name();
-    return match probe.identity(name) {
+    match probe.identity(name) {
         Ok(identity) => {
             let live_guid: String = identity.stats.dds_guid.to_string();
-            if let Ok(parsed) = DatasetGuid::parse(live_guid.as_str()) {
-                if parsed == plan.facts.clone_guid {
-                    return Ok(());
-                }
+            if DatasetGuid::parse(live_guid.as_str()).ok() == Some(plan.facts.clone_guid) {
+                return Ok(());
             }
             return Err(OwedDestruction::Refused {
-                said: format!(
-                    "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"
-                ),
+                said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"),
             });
         }
         Err(failure) => Err(OwedDestruction::Refused {
-            said: format!(
-                "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved",
-                failure.message(),
-            ),
+            said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved", failure.message()),
+        }),
+    }
+}
+
+/// The pool component of the plan's clone dataset name.
+fn the_owed_clone_pool(plan: &DestructionPlan) -> Result<&str, OwedDestruction> {
+    return match plan.facts.clone_dataset.split_once('/') {
+        Some((pool, _rest)) => Ok(pool),
+        None => Err(OwedDestruction::Refused {
+            said: String::from("the clone dataset name holds no pool"),
+        }),
+    };
+}
+
+/// Whether this process cannot see the plan's pool because the read answers `ENOENT`.
+pub(super) fn the_owed_clone_is_unseen(
+    probe: &dyn DatasetReader,
+    plan: &DestructionPlan,
+) -> Result<bool, OwedDestruction> {
+    let pool: &str = the_owed_clone_pool(plan)?;
+    return match probe.identity(pool) {
+        Err(failure) if failure.errno == Some(libc::ENOENT) => Ok(true),
+        _ => Ok(false),
+    };
+}
+
+/// Whether the pinned parent still answers the pool.
+fn the_parent_answers(
+    probe: &dyn DatasetReader,
+    plan: &DestructionPlan,
+) -> Result<(), OwedDestruction> {
+    let parent: &str = match plan.facts.clone_dataset.rsplit_once('/') {
+        Some((parent, _child)) => parent,
+        None => plan.facts.clone_dataset.as_str(),
+    };
+    return match probe.identity(parent) {
+        Ok(_) => Ok(()),
+        Err(failure) => Err(OwedDestruction::Refused {
+            said: format!("the clone's identity could not be proved before its destroy (the parent `{parent}` could not be read: {})", failure.message()),
         }),
     };
 }
@@ -222,25 +254,30 @@ pub(super) fn destroy_an_owed_clone_with(
     probe: &dyn DatasetReader,
     plan: &DestructionPlan,
 ) -> Result<(), OwedDestruction> {
+    if the_owed_clone_is_unseen(probe, plan)? {
+        return Err(OwedDestruction::CloneNotVisible);
+    }
+    return destroy_a_visible_owed_clone_with(device, probe, plan);
+}
+
+/// The destruction steps for a process that can see the plan's pool.
+pub(super) fn destroy_a_visible_owed_clone_with(
+    device: &dyn OwedCloneDevice,
+    probe: &dyn DatasetReader,
+    plan: &DestructionPlan,
+) -> Result<(), OwedDestruction> {
     match the_clone_absence(
         probe,
         plan.facts.clone_dataset.as_str(),
         plan.facts.clone_guid,
     ) {
-        Ok(CloneAbsence::Gone) => {}
+        Ok(CloneAbsence::Gone) => the_parent_answers(probe, plan)?,
         Ok(CloneAbsence::There {
             name,
             ..
         }) => {
             let clone_name: String = name;
-            let pool: &str = match plan.facts.clone_dataset.split_once('/') {
-                Some((pool, _rest)) => pool,
-                None => {
-                    return Err(OwedDestruction::Refused {
-                        said: String::from("the clone dataset name holds no pool"),
-                    });
-                }
-            };
+            let pool: &str = the_owed_clone_pool(plan)?;
             the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
             let listed: Vec<(String, u64)> = match device
                 .listed_snapshots(clone_name.as_str())
@@ -325,7 +362,7 @@ pub(super) fn destroy_an_owed_clone_with(
                 plan.facts.clone_dataset.as_str(),
                 plan.facts.clone_guid,
             ) {
-                Ok(CloneAbsence::Gone) => {}
+                Ok(CloneAbsence::Gone) => the_parent_answers(probe, plan)?,
                 Ok(CloneAbsence::There {
                     name,
                     ..

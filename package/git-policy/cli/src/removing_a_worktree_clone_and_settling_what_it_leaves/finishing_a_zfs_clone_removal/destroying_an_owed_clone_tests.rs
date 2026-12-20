@@ -148,11 +148,11 @@ impl DatasetReader for FakeProbe {
         &self,
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == POOL || dataset == PARENT {
+            return Ok(identity_of(CLONE_GUID));
+        }
         if dataset == CLONE && !self.head_destroyed.get() {
-            return Ok(DatasetIdentity {
-                stats: the_stats(CLONE_GUID, false, CLONE_CREATETXG, 0, ""),
-                properties: NvList::new(),
-            });
+            return Ok(identity_of(CLONE_GUID));
         }
         return Err(ReadFailure {
             said: String::from("no such dataset"),
