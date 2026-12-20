@@ -101,9 +101,62 @@ with stdio MCP servers registered at user scope.
 For each child of that session's process,
 `/proc/<pid>/environ` held `CLAUDE_CODE_SESSION_ID` equal to the session's own id.
 
+## Probe three, a fresh Opus run reading the serialized conversation, 2026-12-20T09:07:55-05:00
+
+A `jq` program wrote probe two's session as text,
+one line for each text block,
+tool call and tool result,
+under the heading `## Serialized conversation`,
+followed by a focus question.
+A fresh run in an empty folder read that text on standard input:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+claude --print --model opus --system-prompt "$(cat advisor-system-prompt.txt)" --tools '' \
+  --safe-mode --strict-mcp-config --no-session-persistence --output-format json \
+  --max-budget-usd 2 < serialized.txt
+```
+
+The system prompt was `ADVISOR_SYSTEM_PROMPT` from `package/agent-harness-shared/advisor/src/constants.ts`.
+The focus question asked who the reader is in relation to the agent,
+what the agent's last action was,
+and whether it missed anything.
+
+What it showed:
+
+- The run exited with status zero after 13.5 s and answered as `claude-opus-5-5`.
+- Its reply opened
+  "I'm the Advisor, an independent reviewer for the primary agent. I don't do its task."
+- It named the agent's last action correctly and listed what the agent did against its instructions.
+- It mentioned the name of the folder it ran in,
+  which the serialized text did not contain.
+
+The same chain then asked Claude Code to export probe two's session:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+claude --print --resume "${SESSION_ID}" --fork-session --no-session-persistence --safe-mode \
+  --strict-mcp-config --output-format json '/export export.txt'
+```
+
+- The run answered "/export isn't available in this environment." and wrote no file.
+
+## How the forks of probes one and two spoke
+
+Read again on 2026-12-20 after the owner rejected forking:
+
+- Probe one's fork closed with
+  "I have no tool results to report for the probe, so I can't give you its output."
+- Probe two's safe-mode fork closed with
+  "That means I couldn't repeat the probe result word for word as the original task asked."
+- Probe two's other fork wrote "The only sentence I wrote was" about the calling session's text.
+
+Each fork took the calling session's task and words for its own.
+
 ## What these probes did not cover
 
 - A long session,
+  one near the reviewer's context limit,
   or one that Claude Code has compacted.
 - A calling session on Fable,
   and a Fable reviewer.
