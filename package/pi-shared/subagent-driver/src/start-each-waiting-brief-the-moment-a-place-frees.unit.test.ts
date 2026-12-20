@@ -95,13 +95,14 @@ async function writeProgram({
 /**
  Makes one folder for a test of the filler.
 
- @param request - the level, the queue's folders, the agents systemd lists, the launcher's body and the cache target's GiB
+ @param request - the level when a test writes one, the queue's folders, the agents systemd lists, the launcher's body and
+ the cache target's GiB
 
  @returns the folder and how to remove it
 
  @example
  ```ts
- await using folder = await makeFolder({ level: 1, queue: ['/w/a'], agentLines: [], launcherBody: 'console.log(1)', },);
+ await using folder = await makeFolder({ queue: ['/w/a'], agentLines: [], launcherBody: 'console.log(1)', },);
  ```
  */
 async function makeFolder({
@@ -111,7 +112,7 @@ async function makeFolder({
   launcherBody,
   roomGib = ROOM_GIB,
 }: {
-  readonly level: number;
+  readonly level?: number;
   readonly queue: readonly string[];
   readonly agentLines: readonly string[];
   readonly launcherBody: string;
@@ -136,7 +137,9 @@ async function makeFolder({
   await Promise.all([state, bins, home,].map(async function make(folder,) {
     await mkdir(folder, { recursive: true, },);
   },));
-  await writeFile(join(state, 'level.txt',), `${String(level,)}\n`,);
+  if (level !== undefined) {
+    await writeFile(join(state, 'level.txt',), `${String(level,)}\n`,);
+  }
   await writeFile(join(state, 'queue.txt',), queue.map(function line(folder,) {
     return `${folder}\n`;
   },)
@@ -508,6 +511,84 @@ await describe({
             expect(await readFile(join(folder.state, 'start-of-free-brief.log',), 'utf8',),).toContain(
               'the stand-in launcher started /w/free-brief',
             );
+          },
+        },),
+        it({
+          name: 'starts many waiting briefs while far more agents run and no level file is there',
+          timeout: 20_000,
+          fn: async () => {
+            /**
+             The queued briefs, more than one start and more than the old level of twenty-four agents.
+             */
+            const queue = Array.from({ length: 6, }, function brief(_, index,) {
+              return `/w/many-brief-${String(index + 1,)}`;
+            },);
+            await using folder = await makeFolder({
+              queue,
+              agentLines: Array.from({ length: 30, }, function agent(_, index,) {
+                return `pi-busy-${String(index + 1,)}.service loaded active running a brief`;
+              },),
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, untilLine: 'the queue is empty', },);
+            expect(ran.endedByTheTest,).toBe(true,);
+            for (const folderLine of queue) {
+              /**
+               The brief's name, which the printed line carries.
+               */
+              const name = basenameOfFolder({ folder: folderLine, },);
+              expect(ran.stdout,).toContain(`starting ${name} | cache target 20 GiB`,);
+            }
+            expect(ran.stdout,).not.toContain('agents at work or starting',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe(
+              queue.map(function line(folderLine,) {
+                return `${folderLine}\n`;
+              },)
+                .join(''),
+            );
+          },
+        },),
+        it({
+          name: 'starts a waiting brief when level.txt is missing',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              queue: ['/w/no-level-brief',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, untilLine: 'the queue is empty', },);
+            expect(ran.endedByTheTest,).toBe(true,);
+            expect(ran.stdout,).toContain('starting no-level-brief | cache target 20 GiB',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/no-level-brief\n',);
+          },
+        },),
+        it({
+          name: 'starts a waiting brief when level.txt holds zero',
+          timeout: 20_000,
+          fn: async () => {
+            await using folder = await makeFolder({
+              level: 0,
+              queue: ['/w/level-zero-brief',],
+              agentLines: [],
+              launcherBody: A_LAUNCHER_THAT_SUCCEEDS,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runFiller({ folder, untilLine: 'the queue is empty', },);
+            expect(ran.endedByTheTest,).toBe(true,);
+            expect(ran.stdout,).toContain('starting level-zero-brief | cache target 20 GiB',);
+            expect(await readFile(join(folder.state, 'queue.txt',), 'utf8',),).toBe('',);
+            expect(await readFile(join(folder.state, 'started.txt',), 'utf8',),).toBe('/w/level-zero-brief\n',);
           },
         },),
         it({
