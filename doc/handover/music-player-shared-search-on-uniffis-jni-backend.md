@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:32:25-05:00)
+## State (2026-12-20T10:37:09-05:00)
 
-Thirteen Pi runs are going,
+Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -60,15 +60,6 @@ Shared Search:
    each measured,
    as a proposal in `doc/planning/`.
    The owner sees it before step 2 starts.
-- `triple-buckets-measured-on-the-real-music-library`
-   (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
-   pairs against triples on the real library,
-   for the owner's decision on Android's triple buckets.
-   Before a note from the session reached it,
-   this run printed the first line of the library's path list,
-   so one track's path went to the writer pool's provider;
-   the owner was told.
-   Its later output held counts and timings only.
 
 The Pi launcher:
 
@@ -85,9 +76,6 @@ Started at 10:23 (-05:00),
 on files other runs are also changing,
 so each was told which files are whose:
 
-- `music-player-proposal-shared-core-is-revised-for-shared-search-on-uniffis-jni-backend`
-   (branch `docs/music-player-proposal-shared-core-revised-for-shared-search`):
-   the revision of `package/music-player/PROPOSAL.shared-core.md`.
 - `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
    (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
    release selection and cache pruning name the new crate.
@@ -153,6 +141,17 @@ the screen rounds call it.
    the collator decision,
    the triple-bucket decision,
    and the owner's word on Rust's Unicode tables on Android.
+   The triple-bucket measurement is in
+   `doc/planning/music-player-shared-search-on-uniffis-jni-backend/triple-buckets-on-the-real-library-2026-12-20.md`:
+   on the real library of 4,114 tracks no query differed beyond the run-to-run spread,
+   while an append took 1.72 times as long and the index was 21.5 percent larger;
+   on a million synthetic paths triples made one query about 2 ms faster.
+   The owner is asked about triples together with the collator,
+   once the collator measurements are in.
+   The measuring run printed one track's path,
+   two file names and the library's root folder to the writer pool's provider
+   before a note from the session reached it;
+   the owner was told.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
