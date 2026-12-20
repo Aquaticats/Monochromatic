@@ -132,20 +132,23 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   `~/.cache/pants/lmdb_store-shards-moved-aside-2026-12-20`;
   that run's 56 false issues (7059 to 7114) are closed,
   and it wrote no hold.
-  Open at 08:27:07:
-  the round `pants-2-34-0-which-opens-its-store-once-in-a-process` moves the repository to Pants 2.34.0,
-  which holds Pants' own fix;
+  Pants 2.34.0,
+  which holds Pants' own fix,
+  is on `main` since 08:37:49 (merge `ec7734ffa60`) and installed in the main checkout;
+  `//:check.files` and core-exec's `build`,
+  `lint.types` and `test.unit` pass under it,
+  and a trace shows one open of a lock file for a run.
+  Open at 08:39:58:
   the user unit `pants-store-shared-lock-holder.service` (started 08:19:30,
-  script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder) holds a shared lock on every
-  shard's lock file until then,
-  and is stopped once that round has landed and a trace shows one open of a lock file for a run;
+  script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder) still holds a shared lock on
+  every shard's lock file;
+  stop it once the rounds that started on 2.33.2 have merged `main` or ended
+  (rounds 6 and 7 of mvm and the Pi plugin refresh round);
   if a shard answers `MDB_READERS_FULL` before that,
-  stop the unit,
-  let one Pants run pass,
-  and start it again;
-  a shard is moved aside only while that unit runs or no other Pants process does;
+  stop the unit;
+  a worktree made before 08:38 fails its Pants commands with `Version mismatch` until it merges `main`;
   no branch lands on a check result produced between 08:10:25 and 08:26:05;
-  and the daily update is run again by hand only after Pants 2.34.0 is in the main checkout.
+  and the daily update of 2026-12-20 is run again by hand on the mended base.
 - **The Pi plugin refresh cannot find `pants`:**
   `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`,
   because its unit's `PATH` holds no `pants` since Mise went;

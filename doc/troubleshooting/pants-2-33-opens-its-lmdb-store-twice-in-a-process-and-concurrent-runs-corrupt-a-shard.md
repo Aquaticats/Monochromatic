@@ -606,9 +606,34 @@ so there is no risk to a poster to weigh and no readiness check to run.
 
 ## What this repository does
 
-The repair is the Pants release that holds the fix.
-The `pants` entry of `chromapm.plan.jsonc`,
-its lock row in `chromapm.lock.json` and `pants_version` in `pants.toml` named 2.33.2 on 2026-12-20;
-a round that moves all three to 2.34.0 was started that morning,
-and the unit that holds the shared locks runs until that round has landed.
-[The handover](../handover/cli-git-rust-implementation.md) says where both stand.
+The repository runs Pants 2.34.0 since the merge `ec7734ffa60` of 2026-12-20T08:37:49-05:00:
+the `pants` entry of `chromapm.plan.jsonc`,
+its lock row in `chromapm.lock.json` and `pants_version` in `pants.toml` moved together,
+the plan picks the free-threaded `cp314t` release asset on purpose,
+and the `sandboxer` sidecar keeps its new default of on.
+Measured in the main checkout right after its install:
+
+```text
+# the trace of "The trace" on Pants 2.34.0, one run: one open of the lock file and no close
+2757227 1797773909.247 openat(AT_FDCWD, "~/.cache/pants/lmdb_store/files/0/lock.mdb", O_RDWR|O_CREAT|O_CLOEXEC, 0644) = 13
+2757227 1797773909.247 fcntl(13, F_SETLK, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=1}) = -1 EAGAIN (Resource temporarily unavailable)
+2757227 1797773909.247 fcntl(13, F_SETLKW, {l_type=F_RDLCK, l_whence=SEEK_SET, l_start=0, l_len=1}) = 0
+```
+
+(the exclusive lock is refused there because the holder of shared locks still ran).
+`//:check.files`,
+and `build`,
+`lint.types` and `test.unit` of `package/monorepo-task/core-exec` exited 0 under it,
+and the walk of 08:39:34-05:00 read 48 shards `whole`.
+
+Two things a move of the Pants version meets:
+
+- Pants refuses a tree whose `pants_version` differs from the program that runs
+  (`Version mismatch: Requested version was 2.34.0, our version is 2.33.2.`),
+  so the check a landing runs right after the merge fails until the main checkout has installed the new release,
+  and a worktree still on the old version fails the other way round until it merges `main`.
+- `pants run //:chromapm.install` cannot start under the old program for the same reason;
+  `node package/monorepo-task/core-exec/src/chromapm.ts install` is the same entry without Pants.
+
+The unit that holds the shared locks runs until no tree on 2.33.2 is in use.
+[The handover](../handover/cli-git-rust-implementation.md) says where that stands.
