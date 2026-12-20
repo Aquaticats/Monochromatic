@@ -184,20 +184,23 @@ The module holds what each backend answers for the facts a guest step meets:
 
 - the guest's hostname,
   which is the name the run gave on `libvirt`
-  and `mvm-<name>` on `ovh`, `beam` and `gcloud`
+  and `mvm-<name>` on `ovh`,
+  `beam` and `gcloud`
   (`OVHcloud turns an instance name into its hostname`);
   `local-beam-gcloud` reads the concrete provider `mvm` recorded for the machine and answers the name the run gave for a
   libvirt machine and `mvm-<name>` for a cloud machine;
 - what runs a command as root,
   which is nothing on `libvirt`,
   whose guest agent is root,
-  and `sudo --non-interactive --` on `ovh`, `gcloud` and `local-beam-gcloud`,
+  and `sudo --non-interactive --` on `ovh`,
+  `gcloud` and `local-beam-gcloud`,
   whose commands run over SSH or through a provider as the image's account;
 - where `mvm push` puts a file and where the guest reads it,
   which is the guest's `/mnt/shared` share on `libvirt`
   and the account's home (`~`) on `ovh`;
 - whether a step may reboot the guest or cut its power,
-  which `ovh`, `gcloud` and `local-beam-gcloud` cannot do at all:
+  which `ovh`,
+  `gcloud` and `local-beam-gcloud` cannot do at all:
   `mvm` never stops,
   pauses,
   shelves or resumes an instance on them.
