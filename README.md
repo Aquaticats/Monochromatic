@@ -90,6 +90,7 @@ screenshotting the framebuffer and injecting synthetic input over a Unix-socket 
 are in the package README.
 Both apps use [`truepeak-core`](package/music-player/truepeak-core/) to lower peaks above `-1 dBTP`
 and [`paired-text`](package/music-player/paired-text/) to fit long folder and track names on the playback deck.
+The desktop app also uses [`search-core`](package/music-player/search-core/) for its library search; Android does not depend on it yet.
 
 **Security-audited dependency selection**:
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
@@ -371,7 +372,7 @@ package/
   module/                   Core TypeScript libraries (logger, test harness, observable,
                               memoize, css/jsonc/toml editing, image diff, kv-store)
   music-player/             Folder-based player (Slint desktop and Kotlin Android,
-                              shared Rust libraries for peak measurement and heading layout)
+                              shared Rust libraries for peak measurement, heading layout and desktop Search)
   ownership-marker/         Ownership boundary markers (foreign-borrowed)
   oxlint-plugin/            Custom Oxlint plugins (tsdoc, no-restricted-syntax,
                               stylistic, prefer-readonly-parameter-type, test-import)
