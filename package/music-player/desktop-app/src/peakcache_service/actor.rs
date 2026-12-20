@@ -449,3 +449,16 @@ impl ActorState {
         return self.library.as_ref()?.opaque_ref(cid);
     }
 }
+
+/// What:
+///     `mod lookup_ask_tests` includes the tests that hold a quiet keystore call open during a lookup.
+/// Why:
+///     the lookup ask path belongs to this actor module's state and must be proven off the actor thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./actor_lookup_ask_tests";
+/// ```
+#[cfg(test)]
+#[path = "actor_lookup_ask_tests.rs"]
+mod lookup_ask_tests;
