@@ -5,7 +5,9 @@
 
 import {
   EVIDENCE_QUESTIONS,
+  STEP_DEPENDENCY_QUESTION,
   type SituationEvidence,
+  type StepDependencyVote,
 } from './evidence-questions.ts';
 import {
   ANSWER_COUNT,
@@ -36,6 +38,10 @@ type SituationVerdict = {
    Corroborating answers, absent for refused questions.
    */
   readonly evidence?: SituationEvidence;
+  /**
+   Whether the reply's next step depends on a running job; present only when the question was asked and answered.
+   */
+  readonly stepDependency?: StepDependencyVote;
   /**
    Optional evidence for choosing between the two work reminders.
    */
@@ -271,7 +277,55 @@ function readEvidence(answers: readonly unknown[],): SituationEvidence {
 }
 
 /**
- Validates a Decisions response and returns the verdict.
+ Reads the optional running-job dependency answer when the request asked it.
+
+ @param asked - whether the request included the dependency question
+
+ @param answer - the answer slot after the four evidence answers
+
+ @returns an object carrying the vote, or no property on refusal or when not asked
+
+ @throws JudgeResponseError when an asked answer does not match its question or vocabulary
+
+ @example
+ ```ts
+ readStepDependency({ asked: true, answer });
+ ```
+ */
+function readStepDependency(
+  {
+    asked,
+    answer,
+  }: {
+    readonly asked: boolean;
+    readonly answer: unknown;
+  },
+): { readonly stepDependency?: StepDependencyVote; } {
+  if (!asked)
+    return {};
+  /**
+   Decode the dependency slot against its own question and labels.
+   */
+  const dependency = readChoice({
+    answer,
+    name: STEP_DEPENDENCY_QUESTION.name,
+    labels: STEP_DEPENDENCY_QUESTION.choices
+      .map(function option(item,) {
+        return item.value;
+      },),
+  },);
+  if (dependency.type !== 'choice')
+    return {};
+  return {
+    stepDependency: {
+      choice: dependency.choice,
+      probability: dependency.scoreOf(dependency.choice,),
+    },
+  };
+}
+
+/**
+ Validates a Decisions response and returns the verdict, including the optional dependency vote.
 
  Every requirement mirrors one the auto-mode decoder enforces: serving model,
  answer identity, complete label membership with no repeats, and a normalized
@@ -280,16 +334,26 @@ function readEvidence(answers: readonly unknown[],): SituationEvidence {
 
  @param raw - response body text
 
+ @param stepDependencyAsked - whether the request included the running-job dependency question
+
  @returns validated verdict
 
  @throws JudgeResponseError when the body does not match the contract
 
  @example
  ```ts
- parseSituationResponse(body).situation; // 'work_closed'
+ parseSituationResponseFor({ raw: body }).situation; // 'work_closed'
  ```
  */
-function parseSituationResponse(raw: string,): SituationVerdict {
+export function parseSituationResponseFor(
+  {
+    raw,
+    stepDependencyAsked = false,
+  }: {
+    readonly raw: string;
+    readonly stepDependencyAsked?: boolean;
+  },
+): SituationVerdict {
   /**
    Parsed body; a non-JSON body is a contract violation, not a crash.
    */
@@ -299,10 +363,14 @@ function parseSituationResponse(raw: string,): SituationVerdict {
       `Expected ${SERVED_MODEL} from LLM Gateway. Check which version ${REQUESTED_MODEL} now serves.`,
     );
   }
+  /**
+   Answer slots sent for this request: the base six, and the dependency answer when asked.
+   */
+  const expectedAnswers = ANSWER_COUNT + (stepDependencyAsked ? 1 : 0);
   if ((!Array.isArray(parsed.answers,)) || (parsed.answers
     .length
-    !== ANSWER_COUNT))
-    throw new JudgeResponseError(`Expected ${String(ANSWER_COUNT,)} ordered Jev answers`,);
+    !== expectedAnswers))
+    throw new JudgeResponseError(`Expected ${String(expectedAnswers,)} ordered Jev answers`,);
   /**
    Decode the named slots in exactly the order they were sent.
    */
@@ -311,6 +379,17 @@ function parseSituationResponse(raw: string,): SituationVerdict {
    Each item is still untrusted until its question and probability distribution match.
    */
   const [situationAnswer, wordingAnswer, ...supporting] = answers;
+  /**
+   Supporting slots always begin with the four evidence questions, followed by the optional dependency answer.
+   */
+  const evidenceSlots = supporting.slice(
+    0,
+    EVIDENCE_QUESTIONS.length,
+  );
+  /**
+   The optional dependency slot follows the evidence answers.
+   */
+  const dependencySlot = supporting[EVIDENCE_QUESTIONS.length];
   /**
    The primary answer is mandatory even when both evidence pairs agree.
    */
@@ -330,6 +409,13 @@ function parseSituationResponse(raw: string,): SituationVerdict {
     labels: WORK_LABELS,
   },);
   /**
+   The optional answer can refine a work block only when it was asked; a refusal supplies no vote.
+   */
+  const dependencyVote = readStepDependency({
+    asked: stepDependencyAsked,
+    answer: dependencySlot,
+  },);
+  /**
    Use the label's probability even when the independent confidence field differs.
    */
   const {
@@ -338,7 +424,8 @@ function parseSituationResponse(raw: string,): SituationVerdict {
   } = primary;
   return {
     situation: choice,
-    evidence: readEvidence(supporting,),
+    evidence: readEvidence(evidenceSlots,),
+    ...dependencyVote,
     probability: scoreOf(choice,),
     ...(wording.type === 'refusal' ? {} : {
       ownership: {
@@ -357,8 +444,20 @@ function parseSituationResponse(raw: string,): SituationVerdict {
   };
 }
 
+/**
+ Validates a Decisions response without the optional running-job question.
+
+ @param raw - response body text
+
+ @returns validated verdict
+
+ {@inheritDoc parseSituationResponseFor}
+ */
+export function parseSituationResponse(raw: string,): SituationVerdict {
+  return parseSituationResponseFor({ raw, },);
+}
+
 //endregion Response
 
 
 export type { SituationVerdict, };
-export { parseSituationResponse, };

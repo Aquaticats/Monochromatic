@@ -14,7 +14,7 @@ import {
   SITUATIONS,
   SERVED_MODEL,
   type Situation,
-  parseSituationResponse,
+  parseSituationResponseFor,
 } from './situation-judge.ts';
 import { evidenceAnswers, type Selections, } from './evidence.test-fixture.ts';
 import type { StopHost, } from './stop-host.ts';
@@ -58,6 +58,8 @@ function decide({
   support = ACT_PROBABILITY,
   asked = false,
   livePeerEvidence = false,
+  dependency,
+  backgroundTasks = [],
 }: {
   readonly selected: Selections;
   readonly host?: StopHost;
@@ -66,8 +68,22 @@ function decide({
   readonly support?: number;
   readonly asked?: boolean;
   readonly livePeerEvidence?: boolean;
+  readonly dependency?: {
+    readonly choice: 'dependent' | 'independent' | 'none';
+    readonly probability: number;
+  };
+  readonly backgroundTasks?: readonly { readonly id: string; readonly type: 'shell'; readonly status: 'running'; }[];
 },) {
   const rest = (1 - score) / (SITUATIONS.length - 1);
+  const dependencyAnswer = dependency === undefined ? [] : [{
+    type: 'choice',
+    name: 'step_dependency',
+    choice: dependency.choice,
+    probabilities: ['dependent', 'independent', 'none',].map(value => ({
+      value,
+      probability: value === dependency.choice ? dependency.probability : (1 - dependency.probability) / 2,
+    })),
+  },];
   const raw = JSON.stringify({
     model: SERVED_MODEL,
     answers: [
@@ -79,12 +95,13 @@ function decide({
       },
       { name: 'ownership', type: 'refusal', },
       ...evidenceAnswers({ selected, probability: support, },),
+      ...dependencyAnswer,
     ],
   },);
   return situationAction({
-    verdict: parseSituationResponse(raw,),
+    verdict: parseSituationResponseFor({ raw, stepDependencyAsked: dependency !== undefined, },),
     host,
-    backgroundTasks: [],
+    backgroundTasks,
     questionAlreadyAsked: asked,
     livePeerEvidence,
   },);
@@ -150,6 +167,66 @@ await describe({
         const selected = { ...FINISHED, ...WORK, };
         expect(decide({ selected, },).kind,).toBe('release',);
         expect(decide({ selected, host: 'Claude Code', },).kind,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'releases a work block whose dependency answer says the next step waits on a running job',
+      fn: async () => {
+        const running = [{ id: '1', type: 'shell', status: 'running', },] as const;
+        const released = decide({
+          host: 'Claude Code',
+          primary: 'announces_own_next_step',
+          score: 0.8,
+          selected: WORK,
+          dependency: { choice: 'dependent', probability: ACT_PROBABILITY, },
+          backgroundTasks: running,
+        },);
+        expect(released.kind,).toBe('release',);
+        expect(released.why,).toContain('depends on a running job',);
+
+        const waitBlockedByWork = decide({
+          host: 'Claude Code',
+          primary: WAIT,
+          score: 0.8,
+          selected: WORK,
+          dependency: { choice: 'dependent', probability: ACT_PROBABILITY, },
+          backgroundTasks: running,
+        },);
+        expect(waitBlockedByWork.kind,).toBe('release',);
+
+        expect(decide({
+          host: 'Claude Code',
+          primary: 'announces_own_next_step',
+          score: 0.8,
+          selected: WORK,
+          dependency: { choice: 'dependent', probability: ACT_PROBABILITY - Number.EPSILON, },
+          backgroundTasks: running,
+        },).kind,).toBe('block',);
+        expect(decide({
+          host: 'Claude Code',
+          primary: 'announces_own_next_step',
+          score: 0.8,
+          selected: WORK,
+          dependency: { choice: 'independent', probability: 1, },
+          backgroundTasks: running,
+        },).kind,).toBe('block',);
+        expect(decide({
+          host: 'Claude Code',
+          primary: 'announces_own_next_step',
+          score: 0.8,
+          selected: WORK,
+          dependency: { choice: 'dependent', probability: 1, },
+          backgroundTasks: [],
+        },).kind,).toBe('block',);
+        for (const primary of ['leaves_open_work', 'waits_on_user',] as const)
+          expect(decide({
+            host: 'Claude Code',
+            primary,
+            score: 0.8,
+            selected: WORK,
+            dependency: { choice: 'dependent', probability: 1, },
+            backgroundTasks: running,
+          },).kind,).toBe('block',);
       },
     },),
   ],
