@@ -468,7 +468,10 @@ The timer install renders the service's `CPUQuota` from the installing machine's
 (`CPU_QUOTA_SPARE_THREADS` in `src/daily-update-cpu-quota.ts`),
 so the cap follows the machine instead of the typed `200%` that issue 7117 measured throttled while the host was mostly
 idle;
-`MemoryMax`, `TasksMax`, `TimeoutStartSec`, `IOWeight` and `Nice` keep their measured values.
+`MemoryMax`,
+`TasksMax`,
+`TimeoutStartSec`,
+`IOWeight` and `Nice` keep their measured values.
 
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
@@ -753,7 +756,7 @@ the update tells the owner what the update broke:
   section "Fuzz package unit tests whose original moved".
 - After the groups commit,
   when `pnpm-lock.yaml` was committed and the update moved `oxlint`,
-  `oxlint-tsgolint` or an `@oxlint/*` package in the root importer,
+  `tsrs` or an `@oxlint/*` package in the root importer,
   every package whose task listing declares `lint:oxlint` runs that task
   (`src/daily-update-linter-move.ts`).
   A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
@@ -920,14 +923,20 @@ the wrapper injects `--threads <value>`.
 oxlint ignores `RAYON_NUM_THREADS`,
 so this env var is the only way to pin threads without editing every call site.
 
+**The type-aware backend is `tsrs-lint`.
+** The wrapper sets `OXLINT_TSGOLINT_PATH` to the repository's `node_modules/.bin/tsrs-lint`
+unless the caller already set that variable
+(`src/oxlint-type-aware-backend-path.ts`).
+The variable keeps Oxlint's historical name even though its value now names `tsrs-lint`.
+
 **A crashed analysis child or a file without semantic evidence fails the run.
 ** Oxlint's type-aware pass runs helper programs beside itself:
-`tsgolint`
+`tsrs-lint`
 for the `typescript/*` rules,
-and the TypeScript API server a JavaScript plugin reaches through `typescript/sync`.
-Both are Go programs,
-so a panic inside one kills an analyzer while Oxlint itself carries on and exits on the
-diagnostics the survivors produced.
+and the TypeScript 7 API server a JavaScript plugin reaches through `tsrs/sync`.
+Both are Rust programs,
+so a panic inside one prints a Rust panic report and kills an analyzer while Oxlint itself carries on
+and exits on the diagnostics the survivors produced.
 The `prefer-readonly-parameter-type` rule also warns
 `semantic evidence unavailable for <file>: <reason>: SemanticBridgeError: ...`
 and skips a file when the bridge cannot answer for it.
@@ -937,8 +946,11 @@ and reads those unavailable-evidence warnings from standard error
 (`src/oxlint-semantic-evidence-loss.ts`),
 then throws one `UnjudgedAnalysisError` after forwarding Oxlint's own output,
 so the task fails and names every file whose evidence was lost.
-Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
+Recognition needs the Rust panic header (`thread '<name>' ... panicked at <location>:`) together with
+the panic hook's backtrace note or stack backtrace marker,
 so output that merely mentions a panic is not treated as a crash.
+Go panic recognition was removed when `oxlint-tsgolint` left the repository,
+because no Go analysis child remains in an Oxlint run.
 A warning whose reason is `project-not-found` is a known state of a good run,
 for example a standalone script outside every configured project,
 and is left out so that a package whose only semantic warning is that one stays green.

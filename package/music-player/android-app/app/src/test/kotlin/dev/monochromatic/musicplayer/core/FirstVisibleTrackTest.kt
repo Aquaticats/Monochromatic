@@ -42,6 +42,17 @@ class FirstVisibleTrackTest {
         return@runBlocking values
     }
 
+    /** Collects what [reportVisibleTrackWindow] reports for [windows] over [entries]. */
+    private fun reportedWindows(entries: List<TrackListEntry>, vararg windows: Pair<Int, Int>): List<Pair<Int, Int>> =
+        runBlocking {
+            /** Pairs reported so far, in report order. */
+            val values: MutableList<Pair<Int, Int>> = mutableListOf()
+            reportVisibleTrackWindow(windows = flowOf(*windows), entries = entries) { index, count ->
+                values += index to count
+            }
+            return@runBlocking values
+        }
+
     // What:     `@Test fun aPositionIsReportedAsTheLibraryIndexOfItsRow()` checks the conversion on rows and headers.
     // Why:      A page lists a subset of the library under headers, so a row's position and its library index differ.
     //
@@ -86,5 +97,14 @@ class FirstVisibleTrackTest {
     fun aListWithoutRowsReportsNoVisibleTrack() {
         assertEquals(listOf(NO_VISIBLE_TRACK), reported(listOf(header("Live")), 0))
         assertEquals(listOf(NO_VISIBLE_TRACK), reported(emptyList(), 0))
+    }
+
+    /** A visible window reports its first track's library index beside the number of visible track rows. */
+    @Test
+    fun aVisibleWindowReportsTheFirstTrackAndVisibleRowCount() {
+        /** Header, row, row, header, row. */
+        val entries: List<TrackListEntry> = listOf(header("Live"), row(7), row(9), header("Studio"), row(12))
+        assertEquals(listOf(7 to 2, 9 to 2, 7 to 1), reportedWindows(entries, 0 to 2, 2 to 2, 0 to 0))
+        assertEquals(listOf(7 to 1), reportedWindows(listOf(row(7)), 0 to 0))
     }
 }
