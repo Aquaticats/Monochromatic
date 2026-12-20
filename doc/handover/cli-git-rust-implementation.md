@@ -139,7 +139,9 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   one clone of 2026-12-17 stands unmounted with no worktree,
   left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
   so read `zfs list` for it on the next pass.
-  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  Issue 7055 is closed:
+  the ZFS landing `f0f3c934599` met its case and raised nothing.
+  Close issue 7054 after reading a merge that landed while the daily update held its run lock (the update runs at 01:29).
   Close issue 7038 (ZFS on Beam,
   landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
   no Beam run is started only to close it.
