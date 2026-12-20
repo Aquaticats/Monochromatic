@@ -1035,6 +1035,23 @@ The plan pages are `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
 and `doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`.
 The two options not chosen were "Move now on rc.5" and "Hold".
 
+## What we ship is hardened against misuse, before and after
+
+Recorded at 2026-12-20T09:58:40-05:00.
+On 2026-12-20,
+told that eight Pi starts of another session had died of a launch option read in another unit than its caller meant
+(`--cpu=2`,
+two processors to the caller and two percent to the launcher),
+the owner wrote:
+"We need to make our stuff better against potential misuse.
+Both before and after."
+
+It became rules `MU1` and `MU2` of `AGENTS.md`,
+with the reason in `doc/philosophy/agents.md`.
+Not decided by these words:
+how far a sweep of what already exists goes,
+and in what order.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

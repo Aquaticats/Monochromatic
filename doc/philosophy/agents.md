@@ -1275,6 +1275,31 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Before editing code: why what we ship is hardened against misuse before and after (MU1, MU2)
+
+On 2026-12-20 a session started eight Pi runs with `--cpu=2`,
+meaning two processors,
+and the launcher read it as two percent of one:
+each start stood throttled for four and a half minutes and then ended with a report that blamed host load.
+Nothing refused the value before the start,
+and nothing named the cause after it.
+The same morning a unit's install was run with a Pants goal its target does not take,
+which matched nothing,
+printed one warning and exited 0;
+a merge saved for later was given up with a notice that went to another session;
+and a step of the daily update had failed for two days where only its journal said so.
+The owner wrote:
+"We need to make our stuff better against potential misuse.
+Both before and after."
+
+"Potential" is why the first rule acts before any misuse is seen,
+and "our stuff" is why both rules say "what we ship" and not "our commands":
+an option,
+a unit file,
+a page that names a command and a rule in `AGENTS.md` can each be misused.
+"After" covers the report,
+the exit status and what a failed run leaves behind.
+
 #### Communication style: why a reworded instruction keeps what each word implied (OWV)
 
 On 2026-12-19 the owner asked that `ASK` say blocking on the owner is almost always better than "going down a wrong rabbit hole".
