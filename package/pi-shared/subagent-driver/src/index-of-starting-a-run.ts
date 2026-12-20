@@ -42,6 +42,13 @@ export {
   writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
 export {
+  MINIMUM_CPU_PERCENT_BASIS,
+  MINIMUM_CPU_PERCENT_MEASUREMENT,
+  MINIMUM_CPU_PERCENT_OF_A_RUN,
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
+export {
   SessionFileUnreadableError,
   sessionFileInSummary,
   sessionFileOfRun,

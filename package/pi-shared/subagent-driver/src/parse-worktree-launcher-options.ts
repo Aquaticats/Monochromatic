@@ -13,6 +13,10 @@ import {
   PROVIDER_OF_A_RUN_NAMING_NONE,
 } from './pool-limits.ts';
 import {
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
+import {
   type RequiredOption,
   requiredNonNegativeSeconds,
   requiredPositiveNumber,
@@ -241,6 +245,16 @@ export function parseWorktreeLauncherOptions({
    The options as written.
    */
   const parsed = writtenValuesIn(commandLine,);
+  /**
+   The run's CPU share in percent, checked against the smallest value a start can finish under before anything else is read.
+   */
+  const cpuPercent = requiredPositiveNumber(optionOf({
+    value: parsed.cpu,
+    name: 'cpu',
+  },),);
+  if (cpuPercentIsTooSmall({ value: cpuPercent, },)) {
+    throw worktreeLauncherOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpuPercent, },)}\nUsage: ${WORKTREE_LAUNCHER_USAGE}`);
+  }
   return {
     name: requiredText(optionOf({
       value: parsed.name,
@@ -255,10 +269,7 @@ export function parseWorktreeLauncherOptions({
       value: parsed.prompt,
       name: 'prompt',
     },),),
-    cpuPercent: requiredPositiveNumber(optionOf({
-      value: parsed.cpu,
-      name: 'cpu',
-    },),),
+    cpuPercent,
     memory: requiredText(optionOf({
       value: parsed.memory,
       name: 'memory',

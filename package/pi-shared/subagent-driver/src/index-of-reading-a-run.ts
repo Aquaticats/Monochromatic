@@ -46,8 +46,28 @@ export {
   START_WITHOUT_A_RUN_FILE_NAME,
   type StartThatEndedWithoutARun,
   type WaitThatEndedAStart,
+  startWithCpuThrottlingOf,
+  startWithThrottlingOfItsUnit,
   writeAStartThatEndedWithoutARun,
 } from './a-start-that-ended-without-a-run.ts';
+
+/**
+ The CPU quota, CPU use and throttling counters a start reads from its own unit's control group, which the ending line and the
+ summary carry when the unit was throttled and which the feed records when Pi first answers.
+ */
+export {
+  CGROUP_ROOT,
+  type CpuQuota,
+  type CpuStatCounters,
+  type CpuThrottlingOfAStart,
+  cgroupFolderOfThisProcess,
+  cgroupPathInSelfCgroup,
+  cpuThrottlingInCgroup,
+  cpuThrottlingOfThisProcess,
+  cpuUsageMicrosecondsOfThisProcess,
+  parseCpuMax,
+  parseCpuStat,
+} from './cpu-of-a-start.ts';
 
 /**
  The record a run writes of the Pi session file it keeps, as soon as Pi names it, and the reader a start takes it from: a run whose
