@@ -243,6 +243,25 @@ object NativeBridge {
      */
     external fun nativeTruePeakServiceRelease(handle: Long)
 
+    /**
+     * Registers one Android unit view's metadata and attempts unlock through its time and Opus locks.
+     */
+    external fun nativeRegisterView(
+        handle: Long,
+        unit: String,
+        folders: Array<String>,
+        names: Array<String>,
+        sizes: LongArray,
+        mtimes: LongArray,
+        uris: Array<String>,
+        opener: PeakCacheFileOpener,
+    ): Boolean
+
+    /**
+     * Appends locks for one registered Android unit view after the view's lookups finish.
+     */
+    external fun nativeFinishViewLookups(handle: Long, unit: String)
+
     // What:     `external fun nativeResolveGain(handle: Long, fd: Int, fingerprint: Long): Float`
     //           resolves the FOREGROUND normalization gain for the current track: a cache hit returns
     //           its stored gain, a miss decodes the `fd` (probe-or-full per the shared policy), caches
@@ -261,6 +280,7 @@ object NativeBridge {
     external fun nativeResolveGain(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -283,6 +303,7 @@ object NativeBridge {
     external fun nativeWarmTrack(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -351,6 +372,7 @@ object NativeBridge {
      */
     external fun nativePeekPeak(
         handle: Long,
+        unit: String,
         folder: String,
         name: String,
         size: Long,
@@ -372,6 +394,7 @@ object NativeBridge {
     external fun nativeInvalidateTrack(
         handle: Long,
         fd: Int,
+        unit: String,
         folder: String,
         name: String,
         size: Long,

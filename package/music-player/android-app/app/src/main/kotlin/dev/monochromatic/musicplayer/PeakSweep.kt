@@ -371,6 +371,7 @@ suspend fun measureAndCache(
         measurePeakFromReply(
             NativeBridge.nativePeekPeak(
                 TruePeakGain.handle(context),
+                meta.unit,
                 meta.folder,
                 meta.name,
                 meta.size,

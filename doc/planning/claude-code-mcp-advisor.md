@@ -64,9 +64,18 @@ The independent review Q17 asked for ran on Qwen 4 Max
 ([the review](claude-code-mcp-advisor-independent-review.md));
 the interviewing session weighed its findings in the interview record,
 and this revision answers each finding under "Review findings and how this revision answers them".
-The owner's confirmation is still to come;
-no one has checked the review,
-and nothing is authorized to be built until the owner confirms.
+The owner confirmed this design on 2026-12-20,
+answering "Confirmed (Recommended)" to both halves of a ten-point statement of it
+(Q33 and Q34 in the interview record),
+and answered "Start now, in that order (Recommended)" to when the work starts (Q38).
+The work follows "Order of work";
+the first sentences of this section describe the runs that wrote this page,
+not what is authorized now.
+After this page was written the owner also settled the folder the reviewer runs in,
+the caller's project folder (Q35),
+that nothing bridges the time after 2027-01-05 (Q37),
+and that every proposal this page labels as the record's stands (Q39 and Q40).
+No one has checked the review.
 
 Rule `EPR` was tightened on 2026-12-20 with the text the owner accepted as Q19;
 the owner's answer to Q18 was "Prefer tightening existing rules.",

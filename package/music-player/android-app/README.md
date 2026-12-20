@@ -576,9 +576,10 @@ The other three section 8a notices do:
 
 - The measuring-again notice is a neutral feedback pill with a warning glyph,
   in the `KEYSTORE_NOTICE` slot of the feedback queue.
-  `TruePeakGain.noteCacheAccess` reports `NewGenerationStarted` after the first cache access reveals a new generation beside an older store,
+  `TruePeakGain.finishGenerationCheck` reports `NewGenerationStarted` after the first view registration reveals a new generation beside an older store,
   and `PlayerHost` reports `RowsChanged` from the visible page's measures.
   Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
+  The same check reports `LockOpened` when that registration opens the old store through its folder locks without starting a new generation.
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
@@ -596,10 +597,8 @@ and the Settings row uses the theme's secondary container role,
 so both follow the system light and dark scheme and show each state through text and a warning shape rather than colour alone.
 `KeystoreNoticeControllerTest` drives every Android-reachable notice through the real Rust decider with a clock the test moves,
 and `KeystoreNoticeWiringTest` renders the pill and the Settings line in both schemes.
-The lock-opened and prompt-dismissed events have entry points on `KeystoreNotices`,
-but current Android code never emits them:
-no Android path opens a folder lock yet,
-and Android has no system keystore prompt.
+The prompt-dismissed event has an entry point on `KeystoreNotices`,
+but Android never emits it because Android has no system keystore prompt.
 
 ## The feedback overlay
 

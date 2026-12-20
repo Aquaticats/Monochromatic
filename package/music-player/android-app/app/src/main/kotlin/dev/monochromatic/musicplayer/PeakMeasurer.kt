@@ -263,6 +263,7 @@ internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprin
         NativeBridge.nativeWarmTrack(
             TruePeakGain.handle(context),
             it.fd,
+            meta.unit,
             meta.folder,
             meta.name,
             meta.size,

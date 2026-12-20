@@ -8,6 +8,8 @@ package dev.monochromatic.musicplayer
 import android.content.Context
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Owns the one process-wide native encrypted true-peak cache service handle, shared by
@@ -40,6 +42,10 @@ object TruePeakGain {
     /** Whether a generation holding a store existed before the cache service opened. */
     @Volatile
     private var olderStoreExistedBeforeOpen: Boolean = false
+
+    /** Whether the first view registration has finished and therefore tried the locks. */
+    @Volatile
+    private var viewsRegistered: Boolean = false
 
     /**
      * Returns the shared native true-peak service handle, opening it on first use.
@@ -103,15 +109,38 @@ object TruePeakGain {
         return names
     }
 
-    /** Reports a new cache generation once after the first cache access ending unlock. */
-    fun noteCacheAccess(context: Context) {
+    /** Reports a new cache generation or an opened lock once the first view registration tried unlock. */
+    private fun finishGenerationCheck(context: Context, unlockedByRegistration: Boolean) {
+        viewsRegistered = true
         if (!generationCheckPending.compareAndSet(true, false)) {
             return
         }
         if (!olderStoreExistedBeforeOpen) {
             return
         }
-        /** Generation directory names present after the first cache access. */
+        /** Generation directory names present after registration tried the locks. */
+        val afterOpen: Set<String> = generationDirectoryNames(
+            File(context.applicationContext.filesDir, CACHE_DIR_NAME),
+        )
+        if (afterOpen != generationDirsBeforeOpen) {
+            KeystoreNotices.newGenerationStarted(olderExists = true)
+        } else if (unlockedByRegistration) {
+            KeystoreNotices.lockOpened()
+        }
+    }
+
+    /** Reports a new cache generation once after a later cache access changed the generations. */
+    fun noteCacheAccess(context: Context) {
+        if (!viewsRegistered) {
+            return
+        }
+        if (!generationCheckPending.compareAndSet(true, false)) {
+            return
+        }
+        if (!olderStoreExistedBeforeOpen) {
+            return
+        }
+        /** Generation directory names present after this cache access. */
         val afterOpen: Set<String> = generationDirectoryNames(
             File(context.applicationContext.filesDir, CACHE_DIR_NAME),
         )
@@ -172,5 +201,81 @@ object TruePeakGain {
             KeystoreNotices.secretOpened()
         }
         return opened
+    }
+
+    /**
+     * Registers the scanned library views and tries their time and Opus locks for the library secret.
+     *
+     * @param context any context of this app
+     * @param tracks every track of the active library source
+     */
+    suspend fun registerViews(context: Context, tracks: List<Track>) {
+        withContext(Dispatchers.IO) {
+            /** Shared native service handle. */
+            val h = handle(context)
+            if (h == 0L) {
+                return@withContext
+            }
+            /** Application context used by the Kotlin descriptor opener. */
+            val appContext: Context = context.applicationContext
+            /** Opener that hands the native side detached descriptors for Opus lock reads. */
+            val opener: PeakCacheFileOpener = PeakCacheFileOpener(appContext)
+            /** Track URI and metadata pairs grouped by unit identity, preserving scan order. */
+            val byUnit: Map<String, List<Pair<String, TrackFingerprint.CacheMeta>>> = tracks.mapNotNull { track ->
+                TrackCacheMetadata.of(track.uri)?.let { meta -> track.uri to meta }
+            }.filter { (_, meta) -> meta.unit.isNotEmpty() }.groupBy { (_, meta) -> meta.unit }
+            /** Whether any registered view opened the library secret. */
+            var anyUnlocked: Boolean = false
+            for ((unit, entries) in byUnit) {
+                /** Parent folder names of the unit's files. */
+                val folders: Array<String> = entries.map { (_, meta) -> meta.folder }.toTypedArray()
+                /** File names of the unit's files. */
+                val names: Array<String> = entries.map { (_, meta) -> meta.name }.toTypedArray()
+                /** Byte sizes of the unit's files. */
+                val sizes: LongArray = entries.map { (_, meta) -> meta.size }.toLongArray()
+                /** Modification times in nanoseconds of the unit's files. */
+                val mtimes: LongArray = entries.map { (_, meta) -> meta.mtimeNs }.toLongArray()
+                /** Content URIs of the unit's files. */
+                val uris: Array<String> = entries.map { (uri, _) -> uri }.toTypedArray()
+                /** Whether this view registration opened the library secret. */
+                val opened: Boolean = NativeBridge.nativeRegisterView(
+                    h,
+                    unit,
+                    folders,
+                    names,
+                    sizes,
+                    mtimes,
+                    uris,
+                    opener,
+                )
+                if (opened) {
+                    anyUnlocked = true
+                }
+            }
+            finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
+            maybeReseal(context)
+        }
+    }
+
+    /**
+     * Tells the native side that one batch of view lookups finished, so changed folders append fresh locks.
+     *
+     * @param tracks tracks whose lookups just finished
+     */
+    suspend fun viewLookupsDone(tracks: List<Track>) {
+        withContext(Dispatchers.IO) {
+            /** Shared native service handle, or 0 when no service has opened in this process. */
+            val h: Long = handle
+            if (h == 0L) {
+                return@withContext
+            }
+            /** Units touched by this batch, each finished once. */
+            val units: Set<String> = tracks.mapNotNull { track ->
+                TrackCacheMetadata.of(track.uri)?.unit
+            }.filter { unit -> unit.isNotEmpty() }.toSet()
+            for (unit in units) {
+                NativeBridge.nativeFinishViewLookups(h, unit)
+            }
+        }
     }
 }

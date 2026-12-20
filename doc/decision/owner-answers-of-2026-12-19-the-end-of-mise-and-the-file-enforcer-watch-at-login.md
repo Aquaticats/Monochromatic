@@ -1220,6 +1220,73 @@ Its ground is the owner's word on misuse of the same day,
 under which how a program exits after a failure is part of what is hardened.
 Only agent sessions call the command.
 
+## No old issue is started for now
+
+Recorded at 2026-12-20T11:00:23-05:00.
+The owner asked "Can we parallelize better?".
+Measured that morning:
+every round on the work the owner had opened that day was running;
+the day's 48 finished agent runs had met no rate-limit refusal;
+two samples showed 6 and 17 of 30 processor threads busy;
+and 246 open issues carried the label `ready-for-agent`,
+none of them being worked,
+92 of them outside the music player,
+the deferred new packages,
+Windows and the Mac.
+Asked through the question tool which of them to start,
+the owner chose "D:
+None for now".
+The option's text:
+"How:
+I keep to the work you opened today and start no old issue.
+Pros:
+no spend on old issues,
+my attention stays on #7120 and the rest.
+Cons:
+the capacity that is free stays unused.
+Ranks last for the question you asked,
+first for cost."
+The options not chosen were "A:
+The 18 ready bugs (Recommended)",
+"B:
+Bugs and documentation (31)" and "C:
+All 92 ready issues".
+
+So the instruction of 2026-12-19 stands as it was:
+open work is finished or handed off,
+and an old issue starts only when the owner names it.
+
+## The wrapper may use the network once when a new worktree's offline relink lacks metadata
+
+Recorded at 2026-12-20T11:00:23-05:00.
+Issue 7122 records twelve failed relinks of new worktrees in 26 minutes of 2026-12-20,
+because pnpm's local cache lacked metadata for three packages the lock names.
+Asked whether the Git wrapper may use the network itself in that case,
+the owner chose "A:
+Yes,
+fetch once (Recommended)".
+The option's text:
+"How:
+only after the offline install failed for missing metadata,
+the wrapper runs the same install once with the network (`pnpm install --frozen-lockfile`,
+so the lock and pnpm's release-age and supply-chain checks still decide what is accepted),
+then goes on.
+It says in one line that it did.
+Pros:
+every new worktree gets its links.
+Cons:
+the wrapper makes a network call to the npm registry on its own,
+which it never did before;
+the firewall may ask once.
+Ranks first."
+The option not chosen was "B:
+No,
+stay offline and say so".
+
+The answer covers that one case:
+a relink whose offline install failed for missing metadata.
+It allows no other network use by the wrapper.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
