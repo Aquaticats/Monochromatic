@@ -75,7 +75,8 @@ with its raw lines in `doc/quota-read-latency-records/live-check-2026-11-26.json
 Both pools ask one list of members,
 `WRITER_AND_REVIEWER_MODELS` in
 [`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`](../../pi-shared/model-pool/src/models-the-pi-pools-run.ts),
-in the order it gives them.
+using its order as their configured fallback order and asking members by their allowance loss time
+when the quota reads answer, with Ember last.
 That file is the one record of which model each pool runs,
 and the subagent driver reads it too,
 so this page names no id.
@@ -89,6 +90,37 @@ so a match with the reviewer's cannot drift apart from it.
 `src/writer-order.unit.test.ts` fails if the built router asks anything but that record,
 if either pool stops asking it,
 or if the provider named `deepseek` comes back to either pool.
+
+The owner answered "Spend what expires first (Recommended)" on 2026-12-19
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+"What a run costs, and Neuralwatt's free daily energy first"):
+the router reads each plan's quota API
+and asks first the member whose unused allowance is lost soonest,
+then the rest in today's order.
+The reads happen at dispatch for NeuralWatt's daily free energy (`GET /v1/quota`),
+Synthetic's regenerating credits (`GET /v2/quotas`),
+and OpenCode Go's monthly usage (`GET /inference/go/v1/usage`),
+at most once per `ALLOWANCE_QUOTA_REFRESH_MS` (30 seconds,
+matching the quota endpoint's documented freshness bound);
+NeuralWatt's free energy is known only while its daily amount remains
+and its covered `model_labels` name the member's model,
+Synthetic's next regeneration tick is lost while `percentRemaining + nextRegenPercent > 100` at `nextRegenAt`,
+and OpenCode Go's unused monthly allowance is lost at `usage.monthly.resetsAt` while `percent < 100`.
+Qwen's Token Plan has no documented machine-readable account quota endpoint,
+so Qwen keeps its place in today's order.
+A quota read that fails logs a warning and leaves that member without a loss time,
+so it keeps its place in the configured today's order;
+an unavailable or malformed reading is never treated as an allowance loss.
+
+Ember (`vercel-ai-gateway/meta/muse-ember-1.1`) is the last member in that record,
+asked after every other member refuses whatever the refusal was.
+The owner's correction of 2026-12-19:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+The expiry order above never moves Ember: it stays last whatever order the other members take.
+Vercel is the route because two trial runs met no rate limit there
+where the same model through Vertex met 72;
+its window and prices are read from Pi's catalog at run time and never typed here.
 
 NeuralWatt's member runs the `flex-10` tier of its flex lane since 2026-12-15,
 and its standard lane is no member since that day.
@@ -859,12 +891,17 @@ and header timing now covers a transient refusal's `Retry-After` as well as a 42
 Authenticated quota endpoints are read when a member refuses:
 a 429 before output triggers one read of that member's endpoint,
 bounded by the read's own deadline.
-Nothing is read on admission,
-on the first eligible attempt,
-or on reentry;
-the evidence a read produces governs later admissions.
-The owner decided this on 2026-11-19 ("Read at refusal,
+The owner decided that on 2026-11-19 ("Read at refusal,
 quota endpoints have separate extremely high rate limits").
+Since 2026-12-19 the allowance-expiry order also reads the quota endpoint of NeuralWatt,
+Synthetic and OpenCode Go at dispatch,
+at most once per member per `ALLOWANCE_QUOTA_REFRESH_MS`,
+with concurrent requests sharing one pending read;
+Qwen publishes no such endpoint and reads nothing.
+A failed dispatch read leaves that member without a loss time and logs a warning,
+so it keeps its place in today's order,
+while existing refusal evidence still governs later admissions.
+The read's evidence is otherwise independent of the refusal read's per-second floor.
 The sources read do not price the three endpoints the same way.
 NeuralWatt documents a numeric limit on its rate-limit endpoint:
 `/v1/rate_limits` is "rate-limited to 2 requests per second per customer" and
@@ -986,6 +1023,14 @@ and the highest of its twelve live reads took 330 ms of the same two seconds
   and the standard member takes `effective_concurrency`,
   the resolved cap for the model;
   the lane comes from the id the pool asks for.
+  [Quota][nw-quota] also exposes `daily_free_energy` with `kwh_included`,
+  `kwh_used`,
+  `kwh_remaining`,
+  `reset_at` and `model_labels`.
+  [Daily free energy][nw-free-energy] covers a covered model's standard and Flex tiers
+  and not a Speed lane ending in `-speed`,
+  so the `flex-10` member's `deepseek-v4.1-flash-flex-10` counts as `DeepSeek-V4.1-Flash`
+  and draws on it while `kwh_remaining > 0` and a normalized `model_labels` entry matches.
   The plugin enforces it over in-flight calls in this Pi session;
   it cannot count another process's calls or reserve seats.
   [Quota][nw-quota] exposes `subscription.in_overage`,
@@ -1157,6 +1202,11 @@ a member's own non-size error still ends the turn at that member either way.
   every member answering that way,
   that the next request inside the holds asks nobody and says so,
   and that the members are asked again once the holds have passed.
+  `src/allowance-order.unit.test.ts` and `src/ember-last-member.unit.test.ts` hold the 2026-12-19
+  ordering: Synthetic first while its next tick would be lost, today's order below that line,
+  NeuralWatt first while covered daily free energy remains, OpenCode Go first when its monthly allowance
+  is next lost, a failed quota read falling back to today's order and logging it, the bounded re-read
+  interval and shared pending read, and Ember last after every other member refuses whatever the refusal was.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,
@@ -1270,4 +1320,5 @@ a member's own non-size error still ends the turn at that member either way.
 [synthetic-quotas]: https://dev.synthetic.new/docs/synthetic/quotas
 [nw-rates]: https://docs.neuralwatt.com/guides/rate-limits.md
 [nw-quota]: https://docs.neuralwatt.com/api/quota
+[nw-free-energy]: https://docs.neuralwatt.com/billing/daily-free-energy
 [nw-account]: https://docs.neuralwatt.com/billing/account-levels.md

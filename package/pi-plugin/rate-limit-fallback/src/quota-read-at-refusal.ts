@@ -67,8 +67,10 @@ export const QUOTA_READ_TIMEOUT_MS = 2_000;
  @param options - caller cancellation and transport timing policy
 
  @returns quota request cancellation
+
+ @internal
  */
-function quotaSignal(options?: SimpleStreamOptions,): AbortSignal {
+export function quotaSignal(options?: SimpleStreamOptions,): AbortSignal {
   /**
    Caller cancellation and timeout settings used by the quota lookup.
    */
@@ -100,19 +102,21 @@ function quotaSignal(options?: SimpleStreamOptions,): AbortSignal {
  Stop waiting even if credential resolution or an injected transport does not observe the quota signal.
  The signal still reaches the quota operations so cooperative transports can cancel their work.
 
- Exported for the live deadline verifier, which runs this shipped bound against live endpoints.
+ @param signal - independent deadline and owning request cancellation
+
+ @param read - operation awaited under that deadline
+
+ @returns reading only when it completes before cancellation
 
  @internal
-
- @param request - quota lookup and its independent deadline
-
- @returns evidence only when lookup completes before cancellation
  */
-export async function readQuotaWithinDeadline(request: Parameters<typeof probeQuota>[0] & { readonly signal: AbortSignal; },): Promise<QuotaEvidence | typeof QUOTA_UNAVAILABLE> {
-  /**
-   Deadline combined with the owning request's cancellation.
-   */
-  const { signal, } = request;
+export async function readWithinDeadline<T>({
+  signal,
+  read,
+}: {
+  readonly signal: AbortSignal;
+  readonly read: () => Promise<T>;
+},): Promise<T | typeof QUOTA_UNAVAILABLE> {
   if (signal.aborted)
     return QUOTA_UNAVAILABLE;
   /**
@@ -130,7 +134,7 @@ export async function readQuotaWithinDeadline(request: Parameters<typeof probeQu
   /**
    Stop the wait once the deadline or the owning request aborts.
 
-   @returns unavailable quota reading
+   @returns unavailable reading
    */
   async function stopOnAbort(): Promise<typeof QUOTA_UNAVAILABLE> {
     await once(
@@ -142,8 +146,27 @@ export async function readQuotaWithinDeadline(request: Parameters<typeof probeQu
   }
   return await Promise.race([
     stopOnAbort(),
-    probeQuota(request,),
+    read(),
   ],);
+}
+
+/**
+ Stop waiting even if credential resolution or an injected transport does not observe the quota signal.
+ The signal still reaches the quota operations so cooperative transports can cancel their work.
+
+ Exported for the live deadline verifier, which runs this shipped bound against live endpoints.
+
+ @internal
+
+ @param request - quota lookup and its independent deadline
+
+ @returns evidence only when lookup completes before cancellation
+ */
+export async function readQuotaWithinDeadline(request: Parameters<typeof probeQuota>[0] & { readonly signal: AbortSignal; },): Promise<QuotaEvidence | typeof QUOTA_UNAVAILABLE> {
+  return await readWithinDeadline({
+    signal: request.signal,
+    read: function readQuota() { return probeQuota(request,); },
+  },);
 }
 
 /**
@@ -152,8 +175,10 @@ export async function readQuotaWithinDeadline(request: Parameters<typeof probeQu
  @param pending - shared member quota read
 
  @param signal - cancellation or wait deadline for this caller alone
+
+ @internal
  */
-async function waitForCapacity({
+export async function waitForSharedQuotaRead({
   pending,
   signal,
 }: {
@@ -298,7 +323,7 @@ export async function readAtRefusal({
    */
   const cancellation = signal === undefined ? {} : { signal, };
   if (capacity.pending !== undefined) {
-    await waitForCapacity({
+    await waitForSharedQuotaRead({
       pending: capacity.pending,
       signal: quotaSignal(options,),
     },);
@@ -310,7 +335,7 @@ export async function readAtRefusal({
     return;
   }
   capacity.pending = read();
-  await waitForCapacity({
+  await waitForSharedQuotaRead({
     pending: capacity.pending,
     ...cancellation,
   },);

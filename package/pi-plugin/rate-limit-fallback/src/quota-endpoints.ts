@@ -8,7 +8,6 @@ import type {
   FetchFunction,
   Model,
 } from '@earendil-works/pi-ai';
-import type { ModelRegistry, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   plainFlexIdOf,
@@ -16,22 +15,24 @@ import {
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { describeCaught, } from './error-class-name.ts';
 import {
+  authorizedQuotaBearer,
+  requestQuota,
+} from './quota-endpoint-request.ts';
+import {
+  QUOTA_UNAVAILABLE,
+  type RoutingRegistry,
+} from './quota-evidence-types.ts';
+import {
   field,
   finiteNumber,
   resetTime,
   syntheticReset,
 } from './rate-limit-evidence.ts';
 
-/**
- Registry operations the dispatcher and its probes need.
- */
-export type RoutingRegistry = Pick<ModelRegistry, 'find' | 'getApiKeyAndHeaders' | 'streamSimple'>;
-
-/**
- A supported provider's read failed or could not be attempted; try again at the member's next
- refusal.
- */
-export const QUOTA_UNAVAILABLE: unique symbol = Symbol('Quota reading unavailable',);
+export {
+  QUOTA_UNAVAILABLE,
+  type RoutingRegistry,
+} from './quota-evidence-types.ts';
 
 /**
  Logger whose diagnostics contain only provider identity and parsed capacity.
@@ -41,7 +42,7 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 /**
  Synthetic's account quota origin and endpoint.
  */
-const SYNTHETIC_QUOTA = 'https://api.synthetic.new/v2/quotas';
+export const SYNTHETIC_QUOTA = 'https://api.synthetic.new/v2/quotas';
 
 /**
  NeuralWatt's per-model rate-limit endpoint, including the flex lane.
@@ -49,9 +50,9 @@ const SYNTHETIC_QUOTA = 'https://api.synthetic.new/v2/quotas';
 const NEURALWATT_LIMITS = 'https://api.neuralwatt.com/v1/rate_limits';
 
 /**
- NeuralWatt's subscription and renewal metadata endpoint.
+ NeuralWatt's subscription, daily free energy and renewal metadata endpoint.
  */
-const NEURALWATT_QUOTA = 'https://api.neuralwatt.com/v1/quota';
+export const NEURALWATT_QUOTA = 'https://api.neuralwatt.com/v1/quota';
 
 /**
  Only the provider-published facts that affect routing.
@@ -74,65 +75,6 @@ export type QuotaEvidence = {
    */
   readonly periodEnd?: number;
 };
-
-/**
- Fetch one official endpoint without letting redirects, errors or body samples disclose credentials.
-
- @param url - fixed provider endpoint
-
- @param bearer - registry-resolved authorization value
-
- @param fetchQuota - request transport
-
- @param signal - probe cancellation
-
- @returns parsed quota body; unavailable evidence is undefined
- */
-async function requestQuota({
-  url,
-  bearer,
-  fetchQuota,
-  signal,
-}: {
-  url: string | URL;
-  bearer: string;
-  fetchQuota: FetchFunction;
-  signal?: AbortSignal;
-},): Promise<unknown> {
-  /**
-   Logger siblings can correlate with this quota request without reading its authorization.
-   */
-  const rl = tagged({
-    tag: requestQuota.name,
-    l,
-  },);
-  try {
-    /**
-     Headers and response status, before a successful body is consumed.
-     */
-    const response = await fetchQuota(
-      url,
-      {
-        headers: { authorization: bearer, },
-        redirect: 'error',
-        ...(signal === undefined ? {} : { signal, }),
-      },
-    );
-    if (!response.ok) {
-      await response.body
-        ?.cancel();
-      rl.debug(`Quota endpoint HTTP ${response.status}`,);
-      return undefined;
-    }
-    return await response.json();
-  } catch (error) {
-    // Only the error class is logged: a transport failure's message can echo the request, and the
-    // request carries the authorization header.
-    if ((error !== undefined) && (signal?.aborted !== true))
-      rl.debug(`Quota response unavailable: ${describeCaught(error,)}`,);
-    return undefined;
-  }
-}
 
 /**
  Interpret only the requested lane: NeuralWatt documents a separate flex ceiling, `flex_floor` for
@@ -267,46 +209,27 @@ export async function probeQuota({
     /**
      Trusted destination on which the registry credential may be used.
      */
-    const {origin} = new URL(url,);
+    const {origin,} = new URL(url,);
     if (URL.parse(model.baseUrl,)
       ?.origin
       !== origin)
       return QUOTA_UNAVAILABLE;
     /**
-     Member credentials and endpoint overrides as resolved by Pi.
+     Registry credential permitted on the quota origin.
      */
-    const auth = await registry.getApiKeyAndHeaders(model,);
-    signal?.throwIfAborted();
-    if ((!auth.ok) || (URL.parse(auth.baseUrl ?? model.baseUrl,)
-      ?.origin
-      !== origin))
-      return QUOTA_UNAVAILABLE;
-    /**
-     An authorization override, including explicit suppression.
-     */
-    const explicit = Object.entries(auth.headers ?? {},)
-      .find(function isAuthorization([header,]: readonly [
-        string,
-        unknown
-      ],) {
-        return header.toLowerCase() === 'authorization';
-      },);
-    /**
-     Bearer value permitted by the quota endpoints.
-     */
-    const bearer = explicit === undefined
-      ? ((auth.apiKey === undefined) || (auth.apiKey === '') ? '' : `Bearer ${auth.apiKey}`)
-      : (explicit[1] ?? '');
-    if ((!bearer.toLowerCase()
-      .startsWith('bearer ',)) || (bearer.trimEnd()
-        .length
-        <= 'Bearer '.length))
+    const authorized = await authorizedQuotaBearer({
+      registry,
+      model,
+      origin,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if (authorized === QUOTA_UNAVAILABLE)
       return QUOTA_UNAVAILABLE;
     /**
      Transport and authorized header shared by the member's quota GETs.
      */
     const request = {
-      bearer,
+      bearer: authorized.bearer,
       fetchQuota,
       ...(signal === undefined ? {} : { signal, }),
     };
