@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T11:42:07-05:00)
+## State (2026-12-20T11:48:21-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -44,7 +44,7 @@ and no triple buckets.
 Of the cache's missing parts,
 `main` holds the notice decision,
 the desktop's resume where the keystore gives the secret,
-page-at-a-time reads on the desktop,
+page-at-a-time reads on both apps,
 Android's time and Opus locks,
 and Android's keystore notices.
 
@@ -102,11 +102,12 @@ The peak cache:
    (branch `feat/music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
    two screens ahead in the direction of the scroll and one behind.
    Reading the rest of a wide page at idle is not in it.
-- `music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`
-   (branch `feat/music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`):
-   page-at-a-time reads on Android.
-   After it has merged:
-   read-ahead on Android.
+- `music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
+   (branch `feat/music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
+   the same rule on Android,
+   whose page-at-a-time reads are on `main`.
+   A page there passes one unit for all its rows;
+   the round says what a page of more than one unit does.
 
 - `music-player-android-app-keystore-notices-seen-on-the-emulator-in-light-and-dark`
    (branch `test/music-player-android-app-keystore-notices-seen-on-the-emulator`):
