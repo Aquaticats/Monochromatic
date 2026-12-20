@@ -39,8 +39,8 @@ use std::thread;
 /// which tests lengthen to imitate a slow scan.
 use std::time::Duration;
 
-/// Imports the index that receives the batches.
-use search_core::search_index::SearchIndex;
+/// Imports the parts-backed index that receives the batches.
+use search_core::search_index_parts::SearchIndexParts;
 /// Imports the prepared batch and the function that prepares it.
 use search_core::search_index_batch::{
     PreparedBatch,
@@ -103,7 +103,8 @@ impl<F: FnMut(usize, PreparedBatch) -> bool> BatchSink for F {
 /// `InPlaceFeed` is the sink that appends each batch to the index the service already holds.
 /// Why:
 /// the feed that refills the live index keeps the generation it started under,
-/// and stops when a newer feed starts or the service refuses a batch.
+/// and stops when a newer feed starts or the service refuses a batch;
+/// a batch refused because another writer appended first is prepared again from its names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,6 +113,10 @@ impl<F: FnMut(usize, PreparedBatch) -> bool> BatchSink for F {
 struct InPlaceFeed<'service> {
     /// The service whose index is appended to.
     service: &'service SearchService,
+    /// The names of the whole library this feed appends.
+    names: &'service [String],
+    /// The batch size the feed splits `names` into.
+    batch: usize,
     /// The number of this feed,
     /// which a newer feed replaces.
     epoch: u64,
@@ -132,7 +137,7 @@ impl BatchSink for InPlaceFeed<'_> {
     /// and a refused batch ends this one.
     fn accept(
         &mut self,
-        _number: usize,
+        number: usize,
         prepared: PreparedBatch,
     ) -> bool {
         if !self.service.feed_is_current(self.epoch) {
@@ -141,8 +146,19 @@ impl BatchSink for InPlaceFeed<'_> {
             return false;
         }
         if !self.service.append_prepared(self.generation, prepared) {
-            self.finished = false;
-            return false;
+            // A replaced library ends the feed;
+            // a track count that another writer changed lets the batch be prepared again and retried.
+            if self.service.generation() != self.generation {
+                self.finished = false;
+                return false;
+            }
+            let chunk: usize = self.batch.max(1);
+            let start: usize = number * chunk;
+            let end: usize = (start + chunk).min(self.names.len());
+            if !self.service.append_for(self.generation, &self.names[start..end]) {
+                self.finished = false;
+                return false;
+            }
         }
         if !self.pause.is_zero() {
             thread::sleep(self.pause);
@@ -152,23 +168,23 @@ impl BatchSink for InPlaceFeed<'_> {
 }
 
 /// What:
-/// `SideFeed` is the sink that appends each batch to a fresh index built beside the live one.
+/// `SideFeed` is the sink that appends each batch to a fresh library built beside the live one.
 /// Why:
 /// the live index keeps answering queries while the new one is built,
 /// and replaces it only when the feed finished and is still current.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class SideFeed implements BatchSink { fresh: SearchIndex; finished = true; accept(number, prepared) { ... } }
+/// class SideFeed implements BatchSink { fresh: SearchIndexParts; finished = true; accept(number, prepared) { ... } }
 /// ```
 struct SideFeed<'service> {
-    /// The service that installs the finished index.
+    /// The service that installs the finished library.
     service: &'service SearchService,
     /// The number of this feed,
     /// which a newer feed replaces.
     epoch: u64,
-    /// The index under construction.
-    fresh: SearchIndex,
+    /// The parts-backed library under construction.
+    fresh: SearchIndexParts,
     /// The pause after each batch.
     pause: Duration,
     /// Whether every batch was appended.
@@ -191,7 +207,16 @@ impl BatchSink for SideFeed<'_> {
             self.finished = false;
             return false;
         }
-        self.fresh.append(prepared);
+        // The side library has one writer,
+        // so its next part is expected at the track count it already holds.
+        let expected_tracks: usize = self.fresh.track_count();
+        let accepted: bool = self
+            .fresh
+            .append(SIDE_GENERATION, expected_tracks, prepared);
+        assert!(
+            accepted,
+            "the side library accepts the batch it expects at track {expected_tracks}"
+        );
         if !self.pause.is_zero() {
             thread::sleep(self.pause);
         }
@@ -276,9 +301,15 @@ pub(crate) fn prepare_in_order(
 ///      `pub const FEED_BATCH: usize = 10_000`.
 ///  How many tracks one batch holds.
 /// Why:
-///       A batch of ten thousand prepares in about thirty milliseconds and is pushed in about a millisecond,
-/// so no lock hold or preparation step is long enough to notice.
+///       A batch of ten thousand prepares in about thirty milliseconds and is published in about a millisecond,
+/// so no publication or preparation step is long enough to notice.
 pub const FEED_BATCH: usize = 10_000;
+
+/// What:
+/// The generation of a library built on the side before it is installed.
+/// Why:
+/// the side library's snapshot is replaced by the service's new generation when it is installed.
+const SIDE_GENERATION: u64 = 0;
 
 /// What:
 ///      `pub fn feed_library(service: &Arc<SearchService>, names: Arc<Vec<String>>, batch: usize, pause: Duration)`.
@@ -320,30 +351,24 @@ pub fn feed_library(
 }
 
 /// What:
-/// `path_bytes` sums the lengths of the names.
-/// Why:
-/// reserving the arenas up front keeps buffer growth,
-/// which copies the buffer,
-/// out of the write lock.
-fn path_bytes(names: &[String]) -> usize {
-    return names.iter().map(String::len).sum();
-}
-
-/// What:
 /// `feed_in_place` fills the live index batch by batch.
 /// Why:
 /// the index is empty,
 /// so every track added is a track that was not searchable before.
-fn feed_in_place(
-    service: &SearchService,
-    names: &[String],
+fn feed_in_place<'a>(
+    service: &'a SearchService,
+    names: &'a [String],
     epoch: u64,
     batch: usize,
     pause: Duration,
 ) {
-    let generation: u64 = service.reset(names.len(), path_bytes(names));
+    // A parts library reserves nothing up front,
+    // so no path byte count is needed for the reset.
+    let generation: u64 = service.reset(names.len(), 0);
     let mut feed = InPlaceFeed {
         service,
+        names,
+        batch,
         epoch,
         generation,
         pause,
@@ -372,8 +397,7 @@ fn feed_on_the_side(
     batch: usize,
     pause: Duration,
 ) {
-    let mut fresh: SearchIndex = SearchIndex::new(0);
-    fresh.reserve(names.len(), path_bytes(names), path_bytes(names) / 2);
+    let fresh: SearchIndexParts = SearchIndexParts::new(SIDE_GENERATION);
     let mut feed = SideFeed {
         service,
         epoch,
@@ -383,7 +407,7 @@ fn feed_on_the_side(
     };
     prepare_in_order(names, batch, &mut feed);
     if feed.finished && service.feed_is_current(epoch) {
-        service.install(feed.fresh);
+        let _generation: u64 = service.install(feed.fresh);
         tracing::info!(
             tracks = names.len(),
             epoch,

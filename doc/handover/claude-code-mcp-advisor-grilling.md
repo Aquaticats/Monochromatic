@@ -900,24 +900,52 @@ Started 2026-12-20.
   the session mended that itself,
   with a test that failed before the change
   (`git log --grep="compares events without their delivery nonce"` finds the commit).
+- Step seven is done:
+  the server and its one tool join the pieces
+  (`git log --grep="join the advisor MCP server"` finds the commit).
+  A size refusal is answered by fitting to half the characters of the last fit,
+  so the number of attempts does not grow with the number of messages.
+  Two wordings were mended after real calls
+  (`git log --grep="the last line names a failed model once"` finds the commit).
+  The server carries a ten-minute deadline as a placeholder,
+  `ADVISOR_CALL_DEADLINE_MS`,
+  which step nine replaces;
+  the owner chose measurement over that number in Q12,
+  so it must not reach the owner's settings as it is.
+- Step eight passed:
+  a real headless session connected to the built server,
+  called the tool and got a review whose last line names the model.
+- Step ten,
+  the cases run so far,
+  each from a real session with the server given by `--mcp-config` and its settings and ledger in scratch:
+  a first model that fails and a second that answers,
+  the advisor turned off,
+  a call from inside a reviewer,
+  a caller that keeps no session file,
+  an empty model list,
+  a call with no question,
+  and a call from a script in an interactive Code Mode session.
+  Each did what the design says and wrote the matching ledger line;
+  `the-built-server-called-from-real-sessions.txt` in the evidence folder holds what each session printed.
 ### Running
 
 One Pi run,
-a user unit with its own branch and worktree:
+`pi-advisor-recognizes-both-shapes-of-a-size-refusal`,
+on branch `fix/advisor-recognize-both-shapes-of-a-size-refusal`.
+Run for the interview's own conversation with a reviewer model of 200,000 tokens,
+the built server cut nothing and answered that no reviewer model answered:
+`claude --print` refuses an input that is too large in two shapes,
+and the server knew one
+(`two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder).
+When the run lands,
+the session runs the server again on that conversation with that model.
 
-- `pi-advisor-claude-code-mcp-the-server-and-its-tool`,
-  on branch `feat/advisor-claude-code-mcp-the-server-and-its-tool`:
-  the last piece of step seven,
-  the MCP server with its one tool,
-  which joins the pieces,
-  sends again after a refusal for size,
-  writes the result with its last line and refuses a call from a reviewer.
+The session runs the rest of step ten itself,
+each real session as its own user unit whose name starts `claude-advisor-step-ten`.
 
-Each run's report is `summary.json` in its run folder under the owner's scratch.
-When a unit ends:
-read its report and its diff,
-merge its branch into `main`,
-and remove its worktree and branch.
+Until the defect of `gh issue view 7129` is mended,
+a Pants build can exit zero and write no files when another checkout built the same sources:
+pass `--no-local-cache` to a build whose files a check or a program reads next.
 When a merge collides,
 the Git wrapper parks it and leaves `main` as it was:
 merge `main` into the branch in the branch's own worktree,
@@ -926,17 +954,29 @@ regenerate the lockfile with `pnpm install --lockfile-only --offline`,
 commit,
 and merge again from the main checkout.
 
-A run is accepted on what its piece does when called,
-not on its tests alone.
-
-Until the defect of `gh issue view 7129` is mended,
-a Pants build can exit zero and write no files when another checkout built the same sources:
-pass `--no-local-cache` to a build whose files a check or a program reads next.
-
 ### Not started
 
-- Steps eight to twelve.
-  Step eight is the first call of the built server from a real session in a throwaway profile.
+- The rest of step ten:
+  a conversation too large for the reviewer,
+  once the size refusal is mended;
+  a cancel;
+  and an interactive call that runs past one minute.
+  Run since and recorded in `the-built-server-called-from-real-sessions.txt`:
+  a subagent caller,
+  whose own conversation was the one reviewed;
+  a session never told of the advisor,
+  which called it twice by itself;
+  and two calls asked for in one message,
+  which the session made one after the other,
+  so two calls at the same moment from a real session are not yet seen.
+  The plan asks for a throwaway home with copied settings;
+  the session gives the server with `--mcp-config` to sessions under the owner's own login instead,
+  because a throwaway home would need a copy of the owner's login,
+  and removes the session files those runs leave.
+- Step nine,
+  the measurement of the deadline and the reviewer's effort on recorded long sessions,
+  which waits for the owner's answer on how much of the plan's usage it may spend.
+- Steps eleven and twelve.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,

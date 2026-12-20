@@ -36,6 +36,8 @@ and checks and measurements live in the round's report.
   `replace_paths(expected_generation, paths)` publishes parts with new display paths and folder tables when
   the generation and count are unchanged and every title is kept,
   `clear(generation)` publishes an empty library under the generation given,
+  `replace_library_from_parts(generation, built)` publishes a parts library built on the side under the generation
+  given and shares its immutable parts,
   and every writer refuses its change when another writer published first.
   A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
   Each snapshot holds one map of one-character answers beside its parts:
@@ -46,6 +48,8 @@ and checks and measurements live in the round's report.
   a losing write leaves its parts and answers unpublished.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
   `generation` and `track_count` read the loaded snapshot,
+  `generation_and_track_count()` reads both facts from one snapshot,
+  `matching_paths_generation(names)` returns the snapshot's generation when every display path equals `names`,
   and `heap_bytes()` estimates the loaded snapshot's memory including its answers.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
