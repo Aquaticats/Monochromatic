@@ -52,18 +52,18 @@ when a session read that as no cap at all,
 "I didn't tell you to outright remove the cap.
 You're meant to bisect for it."
 The owner then wrote "Start from 20 instead.",
-so the search starts at twenty and doubles until a level fails,
-then halves the gap between the last level that held and the one that failed,
+so the search started at twenty and doubled until a level failed,
+then halved the gap between the last level that held and the one that failed,
 with the same failing criteria and the same hour per level.
 Should twenty itself fail,
-the levels halve downward until one holds and the gap is then halved the same way
+the levels halved downward until one held and the gap was then halved the same way
 (this session's reading of the method for that case,
 open to the owner's veto).
-Its readings go under `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/keep/`,
-and each level gets its own heading under "Readings on the new drive".
+Its readings went under `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/keep/`,
+and each level got its own heading under "Readings on the new drive".
 Each provider's own measured refusal limits its pool
 (`package/pi-shared/subagent-driver/src/pool-limits.ts` and the skill `pi-as-subagent`),
-and that is the bound on runs until the search finds the drive's.
+and that is the bound on runs.
 What follows is the old drives' record,
 kept as it was written.
 
