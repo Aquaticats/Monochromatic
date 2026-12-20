@@ -9562,7 +9562,8 @@ of which the two that rewrite link layouts in place are the service's work whene
 
 A relink record that failed for missing offline metadata before this online retry names its worktree in the failed record;
 for each such worktree that still exists,
-one online install with the frozen lockfile, `pnpm --dir <worktree> install --frozen-lockfile`,
+one online install with the frozen lockfile,
+`pnpm --dir <worktree> install --frozen-lockfile`,
 gives it its links.
 The failed records of 2026-12-20 are under
 `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,

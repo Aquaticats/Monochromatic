@@ -242,7 +242,8 @@ pub(crate) struct RelinkClaimRunning {
     work_dir: PathBuf,
     /// The record's id.
     id: String,
-    /// The decoded record, so a successful run can write its note into the claim before settling it done.
+    /// The decoded record,
+    /// so a successful run can write its note into the claim before settling it done.
     item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem,
     /// The renewal task,
     /// taken out when it is stopped.

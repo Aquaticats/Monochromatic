@@ -407,7 +407,8 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
 impl TakingBackTheRecord for WrittenRecord {
     /// Take the record back,
     /// which is the queue's own removal of the pending file;
-    /// a pending record leaves no done record, so it carries no note.
+    /// a pending record leaves no done record,
+    /// so it carries no note.
     fn take_back(
         self: Box<Self>,
         _note: Option<String>,

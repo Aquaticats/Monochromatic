@@ -400,7 +400,8 @@ struct RelinkRetries {
     said: String,
     /// Whether the handler answers `Retry` for the tool's answer instead of `Failed` at once.
     retry: bool,
-    /// The note to keep in a done record, when the handler answers done with a note.
+    /// The note to keep in a done record,
+    /// when the handler answers done with a note.
     done_note: Option<String>,
 }
 
@@ -1101,7 +1102,8 @@ fn a_relink_done_with_note_keeps_the_note_in_its_done_record() {
 /// What:
 ///  A relink settled failed with both install failures keeps both in `lastFailure`.
 /// Why:
-///  The failed record is what remains after the notice and the worktree, and it must say why the package is missing.
+///  The failed record is what remains after the notice and the worktree,
+///  and it must say why the package is missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

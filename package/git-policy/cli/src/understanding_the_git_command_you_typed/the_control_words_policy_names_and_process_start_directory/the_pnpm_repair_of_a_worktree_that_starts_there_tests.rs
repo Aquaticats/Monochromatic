@@ -235,7 +235,8 @@ fn a_slow_pnpm_is_stopped_and_reported() {
 ///  so the stand-in's sentence stays the real producer's.
 ///  Captured from pnpm 12.30.1 in
 ///  `.git/monochromatic-git-policy-cli/work/failed/relink-0f9c9c006a63392c5313fcd8f52cc31ede184afa`
-///  (`lastFailure`), and the words are the installed pnpm 12.30.1 binary's own strings.
+///  (`lastFailure`),
+///  and the words are the installed pnpm 12.30.1 binary's own strings.
 const MISSING_PACKAGE: &str = "@napi-rs/tar-freebsd-x64";
 
 /// What:
@@ -357,7 +358,9 @@ fn the_install_runs_offline_first_and_then_once_with_the_network() {
 ///  Another offline refusal starts no online install.
 /// Why:
 ///  The owner allowed the network only for missing metadata;
-///  an offline tarball refusal, even one that an online run would pass, must stay offline.
+///  an offline tarball refusal,
+///  even one that an online run would pass,
+///  must stay offline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -396,7 +399,8 @@ fn another_offline_failure_starts_no_online_install() {
 }
 
 /// What:
-///  When the online install fails too, the finding names both failures and the online command.
+///  When the online install fails too,
+///  the finding names both failures and the online command.
 /// Why:
 ///  The record and the notice must say both installs failed and offer the one command that fetches the metadata.
 ///

@@ -67,7 +67,8 @@ const ONLINE_ARGUMENTS: &[&str] = &["install", "--frozen-lockfile"];
 /// Why:
 ///  Only this refusal allows the wrapper to use the network once;
 ///  an offline tarball refusal or any other failure stays offline.
-///  Taken from pnpm 12.30.1, the release `chromapm.lock.json` pins:
+///  Taken from pnpm 12.30.1,
+///  the release `chromapm.lock.json` pins:
 ///  its installed binary carries the source path
 ///  `pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs`
 ///  and this error code beside `NoOfflineMeta`.
