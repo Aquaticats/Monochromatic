@@ -469,6 +469,43 @@ so a reader that takes only the record's text loses it.
 This session holds no tool result of a call the model made whose text was saved under `tool-results`:
 the two records with `toolUseResult.persistedOutputPath` are results of calls a script made.
 
+## The mended parser against the request log, 2026-12-20T12:39:36-05:00
+
+After its mend the conversation layer was run on the interview's session file and compared with the request log,
+at three requests whose every message has its blob:
+an early one,
+the first after the compaction,
+and the latest.
+`the-mended-parser-compared-with-the-request-log.txt` in this folder holds the counts.
+
+- At both requests after the compaction the layer returns every tool call of the request,
+  in the request's order,
+  and none a script made;
+  every thinking block and every text of the model;
+  every text sent in the user or system role,
+  equal or as parts of it;
+  and no text the request does not hold.
+  It names no message the owner's there,
+  and the context of those requests holds no record that says a human wrote it.
+- At the early request it names one message the owner's,
+  and that context holds one such record.
+- A `Poll` result whose record says no events is returned with the events beside it:
+  the request's text for it is,
+  line for line,
+  in an event the layer attaches to the result or in a queued notice it returns as a message.
+- One call of the early request has no record in the file:
+  a `Poll` call the harness added to the model's reply,
+  whose id starts `poll_`.
+  The layer cannot return a call with no record;
+  it returns that call's events on the result of the script call they belong to.
+
+So the layer returns what the model was sent,
+with events that arrived outside a recorded `Poll` call packaged on another result.
+One session was compared,
+with one compaction.
+The comparison is a script in the session's scratch,
+not yet a command of the package.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

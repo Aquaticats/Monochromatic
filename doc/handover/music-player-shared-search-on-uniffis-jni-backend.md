@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T12:13:37-05:00)
+## State (2026-12-20T12:38:24-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -59,16 +59,19 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-scans-its-parts-in-parallel`
-   (branch `feat/music-player-search-core-scans-its-parts-in-parallel`):
-   the core of the shape is on `main` as `SearchIndexParts`,
-   with tests that keep a search over parts equal to the whole index and to the oracle,
-   and nothing uses it yet.
-   As built it walks the parts one after another:
-   at a million generated names in 16 parts under two processors,
-   `ka` took 12.8 ms against 7.1 ms on the whole index.
-   The owner was told longer searches would not differ,
-   so this run makes the parts scan in parallel and measures again.
+- `music-player-search-core-parts-replace-clear-and-swap-display-paths`
+   (branch `feat/music-player-search-core-parts-replace-clear-and-swap-display-paths`):
+   what a library does besides growing:
+   replaced,
+   cleared,
+   and every display path swapped,
+   each published in one step with a generation check.
+   The parts type `SearchIndexParts` is on `main` with tests that keep it equal to the whole index,
+   and scans its parts in parallel:
+   at a million generated names,
+   searches of two characters and more no longer differ from the whole index beyond the control's spread,
+   at 16 and at 100 parts.
+   Nothing uses the type yet.
 - `shared-search-parts-one-character-answers-and-merging-measured`
    (branch `docs/planning-shared-search-parts-one-character-answers-and-merging`):
    the choices for holding one-character answers and for merging parts,
@@ -107,14 +110,14 @@ The peak cache:
    A page there passes one unit for all its rows;
    the round says what a page of more than one unit does.
 
-- `music-player-android-app-keystore-notices-seen-on-the-emulator-in-light-and-dark`
-   (branch `test/music-player-android-app-keystore-notices-seen-on-the-emulator`):
-   Android's notices merged with host tests only,
-   so this run shows each on the emulator,
-   with its window and on the host GPU as the emulator skill requires,
-   and the session looks at its captures.
-   The host had about 15 GB of memory available when it started;
-   it stops and reports if the emulator does not start.
+- `music-player-android-app-keystore-notices-show-their-whole-text`
+   (branch `fix/music-player-android-app-keystore-notices-show-their-whole-text`):
+   the session saw Android's three notices on the emulator in light and dark.
+   "The last track couldn't be reopened" and the settings line are whole and clear of the system bars.
+   "Measuring again" is cut off after two lines on the unfolded display of a folding phone,
+   and this run fixes that and shows it again on the emulator at two widths.
+   The switch that makes a debug launch lose its keystore provider is on `main`,
+   in the debug source set only.
 ## What a brief for these rounds says that the frame does not
 
 - The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
@@ -126,7 +129,9 @@ The peak cache:
    on `main` after a merge,
    `:build` runs before `:test`.
 - A Pants build can exit 0 and write nothing,
-   answered from the cache of another checkout that built the same sources (issue 7129, found 2026-12-20).
+   answered from the cache of another checkout that built the same sources
+   (issue 7129,
+   found 2026-12-20).
    A build whose files a test or a program is about to read takes `--no-local-cache`,
    and what it built is checked by what the built program does.
 - A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
@@ -155,9 +160,11 @@ The peak cache:
    The first two are being measured and go to the owner with their figures.
    The path swap,
    and replacing and clearing a library,
-   are a build round after the parallel scan has merged,
-   because both change `src/search_index_parts.rs`;
+   are being built;
    an append already refuses another track count than it expects.
+   The session builds the swap the one way immutable parts allow
+   (new parts that share what did not change),
+   and tells the owner what it costs.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
 - The desktop's Search service moving onto the parts:
@@ -198,14 +205,17 @@ The peak cache:
    because both change the unlock path in `src/peakcache_service/actor.rs`,
    and the notices round met conflicts there twice on 2026-12-20 when a neighbour landed first.
    The desktop first,
-   then Android.
+   then Android,
+   where the emulator run found that the platform's errors for a keystore that is away are read as a lost key,
+   so the settings line can never show on a device and a new store starts at once.
 - Driving the desktop's notices in the running app,
    with hover,
    press and keyboard in light and dark,
    in a nested compositor with a session bus of its own and a locked keyring:
    memory.
-   The emulator run is capped at 12 GB and the host had 12 GB available at 12:00 (-05:00) on 2026-12-20,
-   so this starts when that run ends.
+   The host had 11 GB available and a load of over a hundred at 12:36 (-05:00) on 2026-12-20,
+   with an emulator run about to start again,
+   so this starts when a desktop round ends.
    The session has seen the notices' previews in light and dark,
    with the glyph centred and the "Unlock" button at 64 by 48 px;
    nobody has driven them in the app.
