@@ -70,7 +70,9 @@ and guest agent.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
    (moved by `MVM_PROVIDER_RECORDS_DIR`),
-   names the provider, price, region and price-list read date in its answer and its listing,
+   names the provider,
+   price,
+   region and price-list read date in its answer and its listing,
    and sweeps all three providers on destroy and cleanup.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
@@ -516,7 +518,8 @@ Compute Engine prices come from the Cloud Billing Catalog API's Compute Engine S
 or from a dated copy refreshed daily under
 `~/.cache/mvm/price-lists/` (moved by `MVM_PRICE_LISTS_DIR`);
 all fitting types in all selected zones are ordered cheapest first by the rate
-the list gives, spot before standard where spot is cheaper.
+the list gives,
+spot before standard where spot is cheaper.
 A stale copy names its old date and refresh failure,
 and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
@@ -963,7 +966,8 @@ What each backend prints:
   a type with no price row names the price-list read date or the named fallback.
 - **local-beam-gcloud**:
   every priced Beam and Google Cloud offer in hourly price order,
-  each naming its price, region and price-list read date,
+  each naming its price,
+  region and price-list read date,
   with any stale or unreadable price-list fallback named.
 - **libvirt**:
   the one guest a create would allocate,

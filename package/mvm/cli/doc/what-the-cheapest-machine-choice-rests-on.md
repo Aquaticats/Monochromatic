@@ -47,7 +47,8 @@ full.
 ## Where prices come from
 
 - **Beam**:
-  `https://www.beam.cloud/pricing.md`, read on 2026-12-19.
+  `https://www.beam.cloud/pricing.md`,
+  read on 2026-12-19.
   Its "CPU pricing tiers" table publishes the `spot`,
   `shared` and `performance` rates per vCPU-hour and per GiB-hour.
   The parser reads those rows from the pricing list or its dated copy;
@@ -112,7 +113,8 @@ its workstation region and the date of the choice.
 
 ## Red controls shown
 
-Each guard was taken away on commit `cd0a7fa7ede`, rebuilt,
+Each guard was taken away on commit `cd0a7fa7ede`,
+rebuilt,
 and the local virtual-provider unit test run;
 each removal made the named test fail and was restored before the next run.
 
