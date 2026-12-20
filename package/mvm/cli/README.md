@@ -54,12 +54,9 @@ and guest agent.
    Google Compute Engine instances driven through the `gcloud` command.
    Runs on any platform;
    uses the existing `gcloud` login,
+   asks for spot first with standard on capacity refusal,
+   waits for or refuses project quota,
    runs an IAP tunnel with Cloud NAT by default and spends real money.
-   This build carries the backend's records,
-   listing,
-   destroy,
-   folder leftovers and sizes;
-   creating and reaching a machine is refused until a later round adds it.
 - **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
@@ -129,6 +126,8 @@ use `mvm --backend beam exec` for a command.
 - The Google Cloud CLI (`gcloud`) on `PATH`,
    or `MVM_GCLOUD_COMMAND` set to a JSON array naming it,
    for example `["gcloud"]`
+- An OpenSSH client with `ssh-keygen` for the backend's host keypair,
+   or `MVM_GCLOUD_DATA_DIR` naming a folder `ssh-keygen` may write to
 - An existing `gcloud` login and configured project,
    or `MVM_GCLOUD_PROJECT` naming the project id;
    mvm runs the command and
@@ -462,11 +461,52 @@ or `external-ip`.
 a floor beside them,
 naming both ways.
 
-This build carries the backend's base,
-records and listing,
-and what it does rests on the stand-in `gcloud` command and the probe record of
-2026-12-19,
-not on a live create:
+The backend's host SSH keypair lives under `MVM_GCLOUD_DATA_DIR`
+(`~/.local/share/mvm/gcloud` by default),
+with its host-key policy file `known_hosts` beside it;
+`ssh-keygen` generates the keypair on first use,
+and only the public half goes into instance metadata for the `ubuntu` account.
+On a host whose AppArmor profile confines `ssh-keygen` to `~/.ssh` and a named folder,
+point `MVM_GCLOUD_DATA_DIR` at a directory that program may write to,
+or widen the profile.
+The backend passes `--plain` and explicit OpenSSH options through
+`--ssh-flag` and `--scp-flag`,
+including `-F /dev/null`,
+the managed key,
+the backend's known-hosts file and `StrictHostKeyChecking=accept-new`,
+so this workstation's unreadable system SSH config cannot stop a connection
+and a new machine's host key is recorded on first connection
+(`doc/troubleshooting/openssh-refuses-this-machines-ssh-config-symlink-owned-by-nobody.md`).
+
+Every machine is made with `--no-service-account --no-scopes`,
+no project credential in the guest,
+labels `mvm=true` and,
+for a round-shaped name of two lowercase letters and a hyphen,
+`mvm-round=<first three characters>`,
+and the created line names Google Cloud,
+the machine type,
+the provisioning model,
+the zone and region,
+the pinned rate table's read date and the hourly figure excluding tax.
+Spot is asked for first with `--instance-termination-action=DELETE`;
+a capacity refusal tries standard in the same zone,
+a standard capacity refusal moves to the next zone,
+and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
+reading the quota through `gcloud quotas info describe` and counting running machines.
+A failed,
+interrupted or unreadable create removes its instance and any labelled disk it left;
+a name-conflict refusal leaves another caller's machine alone.
+The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
+with a 20 GiB boot disk whose type follows the machine family:
+N4,
+C3,
+C4 and C4A take `hyperdisk-balanced`,
+and N2 and E2 take `pd-balanced`,
+because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
+(`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
+When no predefined type meets the floors,
+a custom E2 type is made at the floors and the line names its published 5% premium.
+
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
 size and region,
@@ -486,20 +526,39 @@ and marks the cheapest fitting type by the pinned spot rates read on 2026-12-19,
 which are held in `src/backend/gcloud/config.ts` beside that day;
 a machine type with no pinned row falls back to the smallest by vCPUs and then memory,
 and its row says the price was not read.
-The pinned table names each machine type's accepted boot disk type:
-N4,
-C3,
-C4 and C4A take `hyperdisk-balanced`,
-and N2 and E2 take `pd-balanced`,
-because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
-(`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
 The standard rate measured by the probe for `n4-highcpu-4` in `northamerica-northeast1`
 is in the table;
-every other standard rate is absent so a standard create would say it is unmeasured.
-Creating,
-cloning,
-reaching and updating a Google Cloud machine are refused by this build
-until a later round adds them.
+every other standard rate is absent so a standard create says it is unmeasured.
+
+`mvm --backend gcloud exec` and `shell` run through `gcloud compute ssh` as the
+`ubuntu` account,
+and `push` and `pull` move one file through `gcloud compute scp --compress`.
+IAP TCP forwarding is documented as not intended for bulk transfer and disconnects
+after an hour of inactivity;
+a compressed chunk route over `gcloud compute ssh` is left for a later change
+because no IAP transfer bound has been measured yet.
+`mvm --backend gcloud clone` snapshots the source disk with
+`gcloud compute snapshots create`,
+creates the destination in the source's zone,
+and deletes the temporary snapshot on the way out,
+including on failure;
+it refuses `--server-type` and honours the source's size and zone.
+`mvm --backend gcloud update` checks the login and project by a read-only listing
+and reports the current default image and the pinned rate table's read date.
+`mvm --backend gcloud run` uses the shared ephemeral teardown.
+
+A live,
+billed integration test lives at
+`src/backend/gcloud/provision.expensive.unit.test.ts`.
+It is excluded from `test:unit` (the `.expensive.` marker)
+and runs only with `MVM_GCLOUD_LIVE_TEST=1`,
+which the owner has not authorized:
+
+```sh
+# package/mvm/cli: run the expensive gcloud test only after authorization
+pants --no-pantsd export-codegen //package/mvm/cli:test.gcloud
+```
+
 The backend is registered as `gcloud`,
 its stored-credential list is empty,
 and the MCP server lists it among the backends it accepts.

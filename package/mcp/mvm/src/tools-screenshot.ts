@@ -46,7 +46,7 @@ export const screenshotTool: ToolEntry = defineTool({
   name: 'screenshot_vm',
   entry: {
     description:
-      'Saves a picture of a running libvirt guest\'s screen as a file on this machine and returns the picture. Works for a guest made with a screen: windows and reactos guests have one unless created with screen off, and Linux guests only when created with screen on. Refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here.',
+      'Saves a picture of a running libvirt guest\'s screen as a file on this machine and returns the picture. Works for a guest made with a screen: windows and reactos guests have one unless created with screen off, and Linux guests only when created with screen on. Refused on hetzner, ovh, beam and gcloud, whose machines\' screens are not reachable from here.',
     schema: strictArguments({
       name: requiredString('VM name whose screen is saved',),
       file: optionalString(

@@ -47,11 +47,11 @@ export const execTool: ToolEntry = defineTool({
   name: 'exec_in_vm',
   entry: {
     description:
-      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows, and for ReactOS a cmd.exe command file, so % follows command-file rules); the cloud backends (hetzner, ovh) run it in the remote login shell over SSH.',
+      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows, and for ReactOS a cmd.exe command file, so % follows command-file rules); the cloud backends (hetzner, ovh, gcloud) run it in the remote login shell over SSH, and gcloud tunnels through IAP on the default route.',
     schema: strictArguments({
       name: requiredString('VM name to execute in',),
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner and ovh: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner, ovh and gcloud: remote login shell)',
       ),
       backend: BACKEND_ARGUMENT,
     },),
@@ -99,10 +99,10 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
+      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`; gcloud machines also refuse it. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner and ovh: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner, ovh and gcloud: remote login shell)',
       ),
       image: optionalString(
         'Image the fresh VM is made from, as create_vm takes it (e.g. ubuntu, the default, or reactos on libvirt); refused beside `from`, because a clone is a copy of its source',
@@ -121,7 +121,7 @@ export const runTool: ToolEntry = defineTool({
         'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB, or 3 GiB for a libvirt reactos guest, whose network works only at 3 GiB or less; refused beside `from`, because a clone keeps the source size',
       ),
       network: optionalChoice({
-        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner, ovh and gcloud, whose machines are instances the provider starts with a network interface',
         words: NETWORK_MODES,
       }),
       backend: BACKEND_ARGUMENT,

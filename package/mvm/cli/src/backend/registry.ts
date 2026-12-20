@@ -73,7 +73,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   gcloud: {
     meta: {
-      description: 'Google Compute Engine instances driven through the gcloud command (any platform; uses the existing gcloud login; this build carries records, listing, destroy and sizes)',
+      description: 'Google Compute Engine instances driven through the gcloud command (any platform; uses the existing gcloud login; spot first with standard on capacity, quota wait, IAP with Cloud NAT by default)',
       platforms: 'all',
     },
     load: async function loadGcloud(): Promise<Backend> {

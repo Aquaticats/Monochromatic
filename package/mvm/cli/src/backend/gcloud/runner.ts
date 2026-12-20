@@ -122,6 +122,9 @@ function failureAnswer({
  @param formatJson - whether `--format=json` is added, the default for every
  compute command; `gcloud config get-value project` is asked without it
 
+ @param forwardStdin - whether the command reads this process's own standard
+ input instead of an input already at its end
+
  @param signal - abort signal that stops the command
 
  @returns the status and both streams
@@ -137,11 +140,13 @@ export async function runGcloud({
   args,
   deadlineMs,
   formatJson = true,
+  forwardStdin = false,
   signal,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly formatJson?: boolean;
+  readonly forwardStdin?: boolean;
   readonly signal?: AbortSignal;
 },): Promise<GcloudAnswer> {
   /**
@@ -164,7 +169,7 @@ export async function runGcloud({
         ...((formatJson) ? ['--format=json',] : []),
       ],
       {
-        stdin: 'ignore',
+        stdin: forwardStdin ? 'inherit' : 'ignore',
         ...(deadlineMs === undefined ? {} : {
           killSignal: 'SIGKILL' as const,
           timeout: deadlineMs,

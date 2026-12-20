@@ -1,0 +1,109 @@
+/**
+ Finding the one Google Cloud machine a name reaches among the selected zones.
+
+ Compute Engine names are unique per zone and not across zones, so a follow-up
+ command reads the listing for the machine's name and refuses a name no machine
+ holds and a name two zones hold, naming both zones.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import { listGcloudMachines, } from './machine-presence.ts';
+import type { GcloudProject, } from './runner.ts';
+import type { GcloudMachine, } from './types.ts';
+
+//region Finding one machine
+
+/**
+ Every Google Cloud machine the listing holds under one full name.
+
+ @param machines - machines read from the listing
+
+ @param fullName - full machine name with mvm's prefix
+
+ @returns matching machines, in listing order
+
+ @example
+ ```ts
+ const found = gcloudMachinesNamed({ machines, fullName: 'mvm-dev' });
+ ```
+ */
+export function gcloudMachinesNamed({
+  fullName,
+  machines,
+}: {
+  readonly fullName: string;
+  readonly machines: readonly GcloudMachine[];
+},): readonly GcloudMachine[] {
+  return machines.filter(function sameName(machine,) {
+    return machine.fullName === fullName;
+  },);
+}
+
+/**
+ Resolves a machine name to the one Google Cloud machine that holds it among the
+ selected zones.
+
+ @param name - VM name without the mvm- prefix
+
+ @param project - the project the commands run in
+
+ @param zones - ordered zones searched
+
+ @returns the one machine the listing holds under that name
+
+ @throws Error when no machine or more than one machine holds the name
+
+ @example
+ ```ts
+ const machine = await findGcloudMachine({ name: 'dev-01', project, zones });
+ ```
+ */
+export async function findGcloudMachine({
+  name,
+  project,
+  zones,
+}: {
+  readonly name: string;
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<GcloudMachine> {
+  /**
+   Full machine name Compute Engine knows it by.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   Every machine the selected zones hold under that name.
+   */
+  const found = gcloudMachinesNamed({
+    fullName,
+    machines: await listGcloudMachines({
+      project,
+      zones,
+    },),
+  },);
+  if (found.length === 0) {
+    throw new Error(
+      `no Google Cloud machine is named ${fullName} in the selected zones (${zones.join(', ',)}): list the machines with \`mvm --backend gcloud list\``,
+    );
+  }
+  if (found.length > 1) {
+    throw new Error(
+      `more than one Google Cloud machine is named ${fullName}, in zones ${found.map(function zoneOf(machine,) {
+        return machine.zone;
+      },)
+        .join(', ',)}: mvm reaches one machine by a name, and \`mvm --backend gcloud destroy ${name}\` ends every one of them`,
+    );
+  }
+  /**
+   The single machine the listing holds under this name.
+   */
+  const [only,] = found;
+  if (only === undefined) {
+    throw new Error(`the listing for ${fullName} answered no machine which this build does not expect`,);
+  }
+  return only;
+}
+
+//endregion Finding one machine
