@@ -241,12 +241,18 @@ because a merge can land while the worktree is made.
   deleted or built by hand since,
   and is rebuilt whatever the commit says;
   a record that is there and cannot be read makes every file be built again.
-- A stale record builds nothing unless `git diff --name-only <recorded> <head> -- package
-  pnpm-lock.yaml pnpm-workspace.yaml` names something.
-  The paths are the packages because every source a bundle inlines is under one,
-  and the two files that decide which workspace and which bundler produce it,
-  because a newer bundler changes every bundle's bytes while no source moved.
-- What is built is every plugin package whose manifest names a built file,
+- A stale record asks `git diff --name-only <recorded> <head> -- package
+  pnpm-lock.yaml pnpm-workspace.yaml` which paths moved,
+  and rebuilds only the plugins whose inputs those paths touch
+  (`src/the-paths-a-pi-plugin-is-built-from.ts`).
+  A plugin's inputs are its own folder,
+  every workspace package it reaches through the dependency fields of its `package.json`
+  (`src/a-workspace-package-of-a-manifest.ts`),
+  and the two root files `pnpm-lock.yaml` and `pnpm-workspace.yaml`,
+  because they decide the third-party versions and the bundler configuration every bundle is built with.
+  A commit that changes another package rebuilds nothing and records the new commit,
+  so a start after it builds no plugin it is not built from.
+- What is built is every stale plugin package whose manifest names a built file,
   by the same rolldown command the package's own `build:js:node` task runs,
   after whatever the package declares must run before it bundles.
   A package's committed `BUILD` file declares that as the `execution_dependencies` of its `build.js.node` target,
