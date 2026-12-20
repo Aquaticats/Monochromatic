@@ -459,13 +459,13 @@ pub(crate) fn check_package(
             // outcome.findings.push(closureProcessingFailure(
             //   manifestName,
             //   `${RULE} could not check this package: ${reason}`,
-            //   `\`cargo dylint\` could not start for ${subject}; check that cargo and cargo-dylint are installed with \`pants --no-pantsd export-codegen //:chromapm.install\``,
+            //   `\`cargo dylint\` could not start for ${subject}; check that cargo and cargo-dylint are installed with \`pants --no-pantsd run //:chromapm.install\``,
             // ));
             // ```
             outcome.findings.push(closure_processing_failure(
                 manifest_name.as_str(),
                 format!("{RULE} could not check this package: {reason}"),
-                format!("`cargo dylint` could not start for {subject}; check that cargo and cargo-dylint are installed with `pants --no-pantsd export-codegen //:chromapm.install`"),
+                format!("`cargo dylint` could not start for {subject}; check that cargo and cargo-dylint are installed with `pants --no-pantsd run //:chromapm.install`"),
             ));
             return outcome;
         }

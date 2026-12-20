@@ -816,7 +816,7 @@ await describe({
         const logged = await loggedBy({ fixture, },);
         expect(logged,).toContain('pants --no-pantsd run //:lint.skills -- .agents/skills',);
         expect(logged,).toContain('pants --no-pantsd export-codegen //:lint.oxlint',);
-        expect(logged,).not.toContain('pants --no-pantsd export-codegen //:lint.skills',);
+        expect(logged,).not.toContain('pants --no-pantsd run //:lint.skills',);
       },
     },),
     it({

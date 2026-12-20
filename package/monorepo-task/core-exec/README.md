@@ -216,6 +216,35 @@ including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separat
 pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
 ```
 
+## Pants goal and target compatibility
+
+`src/pants-goal-target-compatibility.unit.test.ts` scans every tracked live page,
+rule file,
+unit template,
+workflow and source string and fails when a `pants` command pairs `export-codegen` or `run`
+with a concrete target whose committed `BUILD` entry has a kind that goal does not take.
+Target kinds are read from the `BUILD` files,
+never from a list of targets in the test;
+historical records,
+paused and deprecated packages,
+fixtures and generated bundles keep their wording.
+The test checked the repository's live scope on 2026-12-20:
+it found 76 mismatched commands,
+in pages and source strings including the linter's closure messages and the git wrapper's e2e notes,
+and corrected them before the guard passed.
+
+Pants 2.34.0 itself cannot be made to fail the misuse through a setting.
+Its installed `pants/backend/codegen/export_codegen_goal.py` returns `ExportCodegen(exit_code=0)`
+after logging `No codegen files/targets matched` when no target has a matching codegen source;
+the `export-codegen` goal exposes no options,
+and the global `--unmatched-cli-globs` option applies only to files and globs given on the command line.
+The installed release's `run` goal does exit 1 when given an `adhoc_tool`,
+with `NoApplicableTargetsException` naming the target types it accepts.
+A check in this repository could make `export-codegen` exit nonzero only by wrapping `pants` on the
+PATH or by shipping a Pants plugin that overrides the goal;
+neither is small compared with this guard,
+so both were left out.
+
 ## Binaries
 
 ### task-command

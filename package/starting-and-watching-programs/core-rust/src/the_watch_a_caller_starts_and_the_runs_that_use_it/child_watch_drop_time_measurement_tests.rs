@@ -8,7 +8,7 @@
 //!  in `lock/stopped_git_locks_tests.rs` (`measure_how_long_a_lock_sweep_takes`),
 //!  because the sweep is the program's and this file is the library's.
 //!  Run:
-//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture measure_how_long_dropping_a_watch`.
+//! `pants --no-pantsd run //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture measure_how_long_dropping_a_watch`.
 #![cfg(unix)]
 
 use super::*;

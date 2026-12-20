@@ -254,7 +254,7 @@ pub fn driver_state(
         Ok(name) => name,
         Err(ToolchainGap::NoRustup(reason)) => {
             return DriverState::Missing(format!(
-                "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `pants --no-pantsd export-codegen //:chromapm.install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
+                "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `pants --no-pantsd run //:chromapm.install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
             ));
         }
         // What: a toolchain the library's directory selects, whose name rustup cannot tell apart.

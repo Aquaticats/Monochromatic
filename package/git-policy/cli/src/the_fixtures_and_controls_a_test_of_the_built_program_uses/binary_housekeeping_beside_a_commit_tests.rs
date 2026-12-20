@@ -14,7 +14,7 @@
 //! and that neither waited longer than a bound no queue of housekeeping may push a person's work past.
 //! Run it alone,
 //! because it creates its own queue and wants the host to itself:
-//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.binary.host -- --run-ignored only housekeeping_beside_a_commit --no-capture`
+//! `pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- --run-ignored only housekeeping_beside_a_commit --no-capture`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4173,7 +4173,7 @@ fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored the_threads_at_the_hand_over_fork --success-output=final
+/// pants --no-pantsd run //package/git-policy/cli:native.test.host -- --run-ignored the_threads_at_the_hand_over_fork --success-output=final
 /// ```
 #[ignore = "a measurement for the record, not a control"]
 #[test]
