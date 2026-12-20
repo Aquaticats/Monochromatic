@@ -214,6 +214,26 @@ the fields of its JSON result and the reviewer's whole answer are in
 - The answer described the reviewer's own prompt and the losses of the `jq` program;
   the interview record lists them under "What that reviewer reported from its own seat".
 
+## Probe five, a headless session and a server on the repository's MCP library, 2026-12-20T10:37:40-05:00
+
+Every earlier probe used a hand-written server that answers `initialize`.
+The advisor server will sit on `@monochromatic-dev/mcp-stdio`,
+which answers `server/discover` and refuses `initialize`.
+A headless session in an empty folder was given only the built `search-fetch` server,
+which sits on that library:
+
+```bash
+# doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+claude --print --model haiku --mcp-config headless-mcp.json --strict-mcp-config --output-format json \
+  'List the exact names of every tool you have whose name starts with mcp__, one per line. ...'
+```
+
+- The session answered `mcp__search-fetch__web_fetch` and `mcp__search-fetch__web_search`,
+  and said both were deferred until a tool search.
+- So a headless session connects to a server on that library today.
+  The record `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md` says such a connection has also failed,
+  on a day when a remote switch was off.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:
