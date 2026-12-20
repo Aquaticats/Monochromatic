@@ -121,4 +121,18 @@ pub(crate) enum Read {
     },
     /// Try the keystore again after a system unlock prompt finished.
     RetryUnlock,
+    #[cfg(test)]
+    /// Hold or release pending wide-page read ahead for an ordering test.
+    SetReadAheadPaused {
+        /// True to hold pending read-ahead rows until released or drained.
+        paused: bool,
+        /// One-shot channel signalling that the hold flag changed.
+        reply: SyncSender<()>,
+    },
+    #[cfg(test)]
+    /// Resolve every pending wide-page read-ahead row before replying.
+    DrainReadAhead {
+        /// One-shot channel signalling that pending read ahead finished.
+        reply: SyncSender<()>,
+    },
 }

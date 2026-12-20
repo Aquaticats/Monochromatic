@@ -23,6 +23,11 @@ use truepeak_core::{
 };
 /// Import the actor state these operations extend.
 use super::actor::ActorState;
+/// Import the read-ahead step type and screen span helper the screen lookup plans with.
+use super::read_ahead::{
+    ReadAheadStep,
+    screen_bounds,
+};
 /// Import the page lookup result and flag.
 use super::PageLookup;
 
@@ -239,13 +244,13 @@ impl ActorState {
 /// Exact-path filtering over page lookups.
 impl ActorState {
     /// What:
-    ///     `pub(super) fn lookup_page(&mut self, paths: &[PathBuf]) -> PageLookup` looks up requested paths using
-    ///     each page's full-listing clusters,
+    ///     `pub(super) fn lookup_page(&mut self, paths: &[PathBuf], screen: bool) -> PageLookup` looks up requested
+    ///     paths using each page's full-listing clusters,
     ///     grouped and prefetched one page at a time in request order.
     /// Why:
     ///     The rows on screen come from one page read and the rest of a fitting page stays cached;
-    ///     a wide page prefetches only the folders of the rows asked for,
-    ///     and the returned flag tells the sweep to stop there.
+    ///     a wide page prefetches only the folders of the rows asked for and plans two screens ahead and one behind
+    ///     when `screen` is true.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -254,7 +259,12 @@ impl ActorState {
     pub(super) fn lookup_page(
         &mut self,
         paths: &[PathBuf],
+        screen: bool,
     ) -> PageLookup {
+        if screen {
+            self.read_ahead.clear_pending();
+        }
+        let mut planned_steps: Vec<ReadAheadStep> = Vec::new();
         // What:     Allocate one result slot per requested path, initially missing.
         // Why:      Every early return and every page group writes into the caller's exact path order.
         //
@@ -442,7 +452,7 @@ impl ActorState {
         // let wholePage = true;
         // ```
         let mut whole_page: bool = true;
-        for members in &group_members {
+        for (group_index, members) in group_members.iter().enumerate() {
             let mut view: Vec<PrivacyCacheListed> = Vec::with_capacity(members.len());
             let mut clusters: Vec<u64> = Vec::with_capacity(members.len());
             let mut complete: bool = true;
@@ -480,12 +490,31 @@ impl ActorState {
                             decisions[pending[position].request_index] = track.measured;
                         }
                     }
+                    if screen && let Some(page_slot) = group_keys[group_index] {
+                        let mut page_rows: Vec<Option<(usize, usize)>> = Vec::with_capacity(members.len());
+                        for &position in members {
+                            page_rows.push(pending[position].page_row);
+                        }
+                        if let Some((screen_start, screen_end)) = screen_bounds(&page_rows, page_slot) {
+                            let page_len: usize = self.pages.page(page_slot).rows.len();
+                            planned_steps.extend(self.read_ahead.plan_visible(
+                                page_slot,
+                                screen_start,
+                                screen_end,
+                                page_len,
+                                fit,
+                            ));
+                        }
+                    }
                 }
                 Err(error) => {
                     tracing::warn!(%error, "peak cache page lookup failed");
                     whole_page = false;
                 }
             }
+        }
+        if screen {
+            self.read_ahead.set_pending(planned_steps);
         }
         return PageLookup {
             decisions,
@@ -527,7 +556,7 @@ impl ActorState {
         // ```ts
         // const found = this.lookupPage(paths);
         // ```
-        let found = self.lookup_page(paths);
+        let found = self.lookup_page(paths, false);
         // What:     Keep each path whose decision is final and non-estimate.
         // Why:      Only an exact measurement lets the sweep skip decoding that row.
         //
