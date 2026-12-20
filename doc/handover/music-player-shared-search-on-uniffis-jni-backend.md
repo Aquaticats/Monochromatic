@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:26:18-05:00)
+## State (2026-12-20T10:29:52-05:00)
 
-Thirteen Pi runs are going,
+Twelve Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -69,15 +69,6 @@ Shared Search:
    so one track's path went to the writer pool's provider;
    the owner was told.
    Its later output held counts and timings only.
-
-The Pi launcher:
-
-- `pi-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`
-   (branch `fix/pi-shared-subagent-driver-the-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`):
-   eight starts of this session died on 2026-12-20 because their batch lists said `"cpu": 2`,
-   which the launcher reads as 2 percent of one processor.
-   The round makes the launcher refuse such a value and makes a throttled start say so.
-   The session "CLI git rust implementation handover" agreed that this session makes the change.
 
 Started at 10:23 (-05:00),
 on files other runs are also changing,
