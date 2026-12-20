@@ -109,6 +109,7 @@ export type GcloudWorld = {
   readonly sshExitCode?: number;
   readonly sshFails?: string;
   readonly sshDelayMs?: number;
+  readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };

@@ -2181,6 +2181,8 @@ await describe({
               sandbox,
               world: {
                 machineTypes: gcloudStandardMachineTypes(),
+                sshStderr: 'warning for stand-in-project\n',
+                sshTransientFailures: 1,
                 zones: gcloudStandardZones(),
               },
             },);
@@ -2197,6 +2199,9 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-wt-',);
+            expect(result.stderr,).toContain('warning for st...',);
+            expect(result.stderr,).not.toContain('stand-in-project',);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
@@ -2217,7 +2222,15 @@ await describe({
             expect(createText,).toContain('--no-service-account',);
             expect(createText,).toContain('--no-scopes',);
             const sshCalls = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
-            const command = sshCalls[0]?.find(function isCommand(arg,) {
+            expect(sshCalls.filter(function isReadiness(call,) {
+              return call.includes('--command=true',);
+            },).length,).toBeGreaterThanOrEqual(2,);
+            const scriptCall = sshCalls.find(function isScript(call,) {
+              return call.some(function isWeighted(arg,) {
+                return arg.startsWith('--command=',) && arg.includes('systemd-run',);
+              },);
+            },);
+            const command = scriptCall?.find(function isCommand(arg,) {
               return arg.startsWith('--command=',);
             },) ?? '';
             expect(command,).toContain('sudo',);
@@ -2485,6 +2498,35 @@ await describe({
             expect(world.disks ?? [],).toEqual([],);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toHaveLength(1,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'refuses a non-transient SSH readiness failure at once and removes the unclaimed machine and disk',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshFails: 'Permission denied (publickey).',
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('refused the SSH readiness probe',);
+            expect(result.stderr,).toContain('Permission denied',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
           },
           timeout: 20_000,
         },),
