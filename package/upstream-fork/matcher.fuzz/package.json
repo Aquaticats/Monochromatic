@@ -12,8 +12,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "fast-check": "catalog:",
-    "matcher": "catalog:",
-    "typescript": "catalog:"
+    "matcher": "catalog:"
   },
   "repository": {
     "type": "git",

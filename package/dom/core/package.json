@@ -22,10 +22,9 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
-    "@playwright/test": "catalog:",
-    "typescript": "catalog:"
+    "@playwright/test": "catalog:"
   },
-  "version": "0.0.14",
+  "version": "0.0.15",
   "private": true,
   "repository": {
     "type": "git",

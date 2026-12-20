@@ -1,6 +1,9 @@
 //! What:
 //! The library behind the `async-prompt` program:
-//! the program's name and the command line that starts it.
+//! the program's name,
+//! the command line that starts it,
+//! the text that reaches a shell and a terminal,
+//! and what each folder needed between prompts.
 //! Why:
 //! Kept apart from `main.rs`,
 //! so tests can call each step without starting a process.
@@ -12,6 +15,8 @@
 //! // index.ts
 //! export * from './naming_the_program';
 //! export * from './reading_the_command_line';
+//! export * from './making_text_safe_for_a_shell_and_a_terminal';
+//! export * from './keeping_what_a_folder_needed';
 //! ```
 
 /// Names the program:
@@ -21,3 +26,10 @@ pub mod naming_the_program;
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.
 pub mod reading_the_command_line;
+
+/// Makes text safe for the terminal and for each shell's prompt.
+pub mod making_text_safe_for_a_shell_and_a_terminal;
+
+/// Keeps what each folder needed between prompts:
+/// the rows each width needed and each slow segment's last shown value.
+pub mod keeping_what_a_folder_needed;

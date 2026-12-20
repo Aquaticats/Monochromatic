@@ -22,11 +22,10 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "csstype": "catalog:",
-    "typescript": "catalog:"
+    "csstype": "catalog:"
   },
   "dependencies": {},
-  "version": "0.0.7",
+  "version": "0.0.8",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

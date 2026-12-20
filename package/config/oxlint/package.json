@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-oxlint",
-  "version": "0.0.81",
+  "version": "0.0.82",
   "private": false,
   "keywords": [
     "oxlint",
@@ -13,8 +13,7 @@
     "@monochromatic-dev/oxlint-plugin-stylistic": "workspace:*",
     "@monochromatic-dev/oxlint-plugin-test-import": "workspace:*",
     "@monochromatic-dev/oxlint-plugin-tsdoc": "workspace:*",
-    "oxlint": "catalog:",
-    "typescript": "catalog:"
+    "oxlint": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

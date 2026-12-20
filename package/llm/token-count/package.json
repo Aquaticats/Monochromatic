@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/llm-token-count",
   "description": "Token counting for Claude models using the Anthropic API.",
   "type": "module",
-  "version": "0.0.74",
+  "version": "0.0.75",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "bin": {
@@ -33,7 +33,6 @@
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "nano-spawn": "catalog:",
-    "typescript": "catalog:"
+    "nano-spawn": "catalog:"
   }
 }

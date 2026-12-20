@@ -18,11 +18,10 @@
     "LICENSES"
   ],
   "devDependencies": {
-    "@monochromatic-dev/config-typescript": "workspace:*",
-    "typescript": "catalog:"
+    "@monochromatic-dev/config-typescript": "workspace:*"
   },
   "dependencies": {},
-  "version": "0.0.1",
+  "version": "0.0.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
