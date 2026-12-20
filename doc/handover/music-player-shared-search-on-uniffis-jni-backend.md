@@ -139,12 +139,11 @@ The peak cache:
 - The tests of `package/monorepo-task/core-exec` read the package's built files:
    on `main` after a merge,
    `:build` runs before `:test`.
-- A Pants build can exit 0 and write nothing,
-   answered from the cache of another checkout that built the same sources
-   (issue 7129,
-   found 2026-12-20).
-   A build whose files a test or a program is about to read takes `--no-local-cache`,
-   and what it built is checked by what the built program does.
+- A plain Pants build writes its files on `main`,
+   so a build needs no `--no-local-cache`
+   (issue 7129).
+   A build that exits 0 within a second or two and writes nothing is a regression,
+   reported on that issue.
 - A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
    The test `repository-document-claims.unit.test.ts` of `core-exec` refuses a pointer by position there,
    and the repository linter does not catch one.

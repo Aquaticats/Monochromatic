@@ -15,6 +15,7 @@ import type {
   PackageCheck,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
+import type { LandedCommit, } from './daily-update-run-types.ts';
 
 /**
  Lines of moved versions an issue lists.
@@ -257,6 +258,25 @@ export function titleCauseOf(error: FirstError,): string {
 }
 
 /**
+ Writes a list of commits as code spans with their subjects, for a report line.
+
+ @param commits - commits that landed during the run
+
+ @returns the list text
+
+ @example
+ ```ts
+ landedCommitsText([{ commit: 'abc', subject: 'a change', },],); // '`abc` a change'
+ ```
+ */
+export function landedCommitsText(commits: readonly LandedCommit[],): string {
+  return commits.map(function one(commit,) {
+    return `\`${commit.commit}\` ${commit.subject}`;
+  },)
+    .join('; ',);
+}
+
+/**
  Writes the issue for a package the update broke.
 
  @param check - the check that newly fails
@@ -270,6 +290,8 @@ export function titleCauseOf(error: FirstError,): string {
  @param moves - what moved, per lock
 
  @param buildFailed - whether the build that runs before the check is what stopped working, so the check never ran
+
+ @param landedCommits - commits that landed on the branch during the run, not made by the update
 
  @returns the title, body, comment and labels
 
@@ -285,6 +307,7 @@ export function renderIssue({
   baselineCommit,
   moves,
   buildFailed = false,
+  landedCommits = [],
 }: {
   readonly check: PackageCheck;
   readonly firstError: FirstError;
@@ -292,6 +315,7 @@ export function renderIssue({
   readonly baselineCommit: string;
   readonly moves: readonly MoveSource[];
   readonly buildFailed?: boolean;
+  readonly landedCommits?: readonly LandedCommit[];
 },): RenderedIssue {
   /**
    The hidden line later runs search for.
@@ -350,6 +374,12 @@ export function renderIssue({
     ? `- The repository was at \`${baselineCommit}\` before the update.`
     : `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`;
   /**
+   Line naming other commits that landed during the run, so the check is not blamed on the update alone.
+   */
+  const landedLines = landedCommits.length === 0 ? [] : [
+    `- Commits that landed on the branch during the run, not made by the update: ${landedCommitsText(landedCommits,)}.`,
+  ];
+  /**
    Lines of the body.
    */
   const body = [
@@ -362,6 +392,7 @@ export function renderIssue({
     '',
     `- Update commits: ${commits}.`,
     baselineLine,
+    ...landedLines,
     '',
     '## What moved',
     '',
@@ -406,6 +437,7 @@ export function renderIssue({
     isForkTest
       ? `- The repository was at \`${baselineCommit}\` before the update.`
       : `- The repository was at \`${baselineCommit}\` when the check last passed.`,
+    ...landedLines,
     '',
     '```text',
     firstError.excerpt,
