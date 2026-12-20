@@ -73,6 +73,10 @@ The packages that are here are the ones the crate's build and its controls use: 
 
  Unapproved and non-final: the owner declares completion.
  */
+import {
+  KERNEL_SOURCE_SITE,
+  runningReleaseKernelSourceLines,
+} from './linux-kernel-source-modules-for-a-running-release.ts';
 import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   gitLfsLinesOf,
@@ -136,7 +140,7 @@ export const RENTED_BTRFS_MODULES_ROOT = '/opt/btrfs-modules';
 
  The series is read from the running kernel's release, so no kernel version is written here as a fixed number.
  */
-export const RENTED_KERNEL_SOURCE_SITE = 'https://cdn.kernel.org/pub/linux/kernel';
+export const RENTED_KERNEL_SOURCE_SITE = KERNEL_SOURCE_SITE;
 
 /**
  Where the Git this preparation builds is installed, which the action's script puts first on its search path.
@@ -350,53 +354,20 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  BTRFS_MODULE_DIR=${RENTED_BTRFS_MODULES_ROOT}/$KERNEL_RELEASE`,
     '  if test ! -f $BTRFS_MODULE_DIR/btrfs.ko; then',
     '    echo "RENTED-MACHINE: building btrfs modules for kernel $KERNEL_RELEASE"',
-    '    KERNEL_SERIES=$(uname -r | cut --delimiter=. --fields=1)',
-    `    if ! curl --fail --location --retry 2 --max-time 900 --output /root/linux-btrfs.tar.xz ${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz; then`,
-    '      echo "RENTED-MACHINE: kernel.org has no source tarball linux-$KERNEL_RELEASE.tar.xz for this machine kernel; the btrfs fixture root cannot be built. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    `    if ! curl --fail --location --retry 2 --max-time 120 --output /root/kernel-sha256sums.asc ${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/sha256sums.asc; then`,
-    '      echo "RENTED-MACHINE: kernel.org has no sha256sums.asc for source series v$KERNEL_SERIES.x, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    '    KERNEL_SHA256=$(awk -v name="linux-$KERNEL_RELEASE.tar.xz" \'$2 == name {print $1}\' /root/kernel-sha256sums.asc)',
-    '    if test -z "$KERNEL_SHA256"; then',
-    '      echo "RENTED-MACHINE: kernel.org sha256sums.asc names no linux-$KERNEL_RELEASE.tar.xz, so the btrfs modules for kernel $KERNEL_RELEASE cannot be checked. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    `    printf '%s  %s\\n' "$KERNEL_SHA256" /root/linux-btrfs.tar.xz | sha256sum --check --strict -`,
-    '    if test -d /root/linux-btrfs-tree; then',
-    '      rm --recursive --force /root/linux-btrfs-tree',
-    '    fi',
-    '    mkdir --parents /root/linux-btrfs-tree',
-    '    tar --extract --xz --file /root/linux-btrfs.tar.xz --directory /root/linux-btrfs-tree --strip-components=1',
-    '    if test -r /proc/config.gz; then',
-    '      zcat /proc/config.gz > /root/linux-btrfs-tree/.config',
-    '    elif test -r /boot/config-$KERNEL_RELEASE; then',
-    '      cp /boot/config-$KERNEL_RELEASE /root/linux-btrfs-tree/.config',
-    '    else',
-    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE exposes no configuration at /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs modules cannot be built from the running configuration. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    '    cp /root/linux-btrfs-tree/.config /root/linux-btrfs-tree/.config.running',
-    '    if ! grep --quiet \'^CONFIG_MODULES=y\' /root/linux-btrfs-tree/.config.running; then',
-    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE was built without CONFIG_MODULES, so its btrfs module cannot be loaded. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    '    if grep --quiet \'^CONFIG_MODVERSIONS=y\' /root/linux-btrfs-tree/.config.running; then',
-    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE was built with CONFIG_MODVERSIONS=y, whose symbol versions are not in /proc/config.gz or /boot/config-$KERNEL_RELEASE, so its btrfs module cannot be built safely. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    '    if grep --quiet \'^CONFIG_MODULE_SIG_FORCE=y\' /root/linux-btrfs-tree/.config.running; then',
-    '      echo "RENTED-MACHINE: kernel $KERNEL_RELEASE requires signed modules (CONFIG_MODULE_SIG_FORCE=y), so its unsigned btrfs module cannot be loaded. $BTRFS_TESTS_HINT" >&2',
-    '      exit 1',
-    '    fi',
-    '    cd /root/linux-btrfs-tree',
-    '    scripts/config --module BTRFS_FS',
-    '    scripts/config --enable BTRFS_FS_POSIX_ACL',
-    '    make olddefconfig',
-    '    : > Module.symvers',
-    '    make --jobs="$(nproc)" modules_prepare',
+    ...runningReleaseKernelSourceLines({
+      label: 'RENTED-MACHINE',
+      hintReference: '$BTRFS_TESTS_HINT',
+      sourceDirectory: '/root/linux-btrfs-tree',
+      tarballPath: '/root/linux-btrfs.tar.xz',
+      sumsPath: '/root/kernel-sha256sums.asc',
+      configEdits: [
+        'scripts/config --module BTRFS_FS',
+        'scripts/config --enable BTRFS_FS_POSIX_ACL',
+      ],
+      subject: 'btrfs modules',
+      site: RENTED_KERNEL_SOURCE_SITE,
+      defineRelease: false,
+    },),
     '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules',
     '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=crypto modules',
     '    make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=lib/raid6 modules',
