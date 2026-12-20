@@ -35,7 +35,7 @@ import {
 /**
  A node installation path covered by the generated toolchain allowance.
  */
-const COVERED_NODE = '/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node';
+const COVERED_NODE = '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node';
 
 /**
  One rule fixture with the name the daemon keys it by.
@@ -647,7 +647,7 @@ await describe({
           ruleSet: buildRuleSet({ entries, },),
           subject: {
             ...DEFAULT_CONNECTION,
-            processPath: '/var/home/tester/.local/share/mise/installs/zig/0.15.2/zig',
+            processPath: '/mnt/srv/tester/.local/share/mise/installs/zig/0.15.2/zig',
           },
         },);
         expect(uncovered.verdict,).toBe('ask',);

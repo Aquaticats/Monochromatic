@@ -156,7 +156,7 @@ in a fresh cargo home:
 
 ```bash
 CARGO_HOME="${HOME}/temp/agent/binstall-diag" \
-  PATH="/var/home/user/Monochromatic/.cache/toolchain-bin:${HOME}/.cargo/bin:/usr/bin:/bin" \
+  PATH="~/Monochromatic/.cache/toolchain-bin:${HOME}/.cargo/bin:/usr/bin:/bin" \
   cargo binstall --dry-run --no-confirm --disable-strategies compile,quick-install \
   --version 0.1.0 monochromatic-mpm-shadow
 ```

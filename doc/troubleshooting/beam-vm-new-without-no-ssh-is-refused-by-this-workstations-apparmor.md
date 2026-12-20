@@ -9,9 +9,9 @@ Measured 2026-12-15T19:29:54-05:00 with `beam-client` 0.2.245:
 ```text
 $ ~/.local/bin/beam --no-input vm new --cpu 1 --memory 1024 --cpu-tier spot --no-desktop --ttl 60 mb-ssh-probe
 Creating VM...
-Saving key "/home/user/.beam/ssh/tmpl99zgu9_/identity" failed: Permission denied
+Saving key "~/.beam/ssh/tmpl99zgu9_/identity" failed: Permission denied
 ✗ Creating VM (64ms)
-Error: Unable to prepare VM SSH identity at /home/user/.beam/ssh/vm_ed25519: ssh-keygen failed
+Error: Unable to prepare VM SSH identity at ~/.beam/ssh/vm_ed25519: ssh-keygen failed
 ```
 
 Exit status was 1,

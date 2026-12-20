@@ -348,7 +348,7 @@ Three things then bite an image that installs a toolchain with it:
   as uid 1000:
 
   ```text
-  $ podman run --rm --network=none --user 1000 --env HOME=/home/tester <base> \
+  $ podman run --rm --network=none --user 1000 --env HOME=~ <base> \
       sh -c 'echo PATH=$PATH; echo RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN; rustc --version; /usr/bin/cargo --version'
   PATH=/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
   RUSTUP_TOOLCHAIN=nightly-2026-11-30

@@ -17,6 +17,7 @@
 //! expect(parseReceipt(done.text()).outcome).toBe('done');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::parse_receipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
@@ -47,7 +48,7 @@ const BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b";
 const TIME: &str = "2026-11-21T15:00:00Z";
 
 /// The canonical slot path.
-const SLOT: &str = "/home/user/repo/.claude/worktrees/one";
+const SLOT: &ControlHome = &ControlHome::named("user", "repo/.claude/worktrees/one");
 
 /// The source dataset.
 const SOURCE: &str = "zpcachyos/nosnap/clones/one";
@@ -434,7 +435,7 @@ fn each_identity_field_has_its_rule() {
             ..
         })
     ));
-    let path: String = done().text().replace(SLOT, "relative/one");
+    let path: String = done().text().replace(SLOT.text(), "relative/one");
     assert!(matches!(
         parse_receipt(path.as_str()),
         Err(ReceiptRefusal::Value {

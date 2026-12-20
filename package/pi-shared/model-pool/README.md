@@ -3,6 +3,18 @@
 The one record of which provider and model each Pi pool runs,
 and of the order Pi's virtual writer and reviewer ask them in.
 
+The last member is Ember (`vercel-ai-gateway/meta/muse-ember-1.1`),
+which the router asks after every other member refuses,
+whatever the refusal was,
+and keeps last under every allowance-expiry order.
+The owner's correction of 2026-12-19:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+Vercel is the route because two trial runs met no rate limit there
+where the same model through Vertex met 72.
+Its window and prices are read from Pi's catalog at run time,
+never typed in this package.
+
 To move a pool to another checkpoint or tier,
 or to change the order,
 edit `src/models-the-pi-pools-run.ts` and nothing else:

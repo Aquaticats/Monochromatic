@@ -74,7 +74,7 @@ and ended with
 and then
 
 ```text
-Error: test files failed: /home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli/bin/native-planted-controls.unit.test.ts
+Error: test files failed: ~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli/bin/native-planted-controls.unit.test.ts
 [//package/git-policy/cli:test:unit] ERROR task failed
 ```
 
@@ -490,7 +490,7 @@ run from the worktree's top level on the tree the round ends with,
 
 ```text
 [//package/git-policy/cli:native:ts-checks] $ node bin/native-ts-checks.ts
-/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli at 3e33b92dfe
+~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli at 3e33b92dfe
 //package/git-policy/cli:test:unit: exit 0
 //package/git-policy/cli:test:unit: 117 unit test files, and 278 suites reported [PASS]
 //package/git-policy/cli:lint:types: exit 0
@@ -836,7 +836,7 @@ section 5 names its test and the two commits that brought the lines.
   the script's own output is `keep/report-quote-check.txt`,
   one `PRESENT` line for each quotation and a last line that counts them all present.
 - The page passed the repository's linter,
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
   exit 0 with no finding and nothing printed,
   and its clean runs are kept among the `step-*lint-markdown*` logs;
   `pandoc --from=gfm --to=html5 <this page>` rendered it with no error,

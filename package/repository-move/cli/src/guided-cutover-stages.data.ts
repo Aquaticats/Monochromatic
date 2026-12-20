@@ -141,7 +141,7 @@ export async function cutoverStages(
    */
   const thawRollback = 'run the thaw command (unfreezes everything and restarts the stopped units)';
   /**
-   The repository as kopia's source names it: kopia recorded the source as `/home/user/Monochromatic`
+   The repository as kopia's source names it: kopia recorded the source as `~/Monochromatic`
    (plan item W12), the other spelling of the same folder.
    */
   const kopiaSource = c.repo

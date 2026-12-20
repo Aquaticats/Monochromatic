@@ -9,7 +9,7 @@ The affected entry was `ui-source:728`.
 The authored reference source contained:
 
 ```js
-// /home/user/temp/agent/promises-revision/chat-ui-before-ticket-print.local.mjs
+// ~/temp/agent/promises-revision/chat-ui-before-ticket-print.local.mjs
 responseEntry.textContent = '✓ ' + reply;
 ```
 
@@ -33,7 +33,7 @@ Do not attribute it to font fallback without a deciding source trace.
 The confirmed pipeline is:
 
 1.  The lesson renders `#ui-source` from its authored JavaScript.
-    `/home/user/temp/agent/promises-revision/chat-ui-before-ticket-print.local.mjs:102-106`
+    `~/temp/agent/promises-revision/chat-ui-before-ticket-print.local.mjs:102-106`
     used literal checkmarks in three string values.
 2.  The verifier invokes agent-browser `pdf`.
     In upstream agent-browser 0.38.1,
@@ -47,7 +47,7 @@ The confirmed pipeline is:
         .await?;
     ```
 
-3.  `/home/user/temp/agent/promises-revision/verify-presentation.mjs:149-160` calls `pdftotext -layout` on that PDF,
+3.  `~/temp/agent/promises-revision/verify-presentation.mjs:149-160` calls `pdftotext -layout` on that PDF,
     removes whitespace,
     and compares source passages character-for-character against its independent DOM inventory.
     This detects the glyph displacement even though source text is otherwise complete.
@@ -88,7 +88,7 @@ Failing catalog:
 Keep the runtime character while writing ASCII escape syntax into the authored JavaScript:
 
 ```js
-// /home/user/temp/agent/promises-revision/chat-ui.mjs
+// ~/temp/agent/promises-revision/chat-ui.mjs
 responseEntry.textContent = '\u2713 ' + reply;
 progress.textContent = '\u2713 Reply received for this send';
 thread.status.textContent = label + ' · \u2713 Send fulfilled';

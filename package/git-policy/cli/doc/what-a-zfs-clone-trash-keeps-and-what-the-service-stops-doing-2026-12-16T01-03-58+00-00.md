@@ -8,7 +8,7 @@ Both report release 0.6.1-alpha.107.
 
 The guest held a 4 GiB file-backed encrypted pool (aes-256-gcm,
 recordsize 32K,
-compression zstd-3) whose checkout dataset mounted `/home/zfs-measure-fixture/monochromatic-git-checkout`.
+compression zstd-3) whose checkout dataset mounted `~/monochromatic-git-checkout`.
 A snapshot named `@clean` held ten ignored directories `.claude/worktrees/w0` to `.claude/worktrees/w9`,
 each with 50 folders of 100 empty files,
 which is 50,000 files per clone.

@@ -14,6 +14,7 @@
 //! expect(mountsOfSource(table, 'zpcachyos/…/clones/one').length).toBe(2);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     a_copy_follows_the_host_unmount,
     is_of_source,
@@ -29,9 +30,11 @@ const SOURCE: &str = "zpcachyos/nosnap/clones/one";
 
 /// One table with the slot's own mount and a bind of the clone beside it.
 fn held_twice() -> Vec<MountFacts> {
-    let text: &str = concat!(
-        "41 30 0:32 / /home/user/Monochromatic/.claude/worktrees/one ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n",
-        "42 30 0:32 /sub /home/user/elsewhere ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n"
+    let text: String = format!(
+        "41 30 0:32 / {} ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n\
+42 30 0:32 /sub {} ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n",
+        control_home("user", "Monochromatic/.claude/worktrees/one"),
+        control_home("user", "elsewhere")
     );
     return parse_mount_table(text.as_bytes());
 }
@@ -79,12 +82,12 @@ fn a_bind_of_the_clone_is_a_holder_beside_the_slot_mount() {
     assert_eq!(held.len(), 2);
     assert_eq!(
         held[0].mount_point,
-        std::path::PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one")
+        std::path::PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one"))
     );
     assert_eq!(held[0].root, std::path::PathBuf::from("/"));
     assert_eq!(
         held[1].mount_point,
-        std::path::PathBuf::from("/home/user/elsewhere")
+        std::path::PathBuf::from(control_home("user", "elsewhere"))
     );
     assert_eq!(held[1].root, std::path::PathBuf::from("/sub"));
 }

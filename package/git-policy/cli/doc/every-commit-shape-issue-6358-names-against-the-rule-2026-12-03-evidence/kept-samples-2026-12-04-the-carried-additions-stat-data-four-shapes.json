@@ -1,5 +1,5 @@
 {
- "binary": "/home/ubuntu/bins/carried-additions",
+ "binary": "~/bins/carried-additions",
  "spread_rounds": 4,
  "paired_rounds": 6,
  "plant_milliseconds": 0.0,

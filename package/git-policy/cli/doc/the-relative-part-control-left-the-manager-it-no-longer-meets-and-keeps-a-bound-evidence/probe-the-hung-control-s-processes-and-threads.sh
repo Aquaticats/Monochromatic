@@ -11,13 +11,13 @@ echo "===== 1. the fixture the hung test left"
 ps -eo pid,ppid,stat,etimes,comm,args --sort=start_time | grep -E "native_binary|cli-git-service|monochromatic-git-policy-cli" | grep -v grep
 echo
 echo "===== 2. the fixture folders"
-ls -d /home/ubuntu/btrfs-fixtures/process-*/native-binary-*-long-runtime-relative-part* 2>/dev/null
+ls -d ~/btrfs-fixtures/process-*/native-binary-*-long-runtime-relative-part* 2>/dev/null
 echo
 echo "===== 3. the holders of a relative-part spelling"
-ls -d /home/ubuntu/temp/agent/relative-part-* 2>/dev/null
+ls -d ~/temp/agent/relative-part-* 2>/dev/null
 echo
 echo "===== 4. the commit of a repository the hung test made"
-for repo in /home/ubuntu/btrfs-fixtures/process-*/native-binary-*-long-runtime-relative-part*/repo; do
+for repo in ~/btrfs-fixtures/process-*/native-binary-*-long-runtime-relative-part*/repo; do
     if [ -d "$repo/.git" ]; then
         echo "-- $repo"
         git -C "$repo" log --format='%H %s' --all 2>&1 | head -5
@@ -59,7 +59,7 @@ for pid in $(pgrep -f "cli-git-service" ; pgrep -f "monochromatic-git-policy-cli
 done
 echo
 echo "===== 9. the directories of the runtime the spelling names"
-for d in /home/ubuntu/btrfs-fixtures/process-*/native-binary-*/rt*/; do
+for d in ~/btrfs-fixtures/process-*/native-binary-*/rt*/; do
     echo "-- $d"
     ls -la "$d" 2>&1 | head -10
     ls -la "$d"/monochromatic-git-policy-cli 2>&1 | head -10

@@ -1,7 +1,7 @@
 # The measurements the report rests on, with the command each came from
 
 Run in the worktree
-`/home/user/Monochromatic/.claude/worktrees/pi-survey-briefs-for-measure-where-each-step-of-the-wrapper-s-crate-split-and-source-layout-stands-to-of-2026-12-07`
+`~/Monochromatic/.claude/worktrees/pi-survey-briefs-for-measure-where-each-step-of-the-wrapper-s-crate-split-and-source-layout-stands-to-of-2026-12-07`
 at `HEAD` `9533394658`, and read again on `origin/main` `77c8c72000` where a line says so.
 Every command below is a read; none builds, tests, or writes.
 

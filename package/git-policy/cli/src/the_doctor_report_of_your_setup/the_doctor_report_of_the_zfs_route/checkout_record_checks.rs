@@ -59,7 +59,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = { path: '/var/lib/…/git-worktree-clone-checkout.json', checkout: '/home/user/Monochromatic', reading: { kind: 'recorded', record } };
+/// const facts = { path: '/var/lib/…/git-worktree-clone-checkout.json', checkout: '~/Monochromatic', reading: { kind: 'recorded', record } };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckoutRecordFacts {

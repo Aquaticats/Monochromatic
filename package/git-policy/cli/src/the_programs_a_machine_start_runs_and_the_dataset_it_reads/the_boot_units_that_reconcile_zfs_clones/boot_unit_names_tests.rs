@@ -16,7 +16,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(mountUnitName('/home/user/Monochromatic')).toBe('home-user-Monochromatic.mount');
+//! expect(mountUnitName('~/Monochromatic')).toBe('home-user-Monochromatic.mount');
 //! ```
 
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
@@ -43,18 +43,16 @@ use std::path::{
 #[test]
 fn the_mount_unit_name_matches_systemd_escape_for_the_paths_this_route_names() {
     assert_eq!(
-        mount_unit_name(Path::new("/home/user/Monochromatic")),
-        "home-user-Monochromatic.mount"
+        mount_unit_name(Path::new("/srv/user/Monochromatic")),
+        "srv-user-Monochromatic.mount"
     );
     assert_eq!(
-        mount_unit_name(Path::new(
-            "/srv/zfs-step-19-fixture/home/account/Monochromatic"
-        )),
-        r"srv-zfs\x2dstep\x2d19\x2dfixture-home-account-Monochromatic.mount"
+        mount_unit_name(Path::new("/srv/zfs-step-19-fixture/account/Monochromatic")),
+        r"srv-zfs\x2dstep\x2d19\x2dfixture-account-Monochromatic.mount"
     );
     assert_eq!(
-        mount_unit_name(Path::new("/home/user/Mono chrome")),
-        r"home-user-Mono\x20chrome.mount"
+        mount_unit_name(Path::new("/srv/user/Mono chrome")),
+        r"srv-user-Mono\x20chrome.mount"
     );
     assert_eq!(mount_unit_name(Path::new("/")), "-.mount");
 }
@@ -62,12 +60,12 @@ fn the_mount_unit_name_matches_systemd_escape_for_the_paths_this_route_names() {
 #[test]
 fn a_trailing_slash_and_a_doubled_slash_change_no_name() {
     assert_eq!(
-        mount_unit_name(Path::new("//home//user//Monochromatic//")),
-        mount_unit_name(Path::new("/home/user/Monochromatic"))
+        mount_unit_name(Path::new("//srv//user//Monochromatic//")),
+        mount_unit_name(Path::new("/srv/user/Monochromatic"))
     );
     assert_eq!(
-        mount_unit_name(Path::new("/home/user/mono-chrome")),
-        r"home-user-mono\x2dchrome.mount",
+        mount_unit_name(Path::new("/srv/user/mono-chrome")),
+        r"srv-user-mono\x2dchrome.mount",
         "the separator's own byte is escaped"
     );
 }
@@ -79,7 +77,7 @@ fn the_key_loading_unit_name_is_the_one_the_generator_wrote() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout')).toBe('zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service');
+    // expect(keyLoadUnitName('zfsstep19~')).toBe('zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service');
     // ```
     assert_eq!(
         key_load_unit_name("zfsstep19/home/monochromatic-git-checkout"),
@@ -129,7 +127,7 @@ fn a_nested_unit_name_carries_the_dataset_s_short_word() {
 
 #[test]
 fn a_word_for_a_command_line_admits_no_space_quote_or_backslash() {
-    assert!(is_one_word("/home/user/Monochromatic"));
+    assert!(is_one_word("/srv/user/Monochromatic"));
     assert!(!is_one_word(""));
     assert!(!is_one_word("two words"));
     assert!(!is_one_word("a\tb"));
@@ -150,10 +148,10 @@ fn a_unit_name_admits_the_backslash_systemd_escape_writes() {
 #[test]
 fn a_path_with_a_space_is_no_unit_word_and_one_without_is() {
     assert_eq!(
-        path_as_one_word(Path::new("/home/user/Monochromatic")),
-        Some("/home/user/Monochromatic")
+        path_as_one_word(Path::new("/srv/user/Monochromatic")),
+        Some("/srv/user/Monochromatic")
     );
-    assert_eq!(path_as_one_word(Path::new("/home/user/Mono chrome")), None);
+    assert_eq!(path_as_one_word(Path::new("/srv/user/Mono chrome")), None);
 }
 
 /// What:

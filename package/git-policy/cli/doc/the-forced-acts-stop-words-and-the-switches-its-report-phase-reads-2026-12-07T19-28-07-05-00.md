@@ -104,7 +104,7 @@ the arm stopped at the words:
 panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:782:5:
 the act's own stop named the unit it stopped and the line that starts it again: FORCEDACT
 phase=locked-unit-report-names-the-stop ... report=two forces were given, so this removal of the
-slot /home/forced-act-fixture/checkout/one stopped the service unit forced-act-report.service ...
+slot ~/checkout/one stopped the service unit forced-act-report.service ...
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12595 filtered out; finished in 41.52s
 ```
 

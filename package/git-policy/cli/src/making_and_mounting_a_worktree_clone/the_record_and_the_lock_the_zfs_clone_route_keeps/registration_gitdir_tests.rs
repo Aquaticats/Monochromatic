@@ -15,6 +15,7 @@
 //! expect(theGitdirARegistrationNames(registration)).toEqual({ kind: 'named', path: slotGit });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The reader and its two values.
 use super::{
     ARegistrationsGitdir,
@@ -157,8 +158,11 @@ fn a_gitdir_past_the_bound_is_unreadable() {
 #[test]
 fn a_gitdir_with_no_final_newline_names_its_path() {
     let registration: PathBuf = a_registration("registration-gitdir-no-newline");
-    let named: PathBuf =
-        Path::new("/home/user/Monochromatic/.git/worktrees/topic/.git").to_path_buf();
+    let named: PathBuf = Path::new(control_home(
+        "user",
+        "Monochromatic/.git/worktrees/topic/.git",
+    ))
+    .to_path_buf();
     std::fs::write(registration.join("gitdir"), named.display().to_string())
         .expect("the gitdir file");
     assert_eq!(

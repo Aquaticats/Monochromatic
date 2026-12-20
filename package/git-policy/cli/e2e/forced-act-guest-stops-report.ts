@@ -29,11 +29,10 @@ import {
 import type {
   GuestDriverOptions,
 } from '../bin/mvm-guest-options.ts';
-
-/**
- The folder a rented machine keeps this crate's tree and its build in.
- */
-const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
+import {
+  RENTED_ACCOUNT_HOME,
+  RENTED_MACHINE_ROOT,
+} from '../bin/native-rented-machine-prepare.ts';
 
 /**
  The crate's folder inside that tree.
@@ -115,8 +114,8 @@ export async function runTheStopsReportPhase(chosen: GuestDriverOptions,): Promi
     `export CLI_GIT_ZFS_FORCED_ACT_POOL=${POOL}`,
     `export CLI_GIT_ZFS_FORCED_ACT_ROOT=${FIXTURE_ROOT}`,
     `export CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=${JOURNAL_SOCKET}`,
-    'export PATH=/home/ubuntu/.cargo/bin:$PATH',
-    'export CARGO_HOME=/home/ubuntu/.cargo RUSTUP_HOME=/home/ubuntu/.rustup',
+    `export PATH=${RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH`,
+    `export CARGO_HOME=${RENTED_ACCOUNT_HOME}/.cargo RUSTUP_HOME=${RENTED_ACCOUNT_HOME}/.rustup`,
     'export XDG_RUNTIME_DIR=/run/user/0',
     'export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus',
     `if sudo --non-interactive env "PATH=$PATH" "CARGO_HOME=$CARGO_HOME" "RUSTUP_HOME=$RUSTUP_HOME" "CLI_GIT_ZFS_FORCED_ACT_GUEST=$CLI_GIT_ZFS_FORCED_ACT_GUEST" "CLI_GIT_ZFS_FORCED_ACT_POOL=$CLI_GIT_ZFS_FORCED_ACT_POOL" "CLI_GIT_ZFS_FORCED_ACT_ROOT=$CLI_GIT_ZFS_FORCED_ACT_ROOT" "CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=$CLI_GIT_TEST_ONLY_JOURNAL_SOCKET" "XDG_RUNTIME_DIR=/run/user/0" "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus" cargo nextest run --locked --offline --lib --features test-only-switches --run-ignored all --no-capture --status-level all --filterset "test(the_stops_report_phase_alone)" > /tmp/stops-report.log 2>&1; then status=0; else status=$?; fi`,

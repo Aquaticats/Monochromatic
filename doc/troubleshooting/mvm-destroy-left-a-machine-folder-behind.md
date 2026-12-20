@@ -37,7 +37,7 @@ and the project's listing afterwards answered `no VMs found`
 It held one `shared/` folder with the three files its round had pushed and written:
 
 ```text
-$ find /home/user/.local/share/mvm/vms/fm-s1
+$ find ~/.local/share/mvm/vms/fm-s1
 …/fm-s1
 …/fm-s1/shared
 …/fm-s1/shared/guest-crate-build.log.launch.sh

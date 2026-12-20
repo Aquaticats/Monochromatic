@@ -262,8 +262,6 @@ function standInPiForLocalFiles(): StandInPi {
       on(event, handler,) {
         handlers.push({ event, handler, },);
       },
-      registerCommand() {},
-      sendUserMessage() {},
     },
   };
 }
@@ -291,13 +289,69 @@ function standInContextForLocalFiles({
 },): PiExtensionContext {
   return {
     ...(cwd === undefined ? {} : { cwd, }),
-    isIdle() {
-      return true;
-    },
     ui: {
       notify(message: string, kind: 'info' | 'warning',) {
         shown.push({ message, kind, },);
       },
+    },
+  };
+}
+
+/**
+ The message Pi's extension runner throws when a captured context is used after the runtime was invalidated.
+
+ Copied from `@earendil-works/pi-coding-agent` 1.10.0 `dist/core/extensions/runner.js:489` (and `agent-session.js:1098`).
+ */
+const STALE_CONTEXT_MESSAGE = 'This extension ctx is stale after session replacement or reload.'
+  + ' Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload().'
+  + ' For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession.'
+  + ' For reload, do not use the old ctx after await ctx.reload().';
+
+/**
+ A stand-in session context that throws Pi's stale-context error once the session that owns it is gone.
+
+ @param shown - where the lines go while the context is live
+
+ @param cwd - the folder the session opened in
+
+ @returns the context and the way to retire it
+ */
+function standInContextThatAgesForLocalFiles({
+  shown,
+  cwd,
+}: {
+  readonly shown: { readonly message: string; readonly kind: 'info' | 'warning' }[];
+  readonly cwd: string;
+},): {
+  readonly context: PiExtensionContext;
+  readonly retire: () => void;
+} {
+  /**
+   Whether Pi has invalidated this context.
+   */
+  const state = { stale: false, };
+  /**
+   Throws as Pi's `assertActive()` does once this runtime is stale.
+   */
+  function assertLive(): void {
+    if (state.stale)
+      throw new Error(STALE_CONTEXT_MESSAGE,);
+  }
+  return {
+    context: {
+      cwd,
+      get ui() {
+        assertLive();
+        return {
+          notify(message: string, kind: 'info' | 'warning',) {
+            assertLive();
+            shown.push({ message, kind, },);
+          },
+        };
+      },
+    },
+    retire() {
+      state.stale = true;
     },
   };
 }
@@ -846,7 +900,7 @@ await describe({
                 return await delayed.promise;
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             /**
              What the session_start handler returns to Pi.
              */
@@ -875,7 +929,102 @@ await describe({
           },
         },),
         it({
-          name: 'starts no local write when Pi reloads the session, which is the guard against a reload loop',
+          name: 'drops the local write warning in --print mode when its context turns stale before Pi\'s next event',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The checkout the session opens in.
+             */
+            const checkout = join(workspace.path, 'checkout',);
+            await makeCheckout({ root: checkout, },);
+            const pi = standInPiForLocalFiles();
+            const shown: { message: string; kind: 'info' | 'warning' }[] = [];
+            const aged = standInContextThatAgesForLocalFiles({
+              shown,
+              cwd: checkout,
+            },);
+            const delayed = Promise.withResolvers<LocalGeneratedFilesRun>();
+            const started = Promise.withResolvers<void>();
+            const factory = factoryOf({
+              entryUrl: import.meta.url,
+              runRefresh: async function answerNothing() {
+                return { status: 0, stderr: '', };
+              },
+              runFileEnforcer: async function holdTheAnswer() {
+                started.resolve();
+                return await delayed.promise;
+              },
+            },);
+            await factory(pi.api,);
+            handlerOfForLocalFiles({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, aged.context,);
+            await started.promise;
+            aged.retire();
+            delayed.resolve({ ran: false, problem: 'file-enforcer was not found on PATH', },);
+            await new Promise(function later(resolve,) {
+              setTimeout(resolve, 20,);
+            },);
+            expect(shown,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'shows a pending local write warning on the fresh context Pi hands a reload in RPC mode, not the stale one',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The checkout the session opens in.
+             */
+            const checkout = join(workspace.path, 'checkout',);
+            await makeCheckout({ root: checkout, },);
+            const pi = standInPiForLocalFiles();
+            const shownBefore: { message: string; kind: 'info' | 'warning' }[] = [];
+            const shownAfter: { message: string; kind: 'info' | 'warning' }[] = [];
+            const oldSession = standInContextThatAgesForLocalFiles({
+              shown: shownBefore,
+              cwd: checkout,
+            },);
+            const freshSession = standInContextThatAgesForLocalFiles({
+              shown: shownAfter,
+              cwd: checkout,
+            },);
+            const delayed = Promise.withResolvers<LocalGeneratedFilesRun>();
+            const started = Promise.withResolvers<void>();
+            const factory = factoryOf({
+              entryUrl: import.meta.url,
+              runRefresh: async function answerNothing() {
+                return { status: 0, stderr: '', };
+              },
+              runFileEnforcer: async function holdTheAnswer() {
+                started.resolve();
+                return await delayed.promise;
+              },
+            },);
+            await factory(pi.api,);
+            /**
+             The session_start handler Pi calls again for a reload.
+             */
+            const onSessionStart = handlerOfForLocalFiles({
+              pi,
+              event: 'session_start',
+            },);
+            onSessionStart({ type: 'session_start', reason: 'startup', }, oldSession.context,);
+            await started.promise;
+            onSessionStart({ type: 'session_start', reason: 'reload', }, freshSession.context,);
+            oldSession.retire();
+            delayed.resolve({ ran: false, problem: 'file-enforcer was not found on PATH', },);
+            await new Promise(function later(resolve,) {
+              setTimeout(resolve, 20,);
+            },);
+            expect(shownBefore,).toEqual([],);
+            expect(shownAfter,).toHaveLength(1,);
+            expect(shownAfter[0]?.kind,).toBe('warning',);
+            expect(shownAfter[0]?.message,).toContain('file-enforcer was not found on PATH',);
+          },
+        },),
+        it({
+          name: 'starts no local write when Pi reloads the session',
           fn: async () => {
             await using workspace = await makeWorkspace();
             /**
@@ -899,7 +1048,7 @@ await describe({
                 return { ran: true, status: 0, stdout: '', stderr: '', };
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             /**
              The session_start handler a reload calls again.
              */
@@ -936,7 +1085,7 @@ await describe({
                 return { ran: true, status: 0, stdout: '', stderr: '', };
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             handlerOfForLocalFiles({
               pi,
               event: 'session_start',
@@ -972,7 +1121,7 @@ await describe({
                 throw new Error('the stand-in runner threw',);
               },
             },);
-            factory(pi.api,);
+            await factory(pi.api,);
             handlerOfForLocalFiles({
               pi,
               event: 'session_start',

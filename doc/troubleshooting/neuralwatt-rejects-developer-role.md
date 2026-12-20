@@ -94,7 +94,7 @@ which silently drops stored-credential resolution):
 
 ```sh // fixture harness, run in Monochromatic
 dsh --profile nwfix --from-default-profile headless --dump-config
-dsh plugin --profile nwfix add /var/home/user/Monochromatic/package/dsh-plugin/neuralwatt
+dsh plugin --profile nwfix add ~/Monochromatic/package/dsh-plugin/neuralwatt
 dsh --profile nwfix --patch ~/temp/agent/nw-fix.patch.yml --json "reply with exactly: pong"
 ```
 

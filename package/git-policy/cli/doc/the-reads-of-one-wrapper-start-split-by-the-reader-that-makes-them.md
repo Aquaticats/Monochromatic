@@ -82,7 +82,7 @@ and the bound falls on the reading rather than on the taking
 and `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`).
 
 In this checkout on 2026-12-06 the folder held 1,799,361 records at 10:57:46,
-counted by `ls -U /home/user/Monochromatic/.git/cli-git-lock-holders | wc --lines`
+counted by `ls -U ~/Monochromatic/.git/cli-git-lock-holders | wc --lines`
 (the brief's figure of 1,796,441 was counted at 10:38:11;
 the folder gains a record from every command of every session and gains about 800 every four minutes).
 The rest of the shape the fixture below reproduces,

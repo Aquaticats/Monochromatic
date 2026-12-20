@@ -47,7 +47,7 @@ type=AVC msg=audit(1796840061.835:10406): apparmor="DENIED" operation="signal" c
 Running `ffmpegthumbnailer` directly with an output path outside Dolphin's temp folder produced:
 
 ```text
-Error: Failed to open output file: /home/user/temp/agent/apparmor-mnt-encrypted-check-2026-12-09/thumb.png
+Error: Failed to open output file: ~/temp/agent/apparmor-mnt-encrypted-check-2026-12-09/thumb.png
 ```
 
 ## Root cause
@@ -167,7 +167,7 @@ rm /tmp/dolphin-AbCdEf/GhIjKl.png && rmdir /tmp/dolphin-AbCdEf
 # Negative controls proving boundaries remain enforced
 ffprobe -v error /mnt/encrypted/Archive.sqfs
 ffmpegthumbnailer -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm \
-  -o /home/user/temp/agent/thumb-neg-control-2026-12-09.png
+  -o ~/temp/agent/thumb-neg-control-2026-12-09.png
 ```
 
 ### Failing catalog
@@ -187,7 +187,7 @@ ffmpegthumbnailer -i /mnt/encrypted/low/Rick/rickroll_av1_under1M.webm \
   `ffprobe -v error /mnt/encrypted/Archive.sqfs` still exited 1 with `Permission denied` and logged
   `operation="open" profile="ffprobe" name="/mnt/encrypted/Archive.sqfs" requested_mask="r"`.
 - After the change (negative control B),
-  `ffmpegthumbnailer` writing `/home/user/temp/agent/thumb-neg-control-2026-12-09.png` still exited 255 with
+  `ffmpegthumbnailer` writing `~/temp/agent/thumb-neg-control-2026-12-09.png` still exited 255 with
   `Error: Failed to open output file` and logged `operation="mknod" profile="ffmpegthumbnailer"`.
 
 ### Passing catalog

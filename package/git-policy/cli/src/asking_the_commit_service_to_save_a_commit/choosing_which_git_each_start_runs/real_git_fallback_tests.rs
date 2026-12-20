@@ -18,6 +18,7 @@
 //! // expect(resolveRealGit({ path: 'wrapper', serviceUnit })).toMatchObject({ path: join(root, 'real/git') });
 //! ```
 #![cfg(unix)]
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// The resolver under test and the pieces its results are made of.
 use super::{
@@ -389,24 +390,26 @@ fn process_inputs_name_the_record_folder_below_the_runtime_directory_or_the_home
         .record_folder;
     };
     assert_eq!(
-        with_variables(Some("/run/user/7"), Some("/home/person")),
+        with_variables(Some("/run/user/7"), Some(control_home("person", ""))),
         Some(PathBuf::from("/run/user/7/monochromatic-git-policy-cli"))
     );
     assert_eq!(
-        with_variables(None, Some("/home/person")),
-        Some(PathBuf::from(
-            "/home/person/.run/monochromatic-git-policy-cli"
-        ))
+        with_variables(None, Some(control_home("person", ""))),
+        Some(PathBuf::from(control_home(
+            "person",
+            ".run/monochromatic-git-policy-cli"
+        )))
     );
     assert_eq!(
-        with_variables(Some(""), Some("/home/person")),
-        Some(PathBuf::from(
-            "/home/person/.run/monochromatic-git-policy-cli"
-        ))
+        with_variables(Some(""), Some(control_home("person", ""))),
+        Some(PathBuf::from(control_home(
+            "person",
+            ".run/monochromatic-git-policy-cli"
+        )))
     );
     assert_eq!(with_variables(None, None), None);
     assert_eq!(
-        with_variables(Some("run/user/7"), Some("/home/person")),
+        with_variables(Some("run/user/7"), Some(control_home("person", ""))),
         None
     );
 }

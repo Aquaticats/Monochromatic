@@ -60,7 +60,7 @@ const RUST_TOOLS = `${TOOLCHAIN_RULE_NAME_PREFIX}rust-tools`;
  Path of a tool installed below the toolchain root,
  which the allowance covers.
  */
-const COVERED_NODE = '/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node';
+const COVERED_NODE = '/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node';
 
 /**
  Builds an allow rule matching every path under the fictional home.
@@ -82,7 +82,7 @@ function allowRule({ name, precedence, }: { readonly name: string; readonly prec
     action: 'allow',
     enabled: true,
     precedence,
-    operator: { operand: 'process.path', data: '^/home/tester/', type: 'regexp', sensitive: true, },
+    operator: { operand: 'process.path', data: '^/srv/tester/', type: 'regexp', sensitive: true, },
   };
 }
 
@@ -413,11 +413,11 @@ await describe({
           {
             name: 'deny-always-simple-covered-cargo',
             action: 'deny',
-            operator: exactPathOperator({ data: '/home/tester/.cargo/bin/rustup', },),
+            operator: exactPathOperator({ data: '/srv/tester/.cargo/bin/rustup', },),
           },
           {
             name: 'reject-always-simple-uncovered',
-            operator: exactPathOperator({ data: '/var/home/tester/.local/share/mise/installs/zig/0.15.2/zig', },),
+            operator: exactPathOperator({ data: '/mnt/srv/tester/.local/share/mise/installs/zig/0.15.2/zig', },),
           },
           {
             name: 'reject-always-simple-disabled',
@@ -482,7 +482,7 @@ await describe({
           directory: fixture.directory,
           rule: {
             name: 'reject-always-simple-covered',
-            operator: exactPathOperator({ data: '/home/tester/.rustup/toolchains/nightly/bin/cargo', },),
+            operator: exactPathOperator({ data: '/srv/tester/.rustup/toolchains/nightly/bin/cargo', },),
           },
         },);
         await writeDaemonRule({ directory: fixture.directory, rule: { name: 'reject-always-simple-usr-bin-getent', }, },);
@@ -509,7 +509,7 @@ await describe({
           directory: fixture.directory,
           rule: {
             name: 'reject-always-simple-covered',
-            operator: exactPathOperator({ data: '/home/tester/.cargo/bin/cargo', },),
+            operator: exactPathOperator({ data: '/srv/tester/.cargo/bin/cargo', },),
           },
         },);
         await mkdir(fixture.backups,);
@@ -554,7 +554,7 @@ await describe({
         expect(
           firstMatch({
             directoryRules: rules,
-            processPath: '/var/home/tester/.local/share/mise/installs/zig/0.15.2/zig',
+            processPath: '/mnt/srv/tester/.local/share/mise/installs/zig/0.15.2/zig',
           },),
         ).toBe(NO_RULE_MATCHES,);
       },
@@ -565,7 +565,7 @@ await describe({
         /**
          Path both rules compare.
          */
-        const covered = '/home/tester/.cargo/bin/rustup';
+        const covered = '/srv/tester/.cargo/bin/rustup';
         /**
          Auto-saved reject for the path.
          */
@@ -807,7 +807,7 @@ await describe({
       fn: async () => {
         expect(() =>
           assertHomeBelongsToCaller({
-            home: '/home/me',
+            home: '/srv/me',
             homeOwnerUid: 1_000,
             effectiveUid: 0,
             sudoUid: '1000',
@@ -816,7 +816,7 @@ await describe({
         ).not.toThrow();
         expect(() =>
           assertHomeBelongsToCaller({
-            home: '/home/me',
+            home: '/srv/me',
             homeOwnerUid: 1_000,
             effectiveUid: 1_000,
             sudoUid: '2000',

@@ -115,7 +115,7 @@ export function decideFailure({
 
  @example
  ```ts
- stateDirectory({ home: '/home/example', },); // '/home/example/.local/state/rclone-bisync-garage-alert'
+ stateDirectory({ home: '~', },); // '~/.local/state/rclone-bisync-garage-alert'
  ```
  */
 export function stateDirectory({ home, }: Readonly<{ home: string; }>,): string {

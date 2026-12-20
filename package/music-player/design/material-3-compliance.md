@@ -2,7 +2,7 @@
 
 ## Source and scope
 
-The source is the user-supplied SingleFile archive at `/var/home/user/Downloads/m3.material.io/`.
+The source is the user-supplied SingleFile archive at `~/Downloads/m3.material.io/`.
 Its `manifest.json` identifies `https://m3.material.io/` as the original URL and
 records an archive time of 2026-09-03T12:22:11.605Z.
 The archive is a primary Google source.

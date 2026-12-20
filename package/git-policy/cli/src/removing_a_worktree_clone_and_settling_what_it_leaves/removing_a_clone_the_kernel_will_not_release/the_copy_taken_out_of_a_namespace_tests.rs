@@ -14,6 +14,7 @@
 //! test('an act that cannot enter is refused', () => { expect(takeTheCopyOut(...).word).toBe('holder-unendable'); });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     DESTINATION_MODE,
     NamespaceCopy,
@@ -38,15 +39,20 @@ use std::path::{
 /// the clone's copy below it,
 /// a slave of the checkout,
 /// and a second mount stacked over the copy.
-const A_TABLE: &str = "\
-31 1 0:30 / /home/user/work rw,relatime shared:12 - zfs tank/checkout rw\n\
-32 31 0:31 / /home/user/work/one rw,relatime - zfs tank/clones/one rw\n\
-33 31 0:30 / /home/user/work/report rw,relatime master:12 - zfs tank/checkout rw\n\
-34 32 0:99 / /home/user/work/one rw,relatime - tmpfs a-scratch rw\n";
+fn a_table() -> String {
+    let home: &str = control_home("user", "work");
+    return format!(
+        "31 1 0:30 / {} rw,relatime shared:12 - zfs tank/checkout rw\n\
+32 31 0:31 / {}/one rw,relatime - zfs tank/clones/one rw\n\
+33 31 0:30 / {}/report rw,relatime master:12 - zfs tank/checkout rw\n\
+34 32 0:99 / {}/one rw,relatime - tmpfs a-scratch rw\n",
+        home, home, home, home
+    );
+}
 
 #[test]
 fn the_kernel_s_tags_become_the_closure_s_rows() {
-    let rows = rows_of(A_TABLE);
+    let rows = rows_of(a_table().as_str());
     assert_eq!(rows.len(), 4);
     assert_eq!(rows[0].mount_id, 31);
     assert_eq!(rows[0].parent_id, 1);
@@ -54,7 +60,7 @@ fn the_kernel_s_tags_become_the_closure_s_rows() {
     assert_eq!(rows[0].master, None);
     assert_eq!(rows[0].filesystem, "zfs");
     assert_eq!(rows[0].source, "tank/checkout");
-    assert_eq!(rows[0].mount_point, "/home/user/work");
+    assert_eq!(rows[0].mount_point, control_home("user", "work"));
     assert_eq!(rows[2].master, Some(12));
     assert!(rows[2].shared.is_empty());
     assert_eq!(rows[2].root, "/");
@@ -62,16 +68,16 @@ fn the_kernel_s_tags_become_the_closure_s_rows() {
 
 #[test]
 fn the_topmost_mount_at_a_path_is_the_last_row_printed_for_it() {
-    let rows = rows_of(A_TABLE);
-    let topmost =
-        topmost_at(&rows, Path::new("/home/user/work/one")).expect("two mounts sit at that path");
+    let rows = rows_of(a_table().as_str());
+    let topmost = topmost_at(&rows, Path::new(control_home("user", "work/one")))
+        .expect("two mounts sit at that path");
     assert_eq!(
         topmost.mount_id, 34,
         "the tmpfs stacked over the copy is what an unmount there meets"
     );
     assert_eq!(topmost.filesystem, "tmpfs");
     assert!(
-        topmost_at(&rows, Path::new("/home/user/work/nowhere")).is_none(),
+        topmost_at(&rows, Path::new(control_home("user", "work/nowhere"))).is_none(),
         "a path no mount sits at answers nothing"
     );
     let below = row_of(&rows, 32).expect("the copy's own row is found by its mount id");
@@ -91,7 +97,7 @@ fn an_act_that_cannot_enter_a_namespace_is_refused_with_its_word_and_changes_not
         handle_type: 1,
         handle: vec![1, 2, 3],
     };
-    let checkout: PathBuf = PathBuf::from("/home/user/work");
+    let checkout: PathBuf = PathBuf::from(control_home("user", "work"));
     let slot: PathBuf = checkout.join("one");
     let copy: NamespaceCopy<'_> = NamespaceCopy {
         namespace: &namespace,

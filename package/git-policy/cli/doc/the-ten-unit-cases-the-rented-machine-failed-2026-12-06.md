@@ -27,7 +27,7 @@ Their assertions failed on messages that began with a stand-in program's own cra
 
 ```text
 ReferenceError: require is not defined in ES module scope, you can use import instead
-at …/target/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home/…/started-with/…/home/temp/agent/git-policy-mvm-stand-in-…/path/mvm:3:12
+at …/target/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home/…/started-with/…~/agent/git-policy-mvm-stand-in-…/path/mvm:3:12
 at #evaluateSync (node:internal/modules/esm/module_job:702:24)
 …
 Node.js v26.14.0
@@ -66,7 +66,7 @@ The first is on the rented machine itself,
 on 2026-12-06,
 with the machine's own Node 26.14.0,
 which the preparation installs from this repository's own pinned tarball
-(`/home/ubuntu/git-policy-cli-rented/node/bin/node`),
+(`~/git-policy-cli-rented/node/bin/node`),
 an extensionless CommonJS program,
 and a `package.json` naming the module type beside it:
 

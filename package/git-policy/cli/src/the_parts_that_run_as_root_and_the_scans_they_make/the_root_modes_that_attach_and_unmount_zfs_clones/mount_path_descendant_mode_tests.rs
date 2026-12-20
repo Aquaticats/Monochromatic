@@ -16,6 +16,7 @@
 //! expect(planWith(places, { dataset: 'zpcachyos/nosnap/output' }, true, 0)).toEqual({ kind: 'already-mounted', ... });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::MountPathDescendantRequest;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_path_descendant_mode_plan::{
     Answer,
@@ -445,7 +446,7 @@ fn a_record_whose_guid_moved_refuses_and_names_the_replace() {
 fn a_record_whose_mountpoint_moved_refuses() {
     let fixture: Fixture = Fixture::new("mountpoint");
     let mut pool: ScriptedPool = ScriptedPool::beside(fixture.checkout().as_path());
-    pool.edit(CHECKOUT_DATASET).mountpoint = String::from("/home/user/elsewhere");
+    pool.edit(CHECKOUT_DATASET).mountpoint = String::from(control_home("user", "elsewhere"));
     let table: ScriptedTable = ScriptedTable::checkout_mounted(fixture.checkout().as_path());
     let failure: MountPathDescendantFailure =
         plan(&fixture, &pool, &table, true).expect_err("the record is stale");
@@ -594,8 +595,8 @@ fn a_mountpoint_outside_the_checkout_refuses() {
     let fixture: Fixture = Fixture::new("outside");
     let table: ScriptedTable = ScriptedTable::checkout_mounted(fixture.checkout().as_path());
     for value in [
-        String::from("/home/user/elsewhere/output"),
-        String::from("/home/user"),
+        String::from(control_home("user", "elsewhere/output")),
+        String::from(control_home("user", "")),
         fixture.checkout().display().to_string(),
     ] {
         let mut pool: ScriptedPool = ScriptedPool::beside(fixture.checkout().as_path());

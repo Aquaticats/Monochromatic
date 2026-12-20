@@ -30,7 +30,7 @@ RENTED-MACHINE: prepared
 git-policy rented machine: pushing the worktree's snapshot
 git-policy rented machine: running test-binary on 'de-r1', whose log of this call is /mnt/shared/rented-action-test-binary-<masked 32-hex>.log
 RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/service/service_server_start_what_a_start_needs.rs (given the time of this unpack)
-   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (~/git-policy-cli-rented/repository/package/git-policy/cli)
 error[E0433]: cannot find module or crate `git_policy_cli` in this scope
    --> src/native/service/service_server_start_what_a_start_needs.rs:153:21
     |
@@ -50,7 +50,7 @@ help: if you import `service_address_of_a_worktree`, refer to it directly
 
 For more information about this error, try `rustc --explain E0433`.
 error: could not compile `monochromatic-git-policy-cli` (lib) due to 1 previous error
-error: command `/home/ubuntu/.rustup/toolchains/nightly-2026-12-06-x86_64-unknown-linux-gnu/bin/cargo '--color=auto' test --no-run '--message-format=json-render-diagnostics' '--test=native_binary' '--features=test-only-switches' --locked --offline` exited with code 101
+error: command `~/.rustup/toolchains/nightly-2026-12-06-x86_64-unknown-linux-gnu/bin/cargo '--color=auto' test --no-run '--message-format=json-render-diagnostics' '--test=native_binary' '--features=test-only-switches' --locked --offline` exited with code 101
 git-policy rented machine: 'de-r1' had 2957 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
 git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1
 [//package/git-policy/cli:native:rented:test:binary] ERROR task failed

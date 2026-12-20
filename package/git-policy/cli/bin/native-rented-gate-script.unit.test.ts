@@ -217,7 +217,7 @@ function lineBeginningWith({ begins, }: { readonly begins: string; },): string {
 
  @example
  ```ts
- const text = fixtureScriptOf({ folder: '/home/me/temp/agent/gate-script-check-marks-1' });
+ const text = fixtureScriptOf({ folder: '~/temp/agent/gate-script-check-marks-1' });
  ```
  */
 function fixtureScriptOf({ folder, }: { readonly folder: string; },): string {

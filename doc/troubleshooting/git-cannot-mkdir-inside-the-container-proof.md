@@ -276,7 +276,7 @@ const identity = join(
   ./cargo-cleanup-after-a-zfs-worktree-removal.md#two-independent-holds-on-2026-12-14
 
 Measured on 2026-11-27 with a planted failure:
-`mise run //package/git-policy/cli:test:service-manager -- --main-wrapper /home/user/temp/no-such-wrapper-for-the-planted-failure --units 5`
+`mise run //package/git-policy/cli:test:service-manager -- --main-wrapper ~/temp/no-such-wrapper-for-the-planted-failure --units 5`
 starts the `main` arm's machine,
 then throws in `prepareArm` at
 `NativeVerificationError: podman cp failed (status 125, signal none). Error: ".../no-such-wrapper-for-the-planted-failure" could not be found on the host: no such file or directory`,

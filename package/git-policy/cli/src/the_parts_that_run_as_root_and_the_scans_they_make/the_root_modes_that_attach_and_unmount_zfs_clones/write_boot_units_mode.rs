@@ -27,7 +27,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const answer = runWith(places, { checkout: '/home/user/Monochromatic', print: false, replace: false }, true, 0);
+//! const answer = runWith(places, { checkout: '~/Monochromatic', print: false, replace: false }, true, 0);
 //! ```
 
 use super::handler_install_paths::{
@@ -95,7 +95,7 @@ impl WriteBootUnitsPlaces {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = run({ checkout: '/home/user/Monochromatic', print: false, replace: false });
+/// const answer = run({ checkout: '~/Monochromatic', print: false, replace: false });
 /// ```
 ///
 /// # Errors

@@ -10,7 +10,7 @@ not a prohibition on transmitting retry metadata.
 ## Source trace
 
 Read-only source checkout:
-`/var/home/user/temp/agent/promises-review-assessment.qUhUdO/openai-python-2026-09-08`.
+`~/temp/agent/promises-review-assessment.qUhUdO/openai-python-2026-09-08`.
 Commit:
 `2d4b97cc84d5c3ca051cc2ac2d8a6c9928b4d5f0`.
 `src/openai/_version.py:2` identifies version `3.11.0`.

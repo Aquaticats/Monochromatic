@@ -15,6 +15,14 @@
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
+    CloneAbsence,
+    the_clone_absence,
+};
+use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    DeviceError,
+    ZfsDevice,
+};
 
 /// What:
 ///  What one owed destruction came to.
@@ -81,4 +89,209 @@ pub(crate) struct TheLiveOwedCloneDestroyer {
     pub(crate) watch_holders: bool,
     /// The finish pass a waiter runs once its holder processes end.
     pub(super) finish_pass: fn(&std::path::Path) -> Vec<String>,
+}
+
+/// What:
+///  The live ZFS calls one owed destruction makes,
+///  as a seam a control answers without opening the device.
+/// Why:
+///  A control proves the snapshot names come from the clone's live own snapshots rather than the plan's list,
+///  which hourly snapshots can replace while an owed clone waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface OwedCloneDevice {
+///   listedSnapshots(clone): Array<[string, number]>;
+///   destroySnaps(pool, names): void;
+///   destroy(name, defer): void;
+/// }
+/// ```
+pub(super) trait OwedCloneDevice {
+    /// Every live snapshot of the clone as its name and creation transaction group.
+    fn listed_snapshots(
+        &self,
+        clone: &str,
+    ) -> Result<Vec<(String, u64)>, DeviceError>;
+
+    /// Destroy the named snapshots in one request.
+    fn destroy_snaps(
+        &self,
+        pool: &str,
+        names: &[&str],
+    ) -> Result<(), DeviceError>;
+
+    /// Destroy the clone's head.
+    fn destroy(
+        &self,
+        name: &str,
+        defer: bool,
+    ) -> Result<(), DeviceError>;
+}
+
+impl OwedCloneDevice for ZfsDevice {
+    fn listed_snapshots(
+        &self,
+        clone: &str,
+    ) -> Result<Vec<(String, u64)>, DeviceError> {
+        let mut listed_snapshots: Vec<(String, u64)> = Vec::new();
+        let mut cursor: u64 = 0;
+        loop {
+            let Some(listed) = self.snapshot_list_next(clone, cursor)? else {
+                break;
+            };
+            cursor = listed.cursor;
+            listed_snapshots.push((listed.name, listed.stats.dds_creation_txg));
+        }
+        return Ok(listed_snapshots);
+    }
+
+    fn destroy_snaps(
+        &self,
+        pool: &str,
+        names: &[&str],
+    ) -> Result<(), DeviceError> {
+        let _reply = ZfsDevice::destroy_snaps(self, pool, names)?;
+        return Ok(());
+    }
+
+    fn destroy(
+        &self,
+        name: &str,
+        defer: bool,
+    ) -> Result<(), DeviceError> {
+        let _reply = ZfsDevice::destroy(self, name, defer)?;
+        return Ok(());
+    }
+}
+
+/// What:
+///  The destruction steps over the device seam,
+///  leaving the origin cleanup to the caller.
+/// Why:
+///  The clone's live own snapshots are read from the pool rather than the plan's list,
+///  which hourly snapshots can rotate away while the clone waits for its holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try {
+///   destroyOwedCloneWith(device, probe, plan);
+/// } catch (refusal) {
+///   return refusal;
+/// }
+/// ```
+pub(super) fn destroy_an_owed_clone_with(
+    device: &dyn OwedCloneDevice,
+    probe: &dyn DatasetReader,
+    plan: &DestructionPlan,
+) -> Result<(), OwedDestruction> {
+    match the_clone_absence(
+        probe,
+        plan.facts.clone_dataset.as_str(),
+        plan.facts.clone_guid,
+    ) {
+        Ok(CloneAbsence::Gone) => {}
+        Ok(CloneAbsence::There {
+            ..
+        }) => {
+            let pool: &str = match plan.facts.clone_dataset.split_once('/') {
+                Some((pool, _rest)) => pool,
+                None => {
+                    return Err(OwedDestruction::Refused {
+                        said: String::from("the clone dataset name holds no pool"),
+                    });
+                }
+            };
+            let listed: Vec<(String, u64)> = match device
+                .listed_snapshots(plan.facts.clone_dataset.as_str())
+            {
+                Ok(listed) => listed,
+                Err(error) => {
+                    return Err(OwedDestruction::Refused {
+                        said: format!(
+                            "the clone's own snapshots could not be listed before its destroy ({error})"
+                        ),
+                    });
+                }
+            };
+            let mut names: Vec<String> = Vec::new();
+            for (name, createtxg) in listed {
+                if createtxg > plan.facts.clone_createtxg {
+                    names.push(name);
+                }
+            }
+            names.sort();
+            if !names.is_empty() {
+                let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+                match device.destroy_snaps(pool, refs.as_slice()) {
+                    Ok(()) => {}
+                    Err(error) if error.errno() == Some(libc::EBUSY) => {
+                        return Err(OwedDestruction::StillBusy);
+                    }
+                    Err(error) => {
+                        return Err(OwedDestruction::Refused {
+                            said: format!("the snapshot destroy was refused ({error})"),
+                        });
+                    }
+                }
+            }
+            match device.destroy(plan.facts.clone_dataset.as_str(), false) {
+                Ok(()) => {}
+                Err(error) if error.errno() == Some(libc::EBUSY) => {
+                    return Err(OwedDestruction::StillBusy);
+                }
+                Err(error) => {
+                    return Err(OwedDestruction::Refused {
+                        said: format!(
+                            "the clone head destroy was refused ({error}) and its plan stays",
+                        ),
+                    });
+                }
+            }
+            match the_clone_absence(
+                probe,
+                plan.facts.clone_dataset.as_str(),
+                plan.facts.clone_guid,
+            ) {
+                Ok(CloneAbsence::Gone) => {}
+                Ok(CloneAbsence::There {
+                    name,
+                    ..
+                }) => {
+                    return Err(OwedDestruction::Refused {
+                        said: format!("`{name}` still answers after its head destroy"),
+                    });
+                }
+                Ok(CloneAbsence::Reused {
+                    ..
+                })
+                | Err(_) => {
+                    return Err(OwedDestruction::Refused {
+                        said: String::from(
+                            "the clone's absence could not be proved after its head destroy",
+                        ),
+                    });
+                }
+            }
+        }
+        Ok(CloneAbsence::Reused {
+            guid,
+        }) => {
+            return Err(OwedDestruction::Refused {
+                said: format!(
+                    "the name `{}` now answers another dataset (GUID `{}`), so the clone's identity could not be proved before its destroy",
+                    plan.facts.clone_dataset,
+                    guid.file_name(),
+                ),
+            });
+        }
+        Err(stop) => {
+            return Err(OwedDestruction::Refused {
+                said: format!(
+                    "the clone's identity could not be proved before its destroy ({})",
+                    stop.message(),
+                ),
+            });
+        }
+    }
+    return Ok(());
 }

@@ -6,7 +6,7 @@ Passing an environment variable to `flatpak run` has no effect when the app's me
 Verbatim:
 
 ```bash
-$ env WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion \
+$ env WINEPREFIX=~/.local/share/wineprefixes/pvzfusion \
     flatpak run --command=sh org.winehq.Wine -c 'echo $WINEPREFIX'
 /var/data/wine
 ```
@@ -177,7 +177,7 @@ env XDG_DATA_HOME=~/temp/agent/xdgdata WINEPREFIX=/some/other/path \
 ### Persist the value as a user override
 
 ```bash
-flatpak override --user --env=WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion org.winehq.Wine
+flatpak override --user --env=WINEPREFIX=~/.local/share/wineprefixes/pvzfusion org.winehq.Wine
 ```
 
 Verified live.

@@ -88,7 +88,7 @@ from the drag to the dead window:
     in the same second as Dolphin's first error:
 
     ```text
-    type=AVC msg=audit(1796733202.526:1246903): apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/home/user/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
+    type=AVC msg=audit(1796733202.526:1246903): apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/~/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
     ```
 
     AppArmor checks a passed descriptor only when the sender was confined;
@@ -252,7 +252,7 @@ sudo tail -n 2000 /var/log/audit/audit.log | grep --fixed-strings 'operation="fi
 ### Before the rule, 2026-12-08T08:00:26-05:00
 
 - Sender confined as `dolphin`,
-  file `/home/user/.bashrc`:
+  file `~/.bashrc`:
   `ServiceUnknown: The name is not activatable`,
   connection kept,
   no denial.

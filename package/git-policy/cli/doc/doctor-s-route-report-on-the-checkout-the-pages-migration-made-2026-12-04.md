@@ -177,7 +177,7 @@ zfs: container-dataset: pass: `zfsstep19mig/ROOT/cos/home/monochromatic-git-work
 zfs: container-snapdir: pass: `zfsstep19mig/ROOT/cos/home/monochromatic-git-worktree-clone-datasets`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the clone container, whose value every clone below it inherits, so this one setting is what hides each clone's `.zfs/snapshot` as well
 zfs: key: pass: every key is loaded (2 encrypted dataset(s) read)
 zfs: clone-properties: pass: 0 clone(s) carry `mountpoint=legacy`, `setuid=off` and `devices=off`
-zfs: checkout-mount: pass: `zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout` is mounted at /home/zfs-step19-migration/Monochromatic (mount id 65) and this caller's table holds it
+zfs: checkout-mount: pass: `zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout` is mounted at ~/Monochromatic (mount id 65) and this caller's table holds it
 zfs: checkout-propagation: pass: the checkout's mount (id 65) is private
 zfs: nested-reachability: pass: 0 dataset(s) mounted under the checkout path are reachable through its mount
 zfs: parent-identity: unknown: `.parent` could not be read (the recorded worktree clone slot identities are missing: the store folder /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities is not there. Nothing is mounted onto a clone slot until the setup run has made that folder and recorded the `.claude/worktrees` parent identity in it. Ways forward: run the repository's setup as root, which makes the folder mode 0755 and publishes `.parent`, and run the command again; or, when the folder was moved, restore the administrator's copy of it.), so the parent's identity is unproved
@@ -412,7 +412,7 @@ That is one machine too few for one crate control.
 removes the configuration file and expects the gather to refuse,
 because the release falls back to the process's own mount table when no file names a layout.
 On that machine the fallback found the driver's layout dataset,
-mounted at `/home/zfs-step19-fixture/home/monochromatic-git-checkout`,
+mounted at `~/home/monochromatic-git-checkout`,
 so the gather answered a layout and the control's `expect` failed at
 `package/git-policy/cli/src/native/machine_route_facts/the_machines_route_facts_tests.rs:182`:
 `a layout nobody named is a refusal`
@@ -421,8 +421,8 @@ The measurement that names the cause,
 on that machine:
 
 ```text
-zfsstep19/ROOT/home/monochromatic-git-checkout	/home/zfs-step19-fixture/home/monochromatic-git-checkout	yes
-/home/zfs-step19-fixture/home/monochromatic-git-checkout zfsstep19/ROOT/home/monochromatic-git-checkout zfs
+zfsstep19/ROOT/home/monochromatic-git-checkout	~/home/monochromatic-git-checkout	yes
+~/home/monochromatic-git-checkout zfsstep19/ROOT/home/monochromatic-git-checkout zfs
 ```
 
 It is not a fault of this branch's Rust:

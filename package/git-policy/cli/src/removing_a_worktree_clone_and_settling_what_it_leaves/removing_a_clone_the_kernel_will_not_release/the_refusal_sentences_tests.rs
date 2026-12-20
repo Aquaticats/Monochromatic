@@ -16,6 +16,8 @@
 //! expect(aLockedHolder(...)).toContain('systemctl --user stop');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     TheHolder,
     WhatTheRemovalHasChanged,
@@ -41,7 +43,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 
 /// A slot with a space in it,
 /// so the quoting is shown rather than assumed.
-const A_SLOT: &str = "/home/user/work/.claude/worktrees/a slot";
+const A_SLOT: &ControlHome = &ControlHome::named("user", "work/.claude/worktrees/a slot");
 
 /// What:
 ///  A command name that would rewrite the sentence showing it,
@@ -139,7 +141,16 @@ fn each_half_of_the_set_gives_its_own_reason() {
 fn a_protected_working_directory_sentence_names_the_process_and_the_one_way_out() {
     let text: String =
         caller_holds_in_its_working_directory(A_SLOT, 4321, "zsh", SparedBy::RequesterUnit, A_UNIT);
-    assert!(text.starts_with("the clone at '/home/user/work/.claude/worktrees/a slot' is held by the processes a removal never ends"), "the slot is one shell word, and it reads {text}");
+    assert!(
+        text.starts_with(
+            format!(
+                "the clone at '{}' is held by the processes a removal never ends",
+                A_SLOT
+            )
+            .as_str()
+        ),
+        "the slot is one shell word, and it reads {text}"
+    );
     assert!(text.contains("process 4321 (zsh) holds it in its working directory, and "));
     assert!(
         text.contains("this command may not end the job that asked it"),
@@ -154,16 +165,22 @@ fn the_namespace_sentence_says_leaving_the_folder_is_not_enough() {
     let text: String = the_callers_namespace_holds(
         A_SLOT,
         "mnt:[4026532001]",
-        "/home/user/work/one",
+        control_home("user", "work/one"),
         77,
         4321,
         "zsh",
         SparedBy::RequesterUnit,
         A_UNIT,
     );
-    assert!(text.contains(
-        "mount namespace mnt:[4026532001] keeps a copy at '/home/user/work/one' (mount 77)"
-    ));
+    assert!(
+        text.contains(
+            format!(
+                "mount namespace mnt:[4026532001] keeps a copy at '{}' (mount 77)",
+                control_home("user", "work/one")
+            )
+            .as_str()
+        )
+    );
     assert!(
         text.contains("Leaving the folder does not release a namespace's copy"),
         "and it reads {text}"
@@ -326,7 +343,7 @@ fn a_name_in_the_namespace_sentence_cannot_rewrite_its_line() {
     let plain: String = the_callers_namespace_holds(
         A_SLOT,
         "mnt:[4026532001]",
-        "/home/user/work/one",
+        control_home("user", "work/one"),
         77,
         A_PID,
         A_PLAIN_NAME,
@@ -336,7 +353,7 @@ fn a_name_in_the_namespace_sentence_cannot_rewrite_its_line() {
     let hostile: String = the_callers_namespace_holds(
         A_SLOT,
         "mnt:[4026532001]",
-        "/home/user/work/one",
+        control_home("user", "work/one"),
         77,
         A_PID,
         A_NAME_THAT_WOULD_REWRITE_THE_LINE,
@@ -361,7 +378,15 @@ fn an_unendable_sentence_carries_the_reason_and_what_was_left() {
         "mount namespace mnt:[7] could not be entered.",
         "the parent of mnt:[9] is a slave and one directory was removed.",
     );
-    assert!(text.starts_with("the removal of '/home/user/work/.claude/worktrees/a slot' was asked to end the holders and could not."));
+    assert!(
+        text.starts_with(
+            format!(
+                "the removal of '{}' was asked to end the holders and could not.",
+                A_SLOT
+            )
+            .as_str()
+        )
+    );
     assert!(text.contains("could not be entered."));
     assert!(text.contains("one directory was removed."));
     assert!(
@@ -451,12 +476,18 @@ fn a_locked_holder_that_is_not_the_account_s_unit_is_named_without_a_stop_comman
         A_SLOT,
         &holder,
         "mnt:[4026532360]",
-        "/home/user/work/one",
+        control_home("user", "work/one"),
         77,
         &WhyNotStopped::NoTaskTheActMayEnd,
     );
     assert!(text.contains("because one of the holders has a user namespace of its own."));
-    assert!(text.contains("holder process '4321 (bwrap)' in mount namespace mnt:[4026532360] keeps a copy at '/home/user/work/one' (mount 77)"));
+    assert!(text.contains(
+        format!(
+            "holder process '4321 (bwrap)' in mount namespace mnt:[4026532360] keeps a copy at '{}' (mount 77)",
+            control_home("user", "work/one")
+        )
+        .as_str()
+    ));
     assert!(text.contains("the kernel locked every mount it received"));
     assert!(text.contains(
         "it is no service unit of this account's own user manager, and the endability read proved no task of it that this act may end"
@@ -481,7 +512,7 @@ fn a_locked_unit_whose_stop_failed_gets_its_own_command_and_state() {
         A_SLOT,
         &holder,
         "mnt:[3]",
-        "/home/user/work/one",
+        control_home("user", "work/one"),
         9,
         &WhyNotStopped::TheStopFailed {
             said: "the cgroup was still there when T_stop ended",
@@ -551,12 +582,13 @@ fn every_cause_names_what_the_read_found() {
         );
         // The slot is a shell word: one name holding a quote shows it closed and reopened.
         let quoted_slot: String = the_refusal_text(
-            "/home/user/work/it's a slot",
+            control_home("user", "work/it's a slot"),
             cause,
             WhatTheRemovalHasChanged::NothingYet,
         );
         assert!(
-            quoted_slot.contains("'/home/user/work/it'\\''s a slot'"),
+            quoted_slot
+                .contains(format!("'{}'\\''s a slot'", control_home("user", "work/it")).as_str()),
             "{cause:?}: {quoted_slot}"
         );
     }

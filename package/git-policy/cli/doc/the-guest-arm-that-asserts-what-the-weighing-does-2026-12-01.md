@@ -620,7 +620,7 @@ its remaining findings on those files are not this round's
 
 ### The linter's findings this round did not make
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over the two changed files printed
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over the two changed files printed
 13 `rust/folder-uses-links` errors in nine files this round never touched
 (`src/native/invocation/` three,
 `src/native/worktree_clone_cancel_and_settle_commands/` five,

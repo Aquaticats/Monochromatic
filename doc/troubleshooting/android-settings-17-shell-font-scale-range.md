@@ -88,14 +88,14 @@ package:/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk
 
 adb -s emulator-5564 pull \
   /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk \
-  /home/user/temp/agent/target-android-settings.apk
+  ~/temp/agent/target-android-settings.apk
 ```
 
 Confirm package version:
 
 ```text
-/home/user/Android/Sdk/build-tools/37.0.0/aapt2 dump badging \
-  /home/user/temp/agent/target-android-settings.apk
+~/Android/Sdk/build-tools/37.0.0/aapt2 dump badging \
+  ~/temp/agent/target-android-settings.apk
 
 package: name='com.android.settings' versionCode='37' versionName='17'
 ```
@@ -103,8 +103,8 @@ package: name='com.android.settings' versionCode='37' versionName='17'
 Read the target's preset resource:
 
 ```text
-/home/user/Android/Sdk/build-tools/37.0.0/aapt2 dump resources \
-  /home/user/temp/agent/target-android-settings.apk
+~/Android/Sdk/build-tools/37.0.0/aapt2 dump resources \
+  ~/temp/agent/target-android-settings.apk
 ```
 
 ### Values that represent the user-facing Settings control

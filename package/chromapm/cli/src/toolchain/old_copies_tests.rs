@@ -69,6 +69,7 @@ use super::sync::{
     run_sync_with,
 };
 use super::sync_report_text::format_sync_report;
+use super::the_processes_using_a_copy_tests::AProcessTable;
 
 /// The plan entry of the git wrapper.
 const GIT_TOOL: &str = "cargo:monochromatic-git-policy-cli";
@@ -1193,6 +1194,36 @@ fn a_managed_copy_that_stops_being_executable_before_the_removal_keeps_the_old_c
         outcome.warnings[0].contains("no longer executable"),
         "{outcome:?}"
     );
+}
+
+#[test]
+fn an_old_copy_a_running_process_executes_is_kept_and_a_later_removal_removes_it() {
+    let scene = Scene::new();
+    scene.write_old_copy();
+    let _managed = scene.install_managed("0.4.5");
+    scene.list_worktrees(&[&scene.rig.scope.root]);
+    let table = AProcessTable::a_process_table_in(scene.rig._directory.path());
+    table.a_process_executing(801, &scene.old_copy());
+    let plans = plan_old_copies(&scene.context(), &[]);
+    assert_eq!(plans.plans.len(), 1, "{plans:?}");
+    let outcome = apply_old_copies(&scene.context(), &plans);
+    assert!(
+        scene.old_copy().exists(),
+        "the copy a process executes stays"
+    );
+    let kept_line: &String = outcome
+        .warnings
+        .iter()
+        .find(|warning| {
+            return warning.contains(&scene.old_copy().display().to_string())
+                && warning.contains("1 running process");
+        })
+        .expect("one line names the kept copy and how many processes hold it");
+    assert!(kept_line.contains("later install"), "{kept_line}");
+    table.remove_the_process(801);
+    let later = apply_old_copies(&scene.context(), &plan_old_copies(&scene.context(), &[]));
+    assert!(later.failed.is_empty(), "{later:?}");
+    assert!(!scene.old_copy().exists(), "a later install removes it");
 }
 
 #[test]

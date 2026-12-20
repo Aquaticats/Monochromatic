@@ -245,13 +245,13 @@ fn refused_root_failure_for(
 #[test]
 fn refused_install_roots_with_spaced_names_are_one_cause() {
     let one = refused_root_failure_for(
-        "/home/tester/my toolchain one",
-        "it is a link; links are not followed (it points to `/home/tester/other dir`)",
+        "/srv/tester/my toolchain one",
+        "it is a link; links are not followed (it points to `/srv/tester/other dir`)",
     );
     let two = refused_root_failure_for(
-        "/home/tester/a completely different root 9",
-        "it is a link; links are not followed (it points to `/home/tester/yet another place`)",
+        "/srv/tester/a completely different root 9",
+        "it is a link; links are not followed (it points to `/srv/tester/yet another place`)",
     );
     assert_eq!(normalized_cause(&one), normalized_cause(&two));
-    assert!(one.contains("`/home/tester/my toolchain one`"), "{one}");
+    assert!(one.contains("`/srv/tester/my toolchain one`"), "{one}");
 }

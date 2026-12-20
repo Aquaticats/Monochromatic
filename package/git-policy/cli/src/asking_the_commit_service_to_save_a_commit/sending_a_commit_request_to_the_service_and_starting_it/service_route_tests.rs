@@ -3,6 +3,7 @@
 //! the wrapper's own executable means every route carries the start of the server itself,
 //! and a session with a runtime directory and no program has no route.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -373,12 +374,15 @@ fn two_worktrees_are_routed_to_two_services() {
 #[test]
 fn the_user_unit_directory_follows_the_configuration_home() {
     assert_eq!(
-        user_unit_dir(Some(Path::new("/cfg")), Some(Path::new("/home/a"))),
+        user_unit_dir(
+            Some(Path::new("/cfg")),
+            Some(Path::new(control_home("a", "")))
+        ),
         Some(PathBuf::from("/cfg/systemd/user"))
     );
     assert_eq!(
-        user_unit_dir(None, Some(Path::new("/home/a"))),
-        Some(PathBuf::from("/home/a/.config/systemd/user"))
+        user_unit_dir(None, Some(Path::new(control_home("a", "")))),
+        Some(PathBuf::from(control_home("a", ".config/systemd/user")))
     );
     assert_eq!(user_unit_dir(None, None), None);
 }

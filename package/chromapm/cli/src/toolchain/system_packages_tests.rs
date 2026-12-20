@@ -32,6 +32,7 @@ use super::sync::{
     SyncReport,
     sync_tools,
 };
+use super::the_processes_using_a_copy_tests::AProcessTable;
 
 struct Machine {
     root: PathBuf,
@@ -1043,6 +1044,112 @@ fn a_missing_system_node_stops_with_the_commands_when_no_route_can_install_it() 
         );
         assert!(machine.rig.http.requests().is_empty(), "{name}");
     }
+}
+
+#[test]
+fn a_managed_copy_a_running_process_executes_or_maps_is_kept_and_a_later_install_removes_it() {
+    let machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.system_package("nodejs", "26.15.1-2", &["node"]);
+    let held_root = machine.rig.scope.toolchain_root.clone();
+    let held_dir = tool_directory(&held_root, "node").expect("a plain node directory");
+    let held_node = held_dir
+        .join("26.15.1")
+        .join("node-v26.15.1-linux-x64")
+        .join("bin")
+        .join("node");
+    write_executable(&held_node);
+    let mapped = held_dir
+        .join("26.15.1")
+        .join("node-v26.15.1-linux-x64")
+        .join("lib")
+        .join("libnode.so");
+    fs::create_dir_all(mapped.parent().expect("a parent")).expect("make the library folder");
+    fs::write(&mapped, "mapped").expect("write the mapped file");
+    let downloads = held_root.join("downloads").join("node").join("26.15.1");
+    fs::create_dir_all(&downloads).expect("make the old downloads");
+    fs::write(downloads.join("node.tar.gz"), "old").expect("write an old download");
+    let unheld_root = machine.rig.scope.other_toolchain_root.clone();
+    let unheld_dir = tool_directory(&unheld_root, "node").expect("a plain node directory");
+    let unheld_node = unheld_dir
+        .join("26.13.0")
+        .join("node-v26.13.0-linux-x64")
+        .join("bin")
+        .join("node");
+    write_executable(&unheld_node);
+    let table = AProcessTable::a_process_table_in(machine.rig._directory.path());
+    table.a_process_executing(101, &held_node);
+    table.a_process_mapping(102, &[mapped.as_path()]);
+
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(
+        held_dir.is_dir(),
+        "the copy a process executes or maps stays"
+    );
+    assert!(
+        !unheld_dir.exists(),
+        "the copy nothing runs is still removed: {report:?}"
+    );
+    let kept_lines: Vec<&String> = report
+        .warnings
+        .iter()
+        .filter(|warning| {
+            return warning.contains(&held_dir.display().to_string())
+                && warning.contains("2 running processes");
+        })
+        .collect();
+    assert_eq!(
+        kept_lines.len(),
+        1,
+        "one line names the kept copy and how many processes hold it: {report:?}"
+    );
+    assert!(kept_lines[0].contains("later install"), "{kept_lines:?}");
+
+    table.remove_the_process(101);
+    table.remove_the_process(102);
+    let later = machine.install_with_cleanup();
+    assert!(later.failed.is_empty(), "{later:?}");
+    assert!(
+        !held_dir.exists(),
+        "a later install removes it once nothing runs from it: {later:?}"
+    );
+    assert!(!downloads.exists(), "its downloads go with it");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+}
+
+#[test]
+fn a_process_whose_record_cannot_be_read_is_skipped_and_named_while_the_managed_copy_goes() {
+    let machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.system_package("nodejs", "26.15.1-2", &["node"]);
+    let root = machine.rig.scope.toolchain_root.clone();
+    let old_dir = tool_directory(&root, "node").expect("a plain node directory");
+    write_executable(
+        &old_dir
+            .join("26.14.0")
+            .join("node-v26.14.0-linux-x64")
+            .join("bin")
+            .join("node"),
+    );
+    let table = AProcessTable::a_process_table_in(machine.rig._directory.path());
+    table.a_process_whose_maps_cannot_be_read(303);
+
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        !old_dir.exists(),
+        "a process whose record could not be read was skipped, so the copy goes"
+    );
+    let named: Vec<&String> = report
+        .warnings
+        .iter()
+        .filter(|warning| return warning.contains("303") && warning.contains("could not read"))
+        .collect();
+    assert_eq!(
+        named.len(),
+        1,
+        "one line names the process this run skipped: {report:?}"
+    );
 }
 
 #[test]

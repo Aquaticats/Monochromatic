@@ -34,7 +34,8 @@ await describe({
     it({
       name: 'keeps the log folder of every recorded gate, under the home directory and never in the system temporary directory',
       fn: async () => {
-        expect(defaultGateLogDirectory({ home: '/home/a', }),).toBe('/home/a/temp/agent/gate',);
+        await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-gate-paths-', });
+        expect(defaultGateLogDirectory({ home: scratch.path, }),).toBe(join(scratch.path, 'temp', 'agent', 'gate',),);
       },
     }),
     it({

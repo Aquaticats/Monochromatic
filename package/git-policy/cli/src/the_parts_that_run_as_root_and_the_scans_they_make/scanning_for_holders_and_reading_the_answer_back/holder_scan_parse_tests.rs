@@ -19,6 +19,7 @@
 //! expect(parseHolderScan(scan.text())).toEqual(scan);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
@@ -54,7 +55,7 @@ fn one_scan() -> HolderScan {
         own_mounts: vec![HeldMount {
             mount_id: 41,
             root: PathBuf::from("/"),
-            mount_point: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one"),
+            mount_point: PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one")),
         }],
         holders: vec![NamespaceHolder {
             namespace: String::from("mnt:[9]"),

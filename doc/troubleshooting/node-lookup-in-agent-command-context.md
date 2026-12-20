@@ -6,11 +6,11 @@ On 2026-09-12,
 a Bash-tool invocation of `git status --short` failed before the Git policy CLI loaded:
 
 ```text
-/var/home/user/Monochromatic/node_modules/.bin/git: line 48: exec: node: not found
+~/Monochromatic/node_modules/.bin/git: line 48: exec: node: not found
 ```
 
 `command -v node` in that command context returned exit 1.
-Its `PATH` contained `/home/user/.local/share/mise/installs/node/26.8.1/bin`.
+Its `PATH` contained `~/.local/share/mise/installs/node/26.8.1/bin`.
 The inspected installation directory did not contain that version.
 Direct execution of the retained Node 26.7.0 binary returned `v26.7.0`.
 
@@ -103,7 +103,7 @@ then restarted the terminal and session.
 The agent's subsequent Bash-tool probe returned:
 
 ```text
-/home/user/.local/share/mise/installs/node/26.8.2/bin/node
+~/.local/share/mise/installs/node/26.8.2/bin/node
 v26.8.2
 ```
 
@@ -211,7 +211,7 @@ The exact launcher and preload are retained in agent scratch as
 The final R5 proof adds a fresh exclusive runtime ledger and run identity for each invocation.
 It verifies all 26 designated mutation failures and restored checks on the requested runtime.
 Runtime observations are retained per build/test record in
-`/var/home/user/temp/agent/namespace-guard-proof-20260912/r5/mutation-verification.json`.
+`~/temp/agent/namespace-guard-proof-20260912/r5/mutation-verification.json`.
 The override's tradeoff is intentional per-experiment version selection;
 it is not a repository pin,
 an installation change or a claim that `PATH` controls every nested runtime manager.

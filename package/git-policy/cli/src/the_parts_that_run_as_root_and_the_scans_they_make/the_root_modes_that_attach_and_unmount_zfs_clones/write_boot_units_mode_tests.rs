@@ -19,6 +19,7 @@
 //! const answer = runWith(places, { checkout: fixture.checkout, print: false, replace: false }, true, 0);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     WriteBootUnitsPlaces,
     run_with,
@@ -248,15 +249,15 @@ fn a_caller_that_is_not_root_is_refused_first() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// fixture.writeRecord('/home/user/Mono chrome');
+/// fixture.writeRecord('~/Mono chrome');
 /// expect(write(fixture, request, true)).toEqual({ kind: 'plan', refusal: { kind: 'path-not-one-word' } });
 /// ```
 #[test]
 fn a_fact_set_the_plan_refuses_answers_the_refusal_and_writes_no_file() {
     let fixture: Fixture = Fixture::new("plan-refuses");
-    fixture.write_record("/home/user/Mono chrome");
+    fixture.write_record(control_home("user", "Mono chrome"));
     let request = WriteBootUnitsRequest {
-        checkout: PathBuf::from("/home/user/Mono chrome"),
+        checkout: PathBuf::from(control_home("user", "Mono chrome")),
         print: false,
         replace: false,
     };
@@ -266,7 +267,9 @@ fn a_fact_set_the_plan_refuses_answers_the_refusal_and_writes_no_file() {
         panic!("the plan's own refusal, and this was {failure:?}");
     };
     assert!(
-        refusal.message().contains("/home/user/Mono chrome"),
+        refusal
+            .message()
+            .contains(control_home("user", "Mono chrome")),
         "the refusal names the value: {}",
         refusal.message()
     );

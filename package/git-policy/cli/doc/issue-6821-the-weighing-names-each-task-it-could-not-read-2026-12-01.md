@@ -591,7 +591,7 @@ in a scope:
 
 - `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
 - the repository's linter,
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over `the_tasks_the_act_weighs.rs`,
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over `the_tasks_the_act_weighs.rs`,
   whose whole-package answer is `keep/lint-whole-package-2026-12-01T1520.jsonl`;
   after two of this round's own doc breaks were mended,
   `keep/lint-whole-package-2026-12-01T1535.jsonl`;

@@ -1187,8 +1187,8 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     // The "several" that no account needs root for: a second pool that holds a dataset of the design's own leaf name.
     // The sweep refuses, names both instances, and attaches nothing.
     let second_pool: &str = "git-policy-cli-second";
-    let second_image: &str = "/home/git-policy-cli-second-pool.img";
-    let second_path: &str = "/home/second-checkout";
+    let second_image: &str = "/var/lib/git-policy-cli-second-pool.img";
+    let second_path: &str = "/var/lib/second-checkout";
     command_ok("truncate", &["--size", "256M", second_image]);
     let created: (bool, String, String) = zfs(
         sbin.as_str(),

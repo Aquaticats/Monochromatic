@@ -157,10 +157,10 @@ const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_DOCTOR_GUEST";
 const POOL_VARIABLE: &str = "CLI_GIT_ZFS_DOCTOR_POOL";
 
 /// Where the arm builds everything it reads.
-const FIXTURE: &str = "/home/zfs-doctor-fixture";
+const FIXTURE: &str = "/root/zfs-doctor-fixture";
 
 /// The checkout the design's dataset mounts at.
-const CHECKOUT: &str = "/home/zfs-doctor-fixture/checkout";
+const CHECKOUT: &str = "/root/zfs-doctor-fixture/checkout";
 
 /// What:
 ///  The account the delegation names and the cache belongs to.

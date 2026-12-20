@@ -22,6 +22,7 @@
 //! expect(gatherCloneFacts(request, scripted).blocked.planStands).toBe(true);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The checks whose answers a read's failure moves.
 use super::blocked_removal_checks::check_blocked_removal;
 use super::check_outcome::CheckOutcome;
@@ -268,10 +269,10 @@ impl CloneFactsReads for ScriptedReads {
 /// The request one clone's facts are gathered for.
 fn request(facts: &CloneFacts) -> CloneFactsRequest {
     return CloneFactsRequest {
-        common_dir: PathBuf::from("/home/user/Monochromatic/.git"),
+        common_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
         slot: String::from(facts.lock.slot.as_str()),
         slot_path: facts.state.readings.slot_path.clone(),
-        cache: PathBuf::from("/home/user/.cache/monochromatic-git-policy-cli"),
+        cache: PathBuf::from(control_home("user", ".cache/monochromatic-git-policy-cli")),
         caller_task: CALLER_TASK,
         owed_plan_guid: None,
     };
@@ -498,8 +499,10 @@ fn an_own_snapshots_accounting_nobody_read_is_unknown() {
 fn a_holder_is_named_by_its_namespace_and_its_task() {
     let healthy: CloneFacts = healthy_clone();
     let mut reads: ScriptedReads = reads_of_the_healthy_clone(&healthy);
-    let mount_point: PathBuf =
-        PathBuf::from("/home/user/.cache/cli-git/staged-4821193048571903102");
+    let mount_point: PathBuf = PathBuf::from(control_home(
+        "user",
+        ".cache/cli-git/staged-4821193048571903102",
+    ));
     reads.scan = Ok(TheHoldersOfOneClone {
         holders: Vec::from([AProvenHolder {
             namespace: String::from(A_HOLDERS_NAMESPACE),
@@ -660,7 +663,10 @@ fn the_callers_session_is_read_from_the_holder_tasks() {
     scan.holders = Vec::from([AProvenHolder {
         namespace: String::from(A_HOLDERS_NAMESPACE),
         task: A_HOLDERS_TASK,
-        mount_point: PathBuf::from("/home/user/.cache/cli-git/staged-4821193048571903102"),
+        mount_point: PathBuf::from(control_home(
+            "user",
+            ".cache/cli-git/staged-4821193048571903102",
+        )),
     }]);
     reads.scan = Ok(scan);
     reads.session = Vec::from([A_HOLDERS_TASK]);

@@ -194,12 +194,12 @@ in the release form a release ships:
 
 ```sh
 # on the machine, as the account the crate's controls run as
-/home/ubuntu/.cargo/bin/cargo build --release \
-  --manifest-path /home/ubuntu/readsize/old/Cargo.toml
+~/.cargo/bin/cargo build --release \
+  --manifest-path ~/readsize/old/Cargo.toml
 # finished in 2m 22s: monochromatic-git-policy-cli v0.6.1-alpha.59
 
-/home/ubuntu/.cargo/bin/cargo build --release --offline \
-  --manifest-path /home/ubuntu/readsize/base/Cargo.toml
+~/.cargo/bin/cargo build --release --offline \
+  --manifest-path ~/readsize/base/Cargo.toml
 # finished in 2m 20s: monochromatic-git-policy-cli v0.6.1-alpha.60
 ```
 
@@ -230,12 +230,12 @@ as the machine answered it:
 
 One fixture repository and one slot nothing holds,
 the same for both arms,
-under `/home/ubuntu/readsize/fixture/repository`:
+under `~/readsize/fixture/repository`:
 
 - a Git repository made with `git init --quiet --initial-branch=main`
   and one empty commit,
   because the input is a repository and not a bare folder;
-- a slot folder at `/home/ubuntu/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02`,
+- a slot folder at `~/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02`,
   which is the clone's mount point for both arms;
 - nothing holding it:
   no process's working folder,
@@ -674,7 +674,7 @@ mise run //package/git-policy/cli:native:rented:check -- zf-r1
 Then,
 on the machine:
 
-1. the fixture is made by `node make-the-input.ts /home/ubuntu/readsize/fixture`;
+1. the fixture is made by `node make-the-input.ts ~/readsize/fixture`;
 2. the build before round C1 is unpacked from two archives of the paths the crate needs,
    which are `package/git-policy/cli`,
    `package/zfs`,
@@ -684,7 +684,7 @@ on the machine:
    `package/linter/monochromatic-lint`,
    and `package/forbidden-strings/core`,
    the last of which the first archive's list misses,
-   pushed and extracted at `/home/ubuntu/readsize-old-tree`;
+   pushed and extracted at `~/readsize-old-tree`;
 3. each arm's crate directory holds `src/main.rs` from the evidence folder
    and a `Cargo.toml` whose dependency names its own tree,
    copied with the crate's `Cargo.lock` so the resolver keeps the versions that build holds;

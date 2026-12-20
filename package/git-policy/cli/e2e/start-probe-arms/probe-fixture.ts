@@ -80,7 +80,7 @@ export const pool = 'zpcachyos';
 /**
  The pool's image inside the guest.
  */
-export const poolImage = '/home/zfs-probe-pool.img';
+export const poolImage = '/var/lib/zfs-probe-pool.img';
 
 /**
  The pool image's size: the probe mounts read-only and writes no block.
@@ -102,7 +102,7 @@ export const account = 'ubuntu';
  The checkout path the configuration pins, which the checkout-root arm opens
  read-only.
  */
-export const checkout = '/home/git-worktree-probe-checkout';
+export const checkout = '/var/lib/git-worktree-probe-checkout';
 
 /**
  The prefix the guest's OpenZFS 2.4.4 userspace is installed under.

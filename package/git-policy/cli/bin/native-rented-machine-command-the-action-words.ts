@@ -127,7 +127,7 @@ export const CHANGED_SOURCES_LINE_START = 'RENTED-MACHINE: sources changed since
 
  @example
  ```ts
- repositoryDirOf('/home/ubuntu/git-policy-cli-rented'); // '/home/ubuntu/git-policy-cli-rented/repository'
+ repositoryDirOf('~/git-policy-cli-rented'); // '~/git-policy-cli-rented/repository'
  ```
  */
 export function repositoryDirOf({ machineRoot, }: { readonly machineRoot: string; },): string {

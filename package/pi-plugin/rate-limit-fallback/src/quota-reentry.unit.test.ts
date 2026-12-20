@@ -97,8 +97,9 @@ await describe({
         const held = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         clock.now = end;
         const renewed = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        // One read, made because the member refused, serves every later admission.
-        expect(observations.reads,).toBe(1,);
+        // Two dispatch allowance reads for Synthetic and OpenCode Go, one refusal read, and two
+        // dispatch reads on the renewed request after the refresh interval passed.
+        expect(observations.reads,).toBe(5,);
         expect(calls.map(call => call.model.provider,),).toEqual([
           'synthetic',
           BACKUP,
@@ -131,12 +132,14 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'reviewer-pool', },);
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(reads.count,).toBe(1,);
+        // Synthetic and OpenCode Go dispatch allowance reads, then Synthetic's refusal read.
+        expect(reads.count,).toBe(3,);
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(reads.count,).toBe(1,);
+        expect(reads.count,).toBe(3,);
         clock.now += QUOTA_READ_INTERVAL_MS;
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(reads.count,).toBe(2,);
+        // Only the refusal read is due again; the dispatch allowance cache is still fresh.
+        expect(reads.count,).toBe(4,);
       },
     },),
     it({

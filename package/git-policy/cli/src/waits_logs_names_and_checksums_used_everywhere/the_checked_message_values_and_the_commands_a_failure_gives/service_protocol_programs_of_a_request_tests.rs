@@ -4,6 +4,7 @@
 //! and that the debug output of a list names no value.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::PathBuf;
 
 /// An environment of the variables a shell sets.
@@ -24,9 +25,13 @@ fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
 /// and a variable this list leaves out keeps the service's own value.
 #[test]
 fn the_carried_list_is_the_shells_own_programs() {
+    let ssh_command: String = format!("ssh -i {}", control_home("a", ".ssh/id_work"));
     let shell: Vec<(OsString, OsString)> = environment(&[
-        ("PATH", "/home/a/.local/share/mise/shims:/usr/bin"),
-        ("GIT_SSH_COMMAND", "ssh -i /home/a/.ssh/id_work"),
+        (
+            "PATH",
+            control_home("a", ".local/share/mise/shims:/usr/bin"),
+        ),
+        ("GIT_SSH_COMMAND", ssh_command.as_str()),
         ("GIT_EXEC_PATH", "/usr/lib/git-core"),
         ("TERM", "xterm-256color"),
         ("AWS_SECRET_ACCESS_KEY", "not-carried"),
@@ -37,7 +42,7 @@ fn the_carried_list_is_the_shells_own_programs() {
         vec![
             (
                 String::from("PATH"),
-                String::from("/home/a/.local/share/mise/shims:/usr/bin")
+                String::from(control_home("a", ".local/share/mise/shims:/usr/bin"))
             ),
             (
                 String::from("GIT_EXEC_PATH"),
@@ -45,7 +50,7 @@ fn the_carried_list_is_the_shells_own_programs() {
             ),
             (
                 String::from("GIT_SSH_COMMAND"),
-                String::from("ssh -i /home/a/.ssh/id_work")
+                String::from(ssh_command.as_str())
             ),
         ],
         "the search list and the programs a variable names travel, nothing else"
@@ -88,11 +93,14 @@ fn the_last_value_of_a_name_is_the_one_that_travels() {
 #[test]
 fn a_value_that_is_not_text_does_not_travel_but_its_name_and_its_transport_do() {
     use std::os::unix::ffi::OsStringExt;
+    let mut not_text_value: Vec<u8> =
+        format!("ssh -i {}", control_home("a", "not-text-")).into_bytes();
+    not_text_value.push(0xff);
     let shell: Vec<(OsString, OsString)> = vec![
         (OsString::from("PATH"), OsString::from("/a/bin:/usr/bin")),
         (
             OsString::from("GIT_SSH_COMMAND"),
-            OsString::from_vec(b"ssh -i /home/a/not-text-\xff".to_vec()),
+            OsString::from_vec(not_text_value),
         ),
     ];
     let programs: PushPrograms = of(shell.as_slice());

@@ -26,7 +26,7 @@ The UI reported `Could not build "ivpn-ui". The build failed during prepare.`
 The literal `${HOME}` in the message is nvm's own path sanitizing,
 not an unexpanded variable.
 The host's `~/.npmrc` holds one line,
-`prefix=/home/user/.local`.
+`prefix=~/.local`.
 
 ## Root cause
 
@@ -161,7 +161,7 @@ A probe recipe whose `prepare()` printed `$HOME` confirmed that a user-level `sh
 ### Fails
 
 - Unmodified recipe,
-  `HOME=/home/user` (holds `prefix=/home/user/.local`):
+  `HOME=~` (holds `prefix=~/.local`):
   the nvm message from "Symptom",
   `Technical details: StepFailed`,
   exit `1`.
@@ -178,7 +178,7 @@ A probe recipe whose `prepare()` printed `$HOME` confirmed that a user-level `sh
   exit `0`,
   in 26 seconds.
 - Recipe with the patch in "Recipe fix",
-  `HOME=/home/user`:
+  `HOME=~`:
   `Now using node v22.12.0 (npm v10.9.0)`,
   `Built ivpn-ui`,
   exit `0`.
@@ -231,7 +231,7 @@ Point `HOME` into `$srcdir` inside the recipe's own helper:
 ```
 
 Verified by the "Works" and "Fails" catalogs:
-the same environment with `HOME=/home/user` fails before the patch and builds after it.
+the same environment with `HOME=~` fails before the patch and builds after it.
 Tradeoff:
 `npm install` and electron-builder then cache under `$srcdir/.home`,
 so a clean build downloads them again,
@@ -244,7 +244,7 @@ On the owner's choice,
 the line was deleted;
 the file had no other line and is now empty,
 mode `0600`.
-A fresh clone of the unmodified recipe then built with `HOME=/home/user` in the harness environment:
+A fresh clone of the unmodified recipe then built with `HOME=~` in the harness environment:
 `Now using node v22.12.0 (npm v10.9.0)`,
 `Built ivpn-ui`,
 exit `0`.

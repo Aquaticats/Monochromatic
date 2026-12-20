@@ -13,6 +13,7 @@
 //! const record = anOwedRecord();
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
@@ -55,7 +56,8 @@ pub const CLONE_GUID: u64 = 7_828_944_690_444_299_989;
 
 /// The slot's path,
 /// whose bytes the record carries as hexadecimal.
-pub const SLOT_PATH: &str = "/home/user/Mono/.claude/worktrees/fix-flaky-test";
+pub const SLOT_PATH: &ControlHome =
+    &ControlHome::named("user", "Mono/.claude/worktrees/fix-flaky-test");
 
 /// One GUID built from a decimal number.
 pub fn guid(value: u64) -> DatasetGuid {

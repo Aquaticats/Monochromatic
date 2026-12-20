@@ -12,6 +12,7 @@
 //! expect(verdictLine({ kind: 'failed', step: 'move' })).toContain('move');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     refusal_sentence,
     refusal_word,
@@ -49,7 +50,7 @@ use super::super::probe_status_line::StepLine;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(refusalSentence('several-mounted-checkouts', file, twoInstances)).toContain('/home/user/second');
+/// expect(refusalSentence('several-mounted-checkouts', file, twoInstances)).toContain('~/second');
 /// ```
 #[test]
 fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
@@ -84,7 +85,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
             40,
             1,
             "/",
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
             "zfs",
             "pool/home/monochromatic-git-checkout",
         ),
@@ -92,7 +93,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
             41,
             1,
             "/",
-            "/home/user/second",
+            control_home("user", "second"),
             "zfs",
             "other/home/monochromatic-git-checkout",
         ),
@@ -102,8 +103,8 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         refusal_sentence("several-mounted-checkouts", missing.as_path(), &table)
             .expect("two instances are no single checkout");
     assert!(
-        several_sentence.contains("/home/user/Monochromatic")
-            && several_sentence.contains("/home/user/second"),
+        several_sentence.contains(control_home("user", "Monochromatic"))
+            && several_sentence.contains(control_home("user", "second")),
         "the sentence names both rows with their paths: {several_sentence}"
     );
     assert!(
@@ -144,7 +145,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         40,
         1,
         "/",
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         "zfs",
         "pool/home/monochromatic-git-checkout",
     )];
@@ -158,6 +159,10 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         "pool/ROOT/cos/root",
     )];
     let empty_table = crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable::holding(&no_rows);
+    let nowhere_checkout: String = format!(
+        "{{\"startProbe\":{{\"checkout\": \"{}\"}}}}",
+        control_home("user", "nowhere")
+    );
     let shapes: [(
         &str,
         &str,
@@ -172,7 +177,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         ),
         (
             "no-mounted-checkout",
-            "{\"startProbe\":{\"checkout\": \"/home/nowhere\"}}",
+            nowhere_checkout.as_str(),
             &empty_table,
         ),
         ("several-mounted-checkouts", "{}", &table),

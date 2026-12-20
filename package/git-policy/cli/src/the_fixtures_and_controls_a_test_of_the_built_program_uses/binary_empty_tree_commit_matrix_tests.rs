@@ -86,7 +86,7 @@ use std::time::{
 ///  A measurement a reader can rerun must leave the numbers a reader can recount,
 ///  and the run's own output is captured by the test runner,
 ///  so the folder is stated by the run that means to keep it
-///  (`/home/ubuntu/git-policy-cli-rented/matrix` on the rented machine).
+///  (`~/git-policy-cli-rented/matrix` on the rented machine).
 const MATRIX_OUT_VARIABLE: &str = "CLI_GIT_EMPTY_TREE_MATRIX_OUT";
 
 /// The two routes a commit takes.

@@ -1,6 +1,7 @@
 //! Controls for the scratch locations,
 //!  each in its own disposable directory under the target directory.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
     ScratchPlaceNames,
@@ -295,7 +296,10 @@ fn a_caller_states_the_folders_and_the_sentences_name_them() {
             OsString::from("XDG_STATE_HOME"),
             OsString::from("/state-of-a-run"),
         ),
-        (OsString::from("HOME"), OsString::from("/home/u")),
+        (
+            OsString::from("HOME"),
+            OsString::from(control_home("u", "")),
+        ),
     ];
     assert_eq!(
         super::state_directory(environment_given.as_slice(), names),
@@ -333,24 +337,26 @@ fn the_state_directory_follows_the_xdg_rules() {
     assert_eq!(
         state_directory(&environment(&[
             ("XDG_STATE_HOME", Path::new("/state")),
-            ("HOME", Path::new("/home/u"))
+            ("HOME", Path::new(control_home("u", "")))
         ])),
         Some(PathBuf::from("/state/monochromatic-git-policy-cli"))
     );
     assert_eq!(
         state_directory(&environment(&[
             ("XDG_STATE_HOME", Path::new("relative")),
-            ("HOME", Path::new("/home/u"))
+            ("HOME", Path::new(control_home("u", "")))
         ])),
-        Some(PathBuf::from(
-            "/home/u/.local/state/monochromatic-git-policy-cli"
-        ))
+        Some(PathBuf::from(control_home(
+            "u",
+            ".local/state/monochromatic-git-policy-cli"
+        )))
     );
     assert_eq!(
-        state_directory(&environment(&[("HOME", Path::new("/home/u"))])),
-        Some(PathBuf::from(
-            "/home/u/.local/state/monochromatic-git-policy-cli"
-        ))
+        state_directory(&environment(&[("HOME", Path::new(control_home("u", "")))])),
+        Some(PathBuf::from(control_home(
+            "u",
+            ".local/state/monochromatic-git-policy-cli"
+        )))
     );
 }
 

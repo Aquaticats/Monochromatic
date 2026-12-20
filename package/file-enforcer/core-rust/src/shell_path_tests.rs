@@ -1,8 +1,9 @@
 //! What:
 //!  Tests for the `shell-path` rule kind:
-//!  ordered absolute checkout paths,
+//!  ordered relative checkout paths,
 //!  shell quoting for hostile folder names,
 //!  refusal of names PATH cannot carry,
+//!  identical generated files across checkouts,
 //!  drift and convergence.
 //! Why:
 //!  The generated bash and fish files are loaded by real shells,
@@ -56,6 +57,15 @@ fn write_declaration(
     let entries_json = serde_json::to_string(entries).expect("path entries serialize");
     let text = format!("{{\"pathEntries\":{entries_json},\"variables\":{{}}}}");
     write_files(root, &[(DECLARATION, &text)]);
+}
+
+/// Write a committed package manifest for one package folder.
+fn write_package(
+    root: &Path,
+    package_dir: &str,
+) {
+    let manifest = format!("{package_dir}/package.json");
+    write_files(root, &[(&manifest, "{}\n")]);
 }
 
 /// The absolute path of a repo-relative path under `root` as text.
@@ -129,9 +139,11 @@ fn shell_path_quotes_hostile_folder_names_for_bash_and_fish() {
     ];
     for name in names {
         let dir = scratch_dir();
-        let relative = format!("package/a/{name}/node_modules/.bin");
+        let package_dir = format!("package/a/{name}");
+        let relative = format!("{package_dir}/node_modules/.bin");
         let tool = format!("{relative}/tool");
         write_files(dir.path(), &[(&tool, "x")]);
+        write_package(dir.path(), &package_dir);
         write_declaration(dir.path(), &[]);
         let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
         assert_eq!(code, 0, "folder {name:?}: {events:?}");
@@ -148,6 +160,15 @@ fn shell_path_quotes_hostile_folder_names_for_bash_and_fish() {
         );
         let bash_text = read_text(dir.path(), BASH_OUTPUT);
         let fish_text = read_text(dir.path(), FISH_OUTPUT);
+        let root_text = dir.path().to_str().expect("the fixture root is UTF-8");
+        assert!(
+            !bash_text.contains(root_text),
+            "bash for {name:?} holds the checkout root: {bash_text:?}"
+        );
+        assert!(
+            !fish_text.contains(root_text),
+            "fish for {name:?} holds the checkout root: {fish_text:?}"
+        );
         for forbidden in ["jq", "sed", "grep", "awk"] {
             assert!(
                 !bash_text.contains(forbidden),
@@ -174,9 +195,9 @@ fn shell_path_refuses_names_path_cannot_carry_and_names_them() {
     let names = ["colon:name", "line\nbreak"];
     for name in names {
         let dir = scratch_dir();
-        let relative = format!("package/a/{name}/node_modules/.bin");
-        let tool = format!("{relative}/tool");
-        write_files(dir.path(), &[(&tool, "x")]);
+        let package_dir = format!("package/a/{name}");
+        let relative = format!("{package_dir}/node_modules/.bin");
+        write_package(dir.path(), &package_dir);
         write_declaration(dir.path(), &[]);
         let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
         assert_eq!(code, 1, "{name:?}: {events:?}");
@@ -214,19 +235,36 @@ fn shell_path_keeps_declaration_order_then_sorted_package_dirs() {
         ],
     );
     fs::create_dir_all(dir.path().join(".cache/empty")).expect("the empty directory is creatable");
+    write_package(dir.path(), "package/a/pkg");
+    write_package(dir.path(), "package/b/pkg");
+    write_package(dir.path(), "package/c/pkg");
     write_declaration(
         dir.path(),
         &[".cache/second", ".cache/missing", ".cache/empty", ".cache/first"],
     );
     let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
     assert_eq!(code, 0, "{events:?}");
+    let bash_text = read_text(dir.path(), BASH_OUTPUT);
+    let fish_text = read_text(dir.path(), FISH_OUTPUT);
+    let root_text = dir.path().to_str().expect("the fixture root is UTF-8");
+    assert!(!bash_text.contains(root_text), "{bash_text}");
+    assert!(!fish_text.contains(root_text), "{fish_text}");
+    assert!(bash_text.contains(".cache/missing"), "{bash_text}");
+    assert!(fish_text.contains(".cache/missing"), "{fish_text}");
+    assert!(bash_text.contains("package/c/pkg/node_modules/.bin"), "{bash_text}");
+    assert!(fish_text.contains("package/c/pkg/node_modules/.bin"), "{fish_text}");
     let expected_paths = [
-        absolute(dir.path(), ".cache/second"),
-        absolute(dir.path(), ".cache/first"),
-        absolute(dir.path(), "package/a/pkg/node_modules/.bin"),
-        absolute(dir.path(), "package/b/pkg/node_modules/.bin"),
+        ".cache/second",
+        ".cache/empty",
+        ".cache/first",
+        "package/a/pkg/node_modules/.bin",
+        "package/b/pkg/node_modules/.bin",
     ];
-    let expected = format!("/usr/bin:/bin:{}", expected_paths.join(":"));
+    let expected_absolute: Vec<String> = expected_paths
+        .iter()
+        .map(|relative| return absolute(dir.path(), relative))
+        .collect();
+    let expected = format!("/usr/bin:/bin:{}", expected_absolute.join(":"));
     assert_eq!(bash_path(dir.path()), expected);
     assert_eq!(fish_path(dir.path()), expected);
     let (clean_code, clean_events) = run_config(dir.path(), config_text(), check());
@@ -241,14 +279,57 @@ fn shell_path_keeps_declaration_order_then_sorted_package_dirs() {
     let (rewrite_code, rewrite_events) = run_config(dir.path(), config_text(), RunMode::Write);
     assert_eq!(rewrite_code, 0, "{rewrite_events:?}");
     let reordered = [
-        absolute(dir.path(), ".cache/first"),
-        absolute(dir.path(), ".cache/second"),
-        absolute(dir.path(), "package/a/pkg/node_modules/.bin"),
-        absolute(dir.path(), "package/b/pkg/node_modules/.bin"),
+        ".cache/first",
+        ".cache/second",
+        "package/a/pkg/node_modules/.bin",
+        "package/b/pkg/node_modules/.bin",
     ];
-    let expected_reordered = format!("/usr/bin:/bin:{}", reordered.join(":"));
+    let reordered_absolute: Vec<String> = reordered
+        .iter()
+        .map(|relative| return absolute(dir.path(), relative))
+        .collect();
+    let expected_reordered = format!("/usr/bin:/bin:{}", reordered_absolute.join(":"));
     assert_eq!(bash_path(dir.path()), expected_reordered);
     assert_eq!(fish_path(dir.path()), expected_reordered);
+}
+
+#[test]
+fn shell_path_generates_the_same_files_and_skips_missing_folders_in_every_checkout() {
+    let parent = scratch_dir();
+    let left = parent.path().join("checkout-left");
+    let right = parent.path().join("checkout with space");
+    write_files(
+        &left,
+        &[
+            (".cache/bin/tool", "x"),
+            ("package/a/pkg/node_modules/.bin/tool", "x"),
+        ],
+    );
+    write_package(&left, "package/a/pkg");
+    write_declaration(&left, &[".cache/bin", ".cache/missing"]);
+    write_package(&right, "package/a/pkg");
+    write_declaration(&right, &[".cache/bin", ".cache/missing"]);
+    let (left_code, left_events) = run_config(&left, config_text(), RunMode::Write);
+    assert_eq!(left_code, 0, "{left_events:?}");
+    let (right_code, right_events) = run_config(&right, config_text(), RunMode::Write);
+    assert_eq!(right_code, 0, "{right_events:?}");
+    assert_eq!(
+        read_text(&left, BASH_OUTPUT),
+        read_text(&right, BASH_OUTPUT)
+    );
+    assert_eq!(
+        read_text(&left, FISH_OUTPUT),
+        read_text(&right, FISH_OUTPUT)
+    );
+    let left_expected = format!(
+        "/usr/bin:/bin:{}:{}",
+        absolute(&left, ".cache/bin"),
+        absolute(&left, "package/a/pkg/node_modules/.bin"),
+    );
+    assert_eq!(bash_path(&left), left_expected);
+    assert_eq!(fish_path(&left), left_expected);
+    assert_eq!(bash_path(&right), "/usr/bin:/bin");
+    assert_eq!(fish_path(&right), "/usr/bin:/bin");
 }
 
 #[test]
@@ -259,7 +340,11 @@ fn shell_path_writes_usable_files_when_no_directory_exists() {
     assert_eq!(code, 0, "{events:?}");
     assert_eq!(bash_path(dir.path()), "/usr/bin:/bin");
     assert_eq!(fish_path(dir.path()), "/usr/bin:/bin");
-    assert!(read_text(dir.path(), BASH_OUTPUT).contains("export PATH"));
+    let bash_text = read_text(dir.path(), BASH_OUTPUT);
+    assert!(bash_text.contains("export PATH"));
+    assert!(bash_text.contains("BASH_SOURCE[0]"));
+    let fish_text = read_text(dir.path(), FISH_OUTPUT);
+    assert!(fish_text.contains("status dirname"));
 }
 
 #[test]

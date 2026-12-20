@@ -10,7 +10,7 @@
 const { spawn, spawnSync } = await import('node:child_process')
 const { mkdirSync, rmSync, writeFileSync } = await import('node:fs')
 const { userInfo } = await import('node:os')
-const { join } = await import('node:path')
+const { basename, join, resolve } = await import('node:path')
 
 // The line a test that cannot run prints: its panic opens with this, names the test between the brackets, and says why it did not
 // run, so the answer comes from the tests themselves and no second copy of the route question can disagree with them.
@@ -34,13 +34,29 @@ const TESTS_LEFT_OUT_STATUS = 69
 // A captured run of the whole suite is larger than node's one-megabyte default, and a capture that overflows it kills the child, so
 // every capture that is not streamed says how much it may hold.
 const CAPTURE = { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }
+// The BUILD task `test` sets this marker. The task then owns a disposable runtime directory (never the account's
+// `/run/user/<uid>`) and no session bus for its host tests, and runs the tests that need a real user manager in a rootless
+// podman container whose user manager and session bus are the container's own.
+const OWN_RUNTIME = process.env.CARGO_SHADOW_TESTS_OWN_RUNTIME === '1'
+const CONTAINER_IMAGE = 'docker.io/cachyos/cachyos-v4:latest'
+const CONTAINER_TESTS_PATH = '/opt/cargo-shadow-tests'
+const CONTAINER_PACKAGE_PATH = '/source/package/cargo-shadow/cli'
+// The AppArmor profile of `/usr/bin/systemd-run` allows executing `/opt/*/**`; a test fixture under that path can be started by
+// `systemd-run --scope`, as every test that needs a delegated control group starts its program.
+// 300 s per contained test: ten times the 30.741 s longest test in the host run of 2026-12-19 recorded in the package README,
+// which bounds a test that never ends inside the task's 1,800 s timeout.
+const CONTAINER_TEST_TIMEOUT_MS = 300_000
+// How long one podman client call may take; the container's own bounds are the cpus, memory, pids and disk weight it is given.
+const CONTAINER_COMMAND_TIMEOUT_MS = 120_000
+let hostEnvironment = process.env
+let disposableRuntime = undefined
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
 // The BUILD task `test.push-check` sets this marker: Pants answers any nonzero task status with its own failure
 // status, so this one task accepts the left-out ending itself after printing every left-out test and its reason.
 const acceptsLeftOut = process.env.CARGO_SHADOW_PUSH_CHECK === '1'
 
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
-const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], CAPTURE)
+const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { ...CAPTURE, env: hostEnvironment })
 const totals = (output) => {
   const found = SUMMARY.exec(output)
   return found === null ? undefined : { ran: Number(found[1]), passed: Number(found[2]), failed: Number(found[3] ?? '0'), skipped: Number(found[4]) }
@@ -55,6 +71,20 @@ const ending = (status, meaning) => {
 // kept run outlives the terminal it was printed to and never lands in a commit. The messages of a red run are the evidence of what
 // failed, and one run of this suite failed ten tests whose messages were piped through `tail` and lost (issue 6619).
 const KEPT_DIRECTORY = 'target/test-runs'
+
+// Gives the host tests a runtime directory of this run's own under `target/test-runs`, and removes the account's session bus
+// from the environment they are started with. The tests that need a user manager then fail their question and run in a
+// container, never on this account's session.
+const prepareOwnRuntime = () => {
+  if (!OWN_RUNTIME) {
+    return
+  }
+  mkdirSync(KEPT_DIRECTORY, { recursive: true })
+  disposableRuntime = join(process.cwd(), KEPT_DIRECTORY, `cargo-shadow-tests-runtime-${Date.now()}-${process.pid}`)
+  mkdirSync(disposableRuntime, { recursive: true, mode: 0o700 })
+  hostEnvironment = { ...process.env, XDG_RUNTIME_DIR: disposableRuntime }
+  delete hostEnvironment.DBUS_SESSION_BUS_ADDRESS
+}
 
 // Keeps one run's output and answers the path it wrote. Standard output comes first and standard error after it, which is how the
 // rest of this task reads a captured run, so a message that ties a failure to a stream stays with that stream's lines. Each call
@@ -71,7 +101,7 @@ const keep = (output, role) => {
 // minutes but keeps nothing of it, and a capture printed at the end keeps it but hides the run while it happens.
 // The two streams are collected apart, because every answer this task checks is read the way the captured runs are read.
 const streamed = async (args) => {
-  const child = spawn('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { stdio: ['inherit', 'pipe', 'pipe'] })
+  const child = spawn('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { env: hostEnvironment, stdio: ['inherit', 'pipe', 'pipe'] })
   const gathered = { out: '', err: '' }
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
@@ -97,6 +127,161 @@ const streamed = async (args) => {
   return { status, stdout: gathered.out, stderr: gathered.err }
 }
 
+// Runs the tests the host left out in a rootless podman container whose system manager is PID 1 and whose user manager,
+// runtime directory and session bus are the container's own. Its cgroup namespace root has `cgroup.kill`, so the weak-path
+// control that stands in for a kernel without it accepts the name check as well. Every test runs as its own `systemd-run --user`
+// service under that user manager, so no test uses this account's manager or session bus.
+const runContained = (notRun) => {
+  const fail = (why) => {
+    return { unavailable: why }
+  }
+  const listing = spawnSync('cargo', ['nextest', 'list', '--release', '--message-format', 'json'], { ...CAPTURE, env: hostEnvironment })
+  if (listing.error || listing.status !== 0) {
+    return fail(`cargo nextest list failed (${listing.error ?? listing.stderr ?? `status ${listing.status}`})`)
+  }
+  let listed
+  try {
+    listed = JSON.parse(listing.stdout ?? '')
+  } catch (error) {
+    return fail(`cargo nextest list did not write JSON (${error})`)
+  }
+  const suites = Object.values(listed['rust-suites'] ?? {})
+  const groups = new Map()
+  for (const name of notRun) {
+    let binary
+    for (const suite of suites) {
+      if (suite.testcases !== undefined && Object.hasOwn(suite.testcases, name)) {
+        binary = suite['binary-path']
+        break
+      }
+    }
+    if (binary === undefined) {
+      return fail(`cargo nextest list named no binary for ${name}`)
+    }
+    const names = groups.get(binary) ?? []
+    names.push(name)
+    groups.set(binary, names)
+  }
+  const buildMeta = listed['rust-build-meta'] ?? {}
+  const targetDirectory = buildMeta['target-directory'] ?? join(process.cwd(), 'target')
+  let cargoBinary
+  for (const entries of Object.values(buildMeta['non-test-binaries'] ?? {})) {
+    for (const entry of entries ?? []) {
+      if (entry.name === 'cargo-shadow' && typeof entry.path === 'string') {
+        cargoBinary = join(targetDirectory, entry.path)
+      }
+    }
+  }
+  if (cargoBinary === undefined) {
+    cargoBinary = join(process.cwd(), 'target', 'release', 'cargo-shadow')
+  }
+  const worktreeRoot = resolve(process.cwd(), '..', '..', '..')
+  const container = `cargo-shadow-tests-${process.pid}-${Date.now()}`
+  const podman = (args, options = {}) => {
+    return spawnSync('podman', args, { encoding: 'utf8', maxBuffer: CAPTURE.maxBuffer, timeout: CONTAINER_COMMAND_TIMEOUT_MS, ...options })
+  }
+  const entrypoint = [
+    'mkdir -p /etc/systemd/system/dbus-broker.service.d /etc/systemd/user/dbus-broker.service.d /home/tester',
+    'printf "[Service]\\nType=notify\\nExecStart=\\nExecStart=/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\\n" > /etc/systemd/system/dbus-broker.service.d/probe.conf',
+    'printf "[Service]\\nType=notify\\nExecStart=\\nExecStart=/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only\\n" > /etc/systemd/user/dbus-broker.service.d/probe.conf',
+    'printf "%s\\n" "tester:x:1000:1000::/home/tester:/bin/bash" >> /etc/passwd',
+    'printf "%s\\n" "tester:x:1000:" >> /etc/group',
+    'printf "%s\\n" "tester:!::0:::::" >> /etc/shadow',
+    'chown 1000:1000 /home/tester',
+    'exec /usr/lib/systemd/systemd',
+  ].join('; ')
+  try {
+    const created = podman([
+      'run', '--rm', '--detach', '--name', container, '--systemd=always',
+      '--cpus=4', '--memory=6g', '--pids-limit=8192', '--blkio-weight=10',
+      '--security-opt', 'label=disable', '--network=none', '--entrypoint', '/bin/sh',
+      '--volume', `${worktreeRoot}:/source:ro`, CONTAINER_IMAGE, '-c', entrypoint,
+    ])
+    if (created.error || created.status !== 0) {
+      return fail(`podman could not start the container (${created.error ?? (created.stderr || created.stdout)})`)
+    }
+    let managerState = ''
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const state = podman(['exec', container, 'systemctl', 'is-system-running'])
+      managerState = (state.stdout ?? '').trim()
+      if (managerState === 'running' || managerState === 'degraded') {
+        break
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200)
+    }
+    if (managerState !== 'running' && managerState !== 'degraded') {
+      return fail(`the container's system manager never came up (it answered ${JSON.stringify(managerState)})`)
+    }
+    const prepared = podman(['exec', container, 'mkdir', '--parents', `${CONTAINER_TESTS_PATH}/out/deps`, `${CONTAINER_TESTS_PATH}/home`, `${CONTAINER_TESTS_PATH}/tmp`])
+    if (prepared.error || prepared.status !== 0) {
+      return fail(`the container's test folder could not be made (${prepared.error ?? prepared.stderr})`)
+    }
+    for (const binary of groups.keys()) {
+      const copied = podman(['cp', binary, `${container}:${CONTAINER_TESTS_PATH}/out/deps/${basename(binary)}`])
+      if (copied.error || copied.status !== 0) {
+        return fail(`a test binary could not be copied into the container (${copied.error ?? copied.stderr})`)
+      }
+    }
+    const copiedCargo = podman(['cp', cargoBinary, `${container}:${CONTAINER_TESTS_PATH}/cargo-shadow`])
+    if (copiedCargo.error || copiedCargo.status !== 0) {
+      return fail(`the built cargo-shadow could not be copied into the container (${copiedCargo.error ?? copiedCargo.stderr})`)
+    }
+    const setupScript = [
+      'set -e',
+      `chown -R tester:tester ${CONTAINER_TESTS_PATH}`,
+      `chmod 755 ${CONTAINER_TESTS_PATH} ${CONTAINER_TESTS_PATH}/out ${CONTAINER_TESTS_PATH}/out/deps ${CONTAINER_TESTS_PATH}/cargo-shadow`,
+      'install -d -m 700 -o 1000 -g 1000 /run/user/1000',
+      `runuser -u tester -- env HOME=${CONTAINER_TESTS_PATH}/home /usr/sbin/dbus-daemon --session --address=unix:path=/run/user/1000/bus --nofork --nopidfile --syslog-only --fork`,
+      `systemd-run --unit=user-manager-1000 --property=User=1000 --property=Group=1000 --property=Delegate=yes --property=DelegateSubgroup=init.scope --property=Slice=user-1000.slice --property=Environment=HOME=${CONTAINER_TESTS_PATH}/home --property=Environment=XDG_RUNTIME_DIR=/run/user/1000 --property=Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus /usr/lib/systemd/systemd --user`,
+      'for i in $(seq 1 200); do [ -S /run/user/1000/systemd/private ] && break; sleep 0.1; done',
+      'test -S /run/user/1000/systemd/private',
+      `runuser -u tester -- env HOME=${CONTAINER_TESTS_PATH}/home XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus systemctl --user --no-ask-password is-system-running --wait || true`,
+    ].join('\n')
+    const setup = podman(['exec', container, 'bash', '-c', setupScript])
+    if (setup.error || setup.status !== 0) {
+      return fail(`the container's user manager did not start (${setup.error ?? (setup.stderr || setup.stdout)})`)
+    }
+    let passed = 0
+    let failed = 0
+    const failures = []
+    let index = 0
+    for (const [binary, names] of groups) {
+      const insideBinary = `${CONTAINER_TESTS_PATH}/out/deps/${basename(binary)}`
+      for (const name of names) {
+        index += 1
+        const unit = `cargo-shadow-test-${process.pid}-${index}`
+        const result = podman([
+          'exec', '--user', '1000', container, 'env',
+          `HOME=${CONTAINER_TESTS_PATH}/home`,
+          'XDG_RUNTIME_DIR=/run/user/1000',
+          'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus',
+          'systemd-run', '--user', `--unit=${unit}`, '--wait', '--pipe', '--collect', '--quiet',
+          `--property=WorkingDirectory=${CONTAINER_PACKAGE_PATH}`,
+          `--setenv=HOME=${CONTAINER_TESTS_PATH}/home`,
+          '--setenv=XDG_RUNTIME_DIR=/run/user/1000',
+          '--setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus',
+          `--setenv=CARGO_MANIFEST_DIR=${CONTAINER_PACKAGE_PATH}`,
+          `--setenv=CARGO_TARGET_TMPDIR=${CONTAINER_TESTS_PATH}/tmp`,
+          `--setenv=NEXTEST_BIN_EXE_cargo_shadow=${CONTAINER_TESTS_PATH}/cargo-shadow`,
+          insideBinary, '--exact', '--test-threads=1', name,
+        ], { timeout: CONTAINER_TEST_TIMEOUT_MS })
+        if (result.error || result.status !== 0) {
+          failed += 1
+          failures.push(`=== ${name} (status ${result.status ?? result.error}) ===\n${text(result)}`)
+        } else {
+          passed += 1
+        }
+      }
+    }
+    return { ran: passed + failed, passed, failed, failures: failures.join('\n') }
+  } catch (error) {
+    return fail(`the contained run threw (${error})`)
+  } finally {
+    podman(['stop', '--time', '10', container], { timeout: 60_000 })
+    podman(['rm', '--force', container], { timeout: 60_000 })
+  }
+}
+
 let ranSuite = false
 let invokedAsScriptFile = false
 
@@ -108,6 +293,7 @@ const main = async () => {
     return 1
   }
   ranSuite = true
+  prepareOwnRuntime()
   // The question, asked alone: it is the guard every test that needs a delegated control group begins with.
   const asked = nextest(['-E', `test(=${QUESTION})`])
   const answer = text(asked)
@@ -164,7 +350,11 @@ const main = async () => {
 
   // The report run: the same suite with those tests left out by nextest's own filter, so its total counts the tests that ran.
   const filter = `not (${notRun.map((name) => { return `test(=${name})`; }).join(' | ')})`
-  console.error(`${notRun.length} tests will not run here, and this run's totals are of the tests that ran:`)
+  if (OWN_RUNTIME) {
+    console.error(`${notRun.length} tests need a user manager this task does not give the host, so they will run in a container with one:`)
+  } else {
+    console.error(`${notRun.length} tests will not run here, and this run's totals are of the tests that ran:`)
+  }
   for (const name of notRun) {
     console.error(`  ${name}`)
   }
@@ -214,6 +404,30 @@ const main = async () => {
     ending(1, "this task's own accounting did not check out, so it reports no run at all")
     return 1
   }
+  if (reported.status === 0 && OWN_RUNTIME) {
+    const contained = runContained(notRun)
+    if (contained.unavailable === undefined) {
+      if (contained.failed > 0) {
+        process.stderr.write(`${contained.failures}\n`)
+        console.error(`cargo-shadow tests: the whole output of this failing contained run is in ${keep(contained.failures, 'contained')}`)
+        ending(FAILED_TEST_STATUS, 'the tests that need a user manager ran in a container and at least one of them failed')
+        return FAILED_TEST_STATUS
+      }
+      const combinedRan = reportedTotals.ran + contained.ran
+      const combinedPassed = reportedTotals.passed + contained.passed
+      const combinedSkipped = reportedTotals.skipped - notRun.length
+      console.error(
+        [
+          '',
+          `cargo-shadow tests: ${combinedRan} tests ran (${reportedTotals.ran} on the host and ${contained.ran} in a container with its own user manager): ${combinedPassed} passed, 0 failed, ${combinedSkipped} skipped.`,
+          '',
+        ].join('\n'),
+      )
+      ending(0, 'every test this host can run ran here or in a container with its own user manager, and all of them passed')
+      return 0
+    }
+    console.error(`cargo-shadow tests: the tests named above could not be run in a container either: ${contained.unavailable}`)
+  }
   console.error(
     [
       '',
@@ -257,6 +471,9 @@ const removeScratchFallback = () => {
 try {
   process.exitCode = await main()
 } finally {
+  if (disposableRuntime !== undefined) {
+    rmSync(disposableRuntime, { recursive: true, force: true })
+  }
   if (ranSuite && invokedAsScriptFile) {
     removeScratchFallback()
   }

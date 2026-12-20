@@ -273,7 +273,7 @@ The harness runs mise against disposable `MISE_DATA_DIR`/`MISE_CACHE_DIR`,
 so no global tool state or `~/.config/mise/config.toml` is touched.
 
 ```bash
-# /var/home/user/temp/agent/mise-verify: disposable fixture
+# ~/temp/agent/mise-verify: disposable fixture
 mkdir --parents "${HOME}/temp/agent/mise-verify/data" "${HOME}/temp/agent/mise-verify/cache"
 export MISE_DATA_DIR="${HOME}/temp/agent/mise-verify/data"
 export MISE_CACHE_DIR="${HOME}/temp/agent/mise-verify/cache"

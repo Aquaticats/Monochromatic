@@ -142,7 +142,7 @@ this invocation sequence reproduced the reset:
 ```bash
 # Run from the repository, using an isolated reproduction session.
 agent-browser --session quality-bridge-repro --allow-file-access --json open \
-  'file:///var/home/user/Downloads/software_quality_scale_explorer%20(2).html'
+  'file:///~/Downloads/software_quality_scale_explorer%20(2).html'
 agent-browser --session quality-bridge-repro --json get url
 agent-browser --session quality-bridge-repro --json tab list
 ```
@@ -170,7 +170,7 @@ as shown by the source trace.
 ```bash
 # Repeat the effective launch options on every invocation.
 agent-browser --session quality-bridge-repro --allow-file-access --json open \
-  'file:///var/home/user/Downloads/software_quality_scale_explorer%20(2).html'
+  'file:///~/Downloads/software_quality_scale_explorer%20(2).html'
 agent-browser --session quality-bridge-repro --allow-file-access --json get url
 agent-browser --session quality-bridge-repro --allow-file-access --json get title
 agent-browser --session quality-bridge-repro --allow-file-access --json tab list
@@ -214,7 +214,7 @@ and screenshots:
 ```bash
 # Stable local preview session.
 agent-browser --session quality-explorer --allow-file-access --pin-tab open \
-  'file:///var/home/user/Downloads/software_quality_scale_explorer%20(2).html'
+  'file:///~/Downloads/software_quality_scale_explorer%20(2).html'
 agent-browser --session quality-explorer --allow-file-access --pin-tab snapshot --interactive
 ```
 

@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const request = parseWriteBootUnits(['--checkout', '/home/user/Monochromatic', '--print']);
+//! const request = parseWriteBootUnits(['--checkout', '~/Monochromatic', '--print']);
 //! ```
 
 use super::handler_mode_argument_refusals::ArgumentRefusal;
@@ -35,7 +35,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = parseWriteBootUnits(['--checkout', '/home/user/Monochromatic', '--print']);
+/// const request = parseWriteBootUnits(['--checkout', '~/Monochromatic', '--print']);
 /// ```
 pub(super) fn parse_write_boot_units(
     words: &[&str]

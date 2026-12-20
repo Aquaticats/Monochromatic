@@ -11,6 +11,10 @@ import type {
   TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import {
+  orderMembersByAllowanceLoss,
+  refreshAllowanceCaches,
+} from './allowance-loss-order.ts';
 import { attemptOf, } from './member-attempt.ts';
 import { noMemberCompletedMessage, } from './completion-failure-message.ts';
 import {
@@ -116,11 +120,30 @@ export async function* dispatchRequest({
    */
   const { id, } = model;
   /**
-   Ordered members that pool id names, or undefined when the package offers no such pool.
+   Ordered members that pool id names, or an empty list when the package offers no such pool.
    */
-  const members = poolMembers(id,);
-  if (members.length === 0)
+  const configuredMembers = poolMembers(id,);
+  if (configuredMembers.length === 0)
     throw new PoolDispatchError(`Unknown rate-limit-fallback model: ${id}`,);
+  /**
+   Options to share with request preparation, omitting an absent argument.
+   */
+  const supplied = options === undefined ? {} : { options, };
+  await refreshAllowanceCaches({
+    poolId: id,
+    members: configuredMembers,
+    registry: session.registry,
+    cache: session.allowanceCaches,
+    ...supplied,
+  },);
+  /**
+   Ordered members that pool id names, earliest unused-allowance loss first, then today's order.
+   */
+  const members = orderMembersByAllowanceLoss({
+    members: configuredMembers,
+    cache: session.allowanceCaches,
+    now: Date.now(),
+  },);
   /**
    Estimated input tokens this request carries, read once: every attempt of one logical request sends
    the same transcript, and a retry after Pi compacts the turn is a new request with its own size.
@@ -157,10 +180,6 @@ export async function* dispatchRequest({
     attempts: 0,
     waited: NO_WAITS_TAKEN,
   };
-  /**
-   Options to share with request preparation, omitting an absent argument.
-   */
-  const supplied = options === undefined ? {} : { options, };
   for (;;) {
     /**
      Members this request had dispatched before this round, so what this round asked is the difference.

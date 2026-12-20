@@ -70,7 +70,7 @@ use super::published_archive::{
     is_published_archive,
     point_current_at_newest_archive,
     program_that_finishes_the_install,
-    remove_older_archives,
+    remove_older_archives_with_kept,
 };
 /// Imports the record of the programs an unpacking placed,
 /// the question what a fresh copy holds,
@@ -269,8 +269,9 @@ fn gunzip_to(
 pub fn install_archive(
     ctx: &Context,
     tool: &LockedTool,
-) -> Result<(), ToolchainError> {
+) -> Result<Vec<String>, ToolchainError> {
     install_archive_files(ctx, tool)?;
+    let mut warnings: Vec<String> = Vec::new();
     if is_published_archive(tool) {
         let first_bin: &str = first_bin_of_tool(tool);
         point_current_at_newest_archive(
@@ -278,9 +279,14 @@ pub fn install_archive(
             &tool.declaration.id,
             first_bin,
         )?;
-        remove_older_archives(&ctx.scope.toolchain_root, &tool.declaration.id, first_bin)?;
+        let (_removed, kept) = remove_older_archives_with_kept(
+            &ctx.scope.toolchain_root,
+            &tool.declaration.id,
+            first_bin,
+        )?;
+        warnings.extend(kept);
     }
-    return Ok(());
+    return Ok(warnings);
 }
 
 /// The program the install must hold for it to count as finished:

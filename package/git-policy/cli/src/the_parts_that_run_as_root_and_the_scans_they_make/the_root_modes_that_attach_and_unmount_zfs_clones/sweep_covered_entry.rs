@@ -20,7 +20,7 @@
 //!  The account the route requires the entry to belong to is the account of the folder that holds the checkout,
 //!  because the design's measured condition is that the entry is the account's
 //!  and every folder above the entry's parent is one the account cannot write
-//!  (`/home/user` is that account's directory,
+//!  (`~` is that account's directory,
 //!  and `/home` is root's).
 //!  No configuration key pins a user id in this build,
 //!  and the sweep runs as root,
@@ -50,7 +50,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const ok = theSweepChecksTheCoveredEntry('/home/user/Monochromatic', entry); // throws a refusal, or nothing
+//! const ok = theSweepChecksTheCoveredEntry('~/Monochromatic', entry); // throws a refusal, or nothing
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
@@ -83,7 +83,7 @@ const TAG: &str = "sweepCoveredEntry";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const account = theRequiredOwner('/home/user/Monochromatic'); // 1000
+/// const account = theRequiredOwner('~/Monochromatic'); // 1000
 /// ```
 ///
 /// # Errors
@@ -148,7 +148,7 @@ fn why_the_entry_refuses_an_attach(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theSweepChecksTheCoveredEntry('/home/user/Monochromatic', liveEntryReader);
+/// theSweepChecksTheCoveredEntry('~/Monochromatic', liveEntryReader);
 /// ```
 ///
 /// # Errors

@@ -20,6 +20,7 @@
 //! outcome.lines();
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     Holder,
     Holdings,
@@ -48,7 +49,7 @@ fn record() -> ReadinessRecord {
         boot: String::from(BOOT),
         pool_name: String::from("zpcachyos"),
         pool_state: ReadyState::Ready,
-        checkout_path: String::from("/home/user/Mono"),
+        checkout_path: String::from(control_home("user", "Mono")),
         checkout_state: ReadyState::Ready,
         sweep_nonce: RequestNonce::parse("1".repeat(32).as_str()).ok(),
         sweep_state: SweepState::Finished,
@@ -69,7 +70,10 @@ fn unmounted(slot: &str) -> ReachedMount {
     return ReachedMount {
         slot: String::from(slot),
         clone: format!("zpcachyos/nosnap/git-worktree-clones/{slot}"),
-        slot_path: PathBuf::from(format!("/home/user/Mono/.claude/worktrees/{slot}")),
+        slot_path: PathBuf::from(format!(
+            "{}/.claude/worktrees/{slot}",
+            control_home("user", "Mono")
+        )),
         ending: MountEnding::Unmounted {
             mount_id: 41,
         },
@@ -84,7 +88,10 @@ fn held(
     return ReachedMount {
         slot: String::from(slot),
         clone: format!("zpcachyos/nosnap/git-worktree-clones/{slot}"),
-        slot_path: PathBuf::from(format!("/home/user/Mono/.claude/worktrees/{slot}")),
+        slot_path: PathBuf::from(format!(
+            "{}/.claude/worktrees/{slot}",
+            control_home("user", "Mono")
+        )),
         ending: MountEnding::Held {
             mount_id: 42,
             said: String::from("a task holds the mount"),
@@ -117,7 +124,7 @@ fn the_summary_counts_every_ending_and_says_no_intent_changed() {
             ReachedMount {
                 slot: String::from("three"),
                 clone: String::from("zpcachyos/nosnap/git-worktree-clones/three"),
-                slot_path: PathBuf::from("/home/user/Mono/.claude/worktrees/three"),
+                slot_path: PathBuf::from(control_home("user", "Mono/.claude/worktrees/three")),
                 ending: MountEnding::Left {
                     said: String::from("another handler holds this slot's claim"),
                 },
@@ -163,7 +170,10 @@ fn the_unmounted_line_names_the_slot_the_clone_and_the_mount() {
     };
     let line: String = outcome.lines()[1].clone();
     assert!(
-        line.contains("unmounted slot `one` at /home/user/Mono/.claude/worktrees/one of `zpcachyos/nosnap/git-worktree-clones/one`, which was mount 41"),
+        line.contains(format!(
+            "unmounted slot `one` at {} of `zpcachyos/nosnap/git-worktree-clones/one`, which was mount 41",
+            control_home("user", "Mono/.claude/worktrees/one")
+        ).as_str()),
         "the line names all three, and this one says {line}"
     );
 }

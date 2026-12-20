@@ -30,7 +30,7 @@ Verbatim:
 ```text
 /usr/include/pipewire-0.3/pipewire/version.h:14:10: fatal error: 'stdbool.h' file not found
 
-thread 'main' (35372) panicked at /home/user/.cargo/registry/src/index.crates.io-.../libspa-sys-0.8.0/build.rs:46:39:
+thread 'main' (35372) panicked at ~/.cargo/registry/src/index.crates.io-.../libspa-sys-0.8.0/build.rs:46:39:
 Unable to generate bindings: ClangDiagnostic("/usr/include/pipewire-0.3/pipewire/version.h:14:10: fatal error: 'stdbool.h' file not found\n")
 ```
 
@@ -161,11 +161,11 @@ while running a generated codegen step.
 Verbatim:
 
 ```text
-error: failed to spawn and capture stdio from ./../../../../../../var/home/user/Monochromatic/package/terminal/app/target/release/build/libghostty-vt-sys-c49e05344848fff5/out/ghostty-src/.zig-cache/o/c2021477bddae9a9776f08e7b1136e99/uucode_build_tables: FileNotFound
+error: failed to spawn and capture stdio from ./../../../../../../~/Monochromatic/package/terminal/app/target/release/build/libghostty-vt-sys-c49e05344848fff5/out/ghostty-src/.zig-cache/o/c2021477bddae9a9776f08e7b1136e99/uucode_build_tables: FileNotFound
 
 run exe uucode_build_tables (tables.zig) failure
 ...
-thread 'main' (46337) panicked at /home/user/.cargo/registry/src/index.crates.io-.../libghostty-vt-sys-0.1.1/build.rs:132:5:
+thread 'main' (46337) panicked at ~/.cargo/registry/src/index.crates.io-.../libghostty-vt-sys-0.1.1/build.rs:132:5:
 zig build failed with status exit status: 1
 ```
 
@@ -198,11 +198,11 @@ On Bazzite (ostree) the home path is a symlink while the build tree is physical:
 
 ```bash
 ls -ld /home                 # -> /home -> var/home
-echo $HOME                   # -> /home/user        (the symlink path)
-node -e 'console.log(process.cwd())'  # -> /var/home/user/... (physical; process.cwd resolves it)
+echo $HOME                   # -> ~        (the symlink path)
+node -e 'console.log(process.cwd())'  # -> ~/... (physical; process.cwd resolves it)
 ```
 
-So zig's default global cache is `$HOME/.cache/zig` = `/home/user/.cache/zig` (symlink-rooted),
+So zig's default global cache is `$HOME/.cache/zig` = `~/.cache/zig` (symlink-rooted),
 while the in-tree `.zig-cache` and the spawned exe sit under the physical `/var/home/...`.
 zig 0.15's build runner executes each
 build-step exe with `cd <cache>/o/<hash> && <relative-path-to-exe>` (it prefixes relative path arguments).
@@ -241,7 +241,7 @@ Ghostty pin `bebca84`.
 ```bash
 cd package/terminal/app
 # FAIL: fresh default cache under the symlinked HOME, no override (proves it is not a one-time poisoned cache)
-rm -rf /home/user/.cache/zig
+rm -rf ~/.cache/zig
 rm -rf target/release/build/libghostty-vt-sys-*
 env -u ZIG_GLOBAL_CACHE_DIR SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 \
     BINDGEN_EXTRA_CLANG_ARGS="-resource-dir=/usr/lib/clang/22" \
@@ -283,8 +283,8 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES = "1"
 
 `relative = true` is important:
 Cargo resolves the value through the config file's real path,
-so opening the repo through `/home/user/Monochromatic` still yields a physical `/var/home/user/Monochromatic/...`
-cache path.
+so opening the repo through the `/home` symlink spelling `~/Monochromatic`
+still yields a physical cache path under the `/var/home` spelling `~/Monochromatic/...`.
 Verified with `cargo check --manifest-path package/terminal/app/Cargo.toml` from the repo root;
 the direct Cargo path completed successfully after this config was added.
 
@@ -394,11 +394,11 @@ kept for a future session if an open follow-up appears):
 ~~~md
 Title: 0.15.2 build runner spawns a step exe via a broken relative path when the global cache is a symlinked path (residual of #24216)
 
-zig 0.15.2 (which already contains #24218). On an ostree host where `/home -> var/home` and `HOME=/home/user`
+zig 0.15.2 (which already contains #24218). On an ostree host where `/home -> var/home` and `HOME=~`
 (the symlink), building from the physical `/var/home/...` with the default `$HOME/.cache/zig` global cache, a
 `zig build` step that runs a generated exe fails:
 
-    error: failed to spawn and capture stdio from ./../../../../../../var/home/user/.../uucode_build_tables: FileNotFound
+    error: failed to spawn and capture stdio from ./../../../../../../~/.../uucode_build_tables: FileNotFound
 
 The spawn path is a relative prefix glued onto an absolute path, because the global cache resolves through the
 `/home` symlink while the build/local-cache root is physical. #24218 ("prefix relative path arguments with './'")

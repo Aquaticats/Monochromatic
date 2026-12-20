@@ -98,7 +98,7 @@ Node's default `execFileSync` stdout buffer.
 The measured output size was:
 
 ```sh
-cd /var/home/user/Monochromatic && mise tasks --all --hidden --json | wc --bytes
+cd ~/Monochromatic && mise tasks --all --hidden --json | wc --bytes
 # 1060629
 ```
 
@@ -107,7 +107,7 @@ The default Node behavior was reproduced with a one-byte-over-1-MiB child stdout
 ```sh
 node --input-type=module --eval "import { execFileSync } from 'node:child_process'; try { execFileSync(process.execPath, ['--eval', 'process.stdout.write(\"a\".repeat(1048577))']); } catch (error) { console.log(error.code); console.log(error.message.split('\n')[0]); }"
 # ENOBUFS
-# spawnSync /var/home/user/.local/share/mise/installs/node/26.4.0/bin/node ENOBUFS
+# spawnSync ~/.local/share/mise/installs/node/26.4.0/bin/node ENOBUFS
 ```
 
 `mise.no-env.toml:302` and `mise.no-env.toml:303` now set a larger buffer for the package-local fanout helper:
@@ -136,7 +136,7 @@ node --input-type=module --eval "import { execFileSync } from 'node:child_proces
 The workspace verification that originally failed now passes:
 
 ```sh
-cd /var/home/user/Monochromatic && mise run buildAndTest -- package/agent-harness-shared/terminal-title/src/index.unit.test.ts
+cd ~/Monochromatic && mise run buildAndTest -- package/agent-harness-shared/terminal-title/src/index.unit.test.ts
 # Build complete
 # PASS truncate, shortPath, stringField, field, pathFormat, quotedFormat, shortCommand,
 # stripCommandNoise, lookupToolTitleEntry, formatToolTitle, prefixedTitle

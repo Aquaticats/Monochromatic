@@ -6,6 +6,7 @@
 //!  a mounted managed clone,
 //!  and each shape no reading proves.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
@@ -376,8 +377,10 @@ fn an_unreadable_plan_is_a_reading_a_removal_refuses_without_force() {
 ///  which read the mount as `Elsewhere` and left the slot to Git.
 #[test]
 fn a_clone_at_the_staging_folder_is_a_reading_a_removal_refuses_without_force() {
-    let staging: PathBuf =
-        PathBuf::from("/home/u/.cache/monochromatic-git-policy-cli-staging-7828944690444299989");
+    let staging: PathBuf = PathBuf::from(control_home(
+        "u",
+        ".cache/monochromatic-git-policy-cli-staging-7828944690444299989",
+    ));
     let readings: SlotReadings = SlotReadings {
         mounts: MountRows::Rows(vec![MountedDatasetInstance {
             dataset: String::from(CLONE_DATASET),

@@ -27,13 +27,16 @@ It persisted when the workflow:
 - ran with the disposable repository as process cwd.
 
 Real Git still recognized the disposable repository and its `cli-git.config.mjs`.
-Run `29165988807` isolated the mismatch:
+Run `29165988807` on the CI runner isolated the mismatch:
 
 ```text
-git rev-parse --show-toplevel: /home/runner/work/_temp/final-newline
-findGitRepoRoot():             /var/home/runner/work/_temp/final-newline
+git rev-parse --show-toplevel: ~/work/_temp/final-newline
+findGitRepoRoot():             ~/work/_temp/final-newline
 ```
 
+The first line carries the CI runner's logical home spelling;
+the second is the same home under its `/var` spelling,
+which the finder returned.
 The runner image was `ubuntu-24.04` version `20260705.232.1`.
 
 ## Root cause
@@ -135,7 +138,7 @@ It proves `findGitRepoRoot` returns the exact logical fixture root instead of in
 ### Working catalog
 
 - A Git root under `/tmp` keeps its matching path identity.
-- A Git root reached through this Fedora ostree host's logical `/home/user` spelling keeps that spelling.
+- A Git root reached through this Fedora ostree host's logical home spelling `~` keeps that spelling.
 - Mise,
   Git,
   and pnpm root discovery agree for the current checkout.

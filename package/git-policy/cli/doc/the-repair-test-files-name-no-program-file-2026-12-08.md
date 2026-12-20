@@ -695,7 +695,7 @@ The rented machine is destroyed (`keep/resume-destroy-1.log`:
 and the listing read again named none`),
 and `mise exec -- mvm --backend ovh list --prefix gl-` printed no line holding the prefix (kept in a private file,
 never a committed one).
-The merge worktree `/home/user/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed,
+The merge worktree `~/Monochromatic/.claude/worktrees/tmp-arm1-lift-and-main` is removed,
 and the worktree is clean.
 
 ## The run that brings the round up to the lift, 2026-12-08 late

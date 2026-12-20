@@ -10,7 +10,7 @@
 //!  a container's root is a kernel `overlay` mount whose layers are the host's directories,
 //!  which no process inside the container can name.
 //!  Measured on 2026-11-09 in this package's gate container:
-//!  the mount's own options name `lowerdir` and `upperdir` under `/var/home/user/.local/share/containers/storage`,
+//!  the mount's own options name `lowerdir` and `upperdir` under `~/.local/share/containers/storage`,
 //!  and every one of those paths is `ENOENT` inside the container,
 //!  while the layers themselves are the host's local disk.
 //!  Refusing that mount leaves an abandoned `index.lock` that no scan can prove unheld,

@@ -15,6 +15,7 @@
 //! expect(runtime.blockOn(waitForAnswer(folder, request, 0n)).kind).toBe('timed-out');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     LastObservation,
     MOUNT_REQUEST_POLL_INTERVAL,
@@ -87,7 +88,7 @@ fn receipt(
             device: 2049,
             inode: 12,
             source: String::from("zpcachyos/nosnap/clones/one"),
-            canonical_path: String::from("/home/user/repo/.claude/worktrees/one"),
+            canonical_path: String::from(control_home("user", "repo/.claude/worktrees/one")),
         }),
         failed_step: None,
         errno: None,

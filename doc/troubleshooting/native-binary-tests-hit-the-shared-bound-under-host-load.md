@@ -793,7 +793,7 @@ An earlier version used an advisory lock;
 ### 2026-11-01T09:50:10-05:00: cross-vendor review of the wrapper store and its controls
 
 A later cross-vendor review of the store and its controls (OpenAI model,
-output kept at `/var/home/user/temp/agent/ct/pi-review2.out` on the development host) made eight claims;
+output kept at `~/temp/agent/ct/pi-review2.out` on the development host) made eight claims;
 each was checked against the code,
 and all eight held.
 What changed,

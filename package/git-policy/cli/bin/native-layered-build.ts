@@ -393,7 +393,7 @@ export function touchedCargoRun({
 
  @example
  ```ts
- const lines = builderPreludeLines({ environment: 'HOME=/home/tester' });
+ const lines = builderPreludeLines({ environment: 'HOME=~' });
  ```
  */
 export function builderPreludeLines({ environment, }: {
@@ -403,7 +403,7 @@ export function builderPreludeLines({ environment, }: {
     `RUN ${JSON.stringify([
       'sh',
       '-c',
-      'mkdir --parents /home/tester/.cargo && chown --recursive 1000:1000 /home/tester',
+      'mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home',
     ])}`,
     `ENV ${environment}`,
     'USER 1000:1000',

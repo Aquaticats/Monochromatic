@@ -12,6 +12,7 @@
 //! expect(checkStagingClaims(withClaimReading({ kind: 'gone' }), staging, liveBoot)).toMatchObject({ field: 'claim' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::super::staging_claim_observations::{CacheRecordNames,ClaimReading,ClaimStranger,StagedClaimEntry,StagedRecordEvidence};
 use super::{
     StagingClaimFacts,
@@ -52,7 +53,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use std::path::Path;
 
 /// The account's cache the fixture facts name.
-const CACHE: &str = "/home/user/.cache";
+const CACHE: &ControlHome = &ControlHome::named("user", ".cache");
 
 /// The GUID one control's staged forms carry.
 const GUID_TEXT: &str = "1837462836473829";

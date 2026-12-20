@@ -56,6 +56,21 @@ const RESET_MS = 60_000;
 const NO_WAIT_SETTINGS = { retry: { maxAgentDelayMs: 0, }, } as const;
 
 /**
+ Read the URL from each fetch input form without stringifying an arbitrary object.
+
+ @param input - quota fetch destination in the fixture
+
+ @returns URL string to compare
+ */
+function quotaUrl(input: Parameters<typeof globalThis.fetch>[0],): string {
+  if ((typeof input) === 'string')
+    return input;
+  if (input instanceof URL)
+    return input.href;
+  return input.url;
+}
+
+/**
  Every request this suite makes, with the members each one reached.
 
  @param calls - physical attempts the fixture recorded
@@ -149,10 +164,24 @@ await describe({
         const reader = new AbortController();
         const waiter = new AbortController();
         const timeout = ctx.sinon.stub(AbortSignal, 'timeout',).returns(waiter.signal,);
-        timeout.onFirstCall()
+        /**
+         Pre-dispatch allowance reads that answer immediately and keep the first two deadlines.
+         */
+        const preDispatch = new AbortController();
+        timeout.onCall(0)
+          .returns(preDispatch.signal,);
+        timeout.onCall(1)
+          .returns(preDispatch.signal,);
+        timeout.onCall(2)
           .returns(reader.signal,);
+        timeout.onCall(3)
+          .returns(waiter.signal,);
         const started = Promise.withResolvers<void>();
         const reading = Promise.withResolvers<Response>();
+        /**
+         Synthetic quota reads seen so far: one dispatch allowance read, then the refusal read.
+         */
+        const syntheticQuotaReads = { count: 0, };
         const { provider, calls, options, } = await fixture({
           extension,
           models: SYNTHETIC_AND_BACKUP,
@@ -161,7 +190,12 @@ await describe({
               ? immediate({ model, errorMessage: rateLimitRefusal({ model, },), },)
               : immediate({ model, },);
           },
-          async fetchQuota() {
+          async fetchQuota(input,) {
+            if (!quotaUrl(input,).includes('/v2/quotas',))
+              return Response.json({});
+            syntheticQuotaReads.count += 1;
+            if (syntheticQuotaReads.count === 1)
+              return Response.json({});
             started.resolve();
             return await reading.promise;
           },
@@ -281,7 +315,8 @@ await describe({
           const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
           expect(result.stopReason,).toBe('stop',);
           expect(result.provider,).toBe(BACKUP,);
-          expect(observations,).toEqual({ resolves: 1, fetches: 0, },);
+          // Two dispatch allowance reads and the refusal read each resolve auth and send nothing.
+          expect(observations,).toEqual({ resolves: 3, fetches: 0, },);
         },
       },);
     },),

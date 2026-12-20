@@ -7,7 +7,7 @@ and started private session daemons.
 Preparing an Ubuntu guest failed with this libvirt diagnostic:
 
 ```text
-error: internal error: UNIX socket path '/home/runner/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirt/qemu/run/channel/1-mvm-template-setup/org.qemu.guest_agent.0' too long
+error: internal error: UNIX socket path '~/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirt/qemu/run/channel/1-mvm-template-setup/org.qemu.guest_agent.0' too long
 ```
 
 The run's private domain list was empty before preparation and after cleanup.

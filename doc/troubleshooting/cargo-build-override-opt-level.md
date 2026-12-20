@@ -118,7 +118,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-forbidden-regex = { path = "/var/home/user/Monochromatic/package/forbidden-strings/core" }
+forbidden-regex = { path = "~/Monochromatic/package/forbidden-strings/core" }
 
 [profile.buildemu]
 inherits = "release"
@@ -148,19 +148,19 @@ codegen-units = 256
 use forbidden_regex::RegexSet;
 use std::time::Instant;
 
-#[path = "/var/home/user/Monochromatic/package/forbidden-strings/cli/src/rule/frx/error.rs"]
+#[path = "~/Monochromatic/package/forbidden-strings/cli/src/rule/frx/error.rs"]
 mod error;
-#[path = "/var/home/user/Monochromatic/package/forbidden-strings/cli/src/rule/frx/escape.rs"]
+#[path = "~/Monochromatic/package/forbidden-strings/cli/src/rule/frx/escape.rs"]
 mod escape;
-#[path = "/var/home/user/Monochromatic/package/forbidden-strings/cli/src/rule/frx/format.rs"]
+#[path = "~/Monochromatic/package/forbidden-strings/cli/src/rule/frx/format.rs"]
 mod format;
-#[path = "/var/home/user/Monochromatic/package/forbidden-strings/cli/src/rule/frx/sections.rs"]
+#[path = "~/Monochromatic/package/forbidden-strings/cli/src/rule/frx/sections.rs"]
 mod sections;
 
 fn main() {
     let mode = std::env::args().nth(1).expect("mode: whole | each");
     let text = std::fs::read_to_string(
-        "/var/home/user/Monochromatic/package/forbidden-strings/cli/data/builtin-rules.txt",
+        "~/Monochromatic/package/forbidden-strings/cli/data/builtin-rules.txt",
     )
     .expect("read rules");
     let rules = format::parse_rules(&text).unwrap_or_else(|e| panic!("parse: {e}"));

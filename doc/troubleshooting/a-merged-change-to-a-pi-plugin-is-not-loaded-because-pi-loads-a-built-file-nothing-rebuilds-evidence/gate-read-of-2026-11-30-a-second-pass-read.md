@@ -74,7 +74,7 @@ Counts by seriousness:
 ## The two questions, copied word for word from the round's report
 
 Source:
-`/home/user/temp/agent/pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads-scratch/keep/report.md`,
+`~/temp/agent/pi-plugin-a-merged-change-to-a-pi-plugin-is-what-the-next-pi-run-loads-scratch/keep/report.md`,
 lines 182 to 209 (scratch that expires).
 
 ```text
@@ -1107,7 +1107,7 @@ and the person is told in the session.
 #### A user `.path` unit on the branch's reflog
 
 Design:
-`PathModified=/home/user/Monochromatic/.git/logs/refs/heads/main` and a service that runs the refresh entry.
+`PathModified=~/Monochromatic/.git/logs/refs/heads/main` and a service that runs the refresh entry.
 Checked:
 the repository's refs are files-backed (no `reftable` folder;
 `refs/heads/main` and `logs/refs/heads/main` are plain files,
@@ -1198,7 +1198,7 @@ then run `git log --first-parent --since="24 hours ago" --name-only -- package p
 checked on `c3bab4715d`) and count the moves with a path inside any folder of a closure,
 and the moves touching either lock file.
 The positive control reads the owner's hand-rebuild table
-(`/home/user/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/results.tsv`) and counts first-parent
+(`~/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/results.tsv`) and counts first-parent
 moves between each plugin's old build time and 2026-11-30T02:22:00-05:00 that touch its closure.
 The times in that table are local;
 the hour of clock change on 2026-11-01 can move the oldest by an hour,
@@ -1271,7 +1271,7 @@ git rev-list --first-parent --count --since='24 hours ago' HEAD            241 m
 git rev-list --count --since='24 hours ago' HEAD                           1097 reachable commits (not moves)
 git diff --name-only 059db1f982 HEAD -- package/pi-plugin                  (empty at the 05:08 reading)
 git config --get core.hooksPath                                            no value, exit 1
-grep -c (a pattern) /home/user/.pi/agent/settings.json                     16, 1, 17, 1 (counts only)
+grep -c (a pattern) ~/.pi/agent/settings.json                     16, 1, 17, 1 (counts only)
 stat of the built files and of .cache/pi-plugin-built-files.json           05:27:31.063 to 05:27:31.829 on 2026-11-30
 ```
 
@@ -1279,12 +1279,12 @@ stat of the built files and of .cache/pi-plugin-built-files.json           05:27
 
 Copied into this file and then removed by literal path:
 the two scripts and a backup of an earlier draft of this file in
-`/home/user/temp/agent/gate-read-of-the-pi-plugin-refresh-questions-2026-11-30/`,
+`~/temp/agent/gate-read-of-the-pi-plugin-refresh-questions-2026-11-30/`,
 and the output files,
 the verbatim copy of the questions and the first-run outputs in its `keep/` folder.
 Left:
 this file,
-`/home/user/temp/agent/gate-read-of-the-pi-plugin-refresh-questions-2026-11-30/keep/review.md`.
+`~/temp/agent/gate-read-of-the-pi-plugin-refresh-questions-2026-11-30/keep/review.md`.
 After the removal I listed both folders and `systemctl --user list-units --all 'run-*'`:
 only this file was left and no scope of this read was running.
 

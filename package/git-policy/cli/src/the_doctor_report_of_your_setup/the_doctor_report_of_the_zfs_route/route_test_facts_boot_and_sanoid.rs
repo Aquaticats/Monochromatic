@@ -16,6 +16,7 @@
 //! const line = route_checks(facts).find((one) => one.check === 'service-unit');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::boot_protection_checks::BootProtectionFacts;
 use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
@@ -76,7 +77,8 @@ use std::path::PathBuf;
 const NESTED_DATASET: &str = "zpcachyos/nosnap/vm-builder-output";
 
 /// The mountpoint that dataset is mounted at.
-const NESTED_MOUNTPOINT: &str = "/home/user/Monochromatic/package/vm-builder/cli/output";
+const NESTED_MOUNTPOINT: &ControlHome =
+    &ControlHome::named("user", "Monochromatic/package/vm-builder/cli/output");
 
 /// The covered entry of an unmounted,
 /// immutable,

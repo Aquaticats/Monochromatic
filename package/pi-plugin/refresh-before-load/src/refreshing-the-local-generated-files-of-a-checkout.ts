@@ -28,8 +28,16 @@ import {
 import {
   warningLineOf,
 } from './the-line-a-pi-session-sees-when-a-local-write-failed.ts';
+import {
+  isTheErrorPiThrowsForAStaleContext,
+} from './the-error-pi-throws-for-a-stale-context.ts';
 
 //region Types
+
+/**
+ Sentinel a context lookup answers when Pi has torn the session down and no live context remains.
+ */
+export const NO_LIVE_SESSION_CONTEXT: unique symbol = Symbol('no live Pi session context',);
 
 /**
  The part of a session context this module reads: the folder the session opened in and where a line is shown.
@@ -93,13 +101,56 @@ async function answerOf({
 }
 
 /**
+ Shows one warning line through the live session context, dropping it when Pi already tore the session down.
+
+ @param currentContext - context lookup Pi's latest event supplied
+
+ @param message - the one warning line to show
+
+ @example
+ ```ts
+ warnLiveSession({ currentContext, message: 'Local generated files could not be refreshed.', },);
+ ```
+ */
+function warnLiveSession({
+  currentContext,
+  message,
+}: {
+  readonly currentContext: () => LocalGeneratedFilesSessionContext | typeof NO_LIVE_SESSION_CONTEXT;
+  readonly message: string;
+},): void {
+  /**
+   The live context that shows the warning, or the sentinel when the session is gone.
+   */
+  const now = currentContext();
+  if (now === NO_LIVE_SESSION_CONTEXT)
+    return;
+  try {
+    now.ui
+      ?.notify?.(
+      message,
+      'warning',
+      );
+  }
+  catch (error) {
+    // Pi invalidated this runtime before its shutdown reached the pending write; no session is left to show it to.
+    if (!isTheErrorPiThrowsForAStaleContext({ error, },)) {
+      throw error;
+    }
+  }
+}
+
+/**
  Brings the local generated files of the checkout the session opened in up to date, and shows the one warning line
  when the program, the config or the write failed.
 
  Never thrown and never awaited by the session start: the write runs after the session exists, and its answer arrives
- when it arrives. A start with nothing to say shows nothing.
+ when it arrives. A start with nothing to say shows nothing. An answer that arrives after Pi tore the session down is
+ dropped, and one that arrives after a session replacement uses the fresh context Pi handed over.
 
- @param context - the session's context, which names the folder the session opened in and shows the line
+ @param context - the session's context at the start, which names the folder the session opened in and shows the line
+
+ @param currentContext - the context Pi last handed over, which a session torn down while the write ran no longer has
 
  @param run - how the write is started, which a test replaces
 
@@ -110,22 +161,27 @@ async function answerOf({
  */
 export async function refreshLocalGeneratedFilesAndTell({
   context,
+  currentContext = function theContextAtHand(): LocalGeneratedFilesSessionContext {
+    return context;
+  },
   run = runFileEnforcer,
 }: {
   readonly context: LocalGeneratedFilesSessionContext;
+  readonly currentContext?: () => LocalGeneratedFilesSessionContext | typeof NO_LIVE_SESSION_CONTEXT;
   readonly run?: RunFileEnforcer;
 },): Promise<void> {
   /**
-   The folder the session opened in, which a session context Pi gave no folder for skips.
+   The live session context when the write starts, which a session torn down before it started no longer has.
    */
-  const start = context.cwd;
-  if (start === undefined)
+  const opening = currentContext();
+  if (opening === NO_LIVE_SESSION_CONTEXT)
     return;
   /**
-   Where a line is shown, which a session with no UI has not.
+   The folder the session opened in, which a session context Pi gave no folder for skips.
    */
-  const notify = context.ui
-    ?.notify;
+  const start = opening.cwd;
+  if (start === undefined)
+    return;
   try {
     /**
      The one line a failed write gives, or nothing.
@@ -136,19 +192,19 @@ export async function refreshLocalGeneratedFilesAndTell({
     },);
     if (warning === '')
       return;
-    notify?.(
-      warning,
-      'warning',
-    );
+    warnLiveSession({
+      currentContext,
+      message: warning,
+    },);
   }
   catch (error) {
     // The helpers catch their own failures; this keeps an unexpected one from becoming an unhandled rejection that ends the
     // session.
-    notify?.(
-      `Local generated files in ${start} could not be refreshed: ${caughtValueText(error,)}.`
+    warnLiveSession({
+      currentContext,
+      message: `Local generated files in ${start} could not be refreshed: ${caughtValueText(error,)}.`
         + ' Run `file-enforcer write --outputs local` in that folder to see its state.',
-      'warning',
-    );
+    },);
   }
 }
 
