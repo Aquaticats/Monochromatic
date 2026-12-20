@@ -1,0 +1,11 @@
+Running as unit: run-p4018949-i33411633.scope; invocation ID: 2d309b8407554efcbe4cff6c3d5c99ed
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=100 tree_entries=5350 max_tree_entries=103 cache_len=100 feed_duration=79.218881ms feed_duration_ns=79218881 heap_inuse_after=5881856 heap_inuse_delta=2793472 heap_alloc_after=4703064 heap_alloc_delta=2485304
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=200 tree_entries=20700 max_tree_entries=203 cache_len=200 feed_duration=303.426491ms feed_duration_ns=303426491 heap_inuse_after=15720448 heap_inuse_delta=11616256 heap_alloc_after=14063480 heap_alloc_delta=10888688
+    events_tree_growth_test.go:264: CHAIN_RESULT depth=400 tree_entries=81400 max_tree_entries=403 cache_len=400 feed_duration=1.348406971s feed_duration_ns=1348406971 heap_inuse_after=53329920 heap_inuse_delta=47292416 heap_alloc_after=50252536 heap_alloc_delta=45166208
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 100 has 5350 entries, depth 200 has 20700 entries (limit 16050)
+    events_tree_growth_test.go:278: tree entries grew superlinearly with depth: depth 200 has 20700 entries, depth 400 has 81400 entries (limit 62100)
+--- FAIL: TestProcessTreeCopyGrowth (9.57s)
+FAIL
+FAIL	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	9.582s
+FAIL

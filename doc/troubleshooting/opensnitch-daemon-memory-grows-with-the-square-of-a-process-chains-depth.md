@@ -216,7 +216,7 @@ a chain about 5,800 deep at 16:40 holds about 17 million ancestor entries across
 and 40 GiB over 17 million is about 2.5 KB per entry,
 the order of one copied `Process` struct and its slice slot,
 with Go's collector set to let the heap reach twice its live size (`GCPercent` 100 in `/etc/opensnitchd/default-config.json`).
-The controlled reproduction in the section "Verification" measures the growth against depth directly.
+The section "Verification" measures the growth against depth directly.
 
 Rules do not need the copied `Tree`:
 `process.parent.path` walks the `Parent` pointers
@@ -234,7 +234,7 @@ Rules do not need the copied `Tree`:
   [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
   which changes how the kernel program keys its exec table and when it reports an exit,
   and leaves the Go code walked in "What the daemon does on each exec" as it is.
-  The reproduction runs the stock objects to settle it.
+  The source-level test in "Verification" shows the growth in the Go handler with no kernel program at all.
 - Not the compressed-swap thrash of
   [`desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`](desktop-freezes-while-many-agent-runs-thrash-zram-swap.md),
   although the freeze took that doc's shape once the daemon's pages went to swap.
@@ -290,26 +290,67 @@ systemctl show opensnitchd.service --property=MemoryPeak,MemorySwapPeak,MemoryMa
 journalctl --since=2026-12-20T16:00:00 --output=short-iso-precise
 ```
 
-### Controlled reproduction
+### Source-level reproduction, and the prototype's test
 
-Not run yet;
-started 2026-12-20T16:56-05:00 as two agent runs,
-each in its own capped unit:
+Run 2026-12-20 between 17:03 and 17:11 by the agent run `pi-opensnitch-process-tree-copy-fix-prototype-1`,
+in a disposable clone of `a1353848` inside a capped container
+(`podman run --cpus 2 --memory 4g --pids-limit 1000 --network none`,
+Go 1.27.4,
+`golang:1.27` plus `libnetfilter-queue-dev`).
+The test it added,
+`daemon/procmon/ebpf/events_tree_growth_test.go` in [the patch](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch),
+starts a real chain of waiting `/bin/sh` processes,
+builds an `execEvent` for each from `/proc`,
+and calls `processExecEvent` from root to leaf,
+the daemon's own handler without the kernel program in front of it.
 
-- `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`:
-  the daemon at the same commit with the stock eBPF objects in a disposable virtual machine,
-  its resident memory and processor time against a chain of depth 250,
-  500,
-  1,000 and 2,000,
-  beside a control of the same number of sibling processes under one parent.
-  Report:
-  `~/temp/agent/opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-2026-12-20/keep/report.md`.
-- `pi-opensnitch-process-tree-copy-fix-prototype-1`:
-  a Go test in a disposable clone that feeds the exec path a real chain of depth 100,
-  200 and 400 inside a capped container,
-  before and after a minimal change.
-  Report:
-  `~/temp/agent/opensnitch-process-tree-copy-fix-prototype-2026-12-20/keep/report.md`.
+```sh
+# doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md
+# in the clone, with the patch's test file applied; daemon/ is the Go module
+podman run --rm --cpus 2 --memory 4g --pids-limit 1000 --network none \
+  --volume "$PWD":/src:rw --workdir /src/daemon <golang 1.27 image with libnetfilter-queue-dev> \
+  go test -count=1 -v -run TestProcessTreeCopyGrowth ./procmon/ebpf
+```
+
+Before the change
+([log](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/prototype-test-before-the-change.txt)),
+for chains 100,
+200 and 400 deep:
+
+- Ancestor entries held across the chain's records:
+  5,350,
+  20,700 and 81,400,
+  each doubling of depth multiplying them by about 3.9.
+- Heap in use after `runtime.GC`:
+  5.61 MiB,
+  14.99 MiB and 50.86 MiB.
+- Time to handle the chain's exec events:
+  79 ms,
+  303 ms and 1.35 s.
+- The test fails on its own check that entries grow no more than threefold per doubling.
+
+Since the handler alone shows the growth with no kernel program involved,
+the mended eBPF objects named in "What it is not" are not part of the cause.
+
+An estimate from those numbers,
+not a measurement:
+about 314 bytes of live heap per depth squared,
+so 10.5 GB live for a chain 5,800 deep and 41 GB for one 11,500 deep,
+before the collector's headroom (`GCPercent` 100 lets the heap reach twice its live size).
+The run's own count reached 11,510 processes at 16:40:29.
+
+### Daemon-level reproduction in a guest
+
+Not finished:
+the agent run `pi-opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-1`,
+started 2026-12-20T16:56-05:00,
+builds the daemon from the same commit in a disposable virtual machine.
+It measures the daemon's resident memory and processor time with chains 250,
+500,
+1,000 and 2,000 deep,
+and with the same numbers of sibling processes under one parent.
+Report:
+`~/temp/agent/opensnitch-daemon-memory-against-process-chain-depth-in-a-guest-2026-12-20/keep/report.md`.
 
 Never start a chain generator on this machine itself:
 the host's own daemon pays for it,
@@ -330,14 +371,17 @@ to be measured by the reproduction:
 ### Catalog: shapes that grow with the square of the depth
 
 - A parent-to-child chain whose members all wait:
-  measured once,
-  about 5,800 deep,
-  at 40.17 GiB resident plus 10.19 GiB swapped (the incident).
-  Depths 250 to 2,000 are being measured in the guest.
+  100,
+  200 and 400 deep in the source-level test,
+  at 5.61,
+  14.99 and 50.86 MiB of heap;
+  about 5,800 deep in the incident,
+  at 40.17 GiB resident plus 10.19 GiB swapped.
+  Depths 250 to 2,000 against the whole daemon are being measured in the guest.
 
 ## Verified workarounds
 
-None is verified yet.
+None is verified on this machine yet.
 Candidates,
 with what each gives up:
 
@@ -361,6 +405,15 @@ with what each gives up:
   The cap's value has to come from a measurement of the daemon's normal peak,
   not yet taken.
 
+- **Run a daemon built with the prototype patch**:
+  this machine builds `opensnitch-git` from the AUR,
+  so the patch can go into that build.
+  Costs:
+  a locally patched root daemon to keep rebased until upstream takes a fix,
+  and the process tree in the user interface cut at 32 ancestors.
+  Not built or installed;
+  installing it is the owner's decision.
+
 ## What does not work
 
 - `pkill` against a growing chain:
@@ -383,7 +436,8 @@ with what each gives up:
 
 Decision on 2026-12-20:
 do not file yet.
-The prototype and the controlled reproduction are running,
+The prototype is recorded,
+the daemon-level reproduction in a guest is running,
 and the readiness check has not run.
 
 ### `.out-of-scope/`
@@ -475,9 +529,39 @@ No other result names the daemon's memory against process depth.
     No maintainer has commented on the open filings named in "Work in progress",
     and `master` has had no commit since 2026-07-26.
 6.  **Prototype:**
-    not yet;
-    the run `pi-opensnitch-process-tree-copy-fix-prototype-1` is making it.
-    The audit is incomplete until its result is recorded here.
+    yes,
+    [`opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch`](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.patch),
+    written by the agent run `pi-opensnitch-process-tree-copy-fix-prototype-1` (DeepSeek V4.1 Flash)
+    and read whole by this session (Claude,
+    another vendor) on 2026-12-20.
+    It changes `daemon/procmon/details.go` alone:
+    `GetParent` stops when the parent already carries its own chain,
+    so a new process keeps one copy of its parent and shares the rest;
+    and `BuildTree` and `TreeInsertItem` keep at most 32 entries in `Tree`.
+    After it
+    ([log](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/prototype-test-after-the-change.txt)),
+    the same chains hold 2,794,
+    5,994 and 12,394 entries (linear),
+    with 2.30,
+    2.73 and 3.49 MiB of heap,
+    handled in 13 ms,
+    25 ms and 28 ms,
+    and the test passes.
+    `go test -count=1 ./procmon/... ./rule/...` without the new test passes before and after
+    ([before](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/upstream-tests-before-the-change.txt),
+    [after](opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth-evidence/upstream-tests-after-the-change.txt));
+    `-race` was not run,
+    because pull request #1707 records four of those tests racing on unmodified `master`.
+    What it gives up,
+    from this session's reading:
+    the process tree sent to the user interface and written to logs loses ancestors past 32;
+    `process.parent.path` rules keep the whole chain,
+    since they walk `Parent`,
+    and the test checks that chain;
+    and `GetParent` no longer re-reads the parent of a process whose chain is already known,
+    so a process reparented after its record was made keeps its old chain,
+    as cached records already did before the change.
+    The cap of 32 is a value for upstream to choose or make configurable.
 
 ### Trust and blocklist systems
 
@@ -524,7 +608,7 @@ so a chain of depth N holds on the order of N^2 tree entries and ancestor copies
 
 ### To Reproduce:
 
-(to be filled from the guest reproduction)
+(the source-level test from the prototype, and the guest reproduction once it reports)
 
 ### Post error logs:
 
