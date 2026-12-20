@@ -10,11 +10,11 @@
 //! and a search loads one snapshot and never waits for a writer.
 //! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
 //! sharing the candidate work evenly among them by splitting a large part and grouping small parts;
-//! a one-character query keeps its sequential path over parts.
+//! a one-character query reads the answer held on the loaded snapshot.
 //! Why:
 //! the owner chose immutable parts on 2026-12-20 so no search waits behind a writer or a shared cache guard;
 //! every part is read through shared references only,
-//! and the merged folder table makes a search over parts answer exactly as a search over one whole index.
+//! and the merged folder table and held one-character answers make a search over parts answer exactly as a search over one whole index.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,6 +56,11 @@ use crate::search_index_query_scan::{
 use crate::search_index_parts_parallel_scan::scan_parts_in_parallel;
 /// Imports the ranked candidate type and the result view trait.
 use crate::search_index_rank::Ranked;
+/// Imports the snapshot answer map and the append merge rule.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_after_appended_tracks,
+};
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
 /// Imports the folder record type for the snapshot's merged folder table.
@@ -154,7 +159,7 @@ fn part_candidates(
 ///   return [candidates, total];
 /// }
 /// ```
-fn scan_parts_group(
+pub(crate) fn scan_parts_group(
     parts: &[Arc<Part>],
     terms: &[String],
     joined: &str,
@@ -204,6 +209,9 @@ pub(crate) struct IndexSnapshot {
     pub(crate) has_root_track: bool,
     /// Whether a root-level track in the snapshot starts with `Unfiled/`.
     pub(crate) root_prefixed: bool,
+    /// One-character answers of this snapshot,
+    /// keyed by first character.
+    pub(crate) answers: AnswerMap,
 }
 
 /// Methods of `IndexSnapshot`.
@@ -222,28 +230,27 @@ impl IndexSnapshot {
             folder_slots: HashMap::new(),
             has_root_track: false,
             root_prefixed: false,
+            answers: AnswerMap::new(),
         };
     }
 
     /// What:
-    /// `with_part` returns a new snapshot that shares every old part and appends `part`.
+    /// `with_part_base` builds the snapshot after `part`,
+    /// sharing every old part and appending `part` with an empty answer map.
     /// Why:
-    /// publishing a new part must not copy old parts;
-    /// merging the new part's folders keeps the folder table equal to a whole index's.
-    fn with_part(
+    /// production appends then attach the appended tracks' answers,
+    /// while the test-only no-answers control stops at the part and folder assembly.
+    pub(crate) fn with_part_base(
         &self,
         part: Arc<Part>,
     ) -> IndexSnapshot {
         // Copy the short list of part references and append the new part.
         let mut parts: Vec<Arc<Part>> = self.parts.clone();
-        parts.push(part);
+        parts.push(Arc::clone(&part));
         // Copy the merged folder table and fold the new part's folder records into it.
         let mut folders: Vec<FolderRecord> = self.folders.clone();
         let mut folder_slots: HashMap<String, usize> = self.folder_slots.clone();
-        let last: &Part = parts
-            .last()
-            .expect("the list has the new part after pushing it");
-        for record in &last.storage.folders {
+        for record in &part.storage.folders {
             match folder_slots.get(&record.name) {
                 // An existing folder only gains the new part's nested-or-prefixed flag.
                 Some(slot) => folders[*slot].nested_or_prefixed |= record.nested_or_prefixed,
@@ -255,10 +262,10 @@ impl IndexSnapshot {
             }
         }
         // Carry the root-level flags across all parts.
-        let track_count: usize = self.track_count + last.storage.track_count();
-        let has_root_track: bool = self.has_root_track || last.storage.has_root_track;
-        let root_prefixed: bool = self.root_prefixed || last.storage.root_prefixed;
-        // Return the immutable next snapshot.
+        let track_count: usize = self.track_count + part.storage.track_count();
+        let has_root_track: bool = self.has_root_track || part.storage.has_root_track;
+        let root_prefixed: bool = self.root_prefixed || part.storage.root_prefixed;
+        // Return the assembled snapshot before answers are attached.
         return IndexSnapshot {
             generation: self.generation,
             track_count,
@@ -267,8 +274,52 @@ impl IndexSnapshot {
             folder_slots,
             has_root_track,
             root_prefixed,
+            answers: AnswerMap::new(),
         };
     }
+
+    /// What:
+    /// `with_part` builds the snapshot after `part` and its appended tracks' answers.
+    /// Why:
+    /// an append publishes one new part beside the old snapshot with answers made from the appended track range.
+    fn with_part(
+        &self,
+        part: Arc<Part>,
+    ) -> IndexSnapshot {
+        // Build the part and folder assembly before attaching answers against its paths.
+        let mut next: IndexSnapshot = self.with_part_base(Arc::clone(&part));
+        // Take the appended contribution only from library positions at the old track count and later.
+        next.answers = answers_after_appended_tracks(
+            &next,
+            &self.answers,
+            &part,
+            self.track_count,
+        );
+        // Return the immutable next snapshot.
+        return next;
+    }
+
+    /// What:
+    /// `with_generation_keeping_answers` returns a snapshot over these same parts and facts under `generation`.
+    /// Why:
+    /// installing a library built on the side shares its parts and carries its answers over without recomputing them.
+    pub(crate) fn with_generation_keeping_answers(
+        &self,
+        generation: u64,
+    ) -> IndexSnapshot {
+        // Share the parts, copies of the small tables and the answer Arc entries under the new generation.
+        return IndexSnapshot {
+            generation,
+            track_count: self.track_count,
+            parts: self.parts.clone(),
+            folders: self.folders.clone(),
+            folder_slots: self.folder_slots.clone(),
+            has_root_track: self.has_root_track,
+            root_prefixed: self.root_prefixed,
+            answers: self.answers.clone(),
+        };
+    }
+
 
     /// What:
     /// `part_for_position` finds the part holding library position and its local position.
@@ -463,11 +514,11 @@ impl SearchIndexParts {
                 QueryStart::Finished(state) => return state,
                 QueryStart::Ready(terms, joined) => (terms, joined),
             };
-        // Scan every part through one rule and shift candidates to library positions.
+        // Read the held one-character answer, or scan every part through one rule and shift candidates to library positions.
         let (candidates, track_total): (Vec<Ranked>, usize) =
-            if single_character_query(&terms).is_some() {
-                // A one-character query keeps its sequential path over the parts, with each part's own threshold.
-                scan_parts_group(&snapshot.parts, &terms, &joined, PARALLEL_SCAN_FROM)
+            if let Some(character) = single_character_query(&terms) {
+                // Read the loaded snapshot's held one-character answer without ranking the parts again.
+                snapshot.answer_candidates(character)
             } else if snapshot.parts.len() == 1 {
                 // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
                 let part: &Arc<Part> = &snapshot.parts[0];
@@ -522,7 +573,7 @@ pub(crate) fn append_next(
     }
     // Build the one immutable part whose first track sits at the expected library position.
     let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
-    // Return the next snapshot that shares every old part and folds in the new one.
+    // Return the next snapshot that shares every old part and holds the appended answers.
     return Some(read.with_part(part));
 }
 

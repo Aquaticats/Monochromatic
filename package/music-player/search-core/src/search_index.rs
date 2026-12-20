@@ -521,6 +521,16 @@ impl SearchIndex {
     }
 
     /// What:
+    /// `clear_single_character_cache` drops every cached one-character answer,
+    /// leaving the tracks.
+    /// Why:
+    /// the measurement takes a cold first search on the same loaded index by clearing its cache.
+    #[cfg(test)]
+    pub(crate) fn clear_single_character_cache(&mut self) {
+        self.top = TopCache::new();
+    }
+
+    /// What:
     /// `heap_bytes` estimates the memory the index holds:
     /// both text arenas with their offsets,
     /// the title-length vector,

@@ -33,8 +33,16 @@ use crate::search_index_records::{
 use crate::search_index_text::TextArena;
 /// Imports the ranked candidate type of a one-character answer.
 use crate::search_index_rank::Ranked;
-/// Imports the track fields that matching reads from a part.
-use crate::search_index_view::TrackView;
+/// Imports the listed-folder iterator and builder that part folder tables expose.
+use crate::search_index::{
+    ListedFolders,
+    listed_folders_of,
+};
+/// Imports the track and result fields that matching and ranking read from a part.
+use crate::search_index_view::{
+    ResultView,
+    TrackView,
+};
 /// Imports the uncached one-character ranking that a part uses.
 use crate::search_index_top::single_character_matches_uncached;
 
@@ -390,5 +398,43 @@ impl TrackView for PartStorage {
         character: char,
     ) -> (Vec<Ranked>, usize) {
         return single_character_matches_uncached(self, character);
+    }
+}
+
+/// What:
+/// `impl ResultView for PartStorage` gives ranking this part's paths and its own folder table.
+/// Why:
+/// selecting a part's best one-character tracks uses the same path and folder tie order as a whole snapshot,
+/// and a part alone answers those lookups from its own tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // PartStorage satisfies ResultView with its own paths and folders.
+/// ```
+impl ResultView for PartStorage {
+    /// The part's display path at one local position.
+    fn path(
+        &self,
+        position: usize,
+    ) -> &str {
+        return self.paths.get(position);
+    }
+
+    /// The part's own folder record at one local slot.
+    fn folder(
+        &self,
+        slot: usize,
+    ) -> Option<&FolderRecord> {
+        return self.folders.get(slot);
+    }
+
+    /// The part's own listed folder slots.
+    fn listed_folders(&self) -> ListedFolders<'_> {
+        return listed_folders_of(&self.folders);
+    }
+
+    /// The part's own root-level folder rule.
+    fn root_group_listed(&self) -> bool {
+        return self.has_root_track && self.root_prefixed;
     }
 }

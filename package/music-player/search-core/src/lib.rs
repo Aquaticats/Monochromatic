@@ -98,6 +98,17 @@ pub mod search_index_batch;
 pub mod search_index_parts;
 
 /// What:
+/// `pub(crate) mod search_index_parts_answers;` holds one map of one-character answers on each parts snapshot.
+/// Why:
+/// a one-character search reads the snapshot's answers instead of ranking every part on every keystroke.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_answers;
+
+/// What:
 /// `pub(crate) mod search_index_parts_parallel_scan;` shares a multi-part query's candidate work among threads.
 /// Why:
 /// the parts scan lives apart from the parts type so both modules stay under the code-line limit.

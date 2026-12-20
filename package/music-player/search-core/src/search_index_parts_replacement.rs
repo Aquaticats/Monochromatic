@@ -5,11 +5,14 @@
 //! `replace_library` builds a fresh snapshot beside the old one and publishes it in one step,
 //! `clear` publishes an empty snapshot under the generation given,
 //! and `replace_paths` builds each part's new paths and folder table while sharing its titles and buckets.
+//! A replacement or path swap recomputes the new snapshot's one-character answers from its new parts and paths before publishing.
 //! Every writer compares with the snapshot it read and publishes only if the snapshot pointer still names it.
 //! Why:
 //! the desktop service and the Android surface need a whole library replaced without an empty window,
 //! a stale server's append refused,
 //! and paths swapped without rebuilding titles and buckets;
+//! a path swap changes the order of tied names,
+//! so the new snapshot's answers must follow the new paths;
 //! publishing by one compare-and-swap keeps one writer when two meet.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,6 +45,12 @@ use crate::search_index_parts::{
     Part,
     SearchIndexParts,
 };
+/// Imports the answer map builder and its heap estimate for snapshots built from parts.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_for_parts,
+    answers_heap_bytes,
+};
 /// Imports the part storage that a swapped part fills with new paths and shared titles.
 use crate::search_index_storage::PartStorage;
 /// Imports the title comparison that refuses a path swap changing any track's title.
@@ -50,17 +59,13 @@ use crate::track_entries::same_title;
 /// Methods of `IndexSnapshot` that replace parts and measure their memory.
 impl IndexSnapshot {
     /// What:
-    /// `from_parts` builds a snapshot from `parts` under `generation`,
-    /// merging every part's folder records in part order and summing their track counts and flags.
+    /// `from_parts_base` builds a snapshot from `parts` under `generation`,
+    /// merging every part's folder records in part order and summing their track counts and flags,
+    /// with an empty answer map.
     /// Why:
-    /// a replaced library and a path-swapped library publish new parts,
-    /// and their merged folder table must equal the one a fresh index of the same tracks builds.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function fromParts(generation: number, parts: Part[]): IndexSnapshot { /* fold folders, flags and counts */ }
-    /// ```
-    pub(crate) fn from_parts(
+    /// replacements attach answers after this assembly,
+    /// and the test-only no-answers control stops at the shared part and folder assembly.
+    pub(crate) fn from_parts_base(
         generation: u64,
         parts: Vec<Arc<Part>>,
     ) -> IndexSnapshot {
@@ -88,7 +93,7 @@ impl IndexSnapshot {
                 }
             }
         }
-        // Return the immutable snapshot over the parts.
+        // Return the assembled snapshot before answers are attached.
         return IndexSnapshot {
             generation,
             track_count,
@@ -97,8 +102,30 @@ impl IndexSnapshot {
             folder_slots,
             has_root_track,
             root_prefixed,
+            answers: AnswerMap::new(),
         };
     }
+
+    /// What:
+    /// `from_parts` builds a snapshot from `parts` under `generation` and recomputes every one-character answer.
+    /// Why:
+    /// a replaced library and a path-swapped library publish new parts,
+    /// and their merged folder table and answers must follow the new tracks and paths.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function fromParts(generation: number, parts: Part[]): IndexSnapshot { /* fold folders, flags, answers */ }
+    /// ```
+    pub(crate) fn from_parts(
+        generation: u64,
+        parts: Vec<Arc<Part>>,
+    ) -> IndexSnapshot {
+        // Assemble the snapshot before computing its answers against the new view.
+        let mut snapshot: IndexSnapshot = Self::from_parts_base(generation, parts);
+        snapshot.answers = answers_for_parts(&snapshot);
+        return snapshot;
+    }
+
 
     /// What:
     /// `heap_bytes` estimates the memory one snapshot holds:
@@ -110,9 +137,10 @@ impl IndexSnapshot {
     /// a measurement of the swap while old and new snapshots coexist needs each snapshot's own heap cost
     /// before subtracting the shared title and bucket value counted in both.
     pub(crate) fn heap_bytes(&self) -> usize {
-        // Count the part reference vector and the merged folder table.
+        // Count the part reference vector, the merged folder table and the held answers.
         let mut total: usize = self.parts.capacity() * std::mem::size_of::<Arc<Part>>();
         total += folder_table_heap_bytes(&self.folders, &self.folder_slots);
+        total += answers_heap_bytes(&self.answers);
         // Count each part's paths, shared storage and folder table.
         for part in &self.parts {
             total += part.storage.heap_bytes();
@@ -207,6 +235,29 @@ fn swapped_part<S: AsRef<str>>(
 }
 
 /// What:
+/// `prepare_replace_library_parts` builds the fresh library's part list from `paths`.
+/// Why:
+/// a replacement builds one part before attaching answers,
+/// and the test-only no-answers control shares this part construction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepareReplaceLibraryParts = (paths: string[]): Part[] => paths.length === 0 ? [] : [new Part(0, prepareBatch(paths))];
+/// ```
+pub(crate) fn prepare_replace_library_parts<S: AsRef<str>>(
+    paths: &[S],
+) -> Vec<Arc<Part>> {
+    // An empty library has no parts, matching a fresh empty index.
+    if paths.is_empty() {
+        return Vec::new();
+    }
+    // Build one part from the prepared batch of every path.
+    let part: Arc<Part> = Arc::new(Part::new(0, prepare_batch(paths)));
+    // Return that part as the fresh library's part list.
+    return vec![part];
+}
+
+/// What:
 /// `prepare_replace_library` builds a fresh snapshot of `paths` under `generation` beside the old library.
 /// Why:
 /// `replace_library` must finish every allocation and title normalization before publishing,
@@ -215,47 +266,38 @@ fn swapped_part<S: AsRef<str>>(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function prepareReplaceLibrary(generation: number, paths: string[]): IndexSnapshot {
-///   const part = new Part(0, PartStorage.fromBatch(prepareBatch(paths)));
-///   return IndexSnapshot.fromParts(generation, [part]);
+///   return IndexSnapshot.fromParts(generation, [new Part(0, prepareBatch(paths))]);
 /// }
 /// ```
 pub(crate) fn prepare_replace_library<S: AsRef<str>>(
     generation: u64,
     paths: &[S],
 ) -> IndexSnapshot {
-    // An empty library has no parts, matching a fresh empty index.
-    if paths.is_empty() {
-        // Return the empty snapshot under the requested generation.
-        return IndexSnapshot::from_parts(generation, Vec::new());
-    }
-    // Build one part from the prepared batch of every path.
-    let part: Arc<Part> = Arc::new(Part::new(0, prepare_batch(paths)));
-    // Put that part into the new snapshot under the requested generation.
-    let parts: Vec<Arc<Part>> = vec![part];
+    // Build the new part list and attach its answers against the new snapshot.
+    let parts: Vec<Arc<Part>> = prepare_replace_library_parts(paths);
     return IndexSnapshot::from_parts(generation, parts);
 }
 
 /// What:
-/// `prepare_replace_paths` builds the snapshot whose parts carry `new_paths` under `expected_generation`,
+/// `prepare_replace_paths_parts` builds the swapped part list for `new_paths`,
 /// or returns `None` for a stale generation,
 /// another track count or a changed title.
 /// Why:
-/// the path swap is prepared beside the library and refused as a whole before publishing,
-/// so the library is left exactly as it was on every refusal.
+/// the path swap validates and builds its parts before attaching answers,
+/// and the test-only no-answers control shares this path and folder rebuild.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareReplacePaths(snapshot: IndexSnapshot, expected: number, newPaths: string[]): IndexSnapshot | undefined {
+/// function prepareReplacePathsParts(snapshot, expected, newPaths): Part[] | undefined {
 ///   if (snapshot.generation !== expected || newPaths.length !== snapshot.trackCount) return undefined;
-///   const parts = snapshot.parts.map((part) => swappedPart(part, sliceFor(part, newPaths)));
-///   return IndexSnapshot.fromParts(snapshot.generation, parts);
+///   return snapshot.parts.map((part) => swappedPart(part, sliceFor(part, newPaths)));
 /// }
 /// ```
-pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
+pub(crate) fn prepare_replace_paths_parts<S: AsRef<str>>(
     snapshot: &IndexSnapshot,
     expected_generation: u64,
     new_paths: &[S],
-) -> Option<IndexSnapshot> {
+) -> Option<Vec<Arc<Part>>> {
     // Refuse a stale library number before touching any part.
     if snapshot.generation != expected_generation {
         // `None` means the replacement was refused and the library stays as it was.
@@ -282,7 +324,29 @@ pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
         new_parts.push(Arc::new(swapped));
         position += count;
     }
-    // Build one snapshot over the new parts with the same generation and merged folder table.
+    return Some(new_parts);
+}
+
+/// What:
+/// `prepare_replace_paths` builds the path-swapped snapshot under the same generation.
+/// Why:
+/// the path swap shares titles and buckets and recomputes answers against the new display paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareReplacePaths(snapshot, expected, newPaths): IndexSnapshot | undefined {
+///   const parts = prepareReplacePathsParts(snapshot, expected, newPaths);
+///   return parts && IndexSnapshot.fromParts(snapshot.generation, parts);
+/// }
+/// ```
+pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
+    snapshot: &IndexSnapshot,
+    expected_generation: u64,
+    new_paths: &[S],
+) -> Option<IndexSnapshot> {
+    // Build the swapped part list before attaching answers against the new paths.
+    let new_parts: Vec<Arc<Part>> =
+        prepare_replace_paths_parts(snapshot, expected_generation, new_paths)?;
     return Some(IndexSnapshot::from_parts(snapshot.generation, new_parts));
 }
 
@@ -296,7 +360,7 @@ pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
 /// function prepareClear(generation: number): IndexSnapshot { return IndexSnapshot.fromParts(generation, []); }
 /// ```
 pub(crate) fn prepare_clear(generation: u64) -> IndexSnapshot {
-    // An empty snapshot has no parts, no folders and no tracks.
+    // An empty snapshot has no parts, no folders, no tracks and no answers.
     return IndexSnapshot::from_parts(generation, Vec::new());
 }
 

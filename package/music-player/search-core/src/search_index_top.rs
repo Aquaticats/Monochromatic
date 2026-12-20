@@ -246,7 +246,7 @@ pub(crate) fn single_character_matches_uncached<V: TrackView + ?Sized>(
 /// ```ts
 /// const firstMemberFrom = (bucket: number[], through: number): number => bucket.findIndex((member) => member >= through) ?? bucket.length;
 /// ```
-fn first_member_from(
+pub(crate) fn first_member_from(
     bucket: &[u32],
     through: usize,
 ) -> usize {
