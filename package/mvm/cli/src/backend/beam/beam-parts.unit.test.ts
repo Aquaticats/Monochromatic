@@ -22,9 +22,15 @@ import {
   accountQuotaRefusalMessage,
   BEAM_COMMAND_ENV,
   beamCommand,
+  beamDestroyPollMs,
   beamHourUsd,
+  beamQuotaRetryIntervalMs,
   beamTtlSeconds,
   DEFAULT_TTL_SECONDS,
+  DESTROY_POLL_ENV,
+  DESTROY_POLL_MS,
+  QUOTA_RETRY_INTERVAL_ENV,
+  QUOTA_RETRY_INTERVAL_MS,
   destroyNotConfirmedMessage,
   discardBeamMachine,
   formatBeamHour,
@@ -224,6 +230,26 @@ await describe({
         ]) {
           // oxlint-disable-next-line no-await-in-loop -- one refused name at a time in the loop
           expect(await thrownBy(() => validateBeamName(bad,),),).not.toBe('',);
+        }
+      },
+    },),
+    it({
+      name: 'reads the quota retry interval and destroy poll from their variables, keeping defaults on unusable values',
+      fn: async () => {
+        using _unsetQuota = withEnv({ name: QUOTA_RETRY_INTERVAL_ENV, },);
+        using _unsetPoll = withEnv({ name: DESTROY_POLL_ENV, },);
+        expect(beamQuotaRetryIntervalMs(),).toBe(QUOTA_RETRY_INTERVAL_MS,);
+        expect(beamDestroyPollMs(),).toBe(DESTROY_POLL_MS,);
+        using _quota = withEnv({ name: QUOTA_RETRY_INTERVAL_ENV, value: '7', },);
+        using _poll = withEnv({ name: DESTROY_POLL_ENV, value: '9', },);
+        expect(beamQuotaRetryIntervalMs(),).toBe(7,);
+        expect(beamDestroyPollMs(),).toBe(9,);
+        for (const bad of ['0', '-1', 'soon']) {
+          using _badQuota = withEnv({ name: QUOTA_RETRY_INTERVAL_ENV, value: bad, },);
+          using _badPoll = withEnv({ name: DESTROY_POLL_ENV, value: bad, },);
+          // oxlint-disable-next-line no-await-in-loop -- one refused value at a time in the loop
+          expect(beamQuotaRetryIntervalMs(),).toBe(QUOTA_RETRY_INTERVAL_MS,);
+          expect(beamDestroyPollMs(),).toBe(DESTROY_POLL_MS,);
         }
       },
     },),

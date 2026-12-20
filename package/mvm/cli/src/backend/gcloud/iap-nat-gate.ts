@@ -301,6 +301,10 @@ export async function createGcloudIapNatGate({
   }
   return {
     async ensureRegion(region: string,): Promise<GcloudIapNatRegionAnswer> {
+      /**
+       When this region's check began, for the timing in its creation line.
+       */
+      const startedAt = Date.now();
       if (regionHasPair(region,))
         return { ok: true, };
       /**
@@ -338,7 +342,7 @@ export async function createGcloudIapNatGate({
         },);
         if (madeNat) {
           rl.info(
-            `created the Cloud NAT ${gcloudNatNameForRegion(region,)} on the Cloud Router ${own.name} in ${region} for mvm's IAP route, keeping the Cloud Router and Cloud NAT`,
+            `created the Cloud NAT ${gcloudNatNameForRegion(region,)} on the Cloud Router ${own.name} in ${region} for mvm's IAP route, keeping the Cloud Router and Cloud NAT (took ${String(Date.now() - startedAt,)} ms)`,
           );
         }
         return { ok: true, };
@@ -459,7 +463,7 @@ export async function createGcloudIapNatGate({
       },);
       if ((!routerAlreadyExists) || madeNat) {
         rl.info(
-          `created the Cloud Router ${routerName} and Cloud NAT ${gcloudNatNameForRegion(region,)} in ${region} for mvm's IAP route, keeping both`,
+          `created the Cloud Router ${routerName} and Cloud NAT ${gcloudNatNameForRegion(region,)} in ${region} for mvm's IAP route, keeping both (took ${String(Date.now() - startedAt,)} ms)`,
         );
       }
       return { ok: true, };

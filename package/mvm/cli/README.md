@@ -376,6 +376,9 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
+quota retry interval and destroy listing poll interval when they hold positive
+whole numbers, for a slow host or a test that supplies its own waits.
 The line a create
 prints names the tier it got and what an hour costs at Beam's published per-vCPU
 and per-GiB rates in the global region,

@@ -43,6 +43,37 @@ export const MILLISECONDS_PER_SECOND = 1_000;
  */
 export const QUOTA_RETRY_INTERVAL_MS = 1_000;
 
+/**
+ Environment variable overriding {@link QUOTA_RETRY_INTERVAL_MS}, in
+ milliseconds, for a caller that needs retries sooner; invalid or non-positive
+ values keep the default.
+ */
+export const QUOTA_RETRY_INTERVAL_ENV = 'MVM_BEAM_QUOTA_RETRY_MS';
+
+/**
+ Reads the delay between two quota retries.
+
+ @returns milliseconds from {@link QUOTA_RETRY_INTERVAL_ENV}, or
+ {@link QUOTA_RETRY_INTERVAL_MS} when unset or unusable
+
+ @example
+ ```ts
+ beamQuotaRetryIntervalMs(); // 1_000 without the variable
+ ```
+ */
+export function beamQuotaRetryIntervalMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(
+    process.env[QUOTA_RETRY_INTERVAL_ENV]
+      ?? '',
+  ),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : QUOTA_RETRY_INTERVAL_MS;
+}
+
 //endregion Constants
 
 //region State
