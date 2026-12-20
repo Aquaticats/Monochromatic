@@ -1,18 +1,16 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T09:43:00-05:00.
+State on 2026-12-20T09:49:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## A run still going
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-vet-ble-sh-for-independent-prompt-segments-1` vets ble.sh into
-  `doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`.
 - `pi-vet-readline-kept-for-independent-prompt-segments-1` vets readline kept with a repaint of our own into
   `doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`.
 
@@ -27,6 +25,15 @@ or the prompt as a whole,
 is the owner's to say.
 The scratch folder of that run is kept until the other two vet runs end,
 because they may read its notes.
+
+## The ble.sh vet is in
+
+[Its evidence file](../audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md) takes ble.sh out at screening.
+It has prompt regions and no segments:
+an update traces the whole `PS1` again and redraws the whole text area,
+and its idle tasks run inside the shell,
+where one can hold up another and the input.
+A right prompt that does not fit is hidden whole.
 
 ## Next
 
