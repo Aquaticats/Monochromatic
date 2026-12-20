@@ -76,6 +76,27 @@ Ran with no network:
 
 ## Verified workarounds
 
+- An allow rule for the tool,
+  installed on 2026-12-20 in `/etc/opensnitchd/rules/` as `000-allow-icu4x-datagen-in-agent-scratch-to-github.json`,
+  root-owned,
+  mode `600`.
+  Its saved copy is [the rule's JSON][rule] beside this file,
+  and `cmp` found the two the same.
+  It allows a program named `icu4x-datagen` anywhere under an account's agent scratch folder
+  to reach github.com and `*.githubusercontent.com` on port 443,
+  ahead of other rules.
+  The daemon logged `Ruleset changed due to 000-allow-icu4x-datagen-in-agent-scratch-to-github.json, reloading`.
+  Checked with a copy of `curl` named `icu4x-datagen` in a scratch folder:
+  a header-only request for the CLDR download got `200` after one redirect to `release-assets.githubusercontent.com`,
+  with no prompt and no deny in the log.
+  Tradeoff:
+  any program of that name in those folders gets the same access.
+  To remove it,
+  delete that one file with `sudo` and check that the daemon's log shows `Rule deleted`.
+  To change it,
+  write into the file where it is,
+  never replace it with `install`
+  (the next heading says why).
 - Take the data from the Cargo registry,
   as the round that priced the collator did.
   It needs no network and no rule.
@@ -84,20 +105,19 @@ Ran with no network:
   so a build that wants the root order alone keeps an emptied tailoring macro in its copy,
   and the files are not what `icu4x-datagen` would write for `--locales @und`.
 
-Not verified:
-
-- An allow rule for the tool,
-  saved beside this file as [the rule's JSON][rule].
-  It allows a program named `icu4x-datagen` anywhere under an account's agent scratch folder
-  to reach github.com and GitHub's download hosts.
-  Installing it needs root or the OpenSnitch window,
-  so the session could not,
-  and nobody has run `icu4x-datagen` under it.
-  Tradeoff:
-  any program of that name in those folders gets the same access.
-
 ## What does not work
 
+- Replacing an installed rule file with `install`.
+  On 2026-12-20 the session ran `sudo install` over the rule to change its description.
+  `install` removed the old file before it wrote the new one;
+  the daemon took the removal as the rule being deleted,
+  logged `Rule deleted 000-allow-icu4x-datagen-in-agent-scratch-to-github.json`,
+  and the new file was gone before `install` could set its owner
+  (`install: cannot change ownership of ...: No such file or directory`).
+  With no file of that name in the folder,
+  a plain `install` created it again,
+  and the daemon logged `Ruleset changed due to ... reloading`.
+  How the daemon's reload treats a removed file is in [the record of OpenSnitch's live reload][live-reload].
 - Answering the prompt "once":
   the tool opens more than one connection in a run,
   and the copy at the next run's path asks again.
@@ -127,3 +147,4 @@ Nothing to file.
    None is needed.
 
 [rule]: opensnitch-holds-icu4x-datagens-cldr-download-from-github-until-someone-answers-rule.json
+[live-reload]: opensnitch-1-8-auto-reject-blocks-toolchain-updates.md#live-reload-handles-only-write-and-remove

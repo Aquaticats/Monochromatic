@@ -1,8 +1,8 @@
 {
  "created": "2026-12-20T17:08:27-05:00",
- "updated": "2026-12-20T17:08:28-05:00",
+ "updated": "2026-12-20T17:09:47-05:00",
  "name": "000-allow-icu4x-datagen-in-agent-scratch-to-github",
- "description": "icu4x-datagen built in an agent run's scratch folder downloads Unicode's CLDR release from github.com, and GitHub sends the download on to its content hosts. Each run builds the tool at a new path, so OpenSnitch asked for every copy and an unanswered prompt became a deny (2026-12-20). Not installed by the session: installing needs root or the OpenSnitch window.",
+ "description": "icu4x-datagen built in an agent run's scratch folder downloads Unicode's CLDR release from github.com, and GitHub sends the download on to release-assets.githubusercontent.com. Each run builds the tool at a new path, so OpenSnitch asked for every copy and an unanswered prompt became a deny (2026-12-20). Installed by the coordinating session with sudo on 2026-12-20, after the owner said it has passwordless sudo.",
  "action": "allow",
  "duration": "always",
  "operator": {
