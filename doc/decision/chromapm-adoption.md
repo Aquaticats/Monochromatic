@@ -44,9 +44,9 @@ services and two AppArmor profiles reach their tools through the old folder:
     the next release removes the links and no longer knows them.
 
 Step one landed on `main` on 2026-12-17;
-step two landed on `main` on 2026-12-19,
+step two is committed on branch `fix/chromapm-toolchain-folders-keep-their-own-names-issue-7025` on 2026-12-19,
 removing the links and the code that knew the old names,
-and the old names no longer stand there.
+and the old names no longer stand there once it lands.
 Once its release is installed,
 `.cache/toolchain-launchers` is a link,
 and AppArmor judges the path the link resolves to,
