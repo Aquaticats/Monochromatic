@@ -1,19 +1,16 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:11:00-05:00.
+State on 2026-12-20T10:15:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## A run still going
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-prototype-repaint-of-a-prompts-first-line-under-readline-1` prototypes the repaint of a prompt's first line
-  under plain readline in a throwaway and writes what it showed to
-  `doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md`.
 - `pi-prototype-before-enter-in-full-under-flyline-1` tests in a container whether `before-enter` can rewrite,
   warn,
   ask and refuse under Flyline,
@@ -47,6 +44,25 @@ A change of window size redraws the last prompt line alone;
 other forced displays print the cached first line again.
 The installed bash links the system readline,
 not its bundled copy.
+
+## The repaint prototype is in
+
+[Its evidence file](../planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md) answers yes for the plain case:
+with rows reserved for it in `PS1`,
+a process other than bash painted each segment when its result arrived,
+typing went on,
+and a whole segment moved to a second reserved row.
+It went wrong,
+and mended at the next prompt,
+when the cursor left the prompt row (a wrapped input line,
+a continuation prompt),
+when readline added or dropped a row (a completion listing,
+clear screen,
+a forced display),
+when a row was wider than the window,
+and when a segment arrived after Enter.
+It ran under `tmux` in a container,
+not in OdyTTY.
 
 ## Next
 
