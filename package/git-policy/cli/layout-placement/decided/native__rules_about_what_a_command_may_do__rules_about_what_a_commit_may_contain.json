@@ -1,0 +1,14 @@
+{
+  "native/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/commit_message_closing_keyword_reference.rs": {
+    "crate": "cli",
+    "folder": "rules_about_what_a_commit_may_contain",
+    "file": "commit_message_closing_keyword_reference",
+    "why": "It is the byte-reader file of the closing-keyword rule that this folder holds."
+  },
+  "native/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/rule_commit_message_closing_keyword.rs": {
+    "crate": "cli",
+    "folder": "rules_about_what_a_commit_may_contain",
+    "file": "rule_commit_message_closing_keyword",
+    "why": "It is the pure closing-keyword rule that refuses a commit or merge message before an issue reference."
+  }
+}
