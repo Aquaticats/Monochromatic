@@ -31,7 +31,8 @@ use jni::{
     Env,
     EnvUnowned,
 };
-/// Import the peak kind, dBTP conversion and listed row type from the shared crate.
+/// Import the peak kind,
+/// dBTP conversion and listed row type from the shared crate.
 use truepeak_core::{
     PeakKind,
     PrivacyCacheListed,
@@ -51,7 +52,8 @@ struct PageRequest {
     unit: String,
     /// Page rows in page order.
     listed: Vec<PrivacyCacheListed>,
-    /// Visible screen window, or `None` for the whole page.
+    /// Visible screen window,
+    /// or `None` for the whole page.
     screen: Option<(usize, usize)>,
 }
 
@@ -79,9 +81,11 @@ struct ReadPageBody<'a, 'local> {
     sizes: &'a JLongArray<'local>,
     /// Modification times in nanoseconds per row.
     mtimes: &'a JLongArray<'local>,
-    /// First visible page position, or negative for the whole page.
+    /// First visible page position,
+    /// or negative for the whole page.
     screen_start: jint,
-    /// Visible row count, or negative for the whole page.
+    /// Visible row count,
+    /// or negative for the whole page.
     screen_count: jint,
 }
 

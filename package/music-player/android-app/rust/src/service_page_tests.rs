@@ -235,9 +235,9 @@ fn a_page_that_fits_one_read_fills_its_screen_with_one_read() {
 fn a_page_too_wide_for_one_read_looks_up_only_the_screen_rows() {
     let scratch = Scratch::new("wide");
     let per_folder: usize = 6_000;
-    let page = split_page_listing(per_folder);
-    let total_stat_bytes: u64 = page.len() as u64 * 47;
-    let (cache_root, page) = prepare_closed_store(&scratch, "wide", page);
+    let listing = split_page_listing(per_folder);
+    let total_stat_bytes: u64 = listing.len() as u64 * 47;
+    let (cache_root, page) = prepare_closed_store(&scratch, "wide", listing);
     let mut actor = open_page_actor(&cache_root, &page);
     let before = total_reads(&actor);
     let got = actor.get_page(UNIT, &page, Some((0, 10)));

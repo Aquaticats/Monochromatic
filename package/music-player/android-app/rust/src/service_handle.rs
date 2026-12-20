@@ -159,7 +159,10 @@ impl TruePeakService {
             });
             self.shared.wake.notify_one();
             drop(guard);
-            return reply_rx.recv().unwrap_or_else(|_| return vec![None; count]);
+            return match reply_rx.recv() {
+                Ok(found) => found,
+                Err(_) => vec![None; count],
+            };
         }
     }
 

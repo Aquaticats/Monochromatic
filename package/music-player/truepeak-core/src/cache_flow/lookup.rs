@@ -87,7 +87,8 @@ impl Cache {
     }
 
     /// Prefetch one page and report whether its records fit within the configured read size.
-    /// When the page is too wide, nothing is read and the caller narrows to the screen's rows or folders.
+    /// When the page is too wide,
+    /// nothing is read and the caller narrows to the screen's rows or folders.
     pub fn prefetch_page(
         &mut self,
         cluster: &[u64],

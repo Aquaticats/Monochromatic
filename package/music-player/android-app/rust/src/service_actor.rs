@@ -161,10 +161,10 @@ impl ActorState {
         if !self.ensure_unlocked(Some(unit), view) {
             return None;
         }
-        let stored_cluster = self
-            .views
-            .get(unit)
-            .and_then(|unit_view| return unit_view.cluster_of(listed));
+        let stored_cluster = match self.views.get(unit) {
+            Some(unit_view) => unit_view.cluster_of(listed),
+            None => None,
+        };
         let found = {
             let lib = self.library.as_mut()?;
             match stored_cluster {
@@ -213,20 +213,24 @@ impl ActorState {
         let mut found_track: Option<Track> = None;
         let mut wrote = false;
         if self.ensure_unlocked(Some(&unit), view) {
-            let stored_cluster = self
-                .views
-                .get(&unit)
-                .and_then(|unit_view| return unit_view.cluster_of(&listed));
+            let stored_cluster = match self.views.get(&unit) {
+                Some(unit_view) => unit_view.cluster_of(&listed),
+                None => None,
+            };
             let looked = match stored_cluster {
-                Some(cluster) => self
-                    .library
-                    .as_mut()
-                    .and_then(|lib| return lib.lookup(view, &[cluster]).ok())
-                    .map(|found| return (found, vec![cluster])),
-                None => self
-                    .library
-                    .as_mut()
-                    .and_then(|lib| return lib.lookup_page(view).ok()),
+                Some(cluster) => {
+                    let mut result: Option<(Vec<Option<Track>>, Vec<u64>)> = None;
+                    if let Some(lib) = self.library.as_mut()
+                        && let Ok(found) = lib.lookup(view, &[cluster])
+                    {
+                        result = Some((found, vec![cluster]));
+                    }
+                    result
+                }
+                None => match self.library.as_mut() {
+                    Some(lib) => lib.lookup_page(view).ok(),
+                    None => None,
+                },
             };
             if let Some((found, clusters)) = looked {
                 let lib = self.library.as_mut().expect("library checked above");
@@ -274,10 +278,10 @@ impl ActorState {
         if !self.ensure_unlocked(Some(&request.unit), view) {
             return false;
         }
-        let stored_cluster = self
-            .views
-            .get(&request.unit)
-            .and_then(|unit_view| return unit_view.cluster_of(&request.listed));
+        let stored_cluster = match self.views.get(&request.unit) {
+            Some(unit_view) => unit_view.cluster_of(&request.listed),
+            None => None,
+        };
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
