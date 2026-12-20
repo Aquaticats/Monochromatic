@@ -1007,7 +1007,7 @@ Arm A had the hook's own `PS0` arithmetic mark alone;
 arm B added `PS0+='$(__prototype_end_writer)'`.
 The command substitution forks a subshell and runs the function for every command.
 The difference was about 0.45 to 0.53 ms per command in this container,
-with the range from the six alternating rounds above.
+with the range from the six alternating rounds in the measurement block of this section.
 A Python script opened a pseudo-terminal for each arm,
 typed 200 `:` lines and a final marker,
 and timed from the first write until the marker appeared.
@@ -1015,7 +1015,7 @@ and timed from the first write until the marker appeared.
 ## Both orders of loading the two hooks
 
 Done:
-every case above was run twice:
+every case in section `Case results` was run twice:
 once with the writer start and `PS0` append before `eval "$(before-enter init bash)"`,
 and once with `eval "$(before-enter init bash)"` before the writer start and `PS0` append.
 Every capture and history file was byte-identical between the two orders.

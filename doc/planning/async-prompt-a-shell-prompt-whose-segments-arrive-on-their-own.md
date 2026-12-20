@@ -10,7 +10,6 @@ Each choice it rests on is the owner's and is quoted in
 what this page adds to those choices is marked as a proposal.
 Nothing is built.
 Left to do:
-the section `bash`,
 a review at the design's gate,
 and the owner's acceptance.
 
@@ -359,20 +358,42 @@ its cases with a direct writer.
 
 ### bash
 
-Not written.
-bash cannot draw its own prompt again,
+bash with readline cannot draw its own prompt again,
 so the worker paints the reserved rows itself:
 it saves the cursor,
-moves up,
+moves up to the reserved row,
 paints,
 and restores.
-Evidence for that much:
+How many rows are reserved is what the last prompt in the same folder at the same window width needed,
+as the owner chose.
+Evidence:
 [the bash record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md).
-Not yet shown:
-that `before-enter` keeps working in full beside the writer,
-and that the writer can be ended at Enter,
-without which a late result replaces a row of a command's output for good.
-A prototype with the real hook and the writer together is running.
+
+The worker is ended when a command starts by a command substitution the hook appends to `PS0`,
+beside the mark `before-enter` keeps there.
+`PS0` is expanded only when a command is about to run,
+so when `before-enter` drops a line,
+hands it back for editing,
+or is answered with Ctrl+C,
+no command runs and the worker goes on painting the same prompt,
+which is what those cases need.
+With the real `before-enter` hook loaded beside a prototype worker,
+every `before-enter` outcome tested gave the same command and history as without the worker:
+a line no rule touches,
+a rewrite,
+a warning,
+a held line answered with run,
+edit and drop,
+and Ctrl+C at the question.
+The question `before-enter` draws under the cursor survived results painted over it.
+`before-enter`'s own prompt flag read the same,
+`$?` was unchanged,
+and the two hooks gave identical screens in either order of loading.
+The `PS0` addition cost about 0.45 to 0.53 ms for each command.
+Without it,
+a late result overwrote a row of the command's output for good.
+Evidence:
+[`before-enter` beside the writer](bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md).
 
 ## What stays wrong
 
@@ -387,6 +408,8 @@ with a worker that ends at Enter:
   after clear screen and after a completion listing the first line is missing or off the prompt until a result arrives or the next prompt comes,
   and with a wrapped typed line or a command of several lines the writer paints over typed text on the screen,
   while what the shell runs is unchanged.
+  A command of several lines is still being typed or checked when `PS0` has not yet ended the worker,
+  so this stays wrong with the worker ended at Enter.
 - In PowerShell on Linux,
   with a wrapped typed line or a command of several lines the writer paints over the prompt row until the next prompt,
   and after a change of window size and at the bottom row the picture is wrong and stays so.
@@ -408,7 +431,6 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- The section `bash`.
 - Colours,
   symbols,
   the text between a segment's values,
