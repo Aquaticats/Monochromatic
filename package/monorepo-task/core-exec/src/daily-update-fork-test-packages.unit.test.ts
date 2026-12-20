@@ -370,7 +370,7 @@ await describe({
             expect(ran.map((run,) => `${run.pass}:${run.key}`,),).toEqual([`after://${MATCHER_FUZZ}:test:unit`,],);
             expect(ran[0]?.timeoutMs,).toBe(MOVED_ORIGINAL_TEST_TIMEOUT_MS,);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications,).toEqual([],);
+            expect(world.notifications.length,).toBe(1,);
           },
         },),
         it({
@@ -389,7 +389,7 @@ await describe({
             expect(world.commits.length,).toBe(1,);
             expect(unitSuitesRun(world,),).toEqual([],);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications,).toEqual([],);
+            expect(world.notifications.length,).toBe(1,);
           },
         },),
         it({

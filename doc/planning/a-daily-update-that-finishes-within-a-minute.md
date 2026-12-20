@@ -5,9 +5,13 @@ unapproved and non-final.
 Written by the round of 2026-12-20 and corrected the same day by its gate read,
 by a Claude Sonnet subagent of the coordinating session
 ([the gate reading](gate-read-of-a-daily-update-that-finishes-within-a-minute-2026-12-20.md)).
-Cites no owner acceptance and builds nothing.
+The proposal sections cite no owner acceptance;
+the four-point design the owner accepted on 2026-12-20 is built in
+`package/monorepo-task/core-exec` (`src/daily-update-check-selection.ts`,
+`src/daily-update-check-state.ts`, `src/daily-update-check-comparison.ts`).
 The owner's answer in [the owner answers of 2026-12-19][owner-answers]
-section "A daily update finishes within a minute" settles the requirement and the redesign below.
+section "A daily update finishes within a minute" settles the requirement and the redesign below,
+and section "The daily update checks only what it moved, and the design is to be built" records the yes.
 The measurements are in issue 7117 and in the journal cited under "Measurements".
 
 ## The plain answer first
@@ -115,9 +119,10 @@ the toolchain plan,
 `runUpdateWithChecks` retries issues kept in `.cache/chromapm-daily-update-pending-issues.json`
 by a `gh` failure of an earlier run,
 so an offline or failed publish arrives later instead of being lost.
-`checkBeforeUpdate` then reads the head commit,
+`prepareBeforeUpdate` then reads the head commit,
 the files outside the repository,
 the pnpm lock before the update,
+the recorded failed package list in `.cache/chromapm-daily-update-failed-packages.json`,
 and calls `listPantsTasks` in `daily-update-pants-tasks.ts`:
 one `pants --no-pantsd list --filter-target-type=adhoc_tool package::`
 and `pants --no-pantsd peek` in batches of 100,
@@ -144,21 +149,37 @@ while 2026-12-20 logged `pants --no-pantsd ...` and `launcher exec -- ...`
 (commit `ccf2d920db0` switched the daily update and timer from Mise to Pants on 2026-12-19;
 the committed BUILD files became the task source on 2026-12-18 and 2026-12-19).
 
-### The pass before the update
+### Checks only for what the update moved (built 2026-12-20)
 
-`checkBeforeUpdate` runs every package's `lint:types` or `lint:clippy` once,
-Rust and TypeScript in separate pools of 2 and 4 workers
-(`daily-update-check-bounds.ts`),
-with 30 minutes for a Rust check,
-10 minutes for a TypeScript check and 90 minutes for the pass.
-It exists because the first daily run moved the nightly and the zbus floor,
-broke `package/nested-wayland-session/cli` and `package/music-player/desktop-app`,
-and nobody was told
-(the toolchain plan,
-section "Checking every package after the update").
-Without this pass a check that was already red before the update would be reported as newly red;
-the comparison calls passed before and failed after newly red and failed before and after already red
-(`daily-update-check-comparison.ts`).
+There is no check pass before the update.
+`prepareBeforeUpdate` discovers every check from the task listing and reads the recorded failed package list,
+and runs no check.
+After the groups commit,
+`selectChecksForUpdate` in `src/daily-update-check-selection.ts` selects:
+
+- the checks of packages whose `Cargo.lock`, `Cargo.toml` or pnpm importer block moved in the update's own commits,
+  and every package that depends on them through the workspace graph of the after commit;
+- every check of a package on the recorded failed list;
+- every Rust check when the last full Rust pass is seven days old or older;
+- every TypeScript check when the TypeScript compiler moved in the root pnpm importer;
+- and the linter-move step keeps selecting every package declaring `lint:oxlint`.
+
+A move of the Rust compiler row alone selects no Rust check.
+The state file `.cache/chromapm-daily-update-failed-packages.json` holds only failed package folders and
+`lastFullRustPassAt`, is written by renaming a fresh file into place, needs no lock,
+and a missing or unreadable file selects every check once to rebuild it
+(`src/daily-update-check-state.ts`).
+A package on the list is checked on every run;
+red before and red after opens no new issue,
+and all checks passing removes it from the list.
+
+A verdict is a check that ran its own command and printed its own diagnostic.
+A store failure, a check that never started, a timeout of the tool's start and a stop without an error are unknown,
+never red, enter no list and open no issue (`daily-update-check-comparison.ts`).
+The report and the one notification carry what was selected and why, what was skipped, what is unknown,
+and when the last full Rust pass ran.
+
+The measurement of the earlier before-the-update pass below is kept as history of that design.
 
 ### The update groups
 
@@ -238,12 +259,11 @@ section "The daily update moves the Playwright image".
 
 ### After the groups
 
-When any group committed,
-or the machine-global lock moved,
-`checkAfterUpdate` runs the second pass over the same checks.
-It fetches the changed Cargo locks first with
+`checkAfterUpdate` runs only the selected checks after the groups' commits.
+When it selected none it runs no check and still reports what was skipped and when the last full Rust pass ran.
+It fetches the changed Cargo locks of selected Rust checks first with
 `package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts`.
-That fetch overlaps the second pass:
+That fetch overlaps the check pass:
 on 2026-12-20 the fetch ran from 09:15:42.9 to 09:15:52.5,
 TypeScript checks started at 09:15:42.9,
 and the first clippy check started at 09:15:52.5.
@@ -266,9 +286,10 @@ An open issue with the same package,
 task and cause gets a comment instead.
 A `gh` failure is logged,
 told to the owner and kept for the next run.
-The owner gets at most one desktop notification per run,
+The owner gets one desktop notification per run,
 bounded to 30 seconds,
-and the journal keeps the whole text.
+which says what was selected and why, what was skipped, what is unknown, and when the last full Rust pass ran;
+the journal keeps the whole text and every selected and skipped check.
 The exit status is 1 only for a failed group;
 a failed check or a failed `gh` never changes it.
 

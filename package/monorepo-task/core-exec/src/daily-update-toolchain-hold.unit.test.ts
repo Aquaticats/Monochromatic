@@ -521,8 +521,10 @@ await describe({
         // The comment says the night is not a new hold, so the issue tells the first night from the rest.
         expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('This is the first night\'s issue',);
         expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('still held by the daily update',);
-        // The tool was named on its first night, so the desktop stays quiet and the journal carries this one.
-        expect(notifiedOf(night,),).toBe('',);
+        // The tool was named on its first night, so no issue text is repeated in the notice; the notice carries only
+        // what the check pass selected and skipped and when the last full Rust pass ran.
+        expect(notifiedOf(night,),).toContain('Selected 1 package check(s)');
+        expect(notifiedOf(night,),).not.toContain('held');
         expect(logged,).toContain('`node` is held:');
       },
     },),
@@ -643,7 +645,7 @@ await describe({
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
         expect(result.exitCode,).toBe(0,);
-        expect(night.world.notifications,).toEqual([],);
+        expect(night.world.notifications.length,).toBe(1,);
         expect(callsOf(night,),).toEqual([],);
         // The checks after the update still run, as they did before this reading existed.
         expect(night.world.checksRun.filter((run,) => run.pass === 'after',),).toHaveLength(1,);

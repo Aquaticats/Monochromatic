@@ -9,8 +9,12 @@ the daily update is built,
 rehearsed in a throwaway worktree,
 and enabled as a timer since 2026-11-07T08:29:48-05:00;
 its first real run ended at 2026-11-07T08:33:17-05:00 with result `success` (section "First run");
-since 2026-11-07 the update also checks every package before and after it and opens a fix-forward issue for each package
-it newly breaks (section "Checking every package after the update").
+since 2026-11-07 the update also checks packages and opens a fix-forward issue for each package it newly breaks;
+since 2026-12-20 it checks no package before the update,
+only what its own commits moved plus the packages depending on those,
+the failed packages recorded on this machine, and the weekly full Rust pass
+(section "Checks only for what the update moved",
+and `doc/planning/a-daily-update-that-finishes-within-a-minute.md`).
 
 The timer then stood disabled and the update did not run for twelve days:
 the last daily update that moved the toolchain lock is `8b6e9c6a33`,
@@ -766,40 +770,50 @@ On 2026-11-28 the same listing gave 266 checks,
 47 of them Rust and 219 TypeScript,
 of which 15 were a Rust compile named `lint:types`.
 
-### Before and after, in the same checkout
+### Checks only for what the update moved
+
+Built on 2026-12-20 under issue 7117 and the owner's yes of that day
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "The daily update checks only what it moved, and the design is to be built").
 
 1.  Before anything is updated,
-    every package is checked (the baseline pass).
-2.  The groups run and commit as before.
-3.  When a group committed or the machine-global lock changed,
-    every package is checked again (the second pass).
-    A run that moved nothing skips the second pass,
-    because no check can have become red.
-4.  For each check the two results are compared:
-    passed then failed is newly red;
-    failed then failed is already red and is never reported again (`package/linter/monochromatic-lint-closure` is red
-    today and the owner said "Wait for Dylint");
-    failed then passed is recovered;
-    passed then passed is unchanged;
-    anything else,
-    including a check that never started because the pass ran out of time,
-    is unknown.
-    A check stopped at its time bound is read as what it printed:
-    one that printed an error counts as a failure on that side,
-    because that error line is what it saw,
-    and one that printed none stays unknown.
-    An unknown check never gets an issue.
+    the update discovers every package check and reads the recorded failed package list;
+    no check runs before the update.
+2.  The three groups run and commit as before.
+3.  After the commits,
+    the update selects the checks to run:
+    the packages whose Cargo lock, Cargo manifest or pnpm importer block moved in its own commits,
+    every package that depends on those through the workspace graph,
+    every package on the recorded failed list,
+    every Rust check when the last full Rust pass is seven days old or older,
+    and every TypeScript check when the TypeScript compiler moved in the root pnpm importer.
+    A move of the Rust compiler row alone selects no Rust check;
+    a move of the linter selects every package declaring `lint:oxlint` through the linter-move step.
+    The selection is `src/daily-update-check-selection.ts`.
+4.  The state file `.cache/chromapm-daily-update-failed-packages.json` holds only the failed package folders and the
+    time of the last full Rust pass.
+    It is written by renaming a fresh file into place and needs no lock.
+    A missing or unreadable file selects every check once to rebuild it
+    (`src/daily-update-check-state.ts`).
+5.  A package on the failed list is checked on every run;
+    a package that was red before and is red after opens no new issue,
+    and one whose checks all pass leaves the list.
+    A verdict is a check that ran its own package command and printed its own diagnostic;
+    a store failure, a check that never started, a stop without an error,
+    and a timeout of the tool's start are unknown, enter no list and open no issue
+    (`src/daily-update-check-comparison.ts`).
+    The report and the notification name what was selected and why,
+    what was skipped,
+    what is unknown,
+    and when the last full Rust pass ran.
 
-The baseline is measured in the same checkout,
-immediately before the update,
-and not read from yesterday's run:
-this repository's main moves many times a day,
-so a stored result would blame the update for other people's commits.
-The cost is one more pass over the packages every day,
-measured below.
+The earlier two-pass design measured one pass before the update and one after it,
+and its cost is in the measurements below.
+It was replaced on 2026-12-20 by the selection above;
+the recorded failed list takes the place of the baseline pass.
 
 The move never waits on the check and is never undone by it:
-the groups commit before the second pass starts,
+the groups commit before the check pass starts,
 nothing in the check phase restores a file,
 and a failure anywhere in the check phase (the task listing,
 a check,
@@ -812,6 +826,11 @@ and does not change the exit status of the update.
 Proposal made by the agent that fixed the group runner on 2026-11-28,
 not accepted by the owner,
 and nothing of it is built.
+
+The proposal was written for the earlier two-pass design and is not built.
+In the current design a run that ends before its check pass leaves the recorded failed list unchanged,
+and a later run reports a move only if the move is in that run's own commits or its package is on the list.
+The rest of this section records the proposal as it was written.
 
 Without it,
 a run that moves the toolchain and ends before its second pass

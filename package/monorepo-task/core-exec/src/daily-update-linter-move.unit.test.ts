@@ -328,7 +328,8 @@ await describe({
               `after://${PACKAGE_B}:lint:oxlint`,
             ],);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications,).toEqual([],);
+            expect(world.notifications.length,).toBe(1,);
+            expect(world.notifications[0]?.body,).toContain('the last full Rust pass ran at');
           },
         },),
         it({
@@ -346,7 +347,7 @@ await describe({
             expect(result.exitCode,).toBe(0,);
             expect(oxlintRuns(world,),).toEqual([],);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications,).toEqual([],);
+            expect(world.notifications.length,).toBe(1,);
           },
         },),
         it({
@@ -407,7 +408,11 @@ await describe({
                   pluginVersion: '1.96.0',
                   typescriptVersion: '6.0.0',
                 },),
-                results: [],
+                checkState: {
+                  kind: 'present',
+                  failedPackages: [],
+                  lastFullRustPassAt: '2026-12-20T00:14:00.000Z',
+                },
               },
               reports: [{
                 name: 'dependencies',
@@ -447,7 +452,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(world.ghCalls,).toEqual([],);
-            expect(world.notifications,).toEqual([],);
+            expect(world.notifications.length,).toBe(1,);
             expect(result.checks.alreadyRed.map(function packageOf(entry,) {
               return entry.check.package;
             },),).toContain(red.package,);

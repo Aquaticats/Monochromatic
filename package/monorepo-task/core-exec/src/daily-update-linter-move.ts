@@ -65,7 +65,7 @@ const ROOT_IMPORTER = '.';
  isLinterName('typescript'); // false
  ```
  */
-function isLinterName(name: string,): boolean {
+export function isLinterName(name: string,): boolean {
   return (name === 'oxlint')
     || name.startsWith('oxlint-',)
     || name.startsWith('@oxlint/',);
