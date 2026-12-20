@@ -869,11 +869,15 @@ Started 2026-12-20.
   The settings keys are `enabled` and `reviewerModels` and the ledger file is `calls.jsonl`,
   names the run chose.
   On the interview's own session the writer produced 736 items and about 1.7 million characters.
-- The finder is wrong on the owner's machine as merged:
-  it reads session files whole,
-  and on this repository's session folder it ran out of memory.
-  The probe record's section "The sizes of real session files, and what reading them whole costs" holds the figures,
-  and "Running" names the two runs that mend it and the parser.
+- The finder as first merged read session files whole and ran out of memory on this repository's session folder
+  (the probe record,
+  "The sizes of real session files, and what reading them whole costs").
+  Its mend opens only files changed in the two minutes before the call and reads their ends
+  (`git log --grep="read only recent session file ends"` finds the commit),
+  and on the same folder it finds the interview's session file and the right end record in 11 to 14 ms,
+  for a call given by its own id and for a script's call
+  (the probe record,
+  "The finder on the real session folder after its mend").
 - Step five's last parts:
   the cost-dismissal reader reads through the parser,
   its pinned tests unchanged
@@ -884,18 +888,23 @@ Started 2026-12-20.
   `session-transcript-check-against-request-log`
   (`git log --grep="check the conversation layer against a session"`),
   not yet run on a real file by the session.
+- The conversation layer reads from the end of a file
+  (`git log --grep="read conversation context backwards from the file end"` finds the commit),
+  accepted on the owner's real files:
+  the newest conversation of a 6.7 GB session file is read in 123 ms from its last 21 MB,
+  and the request-log command agrees for the interview's session at all three requests.
+  The probe record's section "The conversation layer reading from the end of real files" holds the figures.
+  With it step five is done.
+- The request-log command compared events with their delivery `nonce` and so reported every `Poll` result with events
+  as different on a real session;
+  the session mended that itself,
+  with a test that failed before the change
+  (`git log --grep="compares events without their delivery nonce"` finds the commit).
 ### Running
 
-Three Pi runs,
-each a user unit with its own branch and worktree:
+One Pi run,
+a user unit with its own branch and worktree:
 
-- `pi-session-transcript-conversation-layer-reads-from-the-end`,
-  on branch `fix/claude-code-plugin-session-transcript-read-from-the-end-of-a-file`:
-  the conversation layer reads from the end of a file only as far back as the conversation needs.
-- `pi-advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`,
-  on branch `fix/advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`:
-  the finder opens only files changed in the moments before the call,
-  and reads their ends.
 - `pi-advisor-claude-code-mcp-the-server-and-its-tool`,
   on branch `feat/advisor-claude-code-mcp-the-server-and-its-tool`:
   the last piece of step seven,
@@ -919,10 +928,6 @@ and merge again from the main checkout.
 
 A run is accepted on what its piece does when called,
 not on its tests alone.
-The two mends are accepted on the owner's real session folder:
-the finder on its time and memory there and on choosing this session's file;
-the conversation layer on its time and memory for the largest file,
-and on the request-log command still agreeing for a real session.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:

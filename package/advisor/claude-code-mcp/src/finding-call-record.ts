@@ -17,11 +17,10 @@ import {
   type SessionRootCandidate,
   subagentFilesOfRoot,
 } from './session-file-discovery.ts';
-import {
-  findAssistantRecordHoldingToolCall,
-  newestCallStartedToolUseId,
-  type TranscriptRecordReader,
-} from './session-file-records.ts';
+import type {
+  SearchBoundNote,
+  TranscriptRecordReader,
+} from './session-file-tail-types.ts';
 
 //region Constants
 
@@ -90,6 +89,10 @@ type CallSearchOutcome =
      No complete assistant record holding the call id is present yet.
      */
       readonly kind: 'absent';
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
 /**
@@ -111,6 +114,10 @@ type StartedCallOutcome =
      No `call-started` record with a tool-call id is present yet.
      */
       readonly kind: 'no-call-started';
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>
     | Readonly<{
     /**
@@ -121,6 +128,10 @@ type StartedCallOutcome =
      Tool-call id of the newest started call.
      */
       readonly startedToolUseId: string;
+    /**
+     Files whose earlier bytes were not read because the tail search bound was reached.
+     */
+      readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
 //endregion Types
@@ -181,33 +192,41 @@ async function findCallRecordInCandidate({
     candidate.rootPath,
     ...subagentFiles,
   ];
+  /**
+   Files whose earlier bytes were not read because the search bound was reached.
+   */
+  const boundNotes: SearchBoundNote[] = [];
   for (const transcriptPath of files) {
     /**
-     Records read from this candidate file.
+     Bounded tail search of this candidate file for the call record.
      */
     /* oxlint-disable-next-line eslint/no-await-in-loop -- candidate files are searched in order so the root file wins over subagent files deterministically. */
-    const read = await reader.readRecordFile({ transcriptPath, },);
-    if (read.kind === 'absent') continue;
-    /**
-     Matching assistant record in this file, or absence.
-     */
-    const match = findAssistantRecordHoldingToolCall({
-      records: read.records,
+    const search = await reader.findAssistantCall({
+      transcriptPath,
       toolUseId,
     },);
-    if (match.kind === 'matched') {
+    if (search.kind === 'found') {
       return {
         kind: 'found',
         location: {
           transcriptPath,
-          endRecord: match.record,
+          endRecord: search.record,
           foundBy: 'call-record',
           foundIn: candidate.foundIn,
         },
       };
     }
+    if ((search.kind === 'not-found') && search.reachedSearchLimit) {
+      boundNotes.push({
+        transcriptPath,
+        searchedBytes: search.searchedBytes,
+      },);
+    }
   }
-  return { kind: 'absent', };
+  return {
+    kind: 'absent',
+    boundNotes,
+  };
 }
 
 /**
@@ -240,6 +259,10 @@ async function findCallRecordAcrossCandidates({
   readonly reader: TranscriptRecordReader;
   readonly logger: Logger;
 },): Promise<CallSearchOutcome> {
+  /**
+   Files whose earlier bytes were not read because the search bound was reached.
+   */
+  const boundNotes: SearchBoundNote[] = [];
   for (const candidate of candidates) {
     /**
      Search result for this candidate session.
@@ -252,8 +275,12 @@ async function findCallRecordAcrossCandidates({
       logger,
     },);
     if (outcome.kind === 'found') return outcome;
+    boundNotes.push(...outcome.boundNotes,);
   }
-  return { kind: 'absent', };
+  return {
+    kind: 'absent',
+    boundNotes,
+  };
 }
 
 /**
@@ -294,39 +321,46 @@ async function findStartedCallInCandidate({
     tag: findStartedCallInCandidate.name,
   },);
   /**
-   Records read from the active root session file.
+   Bounded tail search of the active root session file.
    */
-  const read = await reader.readRecordFile({ transcriptPath: candidate.rootPath, },);
-  if (read.kind === 'absent') {
-    log.debug(`active session file ${candidate.rootPath} for session ${sessionId} is absent`,);
-    return { kind: 'no-call-started', };
+  const search = await reader.findStartedCall({ transcriptPath: candidate.rootPath, },);
+  if ((search.kind === 'absent') || (search.kind === 'stale')) {
+    log.debug(`active session file ${candidate.rootPath} for session ${sessionId} is ${search.kind}`,);
+    return {
+      kind: 'no-call-started',
+      boundNotes: [],
+    };
   }
-  /**
-   Newest `call-started` record's tool-call id, or absence.
-   */
-  const newest = newestCallStartedToolUseId({ records: read.records, },);
-  if (newest.kind === 'absent') return { kind: 'no-call-started', };
-  /**
-   Assistant record holding that started call's id, or absence.
-   */
-  const match = findAssistantRecordHoldingToolCall({
-    records: read.records,
-    toolUseId: newest.toolUseId,
-  },);
-  if (match.kind === 'matched') {
+  if (search.kind === 'found') {
     return {
       kind: 'found',
       location: {
         transcriptPath: candidate.rootPath,
-        endRecord: match.record,
+        endRecord: search.record,
         foundBy: 'newest-started-call',
         foundIn: candidate.foundIn,
       },
     };
   }
+  /**
+   Note naming this file when the tail search bound was reached.
+   */
+  const boundNotes: readonly SearchBoundNote[] = search.reachedSearchLimit
+    ? [{
+      transcriptPath: candidate.rootPath,
+      searchedBytes: search.searchedBytes,
+    },]
+    : [];
+  if (search.kind === 'no-call-started') {
+    return {
+      kind: 'no-call-started',
+      boundNotes,
+    };
+  }
   return {
     kind: 'started-record-absent',
-    startedToolUseId: newest.toolUseId,
+    startedToolUseId: search.startedToolUseId,
+    boundNotes,
   };
 }
 

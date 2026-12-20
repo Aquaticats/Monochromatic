@@ -19,7 +19,8 @@ import { join, } from 'node:path';
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import { toolUseIdsOfAssistantRecord, } from './conversation-record-reading.ts';
 import type { FindSessionTranscriptFileWithToolCallOptions, } from './conversation-types.ts';
-import { readSessionTranscript, } from './read-session-transcript.ts';
+import { parseTranscriptLine, } from './parse-transcript-line.ts';
+import { readCompleteTranscriptLinesFromEnd, } from './read-complete-lines-from-end.ts';
 import type { KnownSessionRecord, } from './record-types.ts';
 import {
   SUBAGENTS_FOLDER_NAME,
@@ -98,22 +99,42 @@ async function transcriptFileHoldsToolCall({
   readonly logger: Logger;
 },): Promise<boolean> {
   /**
-   Mutable match flag set while the file's records stream past.
+   Mutable match flag set while the file's records stream backwards from its end.
    */
   const match = { found: false, };
-  await readSessionTranscript({
-    transcriptPath,
-    logger,
-    onEntry: function checkEntry(entry,) {
-      if (match.found || (entry.kind !== 'known')) return;
-      if (recordHoldsToolCallId({
-        record: entry.record,
-        toolUseId,
-      },)) {
-        match.found = true;
-      }
-    },
-  },);
+  /**
+   Counts of unknown record kinds met before the search ended.
+   */
+  const unknownKindCounts = new Map<string, number>();
+  for await (const { line, } of readCompleteTranscriptLinesFromEnd({ transcriptPath, },)) {
+    if (line.length === 0) continue;
+    /**
+     Classified entry of this complete line.
+     */
+    const entry = parseTranscriptLine({
+      line,
+      logger,
+      warnOnUnknownRecordKind: false,
+    },);
+    if (entry.kind === 'unknown') {
+      unknownKindCounts.set(
+        entry.type,
+        (unknownKindCounts.get(entry.type,) ?? 0) + 1,
+      );
+      continue;
+    }
+    if (entry.kind !== 'known') continue;
+    if (recordHoldsToolCallId({
+      record: entry.record,
+      toolUseId,
+    },)) {
+      match.found = true;
+      break;
+    }
+  }
+  for (const [recordType, count,] of unknownKindCounts) {
+    logger.warn(`transcript record kind is unknown: ${recordType} (${count} ${count === 1 ? 'record' : 'records'})`,);
+  }
   return match.found;
 }
 

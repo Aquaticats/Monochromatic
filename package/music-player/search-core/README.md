@@ -47,7 +47,7 @@ and checks and measurements live in the round's report.
   and `heap_bytes()` estimates the loaded snapshot's memory.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
-  sharing consecutive groups of parts among the threads;
+  sharing the candidate work among the threads by splitting a large part and grouping small parts;
   a one-character query keeps its sequential path over parts.
   Parts hold no single-character cache yet,
   so a one-character search computes its answer on every call.

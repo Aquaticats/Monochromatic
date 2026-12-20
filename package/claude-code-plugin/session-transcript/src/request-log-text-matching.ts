@@ -33,6 +33,22 @@ const SYSTEM_REMINDER_OPEN = '<system-reminder>';
 const SYSTEM_REMINDER_CLOSE = '</system-reminder>';
 
 /**
+ Start of the attribute the harness stamps on an event each time it delivers it.
+
+ Its value differs between the event text a session record holds and the same
+ event in a request, so texts are compared with the attribute removed.
+ */
+const EVENT_NONCE_ATTRIBUTE_OPEN = ' nonce="';
+
+/**
+ Start of the opening tag that frames one delivered event.
+
+ A queued notice is recorded without this frame, so the text after the tag on
+ its line is looked for when the whole line is not found.
+ */
+const EVENT_TAG_OPEN = '<event ';
+
+/**
  Removes a leading system-reminder tag and the whitespace after it.
 
  @param text - text to strip
@@ -230,6 +246,46 @@ function linesOf({ text, }: {
 }
 
 /**
+ Removes the nonce attribute from every event tag of a text.
+
+ The harness stamps a nonce on an event each time it delivers it,
+ so one event carries one value in a session record and another in a request.
+
+ @param text - event text from a request or from a returned message
+
+ @returns text with every nonce attribute removed
+
+ @example
+ ```ts
+ withoutEventNonces({ text: '<event nonce="a" kind="repl-eval">' });
+ ```
+ */
+function withoutEventNonces({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The text before the first nonce attribute, then the text after each attribute opener.
+   */
+  const [
+    beforeFirst = '',
+    ...afterOpeners
+  ] = text.split(EVENT_NONCE_ATTRIBUTE_OPEN,);
+  /**
+   Each later piece without its attribute's value and closing quote.
+   */
+  const withoutValues = afterOpeners.map(function dropValue(piece,) {
+    /**
+     Offset of the quote that closes this attribute's value.
+     */
+    const close = piece.indexOf('"',);
+    return (close === (-1))
+      ? `${EVENT_NONCE_ATTRIBUTE_OPEN}${piece}`
+      : piece.slice(close + 1,);
+  },);
+  return `${beforeFirst}${withoutValues.join('',)}`;
+}
+
+/**
  Splits text into the lines a returned event or notice must explain.
 
  Empty lines and generated `<system>` lines are skipped. Lines at or above the
@@ -251,7 +307,7 @@ function linesToExplain({ text, }: {
   /**
    Non-empty trimmed lines other than generated system lines.
    */
-  const lines = linesOf({ text, },)
+  const lines = linesOf({ text: withoutEventNonces({ text, },), },)
     .map(function trimLine(line,) {
       return line.trim();
     },)
@@ -288,7 +344,21 @@ function isLineInReturnedText({
   readonly returnedText: string;
 }): boolean {
   if (returnedLines.has(line,)) return true;
-  return returnedText.includes(line,);
+  if (returnedText.includes(line,)) return true;
+  if (!line.startsWith(EVENT_TAG_OPEN,)) return false;
+  /**
+   Offset of the end of the event's opening tag.
+   */
+  const tagEnd = line.indexOf('>',);
+  if (tagEnd === (-1)) return false;
+  /**
+   Text after the opening tag, which a queued notice holds without its event frame.
+   */
+  const afterTag = line.slice(tagEnd + 1,)
+    .trim();
+  return (afterTag.length === 0)
+    || returnedLines.has(afterTag,)
+    || returnedText.includes(afterTag,);
 }
 
 /**
@@ -352,7 +422,13 @@ function returnedTextIndex({ returnedStrings, }: {
    Trimmed non-empty lines of all returned strings.
    */
   const lines = new Set<string>();
-  for (const text of returnedStrings) {
+  /**
+   Returned strings with the nonce attribute of every event tag removed.
+   */
+  const comparable = returnedStrings.map(function withoutNonces(text,) {
+    return withoutEventNonces({ text, },);
+  },);
+  for (const text of comparable) {
     for (const line of linesOf({ text, },)) {
       /**
        Trimmed line text.
@@ -362,7 +438,7 @@ function returnedTextIndex({ returnedStrings, }: {
     }
   }
   return {
-    returnedText: returnedStrings.join('\n',),
+    returnedText: comparable.join('\n',),
     returnedLines: lines,
   };
 }

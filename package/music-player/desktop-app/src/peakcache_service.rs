@@ -21,16 +21,10 @@ use std::sync::{
     Condvar,
     Mutex,
 };
-/// Import the bounded one-shot reply channel sender used by the test flush barrier.
-#[cfg(test)]
-use std::sync::mpsc::SyncSender;
 /// Import thread spawning.
 use std::thread;
 /// Import duration and instant for debounced automatic saves.
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
@@ -64,7 +58,6 @@ pub(crate) struct PageLookup {
 
 /// Re-export the read request list defined in the sibling file.
 pub(super) use self::read_requests::Read;
-
 /// What:
 ///     `pub(super) struct CacheReadStats { store_reads, path_lookups, folder_lock_attempts }` is a snapshot of the
 ///     actor's read counters.
@@ -83,6 +76,8 @@ pub(crate) struct CacheReadStats {
     pub(crate) store_reads: (u64, u64, u64),
     /// Count of single-path `get_path` lookups served.
     pub(crate) path_lookups: u64,
+    /// Count of wide-page read-ahead rows still waiting in the actor's plan.
+    pub(crate) read_ahead_pending: usize,
     /// Count of finished folders whose time locks this listing tried.
     pub(crate) folder_lock_attempts: u64,
 }
@@ -221,37 +216,6 @@ impl WriteSender {
     }
 }
 
-/// Next event popped from the actor queues or save timer.
-enum NextWork {
-    /// Serve one read request ahead of any pending writes.
-    Read(
-        /// The read request waiting on its reply sender.
-        Read,
-    ),
-    /// Store one drained batch of writes.
-    WriteBatch(
-        /// The writes gathered from the queue for one commit.
-        Vec<Upsert>,
-    ),
-    /// Rebuild locks for one complete scanned unit.
-    RelockUnit(
-        /// Paths belonging to the scanned unit.
-        Vec<PathBuf>,
-    ),
-    #[cfg(test)]
-    /// Drain pending writes before flushing for a test barrier.
-    FlushBarrier {
-        /// Writes drained ahead of the flush.
-        pending_writes: Vec<Upsert>,
-        /// One-shot channel signalling that the flush finished.
-        reply: SyncSender<()>,
-    },
-    /// Flush unsaved writes at the save deadline.
-    SaveTick,
-    /// Flush and stop after both senders closed.
-    Stop,
-}
-
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
     #[cfg(test)]
     pub(super) fn spawn(
@@ -307,86 +271,6 @@ pub(super) fn spawn_with_events(
         return (read_tx, write_tx);
     }
 
-/// Wait for the next read,
-/// write batch,
-/// save deadline,
-/// or shutdown.
-fn next_work(
-    shared: &SharedQueues,
-    save_deadline: Option<Instant>,
-) -> NextWork {
-    let mut guard = shared
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    loop {
-        if let Some(read) = guard.reads.pop_front() {
-            #[cfg(test)]
-            if let Read::Flush { reply } = read {
-                // Drain every queued write before flushing so Flush is a true persistence barrier.
-                let mut pending_writes: Vec<Upsert> = Vec::new();
-                while let Some(front) = guard.writes.front() {
-                    if matches!(front, Write::PutPath(_))
-                        && let Some(Write::PutPath(upsert)) = guard.writes.pop_front()
-                    {
-                        pending_writes.push(upsert);
-                    } else {
-                        break;
-                    }
-                }
-                return NextWork::FlushBarrier {
-                    pending_writes,
-                    reply,
-                };
-            }
-            return NextWork::Read(read);
-        }
-        if let Some(first) = guard.writes.pop_front() {
-            match first {
-                Write::RelockUnit { paths } => {
-                    return NextWork::RelockUnit(paths);
-                }
-                Write::PutPath(upsert) => {
-                    let mut batch: Vec<Upsert> = vec![upsert];
-                    while let Some(front) = guard.writes.front() {
-                        if matches!(front, Write::PutPath(_))
-                            && let Some(Write::PutPath(next_upsert)) = guard.writes.pop_front()
-                        {
-                            batch.push(next_upsert);
-                        } else {
-                            break;
-                        }
-                    }
-                    return NextWork::WriteBatch(batch);
-                }
-            }
-        }
-        if !guard.read_open && !guard.write_open {
-            return NextWork::Stop;
-        }
-        match save_deadline {
-            Some(deadline) => {
-                let now = Instant::now();
-                if now >= deadline {
-                    return NextWork::SaveTick;
-                }
-                let wait_for = deadline.saturating_duration_since(now);
-                let (next_guard, _) = shared
-                    .wake
-                    .wait_timeout(guard, wait_for)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                guard = next_guard;
-            }
-            None => {
-                guard = shared
-                    .wake
-                    .wait(guard)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-            }
-        }
-    }
-}
-
 /// In-memory page listing catalog owned by the actor.
 #[path = "peakcache_service/page_catalog.rs"]
 mod page_catalog;
@@ -404,6 +288,12 @@ mod actor_listing;
 /// and lookup operations of the actor state.
 #[path = "peakcache_service/actor_pages.rs"]
 mod actor_pages;
+/// Wide-page read-ahead planning and row execution.
+#[path = "peakcache_service/read_ahead.rs"]
+mod read_ahead;
+/// Queued-work selection for the actor loop.
+#[path = "peakcache_service/scheduling.rs"]
+mod scheduling;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;

@@ -80,6 +80,9 @@ impl ActorState {
         self.listing_active = true;
         self.opened_by_lock = false;
         self.pages.clear();
+        // What:     Clear pending wide-page read-ahead rows with the catalog rows they name.
+        // Why:      Their page slots and row indices no longer name the new listing's rows.
+        self.read_ahead.reset();
         #[cfg(test)]
         {
             self.folder_lock_attempts = 0;
