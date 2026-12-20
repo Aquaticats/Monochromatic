@@ -124,15 +124,31 @@ impl ReadAt for FdReadAt {
     }
 }
 
-/// Read `(folder, name)` Java strings and build a `PrivacyCacheListed` metadata entry.
+/// One track call's unit identity and metadata read from JNI strings.
+pub(crate) struct ListedRequest {
+    /// Unit view the track belongs to.
+    pub(crate) unit: String,
+    /// Cache metadata of the track.
+    pub(crate) listed: PrivacyCacheListed,
+}
+
+/// Read `(unit, folder, name)` Java strings and build a metadata request.
 pub(crate) fn read_listed<'local>(
     env: &mut EnvUnowned<'local>,
     label: &str,
+    unit: &JString<'local>,
     folder: &JString<'local>,
     name: &JString<'local>,
     size: jlong,
     mtime_ns: jlong,
-) -> Option<PrivacyCacheListed> {
+) -> Option<ListedRequest> {
+    let unit_text = run_with_env(
+        env,
+        label,
+        ReadJavaString {
+            text: unit,
+        },
+    )?;
     let folder_text = run_with_env(
         env,
         label,
@@ -148,12 +164,10 @@ pub(crate) fn read_listed<'local>(
         },
     )?;
     let file_size = u64::try_from(size).unwrap_or(0);
-    return Some(listed_entry(
-        folder_text,
-        name_text,
-        file_size,
-        i128::from(mtime_ns),
-    ));
+    return Some(ListedRequest {
+        unit: unit_text,
+        listed: listed_entry(folder_text, name_text, file_size, i128::from(mtime_ns)),
+    });
 }
 
 /// Compute a track's 128-bit content ID from a borrowed Android `fd`.
@@ -175,10 +189,11 @@ pub(crate) fn content_id_from_fd(
 pub(crate) fn resolve_and_cache(
     service: &TruePeakService,
     fd: jint,
+    unit: String,
     listed: PrivacyCacheListed,
     full: bool,
 ) -> f32 {
-    if let Some(decision) = service.get(listed.clone())
+    if let Some(decision) = service.get(unit.clone(), listed.clone())
         && (!full
             || matches!(
                 decision.kind,
@@ -214,6 +229,6 @@ pub(crate) fn resolve_and_cache(
             return CEILING;
         }
     };
-    service.put(listed, cid, decision, full);
+    service.put(unit, listed, cid, decision, full);
     return decision.gain;
 }

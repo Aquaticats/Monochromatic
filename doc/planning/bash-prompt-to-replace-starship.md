@@ -51,6 +51,23 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   which covers rewriting,
   warning,
   asking and refusing.
+- The first version shows the folder and Git branch,
+  Git status,
+  the masked Google Cloud account with its region,
+  a clock,
+  the prompt character,
+  the last command's duration,
+  a tool's version and a shell marker:
+  the owner chose every segment offered.
+- It supports more shells than bash:
+  "Also support fish,
+  zsh,
+  pwsh."
+  PowerShell means Windows as well as Linux:
+  the owner chose "Windows too".
+- A value is transformed with regular expressions:
+  "Support `regex`,
+  like before-enter does."
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -161,41 +178,81 @@ The claims about the others come from their documentation on 2026-12-20.
   [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
   and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
 
+- **Git status is read by running `git`.**
+  The program starts `git status --porcelain=v2 --branch --show-stash` as a child process,
+  with optional locks off,
+  and parses what it prints.
+  The owner chose it on 2026-12-20 over `gix` and `git2`
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `How the program reads Git status, and where PowerShell runs`).
+  The evidence behind it:
+  [the vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) with its two evidence files.
+
+## What is adopted from precedent
+
+Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
+`before-enter` is that precedent,
+read in [the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md).
+These are adopted without a question to the owner,
+who may veto any of them:
+
+- The program is written in Rust,
+  with the release profile `before-enter` uses for a short start.
+- Its configuration is `.jsonc` under `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/`,
+  parsed with this repository's `monochromatic-jsonc-edit` and `serde`.
+- Nothing stays running between prompts:
+  what a prompt starts ends with that prompt.
+- The width of text is counted with `unicode-width`.
+- The layout is computed by code of our own from rules the configuration declares,
+  with no layout library.
+- It is tested against real bash sessions through a pseudo-terminal with `portable-pty`,
+  and checked by hand in OdyTTY before it is trusted there.
+- The package lives under `package/` with a `cli` crate,
+  is built by Pants tasks like its sibling,
+  and reaches `PATH` through the same launcher.
+
 ## What is still to choose
 
-A program of our own is to be designed,
-and its dependencies come first.
 None of these is chosen,
 and the candidates named are unvetted:
 
-- Which segments the first version shows.
-- The language of the program.
-  This repository's other program on the shell's hot path,
-  `before-enter`,
-  is the precedent to read.
-- How a segment gets its value:
-  reading Git in process or through `git`,
+- How the segments beside Git status get their values:
   reading the Google Cloud configuration file,
-  asking a tool for its version.
-- How the layout is declared and computed:
-  rules of our own,
-  or a layout library.
-- How a value is transformed,
-  the mask among them:
-  a plain setting,
-  or a template.
-- The configuration's format and its parser.
-- Whether one process serves one prompt or one helper stays with a shell.
-- How the width of text is counted.
-- How it hooks into bash,
-  beside `before-enter`'s own hooks.
-- How it is tested against a terminal's screen,
-  and whether it is run in OdyTTY before it is trusted there.
-- Where the package lives and how it is installed.
+  asking a tool for its version,
+  noting when a command starts.
+  `before-enter` has no answer here.
+- How an operation in progress is found,
+  which the chosen `git status` call does not print.
+- How each shell beside bash lets a prompt be repainted,
+  and what Windows changes for PowerShell:
+  the build,
+  starting and ending processes,
+  and the terminal.
+  zsh and fish redraw their own prompt on request,
+  which bash with readline does not.
+- The form of a regular-expression rule in the configuration.
+  One pattern of the engine `before-enter` uses keeps a length:
+  `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
+  applied to every match,
+  turned a text of 33 characters into its first character,
+  31 `*` and its last character,
+  and `a@b` into `a*b`
+  (run with ripgrep 16.0.0 on 2026-12-20).
+  A text shorter than three characters comes out differently:
+  `ab` became `a*`.
+  An earlier line of this record said such a rewrite cannot keep a length;
+  that was wrong.
+- How it hooks into each shell beside `before-enter`,
+  whose variables,
+  bindings,
+  `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
+- The name of the program and of its package.
 
 ## Next step
 
-Read `before-enter` as the precedent,
-then put the dependencies to the owner,
+Prototype the repaint in zsh,
+fish and PowerShell,
+one agent for each,
+and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

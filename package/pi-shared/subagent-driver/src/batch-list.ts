@@ -19,6 +19,7 @@ import {
 import {
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
+  oldCpuFieldRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 
 /**
@@ -105,9 +106,9 @@ export type BatchEntry = {
   readonly prompt?: string;
 
   /**
-   The processor share the run's unit gets.
+   The processor share the run's unit gets, as a percentage of one processor.
    */
-  readonly cpu?: number;
+  readonly cpuPercent?: number;
 
   /**
    The memory the run's unit may hold.
@@ -159,7 +160,7 @@ export const BATCH_ENTRY_FIELDS: readonly string[] = [
   'branch',
   'base',
   'prompt',
-  'cpu',
+  'cpuPercent',
   'memory',
   'tasks',
   'wall',
@@ -238,6 +239,17 @@ export function batchEntriesIn({
       throw new BatchListError(`${listFile}: entry ${String(index + 1,)} is no JSON object, so it cannot be a run.`,);
     }
     /**
+     The run the entry names, which tells a reader which entry to fix.
+     */
+    const named = ('name' in entry) ? entry.name : undefined;
+    /**
+     The words that name the entry in a refusal, with its run name when it has one.
+     */
+    const entryWords = `entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''}`;
+    if ('cpu' in entry) {
+      throw new BatchListError(`${listFile}: ${entryWords}: ${oldCpuFieldRefusalOf({ value: entry.cpu, },)}`,);
+    }
+    /**
      The fields this entry names that the command does not read.
      */
     const unread = Object.keys(entry,)
@@ -245,29 +257,21 @@ export function batchEntriesIn({
         return !BATCH_ENTRY_FIELDS.includes(field,);
       },);
     if (unread.length > 0) {
-      /**
-       The run the entry names, which tells a reader which entry to fix.
-       */
-      const named = ('name' in entry) ? entry.name : undefined;
       throw new BatchListError(
-        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''} names a field this command does not read: ${unread.join(', ')}. It reads ${BATCH_ENTRY_FIELDS.join(', ')}, so a field that would be dropped is refused rather than ignored.`,
+        `${listFile}: ${entryWords} names a field this command does not read: ${unread.join(', ')}. It reads ${BATCH_ENTRY_FIELDS.join(', ')}, so a field that would be dropped is refused rather than ignored.`,
       );
     }
     /**
      The CPU share this entry names, when it names one.
      */
-    const cpuNamed = ('cpu' in entry) ? entry.cpu : undefined;
+    const cpuPercentNamed = ('cpuPercent' in entry) ? entry.cpuPercent : undefined;
     /**
-     Whether the `cpu` field holds a number.
+     Whether the `cpuPercent` field holds a number.
      */
-    const cpuIsNumber = ((typeof cpuNamed) === 'number');
-    if (cpuIsNumber && cpuPercentIsTooSmall({ value: cpuNamed, },)) {
-      /**
-       The run the entry names, which tells a reader which entry to fix.
-       */
-      const named = ('name' in entry) ? entry.name : undefined;
+    const cpuPercentIsNumber = ((typeof cpuPercentNamed) === 'number');
+    if (cpuPercentIsNumber && cpuPercentIsTooSmall({ value: cpuPercentNamed, },)) {
       throw new BatchListError(
-        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''}: ${cpuPercentTooSmallOf({ value: cpuNamed, },)}`,
+        `${listFile}: ${entryWords}: ${cpuPercentTooSmallOf({ value: cpuPercentNamed, },)}`,
       );
     }
   },);
@@ -341,7 +345,7 @@ export function retryWordsOf({
       entry,
       runsFolder,
     },)}`,
-    `--cpu=${String(entry.cpu ?? BATCH_DEFAULT_CPU_PERCENT,)}`,
+    `--cpu-percent=${String(entry.cpuPercent ?? BATCH_DEFAULT_CPU_PERCENT,)}`,
     `--memory=${entry.memory ?? BATCH_DEFAULT_MEMORY}`,
     `--tasks=${String(entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,)}`,
     `--wall=${String(entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,)}`,

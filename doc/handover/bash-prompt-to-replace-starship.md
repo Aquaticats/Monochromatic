@@ -1,28 +1,50 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:43:00-05:00.
+State on 2026-12-20T11:31:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+prototyping in a container how one shell lets a prompt be drawn again when a segment's result arrives,
+and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
 When one ends,
-read `summary.json` in its run folder and what it committed.
+read `summary.json` in its run folder and what it committed,
+and check that it removed the images it built.
 
-- `pi-vet-bash-line-editors-for-independent-prompt-segments-4` records in the vet report what the `before-enter` test showed for Flyline.
-- `pi-vet-readline-kept-for-independent-prompt-segments-2` records in the readline evidence file what the repaint prototype showed.
-- `pi-record-before-enter-as-precedent-for-a-shell-hot-path-program-1` records what `before-enter` already decided for a program on the shell's hot path.
+- `pi-prototype-repaint-of-a-prompt-in-zsh-1`,
+  for zsh.
+- `pi-prototype-repaint-of-a-prompt-in-fish-1`,
+  for fish.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
+  for PowerShell on Linux.
+
+## The vets of reading Git status are in
+
+[The vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) holds `gix`,
+and links the evidence files for `git2` and for running the `git` program.
+Each stopped at source evidence;
+none was run for it.
+
+- `gix` stops a read through a flag the caller sets,
+  and an interrupted read ends like a finished one unless the caller keeps that flag.
+- `git2` cannot stop a read at all,
+  and binds a C library under `GPL-2.0-only` with a linking exception.
+- Running `git` gives every state the first version needs from one call,
+  can be ended at any moment,
+  and is judged finished by its exit status.
+
+The owner chose running `git` on 2026-12-20.
 
 ## The Flyline vet is in
 
-[The vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) holds Flyline as a serious alternative,
-screened again after the owner's answers of 2026-12-20.
-On independent segments it passes with caveats the report lists.
-Moving or hiding a whole segment needs a change to Flyline,
-which the owner accepts.
-`before-enter` working in full is unconfirmed until refusing a line is shown to work there.
+[The vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) holds Flyline as a serious alternative that is not confirmed at its hard gates:
+as shipped it fails `before-enter` in full,
+and moving a whole segment needs a change to it.
+The owner has since chosen readline kept,
+so nothing more is owed on Flyline.
 
 ## The ble.sh vet is in
 
@@ -35,13 +57,12 @@ A right prompt that does not fit is hidden whole.
 
 ## The readline vet is in
 
-[Its evidence file](../audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md) finds no failure proven from source and none ruled out:
-readline as shipped has no independent segments,
-and the repaint of our own is untested.
-A change of window size redraws the last prompt line alone;
-other forced displays print the cached first line again.
-The installed bash links the system readline,
-not its bundled copy.
+[Its evidence file](../audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md) passes the candidate at its hard-constraint gate with limits,
+on the strength of the repaint prototype.
+It names what that prototype did not show:
+a declared layout,
+`before-enter` running beside the repaint,
+and OdyTTY.
 
 ## The repaint prototype is in
 
@@ -78,13 +99,13 @@ not in OdyTTY.
 
 ## Next
 
-- The owner chose readline kept,
-  with a repaint of our own,
-  as the line editor.
-  The dependencies of a program of our own are listed in the planning record,
-  section `What is still to choose`;
-  put them to the owner one question each,
-  with the precedent record read first.
+- With the three shell prototypes read,
+  go on through the planning record's section `What is still to choose`,
+  one question each.
+- PowerShell on Windows,
+  which the owner chose,
+  needs a Windows machine:
+  a prototype there is its own task and is not started.
 
 ## Not started
 

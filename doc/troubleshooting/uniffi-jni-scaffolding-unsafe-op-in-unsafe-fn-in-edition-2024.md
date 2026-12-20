@@ -192,7 +192,7 @@ which may need the same kind of allow.
 UniFFI could emit `unsafe {}` blocks in its scaffolding templates.
 That fix is neither in 0.33.0 nor on `main` at the commit read,
 and this round built no fork patch for it.
-The project's settled answer for the Android crate is the approved allow above.
+The project's settled answer for the Android crate is the allow approved under "Allow the generated module".
 
 ## What does not work
 
@@ -240,7 +240,8 @@ Walking the six constraints:
     This record keeps a draft issue for a future session,
     not a filing recommendation.
 
-No filing was made and no draft below is fileable as-is.
+No filing was made,
+and the draft under the heading "Draft issue (do not file as-is)" is not fileable as-is.
 
 ### Draft issue (do not file as-is)
 

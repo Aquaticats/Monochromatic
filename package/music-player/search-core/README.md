@@ -1,0 +1,54 @@
+# search-core
+
+Shared Search core for the desktop and Android music players.
+
+The desktop music player used to keep its in-memory Search index,
+matcher,
+ranking,
+results and their tests in `package/music-player/desktop-app`.
+This crate is now the single owner of that behavior.
+The desktop app depends on it by path.
+Later rounds add a UniFFI surface and bind Android to it;
+this crate holds no UniFFI code yet.
+
+Status:
+unapproved and non-final.
+The branch adds the crate and moves the desktop Search files into it,
+and checks and measurements live in the round's report.
+
+## Public surface
+
+- `search_index::SearchIndex`:
+  the append-only index of display paths,
+  normalized titles,
+  first-character and two-character buckets,
+  folder records and the single-character answer cache.
+  `prepare_replacement` builds `search_index::PathReplacement` off the lock,
+  and `apply_replacement` swaps in the new paths,
+  folder table and single-character answer cache,
+  keeping titles and buckets.
+- `search_index_batch::prepare_batch` and `PreparedBatch`:
+  the lock-free preparation of a batch of display paths.
+- `search_matcher`:
+  normalization,
+  query terms,
+  relevance tiers and highlight ranges.
+- `search_results`:
+  `SearchResult`,
+  `SearchResultKind`,
+  `SearchState`,
+  the result limit and `search_library`.
+  Behind the `testing` feature,
+  `search_results::oracle` holds the replaced matcher the parity tests compare with.
+- `non_spacing_mark`:
+  the `Mn` combining-mark table and `cluster_starts`.
+- `folder_rail::collation_key`,
+  `pagination::root_level_folder_label`,
+  `pagination::letter_key` and `track_entries::track_title_for`:
+  the helpers shared with the desktop's folder rail,
+  pagination and track rows.
+
+## Tasks
+
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/music-player/search-core:<task>`.

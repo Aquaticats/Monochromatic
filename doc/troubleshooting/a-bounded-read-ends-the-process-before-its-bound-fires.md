@@ -440,7 +440,7 @@ and each line says what awaits it.
   `AbortSignal.timeout(QWEN_TOKEN_PLAN_INDIVIDUAL_LISTING_TIMEOUT_MS),`,
   composed with the caller's own signal the same way,
   and awaited by that plugin's start.
-- `package/agent-harness-shared/advisor/src/advisor-deadline.ts:99`:
+- `package/advisor/core/src/advisor-deadline.ts:99`:
   `const timeoutSignal = AbortSignal.timeout(initialRemainingMs,);`,
   a deadline's own signal rather than a wait for it.
 - `package/agent-harness-shared/qwen-token-plan-individual-listing/mise.toml:91`:

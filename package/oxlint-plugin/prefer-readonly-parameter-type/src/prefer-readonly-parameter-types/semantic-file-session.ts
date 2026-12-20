@@ -7,11 +7,11 @@
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 import type {
   Node,
   SourceFile,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 
 import {
   findNodeAtOffset,

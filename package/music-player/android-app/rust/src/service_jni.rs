@@ -286,6 +286,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
     _class: JClass<'local>,
     handle: jlong,
     fd: jint,
+    unit: JString<'local>,
     folder: JString<'local>,
     name: JString<'local>,
     size: jlong,
@@ -295,11 +296,18 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
         tracing::warn!("resolve gain: null service handle; using ceiling gain");
         return CEILING;
     };
-    let Some(listed) = read_listed(&mut env, "nativeResolveGain", &folder, &name, size, mtime_ns)
-    else {
+    let Some(request) = read_listed(
+        &mut env,
+        "nativeResolveGain",
+        &unit,
+        &folder,
+        &name,
+        size,
+        mtime_ns,
+    ) else {
         return CEILING;
     };
-    return resolve_and_cache(service, fd, listed, false);
+    return resolve_and_cache(service, fd, request.unit, request.listed, false);
 }
 
 /// Background warming resolve (always exact and skips an exact cached decision).
@@ -309,6 +317,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWar
     _class: JClass<'local>,
     handle: jlong,
     fd: jint,
+    unit: JString<'local>,
     folder: JString<'local>,
     name: JString<'local>,
     size: jlong,
@@ -318,9 +327,16 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWar
         tracing::warn!("warm track: null service handle; using ceiling gain");
         return CEILING;
     };
-    let Some(listed) = read_listed(&mut env, "nativeWarmTrack", &folder, &name, size, mtime_ns)
-    else {
+    let Some(request) = read_listed(
+        &mut env,
+        "nativeWarmTrack",
+        &unit,
+        &folder,
+        &name,
+        size,
+        mtime_ns,
+    ) else {
         return CEILING;
     };
-    return resolve_and_cache(service, fd, listed, true);
+    return resolve_and_cache(service, fd, request.unit, request.listed, true);
 }

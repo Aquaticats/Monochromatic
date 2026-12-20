@@ -6,7 +6,7 @@ import {
   sep,
 } from 'node:path';
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isArrowFunction,
@@ -19,8 +19,8 @@ import {
   isReturnStatement,
   isTypeAliasDeclaration,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { ancestorDirectories, } from './ancestor-directories.ts';
 import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';

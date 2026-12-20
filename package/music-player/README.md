@@ -1076,6 +1076,13 @@ Run `pants --no-pantsd export-codegen //package/music-player/paired-text:test` t
 spacing and shortening on both sides of the slash.
 The [paired text library](paired-text/README.md) explains how to supply measurements from a renderer.
 
+### The desktop search core
+
+Run `pants --no-pantsd export-codegen //package/music-player/search-core:test` to check the shared index,
+matcher and result ordering.
+The [search core library](search-core/README.md) explains its public surface and the desktop dependency;
+Android does not depend on it yet.
+
 ## Architecture
 
 ### Desktop application
@@ -1126,6 +1133,14 @@ window-placement math,
 and versioned policy identity.
 The shared core keeps meter and gain calculations aligned while leaving platform source access and higher-level
 playback policy at their appropriate boundaries.
+
+### Desktop search core
+
+[`search-core`](search-core) holds the desktop app's in-memory Search index,
+matcher,
+ranking and results.
+The desktop app depends on it by path;
+Android does not depend on it yet.
 
 ## Design record
 

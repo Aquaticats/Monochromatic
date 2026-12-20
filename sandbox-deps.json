@@ -143,11 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
-      },
-      "oxlint-tsgolint": {
-        "kind": "store",
-        "version": "7.0.2009"
+        "version": "1.98.0"
       },
       "rolldown": {
         "kind": "store",
@@ -163,14 +159,14 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "yaml": {
         "kind": "store",
         "version": "3.0.0-2"
       }
     },
-    "package/agent-harness-shared/advisor": {
+    "package/advisor/core": {
       "@earendil-works/pi-ai": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
@@ -225,11 +221,239 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
+      }
+    },
+    "package/advisor/dsh-plugin": {
+      "@deepseek-ai/cordis": {
+        "kind": "store",
+        "version": "4.1.0(@deepseek-ai/cordis-plugin-loader@1.1.0)"
+      },
+      "@deepseek-ai/dsh-agent": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2)"
+      },
+      "@deepseek-ai/dsh-attachment": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-brand": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-commands": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-attachment@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-error": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-fs": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
+      },
+      "@deepseek-ai/dsh-llm": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-ptc-runtime": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
+      },
+      "@deepseek-ai/dsh-sandbox": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
+      },
+      "@deepseek-ai/dsh-sandbox-policy": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(f6dca919b58d79fb151309f58de7913b)"
+      },
+      "@deepseek-ai/dsh-scope": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-session": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-session-persistence": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-session-projection": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
+      },
+      "@deepseek-ai/dsh-storage": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-storage-domain": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-system-prompt": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/dsh-timeout": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-tools": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-system-prompt@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-user-approval@0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1))"
+      },
+      "@deepseek-ai/dsh-typert-protocol": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-user-approval": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1)"
+      },
+      "@deepseek-ai/dsh-util-values": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
+      },
+      "@deepseek-ai/dsh-working-directory": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(0149fdc93d1e602a15f5a642eb6d6ec5)"
+      },
+      "@deepseek-ai/dsh-workspace": {
+        "kind": "store",
+        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage-domain@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
+      },
+      "@deepseek-ai/schemastery": {
+        "kind": "store",
+        "version": "3.18.5"
+      },
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/advisor-core": {
+        "kind": "workspace",
+        "path": "package/advisor/core"
+      },
+      "@monochromatic-dev/agent-harness-shared-model-selection": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/model-selection"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typebox": {
+        "kind": "store",
+        "version": "1.4.9"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
+    "package/advisor/pi-plugin": {
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-coding-agent": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-tui": {
+        "kind": "store",
+        "version": "1.10.0"
+      },
+      "@monochromatic-dev/advisor-core": {
+        "kind": "workspace",
+        "path": "package/advisor/core"
+      },
+      "@monochromatic-dev/agent-harness-shared-model-selection": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/model-selection"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/pi-plugin-rate-limit-fallback": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/rate-limit-fallback"
+      },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "type-fest": {
+        "kind": "store",
+        "version": "6.0.3"
+      },
+      "typebox": {
+        "kind": "store",
+        "version": "1.4.9"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      },
+      "valibot": {
+        "kind": "store",
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/agent-harness-shared/current-time-context": {
@@ -251,7 +475,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/model-selection": {
@@ -285,11 +509,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       },
       "zeptomatch": {
         "kind": "store",
@@ -315,7 +539,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/qwen-token-plan-individual-listing": {
@@ -341,7 +565,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/session-discovery": {
@@ -375,7 +599,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/shell-command-analyzer": {
@@ -417,7 +641,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "unbash": {
         "kind": "store",
@@ -451,7 +675,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/text-scan": {
@@ -473,7 +697,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/truncate": {
@@ -499,7 +723,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/usage-projection": {
@@ -521,7 +745,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/android-exempt-unused/cli": {
@@ -577,7 +801,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/async-iter/core": {
@@ -599,7 +823,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/async-time/core": {
@@ -625,7 +849,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/backup-path/cli": {
@@ -687,7 +911,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/claude-code-plugin/bash-output-filter": {
@@ -822,6 +1046,40 @@
         "version": "26.6.12"
       }
     },
+    "package/claude-code-plugin/session-transcript": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
     "package/claude-code-plugin/source": {
       "@monochromatic-dev/agent-harness-shared-current-time-context": {
         "kind": "workspace",
@@ -923,7 +1181,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/claude-code-plugin/stop-reminder": {
@@ -1027,7 +1285,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/config/lfs-r2-worker": {
@@ -1057,7 +1315,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/config/opensnitch-ebpf-module-rebuild": {
@@ -1121,11 +1379,11 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
+        "version": "1.98.0"
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/config/pnpr": {
@@ -1213,11 +1471,11 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.0-beta)"
+        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/config/tofu": {
@@ -1265,7 +1523,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/const/core": {
@@ -1287,7 +1545,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/container-limit/core": {
@@ -1407,7 +1665,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/css/core-edit.bench": {
@@ -1441,7 +1699,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/css/core-edit.conformance": {
@@ -1467,7 +1725,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/css/core-edit.fuzz": {
@@ -1505,7 +1763,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/dependency-catalog/cli-cube": {
@@ -1669,7 +1927,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "yaml": {
         "kind": "store",
@@ -1703,7 +1961,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/deps-update/cli": {
@@ -1751,7 +2009,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/done/app": {
@@ -1801,7 +2059,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/done/variant-postcss": {
@@ -1851,7 +2109,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/doodle-widget/app": {
@@ -1890,160 +2148,6 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
-      }
-    },
-    "package/dsh-plugin/advisor": {
-      "@deepseek-ai/cordis": {
-        "kind": "store",
-        "version": "4.1.0(@deepseek-ai/cordis-plugin-loader@1.1.0)"
-      },
-      "@deepseek-ai/dsh-agent": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2)"
-      },
-      "@deepseek-ai/dsh-attachment": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-brand": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-commands": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-attachment@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-error": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-fs": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
-      },
-      "@deepseek-ai/dsh-llm": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-ptc-runtime": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-sandbox@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))))"
-      },
-      "@deepseek-ai/dsh-sandbox": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
-      },
-      "@deepseek-ai/dsh-sandbox-policy": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(f6dca919b58d79fb151309f58de7913b)"
-      },
-      "@deepseek-ai/dsh-scope": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-session": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-session-persistence": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-session-projection": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))"
-      },
-      "@deepseek-ai/dsh-storage": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-storage-domain": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-system-prompt": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/dsh-timeout": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-tools": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.3(cbef900d773c0d0ee336f7e4f4030cb2))(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-system-prompt@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-llm@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-user-approval@0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1))"
-      },
-      "@deepseek-ai/dsh-typert-protocol": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-user-approval": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(ee6e75fd8d32bf9cc3d2f1db3d9afcf1)"
-      },
-      "@deepseek-ai/dsh-util-values": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)"
-      },
-      "@deepseek-ai/dsh-working-directory": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(0149fdc93d1e602a15f5a642eb6d6ec5)"
-      },
-      "@deepseek-ai/dsh-workspace": {
-        "kind": "store",
-        "version": "0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-brand@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-timeout@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-session@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-scope@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage-domain@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0)))(@deepseek-ai/dsh-storage@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.3(@deepseek-ai/cordis@4.1.0))"
-      },
-      "@deepseek-ai/schemastery": {
-        "kind": "store",
-        "version": "3.18.5"
-      },
-      "@earendil-works/pi-ai": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
-      },
-      "@monochromatic-dev/agent-harness-shared-advisor": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/advisor"
-      },
-      "@monochromatic-dev/agent-harness-shared-model-selection": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/model-selection"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
-      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
-        "kind": "workspace",
-        "path": "package/ownership-marker/foreign-borrowed"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      },
-      "typebox": {
-        "kind": "store",
-        "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.0-beta"
       }
     },
     "package/dsh-plugin/cost-dismissal": {
@@ -2103,7 +2207,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/dsh-plugin/qwen-token-plan-individual": {
@@ -2153,7 +2257,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/electron-infra/app-counter": {
@@ -2195,7 +2299,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/electron-infra/core": {
@@ -2229,7 +2333,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/env-local-json/core": {
@@ -2279,7 +2383,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/environment/launcher": {
@@ -2309,7 +2413,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/figma/kiwi": {
@@ -2343,7 +2447,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/figma/to-penpot": {
@@ -2427,7 +2531,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/firewall/ivpn-ipv6-rule-repair": {
@@ -2533,7 +2637,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/fs-path/core": {
@@ -2567,7 +2671,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/function-arity/core": {
@@ -2589,7 +2693,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/fuzz/coverage-gate": {
@@ -2611,7 +2715,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/fy/cli": {
@@ -2733,7 +2837,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/git-executable/core": {
@@ -2767,7 +2871,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/git-policy/cli": {
@@ -2849,7 +2953,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/i18n-compose/core": {
@@ -2875,7 +2979,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/intellij-plugin/islands-black": {
@@ -2927,7 +3031,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.bench": {
@@ -2957,7 +3061,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.conformance": {
@@ -2987,7 +3091,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/jsonc-edit/core-ts.fuzz": {
@@ -3017,7 +3121,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/kv-store/core": {
@@ -3051,7 +3155,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/kv-store/memoize": {
@@ -3077,7 +3181,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/kwin/key-helper": {
@@ -3209,7 +3313,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/llm/llm-type": {
@@ -3231,7 +3335,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/llm/token-count": {
@@ -3277,7 +3381,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/logger/core": {
@@ -3311,7 +3415,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/logger/core.fuzz": {
@@ -3357,7 +3461,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/mcp/mvm": {
@@ -3403,11 +3507,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/mcp/stdio": {
@@ -3445,15 +3549,15 @@
       },
       "@valibot/to-json-schema": {
         "kind": "store",
-        "version": "1.8.1(valibot@1.6.0(typescript@7.1.0-beta))"
+        "version": "1.8.1(valibot@1.6.0(typescript@7.1.2))"
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/monorepo-task/core-exec": {
@@ -3533,7 +3637,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/music-player/desktop-e2e": {
@@ -3571,7 +3675,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/music-player/readme-gallery": {
@@ -3609,7 +3713,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/mutation-test/cli": {
@@ -3849,7 +3953,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/null-record/core": {
@@ -3871,7 +3975,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/numeric-format/core": {
@@ -3901,7 +4005,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/observable/core": {
@@ -3923,7 +4027,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/open-code-review-issue/cli": {
@@ -3995,7 +4099,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/ownership-marker/foreign-borrowed": {
@@ -4049,9 +4153,9 @@
         "kind": "store",
         "version": "3.0.0"
       },
-      "typescript": {
+      "tsrs": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.0"
       }
     },
     "package/oxlint-plugin/prefer-readonly-parameter-type": {
@@ -4121,11 +4225,11 @@
       },
       "rolldown-plugin-dts": {
         "kind": "store",
-        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.0-beta)"
+        "version": "0.31.2(rolldown@1.5.1)(tsrs@7.1.0)(typescript@7.1.2)"
       },
-      "typescript": {
+      "tsrs": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.0"
       }
     },
     "package/oxlint-plugin/shared": {
@@ -4338,80 +4442,6 @@
       "unified": {
         "kind": "store",
         "version": "11.0.5"
-      }
-    },
-    "package/pi-plugin/advisor": {
-      "@earendil-works/pi-ai": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
-      },
-      "@earendil-works/pi-coding-agent": {
-        "kind": "store",
-        "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
-      },
-      "@earendil-works/pi-tui": {
-        "kind": "store",
-        "version": "1.10.0"
-      },
-      "@monochromatic-dev/agent-harness-shared-advisor": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/advisor"
-      },
-      "@monochromatic-dev/agent-harness-shared-model-selection": {
-        "kind": "workspace",
-        "path": "package/agent-harness-shared/model-selection"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
-      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
-        "kind": "workspace",
-        "path": "package/ownership-marker/foreign-borrowed"
-      },
-      "@monochromatic-dev/pi-plugin-rate-limit-fallback": {
-        "kind": "workspace",
-        "path": "package/pi-plugin/rate-limit-fallback"
-      },
-      "@monochromatic-dev/pi-shared-extension-verification": {
-        "kind": "workspace",
-        "path": "package/pi-shared/extension-verification"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      },
-      "type-fest": {
-        "kind": "store",
-        "version": "6.0.3"
-      },
-      "typebox": {
-        "kind": "store",
-        "version": "1.4.9"
-      },
-      "typescript": {
-        "kind": "store",
-        "version": "7.1.0-beta"
-      },
-      "valibot": {
-        "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
       }
     },
     "package/pi-plugin/agent-settled-notification": {
@@ -5279,7 +5309,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pi-shared/model-pool": {
@@ -5381,7 +5411,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pipe/core": {
@@ -5407,7 +5437,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/plasma/systemtray-two-rows": {
@@ -5459,7 +5489,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-node-domexception": {
@@ -5477,7 +5507,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-proper-lockfile": {
@@ -5495,7 +5525,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-readable-stream": {
@@ -5513,7 +5543,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/shim-ungap-structured-clone": {
@@ -5523,7 +5553,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/stub-silent": {
@@ -5541,7 +5571,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/pnpm-override/stub-throwing": {
@@ -5559,7 +5589,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/repository-link/check": {
@@ -5581,7 +5611,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/repository-move/cli": {
@@ -5607,7 +5637,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/rgffplay/cli": {
@@ -5699,11 +5729,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/runtime-error/bun": {
@@ -5751,7 +5781,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/search-fetch/cli": {
@@ -5789,11 +5819,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/search-fetch/core": {
@@ -5863,11 +5893,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/search-fetch/mcp": {
@@ -5909,11 +5939,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/search-fetch/pi-plugin": {
@@ -5963,11 +5993,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/shell-argument/core": {
@@ -6127,11 +6157,11 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "valibot": {
         "kind": "store",
-        "version": "1.6.0(typescript@7.1.0-beta)"
+        "version": "1.6.0(typescript@7.1.2)"
       },
       "wawoff2": {
         "kind": "store",
@@ -6359,7 +6389,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/test-harness/core-diagnostic": {
@@ -6393,7 +6423,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/test-harness/core-expect": {
@@ -6455,7 +6485,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/test-harness/core-matrix": {
@@ -6497,7 +6527,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/test-harness/core-sandbox": {
@@ -6531,7 +6561,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/throws/core": {
@@ -6557,7 +6587,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/toml-edit/core": {
@@ -6603,7 +6633,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/toml-edit/core.conformance": {
@@ -6637,7 +6667,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/toml-edit/core.fuzz": {
@@ -6679,7 +6709,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/type-guard/core": {
@@ -6705,7 +6735,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/typeface/aquaticat": {
@@ -6801,7 +6831,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/conf.fuzz": {
@@ -6863,7 +6893,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       },
       "uint8array-extras": {
         "kind": "store",
@@ -6897,7 +6927,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/make-asynchronous": {
@@ -6919,7 +6949,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/make-asynchronous.fuzz": {
@@ -6953,7 +6983,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/matcher": {
@@ -6975,7 +7005,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/matcher.fuzz": {
@@ -7009,7 +7039,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-limit": {
@@ -7035,7 +7065,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-limit.fuzz": {
@@ -7077,7 +7107,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-map": {
@@ -7119,7 +7149,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-map.fuzz": {
@@ -7169,7 +7199,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-memoize": {
@@ -7195,7 +7225,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/p-memoize.fuzz": {
@@ -7233,7 +7263,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/pify": {
@@ -7255,7 +7285,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/pify.fuzz": {
@@ -7293,7 +7323,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/quick-lru": {
@@ -7315,7 +7345,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/upstream-fork/quick-lru.fuzz": {
@@ -7353,7 +7383,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/vm-builder/cli": {
@@ -7595,7 +7625,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/wg/cli-quicker": {
@@ -7641,7 +7671,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/wg/core-allowedips": {
@@ -7675,7 +7705,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     },
     "package/zip-writer/core": {
@@ -7705,7 +7735,7 @@
       },
       "typescript": {
         "kind": "store",
-        "version": "7.1.0-beta"
+        "version": "7.1.2"
       }
     }
   }

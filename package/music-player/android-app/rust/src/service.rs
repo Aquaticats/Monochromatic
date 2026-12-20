@@ -4,35 +4,28 @@
 //! The handle queues reads and mutations for the actor thread that owns the
 //! `truepeak_core::PrivacyCacheLibrary` under `filesDir/peak-cache/`.
 //! The actor state lives in `service_actor.rs`,
-//!  and its event loop lives in `service_run.rs`.
+//! and its event loop lives in `service_run.rs`.
 //! Reads drain ahead of writes,
-//!  with a dirty read-your-writes overlay and debounced saves
-//!  (~2 seconds after the last write,
-//!  at most 10 seconds after the first unsaved write,
-//!  when unsaved bytes cross the threshold,
-//!  on explicit `Flush`,
-//!  and on shutdown).
+//! with a dirty read-your-writes overlay and debounced saves
+//! (~2 seconds after the last write,
+//! at most 10 seconds after the first unsaved write,
+//! when unsaved bytes cross the threshold,
+//! on explicit `Flush`,
+//! and on shutdown).
 //! On open,
-//!  legacy plain `decisions.db*` and `track-durations*.tsv*` files are deleted
-//!  ("delete and re-measure").
+//! legacy plain `decisions.db*` and `track-durations*.tsv*` files are deleted
+//! ("delete and re-measure").
 
 /// Import the double-ended queue that holds pending reads and mutations.
 use std::collections::VecDeque;
-/// Import the path buffer passed to the spawned actor thread.
-use std::path::PathBuf;
-/// Import bounded reply channel primitives.
-use std::sync::mpsc::{
-    self,
-    SyncSender,
-};
+/// Import the bounded reply channel sender used by queued requests.
+use std::sync::mpsc::SyncSender;
 /// Import synchronization primitives shared between the handle and actor thread.
 use std::sync::{
     Arc,
     Condvar,
     Mutex,
 };
-/// Import OS thread spawning.
-use std::thread;
 
 /// Import JNI 64-bit pointer handle type.
 use jni::sys::jlong;
@@ -40,18 +33,35 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
-    KeystoreAnswer,
     PrivacyCacheListed,
 };
+
+/// Import the Android view payload the actor stores for lock recovery.
+use crate::service_views::ViewPayload;
+
+/// Handle methods that queue requests for the actor.
+#[path = "service_handle.rs"]
+mod handle;
 
 /// Read requests served ahead of queued mutations.
 pub(crate) enum Read {
     /// Look up one track's cached decision.
     Get {
+        /// Unit view the track belongs to.
+        unit: String,
         /// Track metadata that forms the cache lookup key.
         listed: PrivacyCacheListed,
         /// One-slot reply channel for the cached decision.
         reply: SyncSender<Option<Decision>>,
+    },
+    /// Register one view's metadata and attempt to unlock with its locks and opener.
+    RegisterView {
+        /// View metadata,
+        /// content URIs,
+        /// and descriptor opener.
+        payload: ViewPayload,
+        /// One-slot reply channel for whether the library is unlocked.
+        reply: SyncSender<bool>,
     },
     /// Seal the selected track's plaintext under the working secret.
     SealSelected {
@@ -81,6 +91,8 @@ pub(crate) enum Read {
 
 /// One write storing a resolved decision and its content ID.
 pub(crate) struct Write {
+    /// Unit view the track belongs to.
+    pub(crate) unit: String,
     /// Track metadata that forms the cache lookup key.
     pub(crate) listed: PrivacyCacheListed,
     /// The track's 128-bit content ID used for measurement versioning.
@@ -93,6 +105,8 @@ pub(crate) struct Write {
 
 /// One removal writing a `Forgotten` tombstone for a track.
 pub(crate) struct Forget {
+    /// Unit view the track belongs to.
+    pub(crate) unit: String,
     /// Track metadata that forms the cache lookup key.
     pub(crate) listed: PrivacyCacheListed,
     /// The track's 128-bit content ID used for measurement versioning.
@@ -113,6 +127,13 @@ pub(crate) enum Mutation {
         /// Tombstone payload.
         Forget,
     ),
+    /// Append locks for one registered unit view after its lookups.
+    FinishView {
+        /// Unit view whose lookups finished.
+        unit: String,
+        /// One-slot reply channel for how many lock records were written.
+        reply: SyncSender<u64>,
+    },
 }
 
 /// Shared read and mutation queues guarded by one mutex.
@@ -153,207 +174,8 @@ impl Drop for TruePeakService {
     }
 }
 
-/// Queue reads and mutations for the actor thread.
-impl TruePeakService {
-    /// Spawn the actor thread for `cache_root` with the normalized keystore answer from Kotlin.
-    pub(crate) fn open(
-        cache_root: String,
-        keystore: KeystoreAnswer,
-    ) -> TruePeakService {
-        let shared = Arc::new(SharedQueues {
-            state: Mutex::new(QueueState {
-                reads: VecDeque::new(),
-                writes: VecDeque::new(),
-                open: true,
-            }),
-            wake: Condvar::new(),
-        });
-        let worker_shared = Arc::clone(&shared);
-        thread::spawn(move || {
-            crate::service_run::run(PathBuf::from(cache_root), keystore, worker_shared);
-        });
-        return TruePeakService {
-            shared,
-        };
-    }
-
-    /// Look up one track's cached decision without decoding.
-    pub(crate) fn get(
-        &self,
-        listed: PrivacyCacheListed,
-    ) -> Option<Decision> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::Get {
-                listed,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Queue a decision write (fire-and-forget when `wait` is false).
-    pub(crate) fn put(
-        &self,
-        listed: PrivacyCacheListed,
-        content_id: u128,
-        decision: Decision,
-        wait: bool,
-    ) {
-        let (applied_tx, applied_rx) = if wait {
-            let (tx, rx) = mpsc::sync_channel(1);
-            (Some(tx), Some(rx))
-        } else {
-            (None, None)
-        };
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return;
-            }
-            guard.writes.push_back(Mutation::Write(Write {
-                listed,
-                content_id,
-                decision,
-                applied: applied_tx,
-            }));
-            self.shared.wake.notify_one();
-        }
-        if let Some(rx) = applied_rx {
-            let _ = rx.recv();
-        }
-    }
-
-    /// Write a `Forgotten` tombstone for a track so the next resolve re-measures it.
-    pub(crate) fn forget(
-        &self,
-        listed: PrivacyCacheListed,
-        content_id: u128,
-    ) -> bool {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return false;
-            }
-            guard.writes.push_back(Mutation::Forget(Forget {
-                listed,
-                content_id,
-                reply: reply_tx,
-            }));
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Seal selected-track bytes under the working generation's secret.
-    pub(crate) fn seal_selected(
-        &self,
-        plaintext: Vec<u8>,
-    ) -> Option<Vec<u8>> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::SealSelected {
-                plaintext,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Open sealed selected-track bytes under any unlocked generation's secret.
-    pub(crate) fn open_selected(
-        &self,
-        sealed: Vec<u8>,
-    ) -> Option<Vec<u8>> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::OpenSelected {
-                sealed,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Fetch once any secret that `PrivacyCacheLibrary::unlock` asked Kotlin to seal.
-    pub(crate) fn take_reseal(&self) -> Option<[u8; 32]> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::TakeReseal {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Drain queued mutations and flush all unsaved records to disk.
-    pub(crate) fn flush(&self) {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return;
-            }
-            guard.reads.push_back(Read::Flush {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        let _ = reply_rx.recv();
-    }
-}
-
 /// Rebuild a shared reference from the opaque handle,
-///  or `None` for the `0` sentinel.
+/// or `None` for the `0` sentinel.
 pub(crate) fn service_ref<'a>(handle: jlong) -> Option<&'a TruePeakService> {
     if handle == 0 {
         return None;

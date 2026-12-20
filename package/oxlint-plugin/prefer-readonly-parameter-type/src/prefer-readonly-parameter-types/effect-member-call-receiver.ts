@@ -16,13 +16,13 @@ import type {
   CallExpression,
   Expression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isElementAccessExpression,
   isNonNullExpression,
   isParenthesizedExpression,
   isPropertyAccessExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 /**
  Sentinel when a call names no receiver, so there is no member call at all.

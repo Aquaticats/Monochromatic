@@ -8,7 +8,7 @@ import {
   type Node,
   type SourceFile,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isCallExpression,
   isExportDeclaration,
@@ -17,8 +17,8 @@ import {
   isImportTypeNode,
   isLiteralTypeNode,
   isStringLiteral,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { collectAstNodes, } from './effect-summary-model.ts';
 

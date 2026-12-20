@@ -189,7 +189,7 @@ export function sendBackLaunchCommandOf({
       `--prompt=${promptFile}`,
       `--session=${sessionFile}`,
       `--run=${String(newRunNumber,)}`,
-      `--cpu=${String(RUN_UNIT_CPU_PERCENT,)}`,
+      `--cpu-percent=${String(RUN_UNIT_CPU_PERCENT,)}`,
       `--memory=${RUN_UNIT_MEMORY}`,
       `--tasks=${String(RUN_UNIT_TASK_COUNT,)}`,
       `--wall=${String(RUN_WALL_SECONDS,)}`,

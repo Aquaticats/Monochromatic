@@ -1,7 +1,7 @@
 # Pi 0.84.2 nested reviews can lose AGENTS.md context after compaction
 
 Note 2026-12-16T23:25:58-05:00:
-`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+`package/advisor/core/src/advisor-client.ts`
 moved 2026-10-20 in `093f32832a`.
 `package/pi-plugin/auto-mode/src/evaluate.ts` left the tree on 2026-10-17 in `a3955898f1`.
 
@@ -13,7 +13,7 @@ these citations in this record name paths that no longer exist.
 
 ## Symptom
 
-`@monochromatic-dev/pi-plugin-auto-mode` and `@monochromatic-dev/pi-plugin-advisor` launch nested model calls.
+`@monochromatic-dev/pi-plugin-auto-mode` and `@monochromatic-dev/advisor-pi-plugin` launch nested model calls.
 Before the fix,
 neither plugin forwarded Pi's structured `contextFiles` to its nested model.
 
@@ -162,7 +162,7 @@ the excerpts in section `Auto-mode sent only conversation-derived context` recor
 ### Advisor also sent only conversation-derived context
 
 Before commit `27f50070f`,
-`package/pi-plugin/advisor/src/tool.ts:267-282` built a fixed Advisor prompt and
+`package/advisor/pi-plugin/src/tool.ts:267-282` built a fixed Advisor prompt and
 selected only compaction-aware session entries:
 
 ```typescript
@@ -178,12 +178,12 @@ const selectionContext = selectAdvisorRunContext({
 
 Note 2026-12-15T17:57:55-05:00:
 this excerpt records the pre-`27f50070f` revision cited above.
-The current selection call is in `package/agent-harness-shared/advisor/src/run-preparation.ts:66-80`,
+The current selection call is in `package/advisor/core/src/run-preparation.ts:66-80`,
 which builds the prompt with `buildAdvisorSystemPromptForProject` and calls `buildContextEntries()`.
 
 The final provider boundary repeated the fixed prompt.
 Before commit `27f50070f`,
-`package/pi-plugin/advisor/src/advisor-client.ts:299-304` read:
+`package/advisor/core/src/advisor-client.ts:299-304` read:
 
 ```typescript
 const providerContext = {
@@ -241,10 +241,10 @@ The captured request contained the compaction summary but no project context.
 The Advisor provider-boundary regression was run before its fix:
 
 ```bash
-mise run buildAndTest -- package/pi-plugin/advisor/src/run-advisor-context.unit.test.ts
+mise run buildAndTest -- package/advisor/core/src/run-advisor-context.unit.test.ts
 ```
 
-That test moved on 2026-10-20 to `package/agent-harness-shared/advisor/src/run-advisor-context.unit.test.ts`
+That test moved on 2026-10-20 to `package/advisor/core/src/run-advisor-context.unit.test.ts`
 (commit `093f32832a`).
 
 It failed with:
@@ -283,10 +283,10 @@ The fixed paths passed:
 ```bash
 mise run //package/pi-plugin/auto-mode:test:unit
 mise run //package/pi-plugin/auto-mode:lint:types
-mise run //package/pi-plugin/advisor:test:unit
-mise run //package/pi-plugin/advisor:lint:types
-mise run //package/pi-plugin/advisor:lint:oxlint
-mise run //package/pi-plugin/advisor:verify:extension
+mise run //package/advisor/pi-plugin:test:unit
+mise run //package/advisor/pi-plugin:lint:types
+mise run //package/advisor/pi-plugin:lint:oxlint
+mise run //package/advisor/pi-plugin:verify:extension
 ```
 
 `mise run //package/pi-plugin/auto-mode:lint:oxlint` remains red on 29 unrelated baseline diagnostics:
@@ -302,12 +302,12 @@ and auto-mode unit tests plus type lint pass.
 The complete workaround is the consumer-side fix in this repository.
 Auto-mode now captures context in `package/pi-plugin/auto-mode/src/index.ts:271-283` and sends it through
 `package/pi-plugin/auto-mode/src/judge-messages.ts:120-125`.
-Advisor captures context in `package/pi-plugin/advisor/src/index.ts:175-181` and builds the provider prompt through
-`package/pi-plugin/advisor/src/advisor-client.ts:428-443`.
+Advisor captures context in `package/advisor/pi-plugin/src/index.ts:175-181` and builds the provider prompt through
+`package/advisor/core/src/advisor-client.ts:428-443`.
 
 Two of those four addresses moved:
-`package/pi-plugin/advisor/src/index.ts` and `.../src/advisor-client.ts` now live under
-`package/agent-harness-shared/advisor/src/` (commit `093f32832a` on 2026-10-20),
+`package/advisor/core/src/index.ts` and `package/advisor/core/src/advisor-client.ts` now live under
+`package/advisor/core/src/` (commit `093f32832a` on 2026-10-20),
 and `package/pi-plugin/auto-mode/src/judge-messages.ts` was removed by `a3955898f1`
 (2026-10-17).
 

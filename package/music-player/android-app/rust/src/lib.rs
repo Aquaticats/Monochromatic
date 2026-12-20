@@ -109,6 +109,19 @@ mod engine_jni;
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;
 /// What:
+///      `mod keystore_notice_decider_jni;` declares the JNI entries that hold
+///           one shared `KeystoreNoticeDecider` for Kotlin and carry its events
+///           and decisions as small integers.
+/// Why:
+///       The broken-keystore notice rule lives in `truepeak-core` and the Android app asks it through these entries;
+///      the module is compiled on the host too so Robolectric unit tests can drive the same decider with a test clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keystoreNoticeDeciderJni from "./keystore_notice_decider_jni";
+/// ```
+mod keystore_notice_decider_jni;
+/// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
 ///  the background thread the engine drives.
@@ -229,7 +242,7 @@ mod peak_cache;
 /// ```ts
 /// import * as service from "./service";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service;
 /// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
@@ -243,7 +256,7 @@ mod service;
 /// ```ts
 /// import * as serviceActor from "./service_actor";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service_actor;
 /// What:
 ///      `mod service_jni;` declares the true-peak service's JNI entry points (`service_jni.rs`).
@@ -289,8 +302,14 @@ mod service_jni_support;
 /// ```ts
 /// import * as serviceRun from "./service_run";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service_run;
+/// Android view metadata and descriptor-backed Opus content reads for locks.
+#[cfg(any(target_os = "android", test))]
+mod service_views;
+/// JNI entries that register an Android view and finish its lookups.
+#[cfg(target_os = "android")]
+mod service_view_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

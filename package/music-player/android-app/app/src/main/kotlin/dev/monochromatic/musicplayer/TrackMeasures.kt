@@ -150,6 +150,7 @@ object TrackMeasures {
             val measured: Map<String, TrackMeasure> = tracks.associate { track ->
                 track.uri to measureOf(context, track)
             }
+            TruePeakGain.viewLookupsDone(tracks)
             // Legacy plain duration TSV files are deleted natively when TruePeakGain opens; never recreate them.
             return@withContext measured
         }
@@ -244,11 +245,13 @@ object TrackMeasures {
         /** Native reply holding the cached peak, or null when no decision is cached. */
         val reply: FloatArray? = NativeBridge.nativePeekPeak(
             TruePeakGain.handle(context),
+            meta.unit,
             meta.folder,
             meta.name,
             meta.size,
             meta.mtimeNs,
         )
+        TruePeakGain.noteCacheAccess(context)
         return measurePeakFromReply(reply)
     }
 

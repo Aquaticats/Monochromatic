@@ -40,6 +40,7 @@ const config: NodeFlavorConfig = nodeConfig({
     'a-stand-in-pi-that-takes-a-turn': './src/a-stand-in-pi-that-takes-a-turn.ts',
     'retry-pi-run-start-until-a-pool-has-room': './src/retry-pi-run-start-until-a-pool-has-room.ts',
     'start-pi-runs-from-a-batch-list': './src/start-pi-runs-from-a-batch-list.ts',
+    'rewrite-batch-lists-from-cpu-to-cpu-percent': './src/rewrite-batch-lists-from-cpu-to-cpu-percent.ts',
     'save-the-final-message-of-a-review-that-wrote-no-review-file':
       './src/save-the-final-message-of-a-review-that-wrote-no-review-file.ts',
     'list-processes-whose-command-line-holds-text': './src/list-processes-whose-command-line-holds-text.ts',

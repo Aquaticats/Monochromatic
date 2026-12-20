@@ -197,8 +197,10 @@ await describe({
           },
         },),
         it({
-          name: 'reaches every platform for either shared Rust library',
+          name: 'reaches every platform for every shared Rust library',
           fn: async function sharedCore() {
+            expect(platformsTouchedBy(['package/music-player/search-core/src/lib.rs',],),)
+              .toEqual(IDS,);
             expect(platformsTouchedBy(['package/music-player/truepeak-core/src/lib.rs',],),)
               .toEqual(IDS,);
             expect(platformsTouchedBy(['package/music-player/paired-text/src/lib.rs',],),)

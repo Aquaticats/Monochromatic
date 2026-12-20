@@ -147,6 +147,55 @@ clear screen or a late segment,
 unless we build fixes for each;
 everything is ours to write."
 
+## Which segments the first version shows, which shells, and how a value is transformed
+
+Asked which segments the first version shows,
+the owner chose every one offered:
+"Folder and git branch (Recommended)",
+"Git status",
+"Masked gcloud account",
+"Clock",
+"Prompt character (Recommended)",
+"Command duration",
+"Tool version" and "Shell marker".
+With them the owner typed:
+"Also support fish,
+zsh,
+pwsh."
+
+Asked whether the mask is a plain setting or a template,
+the owner typed:
+"Support `regex`,
+like before-enter does."
+
+## How the program reads Git status, and where PowerShell runs
+
+Shown the three vets of reading Git,
+the owner chose "Run git (Recommended)".
+The option's text:
+"Start git status --porcelain=v2 --branch --show-stash as a child process for the segment and parse it,
+with optional locks off.
+Pros:
+Git's own answer in every case;
+ending the process cancels it cleanly;
+no new dependency or license question.
+Cons:
+each prompt pays for one process through this repo's git wrapper (about 0.06 to 0.07 s here);
+an operation in progress needs its own check."
+
+Asked whether PowerShell means Linux only or Windows too,
+the owner chose "Windows too",
+against the recommendation of Linux only.
+The option's text:
+"pwsh on Linux and on Windows.
+Pros:
+the same prompt wherever you use PowerShell.
+Cons:
+a second platform to build,
+run git on,
+and test in a terminal there,
+before anything ships."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

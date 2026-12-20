@@ -9,11 +9,11 @@ import {
   isInterfaceDeclaration,
   isMethodSignatureDeclaration,
   isPropertySignatureDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import type {
   Program,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { isDefaultLibrarySourceFile, } from './default-library-declaration.ts';
 

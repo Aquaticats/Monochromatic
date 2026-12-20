@@ -39,6 +39,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   every `Java_dev_monochromatic_..._native...` function is a method of the Kotlin `NativeBridge` class,
   found by its mangled name.
 
+The desktop app's library search uses the shared [`search-core`](../../search-core) crate;
+this crate does not depend on it yet.
+
 ## Build
 
 The crate cross-compiles for `arm64-v8a` (real devices) and `x86_64` (emulators) at API level 26 with `cargo-ndk`.

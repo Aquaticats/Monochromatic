@@ -9,11 +9,11 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { version as typescriptVersion, } from 'typescript';
+import { version as typescriptVersion, } from 'tsrs';
 import {
   API,
   type Snapshot,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { resetSemanticEffectCaches, } from './effect-cache-lifecycle.ts';
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';

@@ -60,6 +60,7 @@ class MediaStoreSourceQueryTest {
     @Before
     fun clearSignatures() {
         TrackSignatures.clear()
+        TrackCacheMetadata.clear()
     }
 
     @After
@@ -100,6 +101,33 @@ class MediaStoreSourceQueryTest {
             }
             val tracks = MediaStoreSource.query(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver)
             assertEquals("Music/Artist/Song.flac", tracks.single().displayPath)
+            val meta = TrackCacheMetadata.of(tracks.single().uri) ?: error("metadata recorded")
+            assertEquals("Artist", meta.folder)
+            assertEquals("Song.flac", meta.name)
+            assertEquals(123L, meta.size)
+            assertEquals(456L * 1_000_000_000L, meta.mtimeNs)
+            assertEquals("external", meta.unit)
+        }
+    }
+
+    @Test(timeout = 60_000)
+    fun aModernRowRecordsItsVolumeFolderAndWholeSecondTime() {
+        runBlocking {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.Q)
+            val provider = Robolectric.setupContentProvider(MediaStoreAudioProvider::class.java, MediaStore.AUTHORITY)
+            provider.answer = { columns ->
+                MatrixCursor(columns.toTypedArray()).apply {
+                    addRow(arrayOf<Any?>(9L, "Album Song.flac", 456L, 1234L, "Music/Album/", "1234-5678"))
+                }
+            }
+            val tracks = MediaStoreSource.query(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver)
+            assertEquals("Music/Album/Album Song.flac", tracks.single().displayPath)
+            val meta = TrackCacheMetadata.of(tracks.single().uri) ?: error("metadata recorded")
+            assertEquals("Album", meta.folder)
+            assertEquals("Album Song.flac", meta.name)
+            assertEquals(456L, meta.size)
+            assertEquals(1234L * 1_000_000_000L, meta.mtimeNs)
+            assertEquals("1234-5678", meta.unit)
         }
     }
 }

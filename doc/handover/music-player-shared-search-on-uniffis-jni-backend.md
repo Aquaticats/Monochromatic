@@ -8,7 +8,9 @@ and building the parts of the peak cache that `main` still lacks.
 ## Where things live
 
 - What the owner decided:
-   [the answers on shared Search][shared-search-answers] and [the answers on the cache][cache-answers].
+   [the answers on shared Search][shared-search-answers],
+   [the answers on the index's shape, the desktop and triple buckets][shape-answers],
+   and [the answers on the cache][cache-answers].
 - The shared Search plan,
    step by step,
    with what the outside plan left out:
@@ -20,15 +22,33 @@ and building the parts of the peak cache that `main` still lacks.
    with where `main` stands for each item:
    [the cache's plan](../planning/music-player-peak-cache-repo-plan.md).
 - The collator research:
-   the evidence files `doc/audit/evidence-on-*-for-the-shared-search-tie-order-2026-12-20.md`.
+   the vets `doc/audit/evidence-on-*-for-the-shared-search-tie-order-2026-12-20.md`,
+   the measurements `doc/audit/measurements-of-*-for-the-shared-search-tie-order-2026-12-20.md`,
+   each with a folder of raw outputs beside it,
+   and [the proposal the owner decides from](../planning/music-player-shared-search-tie-order-collator-proposal.md).
+- The shapes of an index shared without a concurrency lock,
+   measured:
+   [the lock-free proposal](../planning/music-player-shared-search-index-without-concurrency-locks.md).
 - The two outside bundles are in the owner's Downloads folder
    (`shared-search-bundle.zip` and `cache-privacy-bundle (1).zip`);
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:41:51-05:00)
+## State (2026-12-20T11:42:07-05:00)
 
-Eleven Pi runs are going,
+Steps 1 and 3 of the shared Search plan are on `main`.
+The owner chose the shape of the shared index on 2026-12-20:
+immutable parts read as snapshots,
+the desktop moving onto it right after,
+and no triple buckets.
+Of the cache's missing parts,
+`main` holds the notice decision,
+the desktop's resume where the keystore gives the secret,
+page-at-a-time reads on the desktop,
+Android's time and Opus locks,
+and Android's keystore notices.
+
+These Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -39,93 +59,109 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-holds-the-desktops-search`
-   (branch `feat/music-player-search-core-holds-the-desktops-search`):
-   step 1.
-   It was told to take `main` and to add the crate to the root `BUILD`'s lists.
-   Step 2 and the listing of `search-core` for releases and caches follow it.
-- `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
-   (branches `docs/audit-<name>`):
-   size,
-   speed and order of the two collators that passed their gates,
-   by one protocol.
-   `rust_icu` left at a hard gate:
-   it needs an ICU C library that Android does not offer at minSdk 26.
-   After both:
-   the vet report with its ranking,
-   which goes to the owner before step 7.
-- `shared-search-index-without-concurrency-locks-shapes-measured`
-   (branch `docs/planning-shared-search-index-without-concurrency-locks`,
-   kept while the round goes on):
-   its proposal is on `main`,
-   `doc/planning/music-player-shared-search-index-without-concurrency-locks.md`.
-   Its first ranking rests on a comparison that mixes two things
-   (parts scanned one after another against a whole index scanned on four threads),
-   so the round was resumed for four more measurements and a second look at the ranking.
-   The owner sees it after that,
-   before step 2 starts.
-
-The Pi launcher:
-
-- `pi-launcher-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`
-   (branch `feat/pi-shared-subagent-driver-the-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`):
-   the owner chose to rename `--cpu` to `--cpu-percent` and the batch field to `cpuPercent`
-   (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
-   Lists already written with `cpu` are refused once it lands,
-   so the session "CLI git rust implementation handover" was told and asked what of its queue carries the option;
-   the round also builds a command that rewrites queued lists.
-   The refusal of a quota under 25 is already on `main`.
-
-Started at 10:23 (-05:00),
-on files other runs are also changing,
-so each was told which files are whose:
-
-- `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
-   (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
-   release selection and cache pruning name the new crate.
-   It was told to stop and say so if a check needs the crate's folder,
-   which is not on `main` until step 1 lands.
-- `music-player-desktop-app-shows-the-keystore-notices`
-   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`)
-   and `music-player-android-app-shows-the-keystore-notices`
-   (branch `feat/music-player-android-app-shows-the-keystore-notices`):
-   the keystore notices on each app's screen.
-   The session looks at each notice in light and dark after the merge.
+- `music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`
+   (branch `feat/music-player-search-core-shares-its-index-as-immutable-parts-read-as-snapshots`):
+   the core of the shape the owner chose,
+   with tests that keep a search over parts equal to a search over the whole index.
+   Nothing uses it yet.
+   Not in it:
+   the rule for merging parts,
+   a cache for one-character answers,
+   the path swap across parts.
+- A reviewer from another model vendor is reading
+   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md)
+   before it goes to the owner.
+   Its ranking is ICU4X's collator,
+   then the desktop's key on both apps,
+   then `feruca`,
+   then separate orders;
+   `rust_icu` left at a hard gate.
+   Whether the catalog's trust check accepts the measured ICU4X release has not been run.
 
 The peak cache:
 
-- `music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`
-   (branch `feat/music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`):
-   page-at-a-time reads on the desktop.
+- `music-player-desktop-app-shows-the-keystore-notices`
+   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`):
+   its third run.
+   The session has seen every notice in light and dark with the warning glyph centred,
+   and the "Unlock" button measures 64 by 48 px with hover,
+   pressed and focus states.
+   It was sent back because page reads landed in three files it changes;
+   it merges once its tests pass on that tree.
+   After its merge:
+   the wording it chose for each platform goes into the design record,
+   the notices are driven in the running app in a nested compositor with a session bus of its own and a locked keyring,
+   and the quiet retry of an unreachable keystore is built
+   (the design's section 8a,
+   which no round has built on either app).
+- `music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`
+   (branch `feat/music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`):
+   the owner's choice in [the answers on the cache][cache-answers],
+   and what a launch without a usable keystore needs to resume early.
+- `music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
+   (branch `feat/music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
+   two screens ahead in the direction of the scroll and one behind.
+   Reading the rest of a wide page at idle is not in it.
+- `music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`
+   (branch `feat/music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`):
+   page-at-a-time reads on Android.
    After it has merged:
-   read-ahead while scrolling,
-   and locks tried as each folder is listed
-   (the owner's choice,
-   in [the answers on the cache][cache-answers]).
-- `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
-   (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
-   resume on the desktop where the keystore gives the secret.
-- `music-player-android-app-writes-and-tries-time-and-opus-locks`
-   (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
-   Android's locks.
-   After it has merged:
-   page-at-a-time reads and read-ahead on Android.
+   read-ahead on Android.
 
-The decision of which keystore notice shows is on `main`
-(`package/music-player/truepeak-core/src/cache_keystore_notices.rs`);
-the screen rounds call it.
+- `music-player-android-app-keystore-notices-seen-on-the-emulator-in-light-and-dark`
+   (branch `test/music-player-android-app-keystore-notices-seen-on-the-emulator`):
+   Android's notices merged with host tests only,
+   so this run shows each on the emulator,
+   with its window and on the host GPU as the emulator skill requires,
+   and the session looks at its captures.
+   The host had about 15 GB of memory available when it started;
+   it stops and reports if the emulator does not start.
+- `shared-search-matching-text-on-android-and-in-the-crate-what-differs`
+   (branch `docs/planning-shared-search-matching-text-on-android-and-in-the-crate`):
+   the record the owner decides Rust's Unicode tables on Android from.
+
+## What a brief for these rounds says that the frame does not
+
+- The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
+   `export-codegen` on that target matches nothing and exits 0.
+- Android's Kotlin host tests run with `./gradlew :app:testDebugUnitTest --no-daemon --console=plain`
+   in `package/music-player/android-app`;
+   the Pants target `:test.unit` runs the package's TypeScript test only.
+- The tests of `package/monorepo-task/core-exec` read the package's built files:
+   on `main` after a merge,
+   `:build` runs before `:test`.
+- A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
+   The test `repository-document-claims.unit.test.ts` of `core-exec` refuses a pointer by position there,
+   and the repository linter does not catch one.
+- A round that reads the owner's music library is told in its brief to print counts and timings only.
+   A note sent after the start came too late on 2026-12-20:
+   one track's path,
+   two file names with their folder and the library's root folder reached the writer pool's provider,
+   and the owner was told.
+- The launcher takes `--cpu-percent=200`,
+   and a batch list says `cpuPercent`.
+- A start can fail when another command holds the main checkout's `index.lock` (issue 7120);
+   the same batch list is started again.
+- A raw output kept in the repository is a `.txt` file,
+   because `.gitignore` ignores `*.log`.
 
 ## What waits, and for what
 
-- Step 2 of shared Search:
-   step 1 merged,
-   and a design of the index's Android surface with no concurrency lock,
-   which the owner sees first
-   ([the answers' section "Concurrency locks"][shared-search-answers]).
-   Both apps guard the index with a read-write lock today
-   (`desktop-app/src/search_worker.rs`,
-   Android's `SearchService.kt`),
-   and the index holds a mutex of its own around its one-character cache (`search_index_top.rs`).
+- The rules of the parts shape that the owner's answer named without a how
+   ([the answers on the shape][shape-answers]):
+   merging parts and bounding their number,
+   holding one-character answers without the cache's mutex,
+   swapping display paths across parts,
+   and what makes the writer one writer.
+   They wait for the parts' core to merge;
+   then each is measured and put to the owner.
+   The owner accepted a slower first keystroke as the shape's cost,
+   and that cost is to be lowered.
+- The desktop's Search service moving onto the parts:
+   those rules decided and built.
+- Step 2 of shared Search,
+   the UniFFI surface:
+   the desktop moved.
 - Step 4:
    steps 2 and 3 merged,
    and Android's cache rounds merged,
@@ -142,34 +178,27 @@ the screen rounds call it.
    so a confirmed break means a commit of ours on the fork,
    and the owner is asked which account holds it.
 - Step 7:
-   the collator decision,
-   the triple-bucket decision,
-   and the owner's word on Rust's Unicode tables on Android.
-   The triple-bucket measurement is in
-   `doc/planning/music-player-shared-search-on-uniffis-jni-backend/triple-buckets-on-the-real-library-2026-12-20.md`:
-   on the real library of 4,114 tracks no query differed beyond the run-to-run spread,
-   while an append took 1.72 times as long and the index was 21.5 percent larger;
-   on a million synthetic paths triples made one query about 2 ms faster.
-   The owner is asked about triples together with the collator,
-   once the collator measurements are in.
-   The measuring run printed one track's path and two file names with their folder
-   to the writer pool's provider before a note from the session reached it,
-   and the library's root folder about five seconds after the note was delivered;
-   the owner was told of all three.
+   the owner's decisions on the order of tied results and on Rust's Unicode tables on Android.
+   The first is asked when the review of the proposal is in.
+   The second is asked with it,
+   once the record of what differs between Kotlin's matching text and the crate's is in.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
 
-
 ## Owed once the rounds have landed
 
 - `truepeak-core`'s README says a change of its public surface raises the minor version and regenerates four lockfiles.
-   The surface changed on 2026-12-19 and again with the notice decision,
+   The surface changed on 2026-12-19,
+   with the notice decision,
+   with `PrivacyCacheLibrary::accepts_secret`,
+   and with the page lookup that says whether a page came in whole,
    and the version is still 0.2.0.
    One bump after the cache rounds have landed,
    so the apps' manifests change once.
 - The review of `main` that came with the owner's cache instruction lists more that `main` lacks:
    holding the cache in memory at idle,
+   reading the rest of a wide page at idle,
    a new unit at a mount point,
    the reference crate's tests,
    overwriting the old `decisions.db` before it is deleted,
@@ -179,3 +208,4 @@ the screen rounds call it.
 
 [shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
+[shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md

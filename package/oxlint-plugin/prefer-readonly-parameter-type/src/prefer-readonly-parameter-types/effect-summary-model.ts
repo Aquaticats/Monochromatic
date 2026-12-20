@@ -12,7 +12,7 @@ import type {
   FunctionTypeNode,
   MethodSignatureDeclaration,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import type {
   EffectSlot,
   ParameterIndex,
@@ -26,7 +26,7 @@ import {
   isFunctionTypeNode,
   isMethodSignatureDeclaration,
   isPropertyAccessExpression,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 //region Absence and empty values
 // The sentinel for an expression root outside callable parameters, and the shared

@@ -7,7 +7,7 @@
 import type {
   BindingName,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isBindingElement,
@@ -19,11 +19,11 @@ import {
   isShorthandPropertyAssignment,
   isSpreadAssignment,
   isSpreadElement,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import type {
   Project,
   Type,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { isForeignBorrowedType, } from './foreign-borrowed-identity.ts';
 import { classifyReadonlyType, } from './readonly-classifier.ts';

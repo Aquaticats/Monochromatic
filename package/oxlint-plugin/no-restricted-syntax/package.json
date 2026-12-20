@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-no-restricted-syntax",
-  "version": "0.0.77",
+  "version": "0.0.79",
   "private": false,
   "keywords": [
     "oxlint",
@@ -10,7 +10,7 @@
   ],
   "dependencies": {
     "@oxlint/plugins": "catalog:",
-    "typescript": "catalog:"
+    "tsrs": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",

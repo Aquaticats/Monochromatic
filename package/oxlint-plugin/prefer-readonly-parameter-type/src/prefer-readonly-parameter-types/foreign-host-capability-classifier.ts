@@ -4,12 +4,12 @@
  @module
  */
 
-import type { BindingName, } from 'typescript/ast';
+import type { BindingName, } from 'tsrs/ast';
 import {
   isBindingElement,
   isIdentifier,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { isForeignHostCapabilityType, } from './foreign-host-capability-identity.ts';
 
