@@ -44,6 +44,8 @@ import {
   SLICE_WORD_OF_A_RUNS_UNIT,
   STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
   writeThePassesTheCallOnScript,
 } from '../dist/final/node/index.mjs';
 
@@ -633,6 +635,38 @@ await describe({
             });
             expect(answer.status,).toBe(0,);
             expect(answer.handedToTheTool,).toBe(`${[SLICE_WORD_OF_A_RUNS_UNIT, ...CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,].join('\n',)}\n`,);
+          },
+        },),
+        it({
+          name: 'puts the slice word and a generated unit word in front of a call whose run has a unit prefix, and records the unit',
+          fn: async () => {
+            await using arms = await makeTestArms('two-words-in-front',);
+            /**
+             The file the real tool records its own words to.
+             */
+            const record = join(arms.runFolder, 'the-words-the-tool-was-handed',);
+            /**
+             The manifest file the guard writes the unit's name to.
+             */
+            const manifest = join(arms.runFolder, 'system-manager-units.jsonl',);
+            const run = runThroughTheLink({
+              arms,
+              program: 'systemd-run',
+              words: CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,
+              extra: {
+                MONOCHROMATIC_TEST_RECORD: record,
+                [UNIT_PREFIX_VARIABLE]: 'pi-demo-1',
+                [UNITS_STARTED_VARIABLE]: manifest,
+              },
+            });
+            expect(run.status,).toBe(3,);
+            const lines = (await readFile(record, 'utf8',)).trimEnd().split('\n',);
+            expect(lines[0],).toBe(SLICE_WORD_OF_A_RUNS_UNIT,);
+            expect(lines[1]?.startsWith('--unit=pi-demo-1-',),).toBe(true,);
+            const unitName = (lines[1] ?? '').slice('--unit='.length,);
+            expect(lines.slice(2,),).toStrictEqual([...CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,],);
+            const noted = JSON.parse((await readFile(manifest, 'utf8',)).trim(),) as { readonly unit: string };
+            expect(noted.unit,).toBe(`${unitName}.scope`,);
           },
         },),
         it({
