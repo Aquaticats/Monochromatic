@@ -1,4 +1,4 @@
-//! Best-five-hundred answer per first character,
+//! Best-five-hundred answer per first character in the shared Search index,
 //! kept exact while the library grows.
 //!
 //! What:

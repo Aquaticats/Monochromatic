@@ -20,13 +20,13 @@ use crate::search_feed::{
     FEED_BATCH,
     prepare_in_order,
 };
-use crate::search_index::SearchIndex;
-use crate::search_results::oracle::oracle_search_library;
-use crate::search_results::{
+use search_core::search_index::SearchIndex;
+use search_core::search_results::oracle::oracle_search_library;
+use search_core::search_results::{
     SEARCH_RESULT_LIMIT,
     SearchState,
 };
-use crate::track::Track;
+use search_core::track::Track;
 
 // What:     Runs per query when a median is taken.
 // Why:      The host is shared and noisy; the spread of five runs shows how far a median can be trusted. A debug build
@@ -111,7 +111,7 @@ fn built_index(names: &[String]) -> (SearchIndex, Duration, Vec<Duration>) {
 // Why:      The eight-character case needs a query that matches something.
 fn eight_char_query(names: &[String]) -> String {
     for name in names.iter().skip(names.len() / 2) {
-        let title: String = crate::track_entries::track_title_for(name);
+        let title: String = search_core::track_entries::track_title_for(name);
         if let Some(word) = title
             .split(' ')
             .find(|word| return word.chars().count() >= 8)
@@ -211,7 +211,7 @@ fn report_index(
 // What:     The index answers exactly as the old matcher on generated libraries of 1,000 and 3,000 tracks, for queries
 //           of one to eight characters, several terms, other scripts and misses.
 // Why:      The generated names are realistic (scripts, subfolders, loose root files), unlike the random names of the
-//           parity tests in `search_index_tests.rs`; both must agree with the oracle.
+//           parity tests in the shared crate's `search_index_tests.rs`; both must agree with the oracle.
 #[test]
 fn generated_libraries_match_the_oracle() {
     let sizes: &[usize] = if cfg!(debug_assertions) {

@@ -1,4 +1,4 @@
-//! Text storage and normalization for the Search index.
+//! Text storage and normalization for the shared Search index.
 //!
 //! What:
 //! `TextArena` keeps many strings in one buffer,

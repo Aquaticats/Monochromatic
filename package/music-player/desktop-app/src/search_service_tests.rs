@@ -6,7 +6,7 @@
 //           per-keystroke latency holding during the scan.
 use super::*;
 use crate::search_feed::feed_library;
-use crate::search_results::{
+use search_core::search_results::{
     SEARCH_RESULT_LIMIT,
     SearchResultKind,
 };

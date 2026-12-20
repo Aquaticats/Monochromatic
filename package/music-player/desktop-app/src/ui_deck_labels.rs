@@ -54,16 +54,16 @@ use i_slint_core::textlayout::sharedparley::{
 };
 
 /// What:
-///      `use music_player::non_spacing_mark::cluster_starts;` brings the cluster boundary list of a folder name.
+///      `use search_core::non_spacing_mark::cluster_starts;` brings the cluster boundary list of a folder name.
 /// Why:
 ///      A middle cut may fall only between clusters,
 ///  so a letter stays with its accent and an emoji stays with its joiner sequence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { clusterStarts } from "music_player/non_spacing_mark";
+/// import { clusterStarts } from "search_core/non_spacing_mark";
 /// ```
-use music_player::non_spacing_mark::cluster_starts;
+use search_core::non_spacing_mark::cluster_starts;
 
 /// What:
 ///      `use slint::SharedString;` brings the generated callback's reference-counted string type.
