@@ -156,7 +156,10 @@ export async function publishNote({
   readonly runFolder: string;
   readonly name: string;
   readonly text: string;
-  readonly renameFile?: (from: string, to: string) => Promise<void>;
+  readonly renameFile?: (
+    from: string,
+    to: string
+  ) => Promise<void>;
 },): Promise<string> {
   refuseANameThatIsNoEntry(name,);
   /**

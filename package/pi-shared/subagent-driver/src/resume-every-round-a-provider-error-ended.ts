@@ -21,6 +21,7 @@ import {
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { gitRunnerOf, } from './git-command.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { resumesOfProviderErrors, } from './the-rounds-a-provider-error-ended.ts';
@@ -64,6 +65,17 @@ class ProviderErrorResumeOptionsError extends Error {
   override readonly name = 'ProviderErrorResumeOptionsError';
 }
 
+/**
+ Builds the error this command answers a refused option with.
+
+ @param message - what is wrong with the command line
+
+ @returns the error the command exits with
+ */
+function providerErrorResumeOptionsErrorOf(message: string,): Error {
+  return new ProviderErrorResumeOptionsError(message,);
+}
+
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
 // only place it can land.
@@ -79,6 +91,16 @@ if (usageWasAsked({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'runs-folder': { type: 'string', },
+    'checkout-folder': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: providerErrorResumeOptionsErrorOf,
+},);
 
 /**
  The words that name no option this command reads, which are refused rather than dropped: a misspelt folder would answer for the

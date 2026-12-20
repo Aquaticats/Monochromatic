@@ -28,6 +28,7 @@ import { millisecondsLeftUntil, } from './deadline.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { holdBatch, } from './held-batches.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredNonNegativeSeconds,
   requiredPositiveNumber,
@@ -149,6 +150,24 @@ refuseWhenStartedByItself({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    order: { type: 'string', },
+    batch: { type: 'string', },
+    round: {
+      type: 'string',
+      multiple: true,
+    },
+    'waiting-folder': { type: 'string', },
+    'runs-folder': { type: 'string', },
+    'bound-seconds': { type: 'string', },
+    'period-seconds': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: holdOptionsErrorOf,
+},);
 
 /**
  Reads an option that must be there, with this command's usage.

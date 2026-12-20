@@ -224,7 +224,14 @@ async function failedRelinkReason({
     /**
      What the failed record holds.
      */
-    const text = await readFile(join(folder, 'failed', id,), 'utf8');
+    const text = await readFile(
+      join(
+        folder,
+        'failed',
+        id,
+      ),
+      'utf8'
+    );
     /**
      What the record parsed as.
      */
@@ -233,7 +240,10 @@ async function failedRelinkReason({
       /**
        The `lastFailure` field of the failed record.
        */
-      const lastFailure: unknown = Reflect.get(parsed, 'lastFailure',);
+      const lastFailure: unknown = Reflect.get(
+        parsed,
+        'lastFailure',
+      );
       if (((typeof lastFailure) === 'string') && (lastFailure !== '')) {
         return lastFailure;
       }
@@ -245,7 +255,15 @@ async function failedRelinkReason({
     errorCodeOf(error,);
   }
   try {
-    return (await readFile(join(folder, '..', 'relink-failures', id,), 'utf8')).trim();
+    return (await readFile(
+      join(
+        folder,
+        '..',
+        'relink-failures',
+        id,
+      ),
+      'utf8'
+    )).trim();
   }
   catch (error) {
     // No kept reason is no reason this reader can quote, which leaves the failed record's own refusal standing.

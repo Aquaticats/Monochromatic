@@ -8,6 +8,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredSeconds,
   requiredText,
@@ -195,6 +196,32 @@ function givenOption(given: string,): { readonly given?: string } {
  ```
  */
 export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      name: { type: 'string', },
+      branch: { type: 'string', },
+      base: { type: 'string', },
+      prompt: { type: 'string', },
+      cpu: { type: 'string', },
+      memory: { type: 'string', },
+      tasks: { type: 'string', },
+      wall: { type: 'string', },
+      run: { type: 'string', },
+      session: { type: 'string', },
+      provider: { type: 'string', },
+      model: { type: 'string', },
+      'turn-cap': { type: 'string', },
+      'idle-seconds': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'checkout-folder': { type: 'string', },
+      'wait-for-the-git-wrapper': { type: 'boolean', },
+      'session-of': { type: 'string', },
+      'counts-only': { type: 'boolean', },
+    },
+    usage: POOL_GATE_USAGE,
+    errorOf: poolGateOptionsErrorOf,
+  },);
   /**
    Whether the caller asked only for the counts and no start.
    */

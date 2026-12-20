@@ -6,7 +6,7 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { parseArgs, } from 'node:util';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   DEFAULT_RUNS_FOLDER_IN_HOME,
   DEFAULT_STATE_FOLDER_IN_HOME,
@@ -178,10 +178,8 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
     /**
      What Node's own parser read.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         name: { type: 'string', },
         run: { type: 'string', },
@@ -192,6 +190,8 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
         'state-folder': { type: 'string', },
         'turn-cap': { type: 'string', },
       },
+      usage: SEND_BACK_USAGE,
+      errorOf: sendBackOptionsErrorOf,
     },);
     /**
      The run's full name.

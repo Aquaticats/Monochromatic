@@ -15,6 +15,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { argv, } from 'node:process';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   RUN_FEED_FILE_NAME,
@@ -206,6 +207,18 @@ if (usageWasAsked({
   process.exitCode = 0;
   process.exit(0,);
 }
+
+parseCommandLine({
+  commandLine: argv.slice(2,),
+  options: {
+    'run-folder': {
+      type: 'string',
+      multiple: true,
+    },
+  },
+  usage: USAGE,
+  errorOf: noteListingOptionsErrorOf,
+},);
 
 /**
  The run folders named, in the order they were written.

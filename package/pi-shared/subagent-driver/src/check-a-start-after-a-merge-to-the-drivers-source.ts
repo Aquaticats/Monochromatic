@@ -35,6 +35,7 @@ import {
   type RoundStartVerdict,
   verdictOfARunFolder,
 } from './deciding-whether-a-round-started.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { OPENCODE_GO, } from './pool-limits.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
@@ -77,6 +78,27 @@ const NEVER_ANSWERS_OPTION = '--never-answers';
  The option that keeps the scratch folder of a passing check, which a refused one keeps without asking.
  */
 const KEEP_OPTION = '--keep';
+
+/**
+ A command line this command cannot use.
+ */
+class CheckStartOptionsError extends Error {
+  /**
+   The name printed with the message.
+   */
+  override readonly name = 'CheckStartOptionsError';
+}
+
+/**
+ Builds the error this command answers a refused option with.
+
+ @param message - what is wrong with the command line
+
+ @returns the error the command exits with
+ */
+function checkStartOptionsErrorOf(message: string,): Error {
+  return new CheckStartOptionsError(message,);
+}
 
 /**
  The name of this check's scratch folder, before the clock's stamp.
@@ -163,7 +185,22 @@ delete env.DBUS_SESSION_BUS_ADDRESS;
 /**
  The words this command was given, after its own name.
  */
-const commandLine: ReadonlySet<string> = new Set(argv.slice(2,));
+const rawWords = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: rawWords,
+  options: {
+    'never-answers': { type: 'boolean', },
+    keep: { type: 'boolean', },
+  },
+  usage: USAGE,
+  errorOf: checkStartOptionsErrorOf,
+},);
+
+/**
+ The words this command was given, after its own name.
+ */
+const commandLine: ReadonlySet<string> = new Set(rawWords,);
 
 /**
  Whether this check starts a stand-in Pi that never answers, which is the arm a merge owner expects to be refused.

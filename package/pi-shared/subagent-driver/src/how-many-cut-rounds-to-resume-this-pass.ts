@@ -29,6 +29,7 @@ import {
   writeBatchFileWhole,
 } from './how-many-cut-rounds-may-start-again.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
   requiredPositiveNumber,
@@ -162,6 +163,18 @@ type CutRoundsOptions = {
  */
 function optionsTheCallerNamed({ commandLine, }: { readonly commandLine: readonly string[] },): CutRoundsOptions {
   try {
+    parseCommandLine({
+      commandLine,
+      options: {
+        'runs-folder': { type: 'string', },
+        'window-seconds': { type: 'string', },
+        'ceiling-rounds': { type: 'string', },
+        step: { type: 'string', },
+        'batch-file': { type: 'string', },
+      },
+      usage: USAGE,
+      errorOf: cutRoundsOptionsErrorOf,
+    },);
     /**
      The window the pool's cuts are counted over, as the caller wrote it.
      */

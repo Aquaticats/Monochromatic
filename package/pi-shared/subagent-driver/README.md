@@ -109,6 +109,13 @@ Before 2026-11-11 the tasks were `node -e` scripts and a task runner appended a 
 text;
 the commands now answer `--help` themselves,
 before they read an option or touch anything.
+Every command that reads its own options uses one shared parser with its closed option set:
+an unknown option,
+an option given without the value it needs,
+and a half-given pair are each refused in a sentence that names the option and its valid form,
+before the command writes,
+publishes or removes anything,
+and the refused command exits non-zero and leaves nothing behind.
 The description of each target says what the command does and which options it needs.
 
 ### The git a session would run
@@ -5196,6 +5203,8 @@ one per line after its first word;
 which does the removals rather than listing them;
 and `--clean-folder` with `--clean-word`,
 a command run in that folder inside each worktree before it is removed.
+The two clean options must be given together,
+and a clean folder that resolves outside the worktree is refused before any worktree is touched.
 
 The owner:
 "You're the coordinator and you're supposed to remove finished worktrees automatically."

@@ -237,9 +237,10 @@ async function runPantsInvocation({
   /**
    The check texts this invocation runs.
    */
-  const checks = invocation.checks.map(function whatOf(check,) {
-    return check.what;
-  },);
+  const checks = invocation.checks
+    .map(function whatOf(check,) {
+      return check.what;
+    },);
   /**
    The check names as the line prints them.
    */
@@ -302,7 +303,9 @@ async function runPantsInvocation({
       line: `${named} exit ${String(answered.status,)} after ${secondsTextOf(elapsed,)} s${(details.length === 0) ? '' : ` ${JSON.stringify(details,)}`}`,
     },),
     failed: answered.status !== 0,
-    order: invocation.checks[0]?.order ?? 0,
+    order: invocation.checks[0]
+      ?.order
+      ?? 0,
     checks,
   };
 }
@@ -416,7 +419,10 @@ export async function runChecksOfALanding({
         run,
       },);
     },),);
-    ran.sort(function inCheckOrder(left, right,) {
+    ran.sort(function inCheckOrder(
+      left,
+      right,
+    ) {
       return left.order - right.order;
     },);
     for (const ended of ran) {

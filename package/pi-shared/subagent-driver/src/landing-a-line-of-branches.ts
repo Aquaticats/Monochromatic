@@ -401,6 +401,7 @@ export async function landSpecificationsInLine({
     closingParts.push(`landed on main with issue settlement failed: ${settlementFailedLanded.join(', ',)} (the branch is on main and its issues were not all settled)`);
   }
   context.report(`${timedLineOf({ line: closingParts.join('; ',), },)}\n`,);
-  return ((left.length > 0) || (redLanded.length > 0) || (checksNotRunLanded.length > 0)
+  return ((left.length > 0) || (redLanded.length > 0)
+    || (checksNotRunLanded.length > 0)
     || (settlementFailedLanded.length > 0)) ? 1 : 0;
 }

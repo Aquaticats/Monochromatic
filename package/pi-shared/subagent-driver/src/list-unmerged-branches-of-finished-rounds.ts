@@ -22,6 +22,7 @@ import {
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -67,6 +68,17 @@ class UnmergedListingOptionsError extends Error {
   override readonly name = 'UnmergedListingOptionsError';
 }
 
+/**
+ Builds the error this command answers a refused option with.
+
+ @param message - what is wrong with the command line
+
+ @returns the error the command exits with
+ */
+function unmergedListingOptionsErrorOf(message: string,): Error {
+  return new UnmergedListingOptionsError(message,);
+}
+
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
 // only place it can land.
@@ -82,6 +94,16 @@ if (usageWasAsked({
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'runs-folder': { type: 'string', },
+    'checkout-folder': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: unmergedListingOptionsErrorOf,
+},);
 
 /**
  The options this command reads, each with its equals sign.

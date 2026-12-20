@@ -91,17 +91,27 @@ const git = gitRunnerOf({
 },);
 
 /**
+ What this run of the command was asked for, with the checkout filled in after the options refuse an unknown one.
+ */
+const parsedOptions = parseWorktreeLauncherOptions({
+  commandLine: argv.slice(2,),
+  checkoutFolder: '',
+},);
+
+/**
  The top of the checkout this command runs in, which is where a run's worktree is made unless the caller names another checkout.
  */
-const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
+const checkoutFolder = (parsedOptions.checkoutFolder === '')
+  ? await checkoutFolderOf({ from: process.cwd(), },)
+  : parsedOptions.checkoutFolder;
 
 /**
  What this run of the command was asked for.
  */
-const options = parseWorktreeLauncherOptions({
-  commandLine: argv.slice(2,),
+const options = {
+  ...parsedOptions,
   checkoutFolder,
-},);
+};
 
 /**
  The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the

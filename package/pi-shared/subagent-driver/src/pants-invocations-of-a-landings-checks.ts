@@ -273,13 +273,15 @@ function invocationsOfChecks(checks: readonly PantsCheck[],): readonly PantsInvo
   const byKey = new Map<string, {
     readonly goal: PantsGoal;
     readonly words: readonly string[];
-    readonly checks: PantsCheck[];
-  },>();
+    readonly checks: readonly PantsCheck[];
+  }>();
   for (const check of checks) {
     /**
      The key naming this check's goal and argument words.
      */
-    const key = `${check.goal}${GROUP_KEY_SEPARATOR}${check.request.words.join(GROUP_KEY_SEPARATOR,)}`;
+    const key = `${check.goal}${GROUP_KEY_SEPARATOR}${check.request
+      .words
+      .join(GROUP_KEY_SEPARATOR,)}`;
     /**
      The invocation this check joins, when one exists already.
      */
@@ -289,13 +291,24 @@ function invocationsOfChecks(checks: readonly PantsCheck[],): readonly PantsInvo
         key,
         {
           goal: check.goal,
-          words: check.request.words,
+          words: check.request
+            .words,
           checks: [check,],
         },
       );
       continue;
     }
-    existing.checks.push(check,);
+    byKey.set(
+      key,
+      {
+        goal: existing.goal,
+        words: existing.words,
+        checks: [
+          ...existing.checks,
+          check,
+        ],
+      },
+    );
   }
   return [...byKey.values()].map(function invocationOf(group,) {
     return {
@@ -303,13 +316,16 @@ function invocationsOfChecks(checks: readonly PantsCheck[],): readonly PantsInvo
       words: [
         '--no-pantsd',
         group.goal,
-        ...group.checks.map(function targetOf(check,) {
-          return check.target;
-        },),
-        ...((group.words.length === 0) ? [] : [
-          '--',
-          ...group.words,
-        ]),
+        ...group.checks
+          .map(function targetOf(check,) {
+            return check.target;
+          },),
+        ...((group.words
+          .length
+          === 0) ? [] : [
+            '--',
+            ...group.words,
+          ]),
       ],
       checks: group.checks,
     };
@@ -337,11 +353,14 @@ export async function pantsInvocationWavesOf({
 }: {
   readonly checks: readonly string[];
   readonly checkoutFolder: string;
-},): Promise<ReadonlyArray<readonly PantsInvocation[]>> {
+},): Promise<readonly (readonly PantsInvocation[])[]> {
   /**
    Every check with its goal and target, in expanded order.
    */
-  const planned: PantsCheck[] = await Promise.all(checks.map(async function plan(what, order,) {
+  const planned: PantsCheck[] = await Promise.all(checks.map(async function plan(
+    what,
+    order,
+  ) {
     /**
      The check's parsed task and argument words.
      */

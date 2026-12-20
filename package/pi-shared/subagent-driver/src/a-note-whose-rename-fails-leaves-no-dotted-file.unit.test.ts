@@ -34,41 +34,41 @@ await describe({
          The throwaway folder holding the run.
          */
         const path = await mkdtemp(join(scratchRoot(), 'pi-note-rename-failure-',),);
-        try {
+        await using folder = {
           /**
            The run folder the driver made.
            */
-          const runFolder = join(path, 'a-round-1',);
-          await mkdir(join(runFolder, 'inbox',), { recursive: true, },);
-          await writeFile(join(runFolder, 'feed.jsonl',), '\n',);
-          /**
-           Why the note was not published.
-           */
-          let caught: unknown;
-          try {
-            await publishNote({
-              runFolder,
-              name: 'a-note.txt',
-              text: 'go on\n',
-              renameFile: async function refuseRename() {
-                throw Object.assign(new Error('the stand-in rename refused',), { code: 'EIO', },);
-              },
-            },);
-          }
-          catch (error) {
-            caught = error;
-          }
-          expect(caught,).toBeInstanceOf(NoteNotPublishedError,);
-          expect((caught as Error).message,).toContain('a-note.txt',);
-          /**
-           Every entry the inbox holds, which is none.
-           */
-          const entries = await readdir(join(runFolder, 'inbox',),);
-          expect(entries,).toEqual([],);
+          runFolder: join(path, 'a-round-1',),
+          async [Symbol.asyncDispose]() {
+            await rm(path, { recursive: true, force: true, },);
+          },
+        };
+        await mkdir(join(folder.runFolder, 'inbox',), { recursive: true, },);
+        await writeFile(join(folder.runFolder, 'feed.jsonl',), '\n',);
+        /**
+         Why the note was not published.
+         */
+        let caught: unknown;
+        try {
+          await publishNote({
+            runFolder: folder.runFolder,
+            name: 'a-note.txt',
+            text: 'go on\n',
+            renameFile: async function refuseRename() {
+              throw Object.assign(new Error('the stand-in rename refused',), { code: 'EIO', },);
+            },
+          },);
         }
-        finally {
-          await rm(path, { recursive: true, force: true, },);
+        catch (error) {
+          caught = error;
         }
+        expect(caught,).toBeInstanceOf(NoteNotPublishedError,);
+        expect((caught as Error).message,).toContain('a-note.txt',);
+        /**
+         Every entry the inbox holds, which is none.
+         */
+        const entries = await readdir(join(folder.runFolder, 'inbox',),);
+        expect(entries,).toEqual([],);
       },
     },),
   ],
