@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:10:00-05:00.
+State on 2026-12-20T10:11:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -19,7 +19,6 @@ read `summary.json` in its run folder and what it committed.
   ask and refuse under Flyline,
   and writes what it showed to
   `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`.
-- `pi-vet-bash-line-editors-for-independent-prompt-segments-3` rewords the lines of the vet report that point by position.
 
 ## The Flyline vet is in
 
