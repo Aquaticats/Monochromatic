@@ -1406,7 +1406,7 @@ await describe({
               },
             });
             expect(run.status).toBe(0);
-            expect(run.stderr).toContain(`making '${LISTED_MACHINE}'`);
+            expect(run.stderr).toContain(`making '${LISTED_MACHINE}' on the ovh backend`);
             expect(run.stderr).toContain('made: true');
             /**
              The words the recipe's step was started with, one recorded entry per step.
