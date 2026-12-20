@@ -894,10 +894,13 @@ round 4b).
 Before 22:38:29 the owner wrote:
 "Make the don't waste anyone's money or compute rule stronger.
 Reducing waste should be automatic."
-So rule `BG1` in `AGENTS.md` now says to cut waste unasked,
-and the new rule `BG4` names the cheapest-first order every step takes without being told,
-a container before a virtual machine among them,
-and asks that the tools the project builds pick the cheapest by default.
+So rule `BG1` in `AGENTS.md` now says to cut waste unasked.
+A second rule,
+`BG4`,
+listed a cheapest-first order;
+the owner wrote "BG4 is redundant and obviously so.",
+since `BG1` and `BG3` already say it,
+and it was removed the same evening.
 
 ## Two held issues fixed by mistake stay fixed
 

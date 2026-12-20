@@ -336,16 +336,6 @@ your own for a fix one command verifies,
 the agent that holds the context before a fresh one;
 keep briefs short.
 
-BG4:
-Cheapest first,
-unasked:
-a read before a run,
-a targeted check before a suite,
-local before rented,
-a container before a VM,
-one agent before many.
-Tools we build pick the cheapest by default.
-
 XIC:
 Keep similar or overlapping symptoms separate until their user-visible scope matches.
 Component removal,
