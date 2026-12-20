@@ -3,8 +3,10 @@
 Status:
 unapproved and non-final.
 Written on 2026-12-20 by the round that recorded the shared Search prototype's UniFFI JNI findings,
-and updated on 2026-12-20T14:54:23-05:00 by the step 5 round that built the Gradle generator task
-and confirmed the break in a Robolectric host test.
+updated on 2026-12-20T14:54:23-05:00 by the step 5 round that built the Gradle generator task
+and confirmed the break in a Robolectric host test,
+and updated on 2026-12-20T16:49:24-05:00 by the resumed step 5 round that made the fork commit
+and pinned the catalog to it.
 No reviewer has checked it and the owner has not accepted it.
 The prototype observation came from a prototype outside this repository on 2026-12-20,
 in a cloud sandbox with OpenJDK 21 on a host JVM and no Android device.
@@ -15,8 +17,8 @@ The step 5 round re-read the same template and config on `main` at `b413da26ec09
 and the installed 0.33.0 source,
 and reran the issue and pull-request searches.
 Open:
-which GitHub account holds the chosen fork is an owner question;
-the fork commit and any upstream filing wait for the owner's answer.
+the pull request draft to `mozilla/uniffi-rs` is in the run's report and has not been opened;
+the owner reads it first.
 
 ## Symptom
 
@@ -47,6 +49,10 @@ java.lang.UnsatisfiedLinkError: no musicplayer_native in java.library.path: /usr
 The test calls `loadPlayerLibrary()` first,
 so the host library's private copy is already loaded;
 the generated `uniffi.Scaffolding` initializer then tries its own by-name load and fails.
+
+With the fork commit and the `loader_function` setting described below,
+the generated Kotlin calls `dev.monochromatic.musicplayer.loadPlayerLibrary()` instead,
+and `SharedSearchBindingsHostTest` passes.
 
 ## Root cause
 
@@ -215,11 +221,11 @@ No open or closed issue or pull request offers a loader function for the JNI bac
   not reproduced in that round.
   No Kotlin compilation,
   Robolectric run or Android build was made.
-- What the step 5 round ran and observed:
+- What the step 5 round observed before the fork fix:
   the Gradle task `:app:generateUniffiKotlin` generated three Kotlin files from
   `src:musicplayer-native` with `search-core/uniffi.toml`'s settings,
   and `:app:compileDebugKotlin` and `:app:assembleDebug` compiled them.
-  The generated shared file `uniffi/Uniffi.kt` contains one
+  The generated shared file `uniffi/Uniffi.kt` contained one
   `System.loadLibrary("musicplayer_native")` call at line 431.
   The host test
   `package/music-player/android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/search/SharedSearchBindingsHostTest.kt`
@@ -230,21 +236,41 @@ No open or closed issue or pull request offers a loader function for the JNI bac
   Running it with
   `./gradlew :app:testDebugUnitTest --tests "dev.monochromatic.musicplayer.search.SharedSearchBindingsHostTest" --no-daemon --console=plain`
   from `package/music-player/android-app` failed at line 136 with the `UnsatisfiedLinkError` quoted under Symptom.
-  The test stays enabled so the suite names that failure until the fork setting exists.
+- What the resumed step 5 round ran and observed after the fork fix:
+  on branch `feat/kotlin-jni-loader-function` in `Aquaticat/uniffi-rs`,
+  the fork commit [`5e58bb004`][fork-commit] passed its four unit tests with
+  `/home/user/Monochromatic/.cache/chromapm-bin/cargo test --locked -p uniffi-bindgen-kotlin-jni --lib`.
+  `search-core/uniffi.toml` sets `loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`,
+  so the generated `uniffi/Uniffi.kt:431` calls `dev.monochromatic.musicplayer.loadPlayerLibrary()`,
+  and `SharedSearchBindingsHostTest` passes.
+  The catalog's three UniFFI entries now pin
+  `https://github.com/Aquaticat/uniffi-rs` at rev `5e58bb004d0b8bf822142bc5d42d85568d8e268d`;
+  `file-enforcer` wrote their `[workspace.dependencies]` tables and `cargo-shadow install`
+  regenerated `Cargo.lock` in `search-core`,
+  `android-app/rust` and `uniffi-bindgen`.
+  The install reported no trust-policy refusal and no `trustPolicyExclude` entry was added.
 
 ### Working patterns
 
-- On Android,
-  the app's `NativeBridge` initializer calls `loadPlayerLibrary()`
-  ([`package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/LoadPlayerLibrary.kt:10-24`][load-player-library-debug])
-  before the generated `Scaffolding` initializer runs in the app;
-  the by-name load then names the same packaged library `musicplayer_native`.
-  The prototype's reading is that this is a no-op after the app's own load;
-  this round did not run it on a device.
+- With `loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"` in
+  `package/music-player/search-core/uniffi.toml`,
+  the generated `Scaffolding` initializer calls `dev.monochromatic.musicplayer.loadPlayerLibrary()`.
+  That function is in the app's debug and release source sets
+  ([`package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/LoadPlayerLibrary.kt:10-24`][load-player-library-debug]):
+  on Android and release it calls `System.loadLibrary("musicplayer_native")`,
+  and in debug host tests it loads the sandbox's private copy with `System.load(copy.absolutePath)`.
 - On a host JVM,
   the debug `loadPlayerLibrary()` loads a private copy with `System.load(copy.absolutePath)`
   when the `musicplayer.test.headingLibrary` property is set;
-  the generated by-name load does not see that copy and searches `java.library.path` instead.
+  without `loader_function`,
+  the generated by-name load did not see that copy;
+  it searched `java.library.path` instead.
+  With the setting,
+  `SharedSearchBindingsHostTest` passes under Robolectric.
+- On a device,
+  `uniffi.toml`'s setting makes the generated code use the app's loader,
+  whose Android branch is `System.loadLibrary("musicplayer_native")`;
+  this round did not run it on a device.
 - On the host JVM test classpath,
   `java.library.path` lists the JDK library directories and the app's `src/testDebug/jniLibs`
   and `src/test/jniLibs` directories,
@@ -252,8 +278,10 @@ No open or closed issue or pull request offers a loader function for the JNI bac
 
 ### Failing patterns
 
-- A Robolectric sandbox loading the debug private copy through `loadPlayerLibrary()` and then
-  running generated Kotlin whose `Scaffolding` initializer calls `System.loadLibrary("musicplayer_native")`:
+- Without `loader_function`,
+  a Robolectric sandbox loading the debug private copy through
+  `loadPlayerLibrary()` and then running generated Kotlin whose `Scaffolding` initializer calls
+  `System.loadLibrary("musicplayer_native")`:
   confirmed by `SharedSearchBindingsHostTest` on 2026-12-20 with the `UnsatisfiedLinkError`,
   quoted under Symptom.
 - Naming `cdylib_name` differently does not provide a hook;
@@ -281,13 +309,15 @@ The chosen option says:
 > the catalog's three UniFFI entries become `git` plus `rev` pins until a release has it.
 
 The decision was conditional on the break being confirmed at step 5:
-a Robolectric run of the unmodified generated Kotlin comes first,
-and only a confirmed break leads to the fork fix.
-The step 5 test confirmed the break on 2026-12-20.
-The fork does not exist yet and no generated-code rewrite is proposed;
-which GitHub account holds the fork is an owner question.
+a Robolectric run of the unmodified generated Kotlin came first,
+and the confirmed break led to the fork fix.
+The owner chose `Aquaticat` as the account that holds the fork on 2026-12-20
+([the owner answers on the UniFFI fork][fork-answer]);
+the fork is public and the owner reads any pull-request text before it is opened.
 
-A minimal fork commit on `main` would change four files in `uniffi-bindgen-kotlin-jni`:
+The fork commit [`5e58bb004`][fork-commit] on branch `feat/kotlin-jni-loader-function`,
+based on tag `v0.33.0`,
+changes four files in `uniffi-bindgen-kotlin-jni`:
 
 - `src/config.rs` adds a `#[serde(default)] loader_function: Option<String>` field to `Config`,
   beside `cdylib_name`
@@ -303,12 +333,22 @@ A minimal fork commit on `main` would change four files in `uniffi-bindgen-kotli
   `System.loadLibrary("{{ cdylib }}")` when the setting is present
   ([`uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt:22-26`][shared-main-ref]).
 
-The fork commit was not written this round.
-After a fork exists,
-the catalog's `uniffi`,
+The `config.rs` and `bindings/mod.rs` changes also add four unit tests covering the parsed setting,
+its absent default,
+the rendered call with the setting,
+and the unchanged `System.loadLibrary` call without it.
+The branch is pushed to `origin` (`Aquaticat/uniffi-rs`);
+never to `mozilla/uniffi-rs`.
+
+The catalog's `uniffi`,
 `uniffi-bindgen-kotlin-jni` and
-`uniffi-bindgen-kotlin-jni-runtime` entries in `rust-catalog.toml` move to one `git` and `rev`,
-and `file-enforcer` regenerates their dependency tables.
+`uniffi-bindgen-kotlin-jni-runtime` entries in `rust-catalog.toml` now carry one `git` and `rev`
+pin to `https://github.com/Aquaticat/uniffi-rs` at commit `5e58bb004d0b8bf822142bc5d42d85568d8e268d`.
+`file-enforcer` regenerated their `[workspace.dependencies]` tables,
+and `cargo-shadow install` regenerated `Cargo.lock` in `search-core`,
+`android-app/rust` and `uniffi-bindgen`.
+The app's `uniffi.toml` sets `loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`,
+and the generated Kotlin is not rewritten.
 
 ### The prototype's Gradle rewrite is not the project's path
 
@@ -335,9 +375,9 @@ no record here proposes editing generated Kotlin.
 
 ## Upstream filing decision
 
-No upstream filing is recommended at this time.
+No upstream filing was made.
 The project's owner chose a fork fix that is offered upstream,
-and posting waits on the owner's answers about the fork account and the pull-request text.
+and the pull request to `mozilla/uniffi-rs` is drafted in the run's report for the owner to read first.
 
 The `.out-of-scope/` directory was checked;
 it has no entry for UniFFI or binding generators.
@@ -370,24 +410,28 @@ Walking the six constraints:
     The generator targets Android and emits Kotlin source;
     a loader hook for host JVM tests is not documented.
 4.  **Would the repository welcome our contribution?**
-    Not assessed;
-    the owner's open question says the text of any pull request is seen before it is opened.
+    The fork fix is written and tested,
+    but its pull-request text has not been reviewed by the owner;
+    the owner's answer says the text of any pull request is seen before it is opened.
 5.  **Will they likely fix it?**
     No signal found;
     the existing library-name threads were closed as status quo for the classic backend,
     and no JNI loader thread exists.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    No;
-    the fork commit has not been written;
-    the owner's fork-account question and this round's stop-at-break instruction leave it unbuilt.
-    The four-file change it needs is described in the section on fixing the load in a UniFFI fork.
+    Yes;
+    [`5e58bb004`][fork-commit] in `Aquaticat/uniffi-rs` changes the four files named above
+    and passes its four crate unit tests.
+    Whether the commit applies to upstream `main` as it is is checked in the run's report.
 
-Readiness not run at this time:
-the fork prototype and a filing workflow are open or unrun.
-The Robolectric reproduction ran and failed as quoted under Symptom.
+Readiness run by the resumed step 5 round:
+the fork prototype is built and its four unit tests pass;
+the unit tests cover config parsing and both template paths.
+The Robolectric reproduction ran and failed as quoted under Symptom before the setting,
+and passes with the setting.
 No upstream issue,
-pull request or comment was posted.
-The draft under the heading "Draft issue (do not file as-is)" is kept only for a future session and is not fileable as-is.
+pull request or comment was posted;
+the pull-request draft is in the run's report for the owner to read first.
+The draft under the heading "Draft issue (do not file as-is)" is kept for the upstream offer.
 
 ### Draft issue (do not file as-is)
 
@@ -402,11 +446,13 @@ Kotlin/JNA's `uniffi.component.<name>.libraryOverride` property.
 
 A host JVM test that loads a private copy with `System.load(path)` cannot intercept this
 by-name load. This breaks class-loader-isolated test runners such as Robolectric when
-the generated code is used unchanged. The local Robolectric reproduction is
-`SharedSearchBindingsHostTest`, which fails at `uniffi.Scaffolding.<clinit>` with
+the generated code is used unchanged. Before the fork setting, `SharedSearchBindingsHostTest`
+failed at `uniffi.Scaffolding.<clinit>` with
 `UnsatisfiedLinkError: no musicplayer_native in java.library.path`;
 the source trace is `Shared.kt:22-26`, `config.rs:12-34`,
 `root.rs:52-66` and classic `NamespaceLibraryTemplate.kt:1-8`.
+With the fork commit, a `bindings.kotlin.loader_function` setting makes the generated
+`Scaffolding` initializer call that function instead.
 
 Suggested fix: add a `uniffi.toml` setting that names a loader function (or a
 Kotlin callback) the generated `Scaffolding` initializer calls instead of
@@ -414,6 +460,8 @@ Kotlin callback) the generated `Scaffolding` initializer calls instead of
 ~~~
 
 [owner-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
+[fork-answer]: ../decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md#the-account-that-holds-the-uniffi-fork
+[fork-commit]: https://github.com/Aquaticat/uniffi-rs/commit/5e58bb004d0b8bf822142bc5d42d85568d8e268d
 [shared-tag-ref]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L26
 [shared-main-ref]: https://github.com/mozilla/uniffi-rs/blob/b413da26ec0966111c2634413b450719f5c2cf9b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Shared.kt#L22-L26
 [bindings-mod-tag-ref]: https://github.com/mozilla/uniffi-rs/blob/39baae76c21fc47603f890d702072254592f7dd8/uniffi-bindgen-kotlin-jni/src/bindings/mod.rs#L59-L67
