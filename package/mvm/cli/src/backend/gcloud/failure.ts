@@ -1,0 +1,160 @@
+/**
+ Reading why a `gcloud` command failed, in the masked words mvm may repeat, and
+ telling a zone capacity refusal, a quota refusal and a name conflict apart.
+
+ The codes this module matches are the ones the installed `gcloud` 596.0.1
+ source names at `/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:415`
+ in `ShouldUseYaml` and at `:425` in `IsQuotaExceededError`:
+ `ZONE_RESOURCE_POOL_EXHAUSTED`, `ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` and
+ `QUOTA_EXCEEDED`. A test's own error words rest on that source and on no claim
+ about a real create attempt; the pd-balanced refusal quoted in the probe record
+ is a real `gcloud` text error, and it is neither capacity nor quota.
+
+ @module
+ */
+
+import { maskGcloudText, } from './masking.ts';
+import type { GcloudAnswer, } from './runner.ts';
+
+//region Failure words
+
+/**
+ What the command printed, masked and cut to one readable message.
+
+ @param answer - what one run of the command answered
+
+ @param project - project id to mask, or omitted
+
+ @returns the masked words, or a sentence naming the status when it printed none
+
+ @example
+ ```ts
+ const said = gcloudFailureText({ answer, project });
+ ```
+ */
+export function gcloudFailureText({
+  answer,
+  project,
+}: {
+  readonly answer: GcloudAnswer;
+  readonly project?: string;
+},): string {
+  /**
+   Both streams masked so no provider address, identifier, project id or link
+   travels in the message.
+   */
+  const said = maskGcloudText({
+    ...(project === undefined ? {} : { project, }),
+    text: `${answer.stderr}${answer.stdout}`.trim(),
+  },);
+  if (said !== '')
+    return said;
+  if (answer.timedOut)
+    return 'the command was stopped at its deadline and wrote nothing';
+  if (answer.status === undefined)
+    return 'the command ended by a signal and wrote nothing';
+  return `the command exited ${String(answer.status,)} and wrote nothing`;
+}
+
+/**
+ The lower-cased text of both streams, read only here and never quoted.
+
+ @param answer - what one run of the command answered
+
+ @returns the lower-cased words
+
+ @example
+ ```ts
+ const text = failureWords({ answer });
+ ```
+ */
+function failureWords(answer: GcloudAnswer,): string {
+  return `${answer.stderr}${answer.stdout}`.toLowerCase();
+}
+
+//endregion Failure words
+
+//region Classification
+
+/**
+ Whether a failed create refused the zone for lack of capacity.
+
+ The codes `ZONE_RESOURCE_POOL_EXHAUSTED` and
+ `ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` are the ones the installed
+ `gcloud` client names in `ShouldUseYaml`
+ (`/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:415`).
+ Either code makes the create try the standard provisioning model and then the
+ next zone, or the next zone directly when the standard model was already
+ asked for.
+
+ @param answer - what the failed command answered
+
+ @returns whether the zone refused the request for capacity
+
+ @example
+ ```ts
+ isZoneCapacityRefusal({ status: 1, stderr: 'code: ZONE_RESOURCE_POOL_EXHAUSTED', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isZoneCapacityRefusal(answer: GcloudAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = failureWords(answer,);
+  return text.includes('zone_resource_pool_exhausted',);
+}
+
+/**
+ Whether a failed create refused the request because the project's quota is
+ full.
+
+ The code `QUOTA_EXCEEDED` is the one `IsQuotaExceededError` names
+ (`/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:425`);
+ `gcloud`'s text error for a full quota says `Quota '...' exceeded`, which the
+ second test recognises too so the wait starts from either shape.
+
+ @param answer - what the failed command answered
+
+ @returns whether the project's quota refused the request
+
+ @example
+ ```ts
+ isQuotaExceededRefusal({ status: 1, stderr: 'code: QUOTA_EXCEEDED', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isQuotaExceededRefusal(answer: GcloudAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = failureWords(answer,);
+  if (text.includes('quota_exceeded',))
+    return true;
+  return text.includes('quota',) && text.includes('exceeded',);
+}
+
+/**
+ Whether a failed create refused because an instance of that name already stands
+ in the zone, which means the machine is another caller's and must not be
+ removed.
+
+ Compute Engine's error carries the code `alreadyExists` or the words `already
+ exists` beside the resource path.
+
+ @param answer - what the failed command answered
+
+ @returns whether the refusal was a name already taken
+
+ @example
+ ```ts
+ isNameTakenRefusal({ status: 1, stderr: 'The resource ... already exists', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isNameTakenRefusal(answer: GcloudAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = failureWords(answer,);
+  return text.includes('alreadyexists',) || text.includes('already exists',);
+}
+
+//endregion Classification

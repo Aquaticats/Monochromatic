@@ -1,0 +1,246 @@
+/**
+ Test helpers for the Google Cloud backend's stand-in: the state directory, the
+ world it answers from, and the calls it recorded.
+
+ The stand-in is `fixture.gcloud-cli-stand-in.ts`, run as the
+ `MVM_GCLOUD_COMMAND` JSON array. Each case gets its own sandbox and state
+ directory, so cases touch neither the real `gcloud` command nor one another.
+
+ @module
+ */
+
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import type { Sandbox, } from '../../fixture.cli-harness.ts';
+
+/**
+ Absolute path of the stand-in command.
+ */
+export const GCLOUD_STAND_IN_PATH: string = join(
+  import.meta.dirname,
+  'fixture.gcloud-cli-stand-in.ts',
+);
+
+/**
+ One machine the stand-in's world holds.
+ */
+export type WorldInstance = {
+  readonly name: string;
+  readonly zone: string;
+  readonly status?: string;
+  readonly machineType?: string;
+  readonly labels?: Readonly<Record<string, string>>;
+};
+
+/**
+ One disk the stand-in's world holds.
+ */
+export type WorldDisk = {
+  readonly name: string;
+  readonly zone: string;
+  readonly status?: string;
+  readonly type?: string;
+  readonly labels?: Readonly<Record<string, string>>;
+};
+
+/**
+ One machine type the stand-in's world holds.
+ */
+export type WorldMachineType = {
+  readonly name: string;
+  readonly zone: string;
+  readonly guestCpus: number;
+  readonly memoryMb: number;
+};
+
+/**
+ One zone the stand-in's world holds.
+ */
+export type WorldZone = {
+  readonly name: string;
+  readonly region: string;
+  readonly status?: string;
+};
+
+/**
+ The scenario and records a case writes for the stand-in.
+ */
+export type GcloudWorld = {
+  readonly project?: string;
+  readonly instances?: readonly WorldInstance[];
+  readonly disks?: readonly WorldDisk[];
+  readonly machineTypes?: readonly WorldMachineType[];
+  readonly zones?: readonly WorldZone[];
+  readonly configGetProjectFails?: boolean;
+  readonly configGetProjectUnset?: boolean;
+  readonly zonesFails?: string;
+  readonly listFails?: string;
+  readonly disksFails?: string;
+  readonly machineTypesFails?: string;
+  readonly deleteFails?: string;
+  readonly deleteLeaves?: boolean;
+  readonly deleteLeavesDisk?: boolean;
+};
+
+/**
+ Writes the world for one case and answers the directory its state lives in.
+
+ @param world - scenario and records of the case
+
+ @param sandbox - sandbox whose state directory holds the world
+
+ @returns the state directory
+
+ @example
+ ```ts
+ const state = await prepareGcloudWorld({ sandbox, world: { instances: [] } });
+ ```
+ */
+export async function prepareGcloudWorld({
+  sandbox,
+  world,
+}: {
+  readonly sandbox: Sandbox;
+  readonly world: GcloudWorld;
+},): Promise<string> {
+  /**
+   State directory this case's stand-in reads and writes.
+   */
+  const state = join(
+    sandbox.state,
+    'gcloud',
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      state,
+      'world.json',
+    ),
+    JSON.stringify(world,),
+  );
+  return state;
+}
+
+/**
+ The environment a case's `mvm` needs to reach the stand-in.
+
+ @param state - state directory the case wrote its world in
+
+ @returns variables naming the stand-in and its state
+
+ @example
+ ```ts
+ const env = gcloudEnv({ state });
+ ```
+ */
+export function gcloudEnv({ state, }: { readonly state: string; },): {
+  readonly MVM_FAKE_GCLOUD_DIR: string;
+  readonly MVM_GCLOUD_COMMAND: string;
+} {
+  return {
+    MVM_FAKE_GCLOUD_DIR: state,
+    MVM_GCLOUD_COMMAND: JSON.stringify([
+      process.execPath,
+      GCLOUD_STAND_IN_PATH,
+    ],),
+  };
+}
+
+/**
+ Whether a parsed value carries the world's arrays.
+
+ @param value - parsed JSON value
+
+ @returns whether the value has an object shape
+ */
+function isGcloudWorld(value: unknown,): value is GcloudWorld {
+  if ((typeof value) !== 'object')
+    return false;
+  if (value === null)
+    return false;
+  return !Array.isArray(value,);
+}
+
+/**
+ Reads the world the stand-in has written.
+
+ @param state - state directory of the case
+
+ @returns the world as it stands now
+
+ @example
+ ```ts
+ const world = await readGcloudWorld({ state });
+ ```
+ */
+export async function readGcloudWorld({ state, }: { readonly state: string; },): Promise<GcloudWorld> {
+  /**
+   Parsed value of the world file, before its shape is checked.
+   */
+  const parsed: unknown = JSON.parse(await readFile(
+    join(
+      state,
+      'world.json',
+    ),
+    'utf8',
+  ),);
+  if (!isGcloudWorld(parsed,))
+    throw new Error('the stand-in world file holds no object',);
+  return parsed;
+}
+
+/**
+ Every invocation the stand-in recorded, oldest first.
+
+ @param state - state directory of the case
+
+ @returns one argument vector per invocation
+
+ @example
+ ```ts
+ const calls = await gcloudCalls({ state });
+ ```
+ */
+export async function gcloudCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
+  try {
+    return (await readFile(
+      join(
+        state,
+        'calls.jsonl',
+      ),
+      'utf8',
+    )).split('\n',)
+      .filter(function notEmpty(line,) {
+        return line !== '';
+      },)
+      .map(function parseCall(line,) {
+        /**
+         Parsed call record.
+         */
+        const parsed: unknown = JSON.parse(line,);
+        if (((typeof parsed) === 'object') && (parsed !== null)
+          && ('args' in parsed)
+          && Array.isArray(parsed.args,)) {
+          return parsed.args
+            .filter(function isText(word: unknown,): word is string {
+              return (typeof word) === 'string';
+            },);
+        }
+        throw new Error(`the stand-in wrote a call record this helper cannot read: ${line}`,);
+      },);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}

@@ -115,8 +115,10 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    file transfer,
    and image refresh
 
-Every tool requires a `backend` argument (`libvirt`,
+Every tool requires a `backend` argument (`beam`,
+`gcloud`,
 `hetzner`,
+`libvirt`,
 or `ovh`).
 There is no default,
 and a call that names none is refused before any backend is resolved:
@@ -130,7 +132,7 @@ so a call that leaned on it would make a machine on a backend its transcript nev
 The refusal names the argument and every kind there is:
 
 ```text
-no backend named: every mvm tool call names one with its `backend` argument, one of hetzner, libvirt, ovh
+no backend named: every mvm tool call names one with its `backend` argument, one of beam, gcloud, hetzner, libvirt, ovh
 ```
 
 The advertised schema lists `backend` as required,
@@ -139,9 +141,21 @@ It mirrors the CLI's `--backend` selection,
 which also has no default.
 Since nothing records which backend a VM lives on,
 pass the same `backend` to follow-up tool calls that you used in `create_vm`.
+Under `gcloud` this build carries `list_vms`,
+`destroy_vm`,
+`list_sizes` and folder leftovers,
+and creating or reaching a machine is refused until a later round adds it.
 
 ## Backends
 
+- **gcloud**:
+   Google Compute Engine through the `gcloud` command;
+   any platform,
+   using the existing `gcloud` login.
+   This build carries records,
+   listing,
+   folder leftovers and sizes;
+   creating and reaching a machine is refused until a later round adds it.
 - **libvirt**:
    local QEMU/KVM.
    Linux only.

@@ -200,6 +200,7 @@ export {
  */
 export { sizes, } from './sizes.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
+export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
 /**

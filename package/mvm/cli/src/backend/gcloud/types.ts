@@ -1,0 +1,161 @@
+/**
+ The record shapes mvm reads out of Google Cloud's JSON answers: a machine, a
+ machine type, a zone and a disk, each carrying only the fields mvm needs and
+ no project id, address, link or provider identifier.
+
+ @module
+ */
+
+//region Shapes
+
+/**
+ One machine as mvm reads it from a Compute Engine instance record.
+
+ @example
+ ```ts
+ const machine: GcloudMachine = {
+   fullName: 'mvm-dev',
+   labels: { mvm: 'true' },
+   machineType: 'n4-highcpu-4',
+   region: 'northamerica-northeast1',
+   status: 'running',
+   zone: 'northamerica-northeast1-a',
+ };
+ ```
+ */
+export type GcloudMachine = {
+  /**
+   Full machine name, with mvm's prefix.
+   */
+  readonly fullName: string;
+  /**
+   Zone the machine stands in.
+   */
+  readonly zone: string;
+  /**
+   Region the zone belongs to, read from the zone's name.
+   */
+  readonly region: string;
+  /**
+   State Compute Engine reports for the machine, lower-cased.
+   */
+  readonly status: string;
+  /**
+   Machine type name the instance runs, or empty text when the record named
+   none.
+   */
+  readonly machineType: string;
+  /**
+   Labels the instance carries, copying only text values.
+   */
+  readonly labels: Readonly<Record<string, string>>;
+};
+
+/**
+ One machine type offered in one zone, as mvm reads it from a Compute Engine
+ machine-types listing.
+
+ @example
+ ```ts
+ const type: GcloudMachineType = {
+   memoryGiB: 8,
+   name: 'n4-highcpu-4',
+   region: 'northamerica-northeast1',
+   vcpus: 4,
+   zone: 'northamerica-northeast1-a',
+ };
+ ```
+ */
+export type GcloudMachineType = {
+  /**
+   Machine type name.
+   */
+  readonly name: string;
+  /**
+   Virtual CPUs the type has.
+   */
+  readonly vcpus: number;
+  /**
+   Memory the type has, in gibibytes.
+   */
+  readonly memoryGiB: number;
+  /**
+   Zone the listing offered the type in.
+   */
+  readonly zone: string;
+  /**
+   Region the zone belongs to.
+   */
+  readonly region: string;
+};
+
+/**
+ One zone as mvm reads it from a Compute Engine zones listing.
+
+ @example
+ ```ts
+ const zone: GcloudZone = {
+   name: 'northamerica-northeast1-a',
+   region: 'northamerica-northeast1',
+   status: 'UP',
+ };
+ ```
+ */
+export type GcloudZone = {
+  /**
+   Zone name.
+   */
+  readonly name: string;
+  /**
+   Region the zone stands in.
+   */
+  readonly region: string;
+  /**
+   Status Compute Engine reports, as printed.
+   */
+  readonly status: string;
+};
+
+/**
+ One disk as mvm reads it from a Compute Engine disks listing.
+
+ @example
+ ```ts
+ const disk: GcloudDisk = {
+   labels: { mvm: 'true' },
+   name: 'mvm-dev',
+   region: 'northamerica-northeast1',
+   status: 'READY',
+   type: 'hyperdisk-balanced',
+   zone: 'northamerica-northeast1-a',
+ };
+ ```
+ */
+export type GcloudDisk = {
+  /**
+   Disk name.
+   */
+  readonly name: string;
+  /**
+   Zone the disk stands in.
+   */
+  readonly zone: string;
+  /**
+   Region the zone belongs to.
+   */
+  readonly region: string;
+  /**
+   Disk status, as printed.
+   */
+  readonly status: string;
+  /**
+   Disk type name, or empty text when the record named none.
+   */
+  readonly type: string;
+  /**
+   Labels the disk carries, copying only text values.
+   */
+  readonly labels: Readonly<Record<string, string>>;
+};
+
+//endregion Shapes

@@ -71,6 +71,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./beam/index.ts')).beamBackend;
     },
   },
+  gcloud: {
+    meta: {
+      description: 'Google Compute Engine instances driven through the gcloud command (any platform; uses the existing gcloud login; this build carries records, listing, destroy and sizes)',
+      platforms: 'all',
+    },
+    load: async function loadGcloud(): Promise<Backend> {
+      return (await import('./gcloud/index.ts')).gcloudBackend;
+    },
+  },
   hetzner: {
     meta: {
       description: 'Hetzner Cloud servers provisioned over the HTTP API (any platform; needs HCLOUD_TOKEN and an OpenSSH client)',

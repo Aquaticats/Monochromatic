@@ -25,7 +25,7 @@ import type { ScreenMode, } from '../screen-mode.ts';
  const kind: BackendKind = 'hetzner';
  ```
  */
-export type BackendKind = 'beam' | 'hetzner' | 'libvirt' | 'ovh';
+export type BackendKind = 'beam' | 'gcloud' | 'hetzner' | 'libvirt' | 'ovh';
 
 //endregion Backend kind
 
