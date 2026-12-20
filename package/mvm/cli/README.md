@@ -806,6 +806,21 @@ Spot is asked for first with `--instance-termination-action=DELETE`;
 a capacity refusal moves to the next priced option,
 and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
 reading the quota through `gcloud quotas info describe` and counting running machines.
+`MVM_GCLOUD_QUOTA_RETRY_MS`,
+`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+the one-second destroy listing poll interval and the two-second SSH readiness
+poll interval when they hold positive whole numbers,
+for a slow host or a test that supplies its own waits.
+A command on a fresh instance is tried again every two seconds while IAP answers
+`4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
+up to 120 seconds;
+the probe's first IAP connection took 31.335 seconds
+([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
+section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
+seconds from its first attempt,
+35.998 seconds after the machine was ready;
+120 seconds is 3.8 times the slower measured wait.
+Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.

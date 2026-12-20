@@ -15,8 +15,10 @@ export {
   bootDiskTypeForMachineType,
   DEFAULT_NETWORK_ROUTE,
   DELETE_TIMEOUT_MS,
+  DESTROY_POLL_ENV as GCLOUD_DESTROY_POLL_ENV,
   DESTROY_POLL_MS as GCLOUD_DESTROY_POLL_MS,
   DESTROY_TIMEOUT_MS as GCLOUD_DESTROY_TIMEOUT_MS,
+  gcloudDestroyPollMs,
   GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_COMMAND_ENV,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
@@ -270,7 +272,9 @@ export {
   gcloudQuotaAcceptedLine,
   gcloudQuotaWaitStartLine,
   GCLOUD_MILLISECONDS_PER_SECOND,
+  GCLOUD_QUOTA_RETRY_INTERVAL_ENV,
   GCLOUD_QUOTA_RETRY_INTERVAL_MS,
+  gcloudQuotaRetryIntervalMs,
   handleGcloudQuotaRefusal,
   type GcloudQuotaWaitState,
 } from './quota-wait.ts';
@@ -295,6 +299,15 @@ export {
 } from './scp.ts';
 export { gcloudRun, } from './run.ts';
 export { gcloudRunCommit, } from './run-commit.ts';
+export {
+  GCLOUD_SSH_READY_POLL_ENV,
+  GCLOUD_SSH_READY_POLL_MS,
+  gcloudSshReadyPollMs,
+} from './run-commit-ssh-ready.ts';
+export {
+  isIapNotReadyFailure,
+  runGcloudWaitingForIap,
+} from './iap-not-ready-retry.ts';
 export {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   gcloudGuestCommandWords,

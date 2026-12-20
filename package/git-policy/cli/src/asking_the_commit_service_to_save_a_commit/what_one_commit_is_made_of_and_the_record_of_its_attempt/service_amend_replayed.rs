@@ -424,7 +424,7 @@ pub(crate) fn the_amendment_lands_as_new(
     native_inputs: &NativeInputs,
     id: &str,
     arguments: &[std::ffi::OsString],
-) -> Result<(CommitRequest, String, String), TransactionStop> {
+) -> Result<(CommitRequest, String, String, Vec<String>), TransactionStop> {
     let settled: String = crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::captured_tree(
         invocation.context,
         invocation.cwd,
@@ -439,10 +439,13 @@ pub(crate) fn the_amendment_lands_as_new(
     };
     let made: String = rebuilt_onto(fields, &site, settled.as_str(), ready.base.as_str())?;
     let subject: String = fields.subject();
+    let warnings: Vec<String> = crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_warning_sentences(
+        fields.message.as_slice(),
+    );
     let sent: CommitRequest = // The amendment is built from the replay of this command's own change, never in a shadow the service drew, so it names
     //  no drawn tree.
     request_for_git_built(ready, native_inputs, id, made, false, None);
-    return Ok((sent, ready.base.clone(), subject));
+    return Ok((sent, ready.base.clone(), subject, warnings));
 }
 
 /// Controls for the commit an amend makes stay out of the release executable.

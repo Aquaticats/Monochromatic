@@ -82,6 +82,11 @@ export type CommandOutput = {
   readonly killedByItsOwnBound?: boolean;
 
   /**
+   Whether the command stopped waiting for a worktree add that was still running and left it running to its end.
+   */
+  readonly leftRunning?: boolean;
+
+  /**
    The signal that ended the command, when a signal ended it rather than an exit.
    */
   readonly signal?: string;

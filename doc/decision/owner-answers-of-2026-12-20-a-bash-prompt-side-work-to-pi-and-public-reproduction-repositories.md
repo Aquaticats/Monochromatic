@@ -447,6 +447,22 @@ Asked whether `AGENTS.md` gains a rule that docs in this public repository name 
 proposed after a commit named two of the owner's home folders,
 the owner chose "No rule".
 
+## The Stop hook fix
+
+After the Stop hook blocked a stop of this session that announced a step waiting on a running Pi run,
+the owner wrote:
+"Fix the hook too."
+The same words named the Stop hook on 2026-12-15
+([that record](owner-answers-of-2026-12-15-on-the-stop-hook-peer-waits-and-admitted-gap-phrases.md)).
+No question was put:
+the behaviour to fix was one,
+and its own definitions already said the stop should be released.
+A Pi run fixed it in `package/claude-code-plugin/source` and measured it,
+in `package/claude-code-plugin/stop-reminder/doc/running-job-step-dependency.md`;
+it merged on 2026-12-20.
+The run made 4,697 paid judge calls;
+its brief set no ceiling.
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

@@ -24,6 +24,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 import {
   describe,
@@ -60,10 +61,15 @@ const CONTROL_WINDOWS: QuietWindows = quietWindowsOf({ environment: { CLI_GIT_CH
 const CONTROL_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
- The file the stand-in's silent add writes only if it reaches its own end instead of being ended by the launcher's bound, which a
- control asserts is absent: its absence is the order the bound is for, with no millisecond read by this test.
+ The file the stand-in's silent add writes when it reaches its own end after the launcher stopped waiting, which a control checks
+ is there: the add was left running to its end rather than ended.
  */
 const SILENT_ADD_ENDED_ON_ITS_OWN_MARKER = 'silent-add-ended-on-its-own.txt';
+
+/**
+ The file the stand-in's timer-only add writes at its own end, which a control checks so the stand-in ends after the control.
+ */
+const TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER = 'timer-only-ended-on-its-own.txt';
 
 /**
  The opening of the text the stand-in prints of the window it ended the add under, whose figure a control reads to show the bound
@@ -434,7 +440,7 @@ await describe({
           },
         },),
         it({
-          name: 'ends an add that prints nothing only after the window, saying which window it was and where that window comes from',
+          name: 'stops waiting for an add that prints nothing at the window and leaves it running to its end, saying which window it was and where that window comes from',
           timeout: CONTROL_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder();
@@ -445,35 +451,70 @@ await describe({
               folder: folder.path,
               scenario: 'silent',
             },);
-            // The add would have ended on its own only by writing this marker, so its absence says the launcher's bound ended the
-            // add before the add could end itself: an order of events, not a length the host can stretch.
-            const endedOnItsOwn = await isThere(join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,));
-            expect(endedOnItsOwn,).toBe(false,);
-            // The line says what happened, the window that held and where that window comes from.
+            // The add reaches its own end only by writing this marker, so its presence says the launcher stopped waiting without
+            // ending the add.
+            /**
+             The file the add writes at its own end.
+             */
+            const marker = join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,);
+            /**
+             When this control stops waiting for the add's own marker.
+             */
+            const deadline = Date.now() + 20_000;
+            /* oxlint-disable eslint/no-await-in-loop -- the add ends on its own schedule after the launcher stopped waiting. See doc/lint/sequential-awaits.md. */
+            while (!await isThere(marker,)) {
+              if (Date.now() >= deadline) {
+                break;
+              }
+              await wait(200,);
+            }
+            /* oxlint-enable eslint/no-await-in-loop */
+            const endedOnItsOwn = await isThere(marker,);
+            expect(endedOnItsOwn,).toBe(true,);
+            // The line says what happened, that the add was left running, the window that held and where that window comes from.
+            expect(outcome.failed,).toContain('left the add running',);
             expect(outcome.failed,).toContain('showed no sign of work for',);
             expect(outcome.failed,).toContain('is the window the Git policy wrapper gives a bulk step',);
             expect(outcome.failed,).toContain('CLI_GIT_CHILD_WAIT_SECONDS',);
-            // The silence the line reports is at least the window the control gave its add, so the add was ended after that window
-            // and not before it.
+            // The silence the line reports is at least the window the control gave its add, so the launcher stopped waiting after
+            // that window and not before it.
             const quietSeconds = quietSecondsIn({ line: outcome.failed ?? '', });
             expect(quietSeconds,).not.toBe(NO_QUIET_SECONDS);
             expect(Number(quietSeconds,),).toBeGreaterThanOrEqual(CONTROL_WINDOWS.bulkMilliseconds / 1_000,);
           },
         },),
         it({
-          name: 'ends an add whose notice only counts while nothing moves, because a clock is no sign of work',
+          name: 'stops waiting for an add whose notice only counts while nothing moves and leaves it running, because a clock is no sign of work',
           timeout: CONTROL_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder();
             /**
              What the launcher did with an add that prints one step and a rising figure.
              */
-            const { outcome, } = await anAdd({
+            const { outcome, worktree, } = await anAdd({
               folder: folder.path,
               scenario: 'timer-only',
             },);
+            expect(outcome.failed,).toContain('left the add running',);
             expect(outcome.failed,).toContain('showed no sign of work for',);
             expect(outcome.failed,).toContain('while it is copying the ignored files into the new worktree',);
+            /**
+             The file the stand-in writes at its own end.
+             */
+            const marker = join(worktree, TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER,);
+            /**
+             When this control stops waiting for the stand-in to end on its own.
+             */
+            const deadline = Date.now() + 10_000;
+            /* oxlint-disable eslint/no-await-in-loop -- the stand-in ends on its own after the launcher stopped waiting. See doc/lint/sequential-awaits.md. */
+            while (!await isThere(marker,)) {
+              if (Date.now() >= deadline) {
+                break;
+              }
+              await wait(200,);
+            }
+            /* oxlint-enable eslint/no-await-in-loop */
+            expect(await isThere(marker,),).toBe(true,);
           },
         },),
         it({

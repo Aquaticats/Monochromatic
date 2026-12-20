@@ -1,40 +1,15 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:58:00-05:00.
+State on 2026-12-20T17:21:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## No run is going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-unless it says otherwise.
-
-- A gate review of the design runs as a Claude Code subagent on Sonnet;
-  its findings come back to this session.
-- An independent review of the design,
-  on DeepSeek through Pi,
-  is in:
-  fourteen findings,
-  kept at `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/independent-review-of-the-async-prompt-design-2026-12-20.md` until the design is revised from them.
-  Four needed prototypes,
-  which run:
-  `pi-prototype-before-enter-beside-the-repaint-in-zsh-1` and `pi-prototype-before-enter-beside-the-repaint-in-fish-1` run `before-enter` beside the zsh and fish repaints;
-  `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-2` shows a worker outside PowerShell on Windows painting and ending at Enter,
-  in a guest `win-prompt-repaint-2-2026-12-20` under `mvm` with the `libvirt` backend;
-  `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-4` shows the PowerShell on Linux writer ended at Enter.
-
-- `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
-  which blocked a stop announcing a step that waited on a running job,
-  in the worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job`
-  on the branch `fix/claude-code-plugin-source-stop-hook-releases-a-step-that-waits-on-a-running-job`.
-  The owner asked:
-  "Fix the hook too."
-  When it ends,
-  read its report and measurements,
-  run the compile check after merging `main` into the branch,
-  merge it,
-  and remove the worktree.
+Both reviews of the design are in,
+and every prototype they asked for has been written into it.
+The design waits for the owner's acceptance.
 
 
 ## The PowerShell prototypes are in
@@ -130,10 +105,8 @@ not in OdyTTY.
 
 ## Next
 
-- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` has every section written.
-  It goes to its gate review,
-  then to the owner for acceptance;
-  nothing is built before that.
+- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` was put to the owner for acceptance on 2026-12-20.
+  Nothing is built before that.
 
 ## Not started
 

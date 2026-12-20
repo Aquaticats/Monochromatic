@@ -92,10 +92,21 @@ const WORKING_STEPS: readonly string[] = [
 const COPYING_STEP = 'it is copying the ignored files into the new worktree';
 
 /**
- Milliseconds the `silent` scenario waits, which is long enough that only the launcher's own bound can end it and short enough that
- a control whose stop failed leaves no process of its own behind for long.
+ Milliseconds the `silent` scenario waits, which is long enough that the launcher's own bound stops waiting first and short enough
+ that a control leaves no process of its own behind for long.
  */
 const SILENT_MILLISECONDS = 15_000;
+
+/**
+ Milliseconds the `timer-only` scenario keeps printing one rising clock notice, which is longer than the control's four-second
+ window so the launcher stops waiting, and short enough that the stand-in ends on its own after the control does.
+ */
+const TIMER_ONLY_MILLISECONDS = 6_000;
+
+/**
+ The file the `timer-only` scenario writes at its own end, which a control checks so the stand-in ends after the control.
+ */
+const TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER = 'timer-only-ended-on-its-own.txt';
 
 /**
  The file the `silent` scenario writes only if it reaches its own end instead of being ended by the launcher's bound, which a control
@@ -262,16 +273,29 @@ async function play(): Promise<void> {
     return;
   }
   if (named === 'timer-only') {
-    for (;;) {
+    while ((Date.now() - beganAt) < TIMER_ONLY_MILLISECONDS) {
+      /* oxlint-disable eslint/no-await-in-loop -- a notice repeats at a cadence, which is the whole of this scenario */
       // One step, one rising figure: what the clock prints while nothing moves. The first line comes at once, so the clock the
       // launcher starts at the process is never what this scenario measures.
       say({ line: noticeLine({
         waited: Date.now() - beganAt,
         step: COPYING_STEP,
       },), });
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a notice repeats at a cadence, which is the whole of this scenario
       await wait(STEP_MILLISECONDS,);
+      /* oxlint-enable eslint/no-await-in-loop */
     }
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        folder,
+        TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER,
+      ),
+      'the timer-only add reached its own end\n',
+    );
+    return;
   }
   if (named === 'silent-then-work') {
     // A line at once, so the silence this scenario plays is the add's and not the machine's start-up, then nothing for a while,

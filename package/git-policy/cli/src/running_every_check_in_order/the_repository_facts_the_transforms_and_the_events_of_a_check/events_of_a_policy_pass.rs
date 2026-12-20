@@ -288,6 +288,9 @@ fn event_type(event: &PolicyEvent) -> &'static str {
         PolicyEvent::CoreFinding {
             ..
         } => return "core-finding",
+        PolicyEvent::Warning {
+            ..
+        } => return "warning",
         PolicyEvent::EngineFailure {
             ..
         } => return "engine-failure",
@@ -348,6 +351,13 @@ pub fn render_policy_event(
             push_text_field(&mut line, "trigger", trigger_name(Trigger::PreForward));
             push_text_field(&mut line, "coreId", core_id);
             push_text_field(&mut line, "code", format!("{core_id}/{code}").as_str());
+            push_text_field(&mut line, "message", message.as_str());
+        }
+        PolicyEvent::Warning {
+            code,
+            message,
+        } => {
+            push_text_field(&mut line, "code", code);
             push_text_field(&mut line, "message", message.as_str());
         }
         PolicyEvent::EngineFailure {

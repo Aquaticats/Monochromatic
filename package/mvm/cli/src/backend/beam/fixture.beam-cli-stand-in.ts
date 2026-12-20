@@ -15,15 +15,16 @@
  */
 
 import {
-  access,
   appendFile,
   mkdir,
-  open,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
@@ -49,12 +50,19 @@ const worldPath = join(
 );
 
 /**
- File holding the guest files the push and pull commands write and read.
+ Directory holding the guest files the push and pull commands write and read,
+ one file per machine and guest path so parallel ranges never share a lock.
  */
-const guestFilesPath = join(
+const guestFilesDirectory = join(
   stateDirectory,
-  'guest-files.json',
+  'guest-files',
 );
+
+/**
+ Sentinel saying a guest file is absent from both the stored files and the
+ scenario's file contents.
+ */
+const NO_SAVED_FILE = Symbol('NO_SAVED_FILE: guest file absent from the stand-in',);
 
 /**
  Bytes one `mvm pull` chunk command returns, matching `PULL_CHUNK_BYTES`.
@@ -193,63 +201,142 @@ async function writeWorld(world: StandInWorld,): Promise<void> {
 /**
  Whether a parsed value is a map of path maps.
 
- @param value - parsed JSON value
- 
- @returns whether the value is a map of records of strings
+/**
+ Path under the stand-in state where one machine and guest path's bytes live
+ without a shared lock or a shared JSON document.
+
+ @param name - full machine name
+
+ @param guestPath - path in the guest
+
+ @returns the file's path in the stand-in state
  */
-function isGuestFileMap(value: unknown,): value is Record<string, Record<string, string>> {
-  if ((typeof value) !== 'object')
-    return false;
-  if (value === null)
-    return false;
-  if (Array.isArray(value,))
-    return false;
-  for (const entry of Object.values(value,)) {
-    if ((typeof entry) !== 'object')
-      return false;
-    if (entry === null)
-      return false;
-    if (Array.isArray(entry,))
-      return false;
-  }
-  return true;
+function guestFilePathOf({
+  guestPath,
+  name,
+}: {
+  readonly guestPath: string;
+  readonly name: string;
+},): string {
+  /**
+   Machine name bytes encoded so no separator or traversal can reach a parent folder.
+   */
+  const machineBytes = Buffer.from(
+    name,
+    'utf8',
+  );
+  /**
+   Guest path bytes encoded the same way.
+   */
+  const guestPathBytes = Buffer.from(
+    guestPath,
+    'utf8',
+  );
+  return join(
+    guestFilesDirectory,
+    machineBytes.toString('hex',),
+    guestPathBytes.toString('hex',),
+  );
 }
 
 /**
- Reads the guest files the push and pull commands share.
+ Reads one guest file's bytes from the stored files or a scenario.
 
- @returns full machine name mapped to guest path mapped to base64 content
+ @param name - full machine name
+
+ @param guestPath - path in the guest
+
+ @param world - stand-in world holding scenario file contents
+
+ @returns the bytes, or {@link NO_SAVED_FILE}
  */
-async function readGuestFiles(): Promise<Record<string, Record<string, string>>> {
+async function readGuestFile({
+  guestPath,
+  name,
+  world,
+}: {
+  readonly guestPath: string;
+  readonly name: string;
+  readonly world: StandInWorld;
+},): Promise<Buffer | typeof NO_SAVED_FILE> {
   try {
-    /**
-     Parsed value of the guest files file, before its shape is checked.
-     */
-    const parsed: unknown = JSON.parse(await readFile(
-      guestFilesPath,
-      'utf8',
-    ),);
-    if (!isGuestFileMap(parsed,))
-      throw new Error('the stand-in guest files file holds no path map',);
-    return parsed;
+    return await readFile(guestFilePathOf({
+      guestPath,
+      name,
+    },),);
   }
   catch (error) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return {};
-    throw error;
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')))
+      throw error;
   }
+  /**
+   Scenario file content, when the case wrote one.
+   */
+  const scenario = world.fileContents?.[guestPath];
+  if (scenario === undefined)
+    return NO_SAVED_FILE;
+  return Buffer.from(
+    scenario,
+    'utf8',
+  );
 }
 
 /**
- Writes the guest files back.
+ Stores one guest file's bytes in its own file.
 
- @param files - files to write
+ @param name - full machine name
+
+ @param guestPath - path in the guest
+
+ @param bytes - content to store
  */
-async function writeGuestFiles(files: Record<string, Record<string, string>>,): Promise<void> {
+async function writeGuestFile({
+  bytes,
+  guestPath,
+  name,
+}: {
+  readonly bytes: Buffer;
+  readonly guestPath: string;
+  readonly name: string;
+},): Promise<void> {
+  /**
+   File this guest path lives in.
+   */
+  const path = guestFilePathOf({
+    guestPath,
+    name,
+  },);
+  await mkdir(
+    dirname(path,),
+    { recursive: true, },
+  );
   await writeFile(
-    guestFilesPath,
-    JSON.stringify(files,),
+    path,
+    bytes,
+  );
+}
+
+/**
+ Removes one stored guest file, ignoring one that was never stored.
+
+ @param name - full machine name
+
+ @param guestPath - path in the guest
+ */
+async function removeGuestFile({
+  guestPath,
+  name,
+}: {
+  readonly guestPath: string;
+  readonly name: string;
+},): Promise<void> {
+  await rm(
+    guestFilePathOf({
+      guestPath,
+      name,
+    },),
+    { force: true, },
   );
 }
 
@@ -275,80 +362,6 @@ async function gzipBuffer(input: Buffer,): Promise<Buffer> {
   return await promisify(gzip,)(input,);
 }
 
-/**
- Opens the guest files lock file, waiting for its holder to release it.
-
- @param lockPath - lock file to create exclusively
-
- @returns the open lock handle
-
- @throws Error when another holder keeps the lock for too long
- */
-async function openGuestFilesLock(lockPath: string,): Promise<Awaited<ReturnType<typeof open>>> {
-  for (let attempt = 0; attempt < 1_000; attempt += 1) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one retry waits for the lock holder
-      return await open(
-        lockPath,
-        'wx',
-      );
-    }
-    catch (error: unknown) {
-      if (Error.isError(error,)
-        && ('code' in error)
-        && (error.code === 'EEXIST')) {
-        // oxlint-disable-next-line no-await-in-loop -- one wait between lock attempts
-        await wait(5,);
-        continue;
-      }
-      throw error;
-    }
-  }
-  throw new Error('the guest files lock was not released in time',);
-}
-
-/**
- Reads, changes and writes the guest files under one short file lock, so parallel
- push ranges do not overwrite one another's entries.
-
- @param run - change made to the read files
-
- @returns what `run` returned
- */
-async function withGuestFilesLock<T>(
-  run: (files: Record<string, Record<string, string>>,) => T | Promise<T>,
-): Promise<T> {
-  /**
-   Lock file beside the guest files.
-   */
-  const lockPath = `${guestFilesPath}.lock`;
-  /**
-   Open lock handle, released when this scope ends.
-   */
-  const handle = await openGuestFilesLock(lockPath,);
-  /**
-   Releases the lock file when the change ends.
-   */
-  await using _lock = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await handle.close();
-      await rm(
-        lockPath,
-        { force: true, },
-      );
-    },
-  };
-  /**
-   Guest files as they stand under the lock.
-   */
-  const files = await readGuestFiles();
-  /**
-   What the change returned.
-   */
-  const result = await run(files,);
-  await writeGuestFiles(files,);
-  return result;
-}
 
 /**
  Records one invocation.
@@ -726,12 +739,6 @@ async function vmNew(args: readonly string[],): Promise<void> {
 }
 
 /**
- Sentinel saying a guest file is absent from both the pushed map and the
- scenario's file contents.
- */
-const NO_SAVED_FILE = Symbol('NO_SAVED_FILE: guest file absent from the stand-in',);
-
-/**
  Runs the stand-in's `vm template` command.
 
  @param args - words after `template`
@@ -796,49 +803,6 @@ async function vmTemplate({
   process.stderr
     .write(`Error: the stand-in does not answer vm template ${subcommand}\n`,);
   process.exitCode = 1;
-}
-
-/**
- Reads one guest file's base64 content from a pushed map or a scenario.
-
- @param files - pushed guest files, keyed by machine then path
-
- @param guestPath - path in the guest
-
- @param name - full machine name
-
- @param world - stand-in world holding scenario file contents
-
- @returns base64 content, or {@link NO_SAVED_FILE}
- */
-function savedFileOf({
-  files,
-  guestPath,
-  name,
-  world,
-}: {
-  readonly files: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  readonly guestPath: string;
-  readonly name: string;
-  readonly world: StandInWorld;
-},): string | typeof NO_SAVED_FILE {
-  /**
-   Content an earlier push stored.
-   */
-  const pushed = files[name]?.[guestPath];
-  if (pushed !== undefined)
-    return pushed;
-  /**
-   Scenario file content, when the case wrote one.
-   */
-  const scenario = world.fileContents?.[guestPath];
-  if (scenario === undefined)
-    return NO_SAVED_FILE;
-  return Buffer.from(
-    scenario,
-    'utf8',
-  )
-    .toString('base64',);
 }
 
 /**
@@ -1012,10 +976,6 @@ async function vmExec({
     },);
     return;
   }
-  /**
-   The guest files shared by push and pull.
-   */
-  const files = await readGuestFiles();
   if ((command[0] === 'sh')
     && ((command[1] === '-c')
       && ((command[2] === 'cat > "$1"')
@@ -1024,13 +984,10 @@ async function vmExec({
      Guest path the push writes.
      */
     const guestPath = (command[4] as string);
-    await withGuestFilesLock(function storeRaw(current,) {
-      /**
-       This machine's file map.
-       */
-      const forMachine = current[name] ?? {};
-      forMachine[guestPath] = input.toString('base64',);
-      current[name] = forMachine;
+    await writeGuestFile({
+      bytes: input,
+      guestPath,
+      name,
     },);
     answerJson({
       value: {
@@ -1053,13 +1010,10 @@ async function vmExec({
      Decompressed host range.
      */
     const decompressed = await gunzipBuffer(input,);
-    await withGuestFilesLock(function storeDecompressed(current,) {
-      /**
-       This machine's file map.
-       */
-      const forMachine = current[name] ?? {};
-      forMachine[guestPath] = decompressed.toString('base64',);
-      current[name] = forMachine;
+    await writeGuestFile({
+      bytes: decompressed,
+      guestPath,
+      name,
     },);
     answerJson({
       value: {
@@ -1083,39 +1037,29 @@ async function vmExec({
      */
     const partPaths = command.slice(5,);
     /**
+     Joined bytes, built as ranges are read.
+     */
+    const parts: Buffer[] = [];
+    /**
      Whether every range existed and was joined.
      */
-    const joined = await withGuestFilesLock(function joinRanges(current,) {
+    let joined = true;
+    for (const partPath of partPaths) {
       /**
-       This machine's file map.
+       Saved range content.
        */
-      const forMachine = current[name] ?? {};
-      /**
-       Joined bytes, built as ranges are read.
-       */
-      const parts: Buffer[] = [];
-      for (const partPath of partPaths) {
-        /**
-         Saved range content.
-         */
-        const saved = forMachine[partPath];
-        if (saved === undefined)
-          return false;
-        parts.push(Buffer.from(
-          saved,
-          'base64',
-        ),);
+      // oxlint-disable-next-line no-await-in-loop -- one range file per part, read in order
+      const saved = await readGuestFile({
+        guestPath: partPath,
+        name,
+        world,
+      },);
+      if (saved === NO_SAVED_FILE) {
+        joined = false;
+        break;
       }
-      forMachine[guestPath] = Buffer.concat(parts,)
-        .toString('base64',);
-      for (const partPath of partPaths)
-        Reflect.deleteProperty(
-          forMachine,
-          partPath,
-        );
-      current[name] = forMachine;
-      return true;
-    },);
+      parts.push(saved,);
+    }
     if (!joined) {
       answerJson({
         status: 1,
@@ -1126,6 +1070,18 @@ async function vmExec({
         },
       },);
       return;
+    }
+    await writeGuestFile({
+      bytes: Buffer.concat(parts,),
+      guestPath,
+      name,
+    },);
+    for (const partPath of partPaths) {
+      // oxlint-disable-next-line no-await-in-loop -- one range file removed after the join
+      await removeGuestFile({
+        guestPath: partPath,
+        name,
+      },);
     }
     answerJson({
       value: {
@@ -1140,18 +1096,13 @@ async function vmExec({
     && ((command[1] === '-c')
       && ((command[2] === 'rm --force -- "$@"')
         && (command[3] === 'mvm-push-ranges')))) {
-    await withGuestFilesLock(function removeRanges(current,) {
-      /**
-       This machine's file map.
-       */
-      const forMachine = current[name] ?? {};
-      for (const partPath of command.slice(4,))
-        Reflect.deleteProperty(
-          forMachine,
-          partPath,
-        );
-      current[name] = forMachine;
-    },);
+    for (const partPath of command.slice(4,)) {
+      // oxlint-disable-next-line no-await-in-loop -- one temporary range removed after a failed push
+      await removeGuestFile({
+        guestPath: partPath,
+        name,
+      },);
+    }
     answerJson({
       value: {
         exit_code: 0,
@@ -1178,8 +1129,7 @@ async function vmExec({
     /**
      Content saved by an earlier push.
      */
-    const saved = savedFileOf({
-      files,
+    const saved = await readGuestFile({
       guestPath,
       name,
       world,
@@ -1195,18 +1145,11 @@ async function vmExec({
       },);
       return;
     }
-    /**
-     The saved bytes, whose length answers the size command.
-     */
-    const savedBytes = Buffer.from(
-      saved,
-      'base64',
-    );
     answerJson({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${String(savedBytes.length,)}\n`,
+        stdout: `${String(saved.length,)}\n`,
       },
     },);
     return;
@@ -1230,8 +1173,7 @@ async function vmExec({
     /**
      Content saved by an earlier push.
      */
-    const saved = savedFileOf({
-      files,
+    const saved = await readGuestFile({
       guestPath,
       name,
       world,
@@ -1250,10 +1192,7 @@ async function vmExec({
     /**
      The saved bytes.
      */
-    const bytes = Buffer.from(
-      saved,
-      'base64',
-    );
+    const bytes = saved;
     /**
      Where one chunk begins.
      */

@@ -1,16 +1,17 @@
 //! What:
 //!  Controls for the closing-keyword rule:
-//!  every keyword and reference form is refused with its sentence,
-//!  `Refs #N` and an ordinary word before a number are accepted,
-//!  quotations and code spans are refused under the stricter reading,
+//!  every keyword and reference form warns with its sentence,
+//!  `Refs #N` and an ordinary word before a number warn nothing,
+//!  quotations and code spans warn under the stricter reading,
+//!  the warning count equals the closing words before references,
 //!  and the scan is one linear pass.
 //! Why:
 //!  Issue 7124 was a quotation that closed issue 7120 on GitHub,
-//!  so the rule must name the word and reference in a sentence a person understands and must not miss a form.
+//!  so the rule must name the word and reference in a sentence a person understands and must not miss a form or a repeat.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(closingKeywordInMessage(new TextEncoder().encode('Fixes #1'))?.sentence).toContain('Fixes');
+//! expect(closingKeywordWarningsInMessage(new TextEncoder().encode('Fixes #1'))[0].sentence).toContain('Fixes');
 //! ```
 
 use super::*;
@@ -21,80 +22,90 @@ const KEYWORDS: &[&str] = &[
     "close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves", "resolved",
 ];
 
-/// Every documented keyword is refused and the sentence names the word,
+/// Every documented keyword warns and the sentence names the word,
 /// the reference and `Refs #N`.
 #[test]
-fn every_closing_keyword_is_refused_with_its_sentence() {
+fn every_closing_keyword_warns_with_its_sentence() {
     for keyword in KEYWORDS {
         // One message per keyword before the same reference.
         let message: String = format!("{keyword} #7120");
-        // The rule answers with a refusal.
-        let refusal: ClosingKeywordRefusal = closing_keyword_in_message(message.as_bytes())
-            .expect("a closing keyword before a number is refused");
+        // The rule answers with one warning.
+        let found: Vec<ClosingKeywordWarning> =
+            closing_keyword_warnings_in_message(message.as_bytes());
+        assert_eq!(found.len(), 1, "{message}");
         // The word is kept as written.
-        assert_eq!(refusal.keyword, *keyword);
+        assert_eq!(found[0].keyword, *keyword);
         // The reference is kept as written.
-        assert_eq!(refusal.reference, "#7120");
+        assert_eq!(found[0].reference, "#7120");
         // The sentence names the word.
         assert!(
-            refusal.sentence.contains(format!("\"{keyword}\"").as_str()),
+            found[0]
+                .sentence
+                .contains(format!("\"{keyword}\"").as_str()),
             "{}",
-            refusal.sentence
+            found[0].sentence
         );
         // The sentence names the reference.
         assert!(
-            refusal.sentence.contains("\"#7120\""),
+            found[0].sentence.contains("\"#7120\""),
             "{}",
-            refusal.sentence
+            found[0].sentence
         );
         // The sentence names the valid form.
         assert!(
-            refusal.sentence.contains("\"Refs #N\""),
+            found[0].sentence.contains("\"Refs #N\""),
             "{}",
-            refusal.sentence
+            found[0].sentence
         );
         // The sentence also shows the number in the example.
         assert!(
-            refusal.sentence.contains("\"Refs #7120\""),
+            found[0].sentence.contains("\"Refs #7120\""),
             "{}",
-            refusal.sentence
+            found[0].sentence
+        );
+        // The sentence no longer says the message is refused.
+        assert!(
+            !found[0].sentence.contains("refused"),
+            "{}",
+            found[0].sentence
         );
     }
 }
 
-/// The example refusal pins the exact sentence a person reads for the issue's own quotation.
+/// The example warning pins the exact sentence a person reads for the issue's own quotation.
 #[test]
 fn the_sentence_names_the_word_reference_and_valid_form_in_plain_words() {
     // The exact sentence for the quotation that caused issue 7124.
-    let refusal: ClosingKeywordRefusal =
-        closing_keyword_in_message(b"Resolve #7120 - the git wrapper should handle this")
-            .expect("refused");
+    let found: Vec<ClosingKeywordWarning> =
+        closing_keyword_warnings_in_message(b"Resolve #7120 - the git wrapper should handle this");
+    assert_eq!(found.len(), 1);
     // The sentence is one a person understands without the repository rule.
     assert_eq!(
-        refusal.sentence,
-        "Commit message refused: the closing word \"Resolve\" before the issue reference \"#7120\" would close that issue on GitHub when this commit is merged into the default branch. Write \"Refs #N\" instead, for example \"Refs #7120\"."
+        found[0].sentence,
+        "The closing word \"Resolve\" before the issue reference \"#7120\" will close that issue on GitHub when this commit reaches the default branch. To name the issue without closing it, write \"Refs #N\", for example \"Refs #7120\"."
     );
 }
 
 /// All three documented reference forms,
 /// including a pull URL,
-/// are refused.
+/// warn.
 #[test]
-fn each_reference_form_is_refused() {
+fn each_reference_form_warns() {
     // The same-repository number form.
     for reference in ["#10", "octo-org/octo-repo#100"] {
         // The sentence names this reference.
         let message: String = format!("Fixes {reference}");
-        // The rule answers with a refusal.
-        let refusal: ClosingKeywordRefusal =
-            closing_keyword_in_message(message.as_bytes()).expect("reference refused");
+        // The rule answers with one warning.
+        let found: Vec<ClosingKeywordWarning> =
+            closing_keyword_warnings_in_message(message.as_bytes());
+        assert_eq!(found.len(), 1, "{message}");
         // The reference is exactly as written.
-        assert_eq!(refusal.reference, reference);
+        assert_eq!(found[0].reference, reference);
         // The sentence names the valid form.
         assert!(
-            refusal.sentence.contains("\"Refs #N\""),
+            found[0].sentence.contains("\"Refs #N\""),
             "{}",
-            refusal.sentence
+            found[0].sentence
         );
     }
     // The issue and pull request link forms, with both schemes and the www host.
@@ -106,22 +117,23 @@ fn each_reference_form_is_refused() {
     ] {
         // The sentence names this link.
         let message: String = format!("Closes {reference}");
-        // The rule answers with a refusal.
-        let refusal: ClosingKeywordRefusal =
-            closing_keyword_in_message(message.as_bytes()).expect("link refused");
+        // The rule answers with one warning.
+        let found: Vec<ClosingKeywordWarning> =
+            closing_keyword_warnings_in_message(message.as_bytes());
+        assert_eq!(found.len(), 1, "{message}");
         // The reference is exactly the link.
-        assert_eq!(refusal.reference, reference);
+        assert_eq!(found[0].reference, reference);
         // The sentence names the valid form.
         assert!(
-            refusal.sentence.contains("\"Refs #N\""),
+            found[0].sentence.contains("\"Refs #N\""),
             "{}",
-            refusal.sentence
+            found[0].sentence
         );
     }
 }
 
 /// Uppercase keywords,
-/// an optional colon and a line break before the reference are refused.
+/// an optional colon and a line break before the reference warn.
 #[test]
 fn case_colon_and_whitespace_are_read_from_the_documentation() {
     // Every spelling of one keyword with a colon, uppercase, or a line break.
@@ -135,16 +147,16 @@ fn case_colon_and_whitespace_are_read_from_the_documentation() {
     ] {
         // The rule finds each one.
         assert!(
-            closing_keyword_in_message(message.as_bytes()).is_some(),
-            "not refused: {message:?}"
+            !closing_keyword_warnings_in_message(message.as_bytes()).is_empty(),
+            "no warning: {message:?}"
         );
     }
 }
 
-/// `Refs #N` is accepted,
-/// and a word that merely contains a keyword before a number is accepted.
+/// `Refs #N` warns nothing,
+/// and a word that merely contains a keyword before a number warns nothing.
 #[test]
-fn refs_and_words_that_only_contain_a_keyword_are_accepted() {
+fn refs_and_words_that_only_contain_a_keyword_warn_nothing() {
     // None of these closes an issue: `Refs` is not a keyword, and `prefix` only contains `fix`.
     for message in [
         "Refs #N",
@@ -157,31 +169,52 @@ fn refs_and_words_that_only_contain_a_keyword_are_accepted() {
         "the fix for issue #5",
         "Fixes #notanumber",
     ] {
-        // The rule accepts each message.
-        assert_eq!(
-            closing_keyword_in_message(message.as_bytes()),
-            None,
-            "wrongly refused: {message:?}"
+        // The rule warns nothing.
+        assert!(
+            closing_keyword_warnings_in_message(message.as_bytes()).is_empty(),
+            "wrongly warned: {message:?}"
         );
     }
 }
 
-/// The stricter reading refuses a keyword inside a quotation or a code span,
+/// The stricter reading warns a keyword inside a quotation or a code span,
 /// where the documentation is silent.
 #[test]
-fn quotation_and_code_span_are_refused_under_the_stricter_reading() {
-    // A quotation and a Markdown code span are both refused.
+fn quotation_and_code_span_warn_under_the_stricter_reading() {
+    // A quotation and a Markdown code span are both warned.
     for message in [
         "The owner wrote \"Resolve #7120 - handle this\".",
         "The message said `Fixes #10` in code.",
         "> Resolve #7120",
     ] {
-        // The rule refuses both.
+        // The rule warns both.
         assert!(
-            closing_keyword_in_message(message.as_bytes()).is_some(),
-            "not refused: {message:?}"
+            !closing_keyword_warnings_in_message(message.as_bytes()).is_empty(),
+            "no warning: {message:?}"
         );
     }
+}
+
+/// The warning count equals the count of closing words before references.
+#[test]
+fn the_warning_count_equals_the_count_of_closing_words_before_references() {
+    // Two keywords before references and one ordinary use of the word, and the repeats are separate warnings.
+    let message: &[u8] = b"Fixes #1 and closes #2; the fix for issue #3, then Fixes #4 again, and Fixes #1 once more.";
+    let found: Vec<ClosingKeywordWarning> = closing_keyword_warnings_in_message(message);
+    assert_eq!(found.len(), 4, "{found:?}");
+    assert_eq!(found[0].reference, "#1");
+    assert_eq!(found[1].reference, "#2");
+    assert_eq!(found[2].reference, "#4");
+    assert_eq!(found[3].reference, "#1");
+    // The same closing word twice before two references is two warnings.
+    let repeated: Vec<ClosingKeywordWarning> =
+        closing_keyword_warnings_in_message(b"Resolve #7 Resolve #8");
+    assert_eq!(repeated.len(), 2);
+    // A message with no closing wording has no warning.
+    assert!(
+        closing_keyword_warning_sentences(b"Refs #7 and the prefix is #8")
+            .is_empty()
+    );
 }
 
 /// The scan visits a large message once and finds a match at its very end.
@@ -194,14 +227,15 @@ fn a_large_message_is_read_in_one_pass_and_a_match_at_its_end_is_found() {
     // Append the closing wording at the very end.
     message.extend_from_slice(b"Fixes #123");
     // The match is found at the end.
-    let refusal: ClosingKeywordRefusal =
-        closing_keyword_in_message(message.as_slice()).expect("the ending match is found");
+    let found: Vec<ClosingKeywordWarning> =
+        closing_keyword_warnings_in_message(message.as_slice());
+    assert_eq!(found.len(), 1);
     // The reference is the one at the end.
-    assert_eq!(refusal.reference, "#123");
+    assert_eq!(found[0].reference, "#123");
     // A megabyte of `prefix` before a number has no match and finishes the same one pass.
     let mut prose: Vec<u8> = b"prefix ".repeat(140_000);
     // Put a number after the prose, with no closing keyword.
     prose.extend_from_slice(b"#123");
-    // The rule accepts the large non-matching message.
-    assert_eq!(closing_keyword_in_message(prose.as_slice()), None);
+    // The rule warns nothing for the large non-matching message.
+    assert!(closing_keyword_warnings_in_message(prose.as_slice()).is_empty());
 }
