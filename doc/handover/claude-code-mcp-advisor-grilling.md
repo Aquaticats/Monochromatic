@@ -354,6 +354,16 @@ after the session first read `claude -p` as the session that hosts the server:
   The deadline is a call's only bound and the ledger records what each call used.
   The owner's answer:
   "No cap (Recommended)".
+- Q44,
+  step eleven,
+  the change to the owner's user settings:
+  apply all four.
+  The server is registered at user scope,
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` is `1`,
+  `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` is `60000`,
+  and `mcp__advisor__*` is allowed.
+  The owner's answer:
+  "Apply all four (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -972,14 +982,49 @@ Started 2026-12-20.
   and the server now knows both and uses the sizes the second names
   (`git log --grep="recognize both size refusal shapes"` finds the commit;
   `two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder holds the shapes).
+- Step nine is done
+  (`measurements-of-the-reviewer-on-recorded-long-sessions.md` in the evidence folder).
+  Of the seven runs the owner chose,
+  five answered and two were refused because the plan's Fable limit was reached.
+  The deadline is twice the longest measured call,
+  664.8 s;
+  the effort stays `xhigh`,
+  because the one comparison of efforts cannot be told from the spread between runs,
+  which the refused repeats would have measured.
+  The constants and their reasons are in `package/advisor/claude-code-mcp/src/index.ts`
+  (`git log --grep="the measured deadline"` finds the commit),
+  and the server passes the effort to every reviewer attempt
+  (`git log --grep="pass an optional reviewer effort"`).
+- The refusal for a plan limit,
+  the last probe of that kind owed,
+  is recorded in the same file.
+- Step eleven is done,
+  as the owner chose in Q44,
+  on 2026-12-20T16:42-05:00.
+  `claude mcp add --scope user advisor` registered the built entry in `~/.claude.json`,
+  and `~/.claude/settings.json` gained the two environment variables and the permission rule;
+  the session kept copies of both files from before the change in its scratch.
+  A new headless session then listed `mcp__advisor__advisor` and no other tool named advisor,
+  called it with nothing passed on its command line,
+  and got a review from Opus,
+  because Fable was at its limit,
+  with the reason in the last line;
+  the owner's ledger holds that call.
+  This session's own harness announced that the built-in advisor tool was gone when the setting landed.
+  The server runs from the built file in the main checkout,
+  so a build of `package/advisor/claude-code-mcp` there changes the advisor of every session started after it.
+- A refusal for a plan's limit is an outcome of its own whose reason names no reset time,
+  and four record kinds of older session files are known
+  (`git log --grep="classify plan-limit refusals apart"`).
 ### Running
 
-Step nine,
-the seven measurement runs the owner chose in Q41,
-as user unit `claude-advisor-step-nine-deadline-measurement`.
-It writes one line for each run to `step9/results.jsonl` under the `keep` folder of the session's scratch,
-and the reviews themselves beside it,
-which stay out of the repository.
+Step twelve,
+two Pi runs that write troubleshooting docs through the skill `troubleshooting-doc`:
+
+- `pi-troubleshooting-claude-print-refusals-and-session-id-after-clear`,
+  on branch `docs/troubleshooting-claude-print-refusals-and-session-id-after-clear`.
+- `pi-troubleshooting-claude-code-session-files`,
+  on branch `docs/troubleshooting-claude-code-session-files`.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
@@ -994,33 +1039,19 @@ and merge again from the main checkout.
 
 ### Not started
 
-- What follows step nine's runs:
-  the deadline constant and the reviewer's effort set from them,
-  with the measurement beside each.
-  The server's call path passes no effort to the reviewer yet;
-  `runReviewer` takes one.
-- Step eleven,
-  the owner's settings,
-  on the owner's word after step nine:
-  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` set to `1`,
-  the server registered at user scope,
-  the permission rule `mcp__advisor__*`,
-  and `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute.
-- Step twelve,
-  the last documentation and checks.
+- The two repeats of step nine that the plan limit refused,
+  which would measure the spread between runs;
+  try them again at the next measurement,
+  not at a reset time.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,
   because the session picker could open one of the owner's real sessions),
-  several scripts at once in Code Mode,
-  and a refusal for a plan limit.
+  and several scripts at once in Code Mode.
 
 ### Waiting for the owner
 
-Nothing now.
-Step eleven,
-the change to the owner's user settings,
-is put to the owner when step nine has set the deadline.
+Nothing.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

@@ -14,6 +14,11 @@
  record;
  an output-limit cut carries `is_error: true`, `terminal_reason: api_error`
  and `api_error: max_output_tokens`;
+ a plan-limit refusal carries `is_error: true`, `terminal_reason: api_error`,
+ `api_error: usage_limit_reached`, `api_error_status: 429` and
+ `api_error_type: rate_limit_error`, as "The plan-limit refusal" of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`
+ records;
  and a rate-limit refusal carries `is_error: true`, `terminal_reason:
  api_error` and an API error `result`.
 
@@ -98,6 +103,34 @@ const OUTPUT_LIMIT_API_ERROR = 'max_output_tokens';
  Stop reason a provider normally uses when the output limit cut the answer.
  */
 const OUTPUT_LIMIT_STOP_REASON = 'max_tokens';
+
+/**
+ Terminal reason a plan-limit refusal carries.
+
+ Measured in "The plan-limit refusal" of the reviewer measurements record.
+ */
+const PLAN_LIMIT_TERMINAL_REASON = 'api_error';
+
+/**
+ API error name a plan-limit refusal carries.
+
+ Measured in "The plan-limit refusal" of the reviewer measurements record.
+ */
+const PLAN_LIMIT_API_ERROR = 'usage_limit_reached';
+
+/**
+ API error status a plan-limit refusal carries.
+
+ Measured in "The plan-limit refusal" of the reviewer measurements record.
+ */
+const PLAN_LIMIT_STATUS = 429;
+
+/**
+ API error type a plan-limit refusal carries.
+
+ Measured in "The plan-limit refusal" of the reviewer measurements record.
+ */
+const PLAN_LIMIT_ERROR_TYPE = 'rate_limit_error';
 
 //endregion Constants
 
@@ -294,6 +327,32 @@ export function interpretReviewerOutput(
       attempt: {
         ...measured,
         outcome: 'cut-at-output-limit',
+        reason,
+      },
+    };
+  }
+
+  /**
+   Whether the run refused the model for its plan usage limit, as the
+   measured refusal shape.
+   */
+  const isPlanLimitRefusal = (parsed.is_error === true)
+    && (terminalReason === PLAN_LIMIT_TERMINAL_REASON)
+    && (apiError === PLAN_LIMIT_API_ERROR)
+    && (apiErrorStatus === PLAN_LIMIT_STATUS)
+    && (apiErrorType === PLAN_LIMIT_ERROR_TYPE);
+
+  if (isPlanLimitRefusal) {
+    /**
+     Plan-limit reason naming the model and no reset time, since reset times
+     the harness gives are unreliable.
+     */
+    const reason = `the plan's usage limit for model ${model} is reached`;
+    l.debug(`model ${model}: plan usage limit reached`,);
+    return {
+      attempt: {
+        ...measured,
+        outcome: 'plan-limit-reached',
         reason,
       },
     };

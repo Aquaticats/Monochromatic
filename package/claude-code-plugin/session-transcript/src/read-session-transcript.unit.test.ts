@@ -300,6 +300,75 @@ await describe({
       },
     },),
     it({
+      name: 'reads a fixture holding the four older bookkeeping kinds with no warning',
+      fn: async () => {
+        /**
+         Logger capturing any warnings.
+         */
+        const { logger, warnings, } = makeRecordingLogger();
+        /**
+         Record kinds older session files hold, one line each.
+         */
+        const olderBookkeepingKinds = ['frame-link', 'agent-name', 'worktree-state', 'relocated',] as const;
+        /**
+         Fixture file holding one record of each older bookkeeping kind.
+         */
+        const transcriptPath = await writeFixture({
+          directory: SCRATCH,
+          name: 'older-bookkeeping.jsonl',
+          content: `${[
+            JSON.stringify({
+              type: 'frame-link',
+              artifactCount: 1,
+              sessionId: 'session-fixture',
+              timestamp: '2026-01-01T00:00:10.000Z',
+            },),
+            JSON.stringify({
+              type: 'agent-name',
+              agentName: 'agent-name-fixture',
+              sessionId: 'session-fixture',
+            },),
+            JSON.stringify({
+              type: 'worktree-state',
+              worktreeSession: null,
+              sessionId: 'session-fixture',
+            },),
+            JSON.stringify({
+              type: 'relocated',
+              relocatedCwd: '/fixture/relocated-project',
+              sessionId: 'session-fixture',
+            },),
+          ].join('\n',)}\n`,
+        },);
+        /**
+         Entries collected from the read.
+         */
+        const entries: TranscriptEntry[] = [];
+        /**
+         Summary of the read.
+         */
+        const summary = await readSessionTranscript({
+          transcriptPath,
+          logger,
+          onEntry: function collect(entry,) {
+            entries.push(entry,);
+          },
+        },);
+        expect(entries,).toHaveLength(olderBookkeepingKinds.length,);
+        expect(entries.map(function kindOf(entry,) {
+          return entry.kind;
+        },),).toEqual(olderBookkeepingKinds.map(function known() {
+          return 'known';
+        },),);
+        expect(entries.map(function recordTypeOf(entry,) {
+          return entry.kind === 'known' ? entry.record.type : entry.kind;
+        },),).toEqual([...olderBookkeepingKinds,],);
+        expect(summary.unreadableLineCount,).toBe(0,);
+        expect(summary.unknownKindCounts.size,).toBe(0,);
+        expect(warnings,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'reads a hostile record line inside a session without failing the read',
       fn: async () => {
         /**
