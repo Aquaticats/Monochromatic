@@ -1,15 +1,14 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T17:21:00-05:00.
+State on 2026-12-20T17:30:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## No run is going
+## The design is accepted
 
-Both reviews of the design are in,
-and every prototype they asked for has been written into it.
-The design waits for the owner's acceptance.
+The owner accepted the design on 2026-12-20.
+Its section `How it is built` lists the pieces in order.
 
 
 ## The PowerShell prototypes are in
@@ -105,8 +104,11 @@ not in OdyTTY.
 
 ## Next
 
-- The design `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md` was put to the owner for acceptance on 2026-12-20.
-  Nothing is built before that.
+- Build the package,
+  piece 1 of the design's section `How it is built`,
+  then the pieces of step 2 in parallel.
+- Vet the terminal emulator library the screen tests use,
+  one candidate for each agent.
 
 ## Not started
 
