@@ -170,8 +170,23 @@ from a child process or a file:
   never by output that stops early.
 - `gcloud`,
   the account and region,
-  from Google Cloud's configuration files.
-  Which files and variables decide the active account has not been read from its source yet.
+  from Google Cloud's configuration files,
+  read in the order `gcloud` itself reads them
+  ([the record of how they are resolved](bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md)):
+  the folder from `CLOUDSDK_CONFIG`,
+  else `~/.config/gcloud`,
+  or `%APPDATA%\gcloud` on Windows;
+  the active configuration from `CLOUDSDK_ACTIVE_CONFIG_NAME`,
+  else the file `active_config`;
+  the account from `CLOUDSDK_CORE_ACCOUNT`,
+  else `[core] account`;
+  the region from `CLOUDSDK_COMPUTE_REGION`,
+  else `[compute] region`;
+  each value from the installation's own `properties` file when the configuration has none.
+  A flag given to one `gcloud` command is not seen by a prompt.
+  Starship 1.28.0 reads less than this,
+  and the record lists each case where it would show another account or region than `gcloud` reports.
+  On this machine a reading of the files alone gave the same account and region as `gcloud config get-value`.
 - Tool versions.
   Each built-in ships as an entry of the declared kind:
   the files that switch it on,
@@ -356,7 +371,6 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
   and the mark of an old value.
 - Which built-in tool versions need code beside their entry.
 - The limit after which the worker gives up on a segment.
-- How Google Cloud's active account and region are resolved.
 - On Windows:
   where the configuration and the state file live,
   and how the program reaches `PATH`.
