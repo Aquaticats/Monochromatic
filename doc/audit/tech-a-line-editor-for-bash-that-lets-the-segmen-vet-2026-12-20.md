@@ -88,7 +88,7 @@ Only the project declares work complete (rule `SGO`).
 - Active audit owner:
   this Pi run,
   Flyline-only vet,
-  in the main checkout `/home/user/Monochromatic` on branch `main` with no worktree.
+  in the main checkout `~/Monochromatic` on branch `main` with no worktree.
   No second agent wrote this report.
 - Prior compatible report:
   none.
@@ -577,7 +577,7 @@ Screening evidence record for the gate that settles provenance and license:
   `README.md` section "Licensing & Acknowledgements";
   accessed 2026-12-20.
 - Clone path and commit:
-  `/home/user/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
+  `~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
   `bc658cff3919d6917986253be02ba1588a6843a3`.
 - Source range and excerpt:
   `LICENSE-MIT:1-3` "MIT License / Copyright (c) 2026 Hal Frigaard";
@@ -598,7 +598,7 @@ Screening evidence record for the gate that settles provenance and license:
 ## Targeted evidence for Flyline
 
 Clone path for every source citation in this section:
-`/home/user/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
+`~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
 shallow clone of `https://github.com/HalFrgrd/flyline` at tag `v1.11.0`,
 commit `bc658cff3919d6917986253be02ba1588a6843a3`,
 dated 2026-11-16T20:46:50Z.
