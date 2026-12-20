@@ -82,3 +82,21 @@ An interactive session in Code Mode, driven through a pseudo-terminal, 13:39:38 
 for the tool twice, then called it from a script (the call id in the ledger starts "repl_"); the review took 7.7 s
 over a serialized text of 85,238 bytes; the ledger outcome was "answered"; and the model's reply was the tool's
 last line, "Reviewed by claude-haiku-5-5 (asked for haiku)."
+Three more headless cases, 13:42 to 13:43, callers on Haiku except the last, reviewers on Haiku:
+
+- A subagent caller. The main session started one subagent and did not call the tool itself; the subagent called
+  it and returned the last line, "Reviewed by claude-haiku-5-5 (asked for haiku)." The ledger line says "answered",
+  6.1 s, 15,320 bytes of serialized text. The call's id is in three records of the subagent's own file under the
+  session's subagents folder and in none of the main session file, so the conversation reviewed was the subagent's.
+- Two calls asked for in one message. The session made them one after the other, in two turns; each was answered
+  and each has its ledger line (5.3 s and 6.0 s). Two calls at the same moment from a real session were not seen;
+  the package's own test makes them over the protocol.
+- A session that was not told of the advisor. A Sonnet session was asked only to make a failing test pass in a
+  folder of two small files. It called the tool twice by itself, 11 s apart, in a task of nine turns and 32 s, and
+  both calls were answered (6.7 s and 6.6 s).
+
+A conversation too large for the reviewer, 13:44: the server's call path was run in a process of its own for the
+interview's own live conversation, about 2.2 million characters, with the one reviewer model claude-haiku-4-5,
+whose window is 200,000 tokens. It answered after 1.1 s that no reviewer model answered, and cut nothing: the
+refusal came in a shape the server did not know. two-shapes-of-a-size-refusal-from-claude-print.txt in this
+folder holds both shapes.

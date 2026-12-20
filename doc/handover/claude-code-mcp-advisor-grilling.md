@@ -929,7 +929,17 @@ Started 2026-12-20.
   `the-built-server-called-from-real-sessions.txt` in the evidence folder holds what each session printed.
 ### Running
 
-No Pi run.
+One Pi run,
+`pi-advisor-recognizes-both-shapes-of-a-size-refusal`,
+on branch `fix/advisor-recognize-both-shapes-of-a-size-refusal`.
+Run for the interview's own conversation with a reviewer model of 200,000 tokens,
+the built server cut nothing and answered that no reviewer model answered:
+`claude --print` refuses an input that is too large in two shapes,
+and the server knew one
+(`two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder).
+When the run lands,
+the session runs the server again on that conversation with that model.
+
 The session runs the rest of step ten itself,
 each real session as its own user unit whose name starts `claude-advisor-step-ten`.
 
@@ -947,12 +957,18 @@ and merge again from the main checkout.
 ### Not started
 
 - The rest of step ten:
-  a subagent caller,
-  two calls at once,
-  a session that is not told to call the advisor,
   a conversation too large for the reviewer,
-  a cancel,
+  once the size refusal is mended;
+  a cancel;
   and an interactive call that runs past one minute.
+  Run since and recorded in `the-built-server-called-from-real-sessions.txt`:
+  a subagent caller,
+  whose own conversation was the one reviewed;
+  a session never told of the advisor,
+  which called it twice by itself;
+  and two calls asked for in one message,
+  which the session made one after the other,
+  so two calls at the same moment from a real session are not yet seen.
   The plan asks for a throwaway home with copied settings;
   the session gives the server with `--mcp-config` to sessions under the owner's own login instead,
   because a throwaway home would need a copy of the owner's login,
