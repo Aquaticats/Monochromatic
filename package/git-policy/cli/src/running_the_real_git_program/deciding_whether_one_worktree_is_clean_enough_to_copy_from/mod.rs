@@ -40,8 +40,11 @@
 //!   the tracked-file proof:
 //!   every tracked file unchanged by its stat data or by its content,
 //!   and the first entry a reset cannot undo.
+//! - `worktree_clean_tree_matches_a_branch_commit.rs`:
+//!   the tree Git builds from an indexless worktree,
+//!   and whether a commit a branch reaches holds that tree.
 //! - `worktree_clean_tree_without_index.rs`:
-//!   whether a worktree whose registration holds no index is the clean checkout of `HEAD`,
+//!   whether a worktree whose registration holds no index is the clean checkout of `HEAD` or a commit a branch reaches,
 //!   and the extra non-ignored files of that state.
 //! - `worktree_clean.rs`:
 //!   whether a worktree is clean enough to copy from or to remove without asking Git,
@@ -69,7 +72,12 @@ pub mod worktree_clean_state;
 #[cfg(target_os = "linux")]
 pub mod worktree_clean_tracked_proof;
 
-/// Whether a worktree whose registration holds no index is the clean checkout of `HEAD`,
+/// The tree Git builds from an indexless worktree,
+/// and whether a commit a branch reaches holds that tree.
+#[cfg(target_os = "linux")]
+pub mod worktree_clean_tree_matches_a_branch_commit;
+
+/// Whether a worktree whose registration holds no index is the clean checkout of `HEAD` or a commit a branch reaches,
 /// and the extra non-ignored files of that state.
 #[cfg(target_os = "linux")]
 pub mod worktree_clean_tree_without_index;

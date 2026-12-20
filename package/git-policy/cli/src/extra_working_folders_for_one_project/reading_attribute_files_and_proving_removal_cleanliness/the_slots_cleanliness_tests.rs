@@ -271,6 +271,45 @@ fn a_worktree_whose_index_is_absent_is_clean_only_when_its_files_match_head() {
 }
 
 /// What:
+///  A worktree whose registration holds no index is proven clean when its files equal a later commit on `main`,
+///  and a change no commit a branch reaches holds is still refused and named.
+/// Why:
+///  An indexless clone of a later commit on a branch is the state a clone cut off before its index was published
+///  leaves (issue 7002),
+///  and the branch commit's tree is what proves the folder holds no work the repository lacks.
+#[test]
+fn a_worktree_whose_index_is_absent_is_clean_when_its_files_match_a_later_commit_on_main() {
+    let (root, worktree, registration): (PathBuf, PathBuf, PathBuf) =
+        a_repository_and_its_worktree("cleanliness-index-absent-later-main");
+    let repository_path: PathBuf = root.join("repo");
+    let common: PathBuf = repository_path.join(".git");
+    std::fs::write(repository_path.join("a.txt"), b"later\n").expect("the edit writes");
+    git(repository_path.as_path(), &["add", "--", "a.txt"]);
+    git(
+        repository_path.as_path(),
+        &["commit", "--quiet", "-m", "later"],
+    );
+    std::fs::remove_file(registration.join("index").as_path())
+        .expect("the index is taken away before it was published");
+    std::fs::write(worktree.join("a.txt"), b"later\n").expect("the file writes");
+    let context = git_context();
+    let reading = TheLiveCleanliness {
+        context: &context,
+    };
+    let places = the_places(worktree.as_path(), registration.as_path(), common.as_path());
+    reading
+        .the_slot_is_clean(&places)
+        .expect("an indexless worktree whose files match a later commit on main is clean");
+    std::fs::write(worktree.join("a.txt"), b"uncommitted\n").expect("the edit writes");
+    let modified: CleanRefusal = reading
+        .the_slot_is_clean(&places)
+        .expect_err("a change no commit holds is not clean");
+    assert!(modified.reason.contains("a.txt"), "{modified}");
+    assert_eq!(modified.kind, CleanRefusalKind::FileChanged, "{modified}");
+    remove(root.as_path());
+}
+
+/// What:
 ///  A slot whose LFS path predates the index within one second is clean.
 ///  An equal timestamp and a replacement with the same size and mtime still need proof.
 /// Why:
