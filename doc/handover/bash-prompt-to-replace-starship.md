@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:18:00-05:00.
+State on 2026-12-20T12:21:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -109,9 +109,8 @@ not in OdyTTY.
 - With the PowerShell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
-- The list adopted from `before-enter`,
-  and what the wider scope leaves open in it,
-  was put to the owner on 2026-12-20.
+- The owner kept the list adopted from `before-enter`;
+  what Windows and PowerShell leave open in it is in the planning record.
 
 ## Not started
 
