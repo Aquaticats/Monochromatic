@@ -12,25 +12,30 @@
 
  @param percentRemaining - share of the weekly block left, zero meaning depleted
 
+ @param nextRegenPercent - share the next regeneration tick adds; zero when the stand-in names none
+
  @param nextRegenAt - regeneration time the window reports
 
  @returns quota response the fixture transport returns
 
  @example
  ```ts
- syntheticWeeklyWindow({ percentRemaining: 0, nextRegenAt: new Date(0).toISOString() });
+ syntheticWeeklyWindow({ percentRemaining: 0, nextRegenPercent: 0, nextRegenAt: new Date(0).toISOString() });
  ```
  */
 export function syntheticWeeklyWindow({
   percentRemaining,
+  nextRegenPercent = 0,
   nextRegenAt,
 }: {
   readonly percentRemaining: number;
+  readonly nextRegenPercent?: number;
   readonly nextRegenAt: string;
 },): Response {
   return Response.json({
     planWeeklyLimit: {
       percentRemaining,
+      nextRegenPercent,
       nextRegenAt,
     },
   },);
@@ -45,25 +50,30 @@ export function syntheticWeeklyWindow({
 
  @param percentRemaining - share of the weekly block left, zero meaning depleted
 
+ @param nextRegenPercent - share the next regeneration tick adds; zero when the stand-in names none
+
  @param nextRegenAt - regeneration time the window reports
 
  @returns quota response the fixture transport returns
 
  @example
  ```ts
- syntheticLegacyWeeklyWindow({ percentRemaining: 0, nextRegenAt: new Date(0).toISOString() });
+ syntheticLegacyWeeklyWindow({ percentRemaining: 0, nextRegenPercent: 0, nextRegenAt: new Date(0).toISOString() });
  ```
  */
 export function syntheticLegacyWeeklyWindow({
   percentRemaining,
+  nextRegenPercent = 0,
   nextRegenAt,
 }: {
   readonly percentRemaining: number;
+  readonly nextRegenPercent?: number;
   readonly nextRegenAt: string;
 },): Response {
   return Response.json({
     weeklyTokenLimit: {
       percentRemaining,
+      nextRegenPercent,
       nextRegenAt,
     },
   },);

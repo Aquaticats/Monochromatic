@@ -286,8 +286,9 @@ await describe({
           },);
           const model = poolModel({ provider, id: 'reviewer-pool', },);
           const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-          // A 429 reads the member's quota endpoint; a transient status reads nothing.
-          expect(reads.count,).toBe(1,);
+          // A dispatch allowance read and the refusal read both ask Synthetic; a transient status
+          // reads nothing at refusal.
+          expect(reads.count,).toBe(2,);
           expect(result.stopReason,).toBe('stop',);
           expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(QUOTA_MEMBER,), labelOf(ANSWERING_MEMBER,),],);
         },
@@ -318,7 +319,8 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'reviewer-pool', },);
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        expect(reads.count,).toBe(0,);
+        // One dispatch allowance read; the transient status itself reads no quota endpoint.
+        expect(reads.count,).toBe(1,);
         expect(result.stopReason,).toBe('stop',);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(QUOTA_MEMBER,), labelOf(ANSWERING_MEMBER,),],);
       },
