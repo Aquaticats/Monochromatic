@@ -534,6 +534,107 @@ with one compaction.
 The comparison is a script in the session's scratch,
 not yet a command of the package.
 
+## The sizes of real session files, and what reading them whole costs, 2026-12-20T13:04:30-05:00
+
+The finder of the calling conversation passed its tests on session folders built by hand.
+Run against the session folder of this repository on the owner's machine,
+with the id of the interview's live session,
+it ran out of memory on a 4 GB heap after 24 seconds and found nothing.
+
+- That folder held 170 session files,
+  17,927,777,321 bytes together;
+  the largest was 6,748,290,863 bytes.
+- The interview's own session file was 29,817,118 bytes.
+- Two of the 170 files had changed in the two minutes before the count.
+- A program that only splits the largest file into lines read it in 9.9 s.
+- In the largest file,
+  records of the conversation itself
+  (`assistant`,
+  `user` and `attachment` records,
+  whose first key is `parentUuid`)
+  were about two thirds of the bytes and numbered about 760,000;
+  `api-request-blob` records were a tenth of the bytes,
+  `data-flow-records` nine in a hundred and `api-request` four in a hundred.
+
+So neither choosing among session files nor reading one conversation may read a file whole:
+what the worker's context holds is at the end of its file,
+and a file not written in the moments before a call is not the caller's.
+The serialized text of the interview's own conversation,
+read after its compaction,
+was 736 items and 1,691,617 characters,
+the largest item 103,388 characters;
+reading took 269 ms and writing the text 5 ms.
+
+## The conversation layer reading from the end of real files, 2026-12-20T13:22:11-05:00
+
+After the change that makes the conversation layer read from the end of a file,
+`readConversationContext` was run for the newest record of the five largest session files of this repository's folder,
+and of the interview's own,
+in one process capped at 6 GB:
+
+- 6,748,290,863 bytes:
+  123 ms,
+  21,492,824 bytes read from the end,
+  556 messages.
+- 3,728,214,852 bytes:
+  50 ms,
+  229,501 bytes read,
+  32 messages.
+- 3,027,872,612 bytes:
+  54 ms,
+  9,810,550 bytes read,
+  437 messages.
+- 1,621,913,563 bytes:
+  52 ms,
+  12,446,126 bytes read,
+  250 messages.
+- 349,166,628 bytes:
+  1 ms,
+  125,757 bytes read,
+  13 messages.
+- 33,723,284 bytes,
+  the interview's own:
+  114 ms,
+  19,058,642 bytes read,
+  839 messages.
+
+The process held 272 MB when the last had been read.
+Every one of the six had been compacted,
+so none needed reading back to its start.
+The package's own command,
+`session-transcript-check-against-request-log`,
+then reported agreement for the interview's session at an early request,
+at the first after its compaction and at the latest.
+That command had first reported every `Poll` result with events as different:
+the lines it could not find were the opening tags of events,
+whose `nonce` attribute is stamped at each delivery and kept by no record.
+It now compares events without that attribute
+(`git log --grep="compares events without their delivery nonce"` finds the commit).
+
+## The finder on the real session folder after its mend, 2026-12-20T13:23:56-05:00
+
+The finder now looks at each file's metadata,
+opens only files changed in the two minutes before the call or named by the environment's id,
+and reads their ends.
+Run from the interview's live session against this repository's session folder,
+170 files and 17,941,732,306 bytes:
+
+- For the newest call the model had made,
+  given by that call's own id,
+  it answered in 14 ms:
+  the interview's session file,
+  found by the call's record,
+  ending at the record that holds the call.
+- For an id that starts `repl_` and that no record holds,
+  as a script's call has,
+  it answered in 11 ms:
+  the same file,
+  found by the newest started call,
+  ending at the model's record that holds the running script.
+
+The process held about 150 MB.
+Before the mend the same run ended out of memory after 24 seconds.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

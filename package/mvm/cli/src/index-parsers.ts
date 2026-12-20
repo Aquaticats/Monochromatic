@@ -30,6 +30,7 @@ import {
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
   leftoversCmd,
+  removeNetworkCmd,
   removeTemplateCmd,
   updateCmd,
 } from './index-parsers-maintenance.ts';
@@ -71,6 +72,10 @@ export type MvmArgs =
     | { cmd: 'leftovers'; }
     | {
       cmd: 'removeTemplate';
+      name: string;
+    }
+    | {
+      cmd: 'removeNetwork';
       name: string;
     }
     | { cmd: 'update'; }
@@ -201,6 +206,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     pullCmd,
     screenshotCmd,
     removeTemplateCmd,
+    removeNetworkCmd,
   ),
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */

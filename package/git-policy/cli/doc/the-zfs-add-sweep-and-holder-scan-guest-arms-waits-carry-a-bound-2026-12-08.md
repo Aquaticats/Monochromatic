@@ -244,6 +244,7 @@ Each file that needs it has one `output_of_the_started_child` helper doing that 
 - `make_the_checkout_private`,
   `.output(`:
   `output_of_within_bound`
+  (renamed to `make_the_checkout_shared` on 2026-12-20)
 - `unmount_below_the_checkout`,
   `.output(`:
   `output_of_within_bound`

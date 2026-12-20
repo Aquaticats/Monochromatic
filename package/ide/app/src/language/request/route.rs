@@ -10,7 +10,7 @@ use super::{
     dispatch,
     hint_ask,
 };
-/// Exited servers are started again by an explicit position request.
+/// Crashed servers are started again by an explicit position request.
 use crate::language::attach;
 /// Replies name the server process that answered.
 use crate::language::identity::ServerIdentity;

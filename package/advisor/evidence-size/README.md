@@ -11,7 +11,14 @@ use to keep a review request inside a reviewer's limit:
   deterministic head-and-tail truncation around that marker.
 - `sizeRefusalNumbers` and its `AdvisorSizeRefusalNumbers` and `AdvisorStatedSize`
   types from `src/size-refusal-numbers.ts`:
-  reading the limit, sent size, or excess a provider's refusal states.
+  reading the limit, sent size, or excess a provider's refusal states,
+  including the Claude Code API refusal shape `Prompt is too long · the request is
+  ~751246 tokens (limit 200000) ...`,
+  where it reads the request size and the limit, not the conversation size later
+  in the sentence;
+  the recorded refusal is shape two in
+  [`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt),
+  and every other provider shape it already read returns the same result.
 - `shrinkAdvisorEvidence`, `EVIDENCE_CANNOT_BE_SHORTER`, `ShrinkAdvisorEvidenceOptions`,
   and `ShrunkAdvisorEvidence` from `src/evidence-shrink.ts`:
   shortening refused evidence by the refusal's own numbers or by removing one
@@ -42,7 +49,7 @@ left out whole rather than split, whether it sits at the head, at the tail, or
 in the middle. String content is never inspected, so quotes, newlines, and text
 that looks like the marker itself stay ordinary item text.
 
-**Proposal the owner has not decided:** the room is shared between the two ends
+The room is shared between the two ends
 by giving each next whole item to whichever end currently holds fewer
 characters. The kept prefix and suffix then hold roughly equal character
 amounts from the start and the end, and an oversized item at one end does not

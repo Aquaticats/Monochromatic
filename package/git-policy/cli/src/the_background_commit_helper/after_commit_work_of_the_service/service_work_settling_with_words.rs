@@ -86,6 +86,21 @@ pub(crate) async fn settle_with_the_words(
             forget_the_reason(kind, &item);
             return settle_all_awaiting(held, work_dir, vec![item], DONE).await;
         }
+        Verdict::DoneWithNote(note) => {
+            // What: a finished relink record that keeps the note its handler returned.
+            // Why:  the fact that missing metadata was fetched with the network and for which package outlives the report.
+            // In TS: `forgetTheReason(kind, item); return settleAllAwaitingWithAnswers(held, workDir, [item], DONE, undefined, note);`
+            forget_the_reason(kind, &item);
+            return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_answers(
+                held,
+                work_dir,
+                vec![item],
+                DONE,
+                None,
+                Some(note.as_str()),
+            )
+            .await;
+        }
         Verdict::Delivered {
             said,
             ..

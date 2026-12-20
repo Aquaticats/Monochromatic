@@ -303,3 +303,126 @@ pub(crate) fn select_best<V: ResultView + ?Sized>(
     }
     return best;
 }
+
+/// What:
+/// `compare_candidate_to_keyed` compares `candidate` with an already keyed candidate
+/// without building the candidate's string key unless its tier and length tie.
+/// Why:
+/// dropping candidates below a kept boundary needs no key for the common case where tier or length decides first.
+fn compare_candidate_to_keyed<V: ResultView + ?Sized>(
+    view: &V,
+    candidate: Ranked,
+    boundary: &Keyed<'_>,
+) -> Ordering {
+    // Tier decides before any string key is built.
+    let by_tier: Ordering = candidate.tier.cmp(&boundary.ranked.tier);
+    if by_tier != Ordering::Equal {
+        return by_tier;
+    }
+    // Length decides before any string key is built.
+    let by_length: Ordering = candidate.nlen.cmp(&boundary.ranked.nlen);
+    if by_length != Ordering::Equal {
+        return by_length;
+    }
+    // Equal tier and length need the string keys for the full result order.
+    let keyed_candidate: Keyed<'_> = keyed(view, candidate);
+    return full_order(&keyed_candidate, boundary);
+}
+
+/// What:
+/// `compare_ranked_full` compares two ranked candidates in the full result order,
+/// building their string keys only when tier and length tie.
+/// Why:
+/// inserting a few new candidates into an already sorted kept list needs no keys for the candidates that
+/// integer keys already separate.
+fn compare_ranked_full<V: ResultView + ?Sized>(
+    view: &V,
+    left: Ranked,
+    right: Ranked,
+) -> Ordering {
+    // Tier decides before any string key is built.
+    let by_tier: Ordering = left.tier.cmp(&right.tier);
+    if by_tier != Ordering::Equal {
+        return by_tier;
+    }
+    // Length decides before any string key is built.
+    let by_length: Ordering = left.nlen.cmp(&right.nlen);
+    if by_length != Ordering::Equal {
+        return by_length;
+    }
+    // Equal tier and length need the string keys for the full result order.
+    let left_keyed: Keyed<'_> = keyed(view, left);
+    let right_keyed: Keyed<'_> = keyed(view, right);
+    return full_order(&left_keyed, &right_keyed);
+}
+
+/// What:
+/// `select_merged_best` merges the old best list with new candidates,
+/// dropping every new candidate below the old last kept one before making its key,
+/// or returns `None` when the old list is full and no new candidate changes it.
+/// Why:
+/// an append usually adds no candidate better than the old 500th best,
+/// so the old best list can be shared unchanged and only the match count changes;
+/// when a new candidate does beat it,
+/// only candidates before the old last are selected again.
+///
+pub(crate) fn select_merged_best<V: ResultView + ?Sized>(
+    view: &V,
+    old_best: &[Ranked],
+    new_candidates: Vec<Ranked>,
+    keep: usize,
+) -> Option<Vec<Ranked>> {
+    // A full old list can keep its list when no new candidate beats its last kept one.
+    if old_best.len() == keep && keep > 0 {
+        let old_last: &Ranked = old_best.last().expect("a full kept list has a last entry");
+        let boundary: Keyed<'_> = keyed(view, *old_last);
+        let mut survivors: Vec<Ranked> = Vec::new();
+        for candidate in new_candidates {
+            // Drop a candidate below the old last kept one before making its string key.
+            if compare_candidate_to_keyed(view, candidate, &boundary) == Ordering::Less {
+                survivors.push(candidate);
+            }
+        }
+        if survivors.is_empty() {
+            return None;
+        }
+        // Sort only the survivors in result order before merging them into the old list.
+        let survivor_count: usize = survivors.len();
+        let survivors_sorted: Vec<Ranked> = select_best(view, survivors, survivor_count);
+        // A few survivors are cheaper to insert than to rekey and sort the old list again.
+        let compare_steps: usize = usize::BITS as usize - keep.leading_zeros() as usize;
+        if survivor_count.saturating_mul(compare_steps * 2) <= keep {
+            // Insert each surviving candidate into the already sorted old list without keying the old list again.
+            let mut merged: Vec<Ranked> = old_best.to_vec();
+            let mut lower_bound: usize = 0;
+            for survivor in survivors_sorted {
+                // Binary search the insertion place in the sorted kept list.
+                let mut low: usize = lower_bound;
+                let mut high: usize = merged.len();
+                while low < high {
+                    let middle: usize = low + (high - low) / 2;
+                    if compare_ranked_full(view, survivor, merged[middle]) == Ordering::Less {
+                        high = middle;
+                    } else {
+                        low = middle + 1;
+                    }
+                }
+                // The candidate is better than the old last kept one, so it enters and the worst leaves.
+                merged.insert(low, survivor);
+                merged.pop();
+                lower_bound = low;
+            }
+            return Some(merged);
+        }
+        // Many survivors are cheaper to select again in one pass.
+        let mut combined: Vec<Ranked> = Vec::with_capacity(old_best.len() + survivor_count);
+        combined.extend_from_slice(old_best);
+        combined.extend_from_slice(&survivors_sorted);
+        return Some(select_best(view, combined, keep));
+    }
+    // A list with room keeps every old and new candidate up to the cap.
+    let mut combined: Vec<Ranked> = Vec::with_capacity(old_best.len() + new_candidates.len());
+    combined.extend_from_slice(old_best);
+    combined.extend(new_candidates);
+    return Some(select_best(view, combined, keep));
+}

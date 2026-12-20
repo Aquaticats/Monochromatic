@@ -167,6 +167,10 @@
       }
     },
     "package/advisor/claude-code-mcp": {
+      "@monochromatic-dev/advisor-evidence-size": {
+        "kind": "workspace",
+        "path": "package/advisor/evidence-size"
+      },
       "@monochromatic-dev/advisor-reviewer-prompt": {
         "kind": "workspace",
         "path": "package/advisor/reviewer-prompt"
@@ -179,6 +183,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -186,6 +194,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/jsonc-edit-core-ts": {
+        "kind": "workspace",
+        "path": "package/jsonc-edit/core-ts"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -210,6 +222,10 @@
       "typescript": {
         "kind": "store",
         "version": "7.1.2"
+      },
+      "valibot": {
+        "kind": "store",
+        "version": "1.6.0(typescript@7.1.2)"
       }
     },
     "package/advisor/core": {
@@ -1214,6 +1230,10 @@
       "@monochromatic-dev/claude-code-plugin-hook-type": {
         "kind": "workspace",
         "path": "package/claude-code-plugin/hook-type"
+      },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
       },
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",

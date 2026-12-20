@@ -766,7 +766,7 @@ pub mod player_content;
 ///      `pub mod search_service;` the Search worker thread,
 /// append path and refresh signal (`src/search_service.rs`).
 /// Why:
-///       D111 and D112 need queries answered off the window thread while a scan appends tracks under a short lock.
+///       D111 and D112 need queries answered off the window thread while a scan publishes new parts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -775,9 +775,9 @@ pub mod player_content;
 pub mod search_service;
 
 /// What:
-///      `mod search_worker;` the threads behind the Search service (`src/search_worker.rs`).
+///      `mod search_worker;` the query worker and shared state behind the Search service (`src/search_worker.rs`).
 /// Why:
-///       Keeps the query worker and the warm-up thread apart from the public handle.
+///       Keeps the query worker apart from the public handle.
 mod search_worker;
 
 /// What:
@@ -802,6 +802,12 @@ pub mod search_feed;
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
 
+/// What:
+///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
+/// Why:
+///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
+pub(crate) mod folder_listing;
+
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.
 #[cfg(test)]
@@ -813,6 +819,13 @@ mod scale_library_tests;
 #[cfg(test)]
 #[path = "search_scale_tests.rs"]
 mod search_scale_tests;
+
+/// Search service scale measurements (`src/search_service_scale_tests.rs`):
+/// answers during and after a large generated feed,
+/// and a folder change during that feed.
+#[cfg(test)]
+#[path = "search_service_scale_tests.rs"]
+mod search_service_scale_tests;
 
 /// What:
 ///      `pub mod search_page_model;` the search page's view model (`src/search_page_model.rs`).

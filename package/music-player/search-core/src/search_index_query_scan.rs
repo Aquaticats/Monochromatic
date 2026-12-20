@@ -163,6 +163,47 @@ fn tier_members<V: TrackView + ?Sized>(
 }
 
 /// What:
+/// `pub(crate) fn tier_candidate_range` ranks the members or track positions of one part at positions
+/// `start` up to `end` in the candidate work `view` would tier for `terms`.
+/// Why:
+/// a snapshot's parts scan cuts a large part at thread-share boundaries by candidate count,
+/// so one part's chosen bucket or full track range can be tiered a slice at a time without changing the match rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tierCandidateRange(view: TrackView, terms: string[], joined: string, start: number, end: number): Ranked[] {
+///   const members = candidateMembers(view, terms);
+///   const positions = members ? members.slice(start, end) : range(start, end);
+///   return positions.flatMap((position) => tierOne(view, position, terms, joined));
+/// }
+/// ```
+pub(crate) fn tier_candidate_range<V: TrackView + ?Sized>(
+    view: &V,
+    terms: &[String],
+    joined: &str,
+    start: usize,
+    end: usize,
+) -> Vec<Ranked> {
+    // Collect the ranked matches of this range in candidate order.
+    let mut ranked: Vec<Ranked> = Vec::new();
+    match candidate_members(view, terms) {
+        Some(members) => {
+            // A bucket-backed query tiers the chosen slice of this part's bucket members.
+            for member in &members[start..end] {
+                tier_one(view, *member as usize, terms, joined, &mut ranked);
+            }
+        }
+        None => {
+            // A query with no bucket key tiers this slice of every part-local track position.
+            for position in start..end {
+                tier_one(view, position, terms, joined, &mut ranked);
+            }
+        }
+    }
+    return ranked;
+}
+
+/// What:
 /// `tier_in_parallel` tiers a bucket in `SCAN_THREADS` slices at once and joins them in slice order.
 /// Why:
 /// the joined vector equals the sequential one entry for entry,
@@ -210,7 +251,7 @@ fn tier_in_parallel<V: TrackView + Sync + ?Sized>(
 /// or `None` for every other query.
 /// Why:
 ///       The whole index and the parts snapshot both check the same rule for the dedicated single-character answer,
-/// so the parts snapshot can keep that path sequential over parts.
+/// so the parts snapshot can look up its held snapshot answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -8,6 +8,12 @@ Written and checked by one Pi run, with no independent review.
 The record shapes come from the probe records and shape records named under "Known record kinds".
 The unit tests use hand-written fixtures built from those shapes and hold no text from a real session.
 The package's build, type check, lint and unit tests passed on 2026-12-20.
+The request-log check command and its tests were added on 2026-12-20 over hand-written fixtures.
+The backward read, its counts, its read byte range and the finder's end-first search were added on 2026-12-20,
+with unit tests over hand-written fixtures.
+The file-size and memory figures beside the read bounds are the 2026-12-20 measurements on a real machine
+stated in the task brief;
+they were not re-measured by this run.
 No real Claude Code session was invoked for this work;
 behavior claims below rest on the probe records, the shape records, and unit tests over hand-written fixtures,
 which are stand-ins for real session files.
@@ -15,13 +21,20 @@ What is open is listed under "What the conversation layer leaves open".
 
 ## What it does
 
-The package has two layers over the same Claude Code session JSONL file.
+The package has two layers over the same Claude Code session JSONL file, and a command that checks them.
 
 The record layer reads the file, or a tail window of one, as complete lines:
 
 - A last line with no newline is left unread, because a live session is still writing it.
 - A tail window drops its first line, which the window may have cut.
 - Memory holds the longest line seen, not the file.
+
+`readCompleteTranscriptLinesFromEnd` reads complete lines backwards from the end of the file.
+Its first block takes the last 1 MiB (1,048,576 bytes); each later block doubles the
+previous block size up to a 16 MiB (16,777,216 bytes) cap.
+A line cut by a block boundary is assembled across the blocks that hold it before it is yielded.
+Each yielded line carries its text and the byte offsets where the line starts and where its
+terminating newline sits.
 
 Each complete non-blank line becomes one of three entries:
 
@@ -35,12 +48,32 @@ with that kind's count, through `@monochromatic-dev/logger-core`.
 An unreadable line still warns as it is met.
 
 The conversation layer, `readConversationContext`,
-answers what the worker's context holds at one record of a session or subagent file:
+answers what the worker's context holds at one record of a session or subagent file.
+It reads the session file backwards from its end and stops when the chain closes and every
+record the latest boundary names as kept is in hand:
 
 - It starts at the record the caller names by uuid,
   or at the newest record carrying a uuid when none is named.
-- It walks `parentUuid` links back to the start of the file
+  A named record far from the end is found by reading back until its last occurrence in the file is met.
+- It walks `parentUuid` links back to the start of the conversation
   or to the latest compaction boundary, whichever comes first.
+- At a compaction boundary it reads back only until every record
+  `compactMetadata.preservedMessages.uuids` names has been met,
+  stopping at the earliest kept record.
+- The backward read uses the record layer's blocks: the first block is the last 1 MiB,
+  and each later block doubles up to 16 MiB.
+  Measured on a real machine on 2026-12-20: one project's session folder held 170 files
+  about 18 GB together, the largest 6.7 GB with about 760,000 conversation records taking
+  about two thirds of its bytes; splitting that file into lines took about ten seconds,
+  and a consumer reading files whole ran out of a 4 GB heap within 24 seconds.
+  The 1 MiB first step is about one six-thousandth of that 6.7 GB file,
+  and the 16 MiB cap bounds one temporary block while reaching its roughly 4.5 GB of
+  conversation records in about 280 reads.
+- An end record far from the end costs the blocks back to it,
+  a conversation never compacted costs the blocks back to its start,
+  and a kept record lying far before the boundary costs the blocks back to the earliest kept record.
+  Memory holds the retained conversation records, the longest line and one block,
+  not the parts of the file the conversation does not need.
 - At a compaction boundary it does not follow `logicalParentUuid`.
   It reads `compactMetadata.preservedMessages.uuids` for the records written
   before the boundary that the model still receives.
@@ -51,6 +84,18 @@ answers what the worker's context holds at one record of a session or subagent f
   A preserved identifier the file does not hold is reported with reason
   `missing-preserved-record`.
 - It returns the messages in that order.
+
+Records that cannot take part in a conversation are counted by raw kind in
+`nonConversationKindCounts` and dropped as soon as their line is parsed, never kept.
+Every known kind other than `assistant`, `user`, `attachment` and `system` is such a kind,
+including the request log (`api-request`, `api-request-blob`, `api-request-shape`,
+`api-request-route`, `data-flow-records`) and the bookkeeping kinds.
+
+`unknownKindCounts`, `unreadableLineCount`, the record-layer skip entries and
+`nonConversationKindCounts` cover only the complete lines in `readByteRange`,
+from `startByte` where the earliest parsed line starts through `endByte` just past
+the last parsed line's newline.
+Lines before `startByte` are not parsed and add no counts, skips or messages.
 
 Each returned message is one of:
 
@@ -110,11 +155,14 @@ A reference outside the session's `tool-results` folder is refused.
 `findSessionTranscriptFileWithToolCall` says which file of a session holds a tool-call id.
 It searches the root session file first,
 then each `.jsonl` file under the session's `subagents` folder in name order.
+Each file is read backwards from its end, because a call being made now is at the end,
+and the search stops at the first match met.
 It matches only a complete assistant record whose `tool_use` or
 `server_tool_use` block holds the id,
 so a partial trailing line or a `call-started` record cannot confirm a match.
 
-The conversation layer reports what it skipped with its reason:
+The conversation layer reports what it skipped with its reason,
+and counts non-conversation records dropped in `nonConversationKindCounts`:
 
 - unknown record kinds, counted by raw type string;
 - unreadable complete lines, counted;
@@ -171,7 +219,7 @@ so the layer does not claim them:
 - Whether an `isMeta: true` user record is owner text.
   The layer returns its record-derived `from` and keeps `isMeta: true` so a caller can decide.
 - Whether the worker's last request can be rebuilt from `api-request` and `api-request-blob` records.
-  The layer does not use them.
+  The layer does not use them; the request-log check command reads them only as a check.
 - How several scripts running at once or duplicate tool-call ids are ordered.
   When the same `toolUseId` appears twice in selected assistant records, the first record is kept.
 - Branch order inside a conversation.
@@ -244,6 +292,8 @@ const messages: readonly ConversationMessage[] = context.messages;
 context.skipped;
 context.unknownKindCounts;
 context.unreadableLineCount;
+context.nonConversationKindCounts;
+context.readByteRange;
 
 const file = await findSessionTranscriptFileWithToolCall({
   sessionTranscriptPath: '/path/to/session.jsonl',
@@ -254,6 +304,89 @@ const file = await findSessionTranscriptFileWithToolCall({
 `parseTranscriptLine` classifies one complete line without touching the filesystem.
 `readCompleteTranscriptLines` yields complete lines alone for a caller that reads
 them for another purpose.
+
+## Checking the layer against the session's own request log
+
+The command `session-transcript-check-against-request-log` compares what
+`readConversationContext` returns for a session file against one request of that
+file's own `api-request` and `api-request-blob` log.
+It prints a JSON report of counts, kinds, booleans and a verdict only.
+It never prints session text.
+
+```sh
+# package/claude-code-plugin/session-transcript/README.md
+session-transcript-check-against-request-log --request latest /path/to/session.jsonl
+session-transcript-check-against-request-log --session-file /path/to/session.jsonl --request early
+```
+
+The command takes the session file as the first positional argument or through
+`--session-file`.
+`--request` chooses one logged request:
+
+- `early`: the last complete request before the first request with a missing blob,
+  or the first complete request when every request is complete.
+- `first-after-latest-compaction`: the first complete request after the latest
+  `compact_boundary` record, or the first complete request when no boundary
+  exists.
+- `latest`: the last complete request in the file (the default).
+
+The comparison replays `keep` and `tail` across the file's `api-request` records
+and compares only a request whose every message hash has an `api-request-blob`
+record.
+The report says plainly when the file has no request log or no comparable
+request:
+
+- status `no-request-log` when the file holds no `api-request` records;
+- status `no-comparable-request` when every replayed request names a missing
+  blob, or the selected request is not comparable.
+
+Exit status is `0` for agreement, `1` for disagreement and `2` when no request
+can be compared or the arguments are wrong.
+The command reads the conversation layer up to the newest conversation record
+written before the compared request and reports:
+
+- `toolCalls`: request calls against returned calls by identifier and order,
+  missing and extra counts, and returned calls a script made (`madeBy: other`
+  or a `repl_` identifier).
+- `harnessAdded`: missing `Poll` calls whose identifier starts with `poll_` and
+  whose result text returned event or notice text holds.
+- `toolResults`: results equal to the request, held beside the result in
+  attached poll events or queued notices, held inside the returned result
+  payload, different, or whose call is missing; `unexpectedCallMissing` leaves
+  out harness-added `poll_` calls.
+  An event is compared without the `nonce` attribute of its `<event>` tag,
+  which the harness stamps anew at each delivery and no record keeps;
+  when a line that begins with that tag is still not found,
+  the text after the tag is looked for,
+  because a queued notice is recorded without the event frame around it.
+- `thinking` and `modelText`: request counts against returned counts and exact
+  text matches.
+- `texts`: texts sent in the user and system roles, found exactly, found inside
+  a longer returned text, assembled from several returned texts, or missing by
+  role.
+- `extraTexts`: returned non-thinking texts the request does not hold, counted
+  by message kind.
+- `who`: records in the request's context that say a human wrote them against
+  returned messages whose provenance names the owner or human.
+- `layerSkips`: conversation-layer skips counted by reason.
+- `disagreementKinds`: the kinds that made the verdict a disagreement.
+
+A `Poll` result whose record text differs from the request is compared line by
+line with returned event and notice text; lines of thirty or more characters
+are checked first, with shorter lines checked when no longer line exists.
+A text sent in the system role may be assembled from returned texts; pieces of
+at least twenty characters are removed from it and only whitespace may remain.
+These are the matching rules the comparison keeps from the evidence recorded in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`.
+
+The library exports `compareSessionTranscriptAgainstRequestLog` with the same
+report for callers that do not run the command.
+
+The command and library are outside the conversation layer:
+the layer still does not use request-log records as a source.
+Its tests use hand-written fixtures built from the record shapes and cover
+agreement, each disagreement kind, a file with no comparable request and a file
+with no request log.
 
 ## Validation
 

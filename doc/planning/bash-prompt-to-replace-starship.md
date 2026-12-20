@@ -88,6 +88,27 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - The built-in tool versions are the ones Starship shows in the owner's projects:
   the owner chose "What Starship detects".
 - The program and its package are called `async-prompt`.
+- It shows,
+  each under its condition as Starship does:
+  the user name when root or not the usual user and the host name over SSH,
+  the number of background jobs,
+  and a marker inside a container or a network namespace.
+  The owner chose all three offered.
+- The configuration names each line's segments in a `start` list and an `end` list:
+  the owner chose "Lines with start and end",
+  "As drafted".
+- A built-in tool version ships as an entry of the declared kind that the owner can read and override,
+  with code only where one command cannot give what Starship shows:
+  the owner chose "Entries,
+  code where needed".
+- bash and PowerShell reserve the rows the last prompt in the same folder at the same window width needed,
+  kept in a state file:
+  the owner chose "Remember per folder".
+- Until a slow segment's fresh result arrives,
+  it shows its value from the last prompt in the same folder,
+  dimmed and with a mark:
+  the owner chose "Last value,
+  marked old".
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -425,34 +446,57 @@ Each record's section `Case results` holds the screens these lines are read from
   losing its start.
   A result that arrived after Enter was painted on the prompt then showing and again on later prompts,
   until a handler at `fish_preexec` ended the prompt's jobs and gave each prompt its own folder of results.
+  Lines typed ahead ran each as its own command while the signal handler and the job-exit handler asked for repaints,
+  with that cleanup and without it;
+  the same harness reproduced the recorded fault of a repaint asked for in a key binding at Enter.
 - PowerShell on Linux draws its prompt again with `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`,
   reached from an event action,
   with the prompt's extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`
   ([the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md)).
-  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6 under `tmux` 3.3a.
+  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6,
+  and then the current `pwsh` 7.7.1 with PSReadLine 2.4.5 for every case that had come out wrong.
   Typing,
   clear screen,
   a completion listing,
   history search,
   a wrapped typed line and a command of several lines came out right,
   and a whole segment moved to a second row when the prompt declared that row.
-  `InvokePrompt()` called from an event action did not return until the next key,
-  so while nothing was typed the first late result was painted and later ones waited for a key.
-  A result that arrived during a command's output drew the prompt over that output and lost rows of it.
-  With one extra row declared and a prompt that grew past it,
-  a repaint left a stale line and moved the prompt down.
-  After a change of window size the repaint was wrong and stayed so.
-- No shell tried ends the work a prompt started when Enter is pressed;
-  the fish run alone was repeated with that work ended at Enter.
+  While nothing is typed,
+  the first late result is painted and later ones wait for keys,
+  on both releases:
+  on the current one a short prompt's repaint returns at once,
+  and the wait moved to cursor reads in PSReadLine's idle loop.
+  On both releases a result that arrived during a command's output drew the prompt over that output and lost rows of it,
+  a prompt that grew past its declared rows left a stale line and moved the prompt down,
+  and a repaint after a change of window size was wrong and stayed so.
+- PowerShell on Windows draws its prompt again the same way
+  ([the PowerShell on Windows record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-windows-2026-12-20.md)).
+  It ran `pwsh` 7.7.1 with PSReadLine 2.4.5 in a Windows Server 2025 guest,
+  under a pseudo console read through a terminal emulator library,
+  not in Windows Terminal.
+  `InvokePrompt()` returned without a key,
+  so late results were painted while nothing was typed.
+  The cases that came out right on Linux came out right.
+  A result that arrived during a command's output wrote over that output,
+  and a prompt that grew past its declared rows broke as it did on Linux.
+  A key handler for Enter that stopped the prompt's child process with `Stop-Process` kept its late result off the next prompt;
+  without the handler the process ran on and painted there.
+- No shell tried ends the work a prompt started when Enter is pressed.
+  The fish run was repeated with that work ended in `fish_preexec`,
+  and the PowerShell on Windows run with it ended in a key handler for Enter;
+  each kept the late result off the next prompt.
 - No shell tried shows a single segment wider than the window whole:
   it is cut,
   or wrapped inside the segment.
 
-## A draft of the configuration, not agreed
+## A draft of the configuration
 
 Status:
-a draft by the session on 2026-12-20 for the owner to react to.
-Nothing in it is chosen beyond what section `What the owner requires` holds,
+a draft by the session on 2026-12-20.
+The owner chose its shape "As drafted" the same day
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `Conditional segments, the configuration's shape, how a built-in is made, and reserved rows`).
+What it leaves out is not chosen,
 and no code reads it.
 
 ```jsonc
@@ -497,7 +541,8 @@ which end of an over-wide segment is cut,
 and a declared segment that names its files,
 its command and a regular expression for the output.
 
-What the draft adds that nobody chose:
+What the draft added beyond earlier decisions,
+which the owner saw in it when choosing the shape:
 
 - The names `lines`,
   `start`,
@@ -524,8 +569,8 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- How a built-in tool version is made.
-  The survey names them,
+- Which built-in tool versions need code beside their entry.
+  The survey names the tools,
   in section `Which Starship modules show in the owner's projects`:
   `bun`,
   `nodejs`,
@@ -542,17 +587,21 @@ and the candidates named are unvetted:
   `cmake` showed only in a clone of someone else's repository and is left to the declared kind.
   Starship does more for some of them than run one command:
   `terraform` printed a workspace name and `kotlin` a symbol alone.
-- In bash,
-  how many rows the prompt reserves before results arrive,
-  since flowing segments onto more rows changes the prompt's height and bash cannot move its own prompt row.
-- How PowerShell on Windows lets a prompt be repainted,
-  which a prototype in a Windows guest is showing,
-  and what Windows changes:
+- Colours,
+  symbols,
+  the text between a segment's values and the gap between segments,
+  which the draft of the configuration leaves out.
+- What Windows changes beside the repaint,
+  which is shown:
   the build,
-  starting and ending processes,
-  and the terminal.
-- Whether the newest `pwsh` still holds `InvokePrompt()` until a key on Linux;
-  the prototype ran 7.4.7.
+  where the configuration lives,
+  how the program reaches `PATH`,
+  and Windows Terminal itself,
+  which no run drew.
+- How PowerShell on Linux paints later results while nothing is typed;
+  the route tried holds them until keys on the current release too.
+- How painting is kept off a running command's output in bash and PowerShell,
+  where a late result wrote over output rows.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
@@ -573,11 +622,6 @@ and the candidates named are unvetted:
   and `package/before-enter/cli/src/applying_rules_to_a_line/applying_one_rule.rs` walks `captures_iter`.
   The pattern itself was run with ripgrep,
   not with `before-enter`.
-- Which of the segments Starship shows only under a condition the first version shows:
-  background jobs,
-  the user and host,
-  a container or network namespace.
-  None was offered to the owner before 2026-12-20.
 - How it hooks into each shell beside `before-enter`,
   whose variables,
   bindings,
@@ -585,12 +629,13 @@ and the candidates named are unvetted:
   One recorded fault bears on fish:
   a repaint asked for in a key binding at Enter merged lines typed ahead into one command
   (`doc/troubleshooting/fish-runs-lines-typed-ahead-as-one-command-after-a-repaint-in-a-key-binding.md`).
-  The fish prototype repaints from a signal and was not run with lines typed ahead;
-  its author is running that case.
+  Repaints asked for from a signal handler or a job-exit handler did not merge typed-ahead lines in the fish prototype,
+  so the fault belongs to the key-binding path.
 
 ## Next step
 
-Read the PowerShell prototype for Windows when it ends,
-and put what is still to choose to the owner,
-one question each.
+Write the design of `async-prompt` from what is chosen,
+have it reviewed,
+and put it to the owner for acceptance before anything is built.
+Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

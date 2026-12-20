@@ -8,13 +8,13 @@ ranking,
 results and their tests in `package/music-player/desktop-app`.
 This crate is now the single owner of that behavior.
 The desktop app depends on it by path.
-Later rounds add a UniFFI surface and bind Android to it;
-this crate holds no UniFFI code yet.
+Its optional `uniffi` feature exports the shared index to Kotlin through UniFFI's JNI backend,
+while the desktop build compiles no UniFFI code.
 
 Status:
 unapproved and non-final.
-The branch adds the crate and moves the desktop Search files into it,
-and checks and measurements live in the round's report.
+The crate holds the desktop's Search code and the UniFFI surface over the immutable parts index;
+checks and measurements live in the round's report.
 
 ## Public surface
 
@@ -30,15 +30,51 @@ and checks and measurements live in the round's report.
 - `search_index_parts::SearchIndexParts`:
   the same library held as immutable parts behind one atomically swapped snapshot.
   `new(generation)` makes an empty library,
-  `append(expected_tracks, PreparedBatch)` publishes one new part only when the library holds exactly the expected track count,
+  `append(expected_generation, expected_tracks, PreparedBatch)` publishes one new part only when the library
+  is still the expected generation and holds exactly the expected track count,
+  `replace_library(generation, paths)` builds a fresh library beside the old one and publishes it in one step,
+  `replace_paths(expected_generation, paths)` publishes parts with new display paths and folder tables when
+  the generation and count are unchanged and every title is kept,
+  `clear(generation)` publishes an empty library under the generation given,
+  `replace_library_from_parts(generation, built)` publishes a parts library built on the side under the generation
+  given,
+  shares its immutable parts and carries its answers over,
+  and every writer refuses its change when another writer published first.
+  A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
+  Each snapshot holds one map of one-character answers beside its parts:
+  an append merges answers from the tracks it appends with the map before it in the same compare-and-swap that publishes the part,
+  a library replacement or path swap recomputes the answers from its new parts and paths,
+  an installation carries the side-built library's answers over,
+  and a clear publishes an empty map.
+  A one-character search reads the loaded snapshot's answer and ranks no track;
+  a losing write leaves its parts and answers unpublished.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
-  and `generation` and `track_count` read the loaded snapshot.
+  `generation` and `track_count` read the loaded snapshot,
+  `generation_and_track_count()` reads both facts from one snapshot,
+  `matching_paths_generation(names)` returns the snapshot's generation when every display path equals `names`,
+  and `heap_bytes()` estimates the loaded snapshot's memory including its answers.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
-  sharing consecutive groups of parts among the threads;
-  a one-character query keeps its sequential path over parts.
-  Parts hold no single-character cache yet,
-  so a one-character search computes its answer on every call.
+  sharing the candidate work among the threads by splitting a large part and grouping small parts.
+- `ffi::SharedSearchIndex` (feature `uniffi`):
+  the exported object holding one `SearchIndexParts` with no concurrency lock.
+  `new(generation)`,
+  `append(expected_generation, paths)`,
+  `replace_paths(expected_generation, paths)`,
+  `replace_library(generation, paths)`,
+  `clear(generation)`,
+  `search(query)`,
+  `generation()`,
+  `track_count()` and `heap_bytes()` delegate to the parts methods;
+  `append` retries a changed track count while the generation is current and returns false only for a stale generation,
+  and `replace_library` and `clear` return false when another writer published first.
+  `SearchAnswer`,
+  `SearchRow` and `Utf16Range` carry the five page states,
+  rows and UTF-16 highlight offsets,
+  and free `search_terms(query)` returns the normalized query terms.
+  Warm-up is not exported yet:
+  each parts snapshot holds its one-character answers,
+  but that surface exports no warm-up call.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

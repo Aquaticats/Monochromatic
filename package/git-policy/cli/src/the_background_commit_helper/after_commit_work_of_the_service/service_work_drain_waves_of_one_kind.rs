@@ -46,13 +46,25 @@ pub(super) fn ask_relink<'lent, H: WorkHandlers + Sync + ?Sized>(
     return Box::pin(async move {
         let relinking: Instant = Instant::now();
         let verdict: Verdict = handlers.relink_awaiting(item).await;
-        if matches!(verdict, Verdict::Done) {
-            log(format!(
+        // What: one line on the service's standard error when the relink finished,
+        //  naming the package the network fetched metadata for when that happened.
+        // Why:  the service's standard error is the journal, and the person can see there why the wrapper used the network.
+        // In TS: `if (verdict.kind === 'done') log(...); else if (verdict.kind === 'doneWithNote') log(`... ${verdict.note}`);`
+        match &verdict {
+            Verdict::Done => log(format!(
                 "the package state of {} was relinked relink_ms={}",
                 item.repository.display(),
                 relinking.elapsed().as_millis()
             )
-            .as_str());
+            .as_str()),
+            Verdict::DoneWithNote(note) => log(format!(
+                "the package state of {} was relinked relink_ms={} note={}",
+                item.repository.display(),
+                relinking.elapsed().as_millis(),
+                note
+            )
+            .as_str()),
+            _ => {}
         }
         return verdict;
     });

@@ -16,12 +16,26 @@ use crate::controller::Controller;
 use crate::engine::Engine;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
+/// Imports the restore worker event type the order tests replay.
+/// What:
+///     `RestoreEvent` is one message from the restore walk or keystore worker to the controller.
+/// Why:
+///     the order test collects the real worker events and feeds them back with the walk's end before the keystore's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RestoreEvent } from "./controller_restore";
+/// ```
+use super::controller_restore::RestoreEvent;
 use truepeak_core::{
     KeystoreAnswer,
     KeystoreNoticeDecider,
     KeystoreNoticeEvent,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::sync::mpsc;
 use std::time::{
     Duration,
@@ -277,6 +291,169 @@ fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Secret the seeded store uses,
+/// different from `CacheHandle::open_at`'s test keystore secret.
+const SEED_SECRET: [u8; 32] = [0x11_u8; 32];
+/// Tracks in the first album folder,
+/// enough for that subfolder to hold a time lock (`MIN_FILES` is 8).
+const LOCK_ALBUM_FILES: usize = 9;
+
+/// Builds the listing rows for `album_dir`'s audio files as direct children of the opened folder.
+fn locked_album_listing(album_dir: &Path) -> Vec<truepeak_core::PrivacyCacheListed> {
+    let folder_name: String = album_dir
+        .file_name()
+        .expect("the album folder has a name")
+        .to_string_lossy()
+        .into_owned();
+    let mut listed: Vec<truepeak_core::PrivacyCacheListed> = Vec::new();
+    for entry in std::fs::read_dir(album_dir).expect("the album folder is readable") {
+        let path: PathBuf = entry.expect("the album entry is readable").path();
+        let name: String = match path.file_name() {
+            Some(name) => name.to_string_lossy().into_owned(),
+            None => continue,
+        };
+        let meta = std::fs::metadata(&path).expect("the album track's metadata is readable");
+        let modified = meta.modified().expect("the album track has a modified time");
+        listed.push(truepeak_core::PrivacyCacheListed {
+            folder: vec![folder_name.clone()],
+            name,
+            size: meta.len(),
+            mtime_ns: crate::peakcache::system_time_ns(modified),
+            btime_ns: meta.created().ok().map(crate::peakcache::system_time_ns),
+        });
+    }
+    return listed;
+}
+
+/// Seeds an encrypted store whose only secret is held by `album_dir`'s time lock,
+/// and returns the hex sealed selection for `sealed_relative`.
+fn seed_cache_with_album_lock(
+    cache_path: &Path,
+    album_dir: &Path,
+    sealed_relative: &[u8],
+) -> String {
+    let mut library = truepeak_core::PrivacyCacheLibrary::open(
+        cache_path,
+        crate::peakcache::cache_identity(),
+        16 << 20,
+        4 << 20,
+    )
+    .expect("the seeded store opens");
+    let listed = locked_album_listing(album_dir);
+    let unlocked = library
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .expect("the seeded store unlocks with its keystore secret");
+    assert_eq!(unlocked.opened, truepeak_core::PrivacyCacheOpened::Keystore);
+    let fresh: Vec<bool> = vec![true; listed.len()];
+    let contents: Vec<Option<u128>> = vec![None; listed.len()];
+    library
+        .relock(&listed, &fresh, &contents)
+        .expect("the album time locks are written");
+    let sealed = library
+        .seal_session_selected(sealed_relative)
+        .expect("the selected relative path seals under the seeded secret");
+    return crate::peakcache::encode_hex(&sealed);
+}
+
+#[test]
+fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock_opens() {
+    crate::session::disposable_session_path();
+    let root: PathBuf = test_root("lock-early");
+    let album_dir: PathBuf = root.join("A Album");
+    std::fs::create_dir_all(&album_dir).expect("the lock album folder is created");
+    for number in 0..LOCK_ALBUM_FILES {
+        std::fs::copy(
+            "fixture/tone.flac",
+            album_dir.join(format!("track_{number:02}.flac")),
+        )
+        .expect("the lock album track is copied");
+    }
+    let rest_dir: PathBuf = root.join("B Rest");
+    std::fs::create_dir_all(&rest_dir).expect("the rest fixture folder is created");
+    let dummy: PathBuf = rest_dir.join("00000.mp3");
+    std::fs::write(&dummy, b"x").expect("the rest fixture file is written");
+    for number in 1..REST_FILES {
+        let path: PathBuf = rest_dir.join(format!("{number:05}.mp3"));
+        std::fs::hard_link(&dummy, &path).expect("the rest fixture hard link is created");
+    }
+    let page_dir: PathBuf = root.join("Z Album");
+    std::fs::create_dir_all(&page_dir).expect("the saved track's folder is created");
+    let saved_track: PathBuf = page_dir.join("track.flac");
+    std::fs::copy("fixture/tone.flac", &saved_track).expect("the saved track fixture is copied");
+    let cache_path: PathBuf = test_root("lock-early-cache");
+    let sealed_hex: String =
+        seed_cache_with_album_lock(&cache_path, &album_dir, b"Z Album/track.flac");
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: None,
+        selected_sealed: Some(sealed_hex),
+        position_secs: 0.2,
+        volume: 0.7,
+        playback_mode: PlaybackMode::InOrder,
+        ..crate::session::Session::default()
+    };
+    session.save().expect("the test session is saved");
+
+    unsafe {
+        std::env::set_var(crate::scan_stream::SCAN_PAUSE_ENV, REST_PAUSE_MS.to_string());
+    }
+    let (updates_tx, updates_rx) = mpsc::channel::<Update>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = updates_tx.send(update);
+        },
+        CacheHandle::open_at(cache_path.clone()),
+        move |_worker| {
+            return Err(PlayerError::Audio("no audio device in this test".to_string()));
+        },
+    );
+    let started: Instant = Instant::now();
+    engine.send(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.2,
+        volume: 0.7,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline: Instant = started + Duration::from_secs(10);
+    let mut paused: bool = false;
+    let mut ready_at: Option<Duration> = None;
+    while Instant::now() < deadline {
+        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        let update: Update = match updates_rx.recv_timeout(remaining) {
+            Ok(update) => update,
+            Err(_) => break,
+        };
+        match update {
+            Update::Playing(false) => paused = true,
+            Update::Position(secs) if (secs - 0.2).abs() < 0.05 => {
+                ready_at = Some(started.elapsed());
+                break;
+            }
+            _ => {}
+        }
+    }
+    unsafe {
+        std::env::remove_var(crate::scan_stream::SCAN_PAUSE_ENV);
+    }
+    let ready: Duration = match ready_at {
+        Some(ready) => ready,
+        None => panic!("the saved track did not become ready before the deadline"),
+    };
+    println!(
+        "restore lock test: ready_ms={:.3}",
+        ready.as_secs_f64() * 1000.0
+    );
+    assert!(paused, "the restored track is paused");
+    assert!(
+        ready < Duration::from_millis(READY_LIMIT_MS),
+        "the saved track became ready after {ready:?}, while the rest walk holds for {REST_PAUSE_MS} ms"
+    );
+    drop(engine);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
 /// Builds a controller whose updates and keystore events go to one receiver.
 /// What:
 ///     `notice_controller` returns the controller and receiver sharing one `Update` channel,
@@ -301,6 +478,132 @@ fn notice_controller(
         cache,
     );
     return (controller, updates_rx);
+}
+
+/// Runs a restore and replays its worker events with the walk's end before the keystore's answer.
+/// What:
+///     `replay_restore_with_walk_done_before_keystore` starts a restore,
+///     collects the events its real workers send,
+///     and sends them back to the controller with every keystore answer after the walk's end.
+/// Why:
+///     the last-track notice must not depend on whether the walk's end or the keystore's answer reaches the controller first.
+fn replay_restore_with_walk_done_before_keystore(
+    controller: &mut Controller,
+    root: &Path,
+    saved: &Path,
+    poll_before_keystore: bool,
+) {
+    controller.handle_command(Command::Restore {
+        root: root.to_path_buf(),
+        selected: Some(saved.to_path_buf()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    // What:     Take the running restore's receiver so the test can hold its events back.
+    // Why:      Reordering needs the real worker events before the controller sees any of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const run = controller.restoreRun; controller.restoreRun = null;
+    // ```
+    let mut run = controller
+        .restore_run
+        .take()
+        .expect("the restore started a run");
+    let old_events = run.events;
+    // What:     Give the run a fresh receiver the test controls.
+    // Why:      The controller must read only the replayed order, not the workers' arrival order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [eventsTx, eventsRx] = channel(); run.events = eventsRx;
+    // ```
+    let (events_tx, events_rx) = mpsc::channel::<RestoreEvent>();
+    run.events = events_rx;
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    let mut collected: Vec<RestoreEvent> = Vec::new();
+    let mut saw_walk_done: bool = false;
+    let mut saw_keystore: bool = false;
+    while !saw_walk_done || !saw_keystore {
+        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        let event: RestoreEvent = old_events
+            .recv_timeout(remaining)
+            .expect("the restore workers send their walk end and keystore answer");
+        // What:     Note which of the two events arrived so the wait ends once both are seen.
+        // Why:      The replay needs both events before it can put the walk's end first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (event.kind === "walkDone") sawWalkDone = true;
+        // if (event.kind === "keystore") sawKeystore = true;
+        // ```
+        match &event {
+            RestoreEvent::WalkDone {
+                ..
+            } => saw_walk_done = true,
+            RestoreEvent::Keystore {
+                ..
+            } => saw_keystore = true,
+            _ => {}
+        }
+        collected.push(event);
+    }
+    drop(old_events);
+    // What:     Send every event except the keystore answer, then the keystore answer last.
+    // Why:      This forces the walk's end before the keystore's answer for the controller to handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keystores = []; for (const event of collected) event.kind === "keystore" ? keystores.push(event) : eventsTx.send(event);
+    // for (const event of keystores) eventsTx.send(event);
+    // ```
+    let mut keystores: Vec<RestoreEvent> = Vec::new();
+    for event in collected {
+        // What:     Hold the keystore answer back while every other event is forwarded.
+        // Why:      The keystore answer must be the last event the controller handles.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (event.kind === "keystore") { keystores.push(event); continue; }
+        // ```
+        if matches!(event, RestoreEvent::Keystore {
+            ..
+        }) {
+            keystores.push(event);
+            continue;
+        }
+        events_tx
+            .send(event)
+            .expect("the replay channel accepts a restore event");
+    }
+    // What:     Put the run back and either poll the walk's end now or with the keystore answer in the same batch.
+    // Why:      One case covers a keystore answer already queued beside the walk's end, the other a later answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pollBeforeKeystore) { controller.restoreRun = run; controller.pollRestoreEvents(); }
+    // ```
+    if poll_before_keystore {
+        controller.restore_run = Some(run);
+        controller.poll_restore_events();
+    } else {
+        controller.restore_run = Some(run);
+    }
+    for event in keystores {
+        events_tx
+            .send(event)
+            .expect("the replay channel accepts the keystore answer");
+    }
+    controller.poll_restore_events();
+    assert!(
+        controller.restore_run.is_none(),
+        "the replayed restore walk finished"
+    );
+    assert!(
+        controller.restore_notice_wait.is_none(),
+        "the replayed restore emitted its first-album notice"
+    );
 }
 
 /// Collects the keystore answer and first-album event order and feeds the notice decider.
@@ -382,6 +685,69 @@ fn a_restore_whose_keystore_needs_the_person_lists_its_first_album_without_a_sec
             .decide(Duration::ZERO)
             .last_track_not_reopened,
         "the last-track notice shows when the keystore needs the person"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn a_restore_whose_walk_ends_before_the_keystore_needs_the_person_lists_its_first_album() {
+    crate::session::disposable_session_path();
+    let root = test_root("notice-walk-first-needs-you");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-walk-first-needs-you-cache");
+    let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, true);
+    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+        observe_notice_events(updates);
+    assert!(needs_you, "the restore reported the NeedsYou answer");
+    assert!(!opened, "no Opened answer was reported for NeedsYou");
+    assert!(
+        first_album,
+        "the restore listed its first album after the walk ended first"
+    );
+    assert!(
+        answer_before_album,
+        "the keystore answer arrived before the first album listing"
+    );
+    assert!(
+        decider
+            .decide(Duration::ZERO)
+            .last_track_not_reopened,
+        "the last-track notice shows when the walk ends before the keystore needs the person"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn a_restore_whose_walk_ends_before_the_keystore_opens_hides_the_last_track_notice() {
+    crate::session::disposable_session_path();
+    let root = test_root("notice-walk-first-opens");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-walk-first-opens-cache");
+    let (mut controller, updates) =
+        notice_controller(cache_path.clone(), KeystoreAnswer::Opened([0xA5_u8; 32]));
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, false);
+    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+        observe_notice_events(updates);
+    assert!(opened, "the restore reported the Opened answer");
+    assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
+    assert!(
+        first_album,
+        "the restore listed its first album after the walk ended first"
+    );
+    assert!(
+        answer_before_album,
+        "the keystore answer arrived before the first album listing"
+    );
+    assert!(
+        !decider
+            .decide(Duration::ZERO)
+            .last_track_not_reopened,
+        "the last-track notice stays hidden when the walk ends before the keystore opens"
     );
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);

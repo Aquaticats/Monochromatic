@@ -1,12 +1,10 @@
 //! Search worker threads:
-//! the query worker,
-//! the warm-up thread and what they share.
+//! the query worker and what the service shares with its writers.
 //!
 //! What:
-//! `Shared` holds the index lock,
-//! the generation and the queues;
-//! `work` answers the newest query and re-answers it after appends;
-//! `warm` refreshes single-character answers once the library is quiet.
+//! `Shared` holds the parts-backed index,
+//! the library number counter and the queues;
+//! `work` answers the newest query and re-answers it after appends.
 //! Why:
 //! see `search_service.rs`;
 //! this file is the thread side of that service,
@@ -18,7 +16,7 @@
 //! ```
 
 /// Imports the atomic flag,
-/// counter and ordering that signal the workers.
+/// counter and ordering that signal the worker.
 use std::sync::atomic::{
     AtomicBool,
     AtomicU64,
@@ -29,48 +27,19 @@ use std::sync::mpsc::{
     Receiver,
     RecvTimeoutError,
     Sender,
-    TryRecvError,
 };
-/// Imports the shared ownership and lock types that guard the index.
-use std::sync::{
-    Arc,
-    Mutex,
-    PoisonError,
-    RwLock,
-    RwLockReadGuard,
-    RwLockWriteGuard,
-    TryLockError,
-};
-/// Imports the thread module that runs the workers.
-use std::thread;
-/// Imports the duration and instant types that schedule refreshes and warm-ups.
+/// Imports the shared ownership type that shares the state with the service handle and threads.
+use std::sync::Arc;
+/// Imports the duration and instant types that schedule refreshes.
 use std::time::{
     Duration,
     Instant,
 };
 
-/// Imports the index that the workers query.
-use search_core::search_index::SearchIndex;
-/// Imports the warm-up of the single-character answers.
-use search_core::search_index_top::warm_characters;
+/// Imports the parts-backed index that the workers query.
+use search_core::search_index_parts::SearchIndexParts;
 /// Imports the search state that an answer carries.
 use search_core::search_results::SearchState;
-
-/// What:
-///      `pub const WRITE_POLL: Duration`.
-///  How long the appender sleeps between attempts to take the write lock.
-/// Why:
-///       Polling with `try_write` lets readers keep entering while a long ranking runs,
-/// which a blocked `write` would prevent on platforms whose locks prefer a waiting writer.
-pub const WRITE_POLL: Duration = Duration::from_micros(200);
-
-/// What:
-///      `pub const WRITE_PATIENCE: Duration`.
-///  How long the appender polls before it waits for the lock.
-/// Why:
-///       Polling must end,
-/// or a stream of readers could starve the appender and the scan would never finish.
-pub const WRITE_PATIENCE: Duration = Duration::from_millis(50);
 
 /// What:
 ///      `pub const REFRESH_INTERVAL: Duration`.
@@ -79,14 +48,6 @@ pub const WRITE_PATIENCE: Duration = Duration::from_millis(50);
 ///       A scan appends many batches per second;
 /// re-answering after each one would only repaint the same rows.
 pub const REFRESH_INTERVAL: Duration = Duration::from_millis(120);
-
-/// What:
-///      `pub const WARM_DELAY: Duration`.
-///  How long the worker sits idle before it refreshes single-character answers.
-/// Why:
-///       Warming holds the read lock for a ranking,
-/// so it waits until the user has stopped typing.
-pub const WARM_DELAY: Duration = Duration::from_millis(250);
 
 /// What:
 ///      `pub struct SearchAnswer`.
@@ -137,21 +98,19 @@ pub(crate) enum Request {
 /// the worker and feeder threads.
 /// Why:
 ///       Everything that crosses threads is here,
-/// behind `Arc`.
+/// behind `Arc`;
+/// the index publishes immutable snapshots through its own atomic pointer.
 pub(crate) struct Shared {
-    /// The index;
-    /// replaced when a new library starts.
-    pub(crate) index: RwLock<SearchIndex>,
-    /// Serializes appenders so batch positions stay contiguous.
-    pub(crate) append_order: Mutex<()>,
-    /// Number of the current library.
-    pub(crate) generation: AtomicU64,
+    /// The parts-backed index;
+    /// a writer publishes a new snapshot and a search loads one.
+    pub(crate) index: SearchIndexParts,
+    /// The last library number handed out;
+    /// each reset and installation takes the next number.
+    pub(crate) next_generation: AtomicU64,
     /// Whether the scan feeding the index has finished.
     pub(crate) complete: AtomicBool,
     /// Queue to the worker.
     pub(crate) requests: Sender<Request>,
-    /// Queue to the warmer.
-    pub(crate) warm_signals: Sender<Request>,
     /// Number of the newest library feed;
     /// an older feeder stops when it sees a larger number.
     pub(crate) feed_epoch: AtomicU64,
@@ -162,84 +121,57 @@ pub(crate) struct Shared {
 /// Methods of `Shared`.
 impl Shared {
     /// What:
-    /// `signal_grew` tells the worker to re-answer and the warmer to start its quiet wait.
+    /// `take_next_generation` returns the next library number.
     /// Why:
-    /// both react to every append,
+    /// every reset and installation publishes its library under a number larger than every earlier one.
+    pub(crate) fn take_next_generation(&self) -> u64 {
+        return self.next_generation.fetch_add(1, Ordering::AcqRel) + 1;
+    }
+
+    /// What:
+    /// `signal_grew` tells the worker to re-answer the current query.
+    /// Why:
+    /// the worker reacts to every append,
     /// reset and finish.
     pub(crate) fn signal_grew(&self) {
         let _refresh = self.requests.send(Request::Refresh);
-        let _warm = self.warm_signals.send(Request::Refresh);
-    }
-}
-
-/// What:
-///      `pub(crate) fn read_index(shared: &Shared) -> RwLockReadGuard<'_, SearchIndex>`.
-///  Takes the read lock,
-/// ignoring poisoning.
-/// Why:
-///       The index is append-only,
-/// so a panic in another thread leaves it consistent.
-pub(crate) fn read_index(shared: &Shared) -> RwLockReadGuard<'_, SearchIndex> {
-    return shared.index.read().unwrap_or_else(PoisonError::into_inner);
-}
-
-/// What:
-///      `pub(crate) fn write_when_free(shared: &Shared) -> RwLockWriteGuard<'_, SearchIndex>`.
-///  Takes the write lock without queueing ahead of readers for long.
-/// Why:
-///       See `WRITE_POLL` and `WRITE_PATIENCE`.
-pub(crate) fn write_when_free(shared: &Shared) -> RwLockWriteGuard<'_, SearchIndex> {
-    let started: Instant = Instant::now();
-    loop {
-        match shared.index.try_write() {
-            Ok(guard) => return guard,
-            Err(TryLockError::Poisoned(poisoned)) => return poisoned.into_inner(),
-            Err(TryLockError::WouldBlock) => {
-                if started.elapsed() > WRITE_PATIENCE {
-                    return shared.index.write().unwrap_or_else(PoisonError::into_inner);
-                }
-                thread::sleep(WRITE_POLL);
-            }
-        }
     }
 }
 
 /// What:
 ///      `fn answer_for(shared: &Shared, sequence: u64, query: &str, refresh: bool) -> SearchAnswer`.
-///  Ranks one query under the read lock.
+///  Ranks one query on one snapshot and reads the snapshot's track count.
 /// Why:
-///       The worker calls it for new queries and for refreshes.
+///       The worker calls it for new queries and for refreshes;
+/// a writer that publishes during the ranking makes the answer retry so the rows and `known_tracks` agree.
 fn answer_for(
     shared: &Shared,
     sequence: u64,
     query: &str,
     refresh: bool,
 ) -> SearchAnswer {
-    let guard = read_index(shared);
-    return SearchAnswer {
-        sequence,
-        query: query.to_string(),
-        state: guard.search(query),
-        known_tracks: guard.track_count(),
-        complete: shared.complete.load(Ordering::Acquire),
-        refresh,
-    };
-}
-
-/// What:
-///      `fn warm_one(shared: &Shared) -> bool`.
-///  Refreshes the cached answer of the largest first-character bucket that is behind.
-/// Why:
-///       One character per call keeps each read-lock hold short and lets the warmer see a new signal between calls.
-fn warm_one(shared: &Shared) -> bool {
-    let guard = read_index(shared);
-    return match warm_characters(&guard).first() {
-        Some(character) => {
-            guard.warm(*character);
-            true
+    let index: &SearchIndexParts = &shared.index;
+    loop {
+        // Read one snapshot's library number and track count before the search.
+        let (generation_before, tracks_before): (u64, usize) =
+            index.generation_and_track_count();
+        // Answer the query from one loaded snapshot.
+        let state: SearchState = index.search(query);
+        // Read both facts again to tell whether a writer published during the search.
+        let (generation_after, tracks_after): (u64, usize) =
+            index.generation_and_track_count();
+        if generation_before == generation_after && tracks_before == tracks_after {
+            // Return the answer with the track count of the snapshot the rows came from.
+            return SearchAnswer {
+                sequence,
+                query: query.to_string(),
+                state,
+                known_tracks: tracks_before,
+                complete: shared.complete.load(Ordering::Acquire),
+                refresh,
+            };
         }
-        None => false,
-    };
+    }
 }
 
 /// What:
@@ -309,48 +241,6 @@ pub(crate) fn work(
                 );
                 deliver(answer);
                 last_answer = Instant::now();
-            }
-        }
-    }
-}
-
-/// What:
-///      `fn warm(shared: Arc<Shared>, signals: Receiver<Request>)`.
-///  The warmer:
-/// after the library has been quiet for `WARM_DELAY`,
-/// refreshes every stale single-character answer.
-/// Why:
-///       Doing it on its own thread means a keystroke never waits for a warm-up ranking,
-/// and read locks are shared.
-pub(crate) fn warm(
-    shared: Arc<Shared>,
-    signals: Receiver<Request>,
-) {
-    let mut pending: bool = false;
-    loop {
-        if !pending {
-            match signals.recv() {
-                Ok(Request::Stop) | Err(_) => return,
-                Ok(_) => pending = true,
-            }
-        }
-        match signals.recv_timeout(WARM_DELAY) {
-            Ok(Request::Stop) | Err(RecvTimeoutError::Disconnected) => return,
-            Ok(_) => continue,
-            Err(RecvTimeoutError::Timeout) => {}
-        }
-        pending = false;
-        loop {
-            match signals.try_recv() {
-                Ok(Request::Stop) | Err(TryRecvError::Disconnected) => return,
-                Ok(_) => {
-                    pending = true;
-                    break;
-                }
-                Err(TryRecvError::Empty) => {}
-            }
-            if !warm_one(&shared) {
-                break;
             }
         }
     }

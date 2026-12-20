@@ -93,21 +93,31 @@ function dependencyNamesOf(declaration: unknown,): ReadonlySet<string> {
 
  @param declaration - text of the package's `package.json`
 
+ @param declarationPath - repository-relative path of the declaration, or empty when the caller knows none
+
  @returns the parsed value, or `undefined`
 
  @example
  ```ts
- const parsed = parsedDeclaration('{"name":"x"}');
+ const parsed = parsedDeclaration({ text: '{"name":"x"}', declarationPath: 'package/a/b/package.json', });
  ```
  */
-function parsedDeclaration(declaration: string,): unknown {
+function parsedDeclaration({
+  declaration,
+  declarationPath,
+}: {
+  readonly declaration: string;
+  readonly declarationPath: string;
+},): unknown {
   try {
     return JSON.parse(declaration,);
   }
   catch (error) {
     // A declaration that does not parse names no dependencies, so no fork it declares can be found.
     process.stderr
-      .write(`daily-update: a package declaration did not parse, so it is not read as comparing a fork with its original: ${String(error,)}\n`,);
+      .write(`daily-update: ${
+        declarationPath === '' ? 'a package declaration' : `the package declaration ${declarationPath}`
+      } did not parse, so it is not read as comparing a fork with its original: ${String(error,)}\n`,);
     return undefined;
   }
 }
@@ -121,20 +131,31 @@ function parsedDeclaration(declaration: string,): unknown {
 
  @param declaration - text of the package's `package.json`, empty when it has none
 
+ @param declarationPath - repository-relative path of the declaration, or empty when the caller knows none
+
  @returns the original package names, ordered; empty when the package compares no fork with a locked original
 
  @example
  ```ts
- const originals = forkOriginalsOf('{"devDependencies":{"@monochromatic-dev/upstream-fork-matcher":"workspace:*","matcher":"catalog:"}}',); // ['matcher']
+ const originals = forkOriginalsOf({ declaration: '{"devDependencies":{"@monochromatic-dev/upstream-fork-matcher":"workspace:*","matcher":"catalog:"}}', }); // ['matcher']
  ```
  */
-export function forkOriginalsOf(declaration: string,): readonly string[] {
+export function forkOriginalsOf({
+  declaration,
+  declarationPath = '',
+}: {
+  readonly declaration: string;
+  readonly declarationPath?: string;
+},): readonly string[] {
   if (declaration === '')
     return [];
   /**
    Every dependency name the package declares.
    */
-  const names = dependencyNamesOf(parsedDeclaration(declaration,),);
+  const names = dependencyNamesOf(parsedDeclaration({
+    declaration,
+    declarationPath,
+  },),);
   /**
    The originals found so far.
    */
@@ -175,7 +196,10 @@ export async function forkTestPackages({
     /**
      The originals its declaration names, none when it compares no fork with a locked original.
      */
-    const originals = forkOriginalsOf(await checkEffects.readDeclaration(directory,),);
+    const originals = forkOriginalsOf({
+      declaration: await checkEffects.readDeclaration(directory,),
+      declarationPath: `${directory}/package.json`,
+    },);
     return {
       package: directory,
       originals,

@@ -76,7 +76,7 @@ use std::time::{
 /// Give a record back from a control outside the runtime,
 /// waiting for the runtime to stop its renewal and settle the claim.
 fn give_the_record_back(queued: Box<dyn TakingBackTheRecord>) {
-    run_on_runtime(queued.take_back()).expect("the runtime starts to give the record back");
+    run_on_runtime(queued.take_back(None)).expect("the runtime starts to give the record back");
 }
 
 /// One worktree that needs both tools,

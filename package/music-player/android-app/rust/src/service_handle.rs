@@ -4,14 +4,8 @@
 use std::sync::mpsc;
 /// Import the path buffer passed to the spawned actor thread.
 use std::path::PathBuf;
-/// Import the shared reference and queue primitives used by the handle.
-use std::sync::{
-    Arc,
-    Condvar,
-    Mutex,
-};
-/// Import the double-ended queue that holds pending reads and mutations.
-use std::collections::VecDeque;
+/// Import the shared queue owner both the handle and actor thread keep.
+use std::sync::Arc;
 /// Import OS thread spawning for the actor.
 use std::thread;
 
@@ -24,11 +18,12 @@ use truepeak_core::{
 
 /// Import the registered view payload type.
 use crate::service_views::ViewPayload;
+/// Import the quiet keystore source the actor asks on worker threads.
+use crate::service_keystore::KeystoreSource;
 /// Import the queue and request types owned by the parent module.
 use super::{
     Forget,
     Mutation,
-    QueueState,
     Read,
     SharedQueues,
     TruePeakService,
@@ -37,22 +32,44 @@ use super::{
 
 /// Queue reads and mutations for the actor thread.
 impl TruePeakService {
-    /// Spawn the actor thread for `cache_root` with the normalized keystore answer from Kotlin.
+    /// Spawn the actor thread for `cache_root` with one already answered keystore result.
     pub(crate) fn open(
         cache_root: String,
         keystore: KeystoreAnswer,
     ) -> TruePeakService {
-        let shared = Arc::new(SharedQueues {
-            state: Mutex::new(QueueState {
-                reads: VecDeque::new(),
-                writes: VecDeque::new(),
-                open: true,
-            }),
-            wake: Condvar::new(),
-        });
+        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore));
+    }
+
+    /// Spawn the actor thread for `cache_root` whose first keystore answer arrives from a worker.
+    pub(crate) fn open_with_source(
+        cache_root: String,
+        source: KeystoreSource,
+    ) -> TruePeakService {
+        return Self::spawn(
+            cache_root,
+            KeystoreAnswer::Unreachable,
+            false,
+            source,
+        );
+    }
+
+    /// Build the shared queues and spawn the actor loop for one service.
+    fn spawn(
+        cache_root: String,
+        initial_answer: KeystoreAnswer,
+        keystore_known: bool,
+        source: KeystoreSource,
+    ) -> TruePeakService {
+        let shared = Arc::new(SharedQueues::new());
         let worker_shared = Arc::clone(&shared);
         thread::spawn(move || {
-            crate::service_run::run(PathBuf::from(cache_root), keystore, worker_shared);
+            crate::service_run::run(
+                PathBuf::from(cache_root),
+                initial_answer,
+                keystore_known,
+                source,
+                worker_shared,
+            );
         });
         return TruePeakService {
             shared,
@@ -131,39 +148,6 @@ impl TruePeakService {
             self.shared.wake.notify_one();
         }
         return reply_rx.recv().ok().flatten();
-    }
-
-    /// Look up a page's cached decisions in one view read.
-    pub(crate) fn get_page(
-        &self,
-        unit: String,
-        listed: Vec<PrivacyCacheListed>,
-        screen: Option<(usize, usize)>,
-    ) -> Vec<Option<Decision>> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return Vec::new();
-            }
-            let count = listed.len();
-            guard.reads.push_back(Read::GetPage {
-                unit,
-                listed,
-                screen,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-            drop(guard);
-            return match reply_rx.recv() {
-                Ok(found) => found,
-                Err(_) => vec![None; count],
-            };
-        }
     }
 
     /// Queue a decision write (fire-and-forget when `wait` is false).

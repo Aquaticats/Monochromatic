@@ -9,20 +9,13 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
 import {
-  makeOwnedFileParser,
-  type OwnedFileParser,
-} from '../../runtime/handler-runtime.ts';
-import { open, } from 'node:fs/promises';
+  parseTranscriptLine,
+  readSessionTranscript,
+  type SessionContentBlock,
+  type TranscriptEntry,
+} from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 
-import type { TranscriptContentBlock, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
-import type { ReadonlyDeep, } from 'type-fest';
-
-import {
-  isRecord,
-  NOT_PARSED,
-} from './jsonl.ts';
 import {
   readTailWindow,
   type TailReadHandle,
@@ -32,7 +25,7 @@ import {
  One parsed transcript row,
  read as the machine wrote it.
  */
-type TranscriptRow = ReadonlyDeep<Record<string, unknown>>;
+type TranscriptRow = Readonly<Record<string, unknown>>;
 
 /**
  Module logger for rows the reader skips,
@@ -117,41 +110,6 @@ function isString(value: unknown,): value is string {
 }
 
 /**
- Parser for one transcript row, asserted once for every reader.
- */
-const parseTranscriptRow: OwnedFileParser<TranscriptRow> = makeOwnedFileParser<TranscriptRow>();
-
-/**
- Parses one transcript JSONL line,
- or returns {@link NOT_PARSED} when the line is not a record.
-
- @param line - One JSONL line
-
- @returns The parsed record, or {@link NOT_PARSED}
-
- @example
- ```ts
- parseRecord('{"type":"assistant"}');
- ```
- */
-function parseRecord(line: string,): TranscriptRow | typeof NOT_PARSED {
-  try {
-    /**
-     Parsed value, which must be an object to count as a transcript row.
-     */
-    const parsed = parseTranscriptRow(line,);
-    if (!isRecord(parsed,)) {
-      loggerForRows.warn('skipping a transcript row that is not a JSON object',);
-      return NOT_PARSED;
-    }
-    return parsed;
-  } catch (error) {
-    loggerForRows.warn(`skipping an unparseable transcript row: ${String(error,)}`,);
-    return NOT_PARSED;
-  }
-}
-
-/**
  Collects the assistant prose of one Claude Code message row:
  thinking blocks and visible text blocks.
 
@@ -178,7 +136,7 @@ function claudeUnitsOf(record: TranscriptRow,): readonly string[] {
    Text units collected in block order.
    */
   const units: string[] = [];
-  for (const item of content as readonly TranscriptContentBlock[]) {
+  for (const item of content as readonly SessionContentBlock[]) {
     if (isString(item.thinking)) units.push(item.thinking,);
     if (isString(item.text)) units.push(item.text,);
   }
@@ -271,34 +229,77 @@ function codexUnitsOf(record: TranscriptRow,): readonly string[] {
 }
 
 /**
- Reads assistant text from the tail of a transcript.
+ Appends the prose units one classified transcript entry carries,
+ skipping unreadable lines.
 
- Reads only the last {@link TAIL_BYTES} bytes so a hook call stays fast on
- transcripts that grow without bound; the finishing turn's text lives there.
- Rows that fail to parse are skipped, since the hook must never fail its event.
+ @param entry - Classified line from the session-transcript record layer
 
- @param transcriptPath - Transcript JSONL to read
-
- @returns Assistant text of the tail and the rows examined
+ @param units - Collected text units receiving this row's units
 
  @example
  ```ts
- await readTextUnits('/session.jsonl');
+ appendEntryUnits({ entry, units });
  ```
  */
-async function readTextUnits(
-  {
-    transcriptPath,
-    openTranscript = open,
-  }: {
-    readonly transcriptPath: string;
-    readonly openTranscript?: TranscriptOpener;
-  },
-): Promise<TextScan> {
+function appendEntryUnits({
+  entry,
+  units,
+}: {
+  readonly entry: TranscriptEntry;
+  readonly units: string[];
+},): void {
+  if (entry.kind === 'unreadable') return;
+  /**
+   Record of a known or unknown kind, read without a role filter.
+   */
+  const record: TranscriptRow = entry.record;
+  /**
+   Claude Code prose of this row, empty on Codex rows.
+   */
+  const claudeUnits = claudeUnitsOf(record,);
+  /**
+   Codex-dialect prose of this row, empty on Claude Code rows.
+   */
+  const codexUnits = codexUnitsOf(record,);
+  units.push(
+    ...claudeUnits,
+    ...codexUnits,
+  );
+}
+
+/**
+ Scans an injected transcript handle.
+
+ The session-transcript record layer opens files itself and leaves an
+ unterminated last line unread, so this opened-handle path keeps the reader's
+ own windowing and line split for the injected-handle contract.
+
+ @param transcriptPath - Transcript JSONL to read
+
+ @param openTranscript - Opener supplying the transcript handle
+
+ @returns Text units of the tail and the rows examined
+
+ @example
+ ```ts
+ await scanInjectedTranscript({ transcriptPath: '/session.jsonl', openTranscript });
+ ```
+ */
+async function scanInjectedTranscript({
+  transcriptPath,
+  openTranscript,
+}: {
+  readonly transcriptPath: string;
+  readonly openTranscript: TranscriptOpener;
+},): Promise<TextScan> {
   /**
    Text units collected in tail order.
    */
   const units: string[] = [];
+  /**
+   Rows the scan examined, excluding blanks.
+   */
+  let examined = 0;
   /**
    Open transcript handle, closed by scope exit even when reading throws.
    */
@@ -323,43 +324,31 @@ async function readTextUnits(
     length: size - start,
   },);
   /**
-   Tail text with a partial first row dropped when the tail starts mid-row.
-   */
-  const text = buffer.toString('utf8',);
-  /**
    Tail rows before a partial leading row is dropped.
    */
-  const splitRows = text.split('\n',);
+  const splitRows = buffer.toString('utf8',)
+    .split('\n',);
   /**
    Tail rows, with a partial first row dropped when the tail starts mid-row.
    */
   const rows = (start === 0)
     ? splitRows
     : splitRows.slice(1,);
-  /**
-   Rows the scan parsed, excluding blanks.
-   */
-  let examined = 0;
   for (const row of rows) {
     if (row === '') continue;
     examined += 1;
     /**
-     Parsed record, or the skip sentinel for a malformed row.
+     Classified entry of this complete line.
      */
-    const record = parseRecord(row,);
-    if (record === NOT_PARSED) continue;
-    /**
-     Assistant prose of this row, whichever dialect wrote it.
-     */
-    const claudeUnits = claudeUnitsOf(record,);
-    /**
-     Codex-dialect prose of this row, empty on Claude Code rows.
-     */
-    const codexUnits = codexUnitsOf(record,);
-    units.push(
-      ...claudeUnits,
-      ...codexUnits,
-    );
+    const entry = parseTranscriptLine({
+      line: row,
+      logger: loggerForRows,
+      warnOnUnknownRecordKind: false,
+    },);
+    appendEntryUnits({
+      entry,
+      units,
+    },);
   }
   /**
    Scan result assembled from the collected units and row count.
@@ -369,6 +358,89 @@ async function readTextUnits(
     rows: examined,
   };
   return scan;
+}
+
+/**
+ Scans a transcript file through the session-transcript record layer.
+
+ @param transcriptPath - Transcript JSONL to read
+
+ @returns Text units of the tail and the rows examined
+
+ @example
+ ```ts
+ await scanSessionTranscript('/session.jsonl');
+ ```
+ */
+async function scanSessionTranscript({
+  transcriptPath,
+}: {
+  readonly transcriptPath: string;
+},): Promise<TextScan> {
+  /**
+   Text units collected in tail order.
+   */
+  const units: string[] = [];
+  /**
+   Rows the scan examined, excluding blanks.
+   */
+  let examined = 0;
+  await readSessionTranscript({
+    transcriptPath,
+    tailBytes: TAIL_BYTES,
+    logger: loggerForRows,
+    onEntry: function collectEntry(entry,) {
+      examined += 1;
+      appendEntryUnits({
+        entry,
+        units,
+      },);
+    },
+  },);
+  /**
+   Scan result assembled from the collected units and row count.
+   */
+  const scan: TextScan = {
+    units,
+    rows: examined,
+  };
+  return scan;
+}
+
+/**
+ Reads assistant text from the tail of a transcript.
+
+ Reads only the last {@link TAIL_BYTES} bytes so a hook call stays fast on
+ transcripts that grow without bound; the finishing turn's text lives there.
+ Rows that fail to parse are skipped, since the hook must never fail its event.
+
+ @param transcriptPath - Transcript JSONL to read
+
+ @param openTranscript - Injected opener for the opened-handle path
+
+ @returns Assistant text of the tail and the rows examined
+
+ @example
+ ```ts
+ await readTextUnits('/session.jsonl');
+ ```
+ */
+function readTextUnits(
+  {
+    transcriptPath,
+    openTranscript,
+  }: {
+    readonly transcriptPath: string;
+    readonly openTranscript?: TranscriptOpener;
+  },
+): Promise<TextScan> {
+  if (openTranscript !== undefined) {
+    return scanInjectedTranscript({
+      transcriptPath,
+      openTranscript,
+    },);
+  }
+  return scanSessionTranscript({ transcriptPath, },);
 }
 
 export type { TextScan, };

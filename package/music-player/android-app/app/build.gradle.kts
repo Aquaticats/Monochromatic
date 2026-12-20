@@ -211,6 +211,9 @@ val buildHeadingHost by tasks.registering(Exec::class) {
     inputs.dir(headingNativeDir.dir("src"))
     inputs.dir(rootProject.layout.projectDirectory.dir("../paired-text/src"))
     inputs.file(rootProject.layout.projectDirectory.file("../paired-text/Cargo.toml"))
+    inputs.dir(rootProject.layout.projectDirectory.dir("../search-core/src"))
+    inputs.file(rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"))
+    inputs.file(rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"))
     outputs.file(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
     commandLine("cargo", "build", "--locked", "--lib", "--target-dir", headingHostDir.get().asFile)
 }

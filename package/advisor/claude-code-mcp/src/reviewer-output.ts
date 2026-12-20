@@ -6,8 +6,12 @@
  a successful answer carries `is_error: false`, a string `result`, a
  `modelUsage` object keyed by the reported model name, `usage` counts,
  `duration_ms`, `duration_api_ms`, `ttft_ms` and `total_cost_usd`;
- a size refusal carries `is_error: true`, `terminal_reason: blocking_limit`
- and `result: "Prompt is too long"`;
+ a size refusal carries either `terminal_reason: blocking_limit` with
+ `api_error: prompt_too_long` before sending or `terminal_reason:
+ prompt_too_long`, `api_error_status: 400` and `api_error_type:
+ invalid_request_error` from the API, as both shapes in
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`
+ record;
  an output-limit cut carries `is_error: true`, `terminal_reason: api_error`
  and `api_error: max_output_tokens`;
  and a rate-limit refusal carries `is_error: true`, `terminal_reason:
@@ -25,6 +29,7 @@ import {
   FIELD_VALUE_ABSENT,
   NOT_JSON_OBJECT,
   parseJsonObject,
+  readNumber,
   readString,
   reasonFrom,
   singleReportedModel,
@@ -60,6 +65,27 @@ export type InterpretedReviewerOutput = {
  Measured on a nine-megabyte standard input in the probe record.
  */
 const INPUT_TOO_LARGE_TERMINAL_REASON = 'blocking_limit';
+
+/**
+ Terminal reason the API refusal shape carries after a request is sent.
+
+ Measured in shape two of the size-refusal record on 2026-12-20.
+ */
+const API_PROMPT_TOO_LONG_TERMINAL_REASON = 'prompt_too_long';
+
+/**
+ API error status the API refusal shape carries.
+
+ Measured in shape two of the size-refusal record on 2026-12-20.
+ */
+const API_PROMPT_TOO_LONG_STATUS = 400;
+
+/**
+ API error type the API refusal shape carries.
+
+ Measured in shape two of the size-refusal record on 2026-12-20.
+ */
+const API_PROMPT_TOO_LONG_ERROR_TYPE = 'invalid_request_error';
 
 /**
  API error name a run reports when the output limit cut the answer.
@@ -173,6 +199,7 @@ export function interpretReviewerOutput(
     ...timing,
     ...(usage === USAGE_ABSENT ? {} : { usage, }),
     ...(reportedModel.name === undefined ? {} : { reportedModel: reportedModel.name, }),
+    ...(reportedModel.contextWindow === undefined ? {} : { contextWindow: reportedModel.contextWindow, }),
   };
   /**
    Result text field when present.
@@ -210,17 +237,37 @@ export function interpretReviewerOutput(
     key: 'api_error_type',
   },);
   /**
+   API error status field when present.
+   */
+  const apiErrorStatus = readNumber({
+    record: parsed,
+    key: 'api_error_status',
+  },);
+  /**
    Result text passed only when present.
    */
   const optionalResultText = resultText === FIELD_VALUE_ABSENT ? {} : { text: resultText, };
+  /**
+   Whether the API refused the sent request for its size, as shape two records.
+   */
+  const isApiPromptTooLongRefusal = (parsed.is_error === true)
+    && (terminalReason === API_PROMPT_TOO_LONG_TERMINAL_REASON)
+    && (apiErrorStatus === API_PROMPT_TOO_LONG_STATUS)
+    && (apiErrorType === API_PROMPT_TOO_LONG_ERROR_TYPE);
 
-  if (terminalReason === INPUT_TOO_LARGE_TERMINAL_REASON) {
+  if ((terminalReason === INPUT_TOO_LARGE_TERMINAL_REASON) || isApiPromptTooLongRefusal) {
+    /**
+     Terminal reason this size refusal carries.
+     */
+    const sizeRefusalTerminalReason = terminalReason === INPUT_TOO_LARGE_TERMINAL_REASON
+      ? INPUT_TOO_LARGE_TERMINAL_REASON
+      : API_PROMPT_TOO_LONG_TERMINAL_REASON;
     /**
      Size refusal reason from the result.
      */
     const reason = reasonFrom({
       ...optionalResultText,
-      fallback: `terminal_reason ${INPUT_TOO_LARGE_TERMINAL_REASON}`,
+      fallback: `terminal_reason ${sizeRefusalTerminalReason}`,
     },);
     l.debug(`model ${model}: input too large`,);
     return {

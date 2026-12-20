@@ -1,0 +1,240 @@
+    Finished `release` profile [optimized] target(s) in 0.07s
+────────────
+ Nextest run ID dc397e71-e86c-4664-9fe1-db3e0359e04d with nextest profile: default
+    Starting 1 test across 1 binary (171 tests skipped)
+       START [         ] (1/1) search-core search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers
+
+running 1 test
+PAIR	scale=4100	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=2.690636	arm_ms=122.530597
+PAIR	scale=4100	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=2.882936	arm_ms=128.687177
+PAIR	scale=4100	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=2.352926	arm_ms=125.654242
+HEAP	scale=4100	batch=128	label=baseline	with_answers=1064956	without_answers=897720	answers_added=167236	whole_index=687093
+PAIR	scale=4100	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.658998	arm_ms=1.500608
+PAIR	scale=4100	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.566908	arm_ms=1.404098
+PAIR	scale=4100	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.610608	arm_ms=1.577687
+PAIR	scale=4100	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=1.574127	arm_ms=1.482888
+PAIR	scale=4100	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=1.506048	arm_ms=1.297918
+PAIR	scale=4100	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=1.806288	arm_ms=1.518497
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=1.407348	arm_ms=1.408788
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=1.297488	arm_ms=1.358388
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=1.436378	arm_ms=1.436577
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=1.441408	arm_ms=1.499798
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=1.473288	arm_ms=1.516687
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=1.424628	arm_ms=1.637417
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=1.467327	arm_ms=1.501938
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=1.700288	arm_ms=1.551178
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=1.531328	arm_ms=1.548088
+PAIR	scale=4100	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=1.700778	arm_ms=1.493018
+PAIR	scale=4100	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=1.440048	arm_ms=1.367947
+PAIR	scale=4100	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=1.379438	arm_ms=1.402338
+PAIR	scale=4100	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=1.475488	arm_ms=1.441407
+PAIR	scale=4100	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=1.334968	arm_ms=1.336818
+PAIR	scale=4100	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=1.420238	arm_ms=1.492058
+EQUALITY	scale=4100	batch=128	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=4100	batch=128	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=4100	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=0.014470	arm_ms=4.524643
+PAIR	scale=4100	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=0.012120	arm_ms=4.245863
+PAIR	scale=4100	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=0.016080	arm_ms=4.475384
+HEAP	scale=4100	batch=128	label=appended	with_answers=1090577	without_answers=921037	answers_added=169540	whole_index=790749
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=1.420608	arm_ms=1.566738
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=1.406647	arm_ms=1.426958
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=1.302998	arm_ms=1.810018
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=1.316747	arm_ms=1.352319
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=1.386608	arm_ms=1.369308
+PAIR	scale=4100	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=1.444298	arm_ms=1.391108
+PAIR	scale=4100	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=1.702708	arm_ms=7.249629
+PAIR	scale=4100	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=1.854597	arm_ms=7.448969
+PAIR	scale=4100	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=1.699307	arm_ms=6.756000
+HEAP	scale=4100	batch=5000	label=baseline	with_answers=765984	without_answers=599476	answers_added=166508	whole_index=668817
+PAIR	scale=4100	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.460318	arm_ms=1.302768
+PAIR	scale=4100	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.484718	arm_ms=1.281858
+PAIR	scale=4100	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.550548	arm_ms=1.543888
+PAIR	scale=4100	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=1.459408	arm_ms=1.426128
+PAIR	scale=4100	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=1.469798	arm_ms=1.418838
+PAIR	scale=4100	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=1.685808	arm_ms=1.605527
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=1.389988	arm_ms=1.433738
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=1.371588	arm_ms=1.396498
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=1.720658	arm_ms=1.372488
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=1.361608	arm_ms=1.471488
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=1.361938	arm_ms=1.625408
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=1.299238	arm_ms=1.539128
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=1.279958	arm_ms=1.319488
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=1.334178	arm_ms=1.292738
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=1.299908	arm_ms=1.333888
+PAIR	scale=4100	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=1.287728	arm_ms=1.339248
+PAIR	scale=4100	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=1.303238	arm_ms=1.374128
+PAIR	scale=4100	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=1.389938	arm_ms=1.385568
+PAIR	scale=4100	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=1.267968	arm_ms=1.272798
+PAIR	scale=4100	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=1.380708	arm_ms=1.330798
+PAIR	scale=4100	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=1.641488	arm_ms=1.309068
+EQUALITY	scale=4100	batch=5000	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=4100	batch=5000	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=4100	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=0.115360	arm_ms=11.693412
+PAIR	scale=4100	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=0.109860	arm_ms=12.284722
+PAIR	scale=4100	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=0.133229	arm_ms=11.748573
+HEAP	scale=4100	batch=5000	label=appended	with_answers=1566105	without_answers=1363625	answers_added=202480	whole_index=1579968
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=1.311378	arm_ms=1.378118
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=1.250388	arm_ms=1.314168
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=1.200308	arm_ms=1.293408
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=1.223108	arm_ms=1.245479
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=1.201928	arm_ms=1.355768
+PAIR	scale=4100	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=1.373738	arm_ms=1.894797
+PAIR	scale=100000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=58.220963	arm_ms=3326.408590
+PAIR	scale=100000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=58.270802	arm_ms=3107.390237
+PAIR	scale=100000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=59.245571	arm_ms=3418.832307
+HEAP	scale=100000	batch=128	label=baseline	with_answers=18368207	without_answers=18142975	answers_added=225232	whole_index=16864794
+PAIR	scale=100000	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.764807	arm_ms=2.500347
+PAIR	scale=100000	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.726967	arm_ms=1.054409
+PAIR	scale=100000	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.673177	arm_ms=1.677717
+PAIR	scale=100000	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=1.627388	arm_ms=2.458416
+PAIR	scale=100000	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=2.220777	arm_ms=1.053318
+PAIR	scale=100000	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=2.687686	arm_ms=2.340516
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=0.916508	arm_ms=2.536146
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=1.044829	arm_ms=2.682726
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=0.961999	arm_ms=2.246486
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=0.864828	arm_ms=2.258237
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=0.915679	arm_ms=2.212126
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=0.853859	arm_ms=1.140238
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=0.888989	arm_ms=0.906558
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.895658	arm_ms=0.914819
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=0.852438	arm_ms=0.897249
+PAIR	scale=100000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=0.828849	arm_ms=0.900038
+PAIR	scale=100000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=0.832119	arm_ms=0.835659
+PAIR	scale=100000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=0.864638	arm_ms=0.823769
+PAIR	scale=100000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=0.845368	arm_ms=0.826919
+PAIR	scale=100000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=0.822679	arm_ms=0.829279
+PAIR	scale=100000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=0.850629	arm_ms=0.865508
+EQUALITY	scale=100000	batch=128	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=100000	batch=128	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=100000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=0.036270	arm_ms=6.135661
+PAIR	scale=100000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=0.022650	arm_ms=5.158813
+PAIR	scale=100000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=0.031630	arm_ms=6.443860
+HEAP	scale=100000	batch=128	label=appended	with_answers=18391524	without_answers=18166292	answers_added=225232	whole_index=16863986
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=0.962178	arm_ms=2.297057
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=0.910818	arm_ms=2.545766
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=0.926698	arm_ms=2.950046
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=0.904779	arm_ms=1.043608
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=0.935848	arm_ms=1.060279
+PAIR	scale=100000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=0.841759	arm_ms=1.006388
+PAIR	scale=100000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=35.995305	arm_ms=264.304922
+PAIR	scale=100000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=35.035428	arm_ms=258.406350
+PAIR	scale=100000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=35.435837	arm_ms=255.722525
+HEAP	scale=100000	batch=5000	label=baseline	with_answers=14436417	without_answers=14211185	answers_added=225232	whole_index=16846518
+PAIR	scale=100000	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.832777	arm_ms=2.140957
+PAIR	scale=100000	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=1.721987	arm_ms=0.925879
+PAIR	scale=100000	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=1.662148	arm_ms=1.498507
+PAIR	scale=100000	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=1.522408	arm_ms=1.731517
+PAIR	scale=100000	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=1.534297	arm_ms=0.963689
+PAIR	scale=100000	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=1.478418	arm_ms=1.504158
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=0.822529	arm_ms=1.772147
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=0.898958	arm_ms=1.559168
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.943608	arm_ms=1.708998
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=0.892419	arm_ms=1.562257
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=1.014268	arm_ms=1.556808
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=0.848909	arm_ms=0.952928
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=0.835409	arm_ms=0.867528
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=0.829059	arm_ms=0.850219
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=0.830178	arm_ms=0.851889
+PAIR	scale=100000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=0.833469	arm_ms=0.855278
+PAIR	scale=100000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=0.836949	arm_ms=0.818819
+PAIR	scale=100000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=0.817409	arm_ms=0.835468
+PAIR	scale=100000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.840629	arm_ms=0.820489
+PAIR	scale=100000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=0.820269	arm_ms=0.827788
+PAIR	scale=100000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=0.830009	arm_ms=0.820409
+EQUALITY	scale=100000	batch=5000	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=100000	batch=5000	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=100000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=0.126720	arm_ms=12.434591
+PAIR	scale=100000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=0.131640	arm_ms=10.995523
+PAIR	scale=100000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=0.108210	arm_ms=11.006913
+HEAP	scale=100000	batch=5000	label=appended	with_answers=15200582	without_answers=14975350	answers_added=225232	whole_index=17579681
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=1.033409	arm_ms=1.844337
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=0.907219	arm_ms=1.758128
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=1.077859	arm_ms=1.674057
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=1.054398	arm_ms=1.266648
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=1.126468	arm_ms=1.081098
+PAIR	scale=100000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=0.893908	arm_ms=0.897849
+        SLOW [> 60.000s] (───) search-core search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers
+test search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers has been running for over 60 seconds
+PAIR	scale=1000000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=1101.088955	arm_ms=48162.290713
+PAIR	scale=1000000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=1100.919984	arm_ms=52743.579378
+        SLOW [>120.000s] (───) search-core search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers
+PAIR	scale=1000000	batch=128	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=941.632658	arm_ms=51382.308507
+HEAP	scale=1000000	batch=128	label=baseline	with_answers=180129477	without_answers=179904245	answers_added=225232	whole_index=161867784
+PAIR	scale=1000000	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=9.315504	arm_ms=15.789124
+PAIR	scale=1000000	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=8.772036	arm_ms=1.250028
+PAIR	scale=1000000	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=8.629826	arm_ms=8.714396
+PAIR	scale=1000000	batch=128	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=8.462287	arm_ms=15.482824
+PAIR	scale=1000000	batch=128	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=8.433096	arm_ms=1.265178
+PAIR	scale=1000000	batch=128	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=8.405206	arm_ms=8.647465
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=0.983448	arm_ms=15.544614
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=0.807879	arm_ms=15.577804
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=0.974178	arm_ms=15.328445
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=0.798339	arm_ms=15.473024
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=0.987248	arm_ms=15.307735
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=0.801278	arm_ms=1.221938
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=0.813729	arm_ms=1.207878
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.798368	arm_ms=0.905389
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=0.798699	arm_ms=0.927948
+PAIR	scale=1000000	batch=128	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=0.782919	arm_ms=0.915329
+PAIR	scale=1000000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=0.784139	arm_ms=0.805659
+PAIR	scale=1000000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=0.784548	arm_ms=0.789859
+PAIR	scale=1000000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=0.765619	arm_ms=0.803208
+PAIR	scale=1000000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=0.795159	arm_ms=0.774529
+PAIR	scale=1000000	batch=128	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=0.786319	arm_ms=0.794328
+EQUALITY	scale=1000000	batch=128	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=1000000	batch=128	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=1000000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=0.153209	arm_ms=7.057389
+PAIR	scale=1000000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=0.091170	arm_ms=6.072510
+PAIR	scale=1000000	batch=128	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=0.150010	arm_ms=5.708921
+HEAP	scale=1000000	batch=128	label=appended	with_answers=180152794	without_answers=179927562	answers_added=225232	whole_index=161866978
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=0.985229	arm_ms=18.520049
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=0.785438	arm_ms=17.691441
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=1.083968	arm_ms=18.125790
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=1.024148	arm_ms=1.443928
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=0.909368	arm_ms=1.089058
+PAIR	scale=1000000	batch=128	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=0.881549	arm_ms=1.046808
+PAIR	scale=1000000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=395.480158	arm_ms=2974.515618
+PAIR	scale=1000000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=412.363617	arm_ms=2860.258501
+        SLOW [>180.000s] (───) search-core search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers
+PAIR	scale=1000000	batch=5000	kind=load	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=437.073787	arm_ms=3079.993519
+HEAP	scale=1000000	batch=5000	label=baseline	with_answers=140889101	without_answers=140663869	answers_added=225232	whole_index=161849508
+PAIR	scale=1000000	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=9.682563	arm_ms=11.289282
+PAIR	scale=1000000	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=0	ctrl_ms=9.574904	arm_ms=2.030657
+PAIR	scale=1000000	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=control-first	sample=0	ctrl_ms=9.999744	arm_ms=10.248243
+PAIR	scale=1000000	batch=5000	kind=cold	arm=parts_without_answers	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=11.133351	arm_ms=11.526261
+PAIR	scale=1000000	batch=5000	kind=cold	arm=parts_with_answers	ctrl_arm=whole_index_cold	order=control-first	sample=1	ctrl_ms=9.612045	arm_ms=1.072238
+PAIR	scale=1000000	batch=5000	kind=cold	arm=whole_cold	ctrl_arm=whole_index_cold	order=arm-first	sample=1	ctrl_ms=11.951530	arm_ms=10.199503
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=1.146588	arm_ms=11.708100
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=1.097039	arm_ms=10.166313
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.911099	arm_ms=11.548520
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=1.053908	arm_ms=11.739741
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_without_answers	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=0.895438	arm_ms=10.173213
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=0	ctrl_ms=1.533367	arm_ms=1.586737
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=1	ctrl_ms=1.431638	arm_ms=1.520867
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=2	ctrl_ms=1.498558	arm_ms=1.439907
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=control-first	sample=3	ctrl_ms=1.064948	arm_ms=1.181848
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=parts_with_answers	ctrl_arm=whole_index_warm	order=arm-first	sample=4	ctrl_ms=1.128028	arm_ms=1.078328
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=0	ctrl_ms=1.418137	arm_ms=0.963999
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=1	ctrl_ms=0.878128	arm_ms=1.060089
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=2	ctrl_ms=0.916918	arm_ms=0.868999
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=arm-first	sample=3	ctrl_ms=0.812409	arm_ms=0.864809
+PAIR	scale=1000000	batch=5000	kind=repeated	arm=whole_warm	ctrl_arm=whole_index_warm	order=control-first	sample=4	ctrl_ms=0.833369	arm_ms=0.820319
+EQUALITY	scale=1000000	batch=5000	arm=parts_with_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+EQUALITY	scale=1000000	batch=5000	arm=parts_without_answers	queries=k,a,c,m,z,ka,kal,qzxjvk,Salindyr	ok=true
+PAIR	scale=1000000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=0.333339	arm_ms=11.644731
+PAIR	scale=1000000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=0.309560	arm_ms=12.208620
+PAIR	scale=1000000	batch=5000	kind=append	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=0.294220	arm_ms=15.558354
+HEAP	scale=1000000	batch=5000	label=appended	with_answers=141653266	without_answers=141428034	answers_added=225232	whole_index=162612465
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=0	ctrl_ms=0.988138	arm_ms=10.991272
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=1	ctrl_ms=0.987758	arm_ms=9.675114
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_without_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=2	ctrl_ms=0.807408	arm_ms=10.205684
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=0	ctrl_ms=0.953528	arm_ms=1.038649
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=control-first	sample=1	ctrl_ms=0.769599	arm_ms=1.053248
+PAIR	scale=1000000	batch=5000	kind=after_append_search	arm=post_append_with_answers	ctrl_arm=whole_index_with_extra_warm	order=arm-first	sample=2	ctrl_ms=1.289718	arm_ms=1.215648
+test search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 181.18s
+
+        PASS [ 181.185s] (1/1) search-core search_index_parts_answers::measurement_tests::app_batch_sizes_measurement_with_and_without_answers
+────────────
+     Summary [ 181.189s] 1 test run: 1 passed (1 slow), 171 skipped

@@ -219,18 +219,14 @@ fn open_actor(
 ) -> ActorState {
     let library = PrivacyCacheLibrary::open(root, android_identity(), 16 << 20, 4 << 20)
         .expect("privacy cache library opens");
-    return ActorState {
-        library: Some(library),
-        unlocked: false,
-        opened: None,
-        views: HashMap::new(),
+    return ActorState::new(
+        Some(library),
         keystore,
-        pending_reseal: None,
-        dirty: HashMap::new(),
-        first_dirty: None,
-        last_dirty: None,
-        track_lookups: 0,
-    };
+        true,
+        KeystoreSource::constant(keystore),
+        KeystoreRetryClock::manual(),
+        crate::service_keystore::noop_answer_sink(),
+    );
 }
 
 /// Build the view payload with a fresh counting opener.

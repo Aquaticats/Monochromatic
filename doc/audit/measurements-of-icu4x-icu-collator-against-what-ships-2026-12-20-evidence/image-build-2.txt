@@ -1,0 +1,456 @@
+Running as unit: run-p1166393-i22176081.scope; invocation ID: bcfae0fd34bd48d7a8f09bad25bcaab5
+STEP 1/21: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/21: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/21: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc curl jdk-openjdk tar diffutils findutils ca-certificates python     && rm --recursive --force /var/cache/pacman/pkg/*
+--> Using cache 5a48471be88afc31f6a7490053d42de05c1770bf1d737d4333701ecdd8c3a036
+--> 5a48471be88a
+STEP 4/21: ENV RUSTUP_HOME=/rustup
+--> Using cache 3c7cac919383ff7839141a731749647527ee1b711229a966b2dbad26f9fe76a8
+--> 3c7cac919383
+STEP 5/21: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+--> Using cache a8f0bc50caa946a850f8a582dfdc4f8efed6da084b7e4e57d568c04d1bcf8f62
+--> a8f0bc50caa9
+STEP 6/21: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+--> Using cache a8699eb5b61ad6c0352e294b2e52399071b3d78daaab31ac11fb44e25e7e646a
+--> a8699eb5b61a
+STEP 7/21: RUN mkdir --parents /opt/icu4j /opt/java /opt/datagen     && curl --fail --location --show-error --silent          --output /opt/icu4j/icu4j-79.1.jar          https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar     && echo "28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar" | sha256sum --check --strict     && curl --fail --location --show-error --silent          --output /opt/datagen/icu4x-datagen-2.4.0.crate          https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate     && echo "799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate" | sha256sum --check --strict     && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen
+--> Using cache dadd7a9c0b43a28cd76aa25fd6f4ca48b1e3773864d99ac5eefc23ce6089914c
+--> dadd7a9c0b43
+STEP 8/21: COPY java /opt/java
+time="2026-12-20T12:12:37-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 645bed6846fa
+STEP 9/21: RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java     && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+ICU4J_FIELD UNICODE_1_0 1.0.0.0
+ICU4J_FIELD UNICODE_1_0_1 1.0.1.0
+ICU4J_FIELD UNICODE_1_1_0 1.1.0.0
+ICU4J_FIELD UNICODE_1_1_5 1.1.5.0
+ICU4J_FIELD UNICODE_2_0 2.0.0.0
+ICU4J_FIELD UNICODE_2_1_2 2.1.2.0
+ICU4J_FIELD UNICODE_2_1_5 2.1.5.0
+ICU4J_FIELD UNICODE_2_1_8 2.1.8.0
+ICU4J_FIELD UNICODE_2_1_9 2.1.9.0
+ICU4J_FIELD UNICODE_3_0 3.0.0.0
+ICU4J_FIELD UNICODE_3_0_1 3.0.1.0
+ICU4J_FIELD UNICODE_3_1_0 3.1.0.0
+ICU4J_FIELD UNICODE_3_1_1 3.1.1.0
+ICU4J_FIELD UNICODE_3_2 3.2.0.0
+ICU4J_FIELD UNICODE_4_0 4.0.0.0
+ICU4J_FIELD UNICODE_4_0_1 4.0.1.0
+ICU4J_FIELD UNICODE_4_1 4.1.0.0
+ICU4J_FIELD UNICODE_5_0 5.0.0.0
+ICU4J_FIELD UNICODE_5_1 5.1.0.0
+ICU4J_FIELD UNICODE_5_2 5.2.0.0
+ICU4J_FIELD UNICODE_6_0 6.0.0.0
+ICU4J_FIELD UNICODE_6_1 6.1.0.0
+ICU4J_FIELD UNICODE_6_2 6.2.0.0
+ICU4J_FIELD UNICODE_6_3 6.3.0.0
+ICU4J_FIELD UNICODE_7_0 7.0.0.0
+ICU4J_FIELD UNICODE_8_0 8.0.0.0
+ICU4J_FIELD UNICODE_9_0 9.0.0.0
+ICU4J_FIELD UNICODE_10_0 10.0.0.0
+ICU4J_FIELD UNICODE_11_0 11.0.0.0
+ICU4J_FIELD UNICODE_12_0 12.0.0.0
+ICU4J_FIELD UNICODE_12_1 12.1.0.0
+ICU4J_FIELD UNICODE_13_0 13.0.0.0
+ICU4J_FIELD UNICODE_14_0 14.0.0.0
+ICU4J_FIELD UNICODE_15_0 15.0.0.0
+ICU4J_FIELD UNICODE_15_1 15.1.0.0
+ICU4J_FIELD UNICODE_16_0 16.0.0.0
+ICU4J_FIELD UNICODE_17_0 17.0.0.0
+ICU4J_FIELD UNICODE_18_0 18.0.0.0
+ICU4J_FIELD ICU_VERSION 79.1.0.0
+ICU4J_FIELD ICU_DATA_VERSION_PATH 79b
+ICU4J_FIELD ICU_DATA_VERSION 79.1.0.0
+ICU4J_FIELD UCOL_RUNTIME_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_BUILDER_VERSION 9.0.0.0
+ICU4J_FIELD UCOL_TAILORINGS_VERSION 1.0.0.0
+ICU4J_UNICODE 18.0.0.0
+time="2026-12-20T12:13:19-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 7c5b26964dda
+STEP 10/21: COPY ndk /opt/android-ndk
+time="2026-12-20T12:14:22-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 4fbd9004ca84
+STEP 11/21: RUN cargo build --release --locked       --manifest-path /opt/datagen/icu4x-datagen-2.4.0/Cargo.toml       --target-dir /opt/datagen/target     && /opt/datagen/target/release/icu4x-datagen       --format baked       --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1         CollationJamoV1 CollationMetadataV1 CollationReorderingV1         CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1         NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1         NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1         LocaleParentsV1       --locales @und       --out /opt/root-data     && ls -l /opt/root-data
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded cfg-if v1.0.5
+  Downloaded anstyle-parse v1.0.0
+  Downloaded bincode v1.3.3
+  Downloaded anstyle-query v1.1.5
+  Downloaded clap_lex v1.0.1
+  Downloaded colorchoice v1.0.5
+  Downloaded quote v1.0.47
+  Downloaded cobs v0.3.0
+  Downloaded core_maths v0.1.1
+  Downloaded crlify v1.0.5
+  Downloaded icu_provider_baked v2.4.0
+  Downloaded anstream v1.0.0
+  Downloaded anstyle v1.0.14
+  Downloaded autocfg v1.5.1
+  Downloaded equivalent v1.0.3
+  Downloaded embedded-io v0.4.0
+  Downloaded heck v0.5.0
+  Downloaded databake-derive v0.2.2
+  Downloaded databake v0.2.1
+  Downloaded embedded-io v0.6.1
+  Downloaded indenter v0.3.4
+  Downloaded rustls-pki-types v1.15.1
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded icu_decimal v2.4.0
+  Downloaded itoa v1.0.18
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded ryu v1.0.23
+  Downloaded serde_core v1.0.229
+  Downloaded erased-serde v0.4.10
+  Downloaded filetime v0.2.27
+  Downloaded find-msvc-tools v0.1.14
+  Downloaded either v1.19.0
+  Downloaded elsa v1.11.2
+  Downloaded percent-encoding v2.3.2
+  Downloaded serde-value v0.7.0
+  Downloaded serde_derive v1.0.229
+  Downloaded potential_utf v0.1.6
+  Downloaded ordered-float v2.10.1
+  Downloaded icu_provider_registry v2.4.0
+  Downloaded rawpointer v0.2.1
+  Downloaded num-conv v0.2.2
+  Downloaded strsim v0.11.1
+  Downloaded powerfmt v0.2.0
+  Downloaded serde_spanned v0.6.9
+  Downloaded num_threads v0.1.7
+  Downloaded icu_provider_export v2.4.0
+  Downloaded untrusted v0.9.0
+  Downloaded displaydoc v0.2.7
+  Downloaded icu_provider_blob v2.4.0
+  Downloaded clap_derive v4.6.7
+  Downloaded crc32fast v1.5.2
+  Downloaded time-core v0.1.9
+  Downloaded toml_datetime v0.6.11
+  Downloaded utf16_iter v1.0.5
+  Downloaded serde-aux v4.7.0
+  Downloaded serde-json-core v0.6.0
+  Downloaded num-rational v0.4.2
+  Downloaded httparse v1.10.1
+  Downloaded icu_list v2.4.0
+  Downloaded deranged v0.5.9
+  Downloaded icu_pattern v0.5.1
+  Downloaded simple_logger v5.2.0
+  Downloaded num-integer v0.1.47
+  Downloaded parse-zoneinfo v0.5.0
+  Downloaded yoke-derive v0.8.4
+  Downloaded typeid v1.0.3
+  Downloaded colored v3.1.1
+  Downloaded utf8_iter v1.0.4
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded write16 v1.0.0
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded subtle v2.6.1
+  Downloaded calendrical_calculations v0.2.4
+  Downloaded getrandom v0.2.17
+  Downloaded eyre v0.6.14
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded clap v4.6.7
+  Downloaded utf8parse v0.2.2
+  Downloaded ixdtf v0.6.7
+  Downloaded num-complex v0.4.6
+  Downloaded icu_plurals v2.4.0
+  Downloaded icu_provider v2.4.0
+  Downloaded postcard v1.1.3
+  Downloaded icu_locale v2.4.0
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded litemap v0.8.3
+  Downloaded bytes v1.12.1
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded utf8-zero v0.8.1
+  Downloaded zerofrom v0.1.8
+  Downloaded zmij v1.0.23
+  Downloaded fixed_decimal v0.7.3
+  Downloaded thiserror-impl v2.0.20
+  Downloaded tinystr v0.8.5
+  Downloaded base64 v0.22.1
+  Downloaded icu_time v2.4.0
+  Downloaded synstructure v0.14.0
+  Downloaded icu_casemap v2.4.0
+  Downloaded zerovec-derive v0.11.7
+  Downloaded num-traits v0.2.19
+  Downloaded once_cell v1.21.4
+  Downloaded matrixmultiply v0.3.10
+  Downloaded thiserror v2.0.20
+  Downloaded log v0.4.34
+  Downloaded zeroize v1.8.2
+  Downloaded icu_locale_core v2.4.0
+  Downloaded flate2 v1.1.10
+  Downloaded writeable v0.6.4
+  Downloaded simd-adler32 v0.3.10
+  Downloaded proc-macro2 v1.0.107
+  Downloaded shlex v2.0.1
+  Downloaded miniz_oxide v0.9.1
+  Downloaded icu v2.4.0
+  Downloaded icu_collections v2.4.0
+  Downloaded memchr v2.8.3
+  Downloaded num-bigint v0.4.8
+  Downloaded indexmap v2.11.4
+  Downloaded http v1.5.0
+  Downloaded toml v0.8.23
+  Downloaded yoke v0.8.4
+  Downloaded cc v1.8.0
+  Downloaded smallvec v1.16.3
+  Downloaded unicode-ident v1.0.27
+  Downloaded icu_properties v2.4.0
+  Downloaded twox-hash v2.1.5
+  Downloaded icu_provider_fs v2.4.0
+  Downloaded aho-corasick v1.1.5
+  Downloaded hashbrown v0.16.1
+  Downloaded clap_builder v4.6.7
+  Downloaded serde v1.0.229
+  Downloaded ureq-proto v0.5.3
+  Downloaded time-macros v0.2.32
+  Downloaded libm v0.2.16
+  Downloaded itertools v0.14.0
+  Downloaded icu_experimental v0.7.0
+  Downloaded rustls-webpki v0.103.15
+  Downloaded icu_datetime v2.4.0
+  Downloaded rayon-core v1.12.1
+  Downloaded ndarray v0.16.1
+  Downloaded zerotrie v0.2.5
+  Downloaded toml_edit v0.22.27
+  Downloaded tar v0.4.46
+  Downloaded typed-path v0.12.3
+  Downloaded icu_normalizer v2.4.0
+  Downloaded zerovec v0.11.9
+  Downloaded regex v1.13.1
+  Downloaded zip v9.0.4
+  Downloaded ureq v3.2.1
+  Downloaded libc v0.2.190
+  Downloaded icu_calendar v2.4.0
+  Downloaded serde_json v1.0.154
+  Downloaded winnow v0.7.15
+  Downloaded rayon v1.10.0
+  Downloaded webpki-roots v1.0.10
+  Downloaded zlib-rs v0.6.8
+  Downloaded icu_collator v2.4.0
+  Downloaded syn v3.0.9
+  Downloaded time v0.3.55
+  Downloaded rustls v0.23.46
+  Downloaded regex-syntax v0.8.11
+  Downloaded regex-automata v0.4.18
+  Downloaded ring v0.17.14
+  Downloaded icu_segmenter v2.4.0
+  Downloaded icu_provider_source v2.4.0
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.9
+   Compiling serde v1.0.229
+   Compiling serde_derive v1.0.229
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling databake-derive v0.2.2
+   Compiling either v1.19.0
+   Compiling databake v0.2.1
+   Compiling yoke v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling zerovec-derive v0.11.7
+   Compiling memchr v2.8.3
+   Compiling zerovec v0.11.9
+   Compiling writeable v0.6.4
+   Compiling itoa v1.0.18
+   Compiling zmij v1.0.23
+   Compiling thiserror v2.0.20
+   Compiling log v0.4.34
+   Compiling thiserror-impl v2.0.20
+   Compiling serde_json v1.0.154
+   Compiling typeid v1.0.3
+   Compiling litemap v0.8.3
+   Compiling erased-serde v0.4.10
+   Compiling cobs v0.3.0
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling postcard v1.1.3
+   Compiling zerotrie v0.2.5
+   Compiling bincode v1.3.3
+   Compiling icu_provider v2.4.0
+   Compiling autocfg v1.5.1
+   Compiling potential_utf v0.1.6
+   Compiling libc v0.2.190
+   Compiling cfg-if v1.0.5
+   Compiling num-traits v0.2.19
+   Compiling smallvec v1.16.3
+   Compiling libm v0.2.16
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.14
+   Compiling utf8_iter v1.0.4
+   Compiling icu_collections v2.4.0
+   Compiling cc v1.8.0
+   Compiling ring v0.17.14
+   Compiling crossbeam-utils v0.8.23
+   Compiling core_maths v0.1.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crc32fast v1.5.2
+   Compiling zeroize v1.8.2
+   Compiling rustls-pki-types v1.15.1
+   Compiling calendrical_calculations v0.2.4
+   Compiling icu_properties v2.4.0
+   Compiling fixed_decimal v0.7.3
+   Compiling getrandom v0.2.17
+   Compiling aho-corasick v1.1.5
+   Compiling ixdtf v0.6.7
+   Compiling equivalent v1.0.3
+   Compiling untrusted v0.9.0
+   Compiling regex-syntax v0.8.11
+   Compiling simd-adler32 v0.3.10
+   Compiling hashbrown v0.16.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling httparse v1.10.1
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling indexmap v2.11.4
+   Compiling regex-automata v0.4.18
+   Compiling icu_calendar v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling matrixmultiply v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling bytes v1.12.1
+   Compiling icu_provider_registry v2.4.0
+   Compiling write16 v1.0.0
+   Compiling rayon-core v1.12.1
+   Compiling once_cell v1.21.4
+   Compiling rustls v0.23.46
+   Compiling utf16_iter v1.0.5
+   Compiling icu_normalizer v2.4.0
+   Compiling http v1.5.0
+   Compiling anstyle-parse v1.0.0
+   Compiling flate2 v1.1.10
+   Compiling icu_time v2.4.0
+   Compiling rustls-webpki v0.103.15
+   Compiling icu_plurals v2.4.0
+   Compiling icu_decimal v2.4.0
+   Compiling ordered-float v2.10.1
+   Compiling icu_pattern v0.5.1
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling anstyle-query v1.1.5
+   Compiling subtle v2.6.1
+   Compiling time-core v0.1.9
+   Compiling base64 v0.22.1
+   Compiling num-conv v0.2.2
+   Compiling winnow v0.7.15
+   Compiling colorchoice v1.0.5
+   Compiling anstyle v1.0.14
+   Compiling ryu v1.0.23
+   Compiling crlify v1.0.5
+   Compiling rawpointer v0.2.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.0
+   Compiling toml_edit v0.22.27
+   Compiling serde-json-core v0.6.0
+   Compiling time-macros v0.2.32
+   Compiling ureq-proto v0.5.3
+   Compiling icu_datetime v2.4.0
+   Compiling serde-value v0.7.0
+   Compiling icu_collator v2.4.0
+   Compiling icu_locale v2.4.0
+   Compiling icu_list v2.4.0
+   Compiling icu_casemap v2.4.0
+   Compiling webpki-roots v1.0.10
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling icu_segmenter v2.4.0
+   Compiling filetime v0.2.27
+   Compiling eyre v0.6.14
+   Compiling typed-path v0.12.3
+   Compiling heck v0.5.0
+   Compiling strsim v0.11.1
+   Compiling num_threads v0.1.7
+   Compiling deranged v0.5.9
+   Compiling utf8-zero v0.8.1
+   Compiling percent-encoding v2.3.2
+   Compiling powerfmt v0.2.0
+   Compiling clap_lex v1.0.1
+   Compiling time v0.3.55
+   Compiling clap_builder v4.6.7
+   Compiling ureq v3.2.1
+   Compiling clap_derive v4.6.7
+   Compiling zip v9.0.4
+   Compiling icu_provider_baked v2.4.0
+   Compiling icu v2.4.0
+   Compiling tar v0.4.46
+   Compiling ndarray v0.16.1
+   Compiling rayon v1.10.0
+   Compiling serde-aux v4.7.0
+   Compiling icu_provider_fs v2.4.0
+   Compiling toml v0.8.23
+   Compiling icu_provider_blob v2.4.0
+   Compiling itertools v0.14.0
+   Compiling elsa v1.11.2
+   Compiling colored v3.1.1
+   Compiling indenter v0.3.4
+   Compiling parse-zoneinfo v0.5.0
+   Compiling twox-hash v2.1.5
+   Compiling icu_provider_source v2.4.0
+   Compiling simple_logger v5.2.0
+   Compiling icu_provider_export v2.4.0
+   Compiling clap v4.6.7
+   Compiling regex v1.13.1
+   Compiling icu4x-datagen v2.4.0 (/opt/datagen/icu4x-datagen-2.4.0)
+    Finished `release` profile [optimized] target(s) in 2m 38s
+2026-12-20T17:20:24.732Z INFO  [icu_provider_source::source] Downloading https://github.com/unicode-org/cldr-json/releases/download/49.0.0/cldr-49.0.0-json-full.zip
+2026-12-20T17:20:26.732Z INFO  [icu_provider_export::export_impl] Datagen configured with maximal deduplication, and these locales: ["@und"]
+2026-12-20T17:20:26.733Z INFO  [icu_provider_source::source] Downloading https://github.com/unicode-org/icu/releases/download/release-79.1rc/icu4x-icuexportdata-79.1rc.zip
+2026-12-20T17:20:27.438Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdTablesV1 (0.706s, flushed in 3.203ms)
+2026-12-20T17:20:27.438Z INFO  [icu_provider_export::export_impl] Generated marker CollationJamoV1 (0.706s, flushed in 3.366ms)
+2026-12-20T17:20:27.439Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdSupplementV1
+2026-12-20T17:20:27.441Z INFO  [icu_provider_export::export_impl] Generated marker CollationMetadataV1
+2026-12-20T17:20:27.442Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfcV1
+2026-12-20T17:20:27.447Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfkdDataV1
+2026-12-20T17:20:27.449Z INFO  [icu_provider_export::export_impl] Generated marker CollationReorderingV1
+2026-12-20T17:20:27.451Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfkdTablesV1
+2026-12-20T17:20:27.452Z INFO  [icu_provider_export::export_impl] Generated marker CollationDiacriticsV1
+2026-12-20T17:20:27.453Z INFO  [icu_provider_export::export_impl] Generated marker LocaleLikelySubtagsLanguageV1
+2026-12-20T17:20:27.454Z INFO  [icu_provider_export::export_impl] Generated marker LocaleParentsV1
+2026-12-20T17:20:27.455Z INFO  [icu_provider_export::export_impl] Generated marker CollationSpecialPrimariesV1
+2026-12-20T17:20:27.459Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerNfdDataV1
+2026-12-20T17:20:27.466Z INFO  [icu_provider_export::export_impl] Generated marker NormalizerUts46DataV1
+2026-12-20T17:20:27.489Z INFO  [icu_provider_export::export_impl] Generated marker CollationRootV1
+2026-12-20T17:20:27.535Z INFO  [icu_provider_export::export_impl] Generated marker CollationTailoringV1
+2026-12-20T17:20:27.535Z INFO  [icu_provider_baked::export] Writing macros module...
+total 9
+-rw-r--r-- 1 root root    3547 Dec 20 17:20 collation_diacritics_v1.rs.data
+-rw-r--r-- 1 root root    6651 Dec 20 17:20 collation_jamo_v1.rs.data
+-rw-r--r-- 1 root root    5748 Dec 20 17:20 collation_metadata_v1.rs.data
+-rw-r--r-- 1 root root    5805 Dec 20 17:20 collation_reordering_v1.rs.data
+-rw-r--r-- 1 root root  403486 Dec 20 17:20 collation_root_v1.rs.data
+-rw-r--r-- 1 root root    4318 Dec 20 17:20 collation_special_primaries_v1.rs.data
+-rw-r--r-- 1 root root 1469742 Dec 20 17:20 collation_tailoring_v1.rs.data
+-rw-r--r-- 1 root root    7839 Dec 20 17:20 locale_likely_subtags_language_v1.rs.data
+-rw-r--r-- 1 root root    8989 Dec 20 17:20 locale_parents_v1.rs.data
+-rw-r--r-- 1 root root    2620 Dec 20 17:20 mod.rs
+-rw-r--r-- 1 root root   19283 Dec 20 17:20 normalizer_nfc_v1.rs.data
+-rw-r--r-- 1 root root   86408 Dec 20 17:20 normalizer_nfd_data_v1.rs.data
+-rw-r--r-- 1 root root   15448 Dec 20 17:20 normalizer_nfd_supplement_v1.rs.data
+-rw-r--r-- 1 root root   10946 Dec 20 17:20 normalizer_nfd_tables_v1.rs.data
+-rw-r--r-- 1 root root  122625 Dec 20 17:20 normalizer_nfkd_data_v1.rs.data
+-rw-r--r-- 1 root root   18416 Dec 20 17:20 normalizer_nfkd_tables_v1.rs.data
+-rw-r--r-- 1 root root  139916 Dec 20 17:20 normalizer_uts46_data_v1.rs.data
+time="2026-12-20T12:20:27-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> ee2a8aeb1044
+STEP 12/21: COPY rust /var/lib/rust-src
+time="2026-12-20T12:21:08-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> e2b9e3abab8a
+STEP 13/21: RUN cd /var/lib/rust-src     && cargo fetch --locked     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-full     && mkdir --parents /opt/artifacts /opt/bin     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full
+error: failed to parse lock file at: /var/lib/rust-src/Cargo.lock
+
+Caused by:
+  TOML parse error at line 1, column 9
+    |
+  1 | Running as unit: run-p997665-i13635623.scope; invocation ID: 509c2610b26b4ceb81475faee451f0ef
+    |         ^
+  key with no value, expected `=`
+Error: building at STEP "RUN cd /var/lib/rust-src     && cargo fetch --locked     && cargo build --release --offline --locked          --package search_tie_key_with --package search_tie_key_without --package harness          --target x86_64-unknown-linux-gnu --target-dir /opt/target-full     && mkdir --parents /opt/artifacts /opt/bin     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so     && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full": while running runtime: exit status 101

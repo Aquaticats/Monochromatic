@@ -1224,7 +1224,7 @@ impl Fixture {
     ///  the module,
     ///  the import,
     ///  the datasets' keys,
-    ///  the checkout's mount and a private parent.
+    ///  the checkout's mount and a shared parent.
     /// Why:
     ///  The pool is made with `cachefile=none`,
     ///  so nothing imports it at boot,
@@ -1258,7 +1258,7 @@ impl Fixture {
         if self.zfs_value("mounted", self.checkout().as_str()) != "yes" {
             self.zfs_ok(&["mount", self.checkout().as_str()]);
         }
-        self.make_the_checkout_private();
+        self.make_the_checkout_shared();
     }
 
     /// What:
@@ -1330,19 +1330,19 @@ impl Fixture {
         );
     }
 
-    /// Make the checkout's mount share nothing,
-    /// as the driver's pool step did,
-    /// because a clone mounted below it must not propagate to a peer.
-    fn make_the_checkout_private(&self) {
-        // What: the `mount --make-rprivate` of the checkout, built as the command the bounded wait takes.
+    /// Make the checkout's mount shared,
+    /// as the driver's pool step left it,
+    /// and as the real setup's propagation step leaves the checkout.
+    fn make_the_checkout_shared(&self) {
+        // What: the `mount --make-shared` of the checkout, built as the command the bounded wait takes.
         // Why:  a `mount` the kernel holds answering would hold the guest run.
         let mut command: Command = Command::new("/usr/bin/mount");
-        command.args(["--make-rprivate", self.root.to_str().expect("a text path")]);
+        command.args(["--make-shared", self.root.to_str().expect("a text path")]);
         let made: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the mount runs and answers within the arm's ceiling");
         assert!(
             made.status.success(),
-            "the checkout's mount cannot be made private: {}",
+            "the checkout's mount cannot be made shared: {}",
             String::from_utf8_lossy(made.stderr.as_slice())
         );
     }

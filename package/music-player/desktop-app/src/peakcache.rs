@@ -201,3 +201,8 @@ mod tests;
 #[cfg(test)]
 #[path = "peakcache_page_tests.rs"]
 mod page_tests;
+
+/// Quiet keystore retry tests for the desktop cache actor.
+#[cfg(test)]
+#[path = "peakcache_keystore_retry_tests.rs"]
+mod keystore_retry_tests;

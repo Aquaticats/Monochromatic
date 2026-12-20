@@ -9,12 +9,12 @@
 //! publishes a new list of parts that shares every older part atomically with `arc-swap`,
 //! and a search loads one snapshot and never waits for a writer.
 //! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
-//! sharing consecutive groups of parts among them;
-//! a one-character query keeps its sequential path over parts.
+//! sharing the candidate work evenly among them by splitting a large part and grouping small parts;
+//! a one-character query reads the answer held on the loaded snapshot.
 //! Why:
 //! the owner chose immutable parts on 2026-12-20 so no search waits behind a writer or a shared cache guard;
 //! every part is read through shared references only,
-//! and the merged folder table makes a search over parts answer exactly as a search over one whole index.
+//! and the merged folder table and held one-character answers make a search over parts answer exactly as a search over one whole index.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +31,6 @@ use arc_swap::ArcSwap;
 use std::collections::HashMap;
 /// Imports the shared reference that lets old and new snapshots share immutable parts.
 use std::sync::Arc;
-/// Imports the thread module whose scope shares a snapshot's parts among workers.
-use std::thread;
 
 /// Imports the prepared batch that one append turns into one part.
 use crate::search_index_batch::PreparedBatch;
@@ -48,15 +46,21 @@ use crate::search_index_query::{
     finish_track_query,
     start_query,
 };
-/// Imports the shared track scanning and rules that decide and share a parts scan among threads.
+/// Imports the shared track scanning and rules that decide a parts scan among threads.
 use crate::search_index_query_scan::{
-    SCAN_THREADS,
     candidate_member_count,
     single_character_query,
     track_matches,
 };
+/// Imports the parallel parts scan that shares candidate work among threads.
+use crate::search_index_parts_parallel_scan::scan_parts_in_parallel;
 /// Imports the ranked candidate type and the result view trait.
 use crate::search_index_rank::Ranked;
+/// Imports the snapshot answer map and the append merge rule.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_after_appended_tracks,
+};
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
 /// Imports the folder record type for the snapshot's merged folder table.
@@ -92,7 +96,7 @@ impl Part {
     /// whose first track sits at library position `start`.
     /// Why:
     /// each append turns one prepared batch into one immutable part.
-    fn new(
+    pub(crate) fn new(
         start: usize,
         batch: PreparedBatch,
     ) -> Part {
@@ -141,7 +145,7 @@ fn part_candidates(
 /// What:
 /// `scan_parts_group` scans one consecutive group of parts on the calling thread and adds up its match count.
 /// Why:
-/// the parallel parts scan gives each worker one consecutive group of parts,
+/// the sequential parts scan runs every part on the calling thread,
 /// and joining groups in order keeps the candidate list in library order.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,7 +159,7 @@ fn part_candidates(
 ///   return [candidates, total];
 /// }
 /// ```
-fn scan_parts_group(
+pub(crate) fn scan_parts_group(
     parts: &[Arc<Part>],
     terms: &[String],
     joined: &str,
@@ -173,63 +177,6 @@ fn scan_parts_group(
     }
     // Return the group's candidates and count.
     return (candidates, track_total);
-}
-
-/// What:
-/// `scan_parts_in_parallel` scans a snapshot's parts in at most `SCAN_THREADS` consecutive groups
-/// and joins their candidates in order.
-/// Why:
-/// a search over parts uses the whole index's four-thread rule,
-/// and the threads share the snapshot read-only with no lock between them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scanPartsInParallel(parts: Part[], terms: string[], joined: string): [Ranked[], number] {
-///   const groupLength = Math.ceil(parts.length / SCAN_THREADS);
-///   const groups = chunks(parts, groupLength);
-///   return joinInOrder(groups.map((group) => spawn(() => scanPartsGroup(group, terms, joined, MAX))));
-/// }
-/// ```
-fn scan_parts_in_parallel(
-    parts: &[Arc<Part>],
-    terms: &[String],
-    joined: &str,
-) -> (Vec<Ranked>, usize) {
-    // Cut the parts into at most SCAN_THREADS consecutive groups and log the scan shape.
-    let group_len: usize = parts.len().div_ceil(SCAN_THREADS);
-    tracing::debug!(
-        parts = parts.len(),
-        group_len,
-        "scanning a snapshot's parts on several threads"
-    );
-    // Spawn one scoped thread per group and join their candidates in group order.
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the part group, the terms and the joined text; no named function can carry them and no loop can start the threads"
-        )
-    )]
-    return thread::scope(|scope| {
-        let mut workers: Vec<thread::ScopedJoinHandle<'_, (Vec<Ranked>, usize)>> = Vec::new();
-        for group in parts.chunks(group_len) {
-            workers.push(scope.spawn(move || {
-                return scan_parts_group(group, terms, joined, usize::MAX);
-            }));
-        }
-        let mut candidates: Vec<Ranked> = Vec::new();
-        let mut track_total: usize = 0;
-        for worker in workers {
-            match worker.join() {
-                Ok((group_ranked, group_total)) => {
-                    track_total += group_total;
-                    candidates.extend(group_ranked);
-                }
-                Err(panic) => std::panic::resume_unwind(panic),
-            }
-        }
-        return (candidates, track_total);
-    });
 }
 
 /// What:
@@ -253,15 +200,18 @@ pub(crate) struct IndexSnapshot {
     /// Total number of tracks in the snapshot.
     pub(crate) track_count: usize,
     /// Immutable parts in library order.
-    parts: Vec<Arc<Part>>,
+    pub(crate) parts: Vec<Arc<Part>>,
     /// Merged top-level folder records in the whole index's first-seen order.
-    folders: Vec<FolderRecord>,
+    pub(crate) folders: Vec<FolderRecord>,
     /// Position of each folder name in `folders`.
-    folder_slots: HashMap<String, usize>,
+    pub(crate) folder_slots: HashMap<String, usize>,
     /// Whether any track in the snapshot has fewer than two path segments.
-    has_root_track: bool,
+    pub(crate) has_root_track: bool,
     /// Whether a root-level track in the snapshot starts with `Unfiled/`.
-    root_prefixed: bool,
+    pub(crate) root_prefixed: bool,
+    /// One-character answers of this snapshot,
+    /// keyed by first character.
+    pub(crate) answers: AnswerMap,
 }
 
 /// Methods of `IndexSnapshot`.
@@ -280,28 +230,27 @@ impl IndexSnapshot {
             folder_slots: HashMap::new(),
             has_root_track: false,
             root_prefixed: false,
+            answers: AnswerMap::new(),
         };
     }
 
     /// What:
-    /// `with_part` returns a new snapshot that shares every old part and appends `part`.
+    /// `with_part_base` builds the snapshot after `part`,
+    /// sharing every old part and appending `part` with an empty answer map.
     /// Why:
-    /// publishing a new part must not copy old parts;
-    /// merging the new part's folders keeps the folder table equal to a whole index's.
-    fn with_part(
+    /// production appends then attach the appended tracks' answers,
+    /// while the test-only no-answers control stops at the part and folder assembly.
+    pub(crate) fn with_part_base(
         &self,
         part: Arc<Part>,
     ) -> IndexSnapshot {
         // Copy the short list of part references and append the new part.
         let mut parts: Vec<Arc<Part>> = self.parts.clone();
-        parts.push(part);
+        parts.push(Arc::clone(&part));
         // Copy the merged folder table and fold the new part's folder records into it.
         let mut folders: Vec<FolderRecord> = self.folders.clone();
         let mut folder_slots: HashMap<String, usize> = self.folder_slots.clone();
-        let last: &Part = parts
-            .last()
-            .expect("the list has the new part after pushing it");
-        for record in &last.storage.folders {
+        for record in &part.storage.folders {
             match folder_slots.get(&record.name) {
                 // An existing folder only gains the new part's nested-or-prefixed flag.
                 Some(slot) => folders[*slot].nested_or_prefixed |= record.nested_or_prefixed,
@@ -313,10 +262,10 @@ impl IndexSnapshot {
             }
         }
         // Carry the root-level flags across all parts.
-        let track_count: usize = self.track_count + last.storage.track_count();
-        let has_root_track: bool = self.has_root_track || last.storage.has_root_track;
-        let root_prefixed: bool = self.root_prefixed || last.storage.root_prefixed;
-        // Return the immutable next snapshot.
+        let track_count: usize = self.track_count + part.storage.track_count();
+        let has_root_track: bool = self.has_root_track || part.storage.has_root_track;
+        let root_prefixed: bool = self.root_prefixed || part.storage.root_prefixed;
+        // Return the assembled snapshot before answers are attached.
         return IndexSnapshot {
             generation: self.generation,
             track_count,
@@ -325,8 +274,52 @@ impl IndexSnapshot {
             folder_slots,
             has_root_track,
             root_prefixed,
+            answers: AnswerMap::new(),
         };
     }
+
+    /// What:
+    /// `with_part` builds the snapshot after `part` and its appended tracks' answers.
+    /// Why:
+    /// an append publishes one new part beside the old snapshot with answers made from the appended track range.
+    fn with_part(
+        &self,
+        part: Arc<Part>,
+    ) -> IndexSnapshot {
+        // Build the part and folder assembly before attaching answers against its paths.
+        let mut next: IndexSnapshot = self.with_part_base(Arc::clone(&part));
+        // Take the appended contribution only from library positions at the old track count and later.
+        next.answers = answers_after_appended_tracks(
+            &next,
+            &self.answers,
+            &part,
+            self.track_count,
+        );
+        // Return the immutable next snapshot.
+        return next;
+    }
+
+    /// What:
+    /// `with_generation_keeping_answers` returns a snapshot over these same parts and facts under `generation`.
+    /// Why:
+    /// installing a library built on the side shares its parts and carries its answers over without recomputing them.
+    pub(crate) fn with_generation_keeping_answers(
+        &self,
+        generation: u64,
+    ) -> IndexSnapshot {
+        // Share the parts, copies of the small tables and the answer Arc entries under the new generation.
+        return IndexSnapshot {
+            generation,
+            track_count: self.track_count,
+            parts: self.parts.clone(),
+            folders: self.folders.clone(),
+            folder_slots: self.folder_slots.clone(),
+            has_root_track: self.has_root_track,
+            root_prefixed: self.root_prefixed,
+            answers: self.answers.clone(),
+        };
+    }
+
 
     /// What:
     /// `part_for_position` finds the part holding library position and its local position.
@@ -413,7 +406,7 @@ impl ResultView for IndexSnapshot {
 pub struct SearchIndexParts {
     /// The current snapshot pointer;
     /// a writer swaps it atomically and a search loads it once.
-    snapshot: ArcSwap<IndexSnapshot>,
+    pub(crate) snapshot: ArcSwap<IndexSnapshot>,
 }
 
 /// Methods of `SearchIndexParts`.
@@ -450,44 +443,37 @@ impl SearchIndexParts {
     }
 
     /// What:
-    /// `append` adds one prepared batch as one new part when the library holds exactly `expected_tracks` tracks.
+    /// `append` adds one prepared batch as one new part when the library is still `expected_generation`
+    /// and holds exactly `expected_tracks` tracks.
     /// Why:
-    /// two callers' appends could otherwise interleave batch by batch and shift every track's position with no error;
-    /// a mismatched count is refused and leaves the library exactly as it was.
+    /// two callers' appends could otherwise interleave batch by batch and shift every track's position with no error,
+    /// and a feeder of a replaced library must not land its late batch in the new one;
+    /// a stale generation or mismatched count is refused and leaves the library exactly as it was.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const accepted = index.append(knownTracks, prepareBatch(names)); // false when another count
+    /// const accepted = index.append(knownGeneration, knownTracks, prepareBatch(names)); // false when stale or another count
     /// ```
     pub fn append(
         &self,
+        expected_generation: u64,
         expected_tracks: usize,
         batch: PreparedBatch,
     ) -> bool {
-        // Load the current snapshot and refuse before building a part when the count differs.
-        let mut current = self.snapshot.load();
-        if current.track_count != expected_tracks {
+        // Read one snapshot and refuse before building a part when the generation or count differs.
+        let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
+        let prepared: Option<IndexSnapshot> = append_next(
+            &read,
+            expected_generation,
+            expected_tracks,
+            batch,
+        );
+        // A refused precondition publishes nothing and leaves the library exactly as it was.
+        let Some(next_snapshot) = prepared else {
             return false;
-        }
-        // Build the one immutable part that this append publishes;
-        // its first track sits at the expected library position.
-        let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
-        // Retry the compare-and-swap while another writer changes the snapshot.
-        loop {
-            // A changed snapshot with another count refuses this append.
-            if current.track_count != expected_tracks {
-                return false;
-            }
-            // Build the next snapshot from the current one and the new part.
-            let next: Arc<IndexSnapshot> = Arc::new(current.with_part(Arc::clone(&part)));
-            // Publish it only if the pointer still names the snapshot we read.
-            let previous = self.snapshot.compare_and_swap(&*current, next);
-            if Arc::ptr_eq(&*current, &*previous) {
-                return true;
-            }
-            // Another writer moved the pointer; read the new snapshot and retry.
-            current = previous;
-        }
+        };
+        // Publish by comparing with the snapshot this writer read.
+        return self.publish_snapshot(&read, next_snapshot);
     }
 
     /// What:
@@ -528,24 +514,27 @@ impl SearchIndexParts {
                 QueryStart::Finished(state) => return state,
                 QueryStart::Ready(terms, joined) => (terms, joined),
             };
-        // Scan every part through one rule and shift candidates to library positions.
+        // Read the held one-character answer, or scan every part through one rule and shift candidates to library positions.
         let (candidates, track_total): (Vec<Ranked>, usize) =
-            if single_character_query(&terms).is_some() {
-                // A one-character query keeps its sequential path over the parts, with each part's own threshold.
-                scan_parts_group(&snapshot.parts, &terms, &joined, PARALLEL_SCAN_FROM)
+            if let Some(character) = single_character_query(&terms) {
+                // Read the loaded snapshot's held one-character answer without ranking the parts again.
+                snapshot.answer_candidates(character)
             } else if snapshot.parts.len() == 1 {
                 // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
                 let part: &Arc<Part> = &snapshot.parts[0];
                 part_candidates(part, &terms, &joined, parallel_from)
             } else {
-                // Sum the chosen bucket work across every part; the parts together decide whether threads are used.
+                // Measure the chosen bucket work of each part; the parts together decide whether threads are used.
+                let mut work_per_part: Vec<usize> = Vec::with_capacity(snapshot.parts.len());
                 let mut total_work: usize = 0;
                 for part in &snapshot.parts {
-                    total_work += candidate_member_count(&part.storage, &terms);
+                    let part_work: usize = candidate_member_count(&part.storage, &terms);
+                    work_per_part.push(part_work);
+                    total_work += part_work;
                 }
                 if total_work >= parallel_from {
-                    // Share the parts out among the threads that scan them.
-                    scan_parts_in_parallel(&snapshot.parts, &terms, &joined)
+                    // Share the candidate work out among at most SCAN_THREADS threads.
+                    scan_parts_in_parallel(&snapshot.parts, &work_per_part, &terms, &joined)
                 } else {
                     // The work together is below the threshold, so scan the parts one after another.
                     scan_parts_group(&snapshot.parts, &terms, &joined, usize::MAX)
@@ -554,6 +543,38 @@ impl SearchIndexParts {
         // Merge folders, select the best rows and build the state on the snapshot view.
         return finish_track_query(&**snapshot, query, &terms, &joined, candidates, track_total);
     }
+}
+
+/// What:
+/// `append_next` builds the snapshot after appending `batch` to `read`,
+/// or `None` when `read` has another generation or track count.
+/// Why:
+/// every append and the concurrent-writer tests prepare their next snapshot by this one rule
+/// before publishing it against the snapshot they read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appendNext(read: IndexSnapshot, generation: number, tracks: number, batch: PreparedBatch): IndexSnapshot | undefined {
+///   if (read.generation !== generation || read.trackCount !== tracks) return undefined;
+///   const part = new Part(tracks, PartStorage.fromBatch(batch));
+///   return read.withPart(part);
+/// }
+/// ```
+pub(crate) fn append_next(
+    read: &IndexSnapshot,
+    expected_generation: u64,
+    expected_tracks: usize,
+    batch: PreparedBatch,
+) -> Option<IndexSnapshot> {
+    // Refuse a stale library number or another track count before building the part.
+    if read.generation != expected_generation || read.track_count != expected_tracks {
+        // `None` is the absent variant of `Option`.
+        return None;
+    }
+    // Build the one immutable part whose first track sits at the expected library position.
+    let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
+    // Return the next snapshot that shares every old part and holds the appended answers.
+    return Some(read.with_part(part));
 }
 
 /// What:

@@ -615,25 +615,40 @@ importers:
 
   package/advisor/claude-code-mcp:
     dependencies:
+      '@monochromatic-dev/advisor-evidence-size':
+        specifier: workspace:*
+        version: link:../evidence-size
       '@monochromatic-dev/advisor-reviewer-prompt':
         specifier: workspace:*
         version: link:../reviewer-prompt
+      '@monochromatic-dev/async-time-core':
+        specifier: workspace:*
+        version: link:../../async-time/core
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/claude-code-plugin-session-transcript':
+        specifier: workspace:*
+        version: link:../../claude-code-plugin/session-transcript
+      '@monochromatic-dev/jsonc-edit-core-ts':
+        specifier: workspace:*
+        version: link:../../jsonc-edit/core-ts
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/mcp-stdio':
+        specifier: workspace:*
+        version: link:../../mcp/stdio
       '@monochromatic-dev/or-throw-core':
         specifier: workspace:*
         version: link:../../or-throw/core
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
+      valibot:
+        specifier: 'catalog:'
+        version: 1.6.0(typescript@7.1.2)
     devDependencies:
-      '@monochromatic-dev/async-time-core':
-        specifier: workspace:*
-        version: link:../../async-time/core
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -1462,6 +1477,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-hook-type':
         specifier: workspace:*
         version: link:../hook-type
+      '@monochromatic-dev/claude-code-plugin-session-transcript':
+        specifier: workspace:*
+        version: link:../session-transcript
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core

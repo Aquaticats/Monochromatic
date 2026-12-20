@@ -14,7 +14,7 @@ import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
-import type { HeldPackage, } from './daily-update-catalog-hold.ts';
+import type { HeldAtVersion, } from './daily-update-catalog-hold.ts';
 
 //region Types
 
@@ -228,7 +228,7 @@ export function withHolds({
   now,
 }: {
   readonly record: HoldRecord;
-  readonly held: readonly HeldPackage[];
+  readonly held: readonly HeldAtVersion[];
   readonly now: Date;
 },): HoldRecord | typeof NO_HOLD_RECORD {
   /**

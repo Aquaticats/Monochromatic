@@ -24,7 +24,9 @@ holding the three repairs and the words they print:
   and the steps it takes in order.
 - `package_repair_pnpm.rs`,
   `package_repair_cargo.rs` and `package_repair_toolchain.rs`:
-  one tool's own offline repair each,
+  one tool's own repair each,
+  offline first;
+  pnpm runs one online install when its offline cache lacks a package's metadata,
   with the files below it that answer one part of it.
 - `quoting_bytes_for_a_shell_command.rs`:
   the one spelling of a path or a word inside a command a person reads,

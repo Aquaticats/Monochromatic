@@ -12,7 +12,7 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
-/// Import the keystore answer type used by the restore test constructor.
+/// Import the quiet keystore answer type that the test constructors carry.
 #[cfg(test)]
 use truepeak_core::KeystoreAnswer;
 
@@ -25,6 +25,9 @@ use super::service::{
     Write,
     WriteSender,
 };
+/// Import the retry clock the test constructors use.
+#[cfg(test)]
+use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -33,6 +36,9 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
+    /// Clock a retry test moves from another thread.
+    #[cfg(test)]
+    retry_clock: RetryClock,
 }
 
 /// Synchronous cache operations forwarding to the actor thread.
@@ -51,17 +57,56 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
+            #[cfg(test)]
+            retry_clock: RetryClock::production(),
         };
     }
 
     /// Start the actor on a throwaway test folder without touching real config files or keyring.
+    /// What:
+    ///     `open_at` waits for the actor's first quiet answer from the constant test secret once after spawning it.
+    /// Why:
+    ///     lookups no longer open the store on the actor thread,
+    ///     so callers that read a freshly reopened test store must see that answer already settled.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const cache = CacheHandle.openAt(path);
+    /// cache.unlockKeystore();
+    /// return cache;
+    /// ```
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
-        return CacheHandle {
+        // What:     Build the handle over the spawned actor's senders.
+        // Why:      the handle needs both senders before it can ask the worker for the test secret.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const handle = new CacheHandle(readTx, writeTx, clock);
+        // ```
+        let handle = CacheHandle {
             read_tx,
             write_tx,
+            retry_clock: clock,
         };
+        // What:     Ask the worker for the constant test answer and wait for it to settle.
+        // Why:      the previous synchronous unlock made a reopened test store readable on its first lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handle.unlockKeystore();
+        // ```
+        let _ = handle.unlock_keystore();
+        // What:     Return the handle with its test answer settled. Tail expression.
+        // Why:      the caller starts with the same unlocked state the old synchronous lookup left behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return handle;
+        // ```
+        return handle;
     }
 
     /// Start a test actor with a chosen keystore answer and notice-event callback.
@@ -77,20 +122,24 @@ impl CacheHandle {
         answer: KeystoreAnswer,
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
         return CacheHandle {
             read_tx,
             write_tx,
+            retry_clock: clock,
         };
     }
 
     /// Start a no-op degraded handle for tests that never exercise persistence.
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(None, false, None);
         return CacheHandle {
             read_tx,
             write_tx,
+            retry_clock: clock,
         };
     }
 
@@ -122,17 +171,107 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn reset_page_catalog(&self)` clears the actor's page listing at the start of a new scan.
+    ///     `pub(crate) fn begin_listing(&self)` clears the actor's page catalog
+    ///     and marks one folder listing active.
     /// Why:
-    ///     Each folder open starts a fresh listing;
-    ///     old page rows would otherwise mix two roots.
+    ///     Finished folders try their time locks during this listing,
+    ///     and no new generation may start before the listing finishes trying them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// resetPageCatalog(): void { this.readTx.send({ kind: "resetPageCatalog" }); }
+    /// beginListing(): void { this.readTx.send({ kind: "beginListing" }); }
     /// ```
-    pub(crate) fn reset_page_catalog(&self) {
-        let _ = self.read_tx.send(Read::ResetPageCatalog);
+    pub(crate) fn begin_listing(&self) {
+        let _ = self.read_tx.send(Read::BeginListing);
+    }
+
+    /// What:
+    ///     `pub(crate) fn try_folder_locks(&self, folder: Vec<String>)` asks the actor to try one finished folder's
+    ///     time locks.
+    /// Why:
+    ///     The walk reports each finished folder's subtree as soon as it is listed,
+    ///     so the cache service can open the store before the walk ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tryFolderLocks(folder: string[]): void { this.readTx.send({ kind: "tryFolderLocks", folder }); }
+    /// ```
+    pub(crate) fn try_folder_locks(
+        &self,
+        folder: Vec<String>,
+    ) {
+        let _ = self.read_tx.send(Read::TryFolderLocks {
+            folder,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn finish_listing(&self)` waits until the actor handled the end of the listing,
+    ///     either running the unlock fallback or starting the quiet keystore retries.
+    /// Why:
+    ///     no new generation may start until every folder's locks were tried,
+    ///     and a restore waits for retries separately with `wait_unlock_settled`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// finishListing(): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   this.readTx.send({ kind: "finishListing", reply: replyTx });
+    ///   replyRx.receive();
+    /// }
+    /// ```
+    pub(crate) fn finish_listing(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::FinishListing {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_unlock_settled(&self)` blocks until no keystore retry or listing fallback is pending.
+    /// Why:
+    ///     a restore must not announce its finished walk before an unreachable keystore finishes retrying and the
+    ///     listing's fallback starts a new generation or settles as waiting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitUnlockSettled(): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (this.readTx.send({ kind: "waitUnlockSettled", reply: replyTx })) replyRx.receive();
+    /// }
+    /// ```
+    pub(crate) fn wait_unlock_settled(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::WaitUnlockSettled {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_unlocked(&self) -> bool` blocks until a keystore or lock secret opens the store.
+    /// Why:
+    ///     A restore without a keystore waits for the first listed folder's lock and then opens the sealed selection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitUnlocked(): boolean {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "waitUnlocked", reply: replyTx })) return false;
+    ///   return replyRx.receive() ?? false;
+    /// }
+    /// ```
+    pub(crate) fn wait_unlocked(&self) -> bool {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::WaitUnlocked {
+            reply: reply_tx,
+        }) {
+            return false;
+        }
+        return reply_rx.recv().unwrap_or(false);
     }
 
     /// What:
@@ -239,6 +378,75 @@ impl CacheHandle {
         return self.lookup_page_with_fit(paths).decisions;
     }
 
+    /// What:
+    ///     `pub(crate) fn pause_read_ahead(&self)` holds the actor's queued screen read ahead until the test drains it.
+    /// Why:
+    ///     A test must observe the screen lookup before read ahead begins and replace an unstarted read ahead without a
+    ///     race with the actor thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pauseReadAhead(): void {}
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn pause_read_ahead(&self) {
+        // What:     Create the one-shot reply channel for the hold change.
+        // Why:      Waiting for it orders the hold before later queued lookups.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the hold request and wait for the actor's reply.
+        // Why:      The actor may serve later reads only after this request was applied.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.send({ kind: "setReadAheadPaused", paused: true, reply: replyTx })) replyRx.receive();
+        // ```
+        if self.read_tx.send(Read::SetReadAheadPaused {
+            paused: true,
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn drain_read_ahead(&self)` waits until the actor finishes every queued read ahead row.
+    /// Why:
+    ///     The read count after the screen lookup and its read ahead is a stable measurement only after the queued rows
+    ///     were read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// drainReadAhead(): void {}
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn drain_read_ahead(&self) {
+        // What:     Create the one-shot reply channel for the drain request.
+        // Why:      Waiting for it proves every pending read-ahead row was resolved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the drain request and wait for the actor's reply.
+        // Why:      The test reads store counters after this barrier.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.send({ kind: "drainReadAhead", reply: replyTx })) replyRx.receive();
+        // ```
+        if self.read_tx.send(Read::DrainReadAhead {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
     /// Return the subset of `paths` that already carry an exact cached decision.
     pub(crate) fn known_paths(
         &self,
@@ -268,10 +476,13 @@ impl CacheHandle {
     }
 
     /// Try to unlock the cache from the OS keystore alone.
-    /// False leaves time and Opus locks for later.
+    /// False leaves time and Opus locks for later;
+    /// an unreachable answer keeps this reply waiting through the quiet retry window.
     pub(crate) fn unlock_keystore(&self) -> bool {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::UnlockKeystore { reply: reply_tx }) {
+        if !self.read_tx.send(Read::UnlockKeystore {
+            reply: reply_tx,
+        }) {
             return false;
         }
         return reply_rx.recv().unwrap_or(false);
@@ -389,3 +600,8 @@ impl CacheHandle {
         }
     }
 }
+
+/// Retry-clock movement used only by retry tests.
+#[cfg(test)]
+#[path = "peakcache_handle_retry_clock_tests.rs"]
+mod retry_clock_tests;

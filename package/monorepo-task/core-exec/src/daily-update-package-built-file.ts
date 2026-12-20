@@ -157,21 +157,31 @@ export function exportPathsOf({
 
  @param text - the declaration's text
 
+ @param declarationPath - repository-relative path of the declaration, or empty when the caller knows none
+
  @returns the parsed value, or `undefined`
 
  @example
  ```ts
- const parsed = parsedDeclaration('{"name":"@scope/pkg"}');
+ const parsed = parsedDeclaration({ text: '{"name":"@scope/pkg"}', declarationPath: 'package/a/b/package.json', });
  ```
  */
-function parsedDeclaration(text: string,): unknown {
+function parsedDeclaration({
+  text,
+  declarationPath,
+}: {
+  readonly text: string;
+  readonly declarationPath: string;
+},): unknown {
   try {
     return JSON.parse(text,);
   }
   catch (error) {
     // A declaration that does not parse names no package and no exports, so no import of a name can read a built file.
     process.stderr
-      .write(`daily-update: a package declaration did not parse, so no import of its name can read a built file: ${String(error,)}\n`,);
+      .write(`daily-update: ${
+        declarationPath === '' ? 'a package declaration' : `the package declaration ${declarationPath}`
+      } did not parse, so no import of its name can read a built file: ${String(error,)}\n`,);
     return undefined;
   }
 }
@@ -253,6 +263,8 @@ function specifierOf(match: RegExpExecArray,): string {
 
  @param declaration - text of the package's `package.json`
 
+ @param declarationPath - repository-relative path of the declaration, or empty when the caller knows none
+
  @param sources - each of its TypeScript files, by repository-relative path
 
  @returns the file and the import that reads a built file, or nothing
@@ -265,12 +277,16 @@ function specifierOf(match: RegExpExecArray,): string {
  */
 export function builtFileReadBy({
   declaration,
+  declarationPath = '',
   sources,
 }: PackageSources,): string {
   /**
    The package's declaration, parsed once for its name and its exports.
    */
-  const parsed = parsedDeclaration(declaration,);
+  const parsed = parsedDeclaration({
+    text: declaration,
+    declarationPath,
+  },);
   /**
    The package's own name, which an import inside it can resolve through `exports` to a built file.
    */

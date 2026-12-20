@@ -87,6 +87,7 @@ mod records;
 pub use self::units::{
     groups,
     pass_through,
+    pass_through_folder,
     unit_key,
 };
 

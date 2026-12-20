@@ -17,20 +17,32 @@
 
 /// Imports the map type of the bucket maps and the folder-slot map.
 use std::collections::HashMap;
+/// Imports the shared pointer that lets a path-swapped part keep the old part's titles and buckets.
+use std::sync::Arc;
 
 /// Imports the prepared batch whose tracks a part holds.
 use crate::search_index_batch::PreparedBatch;
-/// Imports the folder record and its builder that an append adds.
+/// Imports the folder record,
+/// its builder and its heap estimate for a part's table.
 use crate::search_index_records::{
     FolderRecord,
     folder_record,
+    folder_table_heap_bytes,
 };
 /// Imports the text arena that stores paths and normalized titles.
 use crate::search_index_text::TextArena;
 /// Imports the ranked candidate type of a one-character answer.
 use crate::search_index_rank::Ranked;
-/// Imports the track fields that matching reads from a part.
-use crate::search_index_view::TrackView;
+/// Imports the listed-folder iterator and builder that part folder tables expose.
+use crate::search_index::{
+    ListedFolders,
+    listed_folders_of,
+};
+/// Imports the track and result fields that matching and ranking read from a part.
+use crate::search_index_view::{
+    ResultView,
+    TrackView,
+};
 /// Imports the uncached one-character ranking that a part uses.
 use crate::search_index_top::single_character_matches_uncached;
 
@@ -151,28 +163,19 @@ impl AppendTarget<'_> {
 }
 
 /// What:
-/// `pub(crate) struct PartStorage` is the track text,
-/// buckets and folder records of one immutable part,
-/// with local track numbers starting at zero.
+/// `pub(crate) struct SharedPartStorage` holds one part's normalized titles,
+/// title lengths and character buckets.
 /// Why:
-/// a part is published once and never changed or rebuilt;
-/// it holds no cached one-character answer and no shared concurrency guard,
-/// so a search reads it through shared references only.
+/// a display-path swap keeps every title and bucket exactly as it was,
+/// so the replacement part shares this value with the part it replaces through an `Arc`
+/// instead of copying its text and bucket lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class PartStorage {
-///   paths: TextArena; norm: TextArena; nlen: number[];
-///   byFirst: Map<string, number[]>; byPair: Map<[string, string], number[]>;
-///   folders: FolderRecord[]; folderSlots: Map<string, number>;
-///   hasRootTrack: boolean; rootPrefixed: boolean;
-/// }
+/// type SharedPartStorage = { norm: TextArena; nlen: number[]; byFirst: Map<string, number[]>; byPair: Map<[string, string], number[]> };
 /// ```
 #[derive(Debug)]
-pub(crate) struct PartStorage {
-    /// Display path of each track in this part,
-    /// by part-local position.
-    pub(crate) paths: TextArena,
+pub(crate) struct SharedPartStorage {
     /// Trimmed normalized title of each track in this part.
     pub(crate) norm: TextArena,
     /// UTF-16 length of each normalized title.
@@ -183,6 +186,75 @@ pub(crate) struct PartStorage {
     /// Tracks having a word that starts with a character pair,
     /// in part-local track order.
     pub(crate) by_pair: HashMap<(char, char), Vec<u32>>,
+}
+
+/// Methods of `SharedPartStorage`.
+impl SharedPartStorage {
+    /// What:
+    /// `new` makes empty title and bucket storage for a part being filled.
+    /// Why:
+    /// `PartStorage::from_batch` begins with empty fields and appends one prepared batch into them.
+    fn new() -> SharedPartStorage {
+        // An empty shared storage starts with an empty arena, vector and maps.
+        return SharedPartStorage {
+            norm: TextArena::new(),
+            nlen: Vec::new(),
+            by_first: HashMap::new(),
+            by_pair: HashMap::new(),
+        };
+    }
+
+    /// What:
+    /// `heap_bytes` estimates the memory the shared titles and buckets hold on the heap.
+    /// Why:
+    /// a snapshot's heap figure and a swap measurement must count these unchanged bytes once.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        // Count the title arena and its length vector.
+        let mut total: usize = self.norm.heap_bytes()
+            + self.nlen.capacity() * std::mem::size_of::<u32>();
+        // Count every first-character bucket and its map table.
+        for list in self.by_first.values() {
+            total += list.capacity() * std::mem::size_of::<u32>();
+        }
+        total += self.by_first.capacity()
+            * (std::mem::size_of::<char>() + std::mem::size_of::<Vec<u32>>() + 1);
+        // Count every two-character bucket and its map table.
+        for list in self.by_pair.values() {
+            total += list.capacity() * std::mem::size_of::<u32>();
+        }
+        total += self.by_pair.capacity()
+            * (std::mem::size_of::<(char, char)>() + std::mem::size_of::<Vec<u32>>() + 1);
+        return total;
+    }
+}
+
+/// What:
+/// `pub(crate) struct PartStorage` is the track text,
+/// shared titles and buckets,
+/// and folder records of one immutable part,
+/// with local track numbers starting at zero.
+/// Why:
+/// a part is published once and never changed or rebuilt;
+/// it holds no cached one-character answer and no shared concurrency guard,
+/// so a search reads it through shared references only,
+/// while a path swap keeps its shared title and bucket value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PartStorage {
+///   paths: TextArena; shared: SharedPartStorage;
+///   folders: FolderRecord[]; folderSlots: Map<string, number>;
+///   hasRootTrack: boolean; rootPrefixed: boolean;
+/// }
+/// ```
+#[derive(Debug)]
+pub(crate) struct PartStorage {
+    /// Display path of each track in this part,
+    /// by part-local position.
+    pub(crate) paths: TextArena,
+    /// Titles and buckets of this part,
+    /// shared by reference with the part a path swap replaces.
+    pub(crate) shared: Arc<SharedPartStorage>,
     /// Top-level folders seen in this part,
     /// in this part's append order.
     pub(crate) folders: Vec<FolderRecord>,
@@ -197,25 +269,6 @@ pub(crate) struct PartStorage {
 /// Methods of `PartStorage`.
 impl PartStorage {
     /// What:
-    /// `new` makes empty storage for a part that has received no batch.
-    /// Why:
-    /// `from_batch` begins with empty fields and appends one prepared batch into them.
-    fn new() -> PartStorage {
-        // An empty part starts with empty arenas, vectors and maps.
-        return PartStorage {
-            paths: TextArena::new(),
-            norm: TextArena::new(),
-            nlen: Vec::new(),
-            by_first: HashMap::new(),
-            by_pair: HashMap::new(),
-            folders: Vec::new(),
-            folder_slots: HashMap::new(),
-            has_root_track: false,
-            root_prefixed: false,
-        };
-    }
-
-    /// What:
     /// `from_batch` builds one part's storage from one prepared batch.
     /// Why:
     /// each append makes one immutable part;
@@ -226,23 +279,35 @@ impl PartStorage {
     /// const storage = PartStorage.fromBatch(batch);
     /// ```
     pub(crate) fn from_batch(batch: PreparedBatch) -> PartStorage {
-        // Start with empty part fields.
-        let mut storage: PartStorage = PartStorage::new();
+        // Start with empty part fields and empty shared titles and buckets.
+        let mut paths: TextArena = TextArena::new();
+        let mut shared: SharedPartStorage = SharedPartStorage::new();
+        let mut folders: Vec<FolderRecord> = Vec::new();
+        let mut folder_slots: HashMap<String, usize> = HashMap::new();
+        let mut has_root_track: bool = false;
+        let mut root_prefixed: bool = false;
         // Borrow those fields as an append target and append the prepared batch.
         let mut target: AppendTarget<'_> = AppendTarget {
-            paths: &mut storage.paths,
-            norm: &mut storage.norm,
-            nlen: &mut storage.nlen,
-            by_first: &mut storage.by_first,
-            by_pair: &mut storage.by_pair,
-            folders: &mut storage.folders,
-            folder_slots: &mut storage.folder_slots,
-            has_root_track: &mut storage.has_root_track,
-            root_prefixed: &mut storage.root_prefixed,
+            paths: &mut paths,
+            norm: &mut shared.norm,
+            nlen: &mut shared.nlen,
+            by_first: &mut shared.by_first,
+            by_pair: &mut shared.by_pair,
+            folders: &mut folders,
+            folder_slots: &mut folder_slots,
+            has_root_track: &mut has_root_track,
+            root_prefixed: &mut root_prefixed,
         };
         target.append(batch);
-        // Return the filled storage as one immutable part's value.
-        return storage;
+        // Wrap the filled shared value in one atomic reference and return the part storage.
+        return PartStorage {
+            paths,
+            shared: Arc::new(shared),
+            folders,
+            folder_slots,
+            has_root_track,
+            root_prefixed,
+        };
     }
 
     /// What:
@@ -250,7 +315,7 @@ impl PartStorage {
     /// Why:
     /// the snapshot sums part counts and maps a library position to its part and local position.
     pub(crate) fn track_count(&self) -> usize {
-        return self.nlen.len();
+        return self.shared.nlen.len();
     }
 
     /// What:
@@ -263,6 +328,20 @@ impl PartStorage {
         position: usize,
     ) -> &str {
         return self.paths.get(position);
+    }
+
+    /// What:
+    /// `heap_bytes` estimates the memory this part holds:
+    /// its new paths,
+    /// its shared titles and buckets,
+    /// and its folder table.
+    /// Why:
+    /// a swap measurement counts the shared part once and each replaced part's paths and folders separately.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        // Count the path arena, shared title and bucket storage, and folder table.
+        return self.paths.heap_bytes()
+            + self.shared.heap_bytes()
+            + folder_table_heap_bytes(&self.folders, &self.folder_slots);
     }
 }
 
@@ -286,7 +365,7 @@ impl TrackView for PartStorage {
         &self,
         position: usize,
     ) -> &str {
-        return self.norm.get(position);
+        return self.shared.norm.get(position);
     }
 
     /// The part's title length at one local position.
@@ -294,7 +373,7 @@ impl TrackView for PartStorage {
         &self,
         position: usize,
     ) -> u32 {
-        return self.nlen.get(position).copied().unwrap_or(0);
+        return self.shared.nlen.get(position).copied().unwrap_or(0);
     }
 
     /// The part's first-character bucket for one character.
@@ -302,7 +381,7 @@ impl TrackView for PartStorage {
         &self,
         character: char,
     ) -> &[u32] {
-        return self.by_first.get(&character).map_or(&[], Vec::as_slice);
+        return self.shared.by_first.get(&character).map_or(&[], Vec::as_slice);
     }
 
     /// The part's two-character bucket for one character pair.
@@ -310,7 +389,7 @@ impl TrackView for PartStorage {
         &self,
         pair: (char, char),
     ) -> &[u32] {
-        return self.by_pair.get(&pair).map_or(&[], Vec::as_slice);
+        return self.shared.by_pair.get(&pair).map_or(&[], Vec::as_slice);
     }
 
     /// Ranks the part's matches for one character without a cached answer.
@@ -319,5 +398,43 @@ impl TrackView for PartStorage {
         character: char,
     ) -> (Vec<Ranked>, usize) {
         return single_character_matches_uncached(self, character);
+    }
+}
+
+/// What:
+/// `impl ResultView for PartStorage` gives ranking this part's paths and its own folder table.
+/// Why:
+/// selecting a part's best one-character tracks uses the same path and folder tie order as a whole snapshot,
+/// and a part alone answers those lookups from its own tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // PartStorage satisfies ResultView with its own paths and folders.
+/// ```
+impl ResultView for PartStorage {
+    /// The part's display path at one local position.
+    fn path(
+        &self,
+        position: usize,
+    ) -> &str {
+        return self.paths.get(position);
+    }
+
+    /// The part's own folder record at one local slot.
+    fn folder(
+        &self,
+        slot: usize,
+    ) -> Option<&FolderRecord> {
+        return self.folders.get(slot);
+    }
+
+    /// The part's own listed folder slots.
+    fn listed_folders(&self) -> ListedFolders<'_> {
+        return listed_folders_of(&self.folders);
+    }
+
+    /// The part's own root-level folder rule.
+    fn root_group_listed(&self) -> bool {
+        return self.has_root_track && self.root_prefixed;
     }
 }

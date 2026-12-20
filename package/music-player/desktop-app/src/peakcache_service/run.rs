@@ -10,21 +10,29 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
-    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
-/// Import the queue types and dequeue helper from the service module.
-use super::{
+/// Import the work selector from the scheduling module.
+use super::scheduling::{
     NextWork,
+    next_work,
+};
+/// Import the queue types and wake sender from the service module.
+use super::{
     Read,
     SharedQueues,
-    next_work,
+    WakeSender,
 };
 
 /// Open the encrypted cache library at `root`.
@@ -64,17 +72,35 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_answer: Option<KeystoreAnswer>,
+    keystore_source: KeystoreSource,
+    keystore_is_test: bool,
+    retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_answer, events);
+    let wake = WakeSender::from_shared(&shared);
+    let mut actor = ActorState::new(
+        library,
+        keystore_source,
+        keystore_is_test,
+        retry_clock,
+        events,
+        wake,
+    );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
-        match next_work(&shared, actor.save_deadline()) {
+        actor.poll_keystore_retry();
+        let save_deadline = actor.save_deadline();
+        let retry_deadline = actor.next_retry_deadline();
+        match next_work(
+            &shared,
+            save_deadline,
+            retry_deadline,
+            actor.read_ahead_wants_work(),
+        ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -88,7 +114,19 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.known_paths(&paths));
                 }
-                Read::ResetPageCatalog => actor.reset_page_catalog(),
+                Read::BeginListing => actor.begin_listing(),
+                Read::TryFolderLocks {
+                    folder,
+                } => actor.try_folder_locks(&folder),
+                Read::FinishListing {
+                    reply,
+                } => actor.finish_listing(reply),
+                Read::WaitUnlocked {
+                    reply,
+                } => actor.wait_unlocked(reply),
+                Read::WaitUnlockSettled {
+                    reply,
+                } => actor.wait_unlock_settled(reply),
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
@@ -99,7 +137,22 @@ pub(super) fn run(
                     paths,
                     reply,
                 } => {
-                    let _ = reply.send(actor.lookup_page(&paths));
+                    let _ = reply.send(actor.lookup_page(&paths, true));
+                }
+                #[cfg(test)]
+                Read::SetReadAheadPaused {
+                    paused,
+                    reply,
+                } => {
+                    actor.set_read_ahead_paused(paused);
+                    let _ = reply.send(());
+                }
+                #[cfg(test)]
+                Read::DrainReadAhead {
+                    reply,
+                } => {
+                    actor.drain_read_ahead();
+                    let _ = reply.send(());
                 }
                 #[cfg(test)]
                 Read::Stats {
@@ -126,9 +179,9 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
-                Read::UnlockKeystore { reply } => {
-                    let _ = reply.send(actor.unlock_keystore());
-                }
+                Read::UnlockKeystore {
+                    reply,
+                } => actor.unlock_keystore(reply),
                 Read::OpaqueRef {
                     path,
                     reply,
@@ -138,7 +191,25 @@ pub(super) fn run(
                 Read::RetryUnlock => {
                     actor.retry_unlock();
                 }
+                Read::KeystoreInitialAnswer {
+                    id,
+                    answer,
+                } => actor.receive_initial_keystore_answer(id, answer),
+                Read::KeystoreRetryAnswer {
+                    attempt,
+                    answer,
+                } => actor.receive_keystore_retry_answer(attempt, answer),
+                #[cfg(test)]
+                Read::KeystoreRetryTick {
+                    reply,
+                } => {
+                    actor.poll_keystore_retry();
+                    let _ = reply.send(());
+                }
             },
+            NextWork::ReadAhead => {
+                let _ = actor.run_read_ahead_step();
+            }
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
             #[cfg(test)]
             NextWork::FlushBarrier {
@@ -148,11 +219,18 @@ pub(super) fn run(
                 if !pending_writes.is_empty() {
                     actor.put_batch(pending_writes);
                 }
-                actor.flush();
-                let _ = reply.send(());
+                // What:     Flush now, or hold the test's reply until an in-flight unlock answer replays and saves.
+                // Why:      writes that started a quiet ask are held until the worker answer opens the store.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // actor.flushOrDefer(reply);
+                // ```
+                actor.flush_or_defer(reply);
             }
             NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
             NextWork::SaveTick => actor.flush(),
+            NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
                 actor.flush();
                 break;

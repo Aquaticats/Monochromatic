@@ -7,12 +7,17 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
+  iapNatPairLeftover,
   machineFolderLeftover,
   runCommitTemplateLeftover,
 } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
+import {
+  isMvmNetworkDeviceName,
+  listGcloudRouters,
+} from './router-and-nat-records.ts';
 import {
   listRunCommitTemplateDisks,
   RUN_COMMIT_TEMPLATE_LABEL,
@@ -94,6 +99,30 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
       name: templateName,
     },);
   },);
+  /**
+   Kept Cloud Router and Cloud NAT pairs mvm made, set apart from leftovers
+   because they stand on purpose.
+   */
+  const networks = (await listGcloudRouters({ project, },))
+    .filter(function isMvmRouter(router,) {
+      return isMvmNetworkDeviceName(router.name,);
+    },)
+    .map(function networkEntry(router,) {
+      /**
+       NAT names on this router.
+       */
+      const natNames = router.nats
+        .map(function natNameOf(nat,) {
+          return nat.name;
+        },);
+      return iapNatPairLeftover({
+        backend: 'gcloud',
+        display: `kept on purpose: Cloud Router ${router.name} in ${router.region} with ${
+          (natNames.length === 0) ? 'no Cloud NAT' : `Cloud NAT ${natNames.join(', ',)}`
+        } for the IAP route`,
+        name: router.name,
+      },);
+    },);
   return [
     ...folders.map(function folderEntry(name,) {
       return machineFolderLeftover({
@@ -102,6 +131,7 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
       },);
     },),
     ...templates,
+    ...networks,
   ];
 }
 

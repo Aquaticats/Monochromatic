@@ -9,10 +9,9 @@
 
 /// Imports the owned path type used by the restore methods.
 use std::path::PathBuf;
-/// Imports the channel ends carried by a running restore.
+/// Imports the channel end and empty-or-closed error carried by a running restore.
 use std::sync::mpsc::{
     Receiver,
-    Sender,
     TryRecvError,
 };
 
@@ -27,12 +26,43 @@ use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
 #[path = "restore_walk.rs"]
 mod restore_walk;
-/// Declares the finish methods in the sibling file.
+/// Declares the finish methods and late-notice state in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
-/// Imports the background restore workers and their event type.
+/// Re-exports the late-notice wait state kept by the controller between restore polls.
+/// What:
+///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
+/// Why:
+///     the controller struct names it for the pending first-album notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { RestoreNoticeWait } from "./controller_restore_finish";
+/// ```
+pub(crate) use self::restore_finish::RestoreNoticeWait;
+/// Re-exports the restore worker event type shared with the restore order tests.
+/// What:
+///     `RestoreEvent` is one message a restore worker sends to the controller.
+/// Why:
+///     the restore order tests replay real worker events through the controller in a chosen order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type RestoreEvent = { kind: "keystore"; ... } | { kind: "walkDone"; ... };
+/// ```
+pub(crate) use self::restore_walk::RestoreEvent;
+/// Imports the background restore worker functions.
+/// What:
+///     `spawn_keystore_open` starts the keystore and lock waiter threads,
+///     and `spawn_restore_walk` starts the folder walk thread.
+/// Why:
+///     `start_restore` starts both workers and receives the events they send.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnKeystoreOpen, spawnRestoreWalk } from "./restore_walk";
+/// ```
 use self::restore_walk::{
-    RestoreEvent,
     spawn_keystore_open,
     spawn_restore_walk,
 };
@@ -43,8 +73,6 @@ pub(crate) struct RestoreRun {
     pub(crate) id: u64,
     /// Channel receiving the walk's and keystore's events.
     pub(crate) events: Receiver<RestoreEvent>,
-    /// Sender that hands the selected path to the waiting walk.
-    pub(crate) selection_tx: Option<Sender<Option<PathBuf>>>,
     /// Selected track path passed by the restore command if any.
     pub(crate) selected_plain: Option<PathBuf>,
     /// Saved position in seconds.
@@ -55,6 +83,10 @@ pub(crate) struct RestoreRun {
     pub(crate) loaded: bool,
     /// Selected path resolved by the keystore open.
     pub(crate) selected_for_restore: Option<PathBuf>,
+    /// Whether the keystore answer event has been reported for this restore.
+    pub(crate) keystore_answered: bool,
+    /// Whether the first album listing waits for the keystore answer event before it is reported.
+    pub(crate) pending_first_album_listed: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -79,6 +111,14 @@ impl Controller {
     ) {
         self.volume = volume;
         self.restore_run = None;
+        // What:     Drop any notice wait kept from an older restore attempt.
+        // Why:      A new restore replaces the notice timeline of the previous folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.restoreNoticeWait = null;
+        // ```
+        self.restore_notice_wait = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         let id: u64 = self.restore_generation;
         self.emit(Update::Reading {
@@ -100,9 +140,16 @@ impl Controller {
             None
         };
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
-        let (selection_tx, selection_rx) = std::sync::mpsc::channel::<Option<PathBuf>>();
         let wake = std::thread::current();
-        spawn_restore_walk(id, root, selection_rx, events_tx.clone(), wake.clone());
+        self.peaks.begin_listing();
+        spawn_restore_walk(
+            id,
+            root,
+            selected.clone(),
+            self.peaks.clone(),
+            events_tx.clone(),
+            wake.clone(),
+        );
         spawn_keystore_open(
             id,
             self.peaks.clone(),
@@ -114,12 +161,13 @@ impl Controller {
         self.restore_run = Some(RestoreRun {
             id,
             events: events_rx,
-            selection_tx: Some(selection_tx),
             selected_plain: selected,
             position,
             early: false,
             loaded: false,
             selected_for_restore: None,
+            keystore_answered: false,
+            pending_first_album_listed: false,
         });
     }
 
@@ -127,21 +175,29 @@ impl Controller {
     /// It returns whether any event arrived.
     pub(crate) fn poll_restore_events(&mut self) -> bool {
         let mut pending: Vec<RestoreEvent> = Vec::new();
-        let Some(run) = self.restore_run.as_ref() else {
-            return false;
-        };
-        loop {
-            match run.events.try_recv() {
-                Ok(event) => pending.push(event),
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => break,
+        if let Some(run) = self.restore_run.as_ref() {
+            loop {
+                match run.events.try_recv() {
+                    Ok(event) => pending.push(event),
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => break,
+                }
             }
         }
         let handled: bool = !pending.is_empty();
         for event in pending {
             self.handle_restore_event(event);
         }
-        return handled;
+        // What:     Apply a late keystore answer for a finished walk's pending notice.
+        // Why:      the walk's end may already have removed the restore run before that answer arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lateHandled = this.pollRestoreNoticeWait();
+        // return handled || lateHandled;
+        // ```
+        let late_handled: bool = self.poll_restore_notice_wait();
+        return handled || late_handled;
     }
 
     /// Routes one restore event to its handler.
@@ -155,6 +211,10 @@ impl Controller {
                 opened,
                 selected,
             } => self.on_restore_keystore(id, opened, selected),
+            RestoreEvent::Lock {
+                id,
+                selected,
+            } => self.on_restore_lock(id, selected),
             RestoreEvent::Page {
                 id,
                 tracks,
@@ -184,7 +244,17 @@ impl Controller {
         if !self.restore_matches(id) {
             return;
         }
-        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        let ready: bool = match self.restore_run.as_ref() {
+            Some(run) => run.keystore_answered,
+            None => false,
+        };
+        if ready {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            return;
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.pending_first_album_listed = true;
+        }
     }
 
     /// Applies the keystore answer.
@@ -196,8 +266,54 @@ impl Controller {
         selected: Option<PathBuf>,
     ) {
         if !self.restore_matches(id) {
+            // What:     Report the pending first-album notice for a restore whose walk already finished.
+            // Why:      the late keystore answer can still settle the notice after the restore run was taken.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!this.restoreMatches(id)) { this.restoreNoticeAnswered(id); return; }
+            // ```
+            self.restore_notice_answered(id);
             return;
         }
+        self.apply_restore_secret(id, opened, selected);
+        let pending: bool = match self.restore_run.as_mut() {
+            Some(run) => {
+                run.keystore_answered = true;
+                let waiting: bool = run.pending_first_album_listed;
+                run.pending_first_album_listed = false;
+                waiting
+            }
+            None => false,
+        };
+        if pending {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        }
+    }
+
+    /// Applies a lock answer that opened the store during listing.
+    fn on_restore_lock(
+        &mut self,
+        id: u64,
+        selected: Option<PathBuf>,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        self.apply_restore_secret(id, true, selected);
+    }
+
+    /// Opens the saved track early from whichever secret answered first.
+    fn apply_restore_secret(
+        &mut self,
+        id: u64,
+        opened: bool,
+        selected: Option<PathBuf>,
+    ) {
+        let already_early: bool = match self.restore_run.as_ref() {
+            Some(run) => run.early,
+            None => false,
+        };
         let from_plain: bool = match self.restore_run.as_ref() {
             Some(run) => run.selected_plain.is_some(),
             None => false,
@@ -220,19 +336,17 @@ impl Controller {
             None => 0.0,
         };
         let early: bool = opened && resolved.is_some();
-        let selection: Option<PathBuf> = if early {
-            resolved.clone()
-        } else {
-            None
-        };
-        if let Some(run) = self.restore_run.as_mut() {
-            run.early = early;
-            run.selected_for_restore = resolved.clone();
-            if let Some(tx) = run.selection_tx.take() {
-                let _ = tx.send(selection);
-            }
+        if already_early {
+            return;
         }
-        if early && let Some(path) = resolved {
+        if !early {
+            return;
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.early = true;
+            run.selected_for_restore = resolved.clone();
+        }
+        if let Some(path) = resolved {
             self.load_restored_early(id, path, position);
         }
     }

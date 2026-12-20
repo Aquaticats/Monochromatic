@@ -16,6 +16,8 @@ use std::path::{
 /// Import the actor construction identity and view payload type.
 use crate::service_run::android_identity;
 use crate::service_views::ViewPayload;
+/// Import the bounded reply channel used by one read-ahead request.
+use std::sync::mpsc;
 /// Import shared cache types and the opened state used by the fixture.
 use truepeak_core::{
     KeystoreAnswer,
@@ -34,6 +36,18 @@ const UNIT: &str = "external_primary";
 const BASE_MTIME_NS: i128 = 1_650_000_000_000_000_000;
 /// Spacing between the test page's modification times.
 const MTIME_STEP_NS: i128 = 2_000_000_000;
+/// Number of tracks in the wide single-folder page of the read-ahead test.
+const WIDE_FOLDER_TRACKS: usize = 12_000;
+/// Number of visible rows in one screen of the read-ahead test.
+const AHEAD_SCREEN_ROWS: usize = 10;
+/// First visible row of the read-ahead test's first screen.
+const AHEAD_FIRST_SCREEN: usize = AHEAD_SCREEN_ROWS;
+/// Rows a screen scrolls by two screens on from the first screen.
+const AHEAD_TWO_SCREENS_ON: usize = AHEAD_FIRST_SCREEN + 2 * AHEAD_SCREEN_ROWS;
+/// Rows a screen scrolls back by one screen from the two-screens-on screen.
+const AHEAD_ONE_SCREEN_BACK: usize = AHEAD_FIRST_SCREEN + AHEAD_SCREEN_ROWS;
+/// Rows a screen scrolls past the read-ahead rows.
+const AHEAD_PAST_WINDOW: usize = AHEAD_FIRST_SCREEN + 3 * AHEAD_SCREEN_ROWS;
 /// Library secret used by the test cache's keystore answer.
 const SECRET: [u8; 32] = [7_u8; 32];
 /// Exact decision stored for each test track.
@@ -81,6 +95,22 @@ fn page_listing() -> Vec<PrivacyCacheListed> {
         listed.push(PrivacyCacheListed {
             folder: vec![PAGE_FOLDER.to_owned()],
             name: format!("track-{track:02}.mp3"),
+            size: 3_000_000 + track as u64,
+            mtime_ns: BASE_MTIME_NS + track as i128 * MTIME_STEP_NS,
+            btime_ns: None,
+        });
+    }
+    return listed;
+}
+
+/// Build one folder of `tracks` synthetic tracks.
+/// The folder is wide enough that it does not fit one read.
+fn wide_folder_listing(tracks: usize) -> Vec<PrivacyCacheListed> {
+    let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(tracks);
+    for track in 0..tracks {
+        listed.push(PrivacyCacheListed {
+            folder: vec![PAGE_FOLDER.to_owned()],
+            name: format!("track-{track:05}.mp3"),
             size: 3_000_000 + track as u64,
             mtime_ns: BASE_MTIME_NS + track as i128 * MTIME_STEP_NS,
             btime_ns: None,
@@ -144,18 +174,14 @@ fn prepare_closed_store(
 fn open_actor(cache_root: &Path) -> ActorState {
     let library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
         .expect("privacy cache library reopens");
-    return ActorState {
-        library: Some(library),
-        unlocked: false,
-        opened: None,
-        views: std::collections::HashMap::new(),
-        keystore: KeystoreAnswer::Opened(SECRET),
-        pending_reseal: None,
-        dirty: std::collections::HashMap::new(),
-        first_dirty: None,
-        last_dirty: None,
-        track_lookups: 0,
-    };
+    return ActorState::new(
+        Some(library),
+        KeystoreAnswer::Opened(SECRET),
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Opened(SECRET)),
+        KeystoreRetryClock::manual(),
+        crate::service_keystore::noop_answer_sink(),
+    );
 }
 
 /// Total lock and record store reads the actor's library has performed.
@@ -260,4 +286,103 @@ fn a_page_too_wide_for_one_read_looks_up_only_the_screen_rows() {
         "the screen read is smaller than the whole page; reads={reads:?} page={total_stat_bytes}"
     );
     assert_eq!(actor.track_lookups, 0, "the wide page path makes no per-track lookup");
+}
+
+/// A page too wide for one read reads around its screen rows.
+/// Scrolling into those rows then reads nothing more.
+#[test]
+fn a_wide_page_reads_two_screens_ahead_and_one_behind_then_further_scrolling_reads_again() {
+    let scratch = Scratch::new("ahead");
+    let listing = wide_folder_listing(WIDE_FOLDER_TRACKS);
+    let (cache_root, page) = prepare_closed_store(&scratch, "ahead", listing);
+    let mut actor = open_page_actor(&cache_root, &page);
+
+    let screen_before = total_reads(&actor);
+    let screen = actor.get_page(UNIT, &page, Some((AHEAD_FIRST_SCREEN, AHEAD_SCREEN_ROWS)));
+    let screen_reads = delta(screen_before, total_reads(&actor));
+    assert!(
+        screen[AHEAD_FIRST_SCREEN..AHEAD_FIRST_SCREEN + AHEAD_SCREEN_ROWS]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "the screen rows return their cached decisions"
+    );
+
+    let ahead_before = total_reads(&actor);
+    let _repeat = actor.get_page(UNIT, &page, Some((AHEAD_FIRST_SCREEN, AHEAD_SCREEN_ROWS)));
+    let ahead_reads = delta(ahead_before, total_reads(&actor));
+
+    let on_before = total_reads(&actor);
+    let two_on = actor.get_page(UNIT, &page, Some((AHEAD_TWO_SCREENS_ON, AHEAD_SCREEN_ROWS)));
+    let on_reads = delta(on_before, total_reads(&actor));
+    assert!(
+        two_on[AHEAD_TWO_SCREENS_ON..AHEAD_TWO_SCREENS_ON + AHEAD_SCREEN_ROWS]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "two screens on returns the read-ahead decisions"
+    );
+
+    let back_before = total_reads(&actor);
+    let _back = actor.get_page(UNIT, &page, Some((AHEAD_ONE_SCREEN_BACK, AHEAD_SCREEN_ROWS)));
+    let back_reads = delta(back_before, total_reads(&actor));
+
+    let past_before = total_reads(&actor);
+    let _past = actor.get_page(UNIT, &page, Some((AHEAD_PAST_WINDOW, AHEAD_SCREEN_ROWS)));
+    let past_reads = delta(past_before, total_reads(&actor));
+
+    println!(
+        "wide read ahead reads: screen={screen_reads:?} ahead={ahead_reads:?} two_on={on_reads:?} back={back_reads:?} past={past_reads:?}"
+    );
+    assert!(
+        ahead_reads.0 > 0 || ahead_reads.1 > 0,
+        "the read ahead read rows around the screen; reads={ahead_reads:?}"
+    );
+    assert_eq!(on_reads.0, 0, "scrolling two screens on reads nothing; reads={on_reads:?}");
+    assert_eq!(back_reads.0, 0, "scrolling one screen back reads nothing; reads={back_reads:?}");
+    assert!(
+        past_reads.0 > 0 || past_reads.1 > 0,
+        "scrolling past the read-ahead rows reads again; reads={past_reads:?}"
+    );
+}
+
+/// A read-ahead request answers the rows around the screen and a scroll into them reads nothing.
+#[test]
+fn the_android_read_ahead_request_fills_the_rows_around_the_screen() {
+    let scratch = Scratch::new("ahead-request");
+    let listing = wide_folder_listing(WIDE_FOLDER_TRACKS);
+    let (cache_root, page) = prepare_closed_store(&scratch, "ahead-request", listing);
+    let mut actor = open_page_actor(&cache_root, &page);
+    let _screen = actor.get_page(UNIT, &page, Some((AHEAD_FIRST_SCREEN, AHEAD_SCREEN_ROWS)));
+    let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+    actor.queue_read_ahead(
+        UNIT,
+        &page,
+        Some((AHEAD_FIRST_SCREEN, AHEAD_SCREEN_ROWS)),
+        reply_tx,
+    );
+    let before = total_reads(&actor);
+    while actor.has_pending_read_ahead() {
+        actor.run_read_ahead_step();
+    }
+    let ahead_reads = delta(before, total_reads(&actor));
+    let reply = reply_rx.recv().expect("read-ahead reply arrives");
+    assert_eq!(reply.decisions.len(), WIDE_FOLDER_TRACKS);
+    assert!(!reply.whole_page, "a page too wide for one read did not fit");
+    let ahead_start = AHEAD_FIRST_SCREEN + AHEAD_SCREEN_ROWS;
+    assert!(
+        reply.decisions[ahead_start..ahead_start + AHEAD_SCREEN_ROWS]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "the rows two screens ahead return their cached decisions"
+    );
+    assert!(
+        ahead_reads.0 > 0 || ahead_reads.1 > 0,
+        "the read-ahead request read the rows around the screen; reads={ahead_reads:?}"
+    );
+    let scroll_before = total_reads(&actor);
+    let _two_on = actor.get_page(UNIT, &page, Some((AHEAD_TWO_SCREENS_ON, AHEAD_SCREEN_ROWS)));
+    let scroll_reads = delta(scroll_before, total_reads(&actor));
+    assert_eq!(
+        scroll_reads.0, 0,
+        "scrolling into the answered read-ahead rows reads nothing; reads={scroll_reads:?}"
+    );
 }

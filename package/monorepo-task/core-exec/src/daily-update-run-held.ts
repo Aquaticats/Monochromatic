@@ -90,10 +90,16 @@ export async function runHoldingTools({
   if (reading.kind === 'not-held') {
     return (outcome.exitCode === 0)
       ? { problem: '', }
-      : { problem: commandFailureText({
-        command,
-        outcome,
-      },), };
+      : {
+        problem: commandFailureText({
+          command,
+          outcome,
+        },),
+        failure: {
+          command,
+          outcome,
+        },
+      };
   }
   if (reading.kind === 'nothing-was-looked-up') {
     // One event, told as the step's failure with why no tool is named as held for it.
@@ -108,6 +114,10 @@ export async function runHoldingTools({
           tools: reading.tools,
         },)
       }`,
+      failure: {
+        command,
+        outcome,
+      },
     };
   }
   held.push({
@@ -213,10 +223,16 @@ export async function runSettlingTheHold({
     },),
   },);
   if (named === NOT_THE_HOLDS_ECHO) {
-    return { problem: commandFailureText({
-      command,
-      outcome,
-    },), };
+    return {
+      problem: commandFailureText({
+        command,
+        outcome,
+      },),
+      failure: {
+        command,
+        outcome,
+      },
+    };
   }
   told.push(installEchoOfTheHold({
     groupName: group.name,

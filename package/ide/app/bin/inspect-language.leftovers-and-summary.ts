@@ -79,13 +79,13 @@ async function version({
   .stdout
   ?? '').trim(); }
 /**
- The TypeScript package manifest text.
+ The tsrs package manifest text.
  */
 const typescriptPackageText = (await readFile(
   join(
     ts,
     'node_modules',
-    'typescript',
+    'tsrs',
     'package.json'
   ),
   'utf8'
@@ -108,7 +108,7 @@ export const summary: {
       command: 'node',
       args: ['--version']
     })),
-    typescript: parseJsonAs({
+    tsrs: parseJsonAs({
       text: typescriptPackageText,
       guard: assertPackageVersion
     })

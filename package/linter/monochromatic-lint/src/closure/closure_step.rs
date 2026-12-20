@@ -261,7 +261,7 @@ pub fn run_closure_step_at_with(
         // outcome.findings.push(closureProcessingFailure(
         //   configuration,
         //   `${RULE} could not check any package, and fails instead of skipping because nothing was checked: ${reason}`,
-        //   '`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `pants --no-pantsd export-codegen //:chromapm.install` to reinstall the locked tools',
+        //   '`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `pants --no-pantsd run //:chromapm.install` to reinstall the locked tools',
         // ));
         // ```
         outcome.findings.push(closure_processing_failure(
@@ -269,7 +269,7 @@ pub fn run_closure_step_at_with(
             format!(
                 "{RULE} could not check any package, and fails instead of skipping because nothing was checked: {reason}"
             ),
-            String::from("`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `pants --no-pantsd export-codegen //:chromapm.install` to reinstall the locked tools"),
+            String::from("`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `pants --no-pantsd run //:chromapm.install` to reinstall the locked tools"),
         ));
         return outcome;
     }

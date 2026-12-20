@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:36:00-05:00.
+State on 2026-12-20T16:14:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -9,26 +9,27 @@ the owner's requirements and the evidence:
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
-read `summary.json` in its run folder and what it committed.
+read `summary.json` in its run folder and the case results of the file it committed,
+and check that the images it built are removed.
 
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1` prototypes the repaint in PowerShell on Windows,
-  in a guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
-  Check with `mvm --backend libvirt list` that the guest is destroyed.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-2` is the author of the PowerShell on Linux record,
-  resumed to run its wrong cases again on the current `pwsh`:
-  the record ran 7.4.7,
-  and the latest release is 7.7.1.
-  Check that the images it pulled or built are removed.
-- `pi-prototype-repaint-of-a-prompt-in-fish-2` is the author of the fish record,
-  resumed to run lines typed ahead against its signal-driven repaint,
-  with the recorded fish fault as its positive control.
-  Check that the images it pulled or built are removed.
+- `pi-prototype-before-enter-beside-the-repaint-in-bash-1` runs the real `before-enter` hook and the bash writer together,
+  and ends the writer at Enter through `PS0`.
+  It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-3` is the author of the PowerShell on Linux record,
+  resumed to find a route that paints every late result while nothing is typed.
+- `pi-record-how-google-clouds-active-account-and-region-are-resolved-1` records how Google Cloud's active account and region are resolved,
+  in `doc/planning/bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md`.
+  Check that no value of the owner's configuration is in it.
+- `pi-record-what-starship-prints-for-each-tool-version-and-from-what-1` records what Starship prints for each tool version and from what,
+  in `doc/planning/bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md`.
 
-## The PowerShell on Linux prototype is in
 
-What it showed on `pwsh` 7.4.7 is in the planning record,
-section `What each shell's prototype showed`.
-Its failures are not counted until the current release shows them.
+## The PowerShell prototypes are in
+
+What each showed is in the planning record,
+section `What each shell's prototype showed`:
+Linux on `pwsh` 7.4.7 and again on 7.7.1,
+Windows on 7.7.1 in a guest under `mvm`.
 
 ## The zsh and fish prototypes are in
 
@@ -116,12 +117,11 @@ not in OdyTTY.
 
 ## Next
 
-- The survey of Starship modules in the owner's projects is in the planning record,
-  section `Which Starship modules show in the owner's projects`;
-  how a built-in is made is still to choose.
-- With the PowerShell prototypes read,
-  go on through the planning record's section `What is still to choose`,
-  one question each.
+- The design of `async-prompt` is being written in `doc/planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`.
+  Its bash section and its PowerShell on Linux section wait for the two runs.
+  It then goes to a review at its gate and to the owner for acceptance;
+  nothing is built before that.
+- The owner chose to leave the commit that named two home folders as it is.
 
 ## Not started
 

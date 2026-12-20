@@ -330,6 +330,30 @@ after the session first read `claude -p` as the session that hosts the server:
   The owner's answer to both halves:
   "They stand (Recommended)".
   They are the items under "Proposals the owner accepted".
+- Q41,
+  how much of the plan's usage the measurement of the deadline may spend
+  (asked 2026-12-20T16:01-05:00,
+  after an asking two hours earlier ended with no answer):
+  seven runs,
+  about three million tokens.
+  Three recorded conversations of about 140,000,
+  500,000 and 750,000 tokens are each read by Fable at effort `xhigh`;
+  the middle one is read twice more for the spread between runs and once at effort `high`;
+  the short one is read once by Opus.
+  The owner's answer:
+  "Seven runs, about 3M tokens (Recommended)".
+- Q42,
+  how the cutter shares the room between the head and the tail of a conversation:
+  as built,
+  each next message goes to the end that so far holds fewer characters.
+  The owner's answer:
+  "Half and half, as built (Recommended)".
+- Q43,
+  whether one call has a money cap:
+  none.
+  The deadline is a call's only bound and the ledger records what each call used.
+  The owner's answer:
+  "No cap (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -857,65 +881,133 @@ Started 2026-12-20.
   every session file of that process carries that id as `session_id` on its records,
   and a `derived-from` record names only the file before it.
   The running finder was told of the second measurement through its inbox.
+- The rest of step seven's pieces,
+  each merged after a collision in the package README,
+  manifest and lockfile was settled in its own worktree:
+  the settings reader and the ledger
+  (`git log --grep="read settings and append call ledger"`),
+  the finder of the calling conversation
+  (`git log --grep="find the calling conversation file and end record"`),
+  and the writer of the text the reviewer reads
+  (`git log --grep="serialize the conversation text the reviewer reads"`).
+  The settings keys are `enabled` and `reviewerModels` and the ledger file is `calls.jsonl`,
+  names the run chose.
+  On the interview's own session the writer produced 736 items and about 1.7 million characters.
+- The finder as first merged read session files whole and ran out of memory on this repository's session folder
+  (the probe record,
+  "The sizes of real session files, and what reading them whole costs").
+  Its mend opens only files changed in the two minutes before the call and reads their ends
+  (`git log --grep="read only recent session file ends"` finds the commit),
+  and on the same folder it finds the interview's session file and the right end record in 11 to 14 ms,
+  for a call given by its own id and for a script's call
+  (the probe record,
+  "The finder on the real session folder after its mend").
+- Step five's last parts:
+  the cost-dismissal reader reads through the parser,
+  its pinned tests unchanged
+  (`git log --grep="read cost-dismissal transcripts through the session parser"`);
+  on its usual path it now leaves a last line that is still being written unread,
+  as the parser does.
+  And the comparison with the request log is a command of the parser's package,
+  `session-transcript-check-against-request-log`
+  (`git log --grep="check the conversation layer against a session"`),
+  not yet run on a real file by the session.
+- The conversation layer reads from the end of a file
+  (`git log --grep="read conversation context backwards from the file end"` finds the commit),
+  accepted on the owner's real files:
+  the newest conversation of a 6.7 GB session file is read in 123 ms from its last 21 MB,
+  and the request-log command agrees for the interview's session at all three requests.
+  The probe record's section "The conversation layer reading from the end of real files" holds the figures.
+  With it step five is done.
+- The request-log command compared events with their delivery `nonce` and so reported every `Poll` result with events
+  as different on a real session;
+  the session mended that itself,
+  with a test that failed before the change
+  (`git log --grep="compares events without their delivery nonce"` finds the commit).
+- Step seven is done:
+  the server and its one tool join the pieces
+  (`git log --grep="join the advisor MCP server"` finds the commit).
+  A size refusal is answered by fitting to half the characters of the last fit,
+  so the number of attempts does not grow with the number of messages.
+  Two wordings were mended after real calls
+  (`git log --grep="the last line names a failed model once"` finds the commit).
+  The server carries a ten-minute deadline as a placeholder,
+  `ADVISOR_CALL_DEADLINE_MS`,
+  which step nine replaces;
+  the owner chose measurement over that number in Q12,
+  so it must not reach the owner's settings as it is.
+- Step eight passed:
+  a real headless session connected to the built server,
+  called the tool and got a review whose last line names the model.
+- Step ten,
+  the cases run so far,
+  each from a real session with the server given by `--mcp-config` and its settings and ledger in scratch:
+  a first model that fails and a second that answers,
+  the advisor turned off,
+  a call from inside a reviewer,
+  a caller that keeps no session file,
+  an empty model list,
+  a call with no question,
+  and a call from a script in an interactive Code Mode session.
+  Each did what the design says and wrote the matching ledger line;
+  `the-built-server-called-from-real-sessions.txt` in the evidence folder holds what each session printed.
+- Step ten is done but for one case.
+  Run and recorded in `the-built-server-called-from-real-sessions.txt` since the cases named here:
+  a subagent caller,
+  whose own conversation was the one reviewed;
+  a session never told of the advisor,
+  which called it twice by itself;
+  a conversation too large for the reviewer,
+  cut to the room the refusal named and reviewed,
+  with the last line saying how much was left out;
+  a call from a script that ran past a minute and was waited for;
+  a call cancelled with the Escape key,
+  which ended the reviewer and wrote a ledger line saying so;
+  and a call without Code Mode that Claude Code moved to the background after a minute.
+  The case not seen is two calls at the same moment from a real session:
+  asked for two in one message,
+  the session made them one after the other.
+  The package's own test makes two at once over the protocol.
+- `claude --print` refuses an input that is too large in two shapes,
+  and the server now knows both and uses the sizes the second names
+  (`git log --grep="recognize both size refusal shapes"` finds the commit;
+  `two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder holds the shapes).
 ### Running
 
-Five Pi runs,
-each a user unit with its own branch and worktree,
-started 2026-12-20T12:44:05-05:00:
-
-- `pi-advisor-claude-code-mcp-settings-file-and-call-ledger`,
-  on branch `feat/advisor-claude-code-mcp-settings-file-and-call-ledger`:
-  the settings file reader and the ledger writer.
-- `pi-advisor-claude-code-mcp-finds-the-calling-conversation`,
-  on branch `feat/advisor-claude-code-mcp-find-the-calling-conversation`:
-  which session file holds the calling conversation and where it ends,
-  for a direct call,
-  a script's call,
-  a subagent's call and a conversation after `/clear`.
-- `pi-advisor-claude-code-mcp-writes-the-text-the-reviewer-reads`,
-  on branch `feat/advisor-claude-code-mcp-write-the-text-the-reviewer-reads`:
-  the serialized text,
-  as items the cutter can leave out whole.
-- `pi-session-transcript-checks-the-layer-against-the-request-log`,
-  on branch `feat/claude-code-plugin-session-transcript-check-the-layer-against-the-request-log`:
-  the comparison the mend was accepted on,
-  as a command of the parser's package.
-- `pi-cost-dismissal-reader-moves-onto-the-session-file-parser`,
-  on branch `refactor/claude-code-plugin-source-cost-dismissal-reader-onto-the-session-file-parser`:
-  the rest of step five.
-
-The three runs in `package/advisor/claude-code-mcp` each add files of their own and one export;
-their branches will collide in `src/index.ts`,
-the package manifest and the lockfile,
-which the session settles at each merge and regenerates the lockfile with `pnpm`.
-
-Each run's report is `summary.json` in its run folder under the owner's scratch.
-When a unit ends:
-read its report and its diff,
-merge its branch into `main`,
-and remove its worktree and branch.
-A run is accepted on what its piece does when called,
-not on its tests alone.
+Step nine,
+the seven measurement runs the owner chose in Q41,
+as user unit `claude-advisor-step-nine-deadline-measurement`.
+It writes one line for each run to `step9/results.jsonl` under the `keep` folder of the session's scratch,
+and the reviews themselves beside it,
+which stay out of the repository.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
 pass `--no-local-cache` to a build whose files a check or a program reads next.
+When a merge collides,
+the Git wrapper parks it and leaves `main` as it was:
+merge `main` into the branch in the branch's own worktree,
+settle it there,
+regenerate the lockfile with `pnpm install --lockfile-only --offline`,
+commit,
+and merge again from the main checkout.
 
 ### Not started
 
-- The last piece of step seven,
-  after the three pieces land:
-  the tool itself.
-  It joins the settings,
-  the finder,
-  the parser,
-  the serialized text,
-  the cutter,
-  the reviewer and the ledger;
-  sends again after a refusal for size;
-  writes the result with its last line;
-  and refuses a call made from a reviewer.
-- Steps eight to twelve.
+- What follows step nine's runs:
+  the deadline constant and the reviewer's effort set from them,
+  with the measurement beside each.
+  The server's call path passes no effort to the reviewer yet;
+  `runReviewer` takes one.
+- Step eleven,
+  the owner's settings,
+  on the owner's word after step nine:
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` set to `1`,
+  the server registered at user scope,
+  the permission rule `mcp__advisor__*`,
+  and `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute.
+- Step twelve,
+  the last documentation and checks.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,
@@ -925,14 +1017,10 @@ pass `--no-local-cache` to a build whose files a check or a program reads next.
 
 ### Waiting for the owner
 
-None of these holds work up.
-
-- How the cutter shares the room between the head and the tail of a conversation
-  (the run's proposal is in `package/advisor/evidence-size/README.md`).
-- Whether a call has a money cap
-  (the planning document,
-  "Starting the reviewer",
-  leaves it to the owner).
+Nothing now.
+Step eleven,
+the change to the owner's user settings,
+is put to the owner when step nine has set the deadline.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

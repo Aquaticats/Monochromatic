@@ -6,9 +6,12 @@
 //!  so the log bridge (`relabel.rs`) sees every line whatever the log level shows
 //! and hands it here,
 //!  together with the end of the stream.
-//!  Nothing here reaches a user-facing note:
-//! the lines go only into the log,
-//!  because a server's own output can hold paths and other details of the machine.
+//!  The lines reach a user-facing note only through the last four lines of a failed
+//!  start or crash,
+//!  each cut to 200 bytes;
+//!  the log record keeps the newest eight.
+//!  A server's own output can hold paths and other details of the machine,
+//!  which is why those limits are there.
 //!
 //! helix-lsp names a line's server by its configured name only,
 //!  so lines are kept by name,

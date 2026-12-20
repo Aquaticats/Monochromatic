@@ -179,15 +179,38 @@ pub(crate) async fn settle_all_awaiting_with_last_failure(
     state: &'static str,
     last_failure: Option<&str>,
 ) -> Option<HeldClaims> {
+    return settle_all_awaiting_with_answers(held, work_dir, claimed, state, last_failure, None)
+        .await;
+}
+
+/// What:
+///  `settle_all_awaiting` with the last failure and the finished note written into a relink record.
+/// Why:
+///   A relink that used the network once for missing metadata keeps that fact in its `done` record,
+///   and a failed one keeps both failures in `lastFailure`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await settleAllAwaitingWithAnswers(held, workDir, claimed, 'done', undefined, note);
+/// ```
+pub(crate) async fn settle_all_awaiting_with_answers(
+    held: HeldClaims,
+    work_dir: &Path,
+    claimed: Vec<Claimed>,
+    state: &'static str,
+    last_failure: Option<&str>,
+    note: Option<&str>,
+) -> Option<HeldClaims> {
     if claimed.is_empty() {
         return Some(held);
     }
     let directory: PathBuf = work_dir.to_path_buf();
     let settling: Vec<Claimed> = claimed;
-    // What: an owned copy of the answer, because the storage job outlives this call's borrow of it.
+    // What: owned copies of the answer and the note, because the storage job outlives this call's borrows of them.
     // Why:  the job runs on the blocking pool and takes the values it reads by move.
-    // In TS: `const recorded = lastFailure;`
+    // In TS: `const recorded = lastFailure; const kept = note;`
     let recorded: Option<String> = last_failure.map(str::to_owned);
+    let noted: Option<String> = note.map(str::to_owned);
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the settling of the records this round ran",
@@ -199,6 +222,7 @@ pub(crate) async fn settle_all_awaiting_with_last_failure(
                 settling.as_slice(),
                 state,
                 recorded.as_deref(),
+                noted.as_deref(),
             );
             return held;
         },

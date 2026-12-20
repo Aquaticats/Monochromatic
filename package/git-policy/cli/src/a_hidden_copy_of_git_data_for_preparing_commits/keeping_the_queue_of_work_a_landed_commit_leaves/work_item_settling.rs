@@ -201,6 +201,44 @@ pub fn settle_named(
 }
 
 /// What:
+///  Write `note` into the still-claimed record of `claimed` before settlement moves it.
+/// Why:
+///  A finished relink that fetched missing metadata once keeps that fact and the package in its `done` record.
+///  The rewrite happens while the record is the claim this process holds,
+///  so the move to `done` publishes the note with the record it belongs to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheNote = (workDir, claimed, note) => replaceFileSync(join(workDir, 'claimed', claimed.name), claimed.item.encodeWithNote(undefined, note));
+/// ```
+pub(crate) fn name_the_note(
+    work_dir: &Path,
+    name: &str,
+    item: &WorkItem,
+    note: &str,
+) -> Result<(), String> {
+    // What: the claim file that holds the record while this process owns it.
+    // Why:  the note must travel with the record into `done`.
+    // In TS: `const path = join(workDir, 'claimed', name);`
+    let path: PathBuf = state_directory(work_dir, CLAIMED).join(name);
+    // What: the record's bytes with the note field added and no failure field.
+    // Why:  a done record names what happened rather than why a try failed.
+    // In TS: `const bytes = item.encodeWithNote(undefined, note);`
+    let bytes: String = item.encode_with_note(None, Some(note));
+    // What: whether the record with the note could be published over the claim file.
+    // Why:  a refusal is said by the caller and leaves the record as it was.
+    // In TS: `if (!replaceFileSync(path, bytes)) return error.message;`
+    if let Err(error) = replace_private_file_unsynced(path.as_path(), bytes.as_bytes()) {
+        return Err(format!(
+            "the note of the record {} could not be written into {} ({error})",
+            item.id(),
+            path.display(),
+        ));
+    }
+    return Ok(());
+}
+
+/// What:
 ///  Start the lease of the claim file `name` again at `now`,
 /// returning its new name;
 /// nothing when the claim is no longer in `claimed` under that name or its modification time could not be set.

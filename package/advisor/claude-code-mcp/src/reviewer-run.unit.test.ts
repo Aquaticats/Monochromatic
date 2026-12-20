@@ -466,6 +466,13 @@ const OPUS_MODEL = 'opus';
 const FABLE_REPORTED_MODEL = 'claude-fable-5-2';
 
 /**
+ Context window the real Fable run reported for its model.
+
+ Copied from `long-conversation-review-by-fable-result.txt` line 18.
+ */
+const FABLE_CONTEXT_WINDOW = 1_000_000;
+
+/**
  Model name the real probe reported under `modelUsage` for Opus.
 
  Copied from `probes-of-the-reviewer-run.md` question six.
@@ -571,7 +578,7 @@ function successfulResult(
         outputTokens: 29_945,
         cacheCreationInputTokens: 347_991,
         cacheReadInputTokens: 0,
-        contextWindow: 1_000_000,
+        contextWindow: FABLE_CONTEXT_WINDOW,
         maxOutputTokens: 128_000,
       },
     },
@@ -580,11 +587,19 @@ function successfulResult(
 }
 
 /**
- Build an input-too-large result fixture.
+ Result text of the API's prompt-too-long refusal, verbatim from shape two of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`,
+ captured 2026-12-20 for 2,219,715 characters of serialized conversation.
+ */
+const API_SIZE_REFUSAL_TEXT = 'Prompt is too long · the request is ~751246 tokens (limit 200000) but this conversation is only ~555416 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.';
+
+/**
+ Build the pre-send input-too-large result fixture.
 
  Fields copied from the nine-megabyte refusal in
  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`
- (probe record lines 198 to 202).
+ (probe record lines 198 to 202) beside shape one of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`.
  */
 function sizeRefusalResult(): Record<string, unknown> {
   return {
@@ -593,7 +608,29 @@ function sizeRefusalResult(): Record<string, unknown> {
     is_error: true,
     result: 'Prompt is too long',
     terminal_reason: 'blocking_limit',
+    api_error: 'prompt_too_long',
+    api_error_status: null,
+    total_cost_usd: 0,
     modelUsage: {},
+  };
+}
+
+/**
+ Build the API input-too-large result fixture from shape two of the record.
+
+ Every field and value is copied from shape two of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`.
+ */
+function apiSizeRefusalResult(): Record<string, unknown> {
+  return {
+    is_error: true,
+    subtype: 'success',
+    terminal_reason: 'prompt_too_long',
+    api_error_status: 400,
+    api_error_type: 'invalid_request_error',
+    stop_reason: 'stop_sequence',
+    result: API_SIZE_REFUSAL_TEXT,
+    cost: 0,
   };
 }
 
@@ -875,6 +912,8 @@ await describe({
         expect(attempt?.model,).toBe(FABLE_MODEL,);
         expect(attempt?.outcome,).toBe('answered',);
         expect(attempt?.reportedModel,).toBe(FABLE_REPORTED_MODEL,);
+        expect(attempt?.contextWindow,).toBe(FABLE_CONTEXT_WINDOW,);
+        expect(result.contextWindow,).toBe(FABLE_CONTEXT_WINDOW,);
         expect(attempt?.durationMs,).toBeGreaterThanOrEqual(0,);
         expect(attempt?.reportedDurationMs,).toBe(322_201,);
         expect(attempt?.reportedApiDurationMs,).toBe(321_895,);
@@ -1026,6 +1065,43 @@ await describe({
     },),
 
     it({
+      name: 'returns input too large at once for the API prompt_too_long refusal shape without asking the next model',
+      fn: async () => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-api-too-large-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'json',
+              result: apiSizeRefusalResult(),
+              exitCode: 1,
+            },
+            [OPUS_MODEL]: {
+              kind: 'json',
+              result: successfulResult({
+                answer: FALLBACK_ANSWER,
+                reportedModel: OPUS_REPORTED_MODEL,
+              },),
+            },
+          },
+        },);
+        const result = await runReviewer(runOptions({ fixture, },),);
+        expect(result.status,).toBe('input-too-large',);
+        if (result.status !== 'input-too-large')
+          throw new Error('expected an input-too-large result',);
+        expect(result.model,).toBe(FABLE_MODEL,);
+        expect(result.reason,).toBe(API_SIZE_REFUSAL_TEXT,);
+        expect(result.attempts.length,).toBe(1,);
+        expect(result.attempts[0]?.outcome,).toBe('input-too-large',);
+        expect(fixture.invocations().length,).toBe(1,);
+      },
+      timeout: 15_000,
+    },),
+
+    it({
       name: 'fails every model and throws an error carrying every attempt',
       fn: async () => {
         await using fixtureDirectory = await mkdtempDisposable(join(
@@ -1159,6 +1235,18 @@ await describe({
         behavior: {
           kind: 'json',
           result: rateLimitErrorResult(),
+          exitCode: 1,
+        } satisfies StandInBehavior,
+        outcome: 'error-result',
+      },
+      {
+        name: 'falls back after a prompt_too_long terminal reason lacking the recorded API status',
+        behavior: {
+          kind: 'json',
+          result: {
+            ...apiSizeRefusalResult(),
+            api_error_status: 500,
+          },
           exitCode: 1,
         } satisfies StandInBehavior,
         outcome: 'error-result',

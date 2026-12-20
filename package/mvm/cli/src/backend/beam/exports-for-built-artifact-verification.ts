@@ -13,9 +13,11 @@
 export {
   BEAM_COMMAND_ENV,
   beamCommand,
+  beamDestroyPollMs,
   beamHourUsd,
   beamTtlSeconds,
   DEFAULT_TTL_SECONDS,
+  DESTROY_POLL_ENV,
   DESTROY_POLL_MS,
   DESTROY_TIMEOUT_MS,
   formatBeamHour,
@@ -64,6 +66,11 @@ export {
  */
 export { beamClone, } from './clone.ts';
 export { beamCreate, } from './create.ts';
+export {
+  beamQuotaRetryIntervalMs,
+  QUOTA_RETRY_INTERVAL_ENV,
+  QUOTA_RETRY_INTERVAL_MS,
+} from './quota-wait.ts';
 export { beamSizes, } from './sizes.ts';
 export {
   accountQuotaRefusalMessage,

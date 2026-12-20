@@ -33,6 +33,8 @@ use truepeak_core::PrivacyCacheListed;
 /// type PageRow = { listed: PrivacyCacheListed };
 /// ```
 pub(super) struct PageRow {
+    /// Absolute path of the track this row lists.
+    pub(super) path: PathBuf,
     /// Listing metadata and relative folder components the cache uses.
     pub(super) listed: PrivacyCacheListed,
 }
@@ -213,6 +215,7 @@ impl PageCatalog {
                 // ```
                 let row_index: usize = self.pages[page_slot].rows.len();
                 self.pages[page_slot].rows.push(PageRow {
+                    path: row.path.clone(),
                     listed: row.listed,
                 });
                 self.pages[page_slot].clusters_computed = false;
@@ -257,6 +260,30 @@ impl PageCatalog {
     }
 
     /// What:
+    ///     `pub(super) fn has_page(&self, slot: usize) -> bool` reports whether one page slot still exists.
+    /// Why:
+    ///     A queued read-ahead row names its page by slot,
+    ///     and a cleared catalog must not make the actor index a missing page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasPage(slot: number): boolean { return slot < this.pages.length; }
+    /// ```
+    pub(super) fn has_page(
+        &self,
+        slot: usize,
+    ) -> bool {
+        // What:     Return true when the slot is inside the pages vector.
+        // Why:      The catalog stores pages densely in creation order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return slot < this.pages.length;
+        // ```
+        return slot < self.pages.len();
+    }
+
+    /// What:
     ///     `pub(super) fn page_mut(&mut self, slot: usize) -> &mut PageData` mutably borrows one page by slot.
     /// Why:
     ///     Cluster computation writes the page's cluster vector and marks it computed.
@@ -270,6 +297,90 @@ impl PageCatalog {
         slot: usize,
     ) -> &mut PageData {
         return &mut self.pages[slot];
+    }
+
+    /// What:
+    ///     `pub(super) fn all_rows(&self) -> Vec<(PathBuf, PrivacyCacheListed)>` copies every listed row's path and
+    ///     listing in catalog order.
+    /// Why:
+    ///     The end-of-listing unlock fallback needs one full view for Opus locks and generation handling,
+    ///     and a copied view keeps the catalog borrow out of the mutable library call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// allRows(): [string, PrivacyCacheListed][] {
+    ///   return this.pages.flatMap((page) => page.rows.map((row) => [row.path, row.listed]));
+    /// }
+    /// ```
+    pub(super) fn all_rows(&self) -> Vec<(PathBuf, PrivacyCacheListed)> {
+        // What:     Collect one path-and-listing pair per row across every page.
+        // Why:      The fallback resolver indexes paths and listings by the same position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const out: [string, PrivacyCacheListed][] = [];
+        // ```
+        let mut out: Vec<(PathBuf, PrivacyCacheListed)> = Vec::new();
+        // What:     Visit each page and each row of it in catalog order.
+        // Why:      Every listed row belongs in the full view.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const page of this.pages) for (const row of page.rows) out.push([row.path, row.listed]);
+        // ```
+        for page in &self.pages {
+            for row in &page.rows {
+                out.push((row.path.clone(), row.listed.clone()));
+            }
+        }
+        return out;
+    }
+
+    /// What:
+    ///     `pub(super) fn subtree_rows(&self, folder: &[String]) -> Vec<PrivacyCacheListed>` copies the listings of
+    ///     every row whose folder lies at or below `folder`.
+    /// Why:
+    ///     A finished folder's time locks bind every file in its subtree,
+    ///     and the catalog already holds each row's relative folder components.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// subtreeRows(folder: string[]): PrivacyCacheListed[] {
+    ///   return this.allRows().filter(([, listed]) => startsWith(listed.folder, folder)).map(([, listed]) => listed);
+    /// }
+    /// ```
+    pub(super) fn subtree_rows(
+        &self,
+        folder: &[String],
+    ) -> Vec<PrivacyCacheListed> {
+        // What:     Collect listings whose folder starts with the finished folder's components.
+        // Why:      The cache computes this folder's lock members from exactly that subtree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const out: PrivacyCacheListed[] = [];
+        // ```
+        let mut out: Vec<PrivacyCacheListed> = Vec::new();
+        // What:     Visit every page and row and keep rows inside the subtree.
+        // Why:      A folder's subtree spans every page beneath it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const page of this.pages) for (const row of page.rows) {
+        //   const f = row.listed.folder;
+        //   if (f.length >= folder.length && folder.every((name, i) => f[i] === name)) out.push(row.listed);
+        // }
+        // ```
+        for page in &self.pages {
+            for row in &page.rows {
+                let listed_folder: &[String] = &row.listed.folder;
+                if listed_folder.len() < folder.len() || listed_folder[..folder.len()] != *folder {
+                    continue;
+                }
+                out.push(row.listed.clone());
+            }
+        }
+        return out;
     }
 
 }

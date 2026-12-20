@@ -1206,7 +1206,11 @@ await describe({
             '--',
             'true',
           ],
-          env: beamEnv({ state, }),
+          env: {
+            ...beamEnv({ state, }),
+            MVM_BEAM_DESTROY_POLL_MS: '1',
+            MVM_BEAM_QUOTA_RETRY_MS: '1',
+          },
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
@@ -1223,7 +1227,7 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
       },
-      timeout: 10_000,
+      timeout: 30_000,
     },),
     it({
       name: 'removes the error-state machine a generic refused create left and says when that removal failed',

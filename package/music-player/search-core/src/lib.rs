@@ -98,6 +98,78 @@ pub mod search_index_batch;
 pub mod search_index_parts;
 
 /// What:
+/// `pub(crate) mod search_index_parts_answers;` holds one map of one-character answers on each parts snapshot.
+/// Why:
+/// a one-character search reads the snapshot's answers instead of ranking every part on every keystroke.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_answers;
+
+/// What:
+/// `pub(crate) mod search_index_parts_parallel_scan;` shares a multi-part query's candidate work among threads.
+/// Why:
+/// the parts scan lives apart from the parts type so both modules stay under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexPartsParallelScan from "./search_index_parts_parallel_scan";
+/// ```
+pub(crate) mod search_index_parts_parallel_scan;
+
+/// What:
+/// `pub(crate) mod search_index_parts_replacement;` adds replacing,
+/// clearing and path-swapping to parts.
+/// Why:
+/// the parts index publishes whole replaced libraries and swapped part paths without a concurrency lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_replacement;
+
+/// What:
+/// `pub(crate) mod search_index_parts_installation;` installs a library built on the side into another parts index.
+/// Why:
+/// the desktop service builds a replaced library beside the live one
+/// and publishes its finished parts in one snapshot swap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_installation;
+
+/// What:
+/// `pub(crate) mod search_index_parts_snapshot_reads;` reads one snapshot's generation and matching display paths.
+/// Why:
+/// a writer names the generation and track count it expects from one snapshot
+/// and the desktop service adopts a streamed library only when every path equals its final list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_snapshot_reads;
+
+/// What:
+/// `pub(crate) mod scale_library_tests;` shares the deterministic scale library generator between test modules.
+/// Why:
+/// the search and path-swap measurements must build the same million generated names from one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture module
+/// ```
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../desktop-app/src/scale_library_tests.rs"]
+pub(crate) mod scale_library_tests;
+
+/// What:
 /// `pub(crate) mod search_index_query_scan;` chooses a query's bucket and tiers its members.
 /// Why:
 /// the whole index and a snapshot of parts share one matching scan.
@@ -232,3 +304,27 @@ pub mod track;
 /// export * as trackEntries from "./track_entries";
 /// ```
 pub mod track_entries;
+
+/// What:
+/// `pub mod ffi;` is the UniFFI surface behind the `uniffi` feature.
+/// Why:
+/// the Android app binds its Search calls to the shared index through this module,
+/// while the desktop build enables no UniFFI feature and compiles none of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as ffi from "./ffi";
+/// ```
+#[cfg(feature = "uniffi")]
+pub mod ffi;
+
+// What:     `uniffi::setup_scaffolding!()` declares the crate's UniFFI namespace and buffer helpers.
+// Why:      the JNI backend reads the namespace and generated scaffolding from this crate's exports,
+//           so the macro runs exactly when the surface is compiled.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No direct equivalent: the binding generator reads the module's exported metadata instead.
+// ```
+#[cfg(feature = "uniffi")]
+uniffi::setup_scaffolding!();

@@ -278,6 +278,34 @@ and works with `--offline` afterwards.
 The test JVM also gets Robolectric's documented `--add-opens` flags (see `app/build.gradle.kts`).
 The wiring cases add about 13 s to the full unit run (measured from the result files of the run that added them).
 
+## Peak cache reads on a wide page
+
+`NativeBridge.nativePeekPeaks` sends one page to the native service.
+When the page's records fit `Cache::prefetch_page`'s one read,
+every row comes back at once and no further read happens.
+When the page is wider than one read,
+`ActorState::get_page_reply` in
+[`rust/src/service_actor_pages.rs`](rust/src/service_actor_pages.rs) looks up the visible rows first
+and queues the read-ahead window around them in
+[`rust/src/service_actor_read_ahead.rs`](rust/src/service_actor_read_ahead.rs).
+The window holds two screens ahead in the scroll direction
+and one screen behind,
+clipped to the page.
+The service actor answers queued screen requests before it runs one slice of the read-ahead,
+and a newer screen window replaces pending read-ahead work.
+
+[`core/PageScrollReads.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PageScrollReads.kt) reads the
+screen rows of each visible window first,
+then asks for the rows around them through `NativeBridge.nativePeekPeaksAhead`.
+A newer position cancels a running read ahead and replaces one that has not started.
+The page request carries one unit taken from its first row,
+so a read ahead whose rows span more than one unit is
+refused and logged instead of reading under that first row's unit.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stays open until a device run and the owner have checked it.
+
 ## Lint and clean
 
 ```bash
@@ -572,14 +600,40 @@ because its wrapping key needs no user authentication.
 So the waiting-for-keyring notice,
 and its Unlock button,
 cannot occur on Android.
+`classifyKeystoreFailure` maps every failure loading the provider,
+reading the key,
+or using it to one of those answers:
+a missing provider,
+a provider runtime or connection error,
+a keystore system error or an unrecognized failure is `Unreachable`,
+while a missing,
+corrupted,
+expired or permanently invalidated key and a failed GCM unwrap are `Lost`.
+Before API 33 the wrapped internal keystore error is classified by the exact framework message,
+because its numeric accessors exist only from API 33.
+
+Every quiet keystore call runs through
+[`PeakKeystoreLoader.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PeakKeystoreLoader.kt):
+the Rust cache actor spawns a worker for the initial ask and each retry,
+the loader bounds each call at 3 seconds on its own thread,
+and every answer reaches `KeystoreNotices.reportKeystoreAnswer`.
+An `Unreachable` answer starts the shared five-second retry schedule in
+[`truepeak-core/src/cache_keystore_retry.rs`](../truepeak-core/src/cache_keystore_retry.rs):
+calls run one second after the previous call finishes,
+a lock that opens the store ends the retries,
+lookups answer without measures and without waiting,
+and only an answer still `Unreachable` at the end goes on as for `Lost` and starts a new generation.
+The first answer is also asked from a worker thread,
+so no keystore call runs on the main thread or on the cache actor thread.
 The other three section 8a notices do:
 
 - The measuring-again notice is a neutral feedback pill with a warning glyph,
   in the `KEYSTORE_NOTICE` slot of the feedback queue.
-  `TruePeakGain.finishGenerationCheck` reports `NewGenerationStarted` after the first view registration reveals a new generation beside an older store,
+  `TruePeakGain.finishGenerationCheck` and `noteCacheAccess` report `NewGenerationStarted` once a new generation appears beside an older store,
+  including one that starts after the quiet retry window,
   and `PlayerHost` reports `RowsChanged` from the visible page's measures.
   Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
-  The same check reports `LockOpened` when that registration opens the old store through its folder locks without starting a new generation.
+  `finishGenerationCheck` reports `LockOpened` when the first view registration opens the old store through its folder locks without a keystore answer or a new generation.
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
@@ -589,8 +643,9 @@ The other three section 8a notices do:
   Its wording is `KEYSTORE_NOTICE_LAST_TRACK_TEXT` in the core file.
 - The no-keystore line appears only in Settings,
   as a tonal row with a warning glyph and the text from `KEYSTORE_NOTICE_NO_KEYSTORE_TEXT`.
-  `TruePeakGain.handle` reports `KeystoreAnswered` from `PeakCacheKeystore.load`,
-  and the settings line shows while that answer is `Unreachable`.
+  `PeakKeystoreLoader` reports every answer from `PeakCacheKeystore.load` as `KeystoreAnswered`,
+  and the settings line shows while the latest answer is `Unreachable`,
+  including after the retries end with no keystore answer.
 
 The two feedback kinds use the overlay's inverse pill roles,
 and the Settings row uses the theme's secondary container role,
@@ -599,6 +654,15 @@ so both follow the system light and dark scheme and show each state through text
 and `KeystoreNoticeWiringTest` renders the pill and the Settings line in both schemes.
 The prompt-dismissed event has an entry point on `KeystoreNotices`,
 but Android never emits it because Android has no system keystore prompt.
+Both player notices show their whole wording at any overlay width:
+`feedbackTextMaxLines` and `feedbackTextOverflow` in [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+leave `KEYSTORE_NOTICE` and `KEYSTORE_LINE` without a line cap and without an ellipsis,
+while the other feedback kinds keep the two-line limit (D83).
+`KeystoreNoticeWiringTest` lays the measuring-again notice out at the narrowest two-pane overlay width
+and checks that its last line ends at the end of its text with no ellipsis.
+Unapproved and non-final:
+an agent round wrote this paragraph,
+and it stands open until the owner checks it.
 
 ## The feedback overlay
 
@@ -609,6 +673,10 @@ the `Move to trash` Undo,
 and the two-line errors) float over the list,
 not at the player's bottom edge (D29,
 D83).
+The two keystore notices are the exception to the two-line limit:
+they wrap to as many lines as their wording needs at the width the overlay has,
+without an ellipsis,
+so their whole text shows at every width.
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,

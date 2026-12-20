@@ -15,6 +15,7 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    PrivacyCacheOpened,
     PrivacyCacheUnlocked,
 };
 /// Import the view types and descriptor-backed content read.
@@ -55,6 +56,184 @@ fn opus_content_at(
 
 /// View and lock operations performed on the actor thread.
 impl ActorState {
+    /// What:
+    ///     `mark_opened` records a successful unlock outcome and ends any retry window.
+    /// Why:
+    ///     a lock or accepted keystore answer opening a generation means no retry call or fallback may run.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// markOpened(unlocked: Unlocked): boolean {
+    ///   if (unlocked.opened === "waiting" || unlocked.opened === "closed") return false;
+    ///   if (unlocked.reseal) this.pendingReseal = unlocked.reseal;
+    ///   this.opened = unlocked.opened; this.unlocked = true; this.retry = null; return true;
+    /// }
+    /// ```
+    fn mark_opened(
+        &mut self,
+        unlocked: PrivacyCacheUnlocked,
+    ) -> bool {
+        if matches!(
+            unlocked.opened,
+            PrivacyCacheOpened::Waiting | PrivacyCacheOpened::Closed
+        ) {
+            return false;
+        }
+        if let Some(secret) = unlocked.reseal {
+            self.pending_reseal = Some(secret);
+        }
+        tracing::info!(
+            opened = ?unlocked.opened,
+            previous_open = unlocked.previous_open,
+            "android encrypted peak cache unlocked"
+        );
+        self.opened = Some(unlocked.opened);
+        self.unlocked = true;
+        self.keystore_retry = None;
+        self.keystore_unreachable_exhausted = false;
+        return true;
+    }
+
+    /// What:
+    ///     `queue_reseal_for_lock` asks Kotlin to seal the secret a lock recovered when the keystore did not answer.
+    /// Why:
+    ///     design section 8a seals a lock-recovered secret again where the keystore answered Lost or Unreachable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// queueResealForLock(): void {
+    ///   if (!isLostOrUnreachable(this.keystore) || this.pendingReseal) return;
+    ///   this.pendingReseal = this.library?.cache().secret() ?? null;
+    /// }
+    /// ```
+    pub(super) fn queue_reseal_for_lock(&mut self) {
+        if !matches!(
+            self.keystore,
+            KeystoreAnswer::Lost | KeystoreAnswer::Unreachable
+        ) {
+            return;
+        }
+        if self.pending_reseal.is_some() {
+            return;
+        }
+        let secret: Option<[u8; 32]> = match self.library.as_ref() {
+            Some(lib) => lib.cache().secret(),
+            None => None,
+        };
+        if secret.is_some() {
+            self.pending_reseal = secret;
+        }
+    }
+
+    /// What:
+    ///     `unlock_from_current_answer` tries to open the library from the stored keystore answer
+    ///     and any registered view's locks.
+    /// Why:
+    ///     the initial answer and a retry answer both need the same unlock path,
+    ///     and an exhausted Unreachable answer goes on as for Lost.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unlockFromCurrentAnswer(): boolean {
+    ///   if (this.unlocked || !this.keystoreKnown) return this.unlocked;
+    ///   const answer = this.keystore.kind === "unreachable" ? (this.exhausted ? "lost" : null) : this.keystore;
+    ///   if (answer === null) return false;
+    ///   const unit = this.views.keys().next().value;
+    ///   if (unit === undefined && answer.kind !== "opened") return false;
+    ///   return this.ensureUnlocked(unit, []);
+    /// }
+    /// ```
+    pub(super) fn unlock_from_current_answer(&mut self) -> bool {
+        if self.unlocked || !self.keystore_known {
+            return self.unlocked;
+        }
+        if matches!(self.keystore, KeystoreAnswer::Unreachable)
+            && !self.keystore_unreachable_exhausted
+        {
+            return false;
+        }
+        let unit_key: Option<String> = self.views.keys().next().cloned();
+        if unit_key.is_none() && !matches!(self.keystore, KeystoreAnswer::Opened(_)) {
+            return false;
+        }
+        return self.ensure_unlocked(unit_key.as_deref(), &[]);
+    }
+
+    /// What:
+    ///     `try_locks_only` tries time and Opus locks for one registered view without starting a new generation.
+    /// Why:
+    ///     while the keystore ask is pending or retrying,
+    ///     a lock that opens the store ends the retries,
+    ///     while no lock leaves the store closed for the retry window to finish.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tryLocksOnly(unit: string): boolean {
+    ///   const view = this.views.get(unit);
+    ///   if (!view || view.listed.length === 0) return false;
+    ///   const outcome = this.library.unlock(view.listed, KeystoreAnswer.NeedsYou, opusResolver(view));
+    ///   if (outcome.opened !== "timeLock" && outcome.opened !== "opusLock") return false;
+    ///   const opened = this.markOpened(outcome);
+    ///   if (opened) this.queueResealForLock();
+    ///   return opened;
+    /// }
+    /// ```
+    pub(super) fn try_locks_only(
+        &mut self,
+        unit: &str,
+    ) -> bool {
+        if self.unlocked {
+            return true;
+        }
+        let Some(stored) = self.views.get(unit) else {
+            return false;
+        };
+        if stored.listed.is_empty() {
+            return false;
+        }
+        let unlock_listed = Arc::clone(&stored.listed);
+        let unlock_uris = Arc::clone(&stored.uris);
+        let opener = stored.opener.clone();
+        let resolver_listed = Arc::clone(&unlock_listed);
+        let resolver_uris = Arc::clone(&unlock_uris);
+        let resolver_opener = opener.clone();
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let outcome = unlock_with_resolver(
+            lib,
+            unlock_listed.as_ref(),
+            KeystoreAnswer::NeedsYou,
+            move |index| {
+                return opus_content_at(
+                    resolver_listed.as_ref(),
+                    resolver_uris.as_ref(),
+                    resolver_opener.as_ref(),
+                    index,
+                );
+            },
+        );
+        match outcome {
+            Ok(unlocked) => {
+                if !matches!(
+                    unlocked.opened,
+                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
+                ) {
+                    return false;
+                }
+                let opened = self.mark_opened(unlocked);
+                if opened {
+                    self.queue_reseal_for_lock();
+                }
+                return opened;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "android cache lock attempt during keystore retry failed");
+                return false;
+            }
+        }
+    }
+
     /// Unlock the cache library with the stored keystore answer and any registered view's locks.
     pub(super) fn ensure_unlocked(
         &mut self,
@@ -64,6 +243,16 @@ impl ActorState {
         if self.unlocked {
             return true;
         }
+        if !self.keystore_known || self.keystore_retry.is_some() {
+            return false;
+        }
+        let keystore: KeystoreAnswer = match self.keystore {
+            KeystoreAnswer::Unreachable if self.keystore_unreachable_exhausted => {
+                KeystoreAnswer::Lost
+            }
+            KeystoreAnswer::Unreachable => return false,
+            other => other,
+        };
         let unit_key: Option<String> = match unit {
             Some(text) => Some(text.to_owned()),
             None => self.views.keys().next().cloned(),
@@ -76,7 +265,7 @@ impl ActorState {
             Some(unit_view) => !unit_view.listed.is_empty(),
             None => false,
         };
-        if !has_registered_view && !matches!(self.keystore, KeystoreAnswer::Opened(_)) {
+        if !has_registered_view && !matches!(keystore, KeystoreAnswer::Opened(_)) {
             tracing::debug!("android cache unlock deferred until a view is registered");
             return false;
         }
@@ -93,7 +282,6 @@ impl ActorState {
         let resolver_listed = Arc::clone(&unlock_listed);
         let resolver_uris = Arc::clone(&unlock_uris);
         let resolver_opener = opener.clone();
-        let keystore = self.keystore;
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
@@ -107,17 +295,11 @@ impl ActorState {
         });
         match outcome {
             Ok(unlocked) => {
-                if let Some(secret) = unlocked.reseal {
-                    self.pending_reseal = Some(secret);
+                let opened = self.mark_opened(unlocked);
+                if opened && matches!(self.opened, Some(PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock)) {
+                    self.queue_reseal_for_lock();
                 }
-                tracing::info!(
-                    opened = ?unlocked.opened,
-                    previous_open = unlocked.previous_open,
-                    "android encrypted peak cache unlocked"
-                );
-                self.opened = Some(unlocked.opened);
-                self.unlocked = true;
-                return true;
+                return opened;
             }
             Err(error) => {
                 tracing::warn!(%error, "android encrypted peak cache unlock failed; running degraded");
@@ -135,6 +317,16 @@ impl ActorState {
         let count = payload.listed.len();
         self.views.insert(unit.clone(), UnitView::new(payload));
         tracing::info!(unit = %unit, files = count, "android cache view registered");
+        if self.unlocked {
+            return true;
+        }
+        if !self.keystore_known
+            || self.keystore_retry.is_some()
+            || (matches!(self.keystore, KeystoreAnswer::Unreachable)
+                && !self.keystore_unreachable_exhausted)
+        {
+            return self.try_locks_only(&unit);
+        }
         return self.ensure_unlocked(Some(&unit), &[]);
     }
 

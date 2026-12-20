@@ -7,11 +7,8 @@
 //!  or shutdown.
 //! It opens the encrypted cache library and runs the actor until the handle is dropped.
 
-/// Import path types for the cache root directory.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Import the path buffer for the cache root directory.
+use std::path::PathBuf;
 /// Import the bounded reply channel type used by the flush barrier.
 use std::sync::mpsc::SyncSender;
 /// Import shared ownership for the queue handle.
@@ -23,9 +20,7 @@ use std::time::Instant;
 use truepeak_core::{
     CacheIdentity,
     KeystoreAnswer,
-    PRIVACY_CACHE_DEFAULT_READ_SIZE,
-    PrivacyCacheLibrary,
-    cache_budget,
+    KeystoreRetryClock,
     default_policy,
     stack_id,
 };
@@ -36,8 +31,18 @@ use crate::service::{
     Read,
     SharedQueues,
 };
+/// Import the quiet keystore source,
+/// answer sink and worker answer type.
+use crate::service_keystore::{
+    KeystoreAnswerSink,
+    KeystoreSource,
+    KeystoreWorkerAnswer,
+};
 /// Import the actor's mutable state.
 use crate::service_actor::ActorState;
+/// Library opening and legacy-file cleanup for the service run.
+#[path = "service_run_open.rs"]
+mod open;
 
 /// A stable text description of the Android decode stack that produces the PCM the meter reads.
 const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+f32le";
@@ -72,8 +77,12 @@ enum NextWork {
         /// Reply channel signalled after the flush completes.
         reply: SyncSender<()>,
     },
+    /// Run one slice of the pending read-ahead work.
+    PageReadAhead,
     /// Run the debounced automatic save.
     SaveTick,
+    /// Ask the actor to poll a due keystore retry.
+    KeystoreRetryTick,
     /// Flush and stop because the handle closed the queue.
     Stop,
 }
@@ -86,6 +95,8 @@ enum NextWork {
 fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
+    retry_deadline: Option<Instant>,
+    has_pending_read_ahead: bool,
 ) -> NextWork {
     let mut guard = shared
         .state
@@ -114,13 +125,33 @@ fn next_work(
         if !guard.open {
             return NextWork::Stop;
         }
-        match save_deadline {
-            Some(deadline) => {
-                let now = Instant::now();
-                if now >= deadline {
-                    return NextWork::SaveTick;
+        let now = Instant::now();
+        if let Some(deadline) = save_deadline
+            && now >= deadline
+        {
+            return NextWork::SaveTick;
+        }
+        if let Some(deadline) = retry_deadline
+            && now >= deadline
+        {
+            return NextWork::KeystoreRetryTick;
+        }
+        if has_pending_read_ahead {
+            return NextWork::PageReadAhead;
+        }
+        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
+            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::KeystoreRetryTick)),
+            (Some(save), _) => Some((save, NextWork::SaveTick)),
+            (None, Some(retry)) => Some((retry, NextWork::KeystoreRetryTick)),
+            (None, None) => None,
+        };
+        match deadline {
+            Some((at, tick)) => {
+                let wait_now = Instant::now();
+                if wait_now >= at {
+                    return tick;
                 }
-                let wait_for = deadline.saturating_duration_since(now);
+                let wait_for = at.saturating_duration_since(wait_now);
                 let (next_guard, _) = shared
                     .wake
                     .wait_timeout(guard, wait_for)
@@ -137,73 +168,64 @@ fn next_work(
     }
 }
 
-/// Delete legacy unencrypted SQLite and plain duration files ("delete and re-measure").
-fn cleanup_legacy_plain_files(files_dir: &Path) {
-    let legacy = [
-        "decisions.db",
-        "decisions.db-wal",
-        "decisions.db-shm",
-        "track-durations.tsv",
-        "track-durations.tsv.tmp",
-        "track-durations-v2.tsv",
-        "track-durations-v2.tsv.tmp",
-    ];
-    for name in legacy {
-        let candidate = files_dir.join(name);
-        if candidate.exists() {
-            match std::fs::remove_file(&candidate) {
-                Ok(()) => tracing::info!(path = %candidate.display(), "deleted legacy plain cache file"),
-                Err(error) => tracing::warn!(path = %candidate.display(), %error, "failed to delete legacy plain cache file"),
-            }
-        }
-    }
-}
-
-/// Open the encrypted cache library at `cache_root`.
-fn open_library(
-    cache_root: &Path,
-    identity: CacheIdentity,
-) -> Option<PrivacyCacheLibrary> {
-    if let Some(files_dir) = cache_root.parent() {
-        cleanup_legacy_plain_files(files_dir);
-    }
-    let (cap, transient) = cache_budget::current();
-    match PrivacyCacheLibrary::open(cache_root, identity, cap, transient) {
-        Ok(mut lib) => {
-            lib.set_read_size(PRIVACY_CACHE_DEFAULT_READ_SIZE);
-            return Some(lib);
-        }
-        Err(error) => {
-            tracing::warn!(path = %cache_root.display(), %error, "android encrypted cache open failed; running degraded");
-            return None;
-        }
-    }
-}
-
 /// Actor loop serving reads ahead of mutations and debouncing saves.
 pub(crate) fn run(
     cache_root: PathBuf,
-    keystore: KeystoreAnswer,
+    initial_answer: KeystoreAnswer,
+    keystore_known: bool,
+    source: KeystoreSource,
     shared: Arc<SharedQueues>,
 ) {
     let identity = android_identity();
-    let library = open_library(&cache_root, identity);
-    let mut actor = ActorState {
+    let library = open::open_library(&cache_root, identity);
+    let sink_shared = Arc::clone(&shared);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "the sink Arc keeps the closure and its shared queue owner for the actor's lifetime, while the callee's generic parameter has no 'static bound; see doc/closure-lint-suppressions.md"
+        )
+    )]
+    let sink: KeystoreAnswerSink = Arc::new(move |worker_answer: KeystoreWorkerAnswer| {
+        let read = match worker_answer {
+            KeystoreWorkerAnswer::Initial {
+                id,
+                answer,
+            } => Read::KeystoreInitialAnswer {
+                id,
+                answer,
+            },
+            KeystoreWorkerAnswer::Retry {
+                attempt,
+                answer,
+            } => Read::KeystoreRetryAnswer {
+                attempt,
+                answer,
+            },
+        };
+        sink_shared.push_read(read);
+    });
+    let mut actor = ActorState::new(
         library,
-        unlocked: false,
-        opened: None,
-        views: std::collections::HashMap::new(),
-        keystore,
-        pending_reseal: None,
-        dirty: std::collections::HashMap::new(),
-        first_dirty: None,
-        last_dirty: None,
-        #[cfg(test)]
-        track_lookups: 0,
-    };
+        initial_answer,
+        keystore_known,
+        source,
+        KeystoreRetryClock::production(),
+        sink,
+    );
+    if !keystore_known {
+        actor.begin_initial_keystore_ask();
+    }
     tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
     loop {
-        match next_work(&shared, actor.save_deadline()) {
+        actor.poll_keystore_retry();
+        let retry_deadline = actor.next_retry_deadline();
+        match next_work(
+            &shared,
+            actor.save_deadline(),
+            retry_deadline,
+            actor.has_pending_read_ahead(),
+        ) {
             NextWork::Read(request) => match request {
                 Read::Get {
                     unit,
@@ -218,7 +240,15 @@ pub(crate) fn run(
                     screen,
                     reply,
                 } => {
-                    let _ = reply.send(actor.get_page(&unit, &listed, screen));
+                    let _ = reply.send(actor.get_page_reply(&unit, &listed, screen));
+                }
+                Read::PageAhead {
+                    unit,
+                    listed,
+                    screen,
+                    reply,
+                } => {
+                    actor.queue_read_ahead(&unit, &listed, screen, reply);
                 }
                 Read::RegisterView {
                     payload,
@@ -249,6 +279,14 @@ pub(crate) fn run(
                     actor.flush();
                     let _ = reply.send(());
                 }
+                Read::KeystoreInitialAnswer {
+                    id,
+                    answer,
+                } => actor.receive_keystore_initial_answer(id, answer),
+                Read::KeystoreRetryAnswer {
+                    attempt,
+                    answer,
+                } => actor.receive_keystore_retry_answer(attempt, answer),
             },
             NextWork::Mutation(mutation) => actor.apply_mutation(mutation),
             NextWork::FlushBarrier {
@@ -261,7 +299,9 @@ pub(crate) fn run(
                 actor.flush();
                 let _ = reply.send(());
             }
+            NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::SaveTick => actor.flush(),
+            NextWork::KeystoreRetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
                 actor.flush();
                 break;

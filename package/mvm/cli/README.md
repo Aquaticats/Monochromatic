@@ -376,6 +376,10 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
+quota retry interval and destroy listing poll interval when they hold positive
+whole numbers,
+for a slow host or a test that supplies its own waits.
 The line a create
 prints names the tier it got and what an hour costs at Beam's published per-vCPU
 and per-GiB rates in the global region,
@@ -638,6 +642,10 @@ The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
 A failed command still saves the template disk;
+a run that failed before its command started,
+during checkout or preparation,
+exits 125 and keeps no template,
+removing the unclaimed candidate disk when it made one;
 interrupting or refusing the first run before the template existed removes the
 unclaimed candidate disk.
 A second machine attaching the same disk is refused by Compute Engine's
@@ -713,6 +721,46 @@ or `external-ip`.
 a floor beside them,
 naming both ways.
 
+With the default `iap-nat` route,
+before mvm makes a machine in a region it reads the project's routers,
+the standing router and public NAT pair's settings,
+and the project's `ROUTERS-per-project` quota through
+`gcloud quotas info describe ROUTERS-per-project`.
+When the region has no router with a public NAT on `default`,
+mvm creates `mvm-iap-router-<region>` and `mvm-iap-nat-<region>`
+with the standing pair's settings copied at run time,
+says so in one line,
+and keeps both;
+later runs find them.
+The names are the claim:
+two runs that pick the same new region at once both treat an `already exists`
+answer as success,
+with no lock of mvm's.
+When the project's router quota leaves no room,
+mvm leaves out the region,
+says which region it left out and that the quota can be raised,
+and takes its cheapest fitting option in a region that already has a NAT.
+
+An idle pair costs nothing for the Cloud Router,
+which Google's price list says is provided free of charge
+([Cloud Router pricing](https://cloud.google.com/network-connectivity/pricing?hl=en#:~:text=Cloud%20Router%20is%20provided%20free%20of%20charge)),
+and a public NAT gateway bills per VM assigned to it at 0.0014 USD per hour each
+up to 32 VMs,
+0.045 USD per GiB processed in either direction,
+and 0.005 USD per hour for each external address it holds
+([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
+around the clock,
+so an idle pair with no address held costs 0 USD.
+The project's router quota was read as 10 with 1 in use on 2026-12-20 through
+`gcloud quotas info describe ROUTERS-per-project`;
+mvm reads that quota at run time and never types the number.
+`mvm --backend gcloud leftovers` names every kept `mvm-` Cloud Router and its
+public Cloud NAT as kept on purpose,
+separate from leftovers,
+ending each line with `mvm --backend gcloud remove-network <router name>`;
+that command deletes the NATs first and then the router,
+and refuses any name that does not start `mvm-`.
+
 The backend's host SSH keypair lives under `MVM_GCLOUD_DATA_DIR`
 (`~/.local/share/mvm/gcloud` by default),
 with its host-key policy file `known_hosts` beside it;
@@ -729,6 +777,11 @@ the backend's known-hosts file and `StrictHostKeyChecking=accept-new`,
 so this workstation's unreadable system SSH config cannot stop a connection
 and a new machine's host key is recorded on first connection
 (`doc/troubleshooting/openssh-refuses-this-machines-ssh-config-symlink-owned-by-nobody.md`).
+OpenSSH needs write access to that `known_hosts` file;
+on this host `/etc/apparmor.d/local/ssh` grants only read access there,
+so `ssh` prints `Failed to add the host to the list of known hosts` until the
+coordinating session widens the profile
+([troubleshooting record](../../../doc/troubleshooting/ssh-apparmor-profile-refuses-writing-mvm-gcloud-known-hosts.md)).
 
 Every machine is made with `--no-service-account --no-scopes`,
 no project credential in the guest,
@@ -788,10 +841,13 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud destroy <name>`.
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
-and any kept `run-commit` template disk with its zone and label;
-each line ends with the command that really removes that kind of leftover
+any kept `run-commit` template disk with its zone and label,
+and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
+apart from those leftovers;
+each line ends with the command that really removes that kind of thing
 (`mvm --backend gcloud destroy <name>` for a folder,
-`mvm --backend gcloud remove-template <template name>` for a template disk).
+`mvm --backend gcloud remove-template <template name>` for a template disk,
+`mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list

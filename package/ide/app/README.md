@@ -935,11 +935,11 @@ The latest set pushed during the hold is shown when the hold ends,
 unless a set with the current version arrived first;
 a set naming a line the text does not have is discarded.
 
-The TypeScript family uses the project's own TypeScript 7 server (`node_modules/typescript/bin/tsc --lsp --stdio`).
+The TypeScript family uses the project's own `tsrs` server (`node_modules/tsrs/bin/tsrs --lsp --stdio`).
 The launcher is looked up for the displayed file,
 from the file's folder up to the project root,
-and the nearest `node_modules/typescript` decides,
-as Node and TypeScript resolve a package;
+and the nearest `node_modules/tsrs` decides,
+as Node and `tsrs` resolve a package;
 a pnpm monorepo opened at its root,
 or a home folder opened as the project,
 therefore uses the install at the repository root.
@@ -1078,7 +1078,7 @@ and records which server and sandbox processes remain after 0,
 5,
 and 10 seconds.
 The servers still print what they printed before:
-the TypeScript 7 server reports its own exit as `context canceled`
+the tsrs server reports its own exit as `context canceled`
 (`doc/troubleshooting/typescript-7-lsp-exit-context-canceled.md`),
 and rust-analyzer warns about a user configuration file that does not exist
 (`doc/troubleshooting/rust-analyzer-notify-missing-user-config.md`).
@@ -1493,10 +1493,10 @@ and the remedy:
   and go to definition are not available,
   then one line for each server naming its state:
   a program not found (`the program 'taplo' for taplo was not found on PATH`),
-  the TypeScript install that was not found and where it was looked for,
+  the tsrs install that was not found and where it was looked for,
   a launch the confinement refused with its cause,
   a start that failed,
-  a server that stopped,
+  a server that crashed,
   one that cannot follow the file,
   or one that would be rooted outside the project;
   and,
@@ -1533,14 +1533,17 @@ Decided on 2026-10-14:
 the entry is the permanent surface and the pointer note is the pointer's answer,
 so a user who scrolled away from line 1 still learns why.
 
-A failed start states what the server wrote:
-`the server process ended before it finished starting` was all the window said,
+A failed start and a crash state what the server wrote:
+`the server crashed before it finished starting` or `the server process ended unexpectedly` was all the window said,
 and the cause was in the log.
 The last four standard-error lines,
 each cut to 200 bytes,
 now follow the reason on lines of their own,
 once the server's standard error ended or the settle time of the log record passed (`Internal::EndCause`);
 the start deadline carries the lines directly.
+A server that ends after it was ready is reported as crashed,
+not stopped,
+with the same lines in its reason.
 The log record of the ended server is unchanged because the hand-over reads a copy of the kept lines.
 For `rust-analyzer` on this host the lines read `info: falling back to ".../mise/shims/rust-analyzer"`
 and `error: infinite recursion detected`
@@ -1548,7 +1551,7 @@ and `error: infinite recursion detected`
 
 Causes outside the IDE that the entry now names:
 a language server that is not installed,
-a project without TypeScript 7 in the project folder or below it,
+a project without `tsrs` 7 in the project folder or below it,
 and a server version that does not announce the feature.
 Installing the server or the project's dependencies,
 then displaying the file again,
@@ -1561,8 +1564,8 @@ Checks:
 (`IDE_SCRIPTED_FEATURES=hover` for a server without hints,
 the hint step `error`,
 `IDE_SCRIPTED_HOVER=silent`),
-`tests/language/quiet.rs` the cause of a failed start,
-`src/language/config_tests.rs` the TypeScript lookup,
+`tests/language/quiet.rs` the cause of a failed start and a crash,
+`src/language/config_tests.rs` the tsrs lookup,
 and `native::language::hover_tests::resting_pointer_explains_a_missing_server_once_for_each_file` the pointer.
 `inspect:language-guards` removes the lookup from the file's folder,
 the nearest-install rule,
@@ -1579,7 +1582,8 @@ and their arrival in the reason
 `notice-waits-for-start`,
 `hint-failure-kept`,
 `cause-hand-over-copies`,
-`cause-reaches-reason`),
+`cause-reaches-reason`,
+`crash-cause-reaches-reason`),
 and `inspect:language-navigation-guards` the pointer note and its once-per-file rule
 (`pointer-explains-support-problem`,
 `pointer-explains-once`),
@@ -3959,7 +3963,7 @@ and a frame scaled down keeps the coverage of its edges).
 `minimap-aim-drag-start`,
 and `overscan-early-return`.
 
-Two native tests failed in full runs of the suite that run its tests in parallel (`pants --no-pantsd export-codegen //package/ide/app:test.native` without a
+Two native tests failed in full runs of the suite that run its tests in parallel (`pants --no-pantsd run //package/ide/app:test.native` without a
 filter;
 a filtered run is serial,
 and none of its 42 runs on this branch or on `main` failed).
@@ -4604,7 +4608,7 @@ and rust-analyzer then asks notify for a recursive watch of each workspace packa
 which watches every folder below it,
 `node_modules` included,
 whatever `files.excludeDirs` says.
-The TypeScript 7 server watches nothing itself:
+The tsrs server watches nothing itself:
 Helix declares client-side watching,
 which TypeScript 7.0.2 then relies on (`internal/lsp/server.go`),
 and before this change nothing told it about other files,
@@ -4645,7 +4649,7 @@ The language worker keeps each server's registrations itself.
 helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string patterns,
 ignores the kinds a watcher asks for,
 and always sends "changed",
-while both rust-analyzer and the TypeScript 7 server register relative patterns.
+while both rust-analyzer and the tsrs server register relative patterns.
 Glob patterns follow the protocol:
 `*` and `?` stay inside one path segment,
 `**` spans segments,
@@ -5067,9 +5071,9 @@ A clean shutdown,
 and a server the worker stops for any other reason,
 log nothing more.
 The log keeps all of them;
-the window shows the last four of a failed start,
+the window shows the last four of a failed start or a crash,
 each cut to 200 bytes,
-in the reason of that start
+in the reason of that start or crash
 ([Why a feature is missing](#why-a-feature-is-missing)).
 `helix-lsp` names a line's server by its configured name only,
 so two processes of one name share a tail;
@@ -6408,7 +6412,7 @@ when the prepared runtime lacks its manifest or a grammar library the manifest l
   `/usr/bin/bwrap` with unprivileged user namespaces,
   and each language's server on `PATH`,
   such as `rust-analyzer`.
-  TypeScript uses the project's own `node_modules/typescript` at version 7 or later,
+  TypeScript uses the project's own `node_modules/tsrs` at version 7 or later,
   started through `node`.
   Without one of these the reader still works,
   and a language action explains what is missing;

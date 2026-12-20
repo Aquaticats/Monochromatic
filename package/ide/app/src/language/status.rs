@@ -30,7 +30,7 @@ use std::path::PathBuf;
 /// type ServerState =
 ///   | { kind: 'missingExecutable'; reason: string } | { kind: 'launchRefused'; reason: string }
 ///   | { kind: 'starting' } | { kind: 'ready' }
-///   | { kind: 'failedToStart'; reason: string } | { kind: 'unsynchronized' } | { kind: 'exited' }
+///   | { kind: 'failedToStart'; reason: string } | { kind: 'unsynchronized' } | { kind: 'crashed'; reason: string }
 ///   | { kind: 'rootOutsideProject'; root: string } | { kind: 'wrongWorkingDirectory'; directory: string }
 ///   | { kind: 'notStarted'; reason: string };
 /// ```
@@ -64,9 +64,14 @@ pub enum ServerState {
     /// Running,
     ///  but it takes no change notifications and cannot be resynchronized for this file.
     Unsynchronized,
-    /// The process ended after initializing;
+    /// The process ended unexpectedly after initializing,
+    ///  with the cause and its last standard-error lines once they arrived;
     ///  the next open or position request starts a new one.
-    Exited,
+    Crashed {
+        /// What was observed,
+        /// and the server's last standard-error lines when it wrote any.
+        reason: String,
+    },
     /// Helix would root this server at a directory outside the project,
     ///  so it was not started.
     RootOutsideProject {

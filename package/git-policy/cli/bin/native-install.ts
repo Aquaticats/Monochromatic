@@ -5,8 +5,9 @@
 
  This is what `native:install` runs, and it folds the coordinator's scratch script `~/temp/agent/upgrade-wrapper.ts` into
  the package. The steps are that script's: re-resolve the tool in `chromapm.lock.json`, print the lock diff, converge the
- installed tools, refuse unless `git --version` names the release asked for, commit the lock with the release's name, and
- print the newest timing line and the service journal of the sample commit.
+ installed tools, refuse unless `git --version` names the release asked for, move the machine-global lock's row when that
+ row is older, commit the lock with the release's name, and print the newest timing line and the service journal of the
+ sample commit.
 
  What is added to what the script did. Every step is bounded, because nothing here may wait forever. The commit is decided
  from the lockfile as it is after the tools were installed, compared with the commit the checkout points at, so a lock a
@@ -53,11 +54,15 @@ import {
   releaseAnswersTheRootModes,
   rootModesFirstRelease,
   stepNameOf,
-  summaryLinesOf,
   timingReportLine,
   wrapperToolName,
   wrapperVersionLine,
 } from './native-install-steps.ts';
+import {
+  NO_MACHINE_GLOBAL_LOCK_REPAIR,
+  machineGlobalLockRepair,
+} from './native-install-global-lock.ts';
+import { runStep, } from './native-install-step-runner.ts';
 /**
  Seconds one toolchain step is given when the caller names none.
 
@@ -97,97 +102,6 @@ const deadlineOption = '--deadline-seconds';
  How the command is called, printed by every refusal that reads the command line.
  */
 const usage = 'usage: native:install [--repository <path>] [--deadline-seconds <count>] [--dry-run] <version>';
-
-/**
- Runs one install step's command, bounded, and refuses with the whole step named and what it said.
-
- `runGateCommandOrThrow` names a command by its program and first argument, which for a task runner is the word `run`; a
- coordinator reading an install's refusal needs the task itself, so the step's own name is put in front of it.
-
- @param step - the step to run
-
- @param deadlineMilliseconds - how long it may run
-
- @returns what the step printed and how it ended
-
- @throws NativeGateError naming the whole step, when it could not run, ran past its deadline, or failed
-
- @example
- ```ts
- await runStepCommand({ step, deadlineMilliseconds: 1_800_000 });
- ```
- */
-async function runStepCommand({
-  step,
-  deadlineMilliseconds,
-}: {
-  readonly step: InstallStep;
-  readonly deadlineMilliseconds: number;
-}): Promise<{
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string
-}> {
-  try {
-    return await runGateCommandOrThrow({
-      program: step.program,
-      args: step.args,
-      deadlineMilliseconds,
-      environment: {
-        ...process.env,
-        ...promptlessGitSettings,
-      },
-      workingDirectory: step.repository,
-    });
-  }
-  catch (error) {
-    if (!(error instanceof NativeGateError))
-      throw error;
-    throw new NativeGateError(
-      `the step ${stepNameOf({ step, })} did not succeed: ${error.message}`,
-      { cause: error, }
-    );
-  }
-}
-
-/**
- Runs one install step, bounded, and prints the summary lines it wrote.
-
- @param step - the step to run
-
- @param deadlineMilliseconds - how long it may run
-
- @returns everything the step printed, on both streams
-
- @throws NativeGateError naming the step, when it could not run, ran past its deadline, or failed
-
- @example
- ```ts
- await runStep({ step, deadlineMilliseconds: 1_800_000 });
- ```
- */
-async function runStep({
-  step,
-  deadlineMilliseconds,
-}: {
-  readonly step: InstallStep;
-  readonly deadlineMilliseconds: number;
-}): Promise<string> {
-  /**
-   What the step printed, which a failed step carries in its refusal.
-   */
-  const answered = await runStepCommand({
-    step,
-    deadlineMilliseconds,
-  });
-  printLine(`== ${stepNameOf({ step, })}: exit ${String(answered.status)}`);
-  for (const line of summaryLinesOf({
-    output: `${answered.stdout}\n${answered.stderr}`,
-    markers: step.markers,
-  }))
-    printLine(line);
-  return `${answered.stdout}\n${answered.stderr}`;
-}
 
 /**
  Runs one git query of the install, bounded and promptless.
@@ -400,6 +314,7 @@ async function main(): Promise<number> {
       printLine(`  and unless what ${gitProgram} ${rootModeWords.join(' ')} --version prints holds ${rootModesVersionLine({ version, })}`);
     else
       printLine(`  and skip the words check, because ${version} is before ${rootModesFirstRelease} and its build cannot answer ${gitProgram} ${rootModeWords.join(' ')} --version`);
+    printLine(`  move the machine-global lock row for ${wrapperToolName} with chromapm update --global ${wrapperToolName} when that row is older than ${version}`);
     printLine(`  commit ${lockFileName} when it moved, and print the newest line of ${commitTimingFileName} beside the common Git directory`);
     printLine('  and the service journal of the sample commit');
     return 0;
@@ -483,6 +398,20 @@ async function main(): Promise<number> {
     }
   } else {
     printLine(`${version} is before ${rootModesFirstRelease}, the first release whose build answers the root modes' words, so the words check is skipped: a build of ${version} cannot answer ${gitProgram} ${rootModeWords.join(' ')} --version at all, and this install keeps the checks that release can answer.`);
+  }
+  /**
+   The machine-global lock repair, when the installed release makes its row for the wrapper old.
+   */
+  const globalRepair = await machineGlobalLockRepair({
+    repository,
+    version,
+  },);
+  if (globalRepair !== NO_MACHINE_GLOBAL_LOCK_REPAIR) {
+    await runStep({
+      step: globalRepair.step,
+      deadlineMilliseconds,
+    });
+    printLine(`== moved ${wrapperToolName} in the machine-global lock from ${globalRepair.lockedVersion} to ${version}`);
   }
   /**
    The lockfile's text once the tools were installed.

@@ -14,7 +14,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
-  DESTROY_POLL_MS,
+  beamDestroyPollMs,
   DESTROY_TIMEOUT_MS,
   SETTLED_GONE_READS,
 } from './config.ts';
@@ -177,7 +177,7 @@ export async function waitUntilBeamGone({
   name,
   rl,
   timeoutMs = DESTROY_TIMEOUT_MS,
-  pollMs = DESTROY_POLL_MS,
+  pollMs = beamDestroyPollMs(),
 }: {
   readonly name: string;
   readonly rl: BeamLog;

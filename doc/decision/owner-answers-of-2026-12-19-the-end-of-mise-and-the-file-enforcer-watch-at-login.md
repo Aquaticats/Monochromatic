@@ -1435,7 +1435,7 @@ So the standing yes for billed runs keeps its bounds for machines,
 disks and everything else,
 and routers and NATs whose names start `mvm-` may stay standing.
 
-## Adopted without asking, open to the owner's veto: a clean night of the daily update stays silent
+## A clean night of the daily update stays silent
 
 Recorded at 2026-12-20T12:18:36-05:00.
 The round that built the daily update's selected checks (issue 7117) first made the update send a notification on every night,
@@ -1456,9 +1456,29 @@ skipped and unknown,
 and when the last full Rust pass ran,
 go to the journal and the run's report on every run,
 and into the notification only when one fires for the reasons it fired before.
-A report on every night is a proposal nobody decided.
-If the project wants one,
-the place is the condition around `effects.notify` in `package/monorepo-task/core-exec/src/daily-update-check-phase.ts`.
+The session first adopted that without asking,
+then put it to the owner through the question tool
+(asked at about 12:35 on 2026-12-20,
+the answer read at 2026-12-20T16:03:28-05:00):
+"Should the daily update notify you on a night when nothing needs a look?"
+The owner chose "A:
+Clean nights stay silent (Recommended)".
+The option's text:
+"How:
+as it is on main now.
+A notification comes only when something needs a look (a failed step,
+a newly failing check,
+an unknown result,
+a held tool),
+and it then also carries the selection report.
+Every night's report is in the journal of the unit toolchain-daily-update.service.
+Pros:
+a notification still means something.
+Cons:
+to see a clean night's selection you open the journal.
+Ranks first."
+The option not chosen was "B:
+Notify every night".
 
 The same round's design makes the first run after the landing one full pass over every check,
 because the list of failed packages does not exist yet and that pass writes it.
@@ -1466,6 +1486,54 @@ The option the owner accepted says the session brings the real length of "the fi
 that night is the full pass,
 so the session brings the length of that run and of the run after it,
 which is the first normal one.
+
+## A closing word in a commit message gets a warning, and the commit goes through
+
+Recorded at 2026-12-20T16:03:28-05:00.
+On 2026-12-20 a commit of the coordinating session quoted an instruction in its message,
+the quotation began with a closing word before an issue's number,
+and GitHub closed that issue when the commit reached `main` (issue 7124).
+`doc/agent/issue-tracker.md` says "Use `Refs #N` in commits and pull requests.
+Avoid closing keywords and links that would close the issue on merge.",
+and nothing enforced it.
+A round built a refusal in the Git wrapper and measured it over thirty days of history:
+146 of the 8,283 first-parent commits on `main` would have been refused,
+142 of them for one keyword.
+The change reached `main` at 12:38:59 and was in no release.
+
+The session put it to the owner through the question tool with those figures and the refusal's sentence
+(asked at about 12:35,
+the answer read at 2026-12-20T16:03:28-05:00):
+"Should the Git wrapper refuse a commit message that would close an issue on GitHub?"
+The owner chose "B:
+Warn only",
+against the session's recommendation.
+The option's text:
+"How:
+the same check,
+but the commit goes through and the sentence is printed as a warning.
+Pros:
+nobody is stopped.
+Cons:
+issues keep closing by commit message,
+including by accident,
+and a warning in an agent's output is rarely acted on.
+Ranks second."
+The options not chosen were "A:
+Refuse,
+as built (Recommended)" and "C:
+Take it out,
+allow closing words".
+
+So the wrapper warns and never refuses for this:
+the check is the one that was built,
+the commit or merge is made,
+and the writer sees the sentence as a warning.
+The owner gave no reason;
+the session reads the choice as keeping issues closing by commit message,
+which the thirty days show as the habit,
+while telling the writer each time.
+The refusal that is on `main` is changed to the warning before any release carries it.
 
 ## Two held issues fixed by mistake stay fixed
 

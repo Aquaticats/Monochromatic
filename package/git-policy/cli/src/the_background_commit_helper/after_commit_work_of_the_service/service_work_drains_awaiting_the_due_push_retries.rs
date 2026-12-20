@@ -120,7 +120,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
             .push_awaiting(std::slice::from_ref(&due.item))
             .await;
         match verdict {
-            Verdict::Done => {
+            Verdict::Done | Verdict::DoneWithNote(_) => {
                 clear_push_failures_before_awaiting(git_dir, branch, pushing_since).await;
                 replanning.forget(git_dir, branch).await;
                 // The push landed on this plan's last try of the branch, so this record can no longer run and keeps no value. No plan

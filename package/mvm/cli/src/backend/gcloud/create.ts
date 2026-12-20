@@ -37,6 +37,7 @@ import {
 } from './config.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
+import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
   chooseGcloudCreatePlan,
   type GcloudProvisioningModel,
@@ -202,10 +203,19 @@ export async function gcloudCreate({
    */
   const labels = gcloudLabelsOf(name,);
   /**
+   Gate that checks each region's router and public NAT before a machine is made there.
+   */
+  const iapNatGate = await createGcloudIapNatGate({
+    project,
+    route,
+    rl,
+  },);
+  /**
    The machine this create made, with the line naming its size and price.
    */
   const made = await runGcloudCreateAttempts({
     fullName,
+    iapNatGate,
     ...((image === undefined) ? {} : { image, }),
     labels,
     name,

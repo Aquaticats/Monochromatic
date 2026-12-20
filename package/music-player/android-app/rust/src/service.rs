@@ -33,6 +33,7 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    KeystoreAnswer,
     PrivacyCacheListed,
 };
 
@@ -42,6 +43,20 @@ use crate::service_views::ViewPayload;
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
 mod handle;
+/// Handle methods that queue page reads for the actor.
+#[path = "service_handle_pages.rs"]
+mod handle_pages;
+
+/// One page answer:
+/// the per-row cached decisions
+/// and whether the page fit one read.
+pub(crate) struct PageReply {
+    /// Cached decisions in page order,
+    /// empty when the caller gets no rows.
+    pub(crate) decisions: Vec<Option<Decision>>,
+    /// True when every page record came in one read.
+    pub(crate) whole_page: bool,
+}
 
 /// Read requests served ahead of queued mutations.
 pub(crate) enum Read {
@@ -63,8 +78,19 @@ pub(crate) enum Read {
         /// Visible screen position and row count,
         /// or `None` for a sweep asking for the whole page.
         screen: Option<(usize, usize)>,
-        /// One-slot reply channel for each page row's cached decision.
-        reply: SyncSender<Vec<Option<Decision>>>,
+        /// One-slot reply channel for the page answer.
+        reply: SyncSender<PageReply>,
+    },
+    /// Look up the rows around one screen for read ahead.
+    PageAhead {
+        /// Unit view the page belongs to.
+        unit: String,
+        /// Page rows in page order.
+        listed: Vec<PrivacyCacheListed>,
+        /// Visible screen position and row count.
+        screen: Option<(usize, usize)>,
+        /// One-slot reply channel for the page answer.
+        reply: SyncSender<PageReply>,
     },
     /// Register one view's metadata and attempt to unlock with its locks and opener.
     RegisterView {
@@ -98,6 +124,20 @@ pub(crate) enum Read {
     Flush {
         /// One-slot reply channel signalled after the flush completes.
         reply: SyncSender<()>,
+    },
+    /// A worker's quiet answer to the service's first keystore ask.
+    KeystoreInitialAnswer {
+        /// Identifier of the first quiet ask this answer belongs to.
+        id: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
+    },
+    /// A worker's quiet answer to one scheduled keystore retry.
+    KeystoreRetryAnswer {
+        /// Attempt number the retry schedule marked in flight.
+        attempt: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
     },
 }
 
@@ -164,6 +204,50 @@ pub(crate) struct SharedQueues {
     pub(crate) state: Mutex<QueueState>,
     /// Wakeup signal for the actor thread.
     pub(crate) wake: Condvar,
+}
+
+/// Shared queue construction and worker answer delivery.
+impl SharedQueues {
+    /// What:
+    ///     `SharedQueues::new` builds an open queue with no pending reads or mutations.
+    /// Why:
+    ///     the handle and actor thread share one queue value from service start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): SharedQueues { return { state: { reads: [], writes: [], open: true }, wake: new Condvar() }; }
+    /// ```
+    pub(crate) fn new() -> Self {
+        return Self {
+            state: Mutex::new(QueueState {
+                reads: VecDeque::new(),
+                writes: VecDeque::new(),
+                open: true,
+            }),
+            wake: Condvar::new(),
+        };
+    }
+
+    /// What:
+    ///     `push_read` appends one read request from a worker or test and wakes the actor thread.
+    /// Why:
+    ///     keystore worker answers enter the actor through the same read queue as other reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pushRead(read: Read): void { const guard = this.state.lock(); guard.reads.push(read); this.wake.notifyOne(); }
+    /// ```
+    pub(crate) fn push_read(
+        &self,
+        read: Read,
+    ) {
+        let mut guard = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.reads.push_back(read);
+        self.wake.notify_one();
+    }
 }
 
 /// Handle Kotlin holds as a `jlong` (`Arc<SharedQueues>` is `Send + Sync`).

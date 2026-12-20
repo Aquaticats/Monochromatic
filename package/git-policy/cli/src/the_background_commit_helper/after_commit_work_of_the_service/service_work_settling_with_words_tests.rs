@@ -400,6 +400,9 @@ struct RelinkRetries {
     said: String,
     /// Whether the handler answers `Retry` for the tool's answer instead of `Failed` at once.
     retry: bool,
+    /// The note to keep in a done record,
+    /// when the handler answers done with a note.
+    done_note: Option<String>,
 }
 
 impl WorkHandlers for RelinkRetries {
@@ -428,9 +431,12 @@ impl WorkHandlers for RelinkRetries {
         &self,
         _item: &WorkItem,
     ) -> Verdict {
-        // What: a retryable failure, or one the service gives up on without another try.
-        // Why:  both endings must name the tool's answer in the failed record.
-        // In TS: `return this.retry ? { retry: this.said } : { failed: this.said };`
+        // What: a retryable failure, one the service gives up on without another try, or a done record with a note.
+        // Why:  every ending must keep its answer or note in the record.
+        // In TS: `return this.doneNote ? { doneWithNote: this.doneNote } : this.retry ? { retry: this.said } : { failed: this.said };`
+        if let Some(note) = self.done_note.as_ref() {
+            return Verdict::DoneWithNote(note.clone());
+        }
         if self.retry {
             return Verdict::Retry(self.said.clone());
         }
@@ -519,6 +525,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from("pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE"),
         retry: true,
+        done_note: None,
     };
     // Every attempt is tried and the claim it keeps is taken back until the record's tries run out, which is where the
     //  service gives it up and tells the person.
@@ -875,6 +882,7 @@ fn a_relink_settled_as_failed_at_once_names_the_reason_in_its_record() {
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from(THE_REASON),
         retry: false,
+        done_note: None,
     };
     let recovered: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::Recovered = scene.attempt(&handlers);
     assert!(
@@ -919,6 +927,7 @@ fn a_give_up_killed_between_the_words_and_the_move_settles_on_the_next_pass_with
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from(THE_REASON),
         retry: true,
+        done_note: None,
     };
     scene.drive_to_the_last_claim(&handlers);
     // The kill this control makes: the pass writes the words and stops before the move, which is the state a process
@@ -1000,6 +1009,7 @@ fn a_give_up_whose_move_to_failed_fails_settles_on_the_next_pass_with_the_same_w
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from(THE_REASON),
         retry: true,
+        done_note: None,
     };
     scene.drive_to_the_last_claim(&handlers);
     // The move this control makes fail: the directory it moves into is not there, which is what a failed rename leaves
@@ -1041,6 +1051,86 @@ fn a_give_up_whose_move_to_failed_fails_settles_on_the_next_pass_with_the_same_w
         scene.kept_reason(),
         None,
         "the reason is taken back once the record settled"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A relink settled done with a note keeps that note in its `done` record.
+/// Why:
+///  A worktree relinked after one online fetch must say so and name the package after its report is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const s = givenUpRelinkScene('done-note'); const note = 'pnpm relinked node_modules after fetching missing metadata for @scope/pkg with the network';
+/// s.attempt({ ...handlers, doneNote: note }); assert(JSON.parse(readFile(done)).note === note);
+/// ```
+#[test]
+fn a_relink_done_with_note_keeps_the_note_in_its_done_record() {
+    let scene: RelinkScene = given_up_relink_scene("relink-done-note");
+    let note: String = String::from(
+        "pnpm relinked node_modules after fetching missing metadata for @napi-rs/tar-freebsd-x64 with the network",
+    );
+    let handlers: RelinkRetries = RelinkRetries {
+        said: String::new(),
+        retry: false,
+        done_note: Some(note.clone()),
+    };
+    let recovered: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::Recovered = scene.attempt(&handlers);
+    assert!(
+        recovered.given_up.is_empty(),
+        "a done record is not given up on"
+    );
+    assert_eq!(
+        scene.state(),
+        DONE,
+        "the record the handler finished is done"
+    );
+    let text: String =
+        std::fs::read_to_string(state_directory(scene.work.as_path(), DONE).join(scene.item.id()))
+            .expect("the done record is there");
+    let value: serde_json::Value =
+        serde_json::from_str(text.as_str()).expect("the done record is JSON");
+    assert_eq!(
+        value["note"].as_str(),
+        Some(note.as_str()),
+        "the done record does not keep the note: {text}"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A relink settled failed with both install failures keeps both in `lastFailure`.
+/// Why:
+///  The failed record is what remains after the notice and the worktree,
+///  and it must say why the package is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const s = givenUpRelinkScene('both-failures'); const both = `the offline install failed: ... NO_OFFLINE_META ...; the install with the network failed: ...`;
+/// s.attempt({ said: both, retry: false }); assert(s.lastFailureInTheFailedRecord() === both);
+/// ```
+#[test]
+fn a_relink_settled_failed_with_both_install_failures_names_both_in_its_record() {
+    let scene: RelinkScene = given_up_relink_scene("relink-both-failures");
+    let both: String = String::from(
+        "the offline install failed: pnpm: exit status 1: ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror /cache/pnpm/v12/metadata/https%3A+registry.npmjs.org/@napi-rs/tar-freebsd-x64.jsonl; the install with the network failed: pnpm: exit status 1: ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR: getaddrinfo ENOTFOUND registry.npmjs.org",
+    );
+    let handlers: RelinkRetries = RelinkRetries {
+        said: both.clone(),
+        retry: false,
+        done_note: None,
+    };
+    let recovered: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::Recovered = scene.attempt(&handlers);
+    assert!(
+        recovered.given_up.is_empty(),
+        "the handler settled it failed"
+    );
+    assert_eq!(scene.state(), FAILED, "the record is failed");
+    assert_eq!(
+        scene.last_failure_in_the_failed_record().as_deref(),
+        Some(both.as_str()),
+        "the failed record does not name both failures"
     );
     remove(scene.root.as_path());
 }

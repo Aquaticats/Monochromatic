@@ -5,7 +5,7 @@
  @module
  */
 
-import type { HeldPackage, } from './daily-update-catalog-hold.ts';
+import type { HeldAtVersion, } from './daily-update-catalog-hold.ts';
 import type { FileText, } from './daily-update-file-absence.ts';
 import type { MergeTexts, } from './daily-update-merge-text.ts';
 import type { PeerConflict, } from './daily-update-peer-conflict.ts';
@@ -65,6 +65,36 @@ export type HeldTools = {
 };
 
 /**
+ One daily update step that failed on a command, with what its issue names.
+ */
+export type FailedStep = {
+  /**
+   The group whose step failed.
+   */
+  readonly groupName: string;
+  /**
+   The failed step's name.
+   */
+  readonly stepName: string;
+  /**
+   The command that failed, as the run logs it.
+   */
+  readonly commandLabel: string;
+  /**
+   Exit status the command ended with.
+   */
+  readonly exitCode: number;
+  /**
+   Whether the command was stopped for running past its time bound.
+   */
+  readonly timedOut: boolean;
+  /**
+   Last lines of the command's output, bounded.
+   */
+  readonly outputTail: string;
+};
+
+/**
  What one command of a group's step did, and what it held apart.
  */
 export type CommandRun = {
@@ -73,6 +103,13 @@ export type CommandRun = {
    */
   readonly problem: string;
   /**
+   The command and outcome that failed, absent when the command succeeded.
+   */
+  readonly failure?: {
+    readonly command: UpdateCommand;
+    readonly outcome: CommandOutcome;
+  };
+  /**
    The family this command held back, when a peer conflict had it put one back and the command then went through; a
    retry that is refused too is a failure and leaves this absent.
    */
@@ -80,15 +117,16 @@ export type CommandRun = {
     /**
      The packages put back, with the version each was kept at.
      */
-    readonly held: readonly HeldPackage[];
+    readonly held: readonly HeldAtVersion[];
     /**
      The sentence the owner reads, which the journal, the notification and the commit all carry.
      */
     readonly sentence: string;
     /**
-     What pnpm printed, which the record keeps so a person can read the whole of it later.
+     What pnpm printed, which the record keeps so a person can read the whole of it later; absent for a hold that a
+     patch entry's exact version made before pnpm ran.
      */
-    readonly conflict: PeerConflict;
+    readonly conflict?: PeerConflict;
   };
   /**
    Sentences the owner reads about a tool or a family this command held, which fail nothing.
@@ -224,4 +262,8 @@ export type GroupReport = {
    each, and a night that holds nothing leaves no trace here.
    */
   readonly heldTools: readonly HeldTools[];
+  /**
+   Every step of the group that failed on a command, in the order the steps ran.
+   */
+  readonly failedSteps: readonly FailedStep[];
 };
