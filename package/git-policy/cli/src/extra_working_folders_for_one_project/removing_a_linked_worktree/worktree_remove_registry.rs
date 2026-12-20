@@ -329,7 +329,7 @@ fn registration_whose_back_link_names(
         }
     };
     let listing: std::fs::ReadDir = match std::fs::read_dir(worktrees.as_path()) {
-        Ok(found) => found,
+        Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
             return Err(format!(
@@ -341,7 +341,7 @@ fn registration_whose_back_link_names(
     let mut found: Option<Registration> = None;
     for listed in listing {
         let entry: std::fs::DirEntry = match listed {
-            Ok(found) => found,
+            Ok(item) => item,
             Err(error) => {
                 return Err(format!(
                     "the registrations in {} cannot be listed ({error})",
