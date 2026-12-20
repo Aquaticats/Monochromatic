@@ -108,10 +108,17 @@ The peak cache:
    After it has merged:
    read-ahead on Android.
 
-Android's notices merged with host tests only.
-Nobody has seen them on a screen:
-that takes the emulator,
-which the session has not started.
+- `music-player-android-app-keystore-notices-seen-on-the-emulator-in-light-and-dark`
+   (branch `test/music-player-android-app-keystore-notices-seen-on-the-emulator`):
+   Android's notices merged with host tests only,
+   so this run shows each on the emulator,
+   with its window and on the host GPU as the emulator skill requires,
+   and the session looks at its captures.
+   The host had about 15 GB of memory available when it started;
+   it stops and reports if the emulator does not start.
+- `shared-search-matching-text-on-android-and-in-the-crate-what-differs`
+   (branch `docs/planning-shared-search-matching-text-on-android-and-in-the-crate`):
+   the record the owner decides Rust's Unicode tables on Android from.
 
 ## What a brief for these rounds says that the frame does not
 
@@ -173,8 +180,8 @@ which the session has not started.
 - Step 7:
    the owner's decisions on the order of tied results and on Rust's Unicode tables on Android.
    The first is asked when the review of the proposal is in.
-   The second needs a record of what differs between Kotlin's matching text and the crate's,
-   which nobody has written.
+   The second is asked with it,
+   once the record of what differs between Kotlin's matching text and the crate's is in.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
@@ -198,9 +205,6 @@ which the session has not started.
    and comments that still name `DecisionCache`.
    The owner named none of them;
    none is started.
-- The main checkout's `node_modules` were not installed from the current `pnpm-lock.yaml`,
-   so the Pi driver does not rebuild itself at a start and says so;
-   the session built the driver by hand after its last merge there.
 
 [shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
