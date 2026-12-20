@@ -78,6 +78,7 @@ export type RequestMeta = {
   readonly [META_PROTOCOL_VERSION]?: string;
   readonly [META_CLIENT_INFO]?: Implementation;
   readonly [META_CLIENT_CAPABILITIES]?: ClientCapabilities;
+  readonly [key: string]: unknown;
 };
 
 /**

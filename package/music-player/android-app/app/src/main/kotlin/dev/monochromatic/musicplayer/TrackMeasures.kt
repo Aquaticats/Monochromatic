@@ -296,6 +296,7 @@ object TrackMeasures {
             window.first,
             window.second,
         )
+        TruePeakGain.noteCacheAccess(context)
         /** Cached peaks decoded from the reply, keyed by URI. */
         val peaks: MutableMap<String, MeasurePeakReading> = LinkedHashMap()
         for (index in rows.indices) {
@@ -408,7 +409,6 @@ object TrackMeasures {
             retriever.release()
         }
     }
-
 
     // What:     `private fun rememberDuration(...)` records one fingerprint's duration in memory and marks it dirty.
     // Why:      The file is written once per batch, not once per track.

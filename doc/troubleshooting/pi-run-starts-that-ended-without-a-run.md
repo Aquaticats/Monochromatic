@@ -280,6 +280,14 @@ and the read went on waiting for 20 s after it.
 
 ## Eight starts of 2026-12-20 that ran under a two-percent CPU quota
 
+Note of 2026-12-20:
+the option was renamed to `--cpu-percent` and the batch field to `cpuPercent` on that day
+(`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
+The paragraphs below record that day as it was written:
+where they say `--cpu` or `cpu`,
+the current names are `--cpu-percent` and `cpuPercent`,
+and the old names are now refused.
+
 Eight starts of 2026-12-20 ended `prompt-rejected` after about four and a half minutes,
 with no prompt sent,
 and the text each left blamed host load.
@@ -414,7 +422,7 @@ So a start on this machine used 7.22323 CPU-seconds before Pi first answered,
 with no throttling at 200 percent.
 The driver gives one start-up answer `START_UP_ANSWER_MILLISECONDS`,
 which is 120000 ms.
-The smallest accepted `--cpu` is four times 7.22323 CPU-seconds inside one 120 s bound,
+The smallest accepted `--cpu-percent` is four times 7.22323 CPU-seconds inside one 120 s bound,
 which is 24.08 percent of one processor rounded up to 25
 (`MINIMUM_CPU_PERCENT_OF_A_RUN` in `package/pi-shared/subagent-driver/src/minimum-cpu-percent-of-a-run.ts`).
 
@@ -423,13 +431,20 @@ which is 24.08 percent of one processor rounded up to 25
 Before a start,
 the worktree launcher,
 the batch list's reader,
-and the command that writes a prompt and its batch entry from a frame refuse a `--cpu` below 25 before a worktree,
+and the command that writes a prompt and its batch entry from a frame refuse a `--cpu-percent` below 25 before a worktree,
 a run folder or a unit is made,
 naming the option,
 its unit,
 the value it got,
 the smallest accepted value,
 and the measurement that value rests on.
+The batch list's reader refuses an entry whose `cpuPercent` is below 25 before any entry starts.
+The worktree launcher and the frame command refuse the old option name `--cpu`,
+and the batch list's reader refuses the old field name `cpu`,
+before anything is made,
+in a sentence naming `--cpu-percent` and `cpuPercent`,
+the unit in plain words,
+and the value the caller gave.
 After a start that ended without a run,
 the driver reads its own unit's `cpu.max` and `cpu.stat`,
 and when the unit was throttled it adds the quota,

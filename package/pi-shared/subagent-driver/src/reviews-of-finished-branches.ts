@@ -210,7 +210,7 @@ export function retryWordsOfAReview({
     `--branch=${branchOfAReview({ review, },)}`,
     `--base=${commit}`,
     `--prompt=${briefFile}`,
-    `--cpu=${String(BATCH_DEFAULT_CPU_PERCENT,)}`,
+    `--cpu-percent=${String(BATCH_DEFAULT_CPU_PERCENT,)}`,
     `--memory=${BATCH_DEFAULT_MEMORY}`,
     `--tasks=${String(BATCH_DEFAULT_TASK_COUNT,)}`,
     `--wall=${String(REVIEW_WALL_SECONDS,)}`,

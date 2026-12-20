@@ -1404,6 +1404,10 @@ This agrees with the owner preference for as few concurrency locks as possible.
 
 ## Verification of figures
 
+The raw outputs are kept in [the evidence folder][evidence].
+
+[evidence]: measurements-of-feruca-for-the-shared-search-tie-order-2026-12-20-evidence/README.md
+
 The script `scripts/verify_figures.py` recomputes the size,
 speed,
 order,

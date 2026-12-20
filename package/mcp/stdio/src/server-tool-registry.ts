@@ -6,6 +6,7 @@ import type {
 } from './server-types.ts';
 
 import type { ToolDefinition, } from './protocol-tool.ts';
+import { isPlainObject, } from './plain-object.ts';
 import { toolInputSchema, } from './tool-schema.ts';
 
 //region Registration: turns declared entries into wire definitions plus handlers
@@ -37,6 +38,12 @@ import { toolInputSchema, } from './tool-schema.ts';
 function buildToolDefinition(
   { entry, }: { readonly entry: ToolEntry; },
 ): ToolDefinition {
+  if ((entry._meta !== undefined) && (!isPlainObject(entry._meta,))) {
+    throw new Error(
+      `Tool "${entry.name}" declares _meta that is not a JSON object. `
+        + `Pass a plain object of metadata keys, or omit _meta`,
+    );
+  }
   return {
     name: entry.name,
     description: entry.description,
@@ -50,6 +57,7 @@ function buildToolDefinition(
     ...((entry.title === undefined) ? {} : { title: entry.title, }),
     ...((entry.outputSchema === undefined) ? {} : { outputSchema: entry.outputSchema, }),
     ...((entry.annotations === undefined) ? {} : { annotations: entry.annotations, }),
+    ...((entry._meta === undefined) ? {} : { _meta: entry._meta, }),
   };
 }
 
@@ -92,6 +100,9 @@ export function registerTools(
           definition: buildToolDefinition({ entry, },),
           handler: entry.handler,
           schema: entry.schema,
+          ...((entry.receivesRequestMeta === undefined)
+            ? {}
+            : { receivesRequestMeta: entry.receivesRequestMeta, }),
         },
       ] as const;
     },),

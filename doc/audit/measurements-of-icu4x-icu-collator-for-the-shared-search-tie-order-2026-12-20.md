@@ -286,6 +286,10 @@ and the vet report and ranking belong to a later round.
 
 ## Figures
 
+The raw output and the measuring program are kept in [the evidence folder][evidence].
+
+[evidence]: measurements-of-icu4x-icu-collator-for-the-shared-search-tie-order-2026-12-20-evidence/README.md
+
 ```text
 # keep/measurements-1.log, keep/icu4j-cldr.log, keep/image-inspect.json
 # figures:begin

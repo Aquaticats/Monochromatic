@@ -681,45 +681,76 @@ The owner saw these as Q39 and Q40 and answered that they stand.
 
 The order is the planning document's "Order of work".
 The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
-Started 2026-12-20;
-nothing has landed yet.
+Started 2026-12-20.
+
+### Landed on main
 
 - Step one,
   the probe of a call made from a script in an interactive Code Mode session:
-  done as probe six in the probe record,
+  probe six in the probe record,
   and "Finding the calling conversation" in the planning document holds what it measured.
   The session proposes there that the server serializes the conversation up to the newest record,
   once the newest `call-started` record's call has its `assistant` record,
   whichever way the tool was called.
 - Step three,
-  the tests that pin the cost-dismissal reader:
-  a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
-  on branch `test/claude-code-plugin-source-pin-the-cost-dismissal-transcript-reader`.
+  tests that pin the cost-dismissal reader's present output
+  (`git log --grep="pin cost-dismissal transcript reader"` finds the commit).
+  They pin that a user row's text is collected,
+  that a tool result block contributes nothing,
+  and that a row that is neither a user row nor an assistant row contributes its blocks.
+- Step six,
+  first half:
+  a tool of `@monochromatic-dev/mcp-stdio` can carry `_meta`,
+  and a tool that sets `receivesRequestMeta` gets the request's `_meta` as a second argument
+  (`git log --grep="request _meta" -- package/mcp/stdio` finds the commit).
+  A tool that asks and is sent no `_meta` object is refused with an invalid-parameters error.
+
+### Running
+
+- Step two,
+  the probes that need no built server,
+  as two Pi runs that each write one record beside the probe record:
+  user unit `pi-probes-of-the-advisor-reviewer-run` writes `probes-of-the-reviewer-run.md`,
+  and user unit `pi-probes-of-the-advisor-calling-session` writes `probes-of-the-calling-session.md`.
+  Still without a probe:
+  a session id made stale by `/clear` or a resume,
+  several scripts at once in Code Mode,
+  and a refusal for a plan limit.
 - Step four,
   the move of the three advisor packages,
   without the split:
-  a Pi run as user unit `pi-move-advisor-packages-into-package-advisor`,
+  user unit `pi-move-advisor-packages-into-package-advisor`,
   on branch `refactor/advisor-move-the-three-advisor-packages-into-package-advisor`.
   When it lands,
   the session edits the owner's Pi settings and DSH profiles that name the old paths.
-  The split of `reviewer-prompt` and `evidence-size` is a later run.
 - Step six,
-  first half,
-  a tool's `_meta` and the request's `_meta` for a tool that asks:
-  a Pi run as user unit `pi-mcp-stdio-tool-meta-and-request-meta`,
-  on branch `feat/mcp-stdio-tool-meta-and-request-meta-for-a-tool-that-asks`.
-  A cancel reaching a tool and calls side by side are a later run.
-- Each run's worktree is under `.claude/worktrees`,
-  and each run's report is `summary.json` in its run folder under the owner's scratch.
+  second half,
+  a cancel reaching a tool that asks and calls side by side for a tool that asks:
+  user unit `pi-mcp-stdio-cancel-signal-and-side-by-side-calls`,
+  on branch `feat/mcp-stdio-cancel-signal-and-side-by-side-calls-for-a-tool-that-asks`.
+- Each run's report is `summary.json` in its run folder under the owner's scratch.
   When a unit ends:
   read its report and its diff,
   merge its branch into `main`,
   and remove its worktree and branch.
-- Not started:
-  step two (the other probes),
-  step five (the parser),
-  the rest of step six,
-  and steps seven to twelve.
+
+### Left behind, to remove
+
+- The worktrees `.claude/worktrees/pin-the-cost-dismissal-transcript-reader` and
+  `.claude/worktrees/mcp-stdio-tool-meta-and-request-meta`,
+  with their local branches.
+  Their branches are merged.
+  `git worktree remove` cancelled itself each time,
+  because the clone's mount was still held in other sessions' mount namespaces.
+
+### Not started
+
+- The split of `reviewer-prompt` and `evidence-size` out of the core,
+  after the move.
+- Step five,
+  the parser,
+  after the probes.
+- Steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

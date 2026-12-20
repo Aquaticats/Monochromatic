@@ -1,0 +1,15 @@
+Running as unit: run-p212586-i12778215.scope; invocation ID: 183c080528454374b81e4923880791b7
+/work/V.java:2: warning: [deprecation] ICU_DATA_VERSION in VersionInfo has been deprecated
+public class V { public static void main(String[] args) throws Exception { System.out.println("icu=" + VersionInfo.ICU_VERSION); System.out.println("data=" + VersionInfo.ICU_DATA_VERSION); System.out.println("data_path=" + VersionInfo.ICU_DATA_VERSION_PATH); System.out.println("root_bundle=" + UResourceBundle.getBundleInstance("com/ibm/icu/impl/data/icudata/root", ULocale.ROOT).getVersion()); System.out.println("coll=" + Collator.getInstance(ULocale.ROOT).getVersion()); } }
+                                                                                                                                                                         ^
+/work/V.java:2: warning: [deprecation] ICU_DATA_VERSION_PATH in VersionInfo has been deprecated
+public class V { public static void main(String[] args) throws Exception { System.out.println("icu=" + VersionInfo.ICU_VERSION); System.out.println("data=" + VersionInfo.ICU_DATA_VERSION); System.out.println("data_path=" + VersionInfo.ICU_DATA_VERSION_PATH); System.out.println("root_bundle=" + UResourceBundle.getBundleInstance("com/ibm/icu/impl/data/icudata/root", ULocale.ROOT).getVersion()); System.out.println("coll=" + Collator.getInstance(ULocale.ROOT).getVersion()); } }
+                                                                                                                                                                                                                                          ^
+/work/V.java:2: error: cannot find symbol
+public class V { public static void main(String[] args) throws Exception { System.out.println("icu=" + VersionInfo.ICU_VERSION); System.out.println("data=" + VersionInfo.ICU_DATA_VERSION); System.out.println("data_path=" + VersionInfo.ICU_DATA_VERSION_PATH); System.out.println("root_bundle=" + UResourceBundle.getBundleInstance("com/ibm/icu/impl/data/icudata/root", ULocale.ROOT).getVersion()); System.out.println("coll=" + Collator.getInstance(ULocale.ROOT).getVersion()); } }
+                                                                                                                                                                                                                                                                                                                                                                                                                                         ^
+  symbol:   variable Collator
+  location: class V
+1 error
+2 warnings
+error: compilation failed

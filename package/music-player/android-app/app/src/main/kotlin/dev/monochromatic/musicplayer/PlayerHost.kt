@@ -132,10 +132,13 @@ import dev.monochromatic.musicplayer.core.trashRouteFor
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TEMPLATE_PREVIEW_ROW_COUNT
+import dev.monochromatic.musicplayer.core.KeystoreNoticeDecision
+import dev.monochromatic.musicplayer.core.KeystoreScreenRows
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
 import dev.monochromatic.musicplayer.core.measureDetailsValue
 import dev.monochromatic.musicplayer.core.measuresByIndex
+import dev.monochromatic.musicplayer.core.screenRowsOf
 import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -548,6 +551,36 @@ fun playerHost(
     var settingsSelection: TemplateKind by rememberSaveable { mutableStateOf(TemplateKind.entries.first()) }
     /** Controller snapshot the host draws this frame. */
     val state: PlayerUiState = controller.uiState
+    /** Latest broken-keystore notice decision read from the process-wide state. */
+    val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
+    // What:     `LaunchedEffect` keeps the feedback overlay's keystore messages in step
+    //           with the decider's two player-screen flags.
+    // Why:      The notices stay visible until their conditions clear, and the existing
+    //           feedback host draws and dismisses them like every other notice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { syncKeystoreFeedback(keystoreDecision, feedback); },
+    //   [keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened]);
+    // ```
+    LaunchedEffect(keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened) {
+        syncKeystoreFeedback(decision = keystoreDecision, feedback = feedback)
+    }
+    /** State of the player rows on the current screen for the notice decider. */
+    val keystoreRows: KeystoreScreenRows = remember(route, state.pageItems, state.measures, controller) {
+        if (route != PlayerRoute.Player) {
+            KeystoreScreenRows.MEASURED
+        } else {
+            screenRowsOf(
+                measures = state.pageItems.map { entry ->
+                    controller.uriAt(entry.index)?.let { uri -> state.measures[uri] }
+                },
+            )
+        }
+    }
+    LaunchedEffect(keystoreRows) {
+        KeystoreNotices.rowsChanged(keystoreRows)
+    }
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
     /** Measures of the example tracks, keyed by load-order index, which the Settings preview and field list read. */
@@ -2024,6 +2057,7 @@ fun playerHost(
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
+                            showNoKeystoreNotice = keystoreDecision.noKeyring,
                             editor = { kind, startInset ->
                                 if (kind == null) {
                                     licensesPage(
@@ -2060,6 +2094,7 @@ fun playerHost(
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            showNoKeystoreNotice = keystoreDecision.noKeyring,
                         )
                     }
                 }
