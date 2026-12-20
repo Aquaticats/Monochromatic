@@ -121,6 +121,7 @@ export async function destroyTheMachinesOfTheRound({
     console.error(lineOfEndingAMachine({
       name,
       prefix,
+      backendKind: backend.kind,
     },),);
     // One recipe step per distinct name: `mvm destroy <name>` ends every machine of that name, and the listing gives
     // each name once. The steps run one at a time so a failure names the machine it happened at, and so no destroy
@@ -146,6 +147,7 @@ export async function destroyTheMachinesOfTheRound({
       console.error(lineOfAMachineThatFailedToEnd({
         name,
         reason,
+        backendKind: backend.kind,
       },),);
     }
   }
@@ -176,6 +178,7 @@ export async function destroyTheMachinesOfTheRound({
       standing: namesAfter,
       ended,
       removeWords: backend.mvmArgumentWords,
+      backendKind: backend.kind,
     },),);
     return MACHINES_STILL_STANDING_STATUS;
   }
@@ -184,12 +187,14 @@ export async function destroyTheMachinesOfTheRound({
       prefix,
       failed,
       ended,
+      backendKind: backend.kind,
     },),);
     return MACHINES_STILL_STANDING_STATUS;
   }
   console.error(lineOfNothingOfThePrefixLeft({
     prefix,
     ended,
+    backendKind: backend.kind,
   },),);
   return 0;
 }

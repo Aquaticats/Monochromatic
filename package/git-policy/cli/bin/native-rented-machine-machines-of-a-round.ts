@@ -202,21 +202,25 @@ function quotedNamesOf({ names, }: { readonly names: readonly string[]; },): str
 
  @param removeWords - the words that select the machine's backend on an `mvm` command
 
+ @param backendKind - the backend the call resolved, which the sentence names
+
  @returns the sentence the refusal throws
 
  @example
  ```ts
- refusalOfAMachineOfThePrefixStanding({ names: ['jl-r3'], prefix: 'jl-', removeWords: ['--backend', 'ovh'] });
+ refusalOfAMachineOfThePrefixStanding({ names: ['jl-r3'], prefix: 'jl-', removeWords: ['--backend', 'ovh'], backendKind: 'ovh' });
  ```
  */
 export function refusalOfAMachineOfThePrefixStanding({
   names,
   prefix,
   removeWords,
+  backendKind,
 }: {
   readonly names: readonly string[];
   readonly prefix: string;
   readonly removeWords: readonly string[];
+  readonly backendKind: string;
 },): string {
   /**
    Every standing machine's name as a person reads it, quoted and separated by commas.
@@ -233,7 +237,7 @@ export function refusalOfAMachineOfThePrefixStanding({
    The pronoun the sentence ends its own instruction with, which follows how many machines stand.
    */
   const pronoun = (names.length === 1) ? 'it' : 'them';
-  return `the round's prefix '${prefix}' already holds ${standing}, and one round keeps one machine at a time, so this call made no machine: end ${pronoun} with: ${deleteLines}, and run this call again`;
+  return `the round's prefix '${prefix}' on the ${backendKind} backend already holds ${standing}, and one round keeps one machine at a time, so this call made no machine: end ${pronoun} with: ${deleteLines}, and run this call again`;
 }
 
 /**
@@ -243,21 +247,25 @@ export function refusalOfAMachineOfThePrefixStanding({
 
  @param prefix - the round's prefix, read from this call's machine's name
 
+ @param backendKind - the backend the call resolved, which the line names
+
  @returns the line a person reads as the destruction starts
 
  @example
  ```ts
- lineOfEndingAMachine({ name: 'jl-r3', prefix: 'jl-' });
+ lineOfEndingAMachine({ name: 'jl-r3', prefix: 'jl-', backendKind: 'ovh' });
  ```
  */
 export function lineOfEndingAMachine({
   name,
   prefix,
+  backendKind,
 }: {
   readonly name: string;
   readonly prefix: string;
+  readonly backendKind: string;
 },): string {
-  return `git-policy rented machine: ending '${name}', which the prefix '${prefix}' holds`;
+  return `git-policy rented machine: ending '${name}' on the ${backendKind} backend, which the prefix '${prefix}' holds`;
 }
 
 /**
@@ -275,11 +283,13 @@ export function lineOfEndingAMachine({
 
  @param removeWords - the words that select the machine's backend on an `mvm` command
 
+ @param backendKind - the backend the call resolved, which the sentence names
+
  @returns the sentence the call ends with
 
  @example
  ```ts
- lineOfMachinesStillStanding({ prefix: 'jl-', standing: ['jl-r2'], ended: 2, removeWords: ['--backend', 'ovh'] });
+ lineOfMachinesStillStanding({ prefix: 'jl-', standing: ['jl-r2'], ended: 2, removeWords: ['--backend', 'ovh'], backendKind: 'ovh' });
  ```
  */
 export function lineOfMachinesStillStanding({
@@ -287,11 +297,13 @@ export function lineOfMachinesStillStanding({
   standing,
   ended,
   removeWords,
+  backendKind,
 }: {
   readonly prefix: string;
   readonly standing: readonly string[];
   readonly ended: number;
   readonly removeWords: readonly string[];
+  readonly backendKind: string;
 },): string {
   /**
    How many machines the listing read after the destroys still held.
@@ -305,7 +317,7 @@ export function lineOfMachinesStillStanding({
    The pronoun the sentence ends its own instruction with, which follows how many machines stand.
    */
   const pronoun = (count === 1) ? 'it' : 'them';
-  return `git-policy rented machine: the round's prefix '${prefix}' still holds ${String(count,)} ${standingWord} after ${String(ended,)} ended, and each one bills by the second: end ${pronoun} with: ${deleteLinesOf({
+  return `git-policy rented machine: on the ${backendKind} backend the round's prefix '${prefix}' still holds ${String(count,)} ${standingWord} after ${String(ended,)} ended, and each one bills by the second: end ${pronoun} with: ${deleteLinesOf({
     names: standing,
     removeWords,
   },)}`;
@@ -325,21 +337,25 @@ export function lineOfMachinesStillStanding({
 
  @param reason - what the failed step said, as its own error carried it
 
+ @param backendKind - the backend the call resolved, which the line names
+
  @returns the line a person reads about one machine that did not end
 
  @example
  ```ts
- lineOfAMachineThatFailedToEnd({ name: 'jl-r2', reason: "the guest recipe's destroy step exited 1" });
+ lineOfAMachineThatFailedToEnd({ name: 'jl-r2', reason: "the guest recipe's destroy step exited 1", backendKind: 'ovh' });
  ```
  */
 export function lineOfAMachineThatFailedToEnd({
   name,
   reason,
+  backendKind,
 }: {
   readonly name: string;
   readonly reason: string;
+  readonly backendKind: string;
 },): string {
-  return `git-policy rented machine: ending '${name}' failed and said: ${reason}; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each`;
+  return `git-policy rented machine: ending '${name}' on the ${backendKind} backend failed and said: ${reason}; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each`;
 }
 
 /**
@@ -349,21 +365,25 @@ export function lineOfAMachineThatFailedToEnd({
 
  @param ended - how many machines of the prefix this call's own destroys ended
 
+ @param backendKind - the backend the call resolved, which the line names
+
  @returns the line that ends a destroy whose second listing named none
 
  @example
  ```ts
- lineOfNothingOfThePrefixLeft({ prefix: 'jl-', ended: 1 });
+ lineOfNothingOfThePrefixLeft({ prefix: 'jl-', ended: 1, backendKind: 'ovh' });
  ```
  */
 export function lineOfNothingOfThePrefixLeft({
   prefix,
   ended,
+  backendKind,
 }: {
   readonly prefix: string;
   readonly ended: number;
+  readonly backendKind: string;
 },): string {
-  return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing: ${String(ended,)} ended, and the listing read again named none`;
+  return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing on the ${backendKind} backend: ${String(ended,)} ended, and the listing read again named none`;
 }
 
 /**
@@ -380,21 +400,25 @@ export function lineOfNothingOfThePrefixLeft({
 
  @param ended - how many machines of the prefix this call's own destroy steps ended
 
+ @param backendKind - the backend the call resolved, which the line names
+
  @returns the line that ends a destroy whose failed steps left no machine behind
 
  @example
  ```ts
- lineOfNothingLeftAfterAStepThatFailed({ prefix: 'jl-', failed: [{ name: 'jl-r2', },], ended: 1 });
+ lineOfNothingLeftAfterAStepThatFailed({ prefix: 'jl-', failed: [{ name: 'jl-r2', },], ended: 1, backendKind: 'ovh' });
  ```
  */
 export function lineOfNothingLeftAfterAStepThatFailed({
   prefix,
   failed,
   ended,
+  backendKind,
 }: {
   readonly prefix: string;
   readonly failed: readonly { readonly name: string }[];
   readonly ended: number;
+  readonly backendKind: string;
 },): string {
   /**
    The machines whose own destroy step failed, as a person reads their names.
@@ -412,7 +436,7 @@ export function lineOfNothingLeftAfterAStepThatFailed({
   const goneWords = (failed.length === 1)
     ? 'so it is gone and that failure is no reason to run this call again'
     : 'so they are gone and those failures are no reason to run this call again';
-  return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing: the listing read again named none after ${String(ended,)} ended, and ${String(failed.length,)} ${stepWord} failed for ${names}, which the listing no longer names, ${goneWords}`;
+  return `git-policy rented machine: nothing of the prefix '${prefix}' is left standing on the ${backendKind} backend: the listing read again named none after ${String(ended,)} ended, and ${String(failed.length,)} ${stepWord} failed for ${names}, which the listing no longer names, ${goneWords}`;
 }
 
 //endregion The sentences a call prints about the round's machines

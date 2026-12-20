@@ -7,6 +7,7 @@
  @module
  */
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
+import type { GuestBackend, } from './mvm-guest-backend.ts';
 import { namesOfThePrefixInAListing, } from './mvm-guest-listing.ts';
 import { runGateCommand, } from './native-gate-run.ts';
 import { maskMachineText, } from './native-rented-branch-mask.ts';
@@ -31,40 +32,47 @@ export type CleanupState = {
 /**
  One prefix's listing after the destroys, as the provider answered it and as the tool's cut reads it.
 
+ The listing is asked through the backend the branch check resolved, with the backend's own words and variable, so a
+ round that ran through `local-beam-gcloud` reads every provider of the chain and its rows name the provider after the
+ state.
+
  @param prefix - the two letters and the hyphen
 
  @param repositoryRoot - the main checkout the command runs in
 
  @param environment - the environment `mvm` runs with
 
+ @param backend - the backend the branch check resolved from its environment
+
  @returns the status, the raw combined output, and every machine name the listing held under the prefix
 
  @example
  ```ts
- const listed = await listPrefixOf({ prefix: 'ab-', repositoryRoot: '/repo', environment: process.env, });
+ const listed = await listPrefixOf({ prefix: 'ab-', repositoryRoot: '/repo', environment: process.env, backend: GUEST_BACKENDS.ovh, });
  ```
  */
 export async function listPrefixOf({
   prefix,
   repositoryRoot,
   environment,
+  backend,
 }: {
   readonly prefix: string;
   readonly repositoryRoot: string;
   readonly environment: BranchEnvironment;
+  readonly backend: GuestBackend;
 },): Promise<{
   readonly status: number;
   readonly output: string;
   readonly names: readonly string[];
 }> {
   /**
-   What `mvm --backend beam list --prefix <prefix>` answered.
+   What `mvm <backend words> list --prefix <prefix>` answered.
    */
   const answer = await runGateCommand({
     program: 'mvm',
     args: [
-      '--backend',
-      'beam',
+      ...backend.mvmArgumentWords,
       'list',
       '--prefix',
       prefix,
@@ -72,7 +80,7 @@ export async function listPrefixOf({
     deadlineMilliseconds: HOST_COMMAND_TIMEOUT_MS,
     environment: {
       ...environment,
-      MVM_BACKEND: 'beam',
+      MVM_BACKEND: backend.kind,
     },
     workingDirectory: repositoryRoot,
   },);
@@ -103,6 +111,8 @@ export async function listPrefixOf({
 
  @param environment - the environment the commands run with
 
+ @param backend - the backend the branch check resolved from its environment
+
  @param runTask - how one rented task is run
 
  @param print - where the destroy and listing lines go
@@ -115,7 +125,7 @@ export async function listPrefixOf({
  ```ts
  const state = { proved: true, };
 {
-  await using _cleanup = machineCleanupOf({ worktree: '/work', repositoryRoot: '/repo', machines: { r1: 'ab-r1', r2: 'cd-r2', }, letters: 'ab', testLetters: 'cd', environment: process.env, runTask, print: console.log, state, });
+  await using _cleanup = machineCleanupOf({ worktree: '/work', repositoryRoot: '/repo', machines: { r1: 'ab-r1', r2: 'cd-r2', }, letters: 'ab', testLetters: 'cd', environment: process.env, backend: GUEST_BACKENDS.ovh, runTask, print: console.log, state, });
 }
  ```
  */
@@ -126,6 +136,7 @@ export function machineCleanupOf({
   letters,
   testLetters,
   environment,
+  backend,
   runTask,
   print,
   state,
@@ -139,6 +150,7 @@ export function machineCleanupOf({
   readonly letters: string;
   readonly testLetters: string;
   readonly environment: BranchEnvironment;
+  readonly backend: GuestBackend;
   readonly runTask: RentedTaskRunner;
   readonly print: (line: string,) => void;
   readonly state: CleanupState;
@@ -157,6 +169,7 @@ export function machineCleanupOf({
          */
         const destroyed = await runTask({
           worktree,
+          backend,
           action: 'destroy',
           slot,
           machine: machines[slot],
@@ -176,8 +189,9 @@ export function machineCleanupOf({
           prefix,
           repositoryRoot,
           environment,
+          backend,
         },);
-        print(`listing after: ${maskMachineText({
+        print(`listing after on the ${backend.kind} backend: ${maskMachineText({
           text: listed.output,
           letters,
           testLetters,

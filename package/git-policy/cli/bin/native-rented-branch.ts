@@ -30,6 +30,9 @@ import {
 } from 'node:path';
 
 import {
+  resolveGuestBackend,
+} from './mvm-guest-backend.ts';
+import {
   assertWorktreeClean,
   headCommitOfWorktree,
   mergeMainIntoBranchIfAsked,
@@ -204,6 +207,11 @@ export async function main({
    */
   const settingsDirectory = dirname(settingsPath,);
   /**
+   The backend every machine of the check is made and ended on, read once from the check's environment before any step
+   or worktree is made.
+   */
+  const backend = resolveGuestBackend({ env: environment, },);
+  /**
    The repository's main checkout.
    */
   const repositoryRoot = await mainCheckoutOf({
@@ -319,6 +327,7 @@ export async function main({
     const step = await runRentedStep({
       request: {
         worktree,
+        backend,
         action,
         slot,
         machine: machineSlots[slot],
@@ -385,6 +394,7 @@ export async function main({
       letters: settings.letters,
       testLetters: settings.lettersForTests,
       environment,
+      backend,
       runTask: runRentedTask,
       print,
       state: cleanup,

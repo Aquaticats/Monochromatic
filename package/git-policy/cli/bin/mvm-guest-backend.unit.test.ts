@@ -3,6 +3,9 @@ import {
   readFileSync,
   readdirSync,
 } from 'node:fs';
+import {
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -17,8 +20,14 @@ import {
   guestBackend,
   guestBackendWordOf,
   isGuestBackendKind,
+  machineProviderNameOf,
+  recordedProviderOf,
   resolveGuestBackend,
+  virtualGuestHostnameOf,
 } from './mvm-guest-backend.ts';
+import {
+  createGateScratchDirectory,
+} from './stand-in-gate-programs-for-tests.ts';
 
 /**
  One backend's facts, as every guest step reads them.
@@ -39,6 +48,28 @@ const EXPECTED_FACTS: Readonly<Record<string, ExpectedFacts>> = {
   beam: {
     hostname: 'mvm-guest-a',
     rootWords: [],
+    sharedFolder: '/mnt/shared',
+    pushDestination: '/mnt/shared/a.tar.gz',
+    makesTheFolder: true,
+  },
+  gcloud: {
+    hostname: 'mvm-guest-a',
+    rootWords: [
+      'sudo',
+      '--non-interactive',
+      '--',
+    ],
+    sharedFolder: '/mnt/shared',
+    pushDestination: '/mnt/shared/a.tar.gz',
+    makesTheFolder: true,
+  },
+  'local-beam-gcloud': {
+    hostname: 'mvm-guest-a',
+    rootWords: [
+      'sudo',
+      '--non-interactive',
+      '--',
+    ],
     sharedFolder: '/mnt/shared',
     pushDestination: '/mnt/shared/a.tar.gz',
     makesTheFolder: true,
@@ -360,6 +391,43 @@ await describe({
             return file[0];
           },);
         expect(filesSpellingABackend,).toEqual([],);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'the virtual provider record a guest hostname is read from',
+  children: [
+    it({
+      name: 'names the concrete provider a readable record carries',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'guest-backend-record-', },);
+        await writeFile(
+          join(scratch.path, 'guest-a.json',),
+          JSON.stringify({ version: 1, name: 'guest-a', provider: 'libvirt', state: 'ready', },),
+        );
+        expect(recordedProviderOf({ name: 'guest-a', recordsDirectory: scratch.path, },),).toBe('libvirt',);
+        expect(virtualGuestHostnameOf({ name: 'guest-a', provider: recordedProviderOf({ name: 'guest-a', recordsDirectory: scratch.path, },), },),).toBe('guest-a',);
+      },
+    },),
+    it({
+      name: 'answers empty text when the record is missing, malformed or names no provider the virtual provider has',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'guest-backend-record-missing-', },);
+        expect(recordedProviderOf({ name: 'guest-a', recordsDirectory: scratch.path, },),).toBe('',);
+        await writeFile(join(scratch.path, 'guest-b.json',), 'not json',);
+        expect(recordedProviderOf({ name: 'guest-b', recordsDirectory: scratch.path, },),).toBe('',);
+        await writeFile(join(scratch.path, 'guest-c.json',), JSON.stringify({ provider: 'hetzner', },),);
+        expect(recordedProviderOf({ name: 'guest-c', recordsDirectory: scratch.path, },),).toBe('',);
+        expect(virtualGuestHostnameOf({ name: 'guest-b', provider: '', },),).toBe('mvm-guest-b',);
+      },
+    },),
+    it({
+      name: 'names the concrete provider for a concrete backend and the recorded provider for the virtual one when it is known',
+      fn: async () => {
+        expect(machineProviderNameOf({ backend: GUEST_BACKENDS.gcloud, name: 'zh-no-record-machine', },),).toBe('gcloud',);
+        expect(machineProviderNameOf({ backend: GUEST_BACKENDS['local-beam-gcloud'], name: 'zh-no-record-machine', },),).toBe('local-beam-gcloud',);
       },
     },),
   ],

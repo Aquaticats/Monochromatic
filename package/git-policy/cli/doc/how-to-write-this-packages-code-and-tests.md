@@ -1879,7 +1879,13 @@ The backend is named the way every guest task of this package names it:
 or `MVM_BACKEND` in the environment,
 and a call that names neither is refused before anything reaches a provider.
 The kinds are `beam`,
-`libvirt` and `ovh`;
+`gcloud`,
+`libvirt`,
+`local-beam-gcloud` and `ovh`;
+`local-beam-gcloud` tries this machine first under the `LXO` threshold,
+then Beam,
+then Google Cloud,
+and records which provider each machine went to;
 `beam` makes the machine through the `beam` command,
 asks for spot first,
 and its kernel has no btrfs support,
@@ -1890,7 +1896,8 @@ keeps them under `/opt/btrfs-modules/<a release from uname -r>` and loads them w
 when Beam changes its kernel the next preparation builds that release's folder,
 and a release with no source or digest stops the preparation nonzero naming the release and source,
 never leaving a plain directory.
-Every action that makes a machine asks for 8 vCPUs and 16 GiB,
+Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt and OVHcloud and 4 vCPUs and 16 GiB on Beam,
+Google Cloud and the virtual provider,
 as the gate does
 (`bin/native-rented-gate-machine-size.ts`),
 because a whole-library run had 8,952 MiB in use at its highest
@@ -2971,21 +2978,33 @@ whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
 for a round that wants to mend one TypeScript check.
 
 A call asks for the size its work needs,
-eight vCPUs and sixteen gibibytes:
+eight vCPUs and sixteen gibibytes on OVHcloud and libvirt and four vCPUs and sixteen gibibytes on Beam,
+Google Cloud and the virtual provider:
 OVHcloud through the catalogue flavor `c3-16-flex`,
 which `--flavor <size>` may replace
 (`mise exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
-and Beam and libvirt through `mvm create --vcpus 8 --memory 16`
+and Beam,
+Google Cloud,
+the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`
 (`bin/native-rented-gate-machine-size.ts`).
-`--flavor` on Beam or libvirt is refused before anything reaches a provider,
+Beam's account limits concurrent vCPUs,
+Google Cloud's global CPU quota is close to Beam's plan,
+and the virtual provider may land on Beam,
+so those three ask for four;
+libvirt asks for eight.
+`--flavor` on Beam,
+Google Cloud,
+the virtual provider or libvirt is refused before anything reaches a provider,
 with the words saying what to type instead:
-`mise exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16`.
+`mise exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16`.
 
 On OVHcloud the machine is made from the provider's catalogue image `Ubuntu 26.04`,
 and that is a choice the gate makes for what its controls ask of a kernel
 (`bin/native-rented-gate-machine-image.ts`).
 Beam and libvirt boot their own default Ubuntu 24.04 image,
-whose kernel the call reads and prints after preparation.
+Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`,
+and the virtual provider boots the Ubuntu 24.04 image of whichever provider its create landed on,
+so the kernel the call reads and prints after preparation is what the machine answered.
 A gate's suite runs in containers on the machine's own kernel,
 so the image decides what a control can ask of a kernel at all,
 and six controls read three calls of it:

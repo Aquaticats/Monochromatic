@@ -107,13 +107,14 @@ export async function makeTheMachineWhenNoneIsListed({
       names: otherMachines,
       prefix,
       removeWords: backend.mvmArgumentWords,
+      backendKind: backend.kind,
     },),);
   }
   if (names.includes(chosen.name,)) {
-    console.error(`git-policy rented machine: '${chosen.name}' is listed already, so this call uses it`,);
+    console.error(`git-policy rented machine: '${chosen.name}' is listed already on the ${backend.kind} backend, so this call uses it`,);
     return false;
   }
-  console.error(`git-policy rented machine: making '${chosen.name}'`,);
+  console.error(`git-policy rented machine: making '${chosen.name}' on the ${backend.kind} backend`,);
   await runGuestRecipeStep({
     name: chosen.name,
     logDirectory: chosen.logDir,
