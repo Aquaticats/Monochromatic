@@ -24,9 +24,6 @@ unless it says otherwise.
   in a guest `win-prompt-repaint-2-2026-12-20` under `mvm` with the `libvirt` backend;
   `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-4` shows the PowerShell on Linux writer ended at Enter.
 
-- The Stop hook fix merged on 2026-12-20.
-  Its worktree `.claude/worktrees/fix-stop-hook-releases-a-step-that-waits-on-a-running-job` waits for a `file-enforcer` process working in it to end before it is removed.
-
 
 ## The PowerShell prototypes are in
 
