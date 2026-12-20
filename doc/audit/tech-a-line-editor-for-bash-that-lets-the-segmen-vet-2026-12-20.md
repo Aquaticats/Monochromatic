@@ -8,13 +8,11 @@ Only the project declares work complete (rule `SGO`).
 
 - Status:
   live vet report;
-  context and rubric frozen in this revision.
+  discovery recorded in this revision.
 - Lifecycle phase in this revision:
-  context and rubric freeze,
-  before discovery,
-  screening and targeted evidence.
-  The report's later commits record discovery,
-  Flyline's screening gates and Flyline's targeted source evidence as far as that evidence carries it.
+  discovered.
+  Later commits record Flyline's screening gates and Flyline's targeted source
+  evidence as far as that evidence carries it.
 - Candidate ownership:
   this report owns Flyline.
   The candidate ledger names ble.sh and GNU readline kept with a repaint of our own;
@@ -53,7 +51,7 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T09:08:29-05:00.
 - Last updated:
-  2026-12-20T09:31:23-05:00,
+  2026-12-20T09:34:17-05:00,
   the first revision.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
@@ -308,6 +306,146 @@ not hard constraints and not scored here:
 - Whether a terminal feature required by a candidate must be confirmed against OdyTTY before adoption:
   no candidate code and no OdyTTY probe was run in this evaluation.
 
+## Query schedule and discovery records
+
+The owner decided that nothing ready-made fits:
+"We've seen enough and we can conclude there's no such thing ready-made."
+That is in [the owner requirement record](../planning/bash-prompt-to-replace-starship.md),
+lines 41 to 42.
+The record then says the broad search the skill offers was not run
+(lines 141 to 142).
+The brief therefore limits discovery to the candidate sources the skill exempts from check-in:
+the agent's general knowledge,
+the owner's picks,
+and repository precedent.
+No registry enumeration and no web peer search was run by this evaluation;
+their absence is an owner decision recorded in the requirements,
+not a blocked provider.
+
+The literal schedule that was run:
+
+- Repository precedent and prior reports:
+  - `rg -i '\bflyline\b' doc package .agents -l` found `doc/planning/bash-prompt-to-replace-starship.md` and
+    `doc/research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md`.
+  - `rg -i '\bble\.sh\b|ble-sh' doc package .agents -l` found the same planning record and prior-art research,
+    plus unrelated matches in planning JSON and tests.
+  - `rg -n -i 'readline' doc/planning doc/decision doc/handover doc/troubleshooting -l`
+    found `doc/planning/warn-about-or-rewrite-a-typed-command-before-it-runs.md`,
+    `doc/planning/bash-prompt-to-replace-starship.md` and unrelated tools.
+  - `ls doc/audit | rg 'vet|bash|prompt|editor|flyline|ble|readline'` listed existing vet reports;
+    none has this subject slug and none vets Flyline,
+    ble.sh or readline kept.
+  - `rg -n '"incumbent"' doc/audit/*.md | head -10` showed incumbent patterns in other reports;
+    no prior line-editor vet.
+  - Planning record sections "Candidates against the requirements"
+    (lines 88 to 124) and "Next step" (lines 139 to 150) named the three line-editor candidates.
+- Named-candidate metadata reads with `gh` on 2026-12-20:
+  - `gh release view --repo HalFrgrd/flyline` and `gh release view --repo HalFrgrd/flyline --json ...`
+    (release v1.11.0,
+    published 2026-11-16T20:52:48Z,
+    assets and sizes);
+    `gh release list --repo HalFrgrd/flyline --limit 10` (10 releases);
+    `gh api repos/HalFrgrd/flyline`
+    (GPL-3.0 license field,
+    1457 stars,
+    69 open issues and PRs,
+    pushed 2026-12-15T18:42:24Z,
+    not archived).
+  - `gh release view --repo akinomyoga/ble.sh`
+    (latest v0.4.0-devel3,
+    published 2023-04-03T14:21:06Z;
+    nightly prerelease listed);
+    `gh release list --repo akinomyoga/ble.sh --limit 10` (10 releases);
+    `gh api repos/akinomyoga/ble.sh`
+    (BSD-3-Clause,
+    5001 stars,
+    95 open issues and PRs,
+    pushed 2026-10-31T08:31:47Z,
+    not archived).
+  - `gh pr view 7708 --repo starship/starship --json ...` and `gh pr view 7772 --repo starship/starship --json ...`
+    verified the Starship reading,
+    and fetched `src/init/starship.bash` at PR 7772 head `15c10e1c912ec8755e7618d3ff45eb7d9fc4049e`.
+  - No pagination was needed for the named repositories' metadata reads;
+    the release lists were capped at 10 by `--limit 10` and each returned 10 entries,
+    which is recorded as a provider limit and not as saturation of a discovery class.
+
+No query returned new candidates beyond the three below.
+The general-knowledge source added no candidate because the owner concluded no
+ready-made tool fits and named bash line editors only.
+
+Discovery result:
+"covered by the owner's picks and repository precedent,
+with no broad search by owner decision;
+three candidates named".
+
 ## Candidate ledger
 
-The ledger is recorded in the discovery phase commit of this report.
+Each row is a subsection giving candidate,
+discovery source,
+base category,
+overlays and screening result.
+
+### Flyline
+
+- Candidate:
+  Flyline,
+  `https://github.com/HalFrgrd/flyline`,
+  release `v1.11.0` at commit `bc658cff3919d6917986253be02ba1588a6843a3`,
+  published 2026-11-16T20:52:48Z.
+- Discovery source:
+  the owner's pick,
+  named at [`doc/planning/bash-prompt-to-replace-starship.md`](../planning/bash-prompt-to-replace-starship.md)
+  lines 97 to 100 and 145;
+  prior-art research mentions it at
+  [`doc/research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md`](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md),
+  `Others`.
+- Base category:
+  inspectable open-source local technology.
+- Overlays:
+  incumbent dependency replacement,
+  high-trust execution inside the interactive shell,
+  native and prebuilt binary boundary.
+- Screening result:
+  recorded in the screening phase commit of this report.
+
+### ble.sh
+
+- Candidate:
+  ble.sh,
+  `https://github.com/akinomyoga/ble.sh`,
+  clone at commit `152942758f567e51fd17bdc7b3783d27b3c476aa`,
+  working-tree version `0.4.0-devel4`,
+  latest non-prerelease `v0.4.0-devel3`.
+- Discovery source:
+  named in the planning record's Starship bullet (lines 115 to 122) as what bash needs for a right prompt,
+  and mentioned in the prior-art research.
+- Base category:
+  inspectable open-source local technology.
+- Overlays:
+  incumbent dependency replacement,
+  high-trust execution inside the interactive shell.
+- Screening result and evidence:
+  owned by the separate ble.sh run at
+  [`doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`](evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md);
+  this report does not state that candidate's gate outcomes.
+
+### GNU readline as bash ships it, kept, with a repaint of this repository's own
+
+- Candidate:
+  GNU readline as bash ships it (`bash 5.3.20-3`,
+  `readline 8.3.6-1.1` on this machine),
+  kept,
+  with a repaint of this repository's own.
+- Discovery source:
+  incumbent named by the owner's requirement "Allow replacing readline"
+  (planning record lines 34 to 37) and the planning record's line-editor
+  candidate "readline with a repaint of our own" (lines 145 to 146).
+- Base category:
+  inspectable open-source local technology.
+- Overlays:
+  incumbent dependency replacement,
+  high-trust execution inside the interactive shell.
+- Screening result and evidence:
+  owned by the separate readline run at
+  [`doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`](evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md);
+  this report does not state that candidate's gate outcomes.
