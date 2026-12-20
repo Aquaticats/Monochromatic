@@ -131,7 +131,8 @@ struct ARemoval {
     target: PathBuf,
     /// Whether the name was a temporary link's.
     temporary: bool,
-    /// The tool id the distribution supplies, when a system-supplied row declares the name.
+    /// The tool id the distribution supplies,
+    /// when a system-supplied row declares the name.
     supplied_by: Option<String>,
 }
 
