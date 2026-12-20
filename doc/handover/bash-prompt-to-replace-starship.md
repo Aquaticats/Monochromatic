@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T09:39:00-05:00.
+State on 2026-12-20T09:43:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -11,12 +11,22 @@ Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-vet-bash-line-editors-for-independent-prompt-segments-1` writes the vet report under `doc/audit/` and vets Flyline.
-  It was started with three candidates and narrowed to this one.
 - `pi-vet-ble-sh-for-independent-prompt-segments-1` vets ble.sh into
   `doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`.
 - `pi-vet-readline-kept-for-independent-prompt-segments-1` vets readline kept with a repaint of our own into
   `doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`.
+
+## The Flyline vet is in
+
+[The vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) took Flyline out at one hard constraint:
+its right-aligned prompt part is cut or wrapped by character when it does not fit,
+never moved as a whole.
+On independent segments it passed with caveats the report lists.
+Whether that constraint binds the line editor,
+or the prompt as a whole,
+is the owner's to say.
+The scratch folder of that run is kept until the other two vet runs end,
+because they may read its notes.
 
 ## Next
 
