@@ -11,6 +11,10 @@
 
 /// Import the bounded reply sender used by held unlock and settle waiters.
 use std::sync::mpsc::SyncSender;
+/// Import shared ownership for the lookup path slice.
+use std::sync::Arc;
+/// Import the owned path type for captured lookup rows.
+use std::path::PathBuf;
 /// Import thread spawning for the workers that make quiet keystore calls.
 use std::thread;
 /// Import the monotone instant type a production retry deadline is returned as.
@@ -20,11 +24,16 @@ use std::time::Instant;
 use truepeak_core::KeystoreAnswer;
 /// Import the opened outcome variants the unlock helper compares against.
 use truepeak_core::PrivacyCacheOpened;
+/// Import the listed row type captured for the lookup fallback view.
+use truepeak_core::PrivacyCacheListed;
 
 /// Import the worker answer variants it sends back.
 use super::Read;
 /// Import the actor state these operations extend.
-use super::actor::ActorState;
+use super::actor::{
+    ActorState,
+    PendingListingFallback,
+};
 /// Import the no-Opus-content resolver for keystore-only unlocks.
 use super::actor_listing::no_opus_content;
 /// Import the event-reporting helpers shared by every keystore answer path.
@@ -381,6 +390,45 @@ impl ActorState {
         }
         retry.finish_attempt(now);
         self.apply_keystore_answer(answer, None);
+    }
+
+    /// What:
+    ///     `retry_unreachable_from_lookup` starts the quiet retry window for an unreachable answer
+    ///     found by a lookup or write,
+    ///     keeping its rows for the fallback that follows.
+    /// Why:
+    ///     a lookup must not start a new generation immediately on an unreachable keystore either.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// retryUnreachableFromLookup(paths, listed): boolean {
+    ///   if (this.unlocked || !this.library || this.exhausted) return false;
+    ///   this.pendingListingFallback = { paths: paths.slice(), view: listed.slice() };
+    ///   this.startKeystoreRetry(); return true;
+    /// }
+    /// ```
+    pub(super) fn retry_unreachable_from_lookup(
+        &mut self,
+        paths: &Arc<[PathBuf]>,
+        listed: &[PrivacyCacheListed],
+    ) -> bool {
+        if self.unlocked || self.library.is_none() || self.keystore_unreachable_exhausted {
+            return false;
+        }
+        let mut pending_paths: Vec<PathBuf> = Vec::with_capacity(paths.len());
+        for path in paths.iter() {
+            pending_paths.push(path.clone());
+        }
+        let mut view: Vec<PrivacyCacheListed> = Vec::with_capacity(listed.len());
+        for row in listed {
+            view.push(row.clone());
+        }
+        self.pending_listing_fallback = Some(PendingListingFallback {
+            paths: pending_paths,
+            view,
+        });
+        self.start_keystore_retry();
+        return true;
     }
 
     /// What:

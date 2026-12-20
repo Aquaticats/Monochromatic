@@ -260,9 +260,9 @@ impl ActorState {
         paths: &Arc<[PathBuf]>,
         listed: &[PrivacyCacheListed],
     ) -> bool {
-        let Some(lib) = self.library.as_mut() else {
+        if self.library.is_none() {
             return false;
-        };
+        }
         if self.unlocked {
             return true;
         }
@@ -277,7 +277,16 @@ impl ActorState {
         }
         let answer: KeystoreAnswer = self.keystore_source.answer();
         report_answer(&self.events, answer);
+        self.keystore_answer = Some(answer);
+        if answer == KeystoreAnswer::Unreachable
+            && self.retry_unreachable_from_lookup(paths, listed)
+        {
+            return false;
+        }
         let resolver_paths = Arc::clone(paths);
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
         let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
             let reader = FileReadAt::open(&resolver_paths[idx]).ok()?;
             let (cid, _) = content_id(&reader, ContentFormat::Opus).ok()?;
