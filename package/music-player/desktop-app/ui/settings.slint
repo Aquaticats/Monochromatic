@@ -440,6 +440,8 @@ export component SettingsPage inherits Rectangle {
     in property <bool> auto-play-enabled: false;
     // The line under the switch row's title, which states what the current choice does.
     in property <string> auto-play-text: "";
+    // The Settings-only broken-keystore line, or empty when that notice does not show.
+    in property <string> keystore-notice: "";
     // Fires when the switch row is clicked, or Space or Enter is pressed on it; the host flips and saves the setting.
     callback toggle-auto-play();
     callback invert-changed(bool);
@@ -725,6 +727,49 @@ export component SettingsPage inherits Rectangle {
                 width: root.width;
                 spacing: 0px;
                 padding-bottom: 18px;
+
+                // The Settings-only broken-keystore notice: a full-width warning card above the list, with a warning
+                // glyph and its text, so the state shows by shape and colour rather than colour alone.
+                if root.keystore-notice != "" : VerticalLayout {
+                    padding-left: root.side-margin;
+                    padding-right: root.side-margin;
+                    padding-top: 16px;
+                    keystore-notice-card := Rectangle {
+                        height: max(48px, notice-content.preferred-height);
+                        border-radius: root.group-radius;
+                        background: Theme.secondary-container;
+                        notice-content := HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 24px;
+                                    height: 24px;
+                                    Path {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
+                                        fill: Theme.on-secondary-container;
+                                    }
+                                }
+                            }
+                            keystore-notice-text := Text {
+                                horizontal-stretch: 1;
+                                text: root.keystore-notice;
+                                color: Theme.on-secondary-container;
+                                font-size: Theme.body-medium;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
 
                 // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
                 Rectangle {

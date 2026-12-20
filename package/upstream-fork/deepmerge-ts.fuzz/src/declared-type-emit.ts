@@ -3,7 +3,7 @@
 
  Each case passes every input as `widen<T>(value)` (so the declared type, not
  the literal, drives inference) and assigns the runtime result, written as a
- literal, to a variable of the call's static result type. `tsc` accepting a
+ literal, to a variable of the call's static result type. `tsrs` accepting a
  case proves the runtime result fits the declared-input result type.
 
  @module

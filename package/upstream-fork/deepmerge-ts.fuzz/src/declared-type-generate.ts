@@ -4,7 +4,7 @@
  Each case draws declared input types (`./declared-type-arbitrary.ts`),
  values that conform to them (`./declared-type-sample.ts`), and runs
  deepmerge-ts on those values; `./declared-type-emit.ts` writes the case as
- TypeScript for `tsc` to check.
+ TypeScript for `tsrs` to check.
 
  Entry points covered: `deepmerge`, `deepmergeFastUnsafe`, `deepmergeInto`
  (the asserted target type against the mutated target), and

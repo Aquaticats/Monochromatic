@@ -45,13 +45,13 @@ const repositoryRoot = join(
 const COMPILER_DEADLINE_MS = 60_000;
 
 /**
- Workspace compiler, so the fixture is checked by the version the package
+ Workspace `tsrs` compiler, so the fixture is checked by the version the package
  declares.
  */
 const COMPILER_PATH = join(
-  dirname(createRequire(import.meta.url,).resolve('typescript/package.json',),),
+  dirname(createRequire(import.meta.url,).resolve('tsrs/package.json',),),
   'bin',
-  'tsc',
+  'tsrs',
 );
 
 /**
@@ -395,5 +395,21 @@ await describe({
       ],
     },),
     //endregion Set checks
+    describe({
+      name: 'workspace compiler',
+      children: [
+        it({
+          name: 'resolves to the workspace tsrs compiler',
+          fn: async () => {
+            const { stdout, } = await execFileAsync(
+              process.execPath,
+              [COMPILER_PATH, '--version',],
+              { encoding: 'utf8', },
+            );
+            expect(stdout,).toContain('tsrs ',);
+          },
+        },),
+      ],
+    },),
   ],
 },);
