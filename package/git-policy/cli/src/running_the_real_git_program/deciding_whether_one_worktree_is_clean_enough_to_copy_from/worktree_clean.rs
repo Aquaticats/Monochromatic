@@ -267,13 +267,16 @@ pub struct DirtySource {
 }
 
 /// What:
-///  For a worktree `check_clean` refused with the ordinary change `why`,
+///  For a worktree `check_clean` refused with the change or the held `index.lock` `why`,
 /// what `HEAD` names,
 /// or the refusal that a restore cannot undo when the index holds one anywhere.
 /// Why:
 ///   The first refusal hides the rest:
 /// a staged edit can come before a submodule or a skip-worktree entry,
 /// and only a look at every entry tells a change a reset undoes from a state it does not.
+///  The index bytes of a source whose `index.lock` another command holds are whole,
+/// because Git writes the lock and renames it over the index,
+/// so the restore reads them as it reads any source with changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

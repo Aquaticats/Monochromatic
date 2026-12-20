@@ -264,7 +264,12 @@ pub(crate) fn apply_update(
             app.set_playback_mode(playback_mode_to_int(*mode));
             crate::ui_state_log::emit(app, "playback-mode");
         }
+        Update::KeystoreEvent(event) => {
+            crate::keystore_notices::observe_event(app, *event);
+            return;
+        }
     }
+    crate::keystore_notices::refresh(app);
 }
 
 /// What:

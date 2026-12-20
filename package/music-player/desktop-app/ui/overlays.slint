@@ -11,10 +11,12 @@ export struct FeedbackItem {
     id: string,
     // Message text; wraps to two lines and elides beyond that.
     text: string,
-    // 0 for an error, 1 for the Undo and notice pill.
+    // 0 for an error, 1 for the Undo and notice pill, 2 for a persistent keystore warning.
     kind: int,
     // Label of the action button, or an empty string when there is none.
     action-label: string,
+    // True when the message offers its dismiss control; persistent keystore notices keep their state instead.
+    dismissible: bool,
 }
 
 // Stacked feedback messages. Each message is content width and left aligned, and the caller bounds the width (D83).
@@ -24,6 +26,8 @@ export component FeedbackOverlay inherits Rectangle {
     in property <[FeedbackItem]> items: [];
     // Widest a message may be; a message wraps to two lines within it. Zero leaves messages unbounded.
     in property <length> available-width: 0px;
+    // True for the app; preview captures set false so the card is drawn without waiting for the fade to advance.
+    in property <bool> animate-enter: true;
 
     // Fired with the item id when the dismiss control is pressed.
     callback dismiss(string);
@@ -46,17 +50,17 @@ export component FeedbackOverlay inherits Rectangle {
             // Error keeps the error container and the content on it (D83). Every other kind is the Undo and notice pill,
             // which takes the theme's inverse surface and inverse on-surface (D8 as amended on 2026-12-04), the pair
             // Material 3's own snackbar uses, so the pill stands out against the list in both schemes.
-            property <color> container: item.kind == 0 ? Theme.error-container : Theme.inverse-surface;
-            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.inverse-on-surface;
-            // Colour of the action button's label: an error's error colour, the pill's inverse primary.
-            property <color> action: item.kind == 0 ? Theme.error : Theme.inverse-primary;
+            property <color> container: item.kind == 0 ? Theme.error-container : item.kind == 2 ? Theme.secondary-container : Theme.inverse-surface;
+            property <color> content: item.kind == 0 ? Theme.on-error-container : item.kind == 2 ? Theme.on-secondary-container : Theme.inverse-on-surface;
+            // Colour of the action button's label: an error's error colour, a warning's primary, the pill's inverse primary.
+            property <color> action: item.kind == 0 ? Theme.error : item.kind == 2 ? Theme.primary : Theme.inverse-primary;
             // Colors of the two rings a control on this card draws (D117). The error card keeps the theme's primary and
             // on-primary pair, which contrasts with its container. The pill draws the inverse primary near, the accent
             // colour its Undo label takes, and the pill's own fill around it, which is D117's amendment of 2026-12-04:
             // primary reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one, while the inverse primary
             // holds 4.5 to 1 on the pill at rest under every accent the theme tests sweep.
-            property <color> ring-near: item.kind == 0 ? Theme.primary : Theme.inverse-primary;
-            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : Theme.inverse-surface;
+            property <color> ring-near: item.kind == 0 ? Theme.primary : item.kind == 2 ? Theme.primary : Theme.inverse-primary;
+            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : item.kind == 2 ? Theme.on-primary : Theme.inverse-surface;
 
             horizontal-stretch: 0;
             // Content width, capped by the caller's width.
@@ -66,7 +70,7 @@ export component FeedbackOverlay inherits Rectangle {
             border-radius: 24px;
             // Fade in when the message appears, so it does not pop onto the deck (D83). It starts at 0 and `init` raises it
             // to 1, which plays the animation; the host removes the message when its time runs out or it is dismissed.
-            property <float> enter: 0;
+            property <float> enter: root.animate-enter ? 0 : 1;
             opacity: card.enter;
             animate enter { duration: Theme.motion-enter; easing: ease-out; }
             init => {
@@ -120,17 +124,21 @@ export component FeedbackOverlay inherits Rectangle {
                 spacing: 12px;
                 alignment: center;
 
-                // Warning glyph, 24px with 12px gap after it, only on errors.
-                if item.kind == 0 : Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    Path {
-                        width: parent.width;
-                        height: parent.height;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
-                        fill: card.content;
+                // Warning glyph, 24px with 12px gap after it, on errors and keystore warnings. Its column stretches to
+                // the row height and centres the glyph on the text block, as the Settings notice card does.
+                if item.kind == 0 || item.kind == 2 : VerticalLayout {
+                    alignment: center;
+                    warning-glyph := Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z";
+                            fill: card.content;
+                        }
                     }
                 }
 
@@ -139,7 +147,15 @@ export component FeedbackOverlay inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    message-text := Text {
+                    if item.kind == 2 : warning-text := Text {
+                        horizontal-stretch: 1;
+                        text: item.text;
+                        color: card.content;
+                        font-size: Theme.body-medium;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                    if item.kind != 2 : message-text := Text {
                         horizontal-stretch: 1;
                         text: item.text;
                         color: card.content;
@@ -152,10 +168,11 @@ export component FeedbackOverlay inherits Rectangle {
                     }
                 }
 
-                // Action button, 48px target, only when the item carries a label.
+                // Action button, at least one Theme.touch-target square, only when the item carries a label. The label's
+                // 16px horizontal padding sits inside the explicit 48px-minimum-wide and 48px-high hit cell.
                 if item.action-label != "" : action-target := Rectangle {
-                    width: max(48px, action-text.preferred-width + 16px);
-                    height: 48px;
+                    width: max(Theme.touch-target, action-text.preferred-width + 16px);
+                    height: Theme.touch-target;
                     // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
                     // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
                     // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more
@@ -178,6 +195,10 @@ export component FeedbackOverlay inherits Rectangle {
                         vertical-alignment: center;
                     }
                     action-touch := TouchArea {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
                         mouse-cursor: pointer;
                         accessible-role: button;
                         accessible-label: item.action-label;
@@ -207,7 +228,7 @@ export component FeedbackOverlay inherits Rectangle {
                 }
 
                 // Dismiss control, a 48px target with a 24px close glyph centred inside.
-                dismiss-target := Rectangle {
+                if item.dismissible : dismiss-target := Rectangle {
                     width: 48px;
                     height: 48px;
                     // Circular hover and pressed layer, 40 px centered in the 48 px dismiss target.
