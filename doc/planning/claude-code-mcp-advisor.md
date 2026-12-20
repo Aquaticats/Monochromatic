@@ -2039,9 +2039,19 @@ The measurement plan (proposal):
   and choose the deadline from the measured spread with the margin stated beside the number,
   as rule `LQM` requires.
 
-Until that number exists,
-the server has no shipped deadline of its own (proposal),
-and the outer bounds are Claude Code's:
+The number was set on 2026-12-20 from five Fable reads at `xhigh` of recorded long conversations:
+176.5 s,
+199.6 s,
+322.2 s and 332.4 s,
+with no order by input size,
+because a review's time follows how long the reviewer thinks.
+The deadline is twice the longest,
+664.8 s
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`;
+the margin's reason stands beside `ADVISOR_CALL_DEADLINE_MS` in
+`package/advisor/claude-code-mcp/src/index.ts`).
+The outer bounds are Claude Code's:
 its MCP page gives a stdio call with no progress thirty minutes,
 and a per-server `timeout` field caps a whole call (record fact,
 interview record).
@@ -2235,9 +2245,17 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   construct sessions of increasing size and run the reviewer command;
   read the JSON result's `modelUsage` and any refusal text,
   and record the shape of each.
-- A real plan-limit or provider refusal of the first model,
-  and whether `--fallback-model` acts on it:
-  no real refusal was produced;
+- A real plan-limit refusal was measured on 2026-12-20:
+  `terminal_reason` `api_error`,
+  `api_error` `usage_limit_reached`,
+  `api_error_status` 429,
+  and a result text that names a reset time
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`,
+  "The plan-limit refusal");
+  the server asks the next model of its list on it.
+  Before that,
+  no real refusal had been produced;
   local endpoint stand-ins produced a simulated 529 that fell back after retries and a simulated
   429 that did not fall back within its configured retries,
   with standard error empty,
@@ -2246,10 +2264,8 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   (record fact,
   `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
   Question 6).
-  Probe:
-  a shell run with a configured plan-limit refusal and a fallback model,
-  recording the JSON result,
-  `modelUsage` and standard error.
+  The server does not use `--fallback-model`,
+  so whether that flag acts on it stays unprobed and no longer matters to the design.
 - The threshold at which an output limit cuts an answer,
   and why a run at 1024 reported completion with a result that began mid-sentence:
   probes measured the error shape at 64 and 256 and the completion-flagged mid-sentence result at
@@ -2394,11 +2410,11 @@ The status of each step on 2026-12-20 is recorded in
 `doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway":
 steps 1 to 8 are done;
 step 10 has run but for two calls at the same moment from a real session;
-step 9 waits for the owner's word on how much usage the measurement may spend,
-and steps 11 and 12 follow it;
-probes still owed are a session id made stale by a resume,
-several scripts at once in Code Mode,
-and a refusal for a plan limit.
+step 9 has set the deadline and kept the effort,
+with five of the seven runs the owner chose answered;
+step 11 waits for the owner's word and step 12 follows it;
+probes still owed are a session id made stale by a resume
+and several scripts at once in Code Mode.
 
 1.  Probe a call made from a script in an interactive Code Mode session:
     what `_meta` carries,
@@ -2542,6 +2558,15 @@ and a refusal for a plan limit.
     the measurement record states the spread,
     the chosen deadline with its margin and the effort level,
     or the values stay unset and the open owner question is recorded.
+    Status: done.
+    The deadline is twice the longest measured call,
+    664.8 s,
+    and the effort stays `xhigh`:
+    the one comparison of efforts decides nothing,
+    because the plan's Fable limit refused the repeats that would have measured the spread
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/`
+    `measurements-of-the-reviewer-on-recorded-long-sessions.md`).
 10. Verify the built server at the user boundary in a throwaway profile,
     registered at user scope with the permission rule,
     through real sessions:

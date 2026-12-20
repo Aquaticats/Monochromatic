@@ -143,15 +143,18 @@ the probe record measured that `--setting-sources ''` removes the owner's auto-m
 and that the built-in advisor is removed by the environment variable below.
 `--fallback-model`, `--max-budget-usd`, `--bare` and resume flags are never passed;
 the server drives the ordered fallback itself so it can name why an earlier model did not answer,
-and no cost cap is implemented.
+and a call has no money cap,
+as the owner decided (Q43 in `doc/handover/claude-code-mcp-advisor-grilling.md`).
 The deadline is an input of the code that composes a call;
-the entry file passes the named ten-minute constant `ADVISOR_CALL_DEADLINE_MS`,
-whose comment cites the one measured 5 min 22 s read of 348,000 tokens,
-and step nine of the planning document replaces it with the measured deadline.
+the entry file passes `ADVISOR_CALL_DEADLINE_MS`,
+twice the longest advisor call measured on a recorded long session
+(332.4 s;
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`).
 The reviewer effort is an optional input of `createAdvisorServer` and `runAdvisorCall`,
 passed to every attempt;
-the entry file passes the named constant `ADVISOR_REVIEWER_EFFORT` (`xhigh`) beside the deadline constant,
-whose comment says the value is a placeholder until step nine records the measured effort.
+the entry file passes the named constant `ADVISOR_REVIEWER_EFFORT` (`xhigh`) beside the deadline constant;
+one comparison of `high` and `xhigh` is recorded beside it,
+and the spread between repeated runs that would let it decide is not measured.
 When no effort is given, no `--effort` argument is passed.
 
 The reviewer's environment is built from the base environment,
@@ -512,10 +515,8 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 
 - The real `claude` and real Claude Code session check against the built server is the coordinating session's later step;
   this package registers nothing and edits no owner setting.
-- Reviewer effort and the shipped deadline are still unmeasured;
-  the entry's `ADVISOR_CALL_DEADLINE_MS` ten-minute constant and `ADVISOR_REVIEWER_EFFORT` placeholder
-  are pending step nine of the planning document.
-- How the cutter shares the room between head and tail is still the proposal in `@monochromatic-dev/advisor-evidence-size`.
+- The spread between repeated reviews is not measured,
+  so the comparison of reviewer efforts decides nothing yet.
 - The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
   or nested and duplicate-call-id subagent files, as the section above states.
 - Whether a size refusal reports a context window is unmeasured; the retry uses a reported window when present, the refusal's stated request size and limit when it names both, and halving when it names neither.
