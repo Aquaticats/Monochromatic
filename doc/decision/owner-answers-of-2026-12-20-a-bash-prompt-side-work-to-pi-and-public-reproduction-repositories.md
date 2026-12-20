@@ -125,6 +125,28 @@ which needs a test;
 if it cannot,
 Flyline is out."
 
+## Which line editor the prompt is built on
+
+Told that Flyline as shipped fails `before-enter` in full,
+that a small change to Flyline mended refusing and editing but not the Ctrl+C fault,
+and that the repaint under plain readline works in the plain case and is wrong until the next prompt in others,
+the owner chose "Plain readline (Recommended)".
+The option's text:
+"Keep readline;
+our own program computes each segment,
+lays out the first line and repaints it.
+Pros:
+before-enter unchanged;
+layout declared by us,
+whole-segment moves included;
+no third-party code inside the shell.
+Cons:
+the first line is wrong until the next prompt after a wrapped input line,
+a completion listing,
+clear screen or a late segment,
+unless we build fixes for each;
+everything is ours to write."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

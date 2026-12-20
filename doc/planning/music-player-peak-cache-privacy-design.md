@@ -1280,6 +1280,24 @@ and a notice comes before the wait gets long.
 The wording is the app's;
 on Windows and Android it isn't a "keyring".
 
+Where the build filled this table in:
+the table leaves four things unsaid,
+and the round that built the decision on 2026-12-20 chose them
+(`package/music-player/truepeak-core/src/cache_keystore_notices.rs`).
+The owner has not reviewed these choices,
+and any of them is open to change.
+
+- "No keystore answered" means the keystore was unreachable.
+   A keystore that needs the person,
+   one that has lost its item,
+   and one that opened each count as an answer,
+   and clear the settings line for the rest of the launch.
+- The 2 s of "Measuring again" count from the moment a new generation starts while an older one exists.
+- "Waiting for your keyring" also goes when a later answer no longer says that the keystore needs the person.
+- The player may let the system ask once:
+   the permission is given on one decision only,
+   and a dismissed prompt forbids another automatic ask for the rest of the launch.
+
 Per platform:
 
 - Android:
