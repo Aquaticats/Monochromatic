@@ -2421,7 +2421,7 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
         .join("cli-git-trash");
     let trash: PathBuf = std::fs::read_dir(trashes.as_path())
         .expect("the clone's trash lists")
-        .filter_map(|entry| return entry.ok().map(|entry| return entry.path()))
+        .filter_map(|entry| return entry.ok().map(|found| return found.path()))
         .next()
         .expect("the clone's trash has its directory");
     let mut copied_lock_in_trash: bool = false;
