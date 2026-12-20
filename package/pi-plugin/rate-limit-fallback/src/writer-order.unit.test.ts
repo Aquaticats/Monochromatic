@@ -16,6 +16,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
   WRITER_AND_REVIEWER_MODELS,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';
@@ -74,18 +75,24 @@ function labelsOf(modelId: string,): readonly string[] {
 }
 
 /**
- Exact member labels the writer pool asks, in the owner's order.
+ Exact member labels the writer pool asks, in the owner's order, with Ember last.
  */
-const WRITER_LABELS: readonly string[] = WRITER_TARGETS.map(function labelOfTarget(target,) {
-  return labelOf(target,);
-},);
+const WRITER_LABELS: readonly string[] = [
+  ...WRITER_TARGETS.map(function labelOfTarget(target,) {
+    return labelOf(target,);
+  },),
+  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+];
 
 /**
  Exact member labels the reviewer pool asks, which the writer's list matches.
  */
-const REVIEWER_LABELS: readonly string[] = REVIEWER_TARGETS.map(function labelOfTarget(target,) {
-  return labelOf(target,);
-},);
+const REVIEWER_LABELS: readonly string[] = [
+  ...REVIEWER_TARGETS.map(function labelOfTarget(target,) {
+    return labelOf(target,);
+  },),
+  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+];
 
 await describe({
   name: 'the writer pool',
