@@ -6,10 +6,16 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import {
+  machineFolderLeftover,
+  runCommitTemplateLeftover,
+} from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
+import type { Leftover, } from '../types.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
 import {
-  gcloudRunCommitTemplateLines,
+  listRunCommitTemplateDisks,
+  RUN_COMMIT_TEMPLATE_LABEL,
 } from './run-commit-templates.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
@@ -53,7 +59,7 @@ function unprefixedLeftoverName(machine: GcloudMachine,): string {
  const leftovers = await gcloudLeftovers();
  ```
  */
-export async function gcloudLeftovers(): Promise<readonly string[]> {
+export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
   /**
    The project the commands run in.
    */
@@ -74,12 +80,27 @@ export async function gcloudLeftovers(): Promise<readonly string[]> {
   /**
    Kept `run-commit` template disks, named with their zone and label.
    */
-  const templates = await gcloudRunCommitTemplateLines({
+  const templates = (await listRunCommitTemplateDisks({
     project,
     zones,
+  },)).map(function templateEntry(disk,) {
+    /**
+     Template label name the removing command takes.
+     */
+    const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
+    return runCommitTemplateLeftover({
+      backend: 'gcloud',
+      display: `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${templateName})`,
+      name: templateName,
+    },);
   },);
   return [
-    ...folders,
+    ...folders.map(function folderEntry(name,) {
+      return machineFolderLeftover({
+        backend: 'gcloud',
+        name,
+      },);
+    },),
     ...templates,
   ];
 }

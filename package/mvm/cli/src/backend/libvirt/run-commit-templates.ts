@@ -358,8 +358,93 @@ export async function removeLocalRunCommitBackingLinks({
 }
 
 /**
+ The names of the machines whose hidden backing links still point at one
+ template, read from the hidden link names in the templates folder.
+
+ @param dir - folder holding templates
+
+ @param templateName - worktree template name
+
+ @returns machine names, sorted
+
+ @example
+ ```ts
+ await localRunCommitBackingMachineNames({ dir: '/data/run-commit', templateName: 'wt-a' });
+ ```
+ */
+export async function localRunCommitBackingMachineNames({
+  dir,
+  templateName,
+}: {
+  readonly dir: string;
+  readonly templateName: string;
+},): Promise<readonly string[]> {
+  validateName(templateName,);
+  /**
+   Prefix every backing link of this template begins with.
+   */
+  const prefix = `.${templateName}.`;
+  /**
+   Suffix every backing link ends with.
+   */
+  const suffix = `.backing${LOCAL_RUN_COMMIT_TEMPLATE_SUFFIX}`;
+  try {
+    /**
+     Entries of the templates folder.
+     */
+    const entries = await readdir(dir,);
+    return entries
+      .filter(function isBackingLinkOfTemplate(entry,) {
+        return entry.startsWith(prefix,) && entry.endsWith(suffix,)
+          && (entry.length > (prefix.length + suffix.length));
+      },)
+      .map(function machineOf(entry,) {
+        return entry.slice(
+          prefix.length,
+          -suffix.length,
+        );
+      },)
+      .toSorted();
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}
+
+/**
+ One description per kept worktree template, naming its path so a person sees
+ what stays on this host.
+
+ @param dir - folder holding templates
+
+ @param name - template name
+
+ @returns the template's display line
+
+ @example
+ ```ts
+ localRunCommitTemplateDisplay({ dir: '/data/run-commit', name: 'wt-a' });
+ ```
+ */
+export function localRunCommitTemplateDisplay({
+  dir,
+  name,
+}: {
+  readonly dir: string;
+  readonly name: string;
+},): string {
+  return `run-commit template ${name} at ${localRunCommitTemplatePath({
+    dir,
+    templateName: name,
+  },)} (a warm cache, not a machine)`;
+}
+
+/**
  One line per kept worktree template, naming its path so a person sees what
- stays on this host and what removes it.
+ stays on this host.
 
  @param dir - folder holding templates
 
@@ -376,10 +461,10 @@ export async function localRunCommitTemplateLines({
   readonly dir: string;
 },): Promise<readonly string[]> {
   return (await listLocalRunCommitTemplates({ dir, },)).map(function lineOf(name,) {
-    return `run-commit template ${name} at ${localRunCommitTemplatePath({
+    return localRunCommitTemplateDisplay({
       dir,
-      templateName: name,
-    },)} (a warm cache, not a machine; remove the file when the template is no longer needed)`;
+      name,
+    },);
   },);
 }
 
