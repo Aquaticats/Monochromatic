@@ -1,0 +1,77 @@
+// Probe seven: does the session id in an MCP server's environment still name the calling conversation after /clear?
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const keep = process.env.PROBE_KEEP_DIR ?? '.';
+const startedAtMs = Date.now();
+let callIndex = 0;
+const send = (message: unknown) => process.stdout.write(JSON.stringify(message) + '\n');
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const projectsRoot = join(homedir(), '.claude', 'projects');
+const cwdSlug = process.cwd().replace(/[^A-Za-z0-9]/g, '-');
+let skippedForSize = 0;
+const recentSessionFiles = (withinMs: number) => {
+  const found: string[] = [];
+  skippedForSize = 0;
+  for (const project of readdirSync(projectsRoot).filter((name) => name === cwdSlug)) {
+    let names: string[] = [];
+    try { names = readdirSync(join(projectsRoot, project)); } catch { continue; }
+    for (const name of names) {
+      if (!name.endsWith('.jsonl')) continue;
+      const path = join(projectsRoot, project, name);
+      try { const stat = statSync(path); if (Date.now() - stat.mtimeMs >= withinMs) continue; if (stat.size > 20_000_000) { skippedForSize += 1; continue; } found.push(path); } catch { /* gone */ }
+    }
+  }
+  return found;
+};
+const describeFile = (path: string, envId: string | undefined, ourId: string | undefined) => {
+  const text = readFileSync(path, 'utf8');
+  const rows = text.split('\n').filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return { type: 'unparsed' }; } });
+  return {
+    isTheFileTheEnvironmentNames: envId !== undefined && path.endsWith('/' + envId + '.jsonl'),
+    rows: rows.length,
+    holdsThisCallsId: ourId !== undefined && text.includes(ourId),
+    promptsAHumanTyped: rows.filter((row) => row.type === 'user' && row.origin?.kind === 'human').length,
+    holdsAClearCommandRecord: text.includes('<command-name>/clear</command-name>'),
+    callStartedRecords: rows.filter((row) => row.type === 'call-started').length,
+    sessionIdsInItsRecords: new Set(rows.map((row) => row.sessionId).filter(Boolean)).size,
+    itsRecordsNameTheEnvironmentId: envId !== undefined && rows.some((row) => row.sessionId === envId),
+    secondsSinceItChanged: Math.round((Date.now() - statSync(path).mtimeMs) / 1000),
+  };
+};
+
+const lines = createInterface({ input: process.stdin });
+lines.on('line', async (line) => {
+  let message: any;
+  try { message = JSON.parse(line); } catch { return; }
+  if (message.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'probe', version: '0.0.7' } } });
+  } else if (message.method === 'tools/list') {
+    send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'probe', description: 'Records how this call reached the server and returns a short line.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] } });
+  } else if (message.method === 'tools/call') {
+    callIndex += 1;
+    const myIndex = callIndex;
+    const envId = process.env.CLAUDE_CODE_SESSION_ID;
+    const ourId = message.params?._meta?.['claudecode/toolUseId'] as string | undefined;
+    const record: any = { callIndexInThisServerProcess: myIndex, serverProcess: process.pid, serverAgeMs: Date.now() - startedAtMs, environmentHasASessionId: Boolean(envId), metaIdStartsWith: ourId ? ourId.slice(0, 5) : null, samples: [] };
+    send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'probe seven recorded call ' + myIndex }] } });
+    const repliedAt = Date.now();
+    record.projectFolderOfTheWorkingDirectoryExists = existsSync(join(projectsRoot, cwdSlug));
+    writeFileSync(join(keep, 'call-' + process.pid + '-' + myIndex + '.json'), JSON.stringify(record, null, 2));
+    for (const waitMs of [1500, 5000, 10000]) {
+      await sleep(Math.max(0, waitMs - (Date.now() - repliedAt)));
+      try {
+        const files = recentSessionFiles(180000);
+        record.samples.push({ msAfterTheReply: Date.now() - repliedAt, filesLookedAt: files.length, filesSkippedForTheirSize: skippedForSize, filesChangedInTheLastThreeMinutes: files.map((path) => describeFile(path, envId, ourId)).filter((file) => file.holdsThisCallsId || file.isTheFileTheEnvironmentNames) });
+      } catch (error) { record.samples.push({ msAfterTheReply: Date.now() - repliedAt, failed: String(error).slice(0, 300) }); }
+      writeFileSync(join(keep, 'call-' + process.pid + '-' + myIndex + '.json'), JSON.stringify(record, null, 2));
+    }
+    writeFileSync(join(keep, 'done-' + process.pid + '-' + myIndex + '.txt'), 'done\n');
+  } else if (message.method === 'ping') {
+    send({ jsonrpc: '2.0', id: message.id, result: {} });
+  } else if (message.id !== undefined) {
+    send({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'method not found: ' + message.method } });
+  }
+});

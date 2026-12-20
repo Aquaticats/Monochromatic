@@ -356,6 +356,15 @@ fn report_after_a_landing(reported: Result<(), TransactionStop>) {
             "serviceCommit",
             format!("the commit landed and the work after it failed: {words}").as_str(),
         ),
+        TransactionStop::CoreFinding {
+            core_id,
+            code,
+            message,
+        } => warn(
+            "serviceCommit",
+            format!("the commit landed and the work after it failed ({core_id}/{code}): {message}")
+                .as_str(),
+        ),
         TransactionStop::Failed {
             code,
             message,

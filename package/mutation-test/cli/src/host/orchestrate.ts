@@ -327,7 +327,7 @@ export async function orchestrateRun(options: OrchestrateOptions,): Promise<RunO
               position: 1,
               rerunCount: rerunCounts.get(id,) ?? 0,
               confirmed: true,
-              detail: 'red baseline: selected tests fail on unmutated code',
+              detail: 'red baseline: unmutated package failed its gates',
             },
           );
         }

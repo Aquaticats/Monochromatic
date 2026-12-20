@@ -1,6 +1,6 @@
 ### ai-title
 
-count in the session: 254
+count in the session: 279
 
 {
  "type": "ai-title",
@@ -10,7 +10,7 @@ count in the session: 254
 
 ### api-request
 
-count in the session: 237
+count in the session: 251
 
 {
  "type": "api-request",
@@ -71,7 +71,7 @@ count in the session: 237
 
 ### api-request-blob
 
-count in the session: 420
+count in the session: 588
 
 {
  "type": "api-request-blob",
@@ -99,7 +99,7 @@ count in the session: 420
 
 ### api-request-route
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "api-request-route",
@@ -110,7 +110,7 @@ count in the session: 255
 
 ### api-request-shape
 
-count in the session: 1
+count in the session: 2
 
 {
  "type": "api-request-shape",
@@ -175,7 +175,7 @@ count in the session: 1
 
 ### assistant / model / advisor_tool_result
 
-count in the session: 3
+count in the session: 4
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -285,7 +285,7 @@ count in the session: 3
 
 ### assistant / model / server_tool_use
 
-count in the session: 4
+count in the session: 5
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -396,7 +396,7 @@ count in the session: 4
 
 ### assistant / model / text
 
-count in the session: 37
+count in the session: 38
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -481,7 +481,7 @@ count in the session: 37
 
 ### assistant / model / thinking
 
-count in the session: 227
+count in the session: 244
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -566,7 +566,7 @@ count in the session: 227
 
 ### assistant / model / tool_use
 
-count in the session: 431
+count in the session: 457
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -660,7 +660,7 @@ count in the session: 431
 
 ### assistant / other / tool_use
 
-count in the session: 589
+count in the session: 627
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -724,7 +724,7 @@ count in the session: 589
 
 ### atis-latch
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "atis-latch",
@@ -734,7 +734,7 @@ count in the session: 255
 
 ### attachment / advisor_tool / rendered-as-system
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -766,7 +766,7 @@ count in the session: 1
 
 ### attachment / agent_listing_delta / rendered-as-system
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -883,9 +883,42 @@ count in the session: 5
  "dataFlowOn": true
 }
 
+### attachment / compact_file_reference / rendered-as-user
+
+count in the session: 5
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "compact_file_reference",
+  "filename": "<string of 136 characters>",
+  "displayPath": "<string of 111 characters>",
+  "pathOnly": true
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 323 characters>"
+  }
+ ],
+ "renderedRole": "user",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
 ### attachment / credential_org
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -940,7 +973,7 @@ count in the session: 8
 
 ### attachment / date / rendered-as-system
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1006,7 +1039,7 @@ count in the session: 3
 
 ### attachment / environment / rendered-as-system
 
-count in the session: 9
+count in the session: 12
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1046,7 +1079,7 @@ count in the session: 9
 
 ### attachment / hook_success
 
-count in the session: 431
+count in the session: 458
 
 {
  "parentUuid": null,
@@ -1077,7 +1110,7 @@ count in the session: 431
 
 ### attachment / instructions / rendered-as-user
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1111,9 +1144,57 @@ count in the session: 1
  "dataFlowOn": true
 }
 
-### attachment / mcp_instructions_delta / rendered-as-system
+### attachment / invoked_skills / rendered-as-system
 
 count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "invoked_skills",
+  "skills": [
+   {
+    "name": "update-config",
+    "path": "<string of 21 characters>",
+    "content": "<string of 35462 characters>"
+   },
+   {
+    "name": "pi-as-subagent",
+    "path": "<string of 30 characters>",
+    "content": "<string of 27117 characters>"
+   },
+   {
+    "name": "choosing-technology",
+    "path": "<string of 35 characters>",
+    "content": "<string of 37481 characters>"
+   },
+   "<2 more>"
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 103091 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / mcp_instructions_delta / rendered-as-system
+
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1154,7 +1235,7 @@ count in the session: 1
 
 ### attachment / model / rendered-as-system
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1186,9 +1267,9 @@ count in the session: 1
  "dataFlowOn": true
 }
 
-### attachment / poll_events
+### attachment / poll_events / delivered-outside-a-poll-call
 
-count in the session: 208
+count in the session: 41
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1226,9 +1307,40 @@ count in the session: 208
  "dataFlowOn": true
 }
 
+### attachment / poll_events / delivered-through-a-poll-call
+
+count in the session: 180
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "poll_events",
+  "deliveredVia": "<string of 9 characters>",
+  "pollCall": "<string of 30 characters>",
+  "envelopes": [],
+  "kinds": [],
+  "remainingWakeCount": "<number>",
+  "provenance": [
+   null
+  ]
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
 ### attachment / prompt_snapshot
 
-count in the session: 2
+count in the session: 4
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1265,9 +1377,9 @@ count in the session: 2
  "dataFlowOn": true
 }
 
-### attachment / queued_command / rendered-as-system
+### attachment / queued_command / origin-human / rendered-as-system
 
-count in the session: 75
+count in the session: 1
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1303,9 +1415,101 @@ count in the session: 75
  "dataFlowOn": true
 }
 
-### attachment / repl_mcp_servers / rendered-as-system
+### attachment / queued_command / origin-peer / rendered-as-system
 
 count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "queued_command",
+  "prompt": "<string of 1931 characters>",
+  "source_uuid": "<string of 36 characters>",
+  "delivery_id": "<string of 36 characters>",
+  "commandMode": "<string of 6 characters>",
+  "origin": {
+   "kind": "peer",
+   "from": "<string of 37 characters>",
+   "verifiedPeerPid": "<number>",
+   "verifiedPeerProcStart": "<string of 4 characters>",
+   "msg_id": "<string of 36 characters>",
+   "name": "CLI git rust implementation handover",
+   "fromMode": "<string of 6 characters>",
+   "body": "<string of 1769 characters>",
+   "verifiedLocal": true
+  },
+  "timestamp": "<string of 24 characters>",
+  "isMeta": true,
+  "reminderId": "<string of 16 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 2731 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / queued_command / origin-task-notification / rendered-as-system
+
+count in the session: 77
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "queued_command",
+  "prompt": "<string of 903 characters>",
+  "source_uuid": "<string of 36 characters>",
+  "delivery_id": "<string of 36 characters>",
+  "commandMode": "<string of 17 characters>",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "<string of 12 characters>"
+  },
+  "rowSource": "<string of 8 characters>",
+  "runId": "<string of 18 characters>",
+  "timestamp": "<string of 24 characters>"
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1434 characters>"
+  }
+ ],
+ "renderedInHumanTurn": [
+  {
+   "content": "<string of 1589 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / repl_mcp_servers / rendered-as-system
+
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1335,7 +1539,7 @@ count in the session: 1
 
 ### attachment / session_context / rendered-as-user
 
-count in the session: 1
+count in the session: 2
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1368,7 +1572,7 @@ count in the session: 1
 
 ### attachment / silent_turn_reminder / rendered-as-system
 
-count in the session: 43
+count in the session: 47
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1398,7 +1602,7 @@ count in the session: 43
 
 ### attachment / skill_listing / rendered-as-system
 
-count in the session: 2
+count in the session: 3
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1470,7 +1674,7 @@ count in the session: 1
 
 ### attachment / task_reminder / rendered-as-system
 
-count in the session: 44
+count in the session: 47
 
 {
  "parentUuid": "<string of 36 characters>",
@@ -1499,9 +1703,108 @@ count in the session: 44
  "dataFlowOn": true
 }
 
+### attachment / task_status / rendered-as-system
+
+count in the session: 2
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "task_status",
+  "taskId": "<string of 9 characters>",
+  "taskType": "<string of 10 characters>",
+  "description": "<string of 215 characters>",
+  "status": "<string of 7 characters>",
+  "deltaSummary": null,
+  "outputFilePath": "<string of 101 characters>",
+  "shell": {
+   "command": "<string of 515 characters>",
+   "kind": "bash",
+   "toolUseId": "<string of 41 characters>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "rendered": [
+  {
+   "content": "<string of 1046 characters>"
+  }
+ ],
+ "renderedRole": "system",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
+### attachment / thinking_drop
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "attachment": {
+  "type": "thinking_drop",
+  "requestId": "<string of 28 characters>",
+  "model": "<string of 16 characters>",
+  "querySource": "<string of 16 characters>",
+  "thinkingBlocksSent": "<number>",
+  "thinkingTurnsSent": "<number>",
+  "newlyDropped": {
+   "blockCount": "<number>",
+   "turnCount": "<number>",
+   "reason": "<string of 15 characters>",
+   "first": {
+    "messageIndex": "<number>",
+    "blockIndex": "<number>"
+   },
+   "last": {
+    "messageIndex": "<number>",
+    "blockIndex": "<number>"
+   },
+   "reasonCounts": {
+    "prefix_mismatch": "<number>"
+   }
+  },
+  "blockHashes": [
+   "<string of 13 characters>",
+   "<string of 13 characters>",
+   "<string of 13 characters>",
+   "<54 more>"
+  ],
+  "firstReportForThreadInProcess": false,
+  "clientChange": {
+   "kinds": "<string of 22 characters>",
+   "firstChangedMessageIndex": "<number>",
+   "baseline": "<string of 6 characters>",
+   "callNumber": "<number>"
+  }
+ },
+ "type": "attachment",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
+}
+
 ### call-started
 
-count in the session: 195
+count in the session: 207
 
 {
  "type": "call-started",
@@ -1516,7 +1819,7 @@ count in the session: 195
 
 ### data-flow-records
 
-count in the session: 520
+count in the session: 555
 
 {
  "type": "data-flow-records",
@@ -1525,9 +1828,26 @@ count in the session: 520
  "records": "<array>"
 }
 
+### derived-from
+
+count in the session: 1
+
+{
+ "type": "derived-from",
+ "v": "<number>",
+ "sessionId": "<string of 36 characters>",
+ "sessions": [
+  {
+   "type": "claude_code_session",
+   "id": "<string of 36 characters>",
+   "via": "<string of 7 characters>"
+  }
+ ]
+}
+
 ### file-history-delta
 
-count in the session: 48
+count in the session: 52
 
 {
  "type": "file-history-delta",
@@ -1560,7 +1880,7 @@ count in the session: 3
 
 ### last-prompt
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "last-prompt",
@@ -1570,7 +1890,7 @@ count in the session: 255
 
 ### mode
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "mode",
@@ -1580,7 +1900,7 @@ count in the session: 255
 
 ### permission-mode
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "permission-mode",
@@ -1590,7 +1910,7 @@ count in the session: 255
 
 ### queue-operation / dequeue
 
-count in the session: 170
+count in the session: 180
 
 {
  "type": "queue-operation",
@@ -1601,7 +1921,7 @@ count in the session: 170
 
 ### queue-operation / enqueue
 
-count in the session: 283
+count in the session: 301
 
 {
  "type": "queue-operation",
@@ -1613,7 +1933,7 @@ count in the session: 283
 
 ### queue-operation / remove
 
-count in the session: 113
+count in the session: 120
 
 {
  "type": "queue-operation",
@@ -1627,7 +1947,7 @@ count in the session: 113
 
 ### repl-mode
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "repl-mode",
@@ -1637,7 +1957,7 @@ count in the session: 255
 
 ### session-owner
 
-count in the session: 255
+count in the session: 280
 
 {
  "type": "session-owner",
@@ -1645,6 +1965,62 @@ count in the session: 255
  "organizationUuid": "<string of 36 characters>",
  "via": "<string of 5 characters>",
  "sessionId": "<string of 36 characters>"
+}
+
+### system / compact_boundary
+
+count in the session: 1
+
+{
+ "parentUuid": null,
+ "logicalParentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "type": "system",
+ "subtype": "compact_boundary",
+ "content": "<string of 22 characters>",
+ "level": "<string of 4 characters>",
+ "compactMetadata": {
+  "trigger": "<string of 4 characters>",
+  "preTokens": "<number>",
+  "postTokens": "<number>",
+  "cumulativeDroppedTokens": "<number>",
+  "durationMs": "<number>",
+  "precomputed": true,
+  "preservedSegment": {
+   "headUuid": "<string of 36 characters>",
+   "anchorUuid": "<string of 36 characters>",
+   "tailUuid": "<string of 36 characters>"
+  },
+  "preservedMessages": {
+   "anchorUuid": "<string of 36 characters>",
+   "uuids": [
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<524 more>"
+   ],
+   "allUuids": [
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<string of 36 characters>",
+    "<524 more>"
+   ]
+  },
+  "preCompactOrganizations": [
+   "<string of 36 characters>"
+  ],
+  "preCompactOrganizationsCoverStart": true
+ },
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
+ "dataFlowOn": true
 }
 
 ### tools-used
@@ -1681,6 +2057,41 @@ count in the session: 2
  "sessionId": "<string of 36 characters>",
  "version": "<string of 7 characters>",
  "gitBranch": "<string of 4 characters>",
+ "dataFlowOn": true
+}
+
+### user / string / compact-summary
+
+count in the session: 1
+
+{
+ "parentUuid": "<string of 36 characters>",
+ "isSidechain": false,
+ "promptId": "<string of 36 characters>",
+ "type": "user",
+ "message": {
+  "role": "user",
+  "content": "<string of 25948 characters>"
+ },
+ "isVisibleInTranscriptOnly": true,
+ "isCompactSummary": true,
+ "modelOnlyText": "<string of 450 characters>",
+ "uuid": "<string of 36 characters>",
+ "timestamp": "<string of 24 characters>",
+ "turnPosition": {
+  "promptIndex": "<number>",
+  "turnIndex": "<number>"
+ },
+ "turnPromptId": "<string of 36 characters>",
+ "turnOrigin": "<string of 5 characters>",
+ "session_id": "<string of 36 characters>",
+ "userType": "external",
+ "entrypoint": "cli",
+ "cwd": "<string of 24 characters>",
+ "sessionId": "<string of 36 characters>",
+ "version": "<string of 7 characters>",
+ "gitBranch": "<string of 4 characters>",
+ "slug": "<string of 59 characters>",
  "dataFlowOn": true
 }
 
@@ -1784,7 +2195,7 @@ count in the session: 5
 
 ### user / tool_result
 
-count in the session: 1019
+count in the session: 1084
 
 {
  "parentUuid": "<string of 36 characters>",

@@ -19,6 +19,7 @@ import {
   newestFinishedRunOf,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -128,6 +129,23 @@ if (usageWasAsked({
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'run-folder': {
+      type: 'string',
+      multiple: true,
+    },
+    agent: {
+      type: 'string',
+      multiple: true,
+    },
+    'runs-folder': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: wholeFinalMessageOptionsErrorOf,
+},);
 
 /**
  The run folders named, in the order they were written.

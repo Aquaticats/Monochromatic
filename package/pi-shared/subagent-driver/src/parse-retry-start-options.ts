@@ -5,6 +5,7 @@
  @module
  */
 
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   type RequiredOption,
   requiredSeconds,
@@ -192,6 +193,37 @@ export type RetryStartOptions = {
  ```
  */
 export function parseRetryStartOptions(commandLine: readonly string[],): RetryStartOptions {
+  parseCommandLine({
+    commandLine: commandLine.filter(function isNoSeparator(word,) {
+      return word !== SEPARATOR;
+    },),
+    options: {
+      'deadline-seconds': { type: 'string', },
+      'period-seconds': { type: 'string', },
+      name: { type: 'string', },
+      branch: { type: 'string', },
+      base: { type: 'string', },
+      prompt: { type: 'string', },
+      cpu: { type: 'string', },
+      'cpu-percent': { type: 'string', },
+      memory: { type: 'string', },
+      tasks: { type: 'string', },
+      wall: { type: 'string', },
+      run: { type: 'string', },
+      session: { type: 'string', },
+      provider: { type: 'string', },
+      model: { type: 'string', },
+      'turn-cap': { type: 'string', },
+      'idle-seconds': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'checkout-folder': { type: 'string', },
+      'wait-for-the-git-wrapper': { type: 'boolean', },
+      'session-of': { type: 'string', },
+      'counts-only': { type: 'boolean', },
+    },
+    usage: RETRY_START_USAGE,
+    errorOf: retryStartOptionsErrorOf,
+  },);
   /**
    This command's own words.
    */

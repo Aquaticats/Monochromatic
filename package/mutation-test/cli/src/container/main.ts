@@ -41,9 +41,9 @@ import {
   type TestRunOutcome,
 } from './test-run.ts';
 import {
-  tsgoCheck,
-  type TsgoOutcome,
-} from './tsgo-check.ts';
+  tsrsCheck,
+  type TsrsOutcome,
+} from './tsrs-check.ts';
 import { prepareWorkTree, } from './worktree.ts';
 import {
   SHARD_SCHEMA_VERSION,
@@ -233,10 +233,10 @@ export async function runShard(): Promise<void> {
   /**
    Baseline type check, also warming the incremental build info.
    */
-  const baselineTsgo: TsgoOutcome = baselineBuild.clean
-    ? await tsgoCheck({ cwd: packageCwd, },)
+  const baselineTsrs: TsrsOutcome = baselineBuild.clean
+    ? await tsrsCheck({ cwd: packageCwd, },)
     : {
-      clean: false,
+      kind: 'toolError',
       durationMs: 0,
       detail: baselineBuild.detail,
     };
@@ -252,12 +252,12 @@ export async function runShard(): Promise<void> {
    Whether the unmutated package passes its own gates.
    */
   const green = baselineBuild.clean
-    && baselineTsgo.clean
+    && (baselineTsrs.kind === 'clean')
     && (baselineTests.kind === 'passed');
 
   if (!green) {
     rl.error(
-      `red baseline: tsgo clean=${String(baselineTsgo.clean,)}, tests=${baselineTests.kind}`,
+      `red baseline: build=${String(baselineBuild.clean,)}, tsrs=${baselineTsrs.kind}, tests=${baselineTests.kind}`,
     );
     await writeReport({
       schemaVersion: SHARD_SCHEMA_VERSION,
@@ -265,8 +265,8 @@ export async function runShard(): Promise<void> {
       baseline: {
         green: false,
         testsMs: baselineTests.durationMs,
-        tsgoMs: baselineTsgo.durationMs,
-        detail: `${baselineTsgo.detail} ${baselineTests.detail}`.trim(),
+        tsrsMs: baselineTsrs.durationMs,
+        detail: `${baselineTsrs.detail} ${baselineTests.detail}`.trim(),
       },
       results: [],
       unrun: manifest.mutants
@@ -293,7 +293,7 @@ export async function runShard(): Promise<void> {
     baseline: {
       green: true,
       testsMs: baselineTests.durationMs,
-      tsgoMs: baselineTsgo.durationMs,
+      tsrsMs: baselineTsrs.durationMs,
       detail: '',
     },
     results: loop.results,

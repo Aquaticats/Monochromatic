@@ -625,6 +625,10 @@ mod commit;
 #[path = "binary_commit_form_refusal_tests.rs"]
 mod commit_form_refusal;
 
+/// Every message route refuses a closing word before an issue reference.
+#[path = "binary_commit_message_closing_keyword_tests.rs"]
+mod commit_message_closing_keyword;
+
 /// A commit whose policies correct many files at once:
 /// one blob write and one entry write for the pass,
 /// and the corrected tree in both the commit and the worktree.

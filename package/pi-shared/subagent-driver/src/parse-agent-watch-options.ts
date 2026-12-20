@@ -7,7 +7,7 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { parseArgs, } from 'node:util';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
   type RequiredOption,
@@ -131,10 +131,8 @@ export function parseAgentWatchOptions(commandLine: readonly string[],): AgentWa
     /**
      What Node's own parser read.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         'state-folder': { type: 'string', },
         'deadline-seconds': { type: 'string', },
@@ -142,6 +140,8 @@ export function parseAgentWatchOptions(commandLine: readonly string[],): AgentWa
         'period-seconds': { type: 'string', },
         'checkout-folder': { type: 'string', },
       },
+      usage: AGENT_WATCH_USAGE,
+      errorOf: agentWatchOptionsErrorOf,
     },);
     return {
       stateFolder: requiredText(optionOf({

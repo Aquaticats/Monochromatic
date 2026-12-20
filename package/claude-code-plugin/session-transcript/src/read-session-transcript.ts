@@ -116,6 +116,7 @@ async function readSessionTranscript({
     const entry = parseTranscriptLine({
       line,
       logger: log,
+      warnOnUnknownRecordKind: false,
     },);
     if (entry.kind === 'unreadable') {
       totals.unreadableLineCount += 1;
@@ -127,6 +128,10 @@ async function readSessionTranscript({
       );
     }
     onEntry(entry,);
+  }
+
+  for (const [recordType, count,] of unknownKindCounts) {
+    log.warn(`transcript record kind is unknown: ${recordType} (${count} ${count === 1 ? 'record' : 'records'})`,);
   }
 
   return {

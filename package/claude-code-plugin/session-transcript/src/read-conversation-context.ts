@@ -1,8 +1,9 @@
 /**
  Reading of what the worker's context holds now from one Claude Code session
  file: the conversation ending at a named or newest record, walked back to the
- start or the latest compaction boundary, with messages in conversation order
- and every skip reported with its reason.
+ start or the latest compaction boundary, with preserved compaction records,
+ record-derived message provenance, messages in conversation order and every
+ skip reported with its reason.
 
  @module
  */
@@ -42,10 +43,13 @@ type ResolvedReadConversationContextOptions = Readonly<{
 
  The walk starts at `endRecordUuid`, or the newest record carrying a uuid when
  it is absent, and follows parent links back to the start or the latest
- compaction boundary, whichever comes first. A tool result in the session's
- `tool-results` folder is read in full. Unknown record kinds, unreadable lines,
- missing parent records, parent loops, missing result files and unsupported
- content blocks are skipped and reported.
+ compaction boundary, whichever comes first. At a compaction boundary, the
+ records its `compactMetadata.preservedMessages.uuids` list names join the
+ context in file order between the summary and the records after it. A tool
+ result in the session's `tool-results` folder is read in full. Calls a script
+ made and their results are left out. Unknown record kinds, unreadable lines,
+ missing preserved records, missing parent records, parent loops, missing
+ result files and unsupported content blocks are skipped and reported.
 
  @param transcriptPath - root session file or a subagent's own file under `subagents`
 
