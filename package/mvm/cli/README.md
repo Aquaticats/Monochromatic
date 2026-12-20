@@ -2617,6 +2617,12 @@ A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without
 `VirtioFsSvc`.
+Before it moves the Windows boot disk to VirtIO,
+the bake boots the guest once on SATA with a throwaway VirtIO disk,
+so Windows binds the `viostor` storage driver to a real device,
+and stops if the guest reports no boot-start `viostor` service
+(`doc/troubleshooting/windows-server-2025-virtio-storage-driver-binding.md` in the
+repository root).
 
 ### Fedora guests and SELinux
 

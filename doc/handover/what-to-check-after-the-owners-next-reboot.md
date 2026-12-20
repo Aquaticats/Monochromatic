@@ -134,9 +134,3 @@ Copy each one's reading into the troubleshooting record and delete this item onc
 after another reboot,
 start it again from `doc/troubleshooting/github-com-refuses-some-https-connections-from-this-machine-watch/watch.py`
 as its own capped unit.
-
-## Issue 1109 can be handed out
-
-mvm's Windows template check of the guest agent times out after the disk switch.
-Building the template needs kernel modules that the running kernel lost in the system update of 2026-12-17,
-so hand issue 1109 to an agent once the machine runs the new kernel.

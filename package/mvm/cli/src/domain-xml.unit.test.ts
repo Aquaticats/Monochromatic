@@ -385,5 +385,55 @@ await describe({
     },),
 
     //endregion The size a create asks for
+
+    //region The extra disks
+
+    describe({
+      name: 'the extra disks',
+      children: [
+        it({
+          name: 'gives a VirtIO extra disk the first VirtIO name beside a SATA boot disk',
+          fn: async () => {
+            /**
+             Definition under test, carrying a throwaway VirtIO disk beside its SATA boot disk.
+             */
+            const xml = domainXml({
+              diskBus: 'sata',
+              diskPath: '/vms/template-setup/disk.qcow2',
+              extraDisks: [{ diskBus: 'virtio', path: '/vms/template-setup/virtio-bind.qcow2', },],
+              name: 'template-setup',
+              osFamily: 'windows',
+            },);
+
+            expect(xml,).toContain('<target dev="sda" bus="sata" />',);
+            expect(xml,).toContain('<target dev="vda" bus="virtio" />',);
+            expect(xml,).toContain('<source file="/vms/template-setup/disk.qcow2" />',);
+            expect(xml,).toContain('<source file="/vms/template-setup/virtio-bind.qcow2" />',);
+          },
+        },),
+        it({
+          name: 'numbers extra disks after the boot disk on its own bus and from the first name on another',
+          fn: async () => {
+            /**
+             Definition under test with a VirtIO boot disk and two extra disks.
+             */
+            const xml = domainXml({
+              diskPath: '/vms/dev/disk.qcow2',
+              extraDisks: [
+                { diskBus: 'virtio', path: '/vms/dev/extra-virtio.qcow2', },
+                { diskBus: 'sata', path: '/vms/dev/extra-sata.qcow2', },
+              ],
+              name: 'dev',
+            },);
+
+            expect(xml,).toContain('<target dev="vda" bus="virtio" />',);
+            expect(xml,).toContain('<target dev="vdb" bus="virtio" />',);
+            expect(xml,).toContain('<target dev="sda" bus="sata" />',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The extra disks
   ],
 },);
