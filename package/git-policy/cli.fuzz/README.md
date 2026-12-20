@@ -566,13 +566,16 @@ which is why a seed's name is the scenario it must spell.
 ## Build bounds
 
 Pants 2.33.2 ignores `timeout` on `adhoc_tool` targets.
-The two build steps, `_build_step_0` and `_build_step_1`, are `shell_command` targets,
+The two build steps,
+`_build_step_0` and `_build_step_1`,
+are `shell_command` targets,
 so their timeouts hold
 (see [Pants ignores `adhoc_tool` timeout](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md)).
 `_build_step_1` has a 60-minute timeout because a clean checkout's `//:prepareAndBuild`
 built this package in 29m12.1s on 2026-12-19.
 The package `build` target itself stays an `adhoc_tool` with an ignored `timeout`
-and an empty command; it runs those steps.
+and an empty command;
+it runs those steps.
 Other `adhoc_tool` targets in this file still carry an ignored `timeout`.
 
 ## Campaigns
