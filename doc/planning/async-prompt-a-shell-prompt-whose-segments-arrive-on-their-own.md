@@ -10,7 +10,6 @@ Each choice it rests on is the owner's and is quoted in
 what this page adds to those choices is marked as a proposal.
 Nothing is built.
 Left to do:
-the sections `bash` and `PowerShell on Linux`,
 a review at the design's gate,
 and the owner's acceptance.
 
@@ -31,6 +30,7 @@ This page says how the pieces fit.
 - The prompt appears at once,
   with every segment whose value is known at once:
   the folder,
+  the branch,
   the clock,
   the last command's duration,
   the user and host,
@@ -89,9 +89,8 @@ not chosen.
 
 The worker starts the work of every slow segment at the same moment,
 each as its own child process or file read:
-the `git status` call,
-the call that finds Git's folder,
-each tool's version command.
+the `git status` call
+and each tool's version command.
 As each result arrives,
 the worker lays the lines out again and hands the new text to the shell by that shell's own route,
 which section `Each shell` gives.
@@ -114,6 +113,39 @@ from the shell or the system:
 
 - `folder`,
   the working folder.
+- `git-branch`,
+  from Git's own files,
+  as the owner chose:
+  "Read HEAD instead."
+  The program finds the repository's Git folder as Git does:
+  from `GIT_DIR`,
+  or else by looking for `.git` in the working folder and in each folder over it,
+  stopping at `GIT_CEILING_DIRECTORIES` and at a file system boundary unless `GIT_DISCOVERY_ACROSS_FILESYSTEM` is set
+  (git(1),
+  section `ENVIRONMENT VARIABLES`).
+  A `.git` that is a file names the Git folder on its `gitdir:` line,
+  as each linked worktree of this repository has.
+  It then reads that folder's `HEAD`.
+  In a probe with Git 2.56.1 on 2026-12-20,
+  `HEAD` held `ref: refs/heads/<name>` on a branch,
+  in a linked worktree too,
+  and an object id alone on a detached head,
+  which is shown short.
+  A repository that keeps its references in reftable held `ref: refs/heads/.invalid` there
+  while `git symbolic-ref HEAD` gave `refs/heads/master`;
+  as the owner chose,
+  "Wait for status":
+  there the branch shows nothing until the status call's own branch line arrives,
+  and wherever that line differs from what `HEAD` gave,
+  it replaces it.
+- `git-operation`,
+  from the marker files Git keeps in its folder,
+  `rebase-merge`,
+  `MERGE_HEAD` and the like.
+  The folder found for the branch serves here too,
+  as the owner chose:
+  "Reuse the folder",
+  so no second `git` process runs.
 - `clock`,
   the time the prompt appeared.
 - `duration`,
@@ -130,18 +162,30 @@ from the shell or the system:
 Slow,
 from a child process or a file:
 
-- `git-branch` and `git-status`,
+- `git-status`,
   from one `git status --porcelain=v2 --branch --show-stash` with optional locks off.
   A child that is ended before it finishes has no result:
   the worker goes by its exit status,
   never by output that stops early.
-- `git-operation`,
-  from one more `git` call that finds Git's folder,
-  then the marker files Git keeps there.
 - `gcloud`,
   the account and region,
-  from Google Cloud's configuration files.
-  Which files and variables decide the active account has not been read from its source yet.
+  from Google Cloud's configuration files,
+  read in the order `gcloud` itself reads them
+  ([the record of how they are resolved](bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md)):
+  the folder from `CLOUDSDK_CONFIG`,
+  else `~/.config/gcloud`,
+  or `%APPDATA%\gcloud` on Windows;
+  the active configuration from `CLOUDSDK_ACTIVE_CONFIG_NAME`,
+  else the file `active_config`;
+  the account from `CLOUDSDK_CORE_ACCOUNT`,
+  else `[core] account`;
+  the region from `CLOUDSDK_COMPUTE_REGION`,
+  else `[compute] region`;
+  each value from the installation's own `properties` file when the configuration has none.
+  A flag given to one `gcloud` command is not seen by a prompt.
+  Starship 1.28.0 reads less than this,
+  and the record lists each case where it would show another account or region than `gcloud` reports.
+  On this machine a reading of the files alone gave the same account and region as `gcloud config get-value`.
 - Tool versions.
   Each built-in ships as an entry of the declared kind:
   the files that switch it on,
@@ -159,18 +203,24 @@ from a child process or a file:
   `deno`,
   `terraform` and `typst`,
   and a package's own version.
-  Code is written beside an entry only where one command cannot give what Starship shows;
-  which entries need it is not settled.
+  Code is written beside an entry only where one command cannot give what Starship shows,
+  as the owner chose,
+  and [the record of what Starship prints for each](bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md) says where:
+  an entry alone gives `bun`,
+  `nodejs`,
+  `kotlin`,
+  `deno` and `typst`;
+  code is needed for `rust` (the toolchain `rustup` would choose),
+  `python` (three commands tried in turn,
+  and the virtual environment),
+  `c` (three compilers tried in turn,
+  and which one answered),
+  `java` (`JAVA_HOME`),
+  `gradle` (a file read,
+  no command),
+  `terraform` (the workspace,
+  and `tofu` when `terraform` is missing) and `package` (a manifest reader for each ecosystem).
 - Any segment the configuration declares.
-
-One thing here differs from what the owner was told.
-The branch was offered as known at once.
-In this draft it arrives with the status call,
-which took 78 to 105 ms in this checkout,
-and shows its remembered value until then.
-Reading Git's `HEAD` file directly would make it instant,
-at the price of finding Git's folder without `git`.
-That choice is open.
 
 ### Layout
 
@@ -274,27 +324,76 @@ Evidence:
 
 ### PowerShell on Linux
 
-Not written.
-On the current release the same route paints the first late result and holds later ones until keys,
+The `prompt` function returns the current text,
+with its extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`,
+so a redraw PSReadLine makes by itself,
+as at clear screen,
+shows the latest values.
+A late result is painted by the worker itself,
+as in bash:
+it saves the cursor,
+moves up to the reserved row,
+paints,
+and restores,
+and it never calls `InvokePrompt()`.
+On `pwsh` 7.7.1 with PSReadLine 2.4.5 that painted every late result with no key pressed.
+`InvokePrompt()` from an event action,
+the route that works on Windows,
+painted the first late result and held later ones until keys,
+on that release too,
 which does not meet "displayed async vs each other" for a person who is not typing.
-The author of [the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md) is looking for a route that paints with no key.
+That requirement,
+with the owner's "It's fine if the display is very broken",
+leaves the writer.
+What it costs,
+from the same record:
+with a wrapped typed line or a command of several lines the writer paints over the prompt row on the screen until the next prompt;
+a result during a command's output overwrote a row of it,
+which the worker ending at Enter is meant to prevent,
+as a key handler for Enter did on Windows;
+after a change of window size and at the bottom row the picture is wrong and stays so.
+Evidence:
+[the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md),
+its cases with a direct writer.
 
 ### bash
 
-Not written.
-bash cannot draw its own prompt again,
+bash with readline cannot draw its own prompt again,
 so the worker paints the reserved rows itself:
 it saves the cursor,
-moves up,
+moves up to the reserved row,
 paints,
 and restores.
-Evidence for that much:
+How many rows are reserved is what the last prompt in the same folder at the same window width needed,
+as the owner chose.
+Evidence:
 [the bash record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md).
-Not yet shown:
-that `before-enter` keeps working in full beside the writer,
-and that the writer can be ended at Enter,
-without which a late result replaces a row of a command's output for good.
-A prototype with the real hook and the writer together is running.
+
+The worker is ended when a command starts by a command substitution the hook appends to `PS0`,
+beside the mark `before-enter` keeps there.
+`PS0` is expanded only when a command is about to run,
+so when `before-enter` drops a line,
+hands it back for editing,
+or is answered with Ctrl+C,
+no command runs and the worker goes on painting the same prompt,
+which is what those cases need.
+With the real `before-enter` hook loaded beside a prototype worker,
+every `before-enter` outcome tested gave the same command and history as without the worker:
+a line no rule touches,
+a rewrite,
+a warning,
+a held line answered with run,
+edit and drop,
+and Ctrl+C at the question.
+The question `before-enter` draws under the cursor survived results painted over it.
+`before-enter`'s own prompt flag read the same,
+`$?` was unchanged,
+and the two hooks gave identical screens in either order of loading.
+The `PS0` addition cost about 0.45 to 0.53 ms for each command.
+Without it,
+a late result overwrote a row of the command's output for good.
+Evidence:
+[`before-enter` beside the writer](bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md).
 
 ## What stays wrong
 
@@ -309,6 +408,11 @@ with a worker that ends at Enter:
   after clear screen and after a completion listing the first line is missing or off the prompt until a result arrives or the next prompt comes,
   and with a wrapped typed line or a command of several lines the writer paints over typed text on the screen,
   while what the shell runs is unchanged.
+  A command of several lines is still being typed or checked when `PS0` has not yet ended the worker,
+  so this stays wrong with the worker ended at Enter.
+- In PowerShell on Linux,
+  with a wrapped typed line or a command of several lines the writer paints over the prompt row until the next prompt,
+  and after a change of window size and at the bottom row the picture is wrong and stays so.
 - In bash and PowerShell,
   the first prompt in a folder not seen before can have a row too few,
   and what does not fit is cut until the next prompt.
@@ -327,16 +431,12 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- The sections `bash` and `PowerShell on Linux`.
 - Colours,
   symbols,
   the text between a segment's values,
   the gap between segments,
   and the mark of an old value.
-- Whether the branch is read at once from Git's `HEAD` file or arrives with the status call.
-- Which built-in tool versions need code beside their entry.
 - The limit after which the worker gives up on a segment.
-- How Google Cloud's active account and region are resolved.
 - On Windows:
   where the configuration and the state file live,
   and how the program reaches `PATH`.

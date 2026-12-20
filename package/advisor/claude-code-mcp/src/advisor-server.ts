@@ -43,6 +43,11 @@ export type CreateAdvisorServerOptions = Readonly<{
    */
   readonly deadlineMs: number;
   /**
+   Optional reviewer effort level passed as `--effort` to every attempt,
+   omitted when absent.
+   */
+  readonly effort?: string;
+  /**
    Server environment, defaulting to the process environment.
    */
   readonly environment?: NodeJS.ProcessEnv;
@@ -147,7 +152,7 @@ const AdvisorToolArguments = strictArguments({
 /**
  Construct the advisor MCP server with one tool.
 
- @param options - deadline, environment, home, working folder and executable overrides
+ @param options - deadline, effort, environment, home, working folder and executable overrides
 
  @returns MCP server handle dispatching JSON-RPC over stdio
 
@@ -216,6 +221,7 @@ export function createAdvisorServer(
               cwd,
               deadlineMs: options.deadlineMs,
               ...(options.home === undefined ? {} : { home: options.home, }),
+              ...(options.effort === undefined ? {} : { effort: options.effort, }),
               ...(options.executable === undefined ? {} : { executable: options.executable, }),
             },);
             l.debug(`advisor tool call returned${result.isError === true ? ' a refusal' : ' an answer'}`,);
