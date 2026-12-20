@@ -125,6 +125,7 @@ fn run_restore_walk(
         // cache.finishListing();
         // ```
         cache.finish_listing();
+        cache.wait_unlock_settled();
         let tracks: Vec<PathBuf> = crate::playback::expand_paths(vec![root.clone()]);
         let event = RestoreEvent::WalkDone {
             id,
@@ -182,6 +183,7 @@ fn run_restore_walk(
     // cache.finishListing();
     // ```
     cache.finish_listing();
+    cache.wait_unlock_settled();
     let tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     let event = RestoreEvent::WalkDone {
         id,

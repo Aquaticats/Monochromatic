@@ -43,6 +43,11 @@ use super::keystore_events::{
 
 /// Import the no-Opus-content resolver from the listing module.
 use super::actor_listing::no_opus_content;
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
 
@@ -61,8 +66,12 @@ pub(super) struct ActorState {
     pub(super) first_dirty: Option<Instant>,
     /// When the most recent unsaved write entered the overlay.
     pub(super) last_dirty: Option<Instant>,
-    /// Deterministic keystore answer used by tests instead of the OS keystore.
-    pub(super) test_answer: Option<KeystoreAnswer>,
+    /// Quiet keystore source shared with the handle, or a test source.
+    pub(super) keystore_source: KeystoreSource,
+    /// Whether `keystore_source` is a test source, so production never seals into an OS keystore.
+    pub(super) keystore_is_test: bool,
+    /// Clock the keystore retry schedule reads.
+    pub(super) retry_clock: RetryClock,
     /// Callback that receives the facts the window's keystore notices read.
     pub(super) events: KeystoreNoticeSink,
     /// Page listing rows and cached page clusters built from the current folder scan.
@@ -106,10 +115,12 @@ where
 
 /// Read-side actor operations over the shared cache state.
 impl ActorState {
-    /// Create actor state with an opened library and optional test keystore answer.
+    /// Create actor state with an opened library, quiet keystore source and retry clock.
     pub(super) fn new(
         library: Option<PrivacyCacheLibrary>,
-        test_answer: Option<KeystoreAnswer>,
+        keystore_source: KeystoreSource,
+        keystore_is_test: bool,
+        retry_clock: RetryClock,
         events: KeystoreNoticeSink,
     ) -> Self {
         return Self {
@@ -118,7 +129,9 @@ impl ActorState {
             dirty: HashMap::new(),
             first_dirty: None,
             last_dirty: None,
-            test_answer,
+            keystore_source,
+            keystore_is_test,
+            retry_clock,
             events,
             pages: PageCatalog::new(),
             #[cfg(test)]
@@ -189,10 +202,7 @@ impl ActorState {
         if self.listing_active {
             return false;
         }
-        let answer = match self.test_answer {
-            Some(answer) => answer,
-            None => crate::peakcache::keystore::load_quiet(),
-        };
+        let answer: KeystoreAnswer = (self.keystore_source)();
         report_answer(&self.events, answer);
         let resolver_paths = Arc::clone(paths);
         let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
@@ -206,7 +216,7 @@ impl ActorState {
                     tracing::info!("peak cache waits for the person to unlock the keystore");
                     return false;
                 }
-                if self.test_answer.is_none()
+                if !self.keystore_is_test
                     && let Some(secret) = unlocked.reseal
                 {
                     let sealed_ok = crate::peakcache::keystore::seal(secret);
@@ -313,6 +323,14 @@ impl ActorState {
         return self.library.as_ref()?.seal_session_selected(plaintext);
     }
 
+    /// Answer a caller waiting for the listing's unlock decision to settle.
+    pub(super) fn wait_unlock_settled(
+        &mut self,
+        reply: SyncSender<()>,
+    ) {
+        let _ = reply.send(());
+    }
+
     /// Try to unlock from the OS keystore answer alone without time locks or Opus locks.
     pub(super) fn unlock_keystore(
         &mut self,
@@ -358,7 +376,7 @@ impl ActorState {
         if outcome.opened != PrivacyCacheOpened::Keystore {
             return false;
         }
-        if self.test_answer.is_none()
+        if !self.keystore_is_test
             && let Some(reseal_secret) = outcome.reseal
         {
             let sealed_ok: bool = crate::peakcache::keystore::seal(reseal_secret);

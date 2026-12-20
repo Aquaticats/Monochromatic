@@ -199,7 +199,7 @@ impl ActorState {
     /// }
     /// ```
     pub(super) fn reseal_after_lock(&mut self) {
-        if self.test_answer.is_some() {
+        if self.keystore_is_test {
             return;
         }
         let should_reseal: bool = matches!(
@@ -280,10 +280,7 @@ impl ActorState {
         let answer: KeystoreAnswer = match self.keystore_answer {
             Some(answer) => answer,
             None => {
-                let quiet_answer: KeystoreAnswer = match self.test_answer {
-                    Some(answer) => answer,
-                    None => crate::peakcache::keystore::load_quiet(),
-                };
+                let quiet_answer: KeystoreAnswer = (self.keystore_source)();
                 report_answer(&self.events, quiet_answer);
                 self.keystore_answer = Some(quiet_answer);
                 quiet_answer
@@ -334,7 +331,7 @@ impl ActorState {
                 if opened_by_lock {
                     self.opened_by_lock = true;
                 }
-                if self.test_answer.is_none()
+                if !self.keystore_is_test
                     && let Some(secret) = reseal
                 {
                     let sealed_ok: bool = crate::peakcache::keystore::seal(secret);

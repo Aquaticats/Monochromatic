@@ -36,6 +36,15 @@ use std::time::{
 use truepeak_core::Decision;
 /// Import the keystore answer type passed by test-only actors.
 use truepeak_core::KeystoreAnswer;
+/// Re-export the quiet keystore source, retry clock, constants and source builders.
+pub(crate) use self::keystore_retry::{
+    KEYSTORE_RETRY_SPACING,
+    KEYSTORE_RETRY_WINDOW,
+    KeystoreSource,
+    RetryClock,
+    constant_keystore_source,
+    production_keystore_source,
+};
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -282,6 +291,37 @@ pub(super) fn spawn_with_events(
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
 ) -> (ReadSender, WriteSender) {
+    let (source, is_test) = match test_answer {
+        Some(answer) => (keystore_retry::constant_keystore_source(answer), true),
+        None => (keystore_retry::production_keystore_source(), false),
+    };
+    return spawn_with_keystore_source(
+        root,
+        cleanup_legacy,
+        source,
+        is_test,
+        RetryClock::production(),
+        events,
+    );
+}
+
+/// Spawn the actor thread with an explicit quiet keystore source and retry clock.
+/// What:
+///     `spawn_with_keystore_source` starts the actor with `source` answering quiet keystore calls
+///     and `clock` driving retry time.
+/// Why:
+///     production uses the platform source and monotone clock,
+///     while tests answer for the keystore and move their own clock.
+///
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn spawn_with_keystore_source(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    source: KeystoreSource,
+    is_test: bool,
+    clock: RetryClock,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> (ReadSender, WriteSender) {
         let shared = Arc::new(SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
@@ -302,7 +342,7 @@ pub(super) fn spawn_with_events(
             }),
         };
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, test_answer, shared, events);
+            run::run(root, cleanup_legacy, source, is_test, clock, shared, events);
         });
         return (read_tx, write_tx);
     }
@@ -410,6 +450,9 @@ mod actor_writes;
 /// Keystore notice events reported by the actor.
 #[path = "peakcache_service/keystore_events.rs"]
 mod keystore_events;
+/// Quiet keystore retry timing and its test clock.
+#[path = "peakcache_service/keystore_retry.rs"]
+mod keystore_retry;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

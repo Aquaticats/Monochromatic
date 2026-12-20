@@ -18,8 +18,10 @@ use truepeak_core::KeystoreAnswer;
 /// Import the sibling actor module.
 use super::service::{
     self,
+    KeystoreSource,
     Read,
     ReadSender,
+    RetryClock,
     Upsert,
     Write,
     WriteSender,
@@ -32,8 +34,10 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
-    /// Deterministic test keystore answer when this handle uses one.
-    test_answer: Option<KeystoreAnswer>,
+    /// Quiet keystore source shared with the actor, or a test source.
+    keystore_source: KeystoreSource,
+    /// Clock the actor's keystore retry schedule reads.
+    retry_clock: RetryClock,
     /// Whether this handle runs degraded with no store to ask a platform keystore about.
     degraded: bool,
 }
@@ -50,11 +54,14 @@ impl CacheHandle {
     pub(crate) fn open_with_events(
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
+        let source: KeystoreSource = service::production_keystore_source();
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: None,
+            keystore_source: source,
+            retry_clock: clock,
             degraded: false,
         };
     }
@@ -63,11 +70,14 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let answer: KeystoreAnswer = KeystoreAnswer::Opened([0xA5_u8; 32]);
+        let source: KeystoreSource = service::constant_keystore_source(answer);
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: Some(answer),
+            keystore_source: source,
+            retry_clock: clock,
             degraded: false,
         };
     }
@@ -85,11 +95,45 @@ impl CacheHandle {
         answer: KeystoreAnswer,
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
+        let source: KeystoreSource = service::constant_keystore_source(answer);
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: Some(answer),
+            keystore_source: source,
+            retry_clock: clock,
+            degraded: false,
+        };
+    }
+
+    /// Start a test actor with a scripted quiet keystore source and a manual retry clock.
+    /// What:
+    ///     `open_at_with_keystore_source` opens a throwaway cache folder,
+    ///     answers every quiet keystore call from `source`, and drives retry time from `clock`.
+    /// Why:
+    ///     retry tests script successive answers and move the clock instead of asking the host keyring or sleeping.
+    ///
+    #[cfg(test)]
+    pub(crate) fn open_at_with_keystore_source(
+        path: PathBuf,
+        source: KeystoreSource,
+        clock: RetryClock,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_keystore_source(
+            Some(path),
+            false,
+            source.clone(),
+            true,
+            clock.clone(),
+            events,
+        );
+        return CacheHandle {
+            read_tx,
+            write_tx,
+            keystore_source: source,
+            retry_clock: clock,
             degraded: false,
         };
     }
@@ -97,11 +141,14 @@ impl CacheHandle {
     /// Start a no-op degraded handle for tests that never exercise persistence.
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
+        let source: KeystoreSource = service::production_keystore_source();
+        let clock: RetryClock = RetryClock::production();
         let (read_tx, write_tx) = service::spawn(None, false, None);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_answer: None,
+            keystore_source: source,
+            retry_clock: clock,
             degraded: true,
         };
     }
@@ -121,13 +168,10 @@ impl CacheHandle {
     /// }
     /// ```
     fn quiet_keystore_answer(&self) -> KeystoreAnswer {
-        if let Some(answer) = self.test_answer {
-            return answer;
-        }
         if self.degraded {
             return KeystoreAnswer::Unreachable;
         }
-        return crate::peakcache::keystore::load_quiet();
+        return (self.keystore_source)();
     }
 
     /// Look up one track's cached decision by path.
@@ -208,6 +252,28 @@ impl CacheHandle {
     pub(crate) fn finish_listing(&self) {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         if self.read_tx.send(Read::FinishListing {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_unlock_settled(&self)` blocks until no keystore retry or listing fallback is pending.
+    /// Why:
+    ///     a restore must not announce its finished walk before an unreachable keystore finishes retrying and the
+    ///     listing's fallback starts a new generation or settles as waiting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitUnlockSettled(): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (this.readTx.send({ kind: "waitUnlockSettled", reply: replyTx })) replyRx.receive();
+    /// }
+    /// ```
+    pub(crate) fn wait_unlock_settled(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::WaitUnlockSettled {
             reply: reply_tx,
         }) {
             let _ = reply_rx.recv();
@@ -437,6 +503,23 @@ impl CacheHandle {
     /// Try the keystore again after the system unlock prompt finished.
     pub(crate) fn retry_unlock(&self) {
         let _ = self.read_tx.send(Read::RetryUnlock);
+    }
+
+    /// Move a test retry clock to `elapsed` and wait until the actor polled its retry schedule.
+    /// Why:
+    ///     retry tests give time to the code explicitly instead of sleeping.
+    #[cfg(test)]
+    pub(crate) fn advance_keystore_retry_clock(
+        &self,
+        elapsed: std::time::Duration,
+    ) {
+        self.retry_clock.set_manual(elapsed);
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::KeystoreRetryTick {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
     }
 
     /// What:

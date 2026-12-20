@@ -59,6 +59,11 @@ pub(crate) enum Read {
         /// One-shot channel carrying whether a secret (not a new generation) opened the store.
         reply: SyncSender<bool>,
     },
+    /// Wait until no keystore retry or end-of-listing unlock fallback is still pending.
+    WaitUnlockSettled {
+        /// One-shot channel answered after the listing's unlock decision settled.
+        reply: SyncSender<()>,
+    },
     /// Append completed-folder listing chunks to their pages.
     AddPageListing {
         /// Per-page row chunks from one completed folder.
@@ -121,4 +126,10 @@ pub(crate) enum Read {
     },
     /// Try the keystore again after a system unlock prompt finished.
     RetryUnlock,
+    /// Let a test move the retry clock and ask the actor to poll its retry schedule.
+    #[cfg(test)]
+    KeystoreRetryTick {
+        /// One-shot channel answered after the actor polled the retry schedule.
+        reply: SyncSender<()>,
+    },
 }

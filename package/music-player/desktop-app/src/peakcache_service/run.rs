@@ -10,12 +10,16 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
-    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
 use crate::peakcache_events::KeystoreNoticeSink;
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
@@ -64,14 +68,22 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_answer: Option<KeystoreAnswer>,
+    keystore_source: KeystoreSource,
+    keystore_is_test: bool,
+    retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_answer, events);
+    let mut actor = ActorState::new(
+        library,
+        keystore_source,
+        keystore_is_test,
+        retry_clock,
+        events,
+    );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
         match next_work(&shared, actor.save_deadline()) {
@@ -101,6 +113,9 @@ pub(super) fn run(
                 Read::WaitUnlocked {
                     reply,
                 } => actor.wait_unlocked(reply),
+                Read::WaitUnlockSettled {
+                    reply,
+                } => actor.wait_unlock_settled(reply),
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
@@ -152,6 +167,12 @@ pub(super) fn run(
                 }
                 Read::RetryUnlock => {
                     actor.retry_unlock();
+                }
+                #[cfg(test)]
+                Read::KeystoreRetryTick {
+                    reply,
+                } => {
+                    let _ = reply.send(());
                 }
             },
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
