@@ -29,9 +29,29 @@ mod restore_walk;
 /// Declares the finish methods in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
-/// Imports the background restore workers and their event type.
+/// Re-exports the restore worker event type shared with the restore order tests.
+/// What:
+///     `RestoreEvent` is one message a restore worker sends to the controller.
+/// Why:
+///     the restore order tests replay real worker events through the controller in a chosen order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type RestoreEvent = { kind: "keystore"; ... } | { kind: "walkDone"; ... };
+/// ```
+pub(crate) use self::restore_walk::RestoreEvent;
+/// Imports the background restore worker functions.
+/// What:
+///     `spawn_keystore_open` starts the keystore and lock waiter threads,
+///     and `spawn_restore_walk` starts the folder walk thread.
+/// Why:
+///     `start_restore` starts both workers and receives the events they send.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnKeystoreOpen, spawnRestoreWalk } from "./restore_walk";
+/// ```
 use self::restore_walk::{
-    RestoreEvent,
     spawn_keystore_open,
     spawn_restore_walk,
 };
