@@ -832,6 +832,24 @@ a process's open files,
 logs and journal files) without asking,
 and still asks before any `sudo` command that changes state.
 
+## No program named import on this workstation
+
+A shebangless script run as shell turns its first line `import ... from 'node:fs'` into ImageMagick's screen capture,
+which left a 258,700,052-byte capture named `node:fs` in an agent's worktree on 2026-12-17
+(`doc/troubleshooting/shebangless-bin-shell-fallback.md`).
+Asked which fixes to build,
+the owner chose only "Remove the import name (Recommended)",
+over shadowing `import` on `PATH` and guarding agents' commands against shebangless files.
+So `/etc/pacman.conf` holds `NoExtract   = usr/bin/import` and the link is deleted;
+`magick import` still takes screenshots.
+
+The owner then asked whether `before-enter` was built wrong because it does not help here.
+It was built as designed:
+it reads a line a person types at an interactive prompt,
+while agents run commands without a line editor,
+and the capture comes from the file a typed line runs,
+which the typed text does not show.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
