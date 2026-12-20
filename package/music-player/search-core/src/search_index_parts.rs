@@ -539,11 +539,10 @@ impl SearchIndexParts {
                 part_candidates(part, &terms, &joined, parallel_from)
             } else {
                 // Sum the chosen bucket work across every part; the parts together decide whether threads are used.
-                let total_work: usize = snapshot
-                    .parts
-                    .iter()
-                    .map(|part| return candidate_member_count(&part.storage, &terms))
-                    .sum();
+                let mut total_work: usize = 0;
+                for part in &snapshot.parts {
+                    total_work += candidate_member_count(&part.storage, &terms);
+                }
                 if total_work >= parallel_from {
                     // Share the parts out among the threads that scan them.
                     scan_parts_in_parallel(&snapshot.parts, &terms, &joined)
