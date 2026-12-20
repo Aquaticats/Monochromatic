@@ -9,11 +9,25 @@
 //! NFD and mark-dropping approximation.
 
 /// What:
-///     `icu_collator::Collator` is ICU4X's collator over compiled Unicode Collation Algorithm
-///     root data. It builds its sort key for one input string and holds the collation state.
+///     `crate::root_order_collator_data::RootOrderCollatorData` is the baked provider that holds
+///     only the ICU4X collation root order and its NFD normalizer tables.
 /// Why:
-///     `collation_key` needs one collator construction per call; the type's `try_new` reads the
-///     compiled root order, and `write_sort_key_to` writes the key that orders names.
+///     The root-only build turns off `icu_collator`'s bundled data, so the collator reads its
+///     data from this provider instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RootOrderCollatorData } from "./root_order_collator_data";
+/// ```
+use crate::root_order_collator_data::RootOrderCollatorData;
+
+/// What:
+///     `icu_collator::Collator` is ICU4X's collator over Unicode Collation Algorithm root data.
+///     It builds its sort key for one input string and holds the collation state.
+/// Why:
+///     `collation_key` needs one collator construction per call; the type's
+///     `try_new_unstable` reads the root order from our provider, and `write_sort_key_to`
+///     writes the key that orders names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,17 +106,23 @@ pub fn collation_key(text: &str) -> String {
     // options.strength = Strength.Primary;
     // ```
     options.strength = Some(Strength::Primary);
-    // What:     `let collator = match Collator::try_new(...) { ... };`.
-    //           `Collator::try_new` builds the root collator from the crate's compiled data;
+    // What:     `let collator = match Collator::try_new_unstable(...) { ... };`.
+    //           `Collator::try_new_unstable` builds the root collator from the baked provider
+    //           `&RootOrderCollatorData`; `&` lends the provider for the construction call, and
     //           the `match` extracts the `Ok` collator or panics with the `Err` value.
-    // Why:      Construction only fails when compiled data is missing, which is a build defect
-    //           rather than a user input, so the function cannot proceed without it.
+    // Why:      Compilation has no bundled collator data here, and construction only fails when
+    //           the baked root data is incomplete, which is a build defect rather than an input
+    //           problem, so the function cannot proceed without it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const collator = Collator.tryNew(CollatorPreferences.default(), options);
+    // const collator = Collator.tryNewUnstable(rootOrderProvider, CollatorPreferences.default(), options);
     // ```
-    let collator = match Collator::try_new(CollatorPreferences::default(), options) {
+    let collator = match Collator::try_new_unstable(
+        &RootOrderCollatorData,
+        CollatorPreferences::default(),
+        options,
+    ) {
         // What:     `Ok(collator) => collator`. Success arm: unwrap the constructed collator.
         // Why:      The caller needs the collator to write the key.
         //
@@ -112,7 +132,7 @@ pub fn collation_key(text: &str) -> String {
         // ```
         Ok(collator) => collator,
         // What:     `Err(error) => panic!(...)`. Failure arm: abort with the data error.
-        // Why:      Root compiled data cannot be missing in this build, so this is unreachable
+        // Why:      Root baked data cannot be missing in this build, so this is unreachable
         //           unless the build is broken; hiding it would silently misorder names.
         //
         // In TS you'd write (pseudocode):
@@ -121,6 +141,15 @@ pub fn collation_key(text: &str) -> String {
         // ```
         Err(error) => panic!("ICU4X root collator data is missing: {error:?}"),
     };
+    // What:     `let borrowed = collator.as_borrowed();`. Turns the owned collator into a
+    //           borrowed view that exposes `write_sort_key_to`.
+    // Why:      The owned collator owns its data payloads; the borrowed view is what writes keys.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const borrowed = collator.asBorrowed();
+    // ```
+    let borrowed = collator.as_borrowed();
     // What:     `let mut sort_key: Vec<u8> = Vec::new();`. `Vec<u8>` is an owned growable byte
     //           buffer (siblings are `&[u8]` and `[u8; N]`); `Vec::new()` starts it empty.
     // Why:      `write_sort_key_to` appends the primary sort-key bytes to a mutable sink we own.
@@ -140,7 +169,7 @@ pub fn collation_key(text: &str) -> String {
     // ```ts
     // try { collator.writeSortKeyTo(text, sortKey); } catch (error) { throw error; }
     // ```
-    if let Err(error) = collator.write_sort_key_to(text, &mut sort_key) {
+    if let Err(error) = borrowed.write_sort_key_to(text, &mut sort_key) {
         // What:     `panic!(...)`. Abort with the sort-key write error.
         // Why:      Losing the key would silently change the name order.
         //

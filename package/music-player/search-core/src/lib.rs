@@ -42,6 +42,19 @@ pub mod folder_index;
 pub mod folder_rail;
 
 /// What:
+///      `mod root_order_collator_data;` holds the baked collation root-order data and its
+///           provider.
+/// Why:
+///       The root-only collator build turns off `icu_collator`'s compiled data and serves the
+///  root order from this crate's own generated data module instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rootOrderCollatorData from "./root_order_collator_data";
+/// ```
+mod root_order_collator_data;
+
+/// What:
 /// `pub mod non_spacing_mark;` carries the non-spacing mark predicate and cluster starts.
 /// Why:
 /// Search ignores combining marks when it compares text,

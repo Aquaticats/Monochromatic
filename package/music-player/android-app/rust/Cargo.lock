@@ -271,10 +271,8 @@ version = "2.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fb9ddb9150d5c3ea1c74fd405798038b0a1700e1fef8cc75b0cdc37e97805b4b"
 dependencies = [
- "icu_collator_data",
  "icu_collections",
  "icu_locale_core",
- "icu_locale_fallback",
  "icu_normalizer",
  "icu_properties",
  "icu_provider",
@@ -283,12 +281,6 @@ dependencies = [
  "utf8_iter",
  "zerovec",
 ]
-
-[[package]]
-name = "icu_collator_data"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "183f47e821a327661c1ebe152f61d5b6c2000010d228cadbbf226e0e2b8c2634"
 
 [[package]]
 name = "icu_collections"
@@ -345,8 +337,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599"
 dependencies = [
  "icu_collections",
- "icu_normalizer_data",
- "icu_properties",
  "icu_provider",
  "smallvec",
  "utf16_iter",
@@ -354,12 +344,6 @@ dependencies = [
  "write16",
  "zerovec",
 ]
-
-[[package]]
-name = "icu_normalizer_data"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc"
 
 [[package]]
 name = "icu_properties"
@@ -370,17 +354,10 @@ dependencies = [
  "displaydoc",
  "icu_collections",
  "icu_locale_core",
- "icu_properties_data",
  "icu_provider",
  "zerotrie",
  "zerovec",
 ]
-
-[[package]]
-name = "icu_properties_data"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf"
 
 [[package]]
 name = "icu_provider"
@@ -891,8 +868,13 @@ version = "0.1.0"
 dependencies = [
  "arc-swap",
  "icu_collator",
+ "icu_collections",
+ "icu_locale_fallback",
+ "icu_normalizer",
+ "icu_provider",
  "tracing",
  "unicode-normalization",
+ "zerovec",
 ]
 
 [[package]]
