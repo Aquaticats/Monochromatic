@@ -10,11 +10,11 @@
 //! and a search loads one snapshot and never waits for a writer.
 //! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
 //! sharing consecutive groups of parts among them;
-//! a one-character query keeps its sequential path over parts.
+//! a one-character query reads the answer held on the loaded snapshot.
 //! Why:
 //! the owner chose immutable parts on 2026-12-20 so no search waits behind a writer or a shared cache guard;
 //! every part is read through shared references only,
-//! and the merged folder table makes a search over parts answer exactly as a search over one whole index.
+//! and the merged folder table and held one-character answers make a search over parts answer exactly as a search over one whole index.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,6 +57,11 @@ use crate::search_index_query_scan::{
 };
 /// Imports the ranked candidate type and the result view trait.
 use crate::search_index_rank::Ranked;
+/// Imports the snapshot answer map and the append merge rule.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_after_part,
+};
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
 /// Imports the folder record type for the snapshot's merged folder table.
@@ -155,7 +160,7 @@ fn part_candidates(
 ///   return [candidates, total];
 /// }
 /// ```
-fn scan_parts_group(
+pub(crate) fn scan_parts_group(
     parts: &[Arc<Part>],
     terms: &[String],
     joined: &str,
@@ -262,6 +267,8 @@ pub(crate) struct IndexSnapshot {
     pub(crate) has_root_track: bool,
     /// Whether a root-level track in the snapshot starts with `Unfiled/`.
     pub(crate) root_prefixed: bool,
+    /// One-character answers of this snapshot, keyed by first character.
+    pub(crate) answers: AnswerMap,
 }
 
 /// Methods of `IndexSnapshot`.
@@ -280,28 +287,29 @@ impl IndexSnapshot {
             folder_slots: HashMap::new(),
             has_root_track: false,
             root_prefixed: false,
+            answers: AnswerMap::new(),
         };
     }
 
     /// What:
-    /// `with_part` returns a new snapshot that shares every old part and appends `part`.
+    /// `with_part_mode` builds the snapshot after `part`,
+    /// sharing every old part and appending `part`,
+    /// holding its one-character answers only when `hold_answers` is true.
     /// Why:
-    /// publishing a new part must not copy old parts;
-    /// merging the new part's folders keeps the folder table equal to a whole index's.
-    fn with_part(
+    /// production appends always hold answers while the measurement's no-answers arm builds the old shape
+    /// through the same part and folder merge.
+    fn with_part_mode(
         &self,
         part: Arc<Part>,
+        hold_answers: bool,
     ) -> IndexSnapshot {
         // Copy the short list of part references and append the new part.
         let mut parts: Vec<Arc<Part>> = self.parts.clone();
-        parts.push(part);
+        parts.push(Arc::clone(&part));
         // Copy the merged folder table and fold the new part's folder records into it.
         let mut folders: Vec<FolderRecord> = self.folders.clone();
         let mut folder_slots: HashMap<String, usize> = self.folder_slots.clone();
-        let last: &Part = parts
-            .last()
-            .expect("the list has the new part after pushing it");
-        for record in &last.storage.folders {
+        for record in &part.storage.folders {
             match folder_slots.get(&record.name) {
                 // An existing folder only gains the new part's nested-or-prefixed flag.
                 Some(slot) => folders[*slot].nested_or_prefixed |= record.nested_or_prefixed,
@@ -313,11 +321,11 @@ impl IndexSnapshot {
             }
         }
         // Carry the root-level flags across all parts.
-        let track_count: usize = self.track_count + last.storage.track_count();
-        let has_root_track: bool = self.has_root_track || last.storage.has_root_track;
-        let root_prefixed: bool = self.root_prefixed || last.storage.root_prefixed;
-        // Return the immutable next snapshot.
-        return IndexSnapshot {
+        let track_count: usize = self.track_count + part.storage.track_count();
+        let has_root_track: bool = self.has_root_track || part.storage.has_root_track;
+        let root_prefixed: bool = self.root_prefixed || part.storage.root_prefixed;
+        // Build the immutable next snapshot with an empty answer map before filling it.
+        let mut next: IndexSnapshot = IndexSnapshot {
             generation: self.generation,
             track_count,
             parts,
@@ -325,8 +333,16 @@ impl IndexSnapshot {
             folder_slots,
             has_root_track,
             root_prefixed,
+            answers: AnswerMap::new(),
         };
+        // Merge the new part's answers with the old snapshot's answers against the next snapshot's paths.
+        if hold_answers {
+            next.answers = answers_after_part(&next, &self.answers, &part);
+        }
+        // Return the immutable next snapshot.
+        return next;
     }
+
 
     /// What:
     /// `part_for_position` finds the part holding library position and its local position.
@@ -521,11 +537,11 @@ impl SearchIndexParts {
                 QueryStart::Finished(state) => return state,
                 QueryStart::Ready(terms, joined) => (terms, joined),
             };
-        // Scan every part through one rule and shift candidates to library positions.
+        // Read the held one-character answer, or scan every part through one rule and shift candidates to library positions.
         let (candidates, track_total): (Vec<Ranked>, usize) =
-            if single_character_query(&terms).is_some() {
-                // A one-character query keeps its sequential path over the parts, with each part's own threshold.
-                scan_parts_group(&snapshot.parts, &terms, &joined, PARALLEL_SCAN_FROM)
+            if let Some(character) = single_character_query(&terms) {
+                // Read the loaded snapshot's held one-character answer without ranking the parts again.
+                snapshot.answer_candidates(character)
             } else if snapshot.parts.len() == 1 {
                 // A one-part snapshot keeps the whole index's own scan rule for its single bucket.
                 let part: &Arc<Part> = &snapshot.parts[0];
@@ -570,6 +586,21 @@ pub(crate) fn append_next(
     expected_tracks: usize,
     batch: PreparedBatch,
 ) -> Option<IndexSnapshot> {
+    return append_next_mode(read, expected_generation, expected_tracks, batch, true);
+}
+
+/// What:
+/// `append_next_mode` builds the snapshot after appending `batch` to `read`,
+/// holding one-character answers only when `hold_answers` is true.
+/// Why:
+/// the measurement's no-answers arm needs the same precondition and part construction without answer work.
+fn append_next_mode(
+    read: &IndexSnapshot,
+    expected_generation: u64,
+    expected_tracks: usize,
+    batch: PreparedBatch,
+    hold_answers: bool,
+) -> Option<IndexSnapshot> {
     // Refuse a stale library number or another track count before building the part.
     if read.generation != expected_generation || read.track_count != expected_tracks {
         // `None` is the absent variant of `Option`.
@@ -578,7 +609,18 @@ pub(crate) fn append_next(
     // Build the one immutable part whose first track sits at the expected library position.
     let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
     // Return the next snapshot that shares every old part and folds in the new one.
-    return Some(read.with_part(part));
+    return Some(read.with_part_mode(part, hold_answers));
+}
+
+/// Test-only builder of the next snapshot that holds no one-character answers.
+#[cfg(test)]
+pub(crate) fn append_next_without_answers(
+    read: &IndexSnapshot,
+    expected_generation: u64,
+    expected_tracks: usize,
+    batch: PreparedBatch,
+) -> Option<IndexSnapshot> {
+    return append_next_mode(read, expected_generation, expected_tracks, batch, false);
 }
 
 /// What:

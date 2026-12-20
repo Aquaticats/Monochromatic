@@ -38,15 +38,18 @@ and checks and measurements live in the round's report.
   `clear(generation)` publishes an empty library under the generation given,
   and every writer refuses its change when another writer published first.
   A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
+  Each snapshot holds one map of one-character answers beside its parts:
+  an append merges the new part's answers with the map before it in the same compare-and-swap that publishes the part,
+  a library replacement or path swap recomputes the answers from its new parts and paths,
+  and a clear publishes an empty map.
+  A one-character search reads the loaded snapshot's answer and ranks no track;
+  a losing write leaves its parts and answers unpublished.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
   `generation` and `track_count` read the loaded snapshot,
-  and `heap_bytes()` estimates the loaded snapshot's memory.
+  and `heap_bytes()` estimates the loaded snapshot's memory including its answers.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
-  sharing consecutive groups of parts among the threads;
-  a one-character query keeps its sequential path over parts.
-  Parts hold no single-character cache yet,
-  so a one-character search computes its answer on every call.
+  sharing consecutive groups of parts among the threads.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:

@@ -5,11 +5,13 @@
 //! `replace_library` builds a fresh snapshot beside the old one and publishes it in one step,
 //! `clear` publishes an empty snapshot under the generation given,
 //! and `replace_paths` builds each part's new paths and folder table while sharing its titles and buckets.
+//! A replacement or path swap recomputes the new snapshot's one-character answers from its new parts and paths before publishing.
 //! Every writer compares with the snapshot it read and publishes only if the snapshot pointer still names it.
 //! Why:
 //! the desktop service and the Android surface need a whole library replaced without an empty window,
 //! a stale server's append refused,
 //! and paths swapped without rebuilding titles and buckets;
+//! a path swap changes the order of tied names, so the new snapshot's answers must follow the new paths;
 //! publishing by one compare-and-swap keeps one writer when two meet.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,6 +44,12 @@ use crate::search_index_parts::{
     Part,
     SearchIndexParts,
 };
+/// Imports the answer map builder and its heap estimate for snapshots built from parts.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_for_parts,
+    answers_heap_bytes,
+};
 /// Imports the part storage that a swapped part fills with new paths and shared titles.
 use crate::search_index_storage::PartStorage;
 /// Imports the title comparison that refuses a path swap changing any track's title.
@@ -63,6 +71,19 @@ impl IndexSnapshot {
     pub(crate) fn from_parts(
         generation: u64,
         parts: Vec<Arc<Part>>,
+    ) -> IndexSnapshot {
+        return Self::from_parts_mode(generation, parts, true);
+    }
+
+    /// What:
+    /// `from_parts_mode` builds a snapshot from `parts` under `generation`,
+    /// holding answers only when `hold_answers` is true.
+    /// Why:
+    /// production replacements hold answers while the measurement's no-answers arm builds the old shape.
+    fn from_parts_mode(
+        generation: u64,
+        parts: Vec<Arc<Part>>,
+        hold_answers: bool,
     ) -> IndexSnapshot {
         // Start with an empty merged folder table and zeroed sums.
         let mut folders: Vec<FolderRecord> = Vec::new();
@@ -88,8 +109,8 @@ impl IndexSnapshot {
                 }
             }
         }
-        // Return the immutable snapshot over the parts.
-        return IndexSnapshot {
+        // Build the immutable snapshot with an empty answer map before filling it.
+        let mut snapshot: IndexSnapshot = IndexSnapshot {
             generation,
             track_count,
             parts,
@@ -97,8 +118,16 @@ impl IndexSnapshot {
             folder_slots,
             has_root_track,
             root_prefixed,
+            answers: AnswerMap::new(),
         };
+        // Recompute every one-character answer against the new parts and paths when answers are held.
+        if hold_answers {
+            snapshot.answers = answers_for_parts(&snapshot);
+        }
+        // Return the immutable snapshot over the parts.
+        return snapshot;
     }
+
 
     /// What:
     /// `heap_bytes` estimates the memory one snapshot holds:
@@ -110,9 +139,10 @@ impl IndexSnapshot {
     /// a measurement of the swap while old and new snapshots coexist needs each snapshot's own heap cost
     /// before subtracting the shared title and bucket value counted in both.
     pub(crate) fn heap_bytes(&self) -> usize {
-        // Count the part reference vector and the merged folder table.
+        // Count the part reference vector, the merged folder table and the held answers.
         let mut total: usize = self.parts.capacity() * std::mem::size_of::<Arc<Part>>();
         total += folder_table_heap_bytes(&self.folders, &self.folder_slots);
+        total += answers_heap_bytes(&self.answers);
         // Count each part's paths, shared storage and folder table.
         for part in &self.parts {
             total += part.storage.heap_bytes();
@@ -223,16 +253,38 @@ pub(crate) fn prepare_replace_library<S: AsRef<str>>(
     generation: u64,
     paths: &[S],
 ) -> IndexSnapshot {
+    return prepare_replace_library_mode(generation, paths, true);
+}
+
+/// What:
+/// `prepare_replace_library_mode` builds a fresh snapshot of `paths` under `generation`,
+/// holding answers only when `hold_answers` is true.
+/// Why:
+/// the measurement's no-answers arm needs the same fresh library build without answer work.
+fn prepare_replace_library_mode<S: AsRef<str>>(
+    generation: u64,
+    paths: &[S],
+    hold_answers: bool,
+) -> IndexSnapshot {
     // An empty library has no parts, matching a fresh empty index.
     if paths.is_empty() {
         // Return the empty snapshot under the requested generation.
-        return IndexSnapshot::from_parts(generation, Vec::new());
+        return IndexSnapshot::from_parts_mode(generation, Vec::new(), hold_answers);
     }
     // Build one part from the prepared batch of every path.
     let part: Arc<Part> = Arc::new(Part::new(0, prepare_batch(paths)));
     // Put that part into the new snapshot under the requested generation.
     let parts: Vec<Arc<Part>> = vec![part];
-    return IndexSnapshot::from_parts(generation, parts);
+    return IndexSnapshot::from_parts_mode(generation, parts, hold_answers);
+}
+
+/// Test-only builder of a fresh library snapshot that holds no one-character answers.
+#[cfg(test)]
+pub(crate) fn prepare_replace_library_without_answers<S: AsRef<str>>(
+    generation: u64,
+    paths: &[S],
+) -> IndexSnapshot {
+    return prepare_replace_library_mode(generation, paths, false);
 }
 
 /// What:
@@ -255,6 +307,20 @@ pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
     snapshot: &IndexSnapshot,
     expected_generation: u64,
     new_paths: &[S],
+) -> Option<IndexSnapshot> {
+    return prepare_replace_paths_mode(snapshot, expected_generation, new_paths, true);
+}
+
+/// What:
+/// `prepare_replace_paths_mode` builds the path-swapped snapshot,
+/// recomputing answers only when `hold_answers` is true.
+/// Why:
+/// the measurement's no-answers arm needs the same path copy and folder rebuild without answer work.
+fn prepare_replace_paths_mode<S: AsRef<str>>(
+    snapshot: &IndexSnapshot,
+    expected_generation: u64,
+    new_paths: &[S],
+    hold_answers: bool,
 ) -> Option<IndexSnapshot> {
     // Refuse a stale library number before touching any part.
     if snapshot.generation != expected_generation {
@@ -283,7 +349,17 @@ pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
         position += count;
     }
     // Build one snapshot over the new parts with the same generation and merged folder table.
-    return Some(IndexSnapshot::from_parts(snapshot.generation, new_parts));
+    return Some(IndexSnapshot::from_parts_mode(snapshot.generation, new_parts, hold_answers));
+}
+
+/// Test-only builder of a path-swapped snapshot that holds no one-character answers.
+#[cfg(test)]
+pub(crate) fn prepare_replace_paths_without_answers<S: AsRef<str>>(
+    snapshot: &IndexSnapshot,
+    expected_generation: u64,
+    new_paths: &[S],
+) -> Option<IndexSnapshot> {
+    return prepare_replace_paths_mode(snapshot, expected_generation, new_paths, false);
 }
 
 /// What:
@@ -296,7 +372,7 @@ pub(crate) fn prepare_replace_paths<S: AsRef<str>>(
 /// function prepareClear(generation: number): IndexSnapshot { return IndexSnapshot.fromParts(generation, []); }
 /// ```
 pub(crate) fn prepare_clear(generation: u64) -> IndexSnapshot {
-    // An empty snapshot has no parts, no folders and no tracks.
+    // An empty snapshot has no parts, no folders, no tracks and no answers.
     return IndexSnapshot::from_parts(generation, Vec::new());
 }
 
