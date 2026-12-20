@@ -802,37 +802,86 @@ Started 2026-12-20.
   as it skips every DSH plugin of this repository,
   the unmoved ones included
   (`gh issue list --search "engines.dsh"` finds the issue).
-### Running
-
 - Step four,
   the split:
-  `package/advisor/reviewer-prompt` and `package/advisor/evidence-size` out of the core,
-  and the Pi guidance text to the Pi adapter,
-  as user unit `pi-split-reviewer-prompt-and-evidence-size`,
-  on branch `refactor/advisor-split-the-reviewer-prompt-and-evidence-size-out-of-the-core`.
+  `package/advisor/reviewer-prompt` holds the reviewer's system prompt,
+  `package/advisor/evidence-size` holds the code that fits a text to a reviewer's limit,
+  and the guidance text written for Pi sits in the Pi adapter
+  (`git log --grep="split the reviewer prompt and evidence sizing"` finds the commit).
+  A test added before the split pins what the size handling returns,
+  and it passes unchanged after it.
+  Step four is done.
 - Step five,
-  first part,
-  the package `package/claude-code-plugin/session-transcript` that reads a session file as records:
-  user unit `pi-session-transcript-record-layer`,
-  on branch `feat/claude-code-plugin-session-transcript-read-a-session-file-as-records`.
-- Each run's report is `summary.json` in its run folder under the owner's scratch.
-  When a unit ends:
-  read its report and its diff,
-  merge its branch into `main`,
-  and remove its worktree and branch.
+  the first two parts:
+  `package/claude-code-plugin/session-transcript` reads a session file as typed records,
+  and `readConversationContext` returns what a conversation holds as ordered messages
+  (`git log --grep="session transcript record layer"` and `git log --grep="conversation layer over session records"` find the commits).
+  Both parts pass their tests and the second is wrong on real interactive sessions;
+  "Running" names the run that mends it.
+- Two unit tests of `package/monorepo-task/core-exec` that the move and a handover note had turned red are mended
+  (`git log --grep="two core-exec unit tests"` finds the commit).
+### Running
+
+Four Pi runs,
+each a user unit with its own branch and worktree,
+started 2026-12-20T12:16:25-05:00:
+
+- `pi-session-transcript-context-matches-what-the-model-was-sent`,
+  on branch `fix/claude-code-plugin-session-transcript-context-matches-what-the-model-was-sent`:
+  the conversation layer mended against the records of a real interactive session.
+  Run on the interview's own session file,
+  the layer left out the messages a compaction keeps,
+  returned a script's own tool calls and unrendered attachments the model never received,
+  named hundreds of harness events the owner's messages,
+  and lost script results that arrive as events in a `Poll` result.
+  The evidence is in the probe record under
+  "The record shapes of an interactive Code Mode session",
+  "What a compaction leaves in an interactive session file" and
+  "What the session's own request log shows".
+- `pi-evidence-size-cuts-whole-messages-from-the-middle`,
+  on branch `feat/advisor-evidence-size-cut-whole-messages-from-the-middle`:
+  the cutter of whole messages the owner chose in Q26,
+  in `package/advisor/evidence-size`.
+- `pi-advisor-claude-code-mcp-starts-the-reviewer`,
+  on branch `feat/advisor-claude-code-mcp-start-the-reviewer-and-fall-back`:
+  the new package `package/advisor/claude-code-mcp` with its first piece,
+  which starts the reviewer with `claude -p` and asks each model of the list in turn.
+  Step seven has begun with it.
+- `pi-advisor-planning-document-takes-in-the-measurements`,
+  on branch `docs/planning-claude-code-mcp-advisor-takes-in-the-measurements`:
+  the planning document brought up to the probe records.
+
+Each run's report is `summary.json` in its run folder under the owner's scratch.
+When a unit ends:
+read its report and its diff,
+merge its branch into `main`,
+and remove its worktree and branch.
+
+The parser mend is not accepted on its tests,
+because two runs passed theirs and were wrong on the first real file.
+After its merge the session compares what the layer returns for the interview's session file
+with the first request that file logs after its compaction:
+the same tool calls in the same order,
+none made by a script,
+the kept records present,
+and as many messages named the owner's as the file has records that say a human wrote them.
+
+Until the defect of `gh issue view 7129` is mended,
+a Pants build can exit zero and write no files when another checkout built the same sources:
+pass `--no-local-cache` to a build whose files a check or a program reads next.
 
 ### Not started
 
 - The rest of step five:
-  conversation order with the compaction boundary,
-  subagent files and the `tool-results` folder,
-  and the cost-dismissal reader moving onto the parser.
-- Step seven,
-  the server,
-  which waits for the split and the parser.
-  Its brief takes the reviewer's flags from the probes of step two:
-  `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
-  and a fallback the server drives itself.
+  the cost-dismissal reader moving onto the parser,
+  after the mend lands.
+- The rest of step seven,
+  each piece a run of its own once the reviewer piece has landed:
+  the settings reader,
+  the ledger,
+  the finder of the calling conversation and the serialized text
+  (both wait for the parser mend),
+  and the tool itself with its recursion guard.
 - Steps eight to twelve.
 - Probes still owed:
   a session id made stale by `/clear` or a resume,
