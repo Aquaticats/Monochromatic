@@ -229,7 +229,7 @@ mod peak_cache;
 /// ```ts
 /// import * as service from "./service";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service;
 /// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
@@ -243,7 +243,7 @@ mod service;
 /// ```ts
 /// import * as serviceActor from "./service_actor";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service_actor;
 /// What:
 ///      `mod service_jni;` declares the true-peak service's JNI entry points (`service_jni.rs`).
@@ -289,8 +289,14 @@ mod service_jni_support;
 /// ```ts
 /// import * as serviceRun from "./service_run";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service_run;
+/// Android view metadata and descriptor-backed Opus content reads for locks.
+#[cfg(any(target_os = "android", test))]
+mod service_views;
+/// JNI entries that register an Android view and finish its lookups.
+#[cfg(target_os = "android")]
+mod service_view_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

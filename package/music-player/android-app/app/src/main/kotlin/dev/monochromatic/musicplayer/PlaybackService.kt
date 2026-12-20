@@ -941,6 +941,7 @@ class PlaybackService : MediaSessionService() {
             val final = outcome.final
             /** The source's own sorted list, used when the ingest could not be trusted. */
             val tracks: List<Track> = outcome.returned
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -1092,6 +1093,7 @@ class PlaybackService : MediaSessionService() {
             )
             /** The source's own sorted list of the picked folder. */
             val tracks: List<Track> = outcome.returned
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
             // Why:      A folder pick has no saved session to read first; flipping before
@@ -1207,6 +1209,7 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val tracks = LibrarySource.load(this@PlaybackService)
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
             //           scan, preserving the playing track by URI WITHOUT restarting playback.
             // Why:      The live update: added/removed/renamed files show up, the current track
