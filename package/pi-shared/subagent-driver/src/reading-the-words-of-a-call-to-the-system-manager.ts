@@ -12,10 +12,14 @@
  */
 
 import {
-  OPTIONS_OF_SYSTEMCTL,
-  OPTIONS_OF_SYSTEMD_RUN,
+  NO_OPTION_OF_THIS_TABLE,
+  SHORTS_OF_SYSTEMCTL,
+  SHORTS_OF_SYSTEMD_RUN,
+  optionOfALongName,
+  type LookupOfAnOption,
   type OptionOfATool,
 } from './options-the-system-manager-tools-accept.data.ts';
+import { notePropertyAssignment, } from './required-properties-of-a-unit-the-guard-starts.ts';
 
 //region Types
 
@@ -68,6 +72,22 @@ export type ReadingOfTheWords = {
    The command `systemd-run` was asked to run, when the words name one.
    */
   readonly command?: string;
+
+  /**
+   Every unit property the call's own words set, by name, with a later assignment of one property replacing an earlier one as
+   systemd itself reads it.
+   */
+  readonly properties: ReadonlyMap<string, string>;
+
+  /**
+   Whether the call carries `--scope`, so the unit it starts is a `.scope` rather than a `.service`.
+   */
+  readonly runsAsScope: boolean;
+
+  /**
+   The unit name the call's own words name, when they name one.
+   */
+  readonly unit?: string;
 };
 
 /**
@@ -79,28 +99,16 @@ type ReadingBeingBuilt = {
   unknown?: string;
   printsAndExits: boolean;
   saysWhereTheUnitSits: boolean;
+  runsAsScope: boolean;
   verb?: string;
   command?: string;
+  unit?: string;
+  properties: Map<string, string>;
 };
 
 //endregion Types
 
 //region The options of each tool
-
-/**
- What a lookup of one option answered: the option, or this sentinel when this table has none of that name.
-
- A sentinel rather than `undefined`, because this repository models absence without a nullish union and a lookup of a name that is
- not in a table is absence travelling onward as a value.
- */
-const NO_OPTION_OF_THIS_TABLE: unique symbol = Symbol(
-  'a word of a call named an option this table of installed options does not hold',
-);
-
-/**
- What one lookup of an option answered.
- */
-type LookupOfAnOption = OptionOfATool | typeof NO_OPTION_OF_THIS_TABLE;
 
 /**
  The options that send a call to a service manager that is not this account's own.
@@ -129,115 +137,22 @@ const OPTIONS_THAT_SAY_WHERE_THE_UNIT_SITS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Groups the table by the long name the tool is written with.
-
- @param options - one tool's table
-
- @returns each long name, and the row it is written as
-
- @example
- ```ts
- const longs = longsOf({ options: OPTIONS_OF_SYSTEMCTL, });
- ```
- */
-function longsOf({ options, }: { readonly options: readonly OptionOfATool[] },): ReadonlyMap<string, OptionOfATool> {
-  return new Map(options.flatMap(function longsOne(row,) {
-    return (row.long === undefined) ? [] : [[
-      row.long,
-      row,
-    ] as const];
-  },),);
-}
-
-/**
- Groups the table by the short letter the tool is written with.
-
- @param options - one tool's table
-
- @returns each short letter, and the row it is written as
-
- @example
- ```ts
- const shorts = shortsOf({ options: OPTIONS_OF_SYSTEMD_RUN, });
- ```
- */
-function shortsOf({ options, }: { readonly options: readonly OptionOfATool[] },): ReadonlyMap<string, OptionOfATool> {
-  return new Map(options.flatMap(function shortsOne(row,) {
-    return (row.short === undefined) ? [] : [[
-      row.short,
-      row,
-    ] as const];
-  },),);
-}
-
-/**
- The long options of both tools, by the name each is written as.
- */
-const LONGS_OF_EACH_TOOL: Readonly<Record<SystemManagerProgram, ReadonlyMap<string, OptionOfATool>>> = {
-  'systemctl': longsOf({ options: OPTIONS_OF_SYSTEMCTL, },),
-  'systemd-run': longsOf({ options: OPTIONS_OF_SYSTEMD_RUN, },),
-};
-
-/**
  The short letters of both tools.
  */
 const SHORTS_OF_EACH_TOOL: Readonly<Record<SystemManagerProgram, ReadonlyMap<string, OptionOfATool>>> = {
-  'systemctl': shortsOf({ options: OPTIONS_OF_SYSTEMCTL, },),
-  'systemd-run': shortsOf({ options: OPTIONS_OF_SYSTEMD_RUN, },),
+  'systemctl': SHORTS_OF_SYSTEMCTL,
+  'systemd-run': SHORTS_OF_SYSTEMD_RUN,
 };
 
 /**
- Reads the long option one word names, the way the tool's parser resolves one: an exact name first, and otherwise the single
- name it is a prefix of (`--syst` is `--system` to the tool, and `--use` names two options and is an error there).
-
- @param program - the tool the word is given to
-
- @param name - the word after the two dashes, and before any `=`
-
- @returns the option, or nothing when this table has no name that word can be
-
- @example
- ```ts
- const option = optionOfALongName({ program: 'systemctl', name: 'syst', });
- ```
+ An option value no caller wrote, as a symbol so an option with no value after it is told from an empty value.
  */
-function optionOfALongName({
-  program,
-  name,
-}: {
-  readonly program: SystemManagerProgram;
-  readonly name: string;
-},): LookupOfAnOption {
-  /**
-   The tool's own long options.
-   */
-  const longs = LONGS_OF_EACH_TOOL[program];
-  /**
-   The exact name, when the tool has it.
-   */
-  const exact = longs.get(name,);
-  if (exact !== undefined) {
-    return exact;
-  }
-  /**
-   The option the word is the only prefix of, and nothing when this table has none or more than one.
-   */
-  /**
-   Every option the word is a prefix of.
-   */
-  const prefixed = [...longs.entries(),].filter(function startsWithTheWord(entry: readonly [
-    string,
-    OptionOfATool
-  ],) {
-    return entry[0]
-      .startsWith(name,);
-  },);
-  /**
-   The one option the word can be, which the entries above hold when there is exactly one.
-   */
-  const only = prefixed.at(0,);
-  return ((prefixed.length === 1) && (only !== undefined)) ? only[1] : NO_OPTION_OF_THIS_TABLE;
-}
+const NO_OPTION_VALUE: unique symbol = Symbol('a property or unit option ended with no value after it');
+
+/**
+ A word that follow an option, which is absent when the option is the last word of the call.
+ */
+const NO_NEXT_WORD: unique symbol = Symbol('final argv position with nothing after it');
 
 /**
  Says what one option does to the call's reading.
@@ -298,6 +213,9 @@ function noteTheOption({
   if ((option.long !== undefined) && OPTIONS_THAT_SAY_WHERE_THE_UNIT_SITS.has(option.long,)) {
     reading.saysWhereTheUnitSits = true;
   }
+  if (option.long === 'scope') {
+    reading.runsAsScope = true;
+  }
   /**
    What this option says about the scope, or about leaving before any connection.
    */
@@ -332,11 +250,13 @@ function stepOverALongOption({
   program,
   index,
   word,
+  nextWord,
   reading,
 }: {
   readonly program: SystemManagerProgram;
   readonly index: number;
   readonly word: string;
+  readonly nextWord: string | typeof NO_NEXT_WORD;
   readonly reading: ReadingBeingBuilt;
 },): number {
   /**
@@ -371,7 +291,58 @@ function stepOverALongOption({
   const valueIsTheNextWord = (option !== NO_OPTION_OF_THIS_TABLE)
     && (option.arity === 'required')
     && (equals === (-1));
+  if ((option !== NO_OPTION_OF_THIS_TABLE) && (option.arity !== 'none')) {
+    noteOptionValue({
+      option,
+      value: valueIsTheNextWord
+        ? nextWord
+        : ((equals === (-1)) ? NO_OPTION_VALUE : word.slice(equals + 1,)),
+      reading,
+    },);
+  }
   return valueIsTheNextWord ? index + 2 : index + 1;
+}
+
+/**
+ Notes the value one option carries into the reading, for the two options whose values the guard reads: a unit property and a
+ unit name.
+
+ @param option - the option the value belongs to
+
+ @param value - the value as the caller wrote it, or nothing when the word named none
+
+ @param reading - the reading being built
+ */
+function noteOptionValue({
+  option,
+  value,
+  reading,
+}: {
+  readonly option: OptionOfATool;
+  readonly value: string | typeof NO_OPTION_VALUE | typeof NO_NEXT_WORD;
+  readonly reading: ReadingBeingBuilt;
+},): void {
+  if ((typeof value) === 'symbol') {
+    return;
+  }
+  if (option.long === 'property') {
+    notePropertyAssignment({
+      properties: reading.properties,
+      assignment: value,
+    },);
+  }
+  if (option.long === 'unit') {
+    /**
+     The unit name without its outer spaces, or nothing when the word sets an empty name.
+     */
+    const unit = value.trim();
+    if (unit === '') {
+      delete reading.unit;
+    }
+    else {
+      reading.unit = unit;
+    }
+  }
 }
 
 /**
@@ -395,11 +366,13 @@ function stepOverALongOption({
 function walkTheLetters({
   index,
   word,
+  nextWord,
   shorts,
   reading,
 }: {
   readonly index: number;
   readonly word: string;
+  readonly nextWord: string | typeof NO_NEXT_WORD;
   readonly shorts: ReadonlyMap<string, OptionOfATool>;
   readonly reading: ReadingBeingBuilt;
 },): number {
@@ -424,9 +397,18 @@ function walkTheLetters({
     },);
     if (option.arity !== 'none') {
       /**
+       The rest of this word after the letter, which is the value when it is not empty.
+       */
+      const attached = word.slice(offset + 1,);
+      /**
        Whether the rest of this word is empty, so the value stands in the word after this one.
        */
-      const valueIsTheNextWord = (option.arity === 'required') && (offset === (word.length - 1));
+      const valueIsTheNextWord = (option.arity === 'required') && (attached === '');
+      noteOptionValue({
+        option,
+        value: valueIsTheNextWord ? nextWord : ((attached === '') ? NO_OPTION_VALUE : attached),
+        reading,
+      },);
       return valueIsTheNextWord ? index + 2 : index + 1;
     }
     offset += 1;
@@ -482,11 +464,13 @@ function walkTheWords({
         program,
         index,
         word,
+        nextWord: words.at(index + 1,) ?? NO_NEXT_WORD,
         reading,
       },)
       : walkTheLetters({
         index,
         word,
+        nextWord: words.at(index + 1,) ?? NO_NEXT_WORD,
         shorts: SHORTS_OF_EACH_TOOL[program],
         reading,
       },);
@@ -524,6 +508,8 @@ export function readTheWordsOfACall({
     scope: 'system',
     printsAndExits: false,
     saysWhereTheUnitSits: false,
+    runsAsScope: false,
+    properties: new Map(),
   };
   /**
    Where the walk of the words stopped: the index of the first word it left unread.

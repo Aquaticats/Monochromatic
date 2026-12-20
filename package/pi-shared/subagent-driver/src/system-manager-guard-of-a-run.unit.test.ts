@@ -44,6 +44,8 @@ import {
   SLICE_WORD_OF_A_RUNS_UNIT,
   STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
   writeThePassesTheCallOnScript,
 } from '../dist/final/node/index.mjs';
 
@@ -280,9 +282,24 @@ function runThroughTheLink({ arms, program, words, extra, }: {
 //region Every name a stand-in is reached by, in every way a guard folder reaches the entry
 
 /**
+ The required properties a `systemd-run --user` call carries in this test, so the call reaches the question the test asks about it.
+ */
+const THE_PROPERTY_WORDS: readonly string[] = [
+  '--property=RuntimeMaxSec=60',
+  '--property=MemoryMax=64M',
+  '--property=CPUQuota=10%',
+  '--property=TasksMax=16',
+];
+
+/**
  The call every stand-in is given, which a manager client must pass on untouched and a name that only ends the machine must refuse.
  */
 const THE_CALL_EVERY_STAND_IN_IS_GIVEN: readonly string[] = ['--user', '--scope', '--', 'true',];
+
+/**
+ The call a `systemd-run --user` link is given, which carries the required properties and still names no slice.
+ */
+const CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES: readonly string[] = ['--user', '--scope', ...THE_PROPERTY_WORDS, '--', 'true',];
 
 /**
  The same call without its `--user`, which every manager client must refuse.
@@ -346,7 +363,7 @@ function theCallsOf({ name, }: { readonly name: AProgramTheGuardStandsInFor },):
     return [
       {
         what: 'the call every stand-in is given',
-        words: THE_CALL_EVERY_STAND_IN_IS_GIVEN,
+        words: (name === 'systemd-run') ? CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES : THE_CALL_EVERY_STAND_IN_IS_GIVEN,
         passes: true,
         endsTheMachine: false,
       },
@@ -592,7 +609,7 @@ await describe({
             const run = runThroughTheLink({
               arms,
               program: 'systemd-run',
-              words: ['--user', '--scope', '--', 'true',],
+              words: CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,
               extra: {
                 MONOCHROMATIC_TEST_RECORD: record,
                 MONOCHROMATIC_TEST_TOOL_STATUS: '3',
@@ -600,7 +617,7 @@ await describe({
             });
             expect(run.status,).toBe(3,);
             // The one word this guard puts in front of a call's own words, and then those words in the order the call wrote them.
-            expect(await readFile(record, 'utf8',),).toBe(`${SLICE_WORD_OF_A_RUNS_UNIT}\n--user\n--scope\n--\ntrue\n`,);
+            expect(await readFile(record, 'utf8',),).toBe(`${[SLICE_WORD_OF_A_RUNS_UNIT, ...CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,].join('\n',)}\n`,);
           },
         },),
         it({
@@ -614,10 +631,43 @@ await describe({
               arms,
               way: THE_SHELL_OF_A_RUNS_GUARD,
               name: 'systemd-run',
-              words: ['--user', '--scope', '--', 'true',],
+              words: CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,
             });
             expect(answer.status,).toBe(0,);
-            expect(answer.handedToTheTool,).toBe(`${SLICE_WORD_OF_A_RUNS_UNIT}\n--user\n--scope\n--\ntrue\n`,);
+            expect(answer.handedToTheTool,).toBe(`${[SLICE_WORD_OF_A_RUNS_UNIT, ...CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,].join('\n',)}\n`,);
+          },
+        },),
+        it({
+          name: 'puts the slice word and a generated unit word in front of a call whose run has a unit prefix, and records the unit',
+          fn: async () => {
+            await using arms = await makeTestArms('two-words-in-front',);
+            /**
+             The file the real tool records its own words to.
+             */
+            const record = join(arms.runFolder, 'the-words-the-tool-was-handed',);
+            /**
+             The manifest file the guard writes the unit's name to.
+             */
+            const manifest = join(arms.runFolder, 'system-manager-units.jsonl',);
+            const run = runThroughTheLink({
+              arms,
+              program: 'systemd-run',
+              words: CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,
+              extra: {
+                MONOCHROMATIC_TEST_RECORD: record,
+                MONOCHROMATIC_TEST_TOOL_STATUS: '3',
+                [UNIT_PREFIX_VARIABLE]: 'pi-demo-1',
+                [UNITS_STARTED_VARIABLE]: manifest,
+              },
+            });
+            expect(run.status,).toBe(3,);
+            const lines = (await readFile(record, 'utf8',)).trimEnd().split('\n',);
+            expect(lines[0],).toBe(SLICE_WORD_OF_A_RUNS_UNIT,);
+            expect(lines[1]?.startsWith('--unit=pi-demo-1-',),).toBe(true,);
+            const unitName = (lines[1] ?? '').slice('--unit='.length,);
+            expect(lines.slice(2,),).toStrictEqual([...CALL_OF_A_SYSTEMD_RUN_WITH_ITS_PROPERTIES,],);
+            const noted = JSON.parse((await readFile(manifest, 'utf8',)).trim(),) as { readonly unit: string };
+            expect(noted.unit,).toBe(`${unitName}.scope`,);
           },
         },),
         it({
@@ -763,7 +813,7 @@ await describe({
              The words of one call, as a program of the run's would write them: one holds bytes no UTF-8 text can carry and one is
              empty, which `xargs --null` keeps apart and hands on as they are.
              */
-            const words = ['--user', '--scope', '--', 'printf', String.raw`%s\0`, `${bytesNoUtf8TextCanHold} not utf-8`, '',];
+            const words = ['--user', '--scope', ...THE_PROPERTY_WORDS, '--', 'printf', String.raw`%s\0`, `${bytesNoUtf8TextCanHold} not utf-8`, '',];
             /**
              Those words NUL-separated, as one string whose characters are the bytes.
              */

@@ -1,0 +1,75 @@
+=== details.go commits (sha, date, subject, author) ===
+df8390e57f8a	2026-07-05T23:46:11Z	minor performance improvements	Gustavo Iñiguez Goia
+42600fc16359	2025-12-30T16:14:20Z	add the current process to the tree when re-using it	Gustavo Iñiguez Goia
+12c21c7a261d	2025-04-24T21:53:50Z	removed debug line	Gustavo Iñiguez Goia
+82b09c3ac663	2025-04-24T16:00:31Z	removed not needed log line	Gustavo Iñiguez Goia
+2a8f13d43902	2025-04-18T11:30:51Z	process path parsing improvements	Gustavo Iñiguez Goia
+c6b42890c0ea	2025-02-17T13:15:28Z	proc.readEnv() improvements	Gustavo Iñiguez Goia
+5eebaf40fce2	2025-02-11T00:21:06Z	improved the process tree retrieval	Gustavo Iñiguez Goia
+ebac200642a0	2024-10-17T23:08:43Z	ReadEnv() minor improvement	Gustavo Iñiguez Goia
+f63a48deff9c	2024-10-14T22:49:58Z	calculate the ram usage of a process in the daemon	Gustavo Iñiguez Goia
+01edd361fe8d	2024-01-18T12:35:29Z	process tree improvements	Gustavo Iñiguez Goia
+96e62bf9730c	2024-01-15T23:14:44Z	strings concatenation improvements	Gustavo Iñiguez Goia
+b2bd56d7e2fe	2024-01-05T14:31:00Z	updated TestProcIOStats test	Gustavo Iñiguez Goia
+290ed40e8d72	2023-12-17T22:29:27Z	procmon: fixed leak reading proc's environ vars	Gustavo Iñiguez Goia
+431e2d3ed948	2023-12-12T13:48:17Z	procmon/cache improvements	Gustavo Iñiguez Goia
+17c8ec848438	2023-12-05T23:12:41Z	fixed leak getting proc parents	Gustavo Iñiguez Goia
+fb2c9893d0d5	2023-12-03T00:13:55Z	replace /proc/self from bin paths	Gustavo Iñiguez Goia
+19d376abf0f8	2023-10-03T22:58:17Z	getparents code reorganization	Gustavo Iñiguez Goia
+7f493e84a742	2023-10-02T12:25:10Z	improved getting process's parents	Gustavo Iñiguez Goia
+0556dc1c81d7	2023-09-30T16:31:19Z	obtain process's parent hierarchy, checksums improvements	Gustavo Iñiguez Goia
+7a9bb17829dd	2023-09-21T22:36:26Z	allow to filter connections by process checksum	Gustavo Iñiguez Goia
+7cbfca6b1f40	2022-10-12T23:44:23Z	ebpf: increased ring buffer size, hook execveat	Gustavo Iñiguez Goia
+8f70af47e28e	2022-10-01T20:27:07Z	resolve absolute path of a process if it's relative	Gustavo Iñiguez Goia
+fc3d7382de70	2022-07-12T13:40:01Z	ebpf: get cmdline arguments from kernel	Gustavo Iñiguez Goia
+7557faf3a603	2022-07-09T20:17:17Z	prevent crash resolving /proc/self/exe	Gustavo Iñiguez Goia
+45212db90828	2022-07-08T19:59:11Z	clean path of a process if it's needed	Gustavo Iñiguez Goia
+72483bdcde3b	2022-07-08T15:15:57Z	improved process detection	Gustavo Iñiguez Goia
+4ce8b0e57cfb	2022-06-23T23:09:45Z	ebpf: improved process detection/new events module	Gustavo Iñiguez Goia
+0526b8430980	2021-09-22T23:44:12Z	Allow to intercept more kernel connections (#513)	Gustavo Iñiguez Goia
+9b035ca66ed0	2020-12-19T18:31:09Z	added unit tests for process parsing and rules	Gustavo Iñiguez Goia
+e13015ce676a	2020-12-09T17:18:42Z	updated import paths	Gustavo Iñiguez Goia
+c1e8bc3156f6	2020-11-19T23:53:29Z	netlink: de/serialize ipv6, dump socket list	Gustavo Iñiguez Goia
+c8d116106169	2020-11-16T16:09:52Z	added dialog to inspect details of a process in realtime (procfs)	Gustavo Iñiguez Goia
+
+=== ebpf/events.go commits ===
+42600fc16359	2025-12-30T16:14:20Z	add the current process to the tree when re-using it	Gustavo Iñiguez Goia
+fbc72bb96acc	2025-11-23T22:40:37Z	mount tracefs path if it's not mounted	Gustavo Iñiguez Goia
+7eb1cbf90dff	2025-06-22T20:23:36Z	improved proc monitors errors	Gustavo Iñiguez Goia
+9f570ea9adb8	2025-06-15T21:10:09Z	ebpf events improvements	Gustavo Iñiguez Goia
+376b06ef97ef	2025-06-07T21:51:13Z	improved binary absolute path retrieval	Gustavo Iñiguez Goia
+b20fd1533563	2025-05-21T19:49:15Z	changed ebpf log levels	Gustavo Iñiguez Goia
+aeb2018d27fc	2025-04-24T21:55:42Z	log the UID of exec events	Gustavo Iñiguez Goia
+8ec86c638c94	2025-04-14T15:43:41Z	ebpf: arm improvements	Gustavo Iñiguez Goia
+452233901d37	2025-04-10T19:26:26Z	avoid printing in debug possible invalid var	Gustavo Iñiguez Goia
+feafe87604b3	2025-04-08T22:15:38Z	migrated ebpf lib from gobpf to cilium	Gustavo Iñiguez Goia
+eede54c525e5	2024-05-15T22:31:54Z	allow to customize ebpf options	Gustavo Iñiguez Goia
+0a911ef79149	2024-04-29T22:51:41Z	disable (process) ebpf events when to many errors	Gustavo Iñiguez Goia
+164696ff22f5	2024-01-18T00:37:08Z	removed not used functions	Gustavo Iñiguez Goia
+68c2c8ae1aeb	2023-12-26T13:04:19Z	ebpf: fixed getting ppid, skip failed execve's	Gustavo Iñiguez Goia
+ffb76683aa80	2023-12-22T22:27:18Z	allow to configure ebpf modules path	Gustavo Iñiguez Goia
+431e2d3ed948	2023-12-12T13:48:17Z	procmon/cache improvements	Gustavo Iñiguez Goia
+19d376abf0f8	2023-10-03T22:58:17Z	getparents code reorganization	Gustavo Iñiguez Goia
+0556dc1c81d7	2023-09-30T16:31:19Z	obtain process's parent hierarchy, checksums improvements	Gustavo Iñiguez Goia
+7a9bb17829dd	2023-09-21T22:36:26Z	allow to filter connections by process checksum	Gustavo Iñiguez Goia
+474ad7636d32	2023-05-09T22:02:53Z	close ebpf perf module on stopping the monitor	Gustavo Iñiguez Goia
+a45ba914e37d	2022-12-19T17:38:13Z	better ebpf tasks cancellation	Gustavo Iñiguez Goia
+314ee820ce56	2022-11-18T19:38:52Z	centralized ebpf modules loading	Gustavo Iñiguez Goia
+0d46b2e42ff5	2022-10-18T21:29:50Z	stop ebpf monitor cleanly	Gustavo Iñiguez Goia
+474a6373cf89	2022-10-18T16:46:40Z	ebpf: allow to load modules from more directories	Gustavo Iñiguez Goia
+7cbfca6b1f40	2022-10-12T23:44:23Z	ebpf: increased ring buffer size, hook execveat	Gustavo Iñiguez Goia
+477e6aadb0f4	2022-10-12T11:31:45Z	new feature: send alerts to the server/UI	Gustavo Iñiguez Goia
+fc3d7382de70	2022-07-12T13:40:01Z	ebpf: get cmdline arguments from kernel	Gustavo Iñiguez Goia
+45212db90828	2022-07-08T19:59:11Z	clean path of a process if it's needed	Gustavo Iñiguez Goia
+72483bdcde3b	2022-07-08T15:15:57Z	improved process detection	Gustavo Iñiguez Goia
+e7024e3fe08f	2022-06-27T12:42:54Z	ebpf: support for long paths	Gustavo Iñiguez Goia
+4ce8b0e57cfb	2022-06-23T23:09:45Z	ebpf: improved process detection/new events module	Gustavo Iñiguez Goia
+
+=== linked pull requests per key commit ===
+42600fc1635957e347a886d81d92530c6f459370	0
+5eebaf40fce204fb124589e7deb8a5c3e65af55e	0
+01edd361fe8de88ac0fe05e549203a01a6b7a778	0
+431e2d3ed948e9f41a78fc996806a005bb31ed39	0
+19d376abf0f86ea7e651d2d307654644599c2eca	0
+0556dc1c81d7bdcdc715c31ca849e107d871ad7e	0
+df8390e57f8a74c3dee98dcc328341d00843ec23	0

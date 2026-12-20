@@ -1,0 +1,185 @@
+/**
+ The names a run's guard gives the units its agent starts and the manifest it writes for the driver: a call with no unit gains one
+ carrying the run's prefix, a call with a unit keeps its own name untouched, both are recorded with the suffix of the unit type the
+ call starts, and a manifest that cannot be written refuses the call rather than letting a unit outlive the run.
+
+ Every tool is a fixture this test writes under the harness's scratch root, so no test asks any service manager for anything.
+
+ @module
+ */
+
+import {
+  chmod,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  REAL_SYSTEMD_RUN_VARIABLE,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
+  outcomeOfACallToTheSystemManager,
+} from '../dist/final/node/index.mjs';
+
+/**
+ The properties every `systemd-run --user` call in this test carries, so it reaches the unit-naming question.
+ */
+const REQUIRED_WORDS: readonly string[] = [
+  '--property=RuntimeMaxSec=60',
+  '--property=MemoryMax=64M',
+  '--property=CPUQuota=10%',
+  '--property=TasksMax=16',
+];
+
+/**
+ A folder a test writes in, with a fake real tool and a manifest path, removed when the test ends.
+ */
+type Arms = {
+  readonly manifest: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes one test's folders and fake real tool.
+
+ @param name - what the folder holds
+
+ @returns the arms
+
+ @example
+ ```ts
+ await using arms = await makeArms('names-a-unit');
+ ```
+ */
+async function makeArms(name: string,): Promise<Arms> {
+  /**
+   The folder this test owns.
+   */
+  const folder = await mkdtemp(join(scratchRoot(), `guard-units-${name}-`,),);
+  /**
+   The fake real tool, which this test never runs because the guard's becoming step is taken over.
+   */
+  const realTool = join(folder, 'systemd-run',);
+  await writeFile(realTool, '#!/bin/sh\nexit 0\n',);
+  await chmod(realTool, 0o700,);
+  /**
+   The manifest path inside the folder.
+   */
+  const manifest = join(folder, 'system-manager-units.jsonl',);
+  return {
+    manifest,
+    environment: {
+      PATH: '/usr/bin:/bin',
+      [REAL_SYSTEMD_RUN_VARIABLE]: realTool,
+      [UNITS_STARTED_VARIABLE]: manifest,
+      [UNIT_PREFIX_VARIABLE]: 'pi-demo-1',
+    },
+    async [Symbol.asyncDispose]() {
+      await rm(folder, { recursive: true, force: true, },);
+    },
+  };
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: outcomeOfACallToTheSystemManager.name,
+      children: [
+        it({
+          name: 'names a unit whose caller named none with the run prefix, puts the word before the call, and records it as a scope',
+          fn: async () => {
+            await using arms = await makeArms('names-a-unit',);
+            /**
+             What the guard asked to become, as the process that replaces the guard would be given it.
+             */
+            let handed: readonly string[] = [];
+            const outcome = await outcomeOfACallToTheSystemManager({
+              program: 'systemd-run',
+              words: ['--user', '--scope', '--slice=agent-work.slice', ...REQUIRED_WORDS, '--', 'true',],
+              environment: arms.environment,
+              invokedAs: '/run/systemd-run',
+              becomes: function note({ words, }) {
+                handed = words;
+              },
+            },);
+            expect(outcome,).toStrictEqual({ ran: join(arms.environment[REAL_SYSTEMD_RUN_VARIABLE] ?? '',), },);
+            /**
+             The unit word the guard put in front of the call's own words.
+             */
+            const unitWord = handed.find(function namesTheUnit(word,) {
+              return word.startsWith('--unit=pi-demo-1-',);
+            },);
+            expect(unitWord,).toBeDefined();
+            expect(handed.at(-1,),).toBe('true',);
+            /**
+             The name the word carried, without `--unit=`.
+             */
+            const unit = unitWord?.slice('--unit='.length,) ?? '';
+            expect(unit.endsWith('.scope',)).toBe(false,);
+            const manifest = await readFile(arms.manifest, 'utf8',);
+            const lines = manifest.trim().split('\n',);
+            expect(lines,).toHaveLength(1,);
+            expect(JSON.parse(lines[0] ?? '',),).toStrictEqual({ unit: `${unit}.scope`, },);
+          },
+        },),
+        it({
+          name: 'keeps a unit the caller named untouched and records it with its type suffix, for a service too',
+          fn: async () => {
+            await using arms = await makeArms('keeps-a-named-unit',);
+            /**
+             What the guard asked to become.
+             */
+            let handed: readonly string[] = [];
+            const words = ['--user', '--slice=agent-work.slice', '--unit=my-build', ...REQUIRED_WORDS, 'true',];
+            const outcome = await outcomeOfACallToTheSystemManager({
+              program: 'systemd-run',
+              words,
+              environment: arms.environment,
+              invokedAs: '/run/systemd-run',
+              becomes: function note({ words: given, }) {
+                handed = given;
+              },
+            },);
+            expect(outcome,).toStrictEqual({ ran: join(arms.environment[REAL_SYSTEMD_RUN_VARIABLE] ?? '',), },);
+            expect(handed,).toStrictEqual(['systemd-run', ...words,],);
+            const manifest = await readFile(arms.manifest, 'utf8',);
+            const recorded = JSON.parse(manifest.trim(),) as { readonly unit: string };
+            expect(recorded,).toStrictEqual({ unit: 'my-build.service', },);
+          },
+        },),
+        it({
+          name: 'refuses the call rather than starting a unit it could not record',
+          fn: async () => {
+            await using arms = await makeArms('cannot-record',);
+            const outcome = await outcomeOfACallToTheSystemManager({
+              program: 'systemd-run',
+              words: ['--user', '--scope', ...REQUIRED_WORDS, '--', 'true',],
+              environment: {
+                ...arms.environment,
+                [UNITS_STARTED_VARIABLE]: join(arms.manifest, 'not-a-folder', 'units.jsonl',),
+              },
+              invokedAs: '/run/systemd-run',
+              becomes: function shouldNotBeCalled() {
+                throw new Error('a call whose unit could not be recorded was run',);
+              },
+            },);
+            expect('refused' in outcome,).toBe(true,);
+            if ('refused' in outcome) {
+              expect(outcome.refused,).toContain('could not be recorded',);
+            }
+          },
+        },),
+      ],
+    },),
+  ],
+},);

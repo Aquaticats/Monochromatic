@@ -88,12 +88,35 @@ export const CALLS_REFUSED_VARIABLE = 'MONOCHROMATIC_SYSTEM_MANAGER_REFUSALS';
 export const CALLS_REFUSED_FILE_NAME = 'system-manager-refusals.jsonl';
 
 /**
+ The variable that names the file a run's guard records every unit its `systemd-run --user` calls start in, so the driver can end
+ them when the run ends.
+ */
+export const UNITS_STARTED_VARIABLE = 'MONOCHROMATIC_SYSTEM_MANAGER_UNITS';
+
+/**
+ The name of that file inside the run folder.
+ */
+export const UNITS_STARTED_FILE_NAME = 'system-manager-units.jsonl';
+
+/**
+ The variable that names the prefix the guard gives a `systemd-run --user` unit whose caller named none, so the driver's manifest
+ and the manager's names carry the run's own mark.
+ */
+export const UNIT_PREFIX_VARIABLE = 'MONOCHROMATIC_SYSTEM_MANAGER_UNIT_PREFIX';
+
+/**
  Each program's real-tool variable, which the driver fills in and the stand-in reads.
  */
 export const REAL_TOOL_VARIABLE_OF: Readonly<Record<SystemManagerProgram, string>> = {
   'systemctl': REAL_SYSTEMCTL_VARIABLE,
   'systemd-run': REAL_SYSTEMD_RUN_VARIABLE,
 };
+
+/**
+ The sentence that says where a refusal comes from, which is what keeps it from reading as a manager that was busy.
+ */
+export const THE_REFUSAL_COMES_FROM_THE_GUARD =
+  'This refusal comes from this run\'s own guard, not from the service manager, so it answers the same way every time: write the call the other way rather than trying it again.';
 
 //endregion Constants
 
@@ -136,6 +159,39 @@ export function isAProgramTheGuardStandsInFor(name: string,): name is AProgramTh
   return LINK_NAMES_OF_THE_GUARD.some(function sameAsThisName(one,) {
     return one === name;
   },);
+}
+
+/**
+ Writes one call the way it was given, so a refusal names what the run wrote rather than a paraphrase of it.
+
+ @param program - the program the words were given to, which is any name this guard stands in front of
+
+ @param words - the words after the program's own name
+
+ @returns the call as one line
+
+ @example
+ ```ts
+ const written = callAsWritten({ program: 'systemctl', words: ['kill', 'the unit.service'], });
+ ```
+ */
+export function callAsWritten({
+  program,
+  words,
+}: {
+  readonly program: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+},): string {
+  /**
+   Each word, quoted only where a reader could not tell where it ends.
+   */
+  const written = words.map(function quotedWhereNeeded(word,) {
+    return ((word === '') || word.includes(' ',)) ? `'${word}'` : word;
+  },);
+  return [
+    program,
+    ...written,
+  ].join(' ',);
 }
 
 //endregion Reading a name

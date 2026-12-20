@@ -171,32 +171,6 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   land,
   post the summary on the issue and close it.
   No tool row provides `rust-analyzer` for the IDE's Rust inspections when an agent runs them.
-- **A worktree add goes through while another command holds the index lock (issue 7120,
-  at 2026-12-20T12:27:53-05:00)**:
-  on `main` since 2026-12-20 12:11:45,
-  released as the wrapper's `0.6.1-alpha.122`,
-  installed for the account at 12:24 and for root at 12:25:00
-  (the earlier root copy is kept beside it as `.provider-before-0.6.1-alpha.122`).
-  One add and one removal through the new copies went through.
-  The issue has a comment with what was shown.
-  Left before it closes:
-  one real add that overlaps a commit's hold of the index lock and goes through,
-  read from the commit service's journal (`journalctl --user`,
-  the lines that carry `lock_hold_ms=`) against the times of the adds since the install;
-  the lock is never held on purpose to stage it.
-  A removal that meets a held lock still refuses,
-  as the decision leaves it.
-  Met on the way:
-  a removal started the moment an add returned cancelled itself once and named mounts in other namespaces as holders;
-  a minute later the same removal went through,
-  and what blocked the first is not established.
-  The install task left the machine-global lock one release behind,
-  so every `git` command warned until `chromapm update --global cargo:monochromatic-git-policy-cli` was run;
-  the wrapper agent's second run has that as a note.
-  This session's own launcher,
-  `start-a-batch.py` in the state folder,
-  holds a shared file lock so that no merge of this session lands between an add's record and its snapshot (issue 6974);
-  weigh it against the repository's rule on locks now that the release is installed.
 - **Two real-ZFS guest controls fail by their place in the order (issue 7130,
   at 2026-12-20T16:21:11-05:00)**:
   on `main` since 16:14:54:
@@ -210,60 +184,57 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   Close the issue after a whole guest run from `main` is green;
   issue 7038 waits for the same run.
 - **An add ended before its exchange (issue 7133,
-  at 2026-12-20T16:21:11-05:00)**:
-  at 16:13 the driver's send-back gave up on a ZFS add that was still working,
-  and the add stopped before it exchanged the clone's copied Git administration for Git's pointer.
-  The worktree stood with a `.git` folder copied from the main checkout,
-  `HEAD` on `main`,
-  and `doctor` passed it;
-  the driver's start refused it,
-  so nothing was lost,
-  and it was removed through the wrapper.
-  The round `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133` mends the wrapper;
-  the round `landing-tool-and-send-back-mend-what-their-first-afternoon-showed` mends the driver,
-  which must never end an add.
-  Until both land:
-  run `git worktree add` without a time bound,
-  and after any add its caller gave up on,
+  at 2026-12-20T17:42:34-05:00)**:
+  the driver's part is on `main` since 2026-12-20 17:26:49:
+  no command of the driver ends a running `git worktree add`.
+  The wrapper's part,
+  the next command finishing or rolling back an add ended before its exchange and `doctor` failing such a slot,
+  is the round `wrapper-an-add-ended-before-its-exchange-is-finished-or-rolled-back-issue-7133`.
+  Until it lands:
+  after any add a caller gave up on,
   check that the slot's `.git` is a file before anything runs there.
+- **The agent runs' units are held to caps and a deadline (at 2026-12-20T17:42:34-05:00)**:
+  on 2026-12-20 from 16:30 an agent run's probe grew about 44,000 processes in an uncapped scope,
+  the desktop froze until 16:43,
+  and the out-of-memory killer ended the owner's browser processes
+  (the session that traced it recorded it in
+  `doc/troubleshooting/opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md`;
+  its open work is `doc/handover/desktop-freeze-of-2026-12-20-and-the-firewall-question.md`).
+  The round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline` makes the run's guard refuse a
+  `systemd-run --user` unit without `TasksMax`,
+  `MemoryMax`,
+  `CPUQuota` and `RuntimeMaxSec`,
+  and the driver end every unit its run started through `cgroup.kill`;
+  it is landing.
+  When it lands,
+  tell the session "Freeze lasting 10+ minutes" through `SendMessage`.
 - **Merges land while the daily update runs (issue 7116,
-  at 2026-12-20T16:21:11-05:00)**:
-  built and carried onto the selected-checks flow;
-  its landing at 16:09 conflicted with the hardening that landed a minute earlier,
-  and its third run merges over it.
-  When it ends:
-  land with `core-exec`'s build,
-  type check and unit tests and the wrapper's document lint and placement tests
-  (spec `land-merges-land-during-the-daily-update-issue-7116.json` in the state folder),
-  release a wrapper alpha with it once issue 7124's warning is on `main`,
-  install it for the account and root,
-  and close the issue after a merge has landed during a daily update.
-  Until then,
-  a merge the wrapper saved under the run lock is landed again with the landing tool once the update has ended,
-  and its one ref under `refs/cli-git/kept/` is deleted.
+  at 2026-12-20T17:42:34-05:00)**:
+  on `main` since 2026-12-20 about 16:58,
+  merged over the same day's failed-step and patch-hold change with both kept;
+  its checks are green on `main` run alone.
+  It reaches merges with wrapper `0.6.1-alpha.123`.
+  Close the issue after a merge is seen landing during a daily update
+  (the next run is 2026-12-21 00:14:26).
 - **New worktrees whose package links were not made (issue 7122,
-  at 2026-12-20T16:21:11-05:00)**:
-  both parts are on `main`:
-  the landing tool's (12:32:48) and the wrapper's (16:14:38),
-  where the offline relink stays first and only a failure for missing metadata is answered by one install with the network.
-  The wrapper's part reaches worktrees with the next wrapper alpha.
+  at 2026-12-20T17:42:34-05:00)**:
+  both parts are on `main`;
+  the wrapper's reaches worktrees with `0.6.1-alpha.123`.
   Close the issue after a real new worktree whose offline relink lacked metadata got its links.
 - **Misuse is met in what we ship,
-  by a program (at 2026-12-20T16:21:11-05:00)**:
+  by a program (at 2026-12-20T17:42:34-05:00)**:
   the decision record of 2026-12-19 has the owner's words in its section
   "What we ship is hardened against misuse deterministically,
   before and after",
   and the survey is `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
   On `main` from it:
-  the landing tool and the driver's commands refuse what they cannot do and exit non-zero (12:32:48),
-  the daily update's failed steps and Pants' goal guard (16:09:18).
-  The landing tool's first afternoon showed three defects:
-  a red wave does not name its red check,
-  the send-back gives up on an add that is still working,
-  and it cannot resume an agent whose newest attempt never started;
-  the round named under issue 7133 mends them.
-  Until it lands:
-  rerun a red wave's checks one by one on `main` to find the red one.
+  the landing tool and the driver's commands refuse what they cannot do (12:32:48),
+  the daily update's failed steps and Pants' goal guard (16:09:18),
+  and the mends of the landing tool's first afternoon (17:26:49):
+  a red wave names its red check and reruns a many-check wave one by one,
+  the send-back resumes the newest attempt that has a session,
+  the agent watch survives a slow read of its own files and says why it ended,
+  and a landing waits until no process works in its checks worktree.
 - **No old issue is started for now (at 2026-12-20T11:10:29-05:00)**:
   asked "Can we parallelize better?",
   this session measured that every round on the day's work ran,
@@ -275,15 +246,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
   for twelve hours from 09:18.
 - **A closing word in a commit message gets a warning (issue 7124,
-  at 2026-12-20T16:21:11-05:00)**:
+  at 2026-12-20T17:42:34-05:00)**:
   the owner chose "B:
-  Warn only" (decision record of 2026-12-19,
-  section "A closing word in a commit message gets a warning,
-  and the commit goes through").
-  The refusal reached `main` at 12:38:59 in no release;
-  the round's second run turns it into the warning.
-  No wrapper release goes out while `main` holds the refusal.
-  Until a release with the warning is installed,
+  Warn only";
+  the warning is on `main` since 2026-12-20 17:25:59 and goes out in wrapper `0.6.1-alpha.123`.
+  Close the issue after the installed wrapper warned on a real message.
+  Until it is installed,
   quote no sentence in a commit message in which a closing word stands before an issue's number.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
@@ -301,27 +269,8 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   at 2026-12-20T16:21:11-05:00)**:
   both were mended on `main` at 12:32:48 though not met again;
   the issue closes after the suite has run whole on `main` a few more times without either.
-- **mvm makes the router and Cloud NAT a region lacks,
-  and keeps them (issue 7128,
-  at 2026-12-20T16:21:11-05:00)**:
-  on `main` since 16:11:42;
-  four pairs stand in the project,
-  each named `mvm-`,
-  and no machine or disk.
-  Three tests of `mvm/cli` failed once each today and passed in the next run,
-  all while other work ran beside them;
-  the mvm agent's third run makes them independent of the machine's speed.
-  The ssh AppArmor profile now lets mvm write its own `known_hosts`
-  (a line in `/etc/apparmor.d/local/ssh` of 16:06,
-  loaded);
-  record it in the AppArmor tuning record.
-  Close the issue after a default Google Cloud run from `main` exits 0 in a region that had no NAT,
-  with no `known_hosts` warning.
-- **A landing leaves its checks worktree standing (at 2026-12-20T16:21:11-05:00)**:
-  the landing tool on `main` since 12:32:48 removes it through the wrapper,
-  waits for the mount to leave once,
-  and names a leftover in its last line;
-  one was left at 12:38 all the same and removed by hand.
+- **A landing leaves its checks worktree standing (at 2026-12-20T17:42:34-05:00)**:
+  since 2026-12-20 17:26:49 a landing waits until no process works inside its checks worktree before removing it.
   After a landing,
   list `landing-checks-` worktrees and remove what stands through the wrapper.
 - **A build answered from Pants' cache wrote no built files (issue 7129,
@@ -337,11 +286,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   keep lowering it.
   Close the issue after a landing's build and a fresh worktree's build are each seen to write.
 - **Two more defects every round met (issues 7131 and 7132,
-  at 2026-12-20T16:21:11-05:00)**:
-  after a merge of `main`,
-  `//:check.files` fails in a worktree on three ignored local files;
-  and three packages' tests give no true result on a rented Beam machine.
-  Each has a round since 16:11.
+  at 2026-12-20T17:42:34-05:00)**:
+  `//:check.files` judges only committed generated files since 2026-12-20 16:43:45,
+  so a merge in a worktree leaves it green (issue 7131 closes after a round's report shows that);
+  three packages' tests on a rented Beam machine are the round on issue 7132.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -372,18 +320,16 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  the toolchain lock names `0.6.1-alpha.122`,
-  installed for the account and for root;
-  it carries the change of issue 7120.
-  Three more rounds change the package on 2026-12-20 (issues 7116,
-  7122 and 7124),
-  and one mends two guest controls (issue 7130);
-  the next alpha carries what has landed of them,
-  released and installed for both without a gate by the owner's word on alpha gates.
-  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`,
-  then move the machine-global lock's row too,
+  `0.6.1-alpha.123` is releasing (at 2026-12-20T17:42:34-05:00),
+  carrying issues 7116,
+  7122,
+  7124 and 7130's install step;
+  `0.6.1-alpha.122` is installed for the account and for root until it publishes.
+  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`
+  (it now moves the machine-global lock's row itself),
   then replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot",
   and remove one throwaway worktree through it before trusting removals.
+  A release note is at most 200 characters.
   Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
   merges that tried November's fix branches beside each other,
   and fixes of November for old issues (the web demos' stylesheets,

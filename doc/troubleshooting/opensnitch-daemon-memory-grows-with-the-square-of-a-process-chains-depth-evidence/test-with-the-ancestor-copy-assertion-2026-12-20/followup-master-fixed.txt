@@ -1,0 +1,8 @@
+Running as unit: pi-opensnitch-process-tree-copy-fix-prototype-2-3347360-8ccd5ea4.scope; invocation ID: cb26230cc3274ee58fd27dcc632d6b31
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=100 tree_entries=2794 max_tree_entries=32 distinct_parent_processes=102 cache_len=100 feed_duration=7.848972ms feed_duration_ns=7848972 heap_inuse_after=2400256 heap_inuse_delta=-663552 heap_alloc_after=1546840 heap_alloc_delta=-671032
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=200 tree_entries=5994 max_tree_entries=32 distinct_parent_processes=202 cache_len=200 feed_duration=14.270776ms feed_duration_ns=14270776 heap_inuse_after=2818048 heap_inuse_delta=-1261568 heap_alloc_after=1916640 heap_alloc_delta=-1257816
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=400 tree_entries=12394 max_tree_entries=32 distinct_parent_processes=402 cache_len=400 feed_duration=28.420812ms feed_duration_ns=28420812 heap_inuse_after=3645440 heap_inuse_delta=-2383872 heap_alloc_after=2606224 heap_alloc_delta=-2505144
+--- PASS: TestProcessTreeCopyGrowth (6.93s)
+PASS
+ok  	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	6.939s

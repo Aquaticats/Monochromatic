@@ -32,11 +32,11 @@ import {
   env,
 } from 'node:process';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import type { AProgramTheGuardStandsInFor, } from './names-of-the-stand-ins.ts';
 import {
   callAsWritten,
-  SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
-} from './refusal-of-a-call-to-the-system-manager.ts';
+  type AProgramTheGuardStandsInFor,
+} from './names-of-the-stand-ins.ts';
+import { SYSTEM_MANAGER_REFUSAL_EXIT_STATUS, } from './refusal-of-a-call-to-the-system-manager.ts';
 import { outcomeOfACallToTheSystemManager, } from './the-call-a-stand-in-runs.ts';
 import { theCallAStandInWasGiven, } from './the-call-a-stand-in-was-given.ts';
 
@@ -60,10 +60,10 @@ const GUARD_CANNOT_ANSWER_STATUS = 1;
 const STANDARD_ERROR_DESCRIPTOR = 2;
 
 /**
- The number of words this entry may ask the shell to put in front of a call's own words, which is the one line the shell reads after
- the real tool's path.
+ The number of words this entry may ask the shell to put in front of a call's own words: the slice word and, for a call that named
+ no unit, the unit word the shell reads from the lines after the real tool's path.
  */
-const WORDS_THE_SHELL_PUTS_IN_FRONT = 1;
+const WORDS_THE_SHELL_PUTS_IN_FRONT = 2;
 
 /**
  What the decision named for the program that becomes the real tool: the tool, and the whole of its words.
