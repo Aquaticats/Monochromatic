@@ -69,23 +69,40 @@ the provider-given delay the plugin takes as the member’s hold.
 `src/allowance-quota-fixture.ts` and `src/synthetic-quota-fixture.ts` hold hand-written stand-ins,
 not captures of this account's live quota bodies:
 
-- NeuralWatt `daily_free_energy` (`kwh_included` 0.15, `kwh_used` 0.0421, `kwh_remaining` 0.1079,
-  `reset_at`, `model_labels: ["DeepSeek-V4.1-Flash"]`) is the documented example response of
-  `GET /v1/quota` (https://docs.neuralwatt.com/api/quota, response fields "Daily Free Energy", read
-  2026-12-19), plus the documented `null` block while no promo covers a model.
-  Boundary: free energy left is a positive finite `kwh_remaining` whose normalized `model_labels` entry
+- NeuralWatt `daily_free_energy` (`kwh_included` 0.15,
+  `kwh_used` 0.0421,
+  `kwh_remaining` 0.1079,
+  `reset_at`,
+  `model_labels: ["DeepSeek-V4.1-Flash"]`) is the documented example response of
+  `GET /v1/quota` (https://docs.neuralwatt.com/api/quota,
+  response fields "Daily Free Energy",
+  read 2026-12-19),
+  plus the documented `null` block while no promo covers a model.
+  Boundary:
+  free energy left is a positive finite `kwh_remaining` whose normalized `model_labels` entry
   names the member's base model.
-- Synthetic's weekly block carries `percentRemaining`, `nextRegenPercent` and `nextRegenAt`
-  (`doc/troubleshooting/synthetic-quota-weekly-block-renamed.md`, "Root cause"); the near-full case
+- Synthetic's weekly block carries `percentRemaining`,
+  `nextRegenPercent` and `nextRegenAt`
+  (`doc/troubleshooting/synthetic-quota-weekly-block-renamed.md`,
+  "Root cause");
+  the near-full case
   uses the owner's measured `percentRemaining` 99.98 and `nextRegenPercent` 2 of 2026-12-19.
-  Boundary: the next tick would be lost while `percentRemaining + nextRegenPercent > 100`.
-- OpenCode Go's `usage.rolling`, `usage.weekly` and `usage.monthly` meters with `status`,
+  Boundary:
+  the next tick would be lost while `percentRemaining + nextRegenPercent > 100`.
+- OpenCode Go's `usage.rolling`,
+  `usage.weekly` and `usage.monthly` meters with `status`,
   `percent` and `resetsAt` follow the documented example response
-  (https://opencode.ai/docs/console/go, "Check how much of your usage limits you've used", read
-  2026-12-19). Boundary: the unused monthly allowance is lost at `monthly.resetsAt` while `percent < 100`.
-- Ember's test catalog record is not typed in a fixture: `src/ember-model-fixture.ts` reads
+  (https://opencode.ai/docs/console/go,
+  "Check how much of your usage limits you've used",
+  read 2026-12-19).
+  Boundary:
+  the unused monthly allowance is lost at `monthly.resetsAt` while `percent < 100`.
+- Ember's test catalog record is not typed in a fixture:
+  `src/ember-model-fixture.ts` reads
   `vercel-ai-gateway/meta/muse-ember-1.1` from `@earendil-works/pi-ai`'s installed catalog
-  (`dist/providers/vercel-ai-gateway.json`, read at test run time, 2026-12-19).
+  (`dist/providers/vercel-ai-gateway.json`,
+  read at test run time,
+  2026-12-19).
 
 ## Synthetic's size refusal, quoted form
 

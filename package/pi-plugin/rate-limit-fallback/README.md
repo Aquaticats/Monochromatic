@@ -76,7 +76,8 @@ Both pools ask one list of members,
 `WRITER_AND_REVIEWER_MODELS` in
 [`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`](../../pi-shared/model-pool/src/models-the-pi-pools-run.ts),
 using its order as their configured fallback order and asking members by their allowance loss time
-when the quota reads answer, with Ember last.
+when the quota reads answer,
+with Ember last.
 That file is the one record of which model each pool runs,
 and the subagent driver reads it too,
 so this page names no id.
@@ -93,7 +94,8 @@ or if the provider named `deepseek` comes back to either pool.
 
 The owner answered "Spend what expires first (Recommended)" on 2026-12-19
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-"What a run costs, and Neuralwatt's free daily energy first"):
+"What a run costs,
+and Neuralwatt's free daily energy first"):
 the router reads each plan's quota API
 and asks first the member whose unused allowance is lost soonest,
 then the rest in today's order.
@@ -117,7 +119,8 @@ asked after every other member refuses whatever the refusal was.
 The owner's correction of 2026-12-19:
 "Still wrong.
 I meant put Ember as the last member in the pool so we never run out of concurrency."
-The expiry order above never moves Ember: it stays last whatever order the other members take.
+The expiry order above never moves Ember:
+it stays last whatever order the other members take.
 Vercel is the route because two trial runs met no rate limit there
 where the same model through Vertex met 72;
 its window and prices are read from Pi's catalog at run time and never typed here.
@@ -1203,10 +1206,16 @@ a member's own non-size error still ends the turn at that member either way.
   that the next request inside the holds asks nobody and says so,
   and that the members are asked again once the holds have passed.
   `src/allowance-order.unit.test.ts` and `src/ember-last-member.unit.test.ts` hold the 2026-12-19
-  ordering: Synthetic first while its next tick would be lost, today's order below that line,
-  NeuralWatt first while covered daily free energy remains, OpenCode Go first when its monthly allowance
-  is next lost, a failed quota read falling back to today's order and logging it, the bounded re-read
-  interval and shared pending read, and Ember last after every other member refuses whatever the refusal was.
+  ordering:
+  Synthetic first while its next tick would be lost,
+  today's order below that line,
+  NeuralWatt first while covered daily free energy remains,
+  OpenCode Go first when its monthly allowance
+  is next lost,
+  a failed quota read falling back to today's order and logging it,
+  the bounded re-read
+  interval and shared pending read,
+  and Ember last after every other member refuses whatever the refusal was.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,
