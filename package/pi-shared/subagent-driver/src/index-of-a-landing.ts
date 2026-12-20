@@ -8,3 +8,7 @@ export {
   BranchSelectionError,
   branchNamedBy,
 } from './branch-and-key-of-a-landing.ts';
+export {
+  ensurePackageLinksOfChecksWorktree,
+  PackageLinksNotRelinkedError,
+} from './the-package-links-of-a-checks-worktree.ts';
