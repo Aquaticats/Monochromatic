@@ -269,18 +269,20 @@
     // (doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md).
     // The release's `pants` asset is the whole program (CPython, the PEX and the native engine embedded), so no
     // `scie-pants` launcher downloads the real program at first start; the `.pex` sibling is excluded by the `*64`
-    // end of the asset glob, which now matches both the Linux and the macOS arm64 release assets. It is pinned to
-    // 2.33.2 because `pants.toml` names that version; move both together and take no release candidate (2.34.0rc2
-    // was the newest release on 2026-12-17).
+    // end of the asset glob, which now matches the Linux and the macOS arm64 release assets. It is pinned to
+    // 2.34.0 because `pants.toml` names that version; move both together and take no release candidate. Since 2.34 the
+    // release names each asset with its full ABI tag (`cp314` for GIL CPython, `cp314t` for free-threaded CPython),
+    // and Pants runs on free-threaded CPython by default (`[GLOBAL].pants_free_threaded = false` selects the other), so
+    // the glob picks the free-threaded `cp314t` asset on purpose.
     "pants": {
-      "request": "github:pantsbuild/pants@2.33.2",
+      "request": "github:pantsbuild/pants@2.34.0",
       "route": "archive",
       "bins": [
         "pants"
       ],
       "options": {
         "tagPrefix": "release_",
-        "asset": "pants.*-*_*64"
+        "asset": "pants.*-cp314t-*_*64"
       }
     },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
