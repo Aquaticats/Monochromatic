@@ -142,6 +142,12 @@ each printing the same four lines:
 - 1.28.1:
   the binary at `~/.local/share/monochromatic-dev/toolchain-global/bin/starship`.
 
+The source in section `Root cause` was read at 1.28.0 alone.
+`src/painted.rs` dates from 2026-11-21,
+after release 1.27.0,
+so 1.27.0 and 1.28.1 are covered by their output,
+not by their source.
+
 The harness,
 run as written against 1.28.0:
 
