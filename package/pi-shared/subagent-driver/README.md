@@ -724,8 +724,9 @@ Three things about the state this unit runs in:
   which the owner's answer accepts.
 - The unit names the interpreter it was installed with,
   as this command's own `PATH` named it.
-  That survives a toolchain update while the name is a launcher the update rewrites,
-  which `node` is in this checkout's `.cache/chromapm-bin`;
+  On a mutable Linux that is the distribution's `/usr/bin/node`;
+  where `chromapm` installs `node` itself it is that tool's link in `.cache/chromapm-bin`,
+  whose name stays across a toolchain update.
   `-- --check` reports an interpreter path that no longer runs,
   and `-- --install` writes the current one.
 

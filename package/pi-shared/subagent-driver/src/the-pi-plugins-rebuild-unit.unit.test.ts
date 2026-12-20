@@ -51,7 +51,7 @@ const HOME = '/fixture/homedir';
 /**
  The interpreter the fixtures name.
  */
-const NODE = '/fixture/homedir/Monochromatic/.cache/chromapm-bin/node';
+const NODE = '/usr/bin/node';
 
 /**
  The reflog the fixtures watch.
@@ -164,8 +164,8 @@ await describe({
           name: 'takes the first line of the answer that holds anything',
           fn: async () => {
             expect(
-              pathNamedOnPath({ found: '\n/repo/.cache/chromapm-bin/node\n/repo/other/node\n', },),
-            ).toBe('/repo/.cache/chromapm-bin/node',);
+              pathNamedOnPath({ found: '\n/usr/bin/node\n/opt/other/node\n', },),
+            ).toBe('/usr/bin/node',);
           },
         },),
         it({
