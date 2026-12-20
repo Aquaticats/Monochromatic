@@ -32,6 +32,37 @@ import type {
 export const GCLOUD_QUOTA_RETRY_INTERVAL_MS = 1_000;
 
 /**
+ Environment variable overriding {@link GCLOUD_QUOTA_RETRY_INTERVAL_MS}, in
+ milliseconds, for a caller that needs retries sooner; invalid or non-positive
+ values keep the default.
+ */
+export const GCLOUD_QUOTA_RETRY_INTERVAL_ENV = 'MVM_GCLOUD_QUOTA_RETRY_MS';
+
+/**
+ Reads the delay between two quota retries.
+
+ @returns milliseconds from {@link GCLOUD_QUOTA_RETRY_INTERVAL_ENV}, or
+ {@link GCLOUD_QUOTA_RETRY_INTERVAL_MS} when unset or unusable
+
+ @example
+ ```ts
+ gcloudQuotaRetryIntervalMs(); // 1_000 without the variable
+ ```
+ */
+export function gcloudQuotaRetryIntervalMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(
+    process.env[GCLOUD_QUOTA_RETRY_INTERVAL_ENV]
+      ?? '',
+  ),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : GCLOUD_QUOTA_RETRY_INTERVAL_MS;
+}
+
+/**
  Milliseconds in one second, the factor between a caller's seconds and a
  deadline in milliseconds.
  */
@@ -373,11 +404,15 @@ export async function handleGcloudQuotaRefusal({
   if (signal.aborted)
     return 'interrupted';
   /**
+   Interval between quota retries.
+   */
+  const retryIntervalMs = gcloudQuotaRetryIntervalMs();
+  /**
    Milliseconds left before this wait's deadline, or one retry interval when the
    caller gave no deadline.
    */
   const remaining = (quotaWait.deadlineAt === undefined)
-    ? GCLOUD_QUOTA_RETRY_INTERVAL_MS
+    ? retryIntervalMs
     : Math.max(
       0,
       quotaWait.deadlineAt - Date.now(),
@@ -386,7 +421,7 @@ export async function handleGcloudQuotaRefusal({
    How long this retry waits before trying the same request again.
    */
   const delayMs = Math.min(
-    GCLOUD_QUOTA_RETRY_INTERVAL_MS,
+    retryIntervalMs,
     remaining,
   );
   if (delayMs > 0) {
