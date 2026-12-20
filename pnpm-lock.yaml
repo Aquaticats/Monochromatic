@@ -1462,6 +1462,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-hook-type':
         specifier: workspace:*
         version: link:../hook-type
+      '@monochromatic-dev/claude-code-plugin-session-transcript':
+        specifier: workspace:*
+        version: link:../session-transcript
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
