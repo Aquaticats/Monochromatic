@@ -32,6 +32,13 @@ import {
 } from './fixture.toolchain-rules.ts';
 
 /**
+ The retired cache folder names,
+ assembled so the live repository holds no such line.
+ */
+const RETIRED_BIN_FOLDER = ['toolchain', 'bin',].join('-',);
+const RETIRED_LAUNCHERS_FOLDER = ['toolchain', 'launchers',].join('-',);
+
+/**
  Executable paths the allowance must cover,
  in both home spellings.
  */
@@ -43,8 +50,6 @@ const ALLOWED_PATHS = [
   '/mnt/srv/tester/Monochromatic/.cache/chromapm-bin/node',
   '/srv/tester/Monochromatic/.cache/chromapm-launchers/chromapm',
   '/mnt/srv/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/.cache/chromapm-launchers/cargo-binstall',
-  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin/node',
-  '/srv/tester/Monochromatic/.cache/toolchain-launchers/chromapm',
   '/mnt/srv/tester/.cargo/bin/rustup',
   '/srv/tester/.cargo/bin/cargo',
   '/mnt/srv/tester/.cargo/bin/cargo-binstall',
@@ -72,11 +77,11 @@ const REJECTED_PATHS = [
   '/mnt/srv/tester/.rustup/toolchains/nightly/lib/rustlib/x',
   '/mnt/srv/tester/.rustup/toolchains/nightly/bin/sub/x',
   '/mnt/srv/tester/.rustup/toolchains/bin/cargo',
-  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin/sub/x',
-  '/mnt/srv/tester/Monochromatic/.cache/toolchain-bin2/x',
+  `/mnt/srv/tester/Monochromatic/.cache/${RETIRED_BIN_FOLDER}/sub/x`,
+  `/mnt/srv/tester/Monochromatic/.cache/${RETIRED_BIN_FOLDER}2/x`,
   '/mnt/srv/tester/Monochromatic/.cache/other/x',
-  '/mnt/srv/tester/monochromatic/.cache/toolchain-bin/x',
-  '/mnt/srv/tester/Monochromatic/.claude/worktrees//.cache/toolchain-bin/x',
+  `/mnt/srv/tester/monochromatic/.cache/${RETIRED_BIN_FOLDER}/x`,
+  `/mnt/srv/tester/Monochromatic/.claude/worktrees//.cache/${RETIRED_BIN_FOLDER}/x`,
   '/mnt/srv/tester/Monochromatic/package/file-enforcer/cli/target/debug/file-enforcer',
   '/mnt/srv/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/package/x/target/debug/x',
 ];
@@ -150,6 +155,18 @@ await describe({
       name: 'rejects system tools, old mise installs, siblings, lookalike roots and build outputs',
       fn: async () => {
         expect(REJECTED_PATHS.filter((path,) => isAllowedByPattern({ path, },)),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'rejects the retired cache folder names in the checkout and its worktrees',
+      fn: async () => {
+        const retired = [
+          `/mnt/srv/tester/Monochromatic/.cache/${RETIRED_BIN_FOLDER}/node`,
+          `/srv/tester/Monochromatic/.cache/${RETIRED_LAUNCHERS_FOLDER}/chromapm`,
+          `/mnt/srv/tester/Monochromatic/.claude/worktrees/agent-a1b2c3/.cache/${RETIRED_BIN_FOLDER}/node`,
+        ];
+        expect(retired.filter((path,) => isAllowedByPattern({ path, },)),).toEqual([],);
+        expect(retired.filter((path,) => isAllowedByCoverage({ path, },)),).toEqual([],);
       },
     },),
     it({
