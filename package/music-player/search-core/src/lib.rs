@@ -306,3 +306,27 @@ pub mod track;
 /// export * as trackEntries from "./track_entries";
 /// ```
 pub mod track_entries;
+
+/// What:
+/// `pub mod ffi;` is the UniFFI surface behind the `uniffi` feature.
+/// Why:
+/// the Android app binds its Search calls to the shared index through this module,
+/// while the desktop build enables no UniFFI feature and compiles none of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as ffi from "./ffi";
+/// ```
+#[cfg(feature = "uniffi")]
+pub mod ffi;
+
+// What:     `uniffi::setup_scaffolding!()` declares the crate's UniFFI namespace and buffer helpers.
+// Why:      the JNI backend reads the namespace and generated scaffolding from this crate's exports,
+//           so the macro runs exactly when the surface is compiled.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No direct equivalent: the binding generator reads the module's exported metadata instead.
+// ```
+#[cfg(feature = "uniffi")]
+uniffi::setup_scaffolding!();
