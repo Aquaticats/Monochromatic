@@ -927,21 +927,30 @@ Started 2026-12-20.
   and a call from a script in an interactive Code Mode session.
   Each did what the design says and wrote the matching ledger line;
   `the-built-server-called-from-real-sessions.txt` in the evidence folder holds what each session printed.
+- Step ten is done but for one case.
+  Run and recorded in `the-built-server-called-from-real-sessions.txt` since the cases named here:
+  a subagent caller,
+  whose own conversation was the one reviewed;
+  a session never told of the advisor,
+  which called it twice by itself;
+  a conversation too large for the reviewer,
+  cut to the room the refusal named and reviewed,
+  with the last line saying how much was left out;
+  a call from a script that ran past a minute and was waited for;
+  a call cancelled with the Escape key,
+  which ended the reviewer and wrote a ledger line saying so;
+  and a call without Code Mode that Claude Code moved to the background after a minute.
+  The case not seen is two calls at the same moment from a real session:
+  asked for two in one message,
+  the session made them one after the other.
+  The package's own test makes two at once over the protocol.
+- `claude --print` refuses an input that is too large in two shapes,
+  and the server now knows both and uses the sizes the second names
+  (`git log --grep="recognize both size refusal shapes"` finds the commit;
+  `two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder holds the shapes).
 ### Running
 
-One Pi run,
-`pi-advisor-recognizes-both-shapes-of-a-size-refusal`,
-on branch `fix/advisor-recognize-both-shapes-of-a-size-refusal`.
-Run for the interview's own conversation with a reviewer model of 200,000 tokens,
-the built server cut nothing and answered that no reviewer model answered:
-`claude --print` refuses an input that is too large in two shapes,
-and the server knew one
-(`two-shapes-of-a-size-refusal-from-claude-print.txt` in the evidence folder).
-When the run lands,
-the session runs the server again on that conversation with that model.
-
-The session runs the rest of step ten itself,
-each real session as its own user unit whose name starts `claude-advisor-step-ten`.
+Nothing.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
@@ -956,43 +965,63 @@ and merge again from the main checkout.
 
 ### Not started
 
-- The rest of step ten:
-  a conversation too large for the reviewer,
-  once the size refusal is mended;
-  a cancel;
-  and an interactive call that runs past one minute.
-  Run since and recorded in `the-built-server-called-from-real-sessions.txt`:
-  a subagent caller,
-  whose own conversation was the one reviewed;
-  a session never told of the advisor,
-  which called it twice by itself;
-  and two calls asked for in one message,
-  which the session made one after the other,
-  so two calls at the same moment from a real session are not yet seen.
-  The plan asks for a throwaway home with copied settings;
-  the session gives the server with `--mcp-config` to sessions under the owner's own login instead,
-  because a throwaway home would need a copy of the owner's login,
-  and removes the session files those runs leave.
 - Step nine,
-  the measurement of the deadline and the reviewer's effort on recorded long sessions,
-  which waits for the owner's answer on how much of the plan's usage it may spend.
-- Steps eleven and twelve.
+  the measurement of the deadline and the reviewer's effort on recorded long sessions.
+  It waits for the owner:
+  see "Waiting for the owner".
+  How it can be run without the MCP transport:
+  `runAdvisorCall` in `package/advisor/claude-code-mcp/src/advisor-call.ts` takes an environment,
+  so a script can name a recorded session's id and a settings folder of its own,
+  as the session's scratch script for the too-large case did.
+- Step eleven,
+  the owner's settings,
+  on the owner's word after step nine:
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` set to `1`,
+  the server registered at user scope,
+  the permission rule `mcp__advisor__*`,
+  and `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute.
+- Step twelve,
+  the last documentation and checks.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,
   because the session picker could open one of the owner's real sessions),
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
+
 ### Waiting for the owner
 
-None of these holds work up.
+Asked through the question tool on 2026-12-20T13:49-05:00;
+the tool ended two hours later with no answer,
+which is no decision.
 
-- How the cutter shares the room between the head and the tail of a conversation
-  (the run's proposal is in `package/advisor/evidence-size/README.md`).
-- Whether a call has a money cap
-  (the planning document,
-  "Starting the reviewer",
-  leaves it to the owner).
+- **Blocks step nine.**
+  How much of the plan's usage the measurement may spend.
+  One Fable read of 348,000 tokens took 5 min 22 s and cost 6.77 USD at list price.
+  The session recommends seven runs,
+  about three million tokens:
+  three recorded conversations of about 140,000,
+  500,000 and 750,000 tokens read by Fable at effort `xhigh`,
+  the middle one twice more for the spread between runs and once at effort `high`,
+  and the short one once by Opus.
+  The other choices put to the owner:
+  three runs,
+  one for each length;
+  the planning document's full matrix,
+  about fifteen million tokens;
+  or not now.
+- Blocks nothing,
+  and stands as built until the owner says otherwise:
+  how the cutter shares the room between the head and the tail of a conversation
+  (as built,
+  each next message goes to the end that holds fewer characters;
+  `package/advisor/evidence-size/README.md` marks it a proposal).
+- Blocks nothing,
+  and stands as built until the owner says otherwise:
+  whether a call has a money cap
+  (as built,
+  none:
+  the deadline is the only bound and the ledger records what each call used).
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

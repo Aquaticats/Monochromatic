@@ -100,3 +100,22 @@ interview's own live conversation, about 2.2 million characters, with the one re
 whose window is 200,000 tokens. It answered after 1.1 s that no reviewer model answered, and cut nothing: the
 refusal came in a shape the server did not know. two-shapes-of-a-size-refusal-from-claude-print.txt in this
 folder holds both shapes.
+The same case after the mend, 15:52:14-05:00 (git log --grep="recognize both size refusal shapes" finds the
+commit): the serialized text was 2,301,526 bytes; the 200,000-token reviewer refused it; the server fitted the
+text to the room the refusal named and sent again; the reviewer answered. The whole call took 36.6 s and the
+ledger says "answered" with 183,379 tokens. The answer's last line: "Reviewed by claude-haiku-4-5 (asked for
+claude-haiku-4-5). The review saw a cut conversation: 805 whole messages and 1778501 characters were left out
+from the middle." The review answered the question it was given from the latest work of that conversation.
+Three interactive sessions, driven through a pseudo-terminal, 15:52 to 15:57, callers and reviewers on Haiku. In
+each, a stand-in first on the server's PATH waited 75 s and then ran the real claude with the same arguments, so
+that one call ran past a minute. Each session had CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS set to 60000.
+
+- A call from a script in Code Mode that ran 82.3 s. The session showed the call running and printed nothing of its
+  own until the answer came, then replied with the tool's last line. The ledger says "answered".
+- The same call interrupted with the Escape key 40 s after the session started. The session showed "Interrupted";
+  the ledger says "cancelled" after 24.2 s; and no process of the stand-in was left.
+- A call made by the model itself in a session with Code Mode turned off (the call id starts "toolu"), which ran
+  81 s. After a minute Claude Code made the call a background task. The model then wrote that the review was still
+  running, with its own view of the code, and ended its turn; when the task completed, the session went on by
+  itself and replied with the tool's last line. The server's description and instructions say nothing about
+  waiting, as the owner chose in Q30.
