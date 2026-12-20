@@ -754,3 +754,82 @@ Named checks:
 - `warmup.small.p1.total_med_ms` = `6.524`
 - `sees.merge_all.p16.after_med_ms` = `1.455`
 - `sees.size_tier_merge.p4.after_med_ms` = `1.455`
+
+## What a second reader found (gate review of 2026-12-20T13:07:34-05:00)
+
+A reviewer from another model vendor than this record's author read it against the prototype,
+its raw outputs and the crate,
+before the two rules went to the owner.
+The session that asked for the review accepted these findings.
+Where one contradicts a section of this record,
+the finding holds until the record is revised.
+
+- The merging figures for searches of two characters and more measure a count of threads,
+  not a count of parts.
+  The prototype applied the size at which a scan uses threads to each part alone,
+  so at 100 parts of 10,000 names it scanned on one thread,
+  while the whole index scanned on four.
+  No arm called `SearchIndexParts::search`.
+  The crate now sums the work of all parts before it decides,
+  and the round that built that found no difference from the whole index beyond the control's spread,
+  at 16 parts and at 100.
+  Every statement here that never merging adds about 7 ms to longer searches therefore falls.
+- What is left of the case for merging:
+  under part-carried answers,
+  a one-character search that is 0.5 to 1.0 ms slower and 3.6 to 21 MB of answers at 16 to 100 parts.
+  Growth from many small appends was not measured;
+  nothing went past 100 parts.
+  At the size of the owner's library merging buys nothing.
+- Merging by size tier is not shown to beat merging everything at the end.
+  The figures given for "during the load" come from the snapshot after it,
+  and nothing was timed while a load ran.
+  The merges run inside the append,
+  whose longest call was 98 to 122 ms,
+  which this record leaves out.
+  The smaller peak at 100 batches is where 100 falls in base four;
+  at 16 batches the size-tier peak is 133.3 MB.
+- Merging by size tier needs one writer.
+  Its builder keeps its tiers to itself and publishes by storing,
+  so another writer's append during a merge is lost,
+  unless one thread does all the writing or a lock orders the writers.
+  This record's statement that no lock is added leaves that out.
+- The cache that searches publish into has a fault in the prototype:
+  a search that read a snapshot older than the cache computes,
+  is refused,
+  and tries again without end.
+  This record says the loser returns its own answer;
+  the program does not.
+  A search meeting an append or a merge was never run.
+- Part-carried answers at the owner's size.
+  With 4,100 names in one part,
+  a search with no cache at all already equals the whole index,
+  while part-carried answers add 166,076 bytes and make the append 5.73 ms where it was 0.157 ms.
+  The ranking cites a million names only.
+  Part-carried answers also follow the display paths for their order,
+  so a path swap rebuilds every part's answers.
+- "Under the whole index" is not a saving.
+  The whole-index control reserves more than it uses,
+  so the true cost of part-carried answers is the 21,152,708 bytes they add at 100 parts.
+- A choice not considered or measured:
+  one map of answers on the snapshot itself,
+  made at each append from the new part's answers and the map before it,
+  inside the same compare-and-swap that publishes the part.
+  A one-character search and the memory it needs would then not depend on the number of parts,
+  nothing would race to publish,
+  and a merge would have no answers to fold.
+- Smaller slips that change no choice:
+  no difference on `k` without merging clears the spread;
+  one comparison sets mixed queries during a merge against `k` after it;
+  a cold difference near 1.5 ms is within what identical code shows;
+  and the warm-up control already holds `k`.
+
+Sound,
+by the same reading:
+every timed answer is asserted equal to the whole index's;
+the figures for one-character searches,
+appends,
+warm-up,
+memory,
+merge time and peaks recompute from the raw outputs;
+taking the best 500 of each part is valid;
+and the refusal of another track count covers two appenders.
