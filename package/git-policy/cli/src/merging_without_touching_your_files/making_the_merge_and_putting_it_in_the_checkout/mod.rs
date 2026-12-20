@@ -25,6 +25,8 @@
 //!   and what a clear that met newer bytes does about them.
 //! - `merge_isolation_apply_before_writing.rs`:
 //!   what the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
+//! - `merge_isolation_apply_finished_report.rs`:
+//!   the report an applied isolated merge ends with.
 //! - `merge_isolation_apply.rs`:
 //!   the writing half of an isolated merge:
 //!   the clear of the person's paths,
@@ -40,6 +42,8 @@
 //!   and the update that puts it in the checkout.
 //! - `merge_isolation_round_tree_checks_after_the_rises.rs`:
 //!   the checks that run on a merge tree after the version rises rewrite it.
+//! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
+//!   the wait for an open merge before a command this wrapper forwards to native Git.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -69,6 +73,9 @@ pub mod merge_isolation_round_writes;
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;
 
+/// The wait for an open merge before a command this wrapper forwards to native Git.
+pub mod merge_isolation_round_waiting_for_a_forwarded_command;
+
 /// One round of an isolated merge:
 /// the branch as it is now,
 /// the settings and the paths it changes,
@@ -81,6 +88,9 @@ pub mod merge_isolation;
 
 /// What the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
 pub mod merge_isolation_apply_before_writing;
+
+/// The report an applied isolated merge ends with.
+pub mod merge_isolation_apply_finished_report;
 
 /// The writing half of an isolated merge:
 /// the clear of the person's paths,

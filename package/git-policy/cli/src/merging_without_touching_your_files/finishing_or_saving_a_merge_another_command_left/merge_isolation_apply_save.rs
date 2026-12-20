@@ -42,20 +42,23 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The merge another command left open in this checkout.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
-/// and the lines for a save that could not be made or recorded,
+/// and the lines for a save that could not be made,
 /// built from the bytes the settle left where they are,
 /// and the lines for a merge the branch moved under before it could be saved.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
-    WhatStoodInTheCheckout,
     WhyTheMergeIsSaved,
     a_deferred_save_behind_the_daily_update,
     a_deferred_save_finding,
-    a_merge_that_could_not_be_kept,
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_before_its_save_behind_the_lock,
-    a_merge_whose_save_could_not_be_recorded,
     a_save_behind_an_open_merge,
+};
+/// What stood in the checkout and the lines for a save that could not be kept or recorded.
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings_what_stood_in_the_checkout::{
+    WhatStoodInTheCheckout,
+    a_merge_that_could_not_be_kept,
+    a_merge_whose_save_could_not_be_recorded,
 };
 /// Real Git,
 /// which keeps the commit on the side ref.
