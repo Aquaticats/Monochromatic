@@ -12,8 +12,7 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
-/// Import the keystore answer type used by the restore test constructor.
-#[cfg(test)]
+/// Import the quiet keystore answer type that the unlock request and test constructors carry.
 use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
@@ -33,6 +32,10 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
+    /// Deterministic test keystore answer when this handle uses one.
+    test_answer: Option<KeystoreAnswer>,
+    /// Whether this handle runs degraded with no store to ask a platform keystore about.
+    degraded: bool,
 }
 
 /// Synchronous cache operations forwarding to the actor thread.
@@ -51,16 +54,21 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
+            test_answer: None,
+            degraded: false,
         };
     }
 
     /// Start the actor on a throwaway test folder without touching real config files or keyring.
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
+        let answer: KeystoreAnswer = KeystoreAnswer::Opened([0xA5_u8; 32]);
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
         return CacheHandle {
             read_tx,
             write_tx,
+            test_answer: Some(answer),
+            degraded: false,
         };
     }
 
@@ -81,6 +89,8 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
+            test_answer: Some(answer),
+            degraded: false,
         };
     }
 
@@ -91,7 +101,33 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
+            test_answer: None,
+            degraded: true,
         };
+    }
+
+    /// What:
+    ///     `fn quiet_keystore_answer(&self) -> KeystoreAnswer` reads the launch keystore answer on the caller's
+    ///     thread.
+    /// Why:
+    ///     A slow platform keystore must not block the cache actor while it serves folder lock events.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// quietKeystoreAnswer(): KeystoreAnswer {
+    ///   if (this.testAnswer) return this.testAnswer;
+    ///   if (this.degraded) return { kind: "unreachable" };
+    ///   return loadQuiet();
+    /// }
+    /// ```
+    fn quiet_keystore_answer(&self) -> KeystoreAnswer {
+        if let Some(answer) = self.test_answer {
+            return answer;
+        }
+        if self.degraded {
+            return KeystoreAnswer::Unreachable;
+        }
+        return crate::peakcache::keystore::load_quiet();
     }
 
     /// Look up one track's cached decision by path.
@@ -122,17 +158,83 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn reset_page_catalog(&self)` clears the actor's page listing at the start of a new scan.
+    ///     `pub(crate) fn begin_listing(&self)` clears the actor's page catalog
+    ///     and marks one folder listing active.
     /// Why:
-    ///     Each folder open starts a fresh listing;
-    ///     old page rows would otherwise mix two roots.
+    ///     Finished folders try their time locks during this listing,
+    ///     and no new generation may start before the listing finishes trying them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// resetPageCatalog(): void { this.readTx.send({ kind: "resetPageCatalog" }); }
+    /// beginListing(): void { this.readTx.send({ kind: "beginListing" }); }
     /// ```
-    pub(crate) fn reset_page_catalog(&self) {
-        let _ = self.read_tx.send(Read::ResetPageCatalog);
+    pub(crate) fn begin_listing(&self) {
+        let _ = self.read_tx.send(Read::BeginListing);
+    }
+
+    /// What:
+    ///     `pub(crate) fn try_folder_locks(&self, folder: Vec<String>)` asks the actor to try one finished folder's
+    ///     time locks.
+    /// Why:
+    ///     The walk reports each finished folder's subtree as soon as it is listed,
+    ///     so the cache service can open the store before the walk ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tryFolderLocks(folder: string[]): void { this.readTx.send({ kind: "tryFolderLocks", folder }); }
+    /// ```
+    pub(crate) fn try_folder_locks(
+        &self,
+        folder: Vec<String>,
+    ) {
+        let _ = self.read_tx.send(Read::TryFolderLocks {
+            folder,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn finish_listing(&self)` waits until the actor ran the end-of-listing unlock fallback.
+    /// Why:
+    ///     A restore or open needs the secret resolved before it reads the sealed selection or starts lookups.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// finishListing(): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   this.readTx.send({ kind: "finishListing", reply: replyTx });
+    ///   replyRx.receive();
+    /// }
+    /// ```
+    pub(crate) fn finish_listing(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::FinishListing {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_unlocked(&self) -> bool` blocks until a keystore or lock secret opens the store.
+    /// Why:
+    ///     A restore without a keystore waits for the first listed folder's lock and then opens the sealed selection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitUnlocked(): boolean {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "waitUnlocked", reply: replyTx })) return false;
+    ///   return replyRx.receive() ?? false;
+    /// }
+    /// ```
+    pub(crate) fn wait_unlocked(&self) -> bool {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::WaitUnlocked {
+            reply: reply_tx,
+        }) {
+            return false;
+        }
+        return reply_rx.recv().unwrap_or(false);
     }
 
     /// What:
@@ -270,8 +372,12 @@ impl CacheHandle {
     /// Try to unlock the cache from the OS keystore alone.
     /// False leaves time and Opus locks for later.
     pub(crate) fn unlock_keystore(&self) -> bool {
+        let answer: KeystoreAnswer = self.quiet_keystore_answer();
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::UnlockKeystore { reply: reply_tx }) {
+        if !self.read_tx.send(Read::UnlockKeystore {
+            answer,
+            reply: reply_tx,
+        }) {
             return false;
         }
         return reply_rx.recv().unwrap_or(false);

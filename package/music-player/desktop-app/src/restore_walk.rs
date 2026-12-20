@@ -10,11 +10,8 @@
 
 /// Imports the owned path type used by the walk events.
 use std::path::PathBuf;
-/// Imports the bounded one-shot channel ends shared with the controller.
-use std::sync::mpsc::{
-    Receiver,
-    Sender,
-};
+/// Imports the bounded one-shot channel sender shared with the controller.
+use std::sync::mpsc::Sender;
 /// Imports the thread handle and spawning function.
 use std::thread::{
     self,
@@ -23,6 +20,8 @@ use std::thread::{
 /// Imports the instant type that starts the rest walk's batch timer.
 use std::time::Instant;
 
+/// Imports the cache handle that receives finished-folder reports and supplies any lock secret.
+use crate::peakcache::CacheHandle;
 /// Imports the batch names and pacing constants shared with the folder scan.
 use crate::scan_stream::{
     batch_names,
@@ -39,6 +38,13 @@ pub(crate) enum RestoreEvent {
         opened: bool,
         /// Selected track path.
         /// This is `None` when it stayed sealed or none was saved.
+        selected: Option<PathBuf>,
+    },
+    /// A listed folder's time lock opened the cache and unsealed the selected track.
+    Lock {
+        /// Restore attempt this lock answer belongs to.
+        id: u64,
+        /// Selected track path.
         selected: Option<PathBuf>,
     },
     /// The selected track's page has been listed in walk order.
@@ -83,6 +89,7 @@ use self::folder_walk::{
     FolderListing,
     RestWalk,
     read_folder,
+    report_folder_listing,
 };
 /// Imports the page plan and its root walk.
 use self::page_plan::{
@@ -92,11 +99,14 @@ use self::page_plan::{
 };
 
 /// Runs the scan worker.
-/// It lists the root first and then waits for the selected path.
+/// It lists the root immediately,
+/// reports each folder's listing and locks,
+/// and walks the tree.
 fn run_restore_walk(
     id: u64,
     root: PathBuf,
-    selection_rx: Receiver<Option<PathBuf>>,
+    selected: Option<PathBuf>,
+    cache: CacheHandle,
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
@@ -106,8 +116,15 @@ fn run_restore_walk(
     } else {
         None
     };
-    let selected: Option<PathBuf> = selection_rx.recv().unwrap_or_default();
     let Some(listing) = root_listing else {
+        // What:     Close the listing even when the saved root is a single file.
+        // Why:      The actor must stop holding lookups back once the walk has nothing to list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // cache.finishListing();
+        // ```
+        cache.finish_listing();
         let tracks: Vec<PathBuf> = crate::playback::expand_paths(vec![root.clone()]);
         let event = RestoreEvent::WalkDone {
             id,
@@ -117,8 +134,16 @@ fn run_restore_walk(
         wake.unpark();
         return;
     };
+    // What:     Report the opened folder's own files to the cache page catalog before its subfolders.
+    // Why:      Page clusters keep root loose files in their walk position and locks need the root rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reportFolderListing(cache, root, root, listing.entries);
+    // ```
+    report_folder_listing(&cache, &root, &root, &listing.entries);
     let plan: PagePlan = match selected.as_deref() {
-        Some(path) => plan_page(&root, path, &listing),
+        Some(path) => plan_page(&root, path, &listing, &cache),
         None => PagePlan::None,
     };
     match &plan {
@@ -139,7 +164,7 @@ fn run_restore_walk(
         }
         PagePlan::None => {}
     }
-    let mut sink = RestWalk::new(id, root.clone(), events, wake);
+    let mut sink = RestWalk::new(id, root.clone(), cache.clone(), events, wake);
     if !walk_root_batched(&listing, &plan, &mut sink) {
         return;
     }
@@ -149,6 +174,14 @@ fn run_restore_walk(
     if !matches!(plan, PagePlan::None) {
         crate::walk_order::sort_in_walk_order(&root, &mut sink.out);
     }
+    // What:     Wait for the end-of-listing unlock fallback before announcing the finished walk.
+    // Why:      Restore then opens the sealed selection without reading every page to find the secret.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.finishListing();
+    // ```
+    cache.finish_listing();
     let tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     let event = RestoreEvent::WalkDone {
         id,
@@ -158,21 +191,21 @@ fn run_restore_walk(
 }
 
 /// Starts the scan worker thread.
-/// It owns the receiver of the selected path.
 pub(crate) fn spawn_restore_walk(
     id: u64,
     root: PathBuf,
-    selection_rx: Receiver<Option<PathBuf>>,
+    selected: Option<PathBuf>,
+    cache: CacheHandle,
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
     let _detached = thread::spawn(move || {
-        run_restore_walk(id, root, selection_rx, events, wake);
+        run_restore_walk(id, root, selected, cache, events, wake);
     });
 }
 
-/// Starts the keystore worker thread.
-/// It opens the cache and unseals the selected path.
+/// Starts the keystore and lock waiter threads.
+/// The keystore thread answers the quiet keystore call while the lock waiter watches for a listed folder's lock.
 pub(crate) fn spawn_keystore_open(
     id: u64,
     cache: crate::peakcache::CacheHandle,
@@ -181,12 +214,24 @@ pub(crate) fn spawn_keystore_open(
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
-    let _detached = thread::spawn(move || {
-        let opened: bool = cache.unlock_keystore();
+    let keystore_cache = cache.clone();
+    let keystore_events = events.clone();
+    let keystore_wake = wake.clone();
+    let keystore_sealed = sealed.clone();
+    let keystore_plain = plain_selected.clone();
+    // What:     Start the quiet keystore call on its own thread.
+    // Why:      The quiet call runs concurrently with the listing so whichever secret answers first wins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => { const opened = cache.unlockKeystore(); ... });
+    // ```
+    let _keystore_thread = thread::spawn(move || {
+        let opened: bool = keystore_cache.unlock_keystore();
         let selected: Option<PathBuf> = if opened {
-            match sealed {
-                Some(sealed_hex) => cache.open_selected(&sealed_hex),
-                None => plain_selected,
+            match &keystore_sealed {
+                Some(sealed_hex) => keystore_cache.open_selected(sealed_hex),
+                None => keystore_plain,
             }
         } else {
             None
@@ -196,8 +241,33 @@ pub(crate) fn spawn_keystore_open(
             opened,
             selected,
         };
-        let _ = events.send(event);
-        wake.unpark();
+        let _ = keystore_events.send(event);
+        keystore_wake.unpark();
+    });
+    // What:     Start a separate waiter for a listed folder's lock secret.
+    // Why:      A lock that opens during listing resumes the saved track even while the keystore call is still running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => { if (!cache.waitUnlocked()) return; const p = sealed ? cache.openSelected(sealed) : plain; ... });
+    // ```
+    let _lock_thread = thread::spawn(move || {
+        let secret_opened: bool = cache.wait_unlocked();
+        if !secret_opened {
+            return;
+        }
+        let resolved: Option<PathBuf> = match &sealed {
+            Some(sealed_hex) => cache.open_selected(sealed_hex),
+            None => plain_selected,
+        };
+        if resolved.is_some() {
+            let lock_event = RestoreEvent::Lock {
+                id,
+                selected: resolved,
+            };
+            let _ = events.send(lock_event);
+            wake.unpark();
+        }
     });
 }
 

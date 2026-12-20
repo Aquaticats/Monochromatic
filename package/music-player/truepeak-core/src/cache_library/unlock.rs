@@ -46,19 +46,51 @@ impl Library {
         answer: Answer,
         opus_content: &mut dyn FnMut(usize) -> Option<u128>,
     ) -> io::Result<Unlocked> {
+        return self.unlock_with(view, answer, opus_content, false);
+    }
+
+    /// Open a library whose listing already tried every folder's time locks,
+    /// so only the keystore answer,
+    /// Opus locks,
+    /// and generation handling remain.
+    pub fn unlock_after_listing(
+        &mut self,
+        view: &[Listed],
+        answer: Answer,
+        opus_content: &mut dyn FnMut(usize) -> Option<u128>,
+    ) -> io::Result<Unlocked> {
+        return self.unlock_with(view, answer, opus_content, true);
+    }
+
+    /// Shared unlock flow with an option to skip the time-lock step.
+    fn unlock_with(
+        &mut self,
+        view: &[Listed],
+        answer: Answer,
+        opus_content: &mut dyn FnMut(usize) -> Option<u128>,
+        skip_time_locks: bool,
+    ) -> io::Result<Unlocked> {
         let cur_ks = match answer {
             Answer::Opened(key) if self.gens[0].1.accepts(&key) => Some(Some(key)),
             Answer::NeedsYou => Some(None),
             _ => None,
         };
-        let mut opened = self.gens[0].1.unlock(view, cur_ks, opus_content)?;
+        let mut opened = if skip_time_locks {
+            self.gens[0].1.fall_back(view, cur_ks, opus_content)?
+        } else {
+            self.gens[0].1.unlock(view, cur_ks, opus_content)?
+        };
         self.follow_chain()?;
         if self.gens.len() > 1 && !self.gens[1].1.is_open() {
             let prev_ks = match answer {
                 Answer::Opened(key) if self.gens[1].1.accepts(&key) => Some(Some(key)),
                 _ => None,
             };
-            let prev_opened = self.gens[1].1.unlock(view, prev_ks, opus_content)?;
+            let prev_opened = if skip_time_locks {
+                self.gens[1].1.fall_back(view, prev_ks, opus_content)?
+            } else {
+                self.gens[1].1.unlock(view, prev_ks, opus_content)?
+            };
             if !self.gens[0].1.is_open() && self.gens[1].1.is_open() {
                 opened = prev_opened;
             }
