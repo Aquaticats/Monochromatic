@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T13:07:25-05:00)
+## State (2026-12-20T13:16:58-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -68,10 +68,38 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- A reviewer from another vendor is reading [the measurements of one-character answers and of merging][parts-rules]
-   before the two rules go to the owner.
-   Its merging figures were taken before the parts scanned in parallel,
-   so its case for merging is weaker than it reads.
+- A reviewer from another vendor read [the measurements of one-character answers and of merging][parts-rules],
+   and that record's last section holds what was found.
+   The largest:
+   every figure on merging for searches of two characters and more is void,
+   because the prototype scanned each part on one thread;
+   two of the ways to hold one-character answers rest on a loop that may never return;
+   and one way was not measured at all.
+   Neither rule has gone to the owner.
+- `music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`
+   (branch `fix/music-player-search-core-shares-a-scan-among-threads-by-work-not-by-parts`):
+   the crate gives each thread whole parts,
+   cut by their count,
+   so a library replaced as one part and then appended to is scanned mostly on one thread.
+   The run measures that first,
+   then shares the work by the work.
+- `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
+   (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`):
+   the way the review named,
+   one map of answers on the snapshot made by every write,
+   built in the crate so it is measured through the real type.
+   A candidate:
+   its branch is merged only if the owner chooses it.
+- `music-player-desktop-app-search-service-on-the-parts-shape`
+   (branch `feat/music-player-desktop-app-search-service-on-the-parts-shape`):
+   the desktop's Search service onto `SearchIndexParts`.
+   It does not wait for the two rules:
+   the answers are held inside the crate whichever way is chosen,
+   and never merging is what `main` does.
+   Until answers are held,
+   every one-character search on a very large library ranks every match again;
+   at the size of the library the player is used with,
+   the measurements show no difference.
 - `shared-search-order-of-names-proposal-revised-for-its-review`
    (branch `docs/planning-shared-search-order-of-names-proposal-revised`):
    [the proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
@@ -142,21 +170,22 @@ The peak cache:
 - The rules of the parts shape that the owner's answer named without a how
    ([the answers on the shape][shape-answers]):
    merging parts and bounding their number,
-   holding one-character answers without the cache's mutex,
-   swapping display paths across parts,
-   and what makes the writer one writer.
-   The first two are measured and go to the owner once their review is in.
-   The path swap,
-   and replacing and clearing a library,
-   are being built;
-   an append already refuses another track count than it expects.
-   The session builds the swap the one way immutable parts allow
-   (new parts that share what did not change),
-   and tells the owner what it costs.
+   and holding one-character answers without the cache's mutex.
+   They go to the owner once the two runs on the crate have ended and the record holds their figures:
+   through the question tool,
+   one question a rule,
+   the answers recorded in `doc/decision/` that turn.
+   The owner is told with them what a swap of display paths costs:
+   it makes new parts that share the titles and buckets of the old ones,
+   and at a million generated names it took about as long as on the whole index
+   and held less memory while old and new both existed
+   (that run's report;
+   the session has not run it).
+   The type orders its writers itself:
+   each write names the generation and the track count it expects,
+   and one compare-and-swap publishes it or refuses it.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
-- The desktop's Search service moving onto the parts:
-   those rules decided and built.
 - Step 2 of shared Search,
    the UniFFI surface:
    the desktop moved.

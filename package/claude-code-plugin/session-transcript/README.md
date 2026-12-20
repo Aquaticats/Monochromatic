@@ -305,6 +305,11 @@ written before the compared request and reports:
   attached poll events or queued notices, held inside the returned result
   payload, different, or whose call is missing; `unexpectedCallMissing` leaves
   out harness-added `poll_` calls.
+  An event is compared without the `nonce` attribute of its `<event>` tag,
+  which the harness stamps anew at each delivery and no record keeps;
+  when a line that begins with that tag is still not found,
+  the text after the tag is looked for,
+  because a queued notice is recorded without the event frame around it.
 - `thinking` and `modelText`: request counts against returned counts and exact
   text matches.
 - `texts`: texts sent in the user and system roles, found exactly, found inside

@@ -4,7 +4,7 @@
   "description": "Starts a Claude Code reviewer run and falls back across an ordered model list",
   "type": "module",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.4",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
