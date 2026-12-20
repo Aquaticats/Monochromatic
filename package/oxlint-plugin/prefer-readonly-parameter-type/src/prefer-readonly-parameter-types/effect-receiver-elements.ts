@@ -4,13 +4,13 @@
  @module
  */
 
-import type { CallExpression, } from 'typescript/ast';
-import { isPropertyAccessExpression, } from 'typescript/ast/is';
+import type { CallExpression, } from 'tsrs/ast';
+import { isPropertyAccessExpression, } from 'tsrs/ast/is';
 import {
   type Checker,
   type Type,
   TypeFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 /**
  Tests whether every type this call's receiver is instantiated over is primitive.

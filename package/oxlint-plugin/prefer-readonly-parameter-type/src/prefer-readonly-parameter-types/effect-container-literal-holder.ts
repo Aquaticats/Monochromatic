@@ -7,13 +7,13 @@
 import type {
   Node,
   VariableDeclaration,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isArrayLiteralExpression,
   isIdentifier,
   isObjectLiteralExpression,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { declaredConst, } from './effect-binding-initializer.ts';
 

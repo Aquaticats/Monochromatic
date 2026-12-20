@@ -10,12 +10,12 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isPropertyAssignment,
   isShorthandPropertyAssignment,
   isSpreadAssignment,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 
 //region Property values
 // Every property form that contributes a value expression to its literal.

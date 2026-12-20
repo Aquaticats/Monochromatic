@@ -31,16 +31,16 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isFunctionLikeDeclaration,
   isIdentifier,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import {
   type Project,
   type Type,
   TypeFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   expressionCanCarryMutableState,

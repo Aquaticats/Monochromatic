@@ -69,15 +69,15 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isBlock,
   isCallExpression,
   isFunctionLikeDeclaration,
   isReturnStatement,
   isYieldExpression,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import type { EffectSlot, } from './effect-slot-identity.ts';
 

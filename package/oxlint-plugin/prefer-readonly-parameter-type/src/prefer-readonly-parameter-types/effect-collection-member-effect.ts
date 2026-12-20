@@ -8,11 +8,11 @@ import type {
   CallExpression,
   Expression,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import {
   COLLECTION_STRUCTURE_MUTATED,

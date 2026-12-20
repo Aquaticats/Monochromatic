@@ -19,7 +19,7 @@
 import type {
   Node,
   ObjectLiteralExpression,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isAssertionExpression,
   isFunctionLikeDeclaration,
@@ -33,8 +33,8 @@ import {
   isSetAccessorDeclaration,
   isShorthandPropertyAssignment,
   isSpreadAssignment,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { parameterIndexes, } from './effect-call-resolution.ts';
 import { packagedCallableOrigins, } from './effect-packaged-callable-origins.ts';
