@@ -164,7 +164,17 @@ after the session first read `claude -p` as the session that hosts the server:
 
   > Prefer tightening existing rules.
 
-  The tightened text is shown to the owner before it is applied.
+  The owner then accepted this text for `EPR`,
+  as Q19:
+
+  > Research precedent before offering options;
+  > if the repo runs one,
+  > read its full docs and config;
+  > adopt unasked answers whose reason holds.
+  > "Think in X":
+  > list all of X's features and ask which to omit.
+
+  A Pi run applies it as user unit `pi-agents-md-epr-tightened`.
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -356,8 +366,8 @@ The owner's answers so far are quoted under Settled decisions.
   which a Pi run writes from this record as user unit `pi-planning-doc-claude-code-mcp-advisor`.
 - The design review Q17 decided,
   of that document.
-- The tightened text of rule `EPR`,
-  put to the owner.
+- The merge of the branch that tightens rule `EPR`,
+  when unit `pi-agents-md-epr-tightened` ends.
 - The probes of the cases listed under "What is not known",
   which run when the parser exists.
 
