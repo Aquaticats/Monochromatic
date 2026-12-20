@@ -15,6 +15,10 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
 /// which lives in the file that loops over rounds.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation::run_isolated_merge;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::unsaved_paths;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+    MergeIntent,
+    write_merge_intent,
+};
 
 /// The history that stops a merge on one word-resolvable conflict,
 /// and the file it is written to.
