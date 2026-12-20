@@ -44,6 +44,11 @@ tracing = { workspace = true }
 # library code.
 truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
 
+# Shared Search core: the desktop app already orders names with its collation key, and this
+# native library links that key here so the Android release build carries the ICU4X collator
+# its shared Search will use.
+search-core = { path = "../../search-core", version = "=0.1.0" }
+
 # The host JVM runs the same text-layout bridge. Only Android loads the engine.
 [target.'cfg(target_os = "android")'.dependencies]
 

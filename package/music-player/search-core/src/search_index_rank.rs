@@ -137,14 +137,19 @@ fn name_and_sort_path<'view, V: ResultView + ?Sized>(
 
 /// What:
 ///      `fn ordering_key(name: &str) -> String`.
-///  The collation key of a displayed name.
+///  The ICU4X root-order collation key of a displayed name.
 /// Why:
-///       Names that are plain ASCII lowercase to themselves under the rail collation,
-/// so they skip decomposition.
+///       Every name, ASCII or not, uses the same ICU4X root primary order;
+/// a plain ASCII shortcut would bypass that order for ASCII names.
 fn ordering_key(name: &str) -> String {
-    if name.is_ascii() {
-        return name.to_ascii_lowercase();
-    }
+    // What:     `return collation_key(name);`. Delegates to the shared ICU4X root-order key,
+    //           lending the name to the key function.
+    // Why:      All names must sort by the same ICU4X root order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return collationKey(name);
+    // ```
     return collation_key(name);
 }
 
