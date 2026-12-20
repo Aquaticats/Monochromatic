@@ -1,12 +1,18 @@
 # Pi 0.85.1 Advisor: exhausted-credit responses need call-local provider exclusion
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Note 2026-11-09T16:51:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/pi-plugin/advisor/src/advisor-completion.ts` is now
-`package/agent-harness-shared/advisor/src/advisor-completion.ts`,
+`package/advisor/core/src/advisor-completion.ts`
 moved 2026-10-20 in `093f32832a`.
-`package/pi-plugin/advisor/src/operation-attempt.ts` is now
-`package/agent-harness-shared/advisor/src/operation-attempt.ts`,
+`package/advisor/core/src/operation-attempt.ts`
 moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
@@ -81,7 +87,7 @@ This observation does not describe every Pi adapter or transport.
 
 ### The retained exact-model helper throws terminal provider errors
 
-`package/pi-plugin/advisor/src/advisor-completion.ts:246` handles a provider error as follows:
+`package/advisor/core/src/advisor-completion.ts:246` handles a provider error as follows:
 
 ```typescript
 if (response.stopReason === 'error') {
@@ -91,17 +97,15 @@ if (response.stopReason === 'error') {
 }
 ```
 
-`package/pi-plugin/advisor/src/advisor-completion.ts` moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/advisor-completion.ts` in `093f32832a`
+`package/advisor/core/src/advisor-completion.ts` moved there on 2026-10-20 in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
-`package/pi-plugin/advisor/src/operation-attempt.ts` moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/operation-attempt.ts` in `093f32832a`
+`package/advisor/core/src/operation-attempt.ts` moved there on 2026-10-20 in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 
 Tool and slash-command operations now use the raw-response observer instead.
-`package/pi-plugin/advisor/src/operation-attempt.ts:196` applies the credit-specific classification:
+`package/advisor/core/src/operation-attempt.ts:196` applies the credit-specific classification:
 
 ```typescript
 if ((response.stopReason === 'error') && isAdvisorCreditExhaustion(diagnostic,))
@@ -124,7 +128,7 @@ Run the following from the repository root:
 ```bash
 # doc/troubleshooting/pi-advisor-provider-billing.md
 node --input-type=module <<'JS'
-import { streamSimple } from './package/pi-plugin/advisor/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js';
+import { streamSimple } from './package/advisor/pi-plugin/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js';
 const model = {
   id: 'fixture', name: 'Fixture', provider: 'fixture-provider', api: 'openai-completions',
   baseUrl: 'https://example.invalid/v1', reasoning: false, input: ['text'],

@@ -61,6 +61,21 @@ object NativeBridge {
         em: Float,
     ): Boolean
 
+    /** Creates one shared broken-keystore notice decider and returns its opaque handle. */
+    external fun nativeKeystoreNoticeCreate(): Long
+
+    /** Releases a decider handle returned by [nativeKeystoreNoticeCreate]. */
+    external fun nativeKeystoreNoticeRelease(handle: Long)
+
+    /** Applies one encoded event at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeObserve(handle: Long, eventKind: Int, detail: Int, nowMs: Long): Int
+
+    /** Re-evaluates the decider at [nowMs] and returns the packed five-flag decision. */
+    external fun nativeKeystoreNoticeDecide(handle: Long, nowMs: Long): Int
+
+    /** Returns the shared notice delay in milliseconds for the Kotlin timer. */
+    external fun nativeKeystoreNoticeDelayMs(): Long
+
     // What:     `init { loadPlayerLibrary() }` is an INITIALIZER BLOCK that
     //           runs once when the object is first used. `System.loadLibrary("musicplayer_native")`
     //           asks the JVM to load the native shared library named `libmusicplayer_native.so`
@@ -363,6 +378,32 @@ object NativeBridge {
         size: Long,
         mtimeNs: Long,
     ): FloatArray?
+
+    // What:     `external fun nativePeekPeaks(...)` reads the cached true peak of every track of one page in one call.
+    //           The arrays hold the page rows in page order; the reply holds two floats per row, the peak in dBTP
+    //           (NaN when none is cached) followed by the kind code (1 exact, 0 sampled). `screenStart` and
+    //           `screenCount` name the rows on screen, or both are negative when the caller wants the whole page.
+    // Why:      One call carries the page's tracks across JNI, so the service looks the page up as one view and one
+    //           store read fills the screen and the rest of the page instead of one read or call per row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativePeekPeaks(handle: bigint, unit: string, folders: string[], names: string[],
+    //   sizes: bigint[], mtimes: bigint[], screenStart: number, screenCount: number): Float32Array;
+    // ```
+    /**
+     * Reads the cached true peaks and kinds of one page's rows in one native call.
+     */
+    external fun nativePeekPeaks(
+        handle: Long,
+        unit: String,
+        folders: Array<String>,
+        names: Array<String>,
+        sizes: LongArray,
+        mtimes: LongArray,
+        screenStart: Int,
+        screenCount: Int,
+    ): FloatArray
 
     // What:     `external fun nativeInvalidateTrack(handle: Long, fingerprint: Long): Boolean` removes the cached
     //           decision of one track, so its next resolve or warm measures it again. It returns true when a row

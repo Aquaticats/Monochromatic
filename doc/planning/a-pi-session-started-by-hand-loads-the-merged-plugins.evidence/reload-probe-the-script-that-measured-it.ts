@@ -1,3 +1,4 @@
+// Moved 2026-12-20 by the advisor package move into `package/advisor` (`doc/planning/claude-code-mcp-advisor.md`); the path below is historical: `package/agent-harness-shared/advisor` is now `package/advisor/core`.
 /**
  Asks Pi, over RPC, whether a reload re-reads a built `.mjs` file whose bytes changed on disk while the session ran.
 

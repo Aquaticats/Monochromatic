@@ -1,8 +1,8 @@
 /**
  Compiler jobs for the type side of the historical-recall run
  (`./recall-types.ts`): resolve a release's declarations, write a tsconfig
- that maps `deepmerge-ts` to them, run the workspace compiler under a time
- limit, and key its diagnostics by file, position, and code.
+ that maps `deepmerge-ts` to them, run the workspace `tsrs` compiler under a
+ time limit, and key its diagnostics by file, position, and code.
 
  @module
  */
@@ -24,6 +24,7 @@ import {
   fieldOf,
   pathOf,
 } from './recall-json.ts';
+import { WORKSPACE_TSRS, } from './workspace-tsrs-compiler.ts';
 
 /**
  This package's root.
@@ -345,15 +346,7 @@ export async function checkJob(
    Workspace compiler, the one `lint:types` uses.
    */
   const child = spawn(
-    join(
-      PACKAGE_ROOT,
-      '..',
-      '..',
-      '..',
-      'node_modules',
-      '.bin',
-      'tsc',
-    ),
+    WORKSPACE_TSRS,
     [
       '--project',
       join(

@@ -329,7 +329,7 @@ run from the worktree root:
 
 ```sh
 # Repository root of the pre-fix worktree; separate commands preserve task boundaries
-mise run //package/pi-plugin/advisor:lint:types
+mise run //package/advisor/pi-plugin:lint:types
 mise run //package/agent-harness-shared/shell-command-analyzer:lint:types
 mise run //package/pi-plugin/current-time-context:lint:types
 mise run //package/pi-plugin/terminal-title:lint:types
@@ -355,7 +355,7 @@ and the model-retirement `test:unit` all exit 0,
 including the two-way and three-way `TestLogical` cases
 and the custom-triggered `before_agent_start` case in terminal-title.
 The advisor `lint:types` run on that date fails with `TS2307` missing `src/*.ts` modules,
-which is concurrent rewiring of `package/pi-plugin/advisor`,
+which is concurrent rewiring of `package/advisor/pi-plugin`,
 not this drift class.
 
 ## What does not work

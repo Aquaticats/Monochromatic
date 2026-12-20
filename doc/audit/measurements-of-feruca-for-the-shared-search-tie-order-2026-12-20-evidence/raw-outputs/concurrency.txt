@@ -1,0 +1,20 @@
+Running as unit: run-p173879-i12812421.scope; invocation ID: 51decc4ce0064f6baf7a75cf8e99c27d
+threads=4 each_own_collator=ok identical_results=true order=Éloi|Elrond|Ötzi|Overton|Song|елка|ёлка|ソング|海|空
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling thiserror v2.0.21
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling syn v3.0.10
+    Checking memchr v2.8.4
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+    Checking cobs v0.3.0
+    Checking bstr v1.13.1
+    Checking postcard v1.1.3
+    Checking feruca v0.13.0 (/work/feruca)
+    Checking shared-check v0.1.0 (/work/shared-check)
+src/main.rs:9:44: error[E0596]: cannot borrow data in an `Arc` as mutable: cannot borrow as mutable
+error: could not compile `shared-check` (bin "shared-check") due to 1 previous error
+shared_check_exit_status=101

@@ -144,9 +144,6 @@ The instruction also covers the peak-cache rounds of the same day.
 ## What these answers leave open
 
 - Whether Android may match with Rust's Unicode tables instead of its ICU.
-- Whether Android's triple buckets go:
-   the plan dropped them on a synthetic library,
-   and a measurement on the owner's real library comes first.
 - Which GitHub account holds the fork of `mozilla/uniffi-rs`.
 - The text of any pull request to `mozilla/uniffi-rs`,
    which the owner sees before it is opened.

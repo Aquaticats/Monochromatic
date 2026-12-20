@@ -284,7 +284,7 @@ export async function pluginVerificationFiles(
  @example
  ```ts
  const refused: RefusedVerificationFile = {
-   path: 'package/pi-plugin/advisor/src/mise.verify-extension.ts',
+   path: 'package/advisor/pi-plugin/src/mise.verify-extension.ts',
    reasons: ['holds a hand-written fake (`as unknown as ExtensionAPI`)'],
  };
  ```

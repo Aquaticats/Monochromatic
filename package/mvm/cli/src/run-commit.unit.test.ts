@@ -1054,6 +1054,17 @@ await describe({
               needsToolchain: false,
               needsWorkspace: false,
             },);
+            const tsrsNeeds = await runCommitNeedsOf({
+              root,
+              words: ['tsrs', '--noEmit',],
+            },);
+            expect(tsrsNeeds,).toEqual({
+              lockRoot: root,
+              needsAndroidSdk: false,
+              needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
               words: ['cargo', 'test',],
@@ -2344,6 +2355,38 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'orders a first run by price across the selected zones instead of the zone listing order',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates[0]?.join(' ',),).toContain('--zone=northamerica-northeast1-a',);
           },
           timeout: 20_000,
         },),

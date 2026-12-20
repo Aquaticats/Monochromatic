@@ -1,0 +1,6 @@
+combined compare feruca-desktop: compare a=feruca b=desktop total=1000331 different=1000331 hard_total=331 hard_different=331
+combined compare feruca-icu4j: compare a=feruca b=icu4j total=1000331 different=813910 hard_total=331 hard_different=226
+combined compare desktop-icu4j: compare a=desktop b=icu4j total=1000331 different=1000329 hard_total=331 hard_different=329
+hard-only compare feruca-desktop: compare a=feruca b=desktop total=331 different=327 hard_total=331 hard_different=327
+hard-only compare feruca-icu4j: compare a=feruca b=icu4j total=331 different=209 hard_total=331 hard_different=209
+hard-only compare desktop-icu4j: compare a=desktop b=icu4j total=331 different=328 hard_total=331 hard_different=328

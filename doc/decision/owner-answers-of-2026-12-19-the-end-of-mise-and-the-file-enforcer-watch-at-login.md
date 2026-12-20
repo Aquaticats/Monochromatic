@@ -1287,6 +1287,154 @@ The answer covers that one case:
 a relink whose offline install failed for missing metadata.
 It allows no other network use by the wrapper.
 
+## The daily update checks only what it moved, and the design is to be built
+
+Recorded at 2026-12-20T11:09:28-05:00.
+The proposal `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
+corrected by its gate read,
+found that choosing which checks run cannot bring a whole daily update to a minute:
+the update's own steps took 2 min 25 s on 2026-12-20 with no check at all,
+and the Rust compiler moved on each of the last seven update days.
+Three answers of the owner through the question tool,
+between about 11:05 and 11:10,
+settle the design.
+
+Asked what the minute should count,
+the owner wrote,
+in place of the options offered:
+"2min 25s is fine."
+The options offered and not chosen were "A:
+One run,
+decide on tonight's numbers (Recommended)",
+"B:
+Split,
+both parts count" and "C:
+Only the update step counts".
+
+Asked whether a move of the Rust compiler alone makes the update check every Rust package again,
+the owner chose "B:
+Nightly only moved crates,
+weekly all".
+The option's text:
+"How:
+on a normal night only crates whose own dependencies moved are checked (4 to 35 crates on past nights,
+by the proposal's replay of the Git history);
+once a week every Rust check runs.
+Pros:
+short nights,
+and a compiler-only break is found within a week.
+Cons:
+such a break can sit for up to seven days.
+Ranks second."
+The options not chosen were "A:
+Yes,
+every Rust check (Recommended)" and "C:
+Only moved crates,
+always".
+
+The session then put its reading and the resulting design to the owner in one question,
+whose text said:
+"I read the first as:
+the update's own steps need no speed-up.
+That settles the design,
+and I would now have it built as follows.
+One run,
+as you chose this morning:
+(1) no check pass before the update (that pass took 32 minutes this morning);
+"already failing" is taken from a list of failed packages kept on this machine from earlier runs;
+(2) the update's three steps as they are,
+about 2 min 25 s;
+(3) checks only for what the update moved,
+plus the packages that depend on those;
+a Rust compiler move alone selects nothing,
+and once a week every Rust check runs;
+(4) a check that fails because the tooling itself failed counts as unknown,
+never as a break.
+The whole run is then about 3 minutes plus the checks of what moved,
+which no run has measured yet."
+The owner chose "A:
+Yes,
+build it that way (Recommended)".
+The option's text:
+"How:
+an agent builds the four points above in the daily update,
+each with a test,
+and nothing else changes;
+the first night after it lands I bring you the run's real length.
+Pros:
+the 32-minute pass before the update is gone at once;
+one run,
+one result.
+Cons:
+the total is about 3 minutes plus checks,
+longer on a night many packages move and on the weekly night.
+Ranks first."
+The options not chosen were "B:
+No,
+the whole run in 2 min 25 s" and "C:
+Wait for tonight's run first".
+
+The yes covers those four points.
+Not decided by it:
+what a move of the TypeScript compiler or of a linter selects,
+which the proposal's own rule leaves as every check that runs the moved tool;
+and where the machine-wide tool update runs,
+which stays in the run with the owner's "2min 25s is fine.".
+
+## mvm makes the router and Cloud NAT a region lacks, and keeps them
+
+Recorded at 2026-12-20T11:38:46-05:00.
+Issue 7128 records real runs of 2026-12-20 in which `mvm --backend gcloud run-commit`,
+left to pick its region,
+made a machine where the project has no Cloud NAT:
+the guest could not reach the network,
+and the run failed after more than two minutes.
+The owner asked:
+"Is NAT something we can just configure?"
+
+The session answered through the question tool that it is plain configuration,
+a Cloud Router and a NAT on it,
+made per region,
+and gave what it had measured and read that hour:
+one router and NAT stand,
+in one region,
+set to hand out addresses automatically for all subnets;
+Google lists 43 regions for the project;
+the project's quota is 10 routers;
+by Google's price list a router is free and a NAT is billed per machine using it (0.0014 USD an hour each),
+per gibibyte through it (0.045 USD) and per address it holds (0.005 USD an hour);
+and the NAT that stands held no address while no machine ran.
+
+The owner chose "A:
+mvm makes it and keeps it (Recommended)".
+The option's text:
+"How:
+the first time mvm picks a region with no router and NAT,
+it makes both there (named `mvm-...`,
+same settings as the one that stands) and leaves them;
+later runs find them.
+It checks before it makes a machine,
+so no run fails inside the guest after two minutes.
+When the quota of 10 routers is full it takes the cheapest region that already has one and says so;
+you can ask Google for a higher quota.
+Leaves standing:
+one free router and one idle NAT per region used.
+Gives up:
+your bound that each thing is deleted by the run that made it,
+for these two kinds only.
+How long making them takes is not measured yet;
+it is paid once per region.
+Ranks first."
+The options not chosen were "B:
+Set up once in chosen regions",
+"C:
+Make and remove with each run" and "D:
+Only regions that have one".
+
+So the standing yes for billed runs keeps its bounds for machines,
+disks and everything else,
+and routers and NATs whose names start `mvm-` may stay standing.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

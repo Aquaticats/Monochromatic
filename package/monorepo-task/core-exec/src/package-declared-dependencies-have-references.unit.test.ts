@@ -54,6 +54,7 @@ const hostContractFields = [
  */
 const hostPluginDirectories = [
   'package/dsh-plugin/',
+  'package/advisor/dsh-plugin',
 ] as const;
 
 /**

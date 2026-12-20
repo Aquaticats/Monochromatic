@@ -1,0 +1,311 @@
+/**
+ Builds serialized conversation context for Advisor calls.
+ 
+ @module
+ */
+
+import type {
+  Api,
+  AssistantMessage,
+  Model,
+} from '@earendil-works/pi-ai';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+import { maximumTextCharactersForTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
+import { truncateContext, } from '@monochromatic-dev/advisor-evidence-size/ts';
+import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
+import {
+  latestUserPromptExcerpt,
+  NO_USER_PROMPT,
+} from './context-user.ts';
+import { buildAdvisorUserMessageText, } from './advisor-request.ts';
+import {
+  entryToMessage,
+  MESSAGE_EXCLUDED,
+} from './context-entry.ts';
+import type {
+  AdvisorAgentMessage,
+  AdvisorSessionEntry,
+  AdvisorTranscriptSerialization,
+} from './ports.ts';
+import type {
+  AdvisorConfig,
+  AdvisorContext,
+  AdvisorReadonlyModel,
+} from './types.ts';
+
+//region Public API
+
+/**
+ Options for building Advisor context.
+ */
+export type BuildAdvisorContextOptions = {
+  /**
+   Session branch entries from the host transcript port.
+   */
+  readonly branch: readonly ForeignBorrowed<AdvisorSessionEntry>[];
+  /**
+   Transcript serialization seam used for LLM conversion and token estimates.
+   */
+  readonly transcript: AdvisorTranscriptSerialization;
+  /**
+   Runtime Advisor configuration.
+   */
+  readonly config: AdvisorConfig;
+  /**
+   Advisor-model system prompt used for token estimate.
+   */
+  readonly advisorSystemPrompt: string;
+  /**
+   Focused question supplied by the primary agent.
+   */
+  readonly question?: string;
+  /**
+   Effective serialized-context character budget.
+   */
+  readonly maxContextChars?: number;
+  /**
+   Current tool call id to omit from serialized context.
+   */
+  readonly toolCallId?: string;
+};
+
+/**
+ Options for deriving context budget from selected Advisor model.
+ */
+export type MaxContextCharsForAdvisorModelOptions = {
+  /**
+   Transcript serialization seam used for token reserve estimates.
+   */
+  readonly transcript: AdvisorTranscriptSerialization;
+  /**
+   Runtime Advisor configuration.
+   */
+  readonly config: AdvisorConfig;
+  /**
+   Selected Advisor model.
+   */
+  readonly model: AdvisorReadonlyModel;
+  /**
+   Advisor-model system prompt used for token reserve estimate.
+   */
+  readonly advisorSystemPrompt: string;
+  /**
+   Focused question supplied by the primary agent.
+   */
+  readonly question?: string;
+};
+
+/**
+ Build deterministic serialized context for an Advisor call.
+ 
+ @param options - branch, config, and current tool call metadata
+ 
+ @returns serialized context and metadata
+ 
+ @example
+ ```typescript
+ const context = buildAdvisorContext({ branch, config, advisorSystemPrompt });
+ ```
+ */
+export function buildAdvisorContext(
+  options: BuildAdvisorContextOptions,
+): AdvisorContext {
+  /**
+   Agent messages included in the secondary Advisor request.
+   */
+  const messages: ForeignBorrowed<AdvisorAgentMessage>[] = [];
+  for (const entry of options.branch) {
+    /**
+     Advisor-visible message converted from current session entry.
+     */
+    const message = entryToMessage({
+      entry,
+      includePriorAdvisorResults: options.config
+        .includePriorAdvisorResults,
+      ...(options.toolCallId
+        === undefined
+        ? {}
+        : { currentToolCallId: options.toolCallId, }),
+    },);
+    if (message !== MESSAGE_EXCLUDED)
+      messages[messages.length] = message;
+  }
+
+  /**
+   LLM messages converted from included session messages.
+   */
+  const llmMessages = options
+    .transcript
+    .convertToLlm(messages,);
+  /**
+   Serialized conversation produced by the host transcript seam.
+   */
+  const serialized = options
+    .transcript
+    .serializeConversation(llmMessages,);
+  /**
+   Effective truncation budget supplied by model-aware caller or config cap.
+   */
+  const maxContextChars = options.maxContextChars
+    ?? options
+      .config
+      .maxContextChars
+    ?? Number
+      .MAX_SAFE_INTEGER;
+  /**
+   Truncated serialized conversation and metadata.
+   */
+  const truncation = truncateContext({
+    text: serialized,
+    maxChars: maxContextChars,
+  },);
+  /**
+   User-message text sent to Advisor after context truncation.
+   */
+  const advisorUserMessageText = buildAdvisorUserMessageText({
+    contextText: truncation.text,
+    ...(options.question === undefined ? {} : { question: options.question, }),
+  },);
+  /**
+   Estimated request input tokens.
+   */
+  const estimatedInputTokens = options
+    .transcript
+    .estimateInputTokens({
+      systemPrompt: options.advisorSystemPrompt,
+      contextText: advisorUserMessageText,
+    },);
+
+  /**
+   Latest user prompt excerpt, omitted when no user prompt exists.
+   */
+  const latestExcerpt = latestUserPromptExcerpt(options.branch,);
+
+  return {
+    text: truncation.text,
+    serializedText: serialized,
+    maxContextChars,
+    originalChars: serialized.length,
+    finalChars: truncation.text
+      .length,
+    truncated: truncation.truncated,
+    includedMessageCount: messages.length,
+    estimatedInputTokens,
+    ...(latestExcerpt === NO_USER_PROMPT ? {} : { latestUserPromptExcerpt: latestExcerpt, }),
+  };
+}
+
+/**
+ Derive serialized-context character budget for selected Advisor model.
+
+ The output reserve is the model record's own published output cap, and the
+ room for the conversation is the model's window less that reserve less the
+ host estimator's count of the framing this core itself puts around the
+ conversation. Neither figure is typed here, and nothing is reserved for the
+ provider's own share: a provider that refuses a request for its size is
+ answered by shortening the evidence and asking again, which `evidence-size-retry.ts` does.
+
+ @param options - config, selected model, and system prompt
+
+ @returns effective context character budget after output and framing reserves
+
+ @throws {@link AdvisorOutputCapacityError} when the record publishes no usable cap, the host hands in no usable estimate, or its cap leaves no room
+
+ @example
+ ```typescript
+ maxContextCharsForAdvisorModel({ config, model, advisorSystemPrompt });
+ ```
+ */
+export function maxContextCharsForAdvisorModel(
+  options: MaxContextCharsForAdvisorModelOptions,
+): number {
+  /**
+   Candidate identity named in capacity diagnostics.
+   */
+  const modelSlug = `${options.model
+    .provider}/${options.model
+      .id}`;
+  /**
+   Output tokens reserved for the review's answer, read from the model record.
+   */
+  const outputReserveTokens = options.model
+    .maxTokens;
+  if ((!Number.isFinite(outputReserveTokens,))
+    || (outputReserveTokens
+      < 1)) {
+    throw new AdvisorOutputCapacityError(`${modelSlug}: model record publishes no usable output cap`,);
+  }
+  /**
+   Non-context user-message text reserved before serialized conversation content.
+   */
+  const reservedUserMessageText = buildAdvisorUserMessageText({
+    contextText: '',
+    ...(options.question === undefined ? {} : { question: options.question, }),
+  },);
+  /**
+   Whether the host handed in the estimator every size here is read from.
+   */
+  const hasHostEstimate = (typeof options.transcript
+    .estimateInputTokens)
+    === 'function';
+  if (!hasHostEstimate) {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: the host transcript seam hands in no token estimate, so this request cannot be sized`,
+    );
+  }
+  /**
+   Host estimator's count of the request's framing, which is the request with no evidence.
+   */
+  const framingTokens = options
+    .transcript
+    .estimateInputTokens({
+      systemPrompt: options.advisorSystemPrompt,
+      contextText: reservedUserMessageText,
+    },);
+  if ((!Number.isFinite(framingTokens,))
+    || (framingTokens
+      < 0)) {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: the host transcript seam estimated the request framing at ${String(framingTokens,)}, which cannot size a review`,
+    );
+  }
+  /**
+   Input tokens left for serialized conversation content.
+   */
+  const availableContextTokens = options.model
+    .contextWindow
+    - outputReserveTokens
+    - framingTokens;
+  if (availableContextTokens
+    < 1) {
+    throw new AdvisorOutputCapacityError(
+      `${modelSlug}: a ${String(options.model
+        .contextWindow,)}-token window leaves no room beside its ${String(outputReserveTokens,)}-token output cap and ${String(framingTokens,)} tokens of request framing`,
+    );
+  }
+  /**
+   Model-derived serialized conversation character budget read from the host estimator.
+   */
+  const modelContextChars = maximumTextCharactersForTokens({
+    estimateTokens: function estimateContextText(
+      contextText: string,
+    ): number {
+      return options
+        .transcript
+        .estimateInputTokens({
+          systemPrompt: '',
+          contextText,
+        },);
+    },
+    tokens: availableContextTokens,
+  },);
+
+  return Math.min(
+    options.config
+      .maxContextChars
+      ?? modelContextChars,
+    modelContextChars,
+  );
+}
+
+//endregion Public API

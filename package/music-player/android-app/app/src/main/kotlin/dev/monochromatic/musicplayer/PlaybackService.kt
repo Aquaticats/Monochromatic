@@ -641,6 +641,7 @@ class PlaybackService : MediaSessionService() {
         // this.controller.onPersist = () => this.saveSession();
         // ```
         controller.onPersist = { saveSession() }
+        controller.onTrackPicked = { KeystoreNotices.trackPicked() }
         controller.searchHost = searchHost
         scanner = LibraryScanner(controller, searchHost)
         // What:     `val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(controller = controller,
@@ -839,6 +840,13 @@ class PlaybackService : MediaSessionService() {
         // PeakSweepScheduler.enqueue(this);
         // ```
         PeakSweepScheduler.enqueue(this)
+        /** Whether this launch closes a saved folder with a sealed track to reopen. */
+        val launchReopened: Boolean = SessionStore.hasStoredSealedSelection(this)
+        if (launchReopened) {
+            KeystoreNotices.launchFolderReopened()
+        } else {
+            KeystoreNotices.folderOpened()
+        }
         // What:     `val session = SessionStore.load(this)` reads the persisted session (selected
         //           track URI + settings + position), or the model defaults when none was saved.
         //           Read UP FRONT, synchronously on the main thread, so the saved settings are
@@ -979,6 +987,9 @@ class PlaybackService : MediaSessionService() {
             // this.sessionRestored = true;
             // ```
             sessionRestored = true
+            if (launchReopened && controller.uiState.queueSize > 0) {
+                KeystoreNotices.firstAlbumListed()
+            }
             analyzeNewTracks()
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
@@ -1023,6 +1034,7 @@ class PlaybackService : MediaSessionService() {
      * explain its call shape and effects.
      */
     fun reloadFromRoot(treeUri: Uri) {
+        KeystoreNotices.folderOpened()
         // What:     `libraryLoaded = true` sets the guard (an explicit re-pick is also a
         //           "load has happened").
         // Why:      Mark a load as active; unlike `ensureLibraryLoaded` there is no early

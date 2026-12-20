@@ -1,10 +1,10 @@
 //! Reads each track's known length and peak without decoding anything.
 //!
 //! What:
-//! `peek_measure` looks up a track's cached decision and,
-//! when the decision lacks a length,
+//! `peek_measures` looks up a page's rows through the cache's page-at-a-time lookup and,
+//! when a decision lacks a length,
 //! reads the length from the file header;
-//! `peek_measures` does the same for a list of tracks.
+//! `peek_measure` does the same for one track.
 //! Why:
 //! the window shows lengths and cached peaks as soon as the queue loads,
 //! and the slow measurement starts only for tracks the cache does not hold.
@@ -26,40 +26,36 @@ use crate::track_measure::{
 };
 
 /// What:
-///      `pub(crate) fn peek_measure(path: &Path, cache: &CacheHandle) -> TrackMeasure`.
-///  One track's measure from the cache and the header,
-/// with no decode.
+///     `fn finish_peek(path: &Path, decision: Option<Decision>) -> TrackMeasure` turns one cached decision into a
+///     measure and probes the file header when the decision gave no length.
 /// Why:
-///       A cached decision carries the length and the peak;
-/// a track without one gets its length from the header.
+///     The cached decision carries the length and peak;
+///     a track without one still shows its length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function peekMeasure(path: string, cache: CacheHandle): TrackMeasure {
-///   const decision = cache.get(fingerprint(path));
-///   const base = decision ? measureFromDecision(decision) : emptyMeasure();
-///   return base.durationSecs !== null ? base : { ...base, durationSecs: probeDurationSecs(path) };
-/// }
+/// const finishPeek = (path: string, decision: Decision | null): TrackMeasure => {
+///   const measure = decision ? measureFromDecision(decision) : emptyMeasure();
+///   return measure.durationSecs !== null ? measure : { ...measure, durationSecs: probeDurationSecs(path) };
+/// };
 /// ```
-pub(crate) fn peek_measure(
+fn finish_peek(
     path: &Path,
-    cache: &CacheHandle,
+    decision: Option<truepeak_core::Decision>,
 ) -> TrackMeasure {
-    // What:     `let decision = match fingerprint(path) { Some(key) => cache.get(key), None => None };` reads the
-    //           cached decision of the file, or nothing when the file has no fingerprint.
-    // Why:      A read is a single indexed lookup, so it is cheap on the sweep thread.
+    // What:     Convert the cached decision to a measure, or start from the default empty one.
+    // Why:      Rows without a cached decision still need a header length.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const decision = fingerprint(path) === null ? null : cache.get(fingerprint(path));
+    // const measure = decision ? measureFromDecision(decision) : emptyMeasure();
     // ```
-    let decision = cache.get_path(path);
-    let measure = match decision {
+    let measure: TrackMeasure = match decision {
         Some(found) => measure_from_decision(&found),
         None => TrackMeasure::default(),
     };
-    // What:     return the measure when it has a length, otherwise add the header length.
-    // Why:      The header is read only for tracks whose decision gave no length.
+    // What:     Return the measure when it already has a length, otherwise add the header length.
+    // Why:      Header reads happen only for tracks without a cached length.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -75,25 +71,117 @@ pub(crate) fn peek_measure(
 }
 
 /// What:
+///      `pub(crate) fn peek_measure(path: &Path, cache: &CacheHandle) -> TrackMeasure`.
+///  One track's measure from the cache and the header,
+/// with no decode.
+/// Why:
+///       A cached decision carries the length and the peak;
+/// a track without one gets its length from the header.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function peekMeasure(path: string, cache: CacheHandle): TrackMeasure {
+///   const decision = cache.lookupPage([path])[0];
+///   return finishPeek(path, decision);
+/// }
+/// ```
+#[cfg(test)]
+#[cfg(test)]
+pub(crate) fn peek_measure(
+    path: &Path,
+    cache: &CacheHandle,
+) -> TrackMeasure {
+    // What:     Ask the cache for this one path's decision through the page lookup.
+    // Why:      A scanned path uses its page's clusters, and an unscanned path still resolves in one request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const decision = cache.lookupPage([path])[0];
+    // ```
+    let path_buf: PathBuf = path.to_path_buf();
+    let mut decisions = cache.lookup_page(std::slice::from_ref(&path_buf));
+    let decision = decisions.pop().flatten();
+    // What:     Build the measure with a header length when needed. Tail expression.
+    // Why:      One path and one measure stay paired with their path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return finishPeek(path, decision);
+    // ```
+    return finish_peek(path, decision);
+}
+
+/// What:
 ///      `pub(crate) fn peek_measures(tracks: &[PathBuf], cache: &CacheHandle) -> Vec<(PathBuf, TrackMeasure)>`.
 ///  The measure of each track,
 /// paired with its path,
 /// in the same order.
 /// Why:
-///       The sweep reports the peeked measures in chunks,
-/// so the order must match the queue.
+///       The sweep reports the peeked measures page by page,
+/// so the whole page is looked up as one view and the order matches the queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const peekMeasures = (tracks: string[], cache: CacheHandle) => tracks.map((p) => [p, peekMeasure(p, cache)]);
+/// const peekMeasures = (tracks: string[], cache: CacheHandle) => {
+///   const decisions = cache.lookupPage(tracks);
+///   return tracks.map((p, i) => [p, finishPeek(p, decisions[i])]);
+/// };
 /// ```
 pub(crate) fn peek_measures(
     tracks: &[PathBuf],
     cache: &CacheHandle,
 ) -> Vec<(PathBuf, TrackMeasure)> {
+    // What:     Look up every requested row through the actor's page-grouped lookup.
+    // Why:      One page read fills its rows, and all rows of one request keep their order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const decisions = cache.lookupPage(tracks);
+    // ```
+    let decisions = cache.lookup_page(tracks);
+    // What:     Convert the decisions into paired measures. Tail expression.
+    // Why:      The sweep and the header probe share one conversion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return measuresFromDecisions(tracks, decisions);
+    // ```
+    return measures_from_decisions(tracks, &decisions);
+}
+
+/// What:
+///     `pub(crate) fn measures_from_decisions(tracks, decisions)` pairs each path with the measure its decision
+///     yields and probes the header length when the decision gave none.
+/// Why:
+///     The sweep already holds the decisions from a page lookup and must not look the page up twice to build reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const measuresFromDecisions = (tracks: string[], decisions: (Decision | null)[]) =>
+///   tracks.map((p, i) => [p, finishPeek(p, decisions[i] ?? null)]);
+/// ```
+pub(crate) fn measures_from_decisions(
+    tracks: &[PathBuf],
+    decisions: &[Option<truepeak_core::Decision>],
+) -> Vec<(PathBuf, TrackMeasure)> {
+    // What:     Reserve one result slot per track in request order.
+    // Why:      The sink consumes the result paired with each path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const measures: [string, TrackMeasure][] = [];
+    // ```
     let mut measures: Vec<(PathBuf, TrackMeasure)> = Vec::with_capacity(tracks.len());
-    for path in tracks {
-        measures.push((path.clone(), peek_measure(path, cache)));
+    // What:     Pair every path with its decision's measure, using the header length when needed.
+    // Why:      The decision list matches the path list by index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 0; i < tracks.length; i++) measures.push([tracks[i], finishPeek(tracks[i], decisions[i] ?? null)]);
+    // ```
+    for (index, path) in tracks.iter().enumerate() {
+        let decision = decisions.get(index).copied().flatten();
+        measures.push((path.clone(), finish_peek(path, decision)));
     }
     return measures;
 }

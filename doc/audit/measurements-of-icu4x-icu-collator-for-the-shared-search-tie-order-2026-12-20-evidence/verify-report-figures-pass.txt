@@ -1,0 +1,1 @@
+PASS: report figures match raw output; sizes checked; timings checked; order counts checked; hard cases checked (97 differing, 4 agreeing); quotes checked

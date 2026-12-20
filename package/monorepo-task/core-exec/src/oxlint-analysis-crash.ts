@@ -1,11 +1,10 @@
 /**
  Detect a crashed native analysis child in one Oxlint run's captured standard error.
 
- Oxlint's type-aware pass runs two kinds of helper process beside itself: `tsgolint`,
- which implements the `typescript/*` rules on the `typescript-go` engine, and the
- TypeScript 7 API server that a JavaScript plugin reaches through `typescript/sync`.
- Both are Go programs, so a crash inside one prints a Go panic report on the
- inheriting standard error and leaves Oxlint itself running with one fewer analyzer.
+ Oxlint's type-aware pass runs two helper processes beside itself: `tsrs-lint`,
+ which implements the `typescript/*` rules, and the TypeScript 7 API server that a JavaScript plugin
+ reaches through `tsrs/sync`. Both are Rust programs, so a crash inside one prints a Rust panic report
+ on the inheriting standard error and leaves Oxlint itself running with one fewer analyzer.
 
  Oxlint's own exit status cannot express that: it counts the diagnostics it produced,
  so a run whose semantic analyzer died while nothing else was found exits zero,
@@ -14,9 +13,9 @@
 
  The report is recognized from its own shape rather than from a rule or file name,
  because the crashing analyzer differs per rule family and the panic value differs per
- bug: a crash header (`panic: ...`, or the Go runtime's own `fatal error: ...`) followed
- by the runtime's goroutine dump or its signal line. Ordinary prose that merely
- contains the word `panic` matches neither part.
+ bug: a Rust panic header (`thread '<name>' panicked at <location>:`) followed by the
+ panic hook's backtrace note or its stack backtrace marker. Ordinary prose that merely
+ contains the word `panicked` matches neither part.
 
  @module
  */
@@ -35,7 +34,7 @@
 export const NO_NATIVE_ANALYSIS_CRASH: unique symbol = Symbol('No native analysis crash in this run',);
 
 /**
- Evidence that a Go analysis child of Oxlint died during the run.
+ Evidence that a Rust analysis child of Oxlint died during the run.
 
  
  @internal
@@ -43,46 +42,48 @@ export const NO_NATIVE_ANALYSIS_CRASH: unique symbol = Symbol('No native analysi
 export type NativeAnalysisCrash = {
   /**
    First line of the crash report, which names the failure as the crashed program printed
-   it, such as `panic: runtime error: invalid memory address or nil pointer dereference`.
+   it, such as `thread 'tsrs-lint' (1705639) panicked at crates/tsrs_lint/src/engine.rs:472:5:`.
    */
   readonly headerLine: string;
 };
 
 /**
- Heads of a Go runtime crash report.
-
- Both are written at column zero by the runtime itself: `panic:` for a panic value,
- `fatal error:` for the runtime's own fatal conditions such as a concurrent map write,
- which no `recover` can intercept.
-
+ Text every Rust panic header starts with.
  
  @internal
  */
-const CRASH_HEADER_PREFIXES: readonly string[] = [
-  'panic: ',
-  'fatal error: ',
-];
+const RUST_THREAD_PREFIX = 'thread \'';
 
 /**
- Text every goroutine dump line starts with, as in `goroutine 215 [running]:`.
+ Text that follows the thread name (and its optional numeric thread id) in a Rust panic header.
  
  @internal
  */
-const GOROUTINE_PREFIX = 'goroutine ';
+const RUST_PANICKED_AT = ' panicked at ';
 
 /**
- Text that must follow a goroutine number on a dump line, which no ordinary sentence does.
+ Note the Rust panic hook prints after a panic when no backtrace is enabled, as captured from
+ `tsrs` with `TSRS_CHECKER_ASSIGNMENT=bogus`.
  
  @internal
  */
-const GOROUTINE_STATE_OPEN = ' [';
+const RUST_BACKTRACE_NOTE_PREFIX
+  = 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace';
 
 /**
- Text every signal line starts with, as in `[signal SIGSEGV: segmentation violation ...]`.
+ Note the Rust panic hook prints when a backtrace is enabled but frames are omitted.
  
  @internal
  */
-const SIGNAL_PREFIX = '[signal SIG';
+const RUST_BACKTRACE_OMITTED_NOTE_PREFIX
+  = 'note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.';
+
+/**
+ Line the Rust panic hook prints above an enabled stack backtrace.
+ 
+ @internal
+ */
+const RUST_STACK_BACKTRACE_PREFIX = 'stack backtrace:';
 
 /**
  The separator the walk splits captured output on.
@@ -98,87 +99,49 @@ const LINE_BREAK = '\n';
  */
 const NOT_FOUND = -1;
 
-/**
- Lowest and highest characters of an ASCII decimal digit, for scanning a goroutine number
- without a regular expression.
- 
- @internal
- */
-const DIGIT_LOW = '0';
-/**
- Highest character of an ASCII decimal digit, paired with {@link DIGIT_LOW}.
- 
- @internal
- */
-const DIGIT_HIGH = '9';
-
 //endregion Types and constants
 
 //region Line shapes
 
 /**
- Reports whether the text is one or more ASCII decimal digits and nothing else.
-
- @param text - Candidate goroutine number
-
- @returns whether every character is a decimal digit
-
- @example
- ```ts
- expect(isAsciiDigits('215')).toBe(true);
- ```
- */
-function isAsciiDigits(text: string,): boolean {
-  if (text.length === 0)
-    return false;
-  /**
-   Characters of the candidate, so the digit check reads one of them at a time.
-   */
-  const characters = Array.from(text,);
-  return characters.every(function isDigit(character,) {
-    return (character >= DIGIT_LOW) && (character <= DIGIT_HIGH);
-  },);
-}
-
-/**
- Reports whether the line heads a goroutine dump, as `goroutine 215 [running]:` does.
+ Reports whether the line heads a Rust panic report, as
+ `thread 'tsrs-lint' (1705639) panicked at crates/tsrs_lint/src/engine.rs:472:5:` does.
 
  @param line - One line of captured output
 
- @returns whether the line has the dump's shape
+ @returns whether the line has a panic header's shape
  */
-function isGoroutineDumpLine(line: string,): boolean {
-  if (!line.startsWith(GOROUTINE_PREFIX,))
+function isRustPanicHeaderLine(line: string,): boolean {
+  if (!line.startsWith(RUST_THREAD_PREFIX,))
+    return false;
+  if (!line.endsWith(':',))
     return false;
   /**
-   Line without the `goroutine ` prefix.
+   Portion after the opening quote of the thread name.
    */
-  const rest = line.slice(GOROUTINE_PREFIX.length,);
+  const afterOpeningQuote = line.slice(RUST_THREAD_PREFIX.length,);
   /**
-   Offset of the state bracket after the goroutine number.
+   Offset of the quote that closes the thread name.
    */
-  const bracket = rest.indexOf(GOROUTINE_STATE_OPEN,);
-  if (bracket <= 0)
+  const nameEnd = afterOpeningQuote.indexOf('\'',);
+  if (nameEnd === NOT_FOUND)
     return false;
-  /**
-   Text before the state bracket, which must be the goroutine number.
-   */
-  const identifier = rest.slice(
-    0,
-    bracket,
-  );
-  return isAsciiDigits(identifier,);
+  return afterOpeningQuote
+    .slice(nameEnd + 1,)
+    .includes(RUST_PANICKED_AT,);
 }
 
 /**
- Reports whether the line is the signal line a faulted Go program prints.
+ Reports whether the line is the backtrace evidence the Rust panic hook writes below a header.
 
  @param line - One line of captured output
 
- @returns whether the line starts with the signal marker
+ @returns whether the line is a backtrace note or the stack backtrace marker
  */
-function isSignalLine(line: string,): boolean {
-  return line.startsWith(SIGNAL_PREFIX,);
+function isRustBacktraceEvidenceLine(line: string,): boolean {
+  return line.startsWith(RUST_BACKTRACE_NOTE_PREFIX,)
+    || line.startsWith(RUST_BACKTRACE_OMITTED_NOTE_PREFIX,)
+    || line.startsWith(RUST_STACK_BACKTRACE_PREFIX,);
 }
 
 //endregion Line shapes
@@ -186,12 +149,12 @@ function isSignalLine(line: string,): boolean {
 //region Detection
 
 /**
- Finds the crash report a Go analysis child printed, if the run printed one.
+ Finds the crash report a Rust analysis child printed, if the run printed one.
 
  One linear pass over the captured standard error and two cursors that only move forward,
  so an unbounded stream costs one pass and constant stack. A crash header alone is not
- evidence; the report must also carry the goroutine dump or signal line the Go runtime
- writes beside it, which separates a real crash from a message that quotes one.
+ evidence; the report must also carry the panic hook's backtrace note or stack backtrace marker,
+ which separates a real crash from a message that quotes one.
 
  @param stderr - Standard error Oxlint captured from the run, child output included
 
@@ -199,7 +162,7 @@ function isSignalLine(line: string,): boolean {
 
  @example
  ```ts
- detectNativeAnalysisCrash({ stderr: 'panic: runtime error: ...\ngoroutine 215 [running]:\n', });
+ detectNativeAnalysisCrash({ stderr: "thread 'tsrs-lint' (1) panicked at crates/tsrs_lint/src/engine.rs:472:5:\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n", });
  ```
  */
 export function detectNativeAnalysisCrash({
@@ -237,17 +200,11 @@ export function detectNativeAnalysisCrash({
       );
       cursor = next + 1;
       if (headerLine === NO_NATIVE_ANALYSIS_CRASH) {
-        /**
-         Prefix that names the line as a crash header, when one does.
-         */
-        const headerPrefix = CRASH_HEADER_PREFIXES.find(function matches(prefix,) {
-          return line.startsWith(prefix,);
-        },);
-        if (headerPrefix !== undefined)
+        if (isRustPanicHeaderLine(line,))
           headerLine = line;
         continue;
       }
-      if (isGoroutineDumpLine(line,) || isSignalLine(line,))
+      if (isRustBacktraceEvidenceLine(line,))
         return { headerLine, };
     }
     return NO_NATIVE_ANALYSIS_CRASH;

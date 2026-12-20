@@ -1666,7 +1666,7 @@ an edited,
 deleted,
 renamed or mode-changed tracked file,
 an untracked file that no ignore rule covers,
-a tracked file the stat data cannot vouch for) is snapshotted all the same,
+a tracked file the stat data cannot vouch for) or a held `index.lock` is snapshotted all the same,
 and the new worktree is restored to what `git worktree add` makes from a clean checkout.
 Git's status listing nothing is an answer,
 not a failure:
@@ -1677,8 +1677,14 @@ and says nothing about left-out changes because there are none.
 Only a status run that ends with a nonzero exit code or cannot start refuses,
 and the line names the run,
 its exit code and what Git said.
+A held `index.lock` is a source the snapshot and restore serve because Git writes a whole new index into the lock and
+renames it over `index`,
+so the index file the snapshot carries is whole,
+and the copied lock goes with the copied Git administration into the trash;
+the restore's proof decides the finished worktree,
+and the add waits for no holder.
 Every other refusal stays:
-an operation in progress or a held `index.lock`;
+an operation in progress other than a held `index.lock`;
 any unmerged,
 intent-to-add,
 skip-worktree or assume-unchanged entry,
@@ -2443,7 +2449,8 @@ the number of paths `git --no-optional-locks status --porcelain=v1 --untracked-f
 and the first of them,
 with control characters shown as `?`;
 the remedy is to commit or stash);
-a running Git command in the source (its `index.lock` exists;
+a running Git command in a source a snapshot does not restore,
+such as a linked worktree (its `index.lock` exists;
 the remedy is to add again when it has finished);
 an unfinished operation (a merge,
 cherry-pick,

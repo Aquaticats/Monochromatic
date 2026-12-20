@@ -34,7 +34,7 @@ import {
   type OxlintRunResult,
 } from './oxlint-fix-loop.ts';
 import { filesWithoutSemanticEvidence, } from './oxlint-semantic-evidence-loss.ts';
-import { pinTsgolintBackend, } from './oxlint-tsgolint-path.ts';
+import { pinTypeAwareBackend, } from './oxlint-type-aware-backend-path.ts';
 import {
   isCapturedSubprocessFailure,
   ToolKilledBySignalError,
@@ -155,7 +155,7 @@ async function runOxlint(args: readonly string[],): Promise<OxlintRunResult> {
     const result = await spawn(
       'oxlint',
       [...args,],
-      { env: await pinTsgolintBackend(process.env,), },
+      { env: await pinTypeAwareBackend(process.env,), },
     );
     return {
       stdout: result.stdout,

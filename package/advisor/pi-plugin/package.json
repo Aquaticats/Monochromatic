@@ -1,0 +1,57 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/advisor-pi-plugin",
+  "description": "Scoped secondary reviewer tool for pi, modelled after Claude Code Advisor",
+  "type": "module",
+  "private": true,
+  "version": "0.0.88",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/advisor/pi-plugin"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts"
+  },
+  "pi": {
+    "extensions": ["./dist/final/node/index.mjs"]
+  },
+  "files": [
+    "dist/final",
+    "src"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "dependencies": {
+    "@monochromatic-dev/advisor-core": "workspace:*",
+    "@monochromatic-dev/advisor-evidence-size": "workspace:*",
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/pi-plugin-rate-limit-fallback": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*",
+    "type-fest": "catalog:",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@earendil-works/pi-tui": "catalog:",
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "typebox": "catalog:",
+    "typescript": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/pi-plugin"
+}

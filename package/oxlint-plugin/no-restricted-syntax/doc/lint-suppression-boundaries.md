@@ -100,7 +100,7 @@ not suppressions of live code.
     `package/watch-restart/cli/src/cli-helpers.ts`,
     `package/wg/cli-quicker/src/opensnitch-rule-operator-compile.ts`,
     `package/pi-shared/subagent-driver/src/shell-assignments-of-a-start-up-file.ts`,
-    and `package/agent-harness-shared/advisor/src/size-refusal-numbers.ts`.
+    and `package/advisor/evidence-size/src/size-refusal-numbers.ts`.
   - Values that are test fixtures or regex-typed inputs:
     `package/or-throw/core/src/regexp-or-throw.unit.test.ts`,
     `package/test-harness/core-expect/src/expect-matchers-core.ts`,
@@ -124,11 +124,11 @@ not suppressions of live code.
   `T | null` and `T | undefined` unions.
   The suppressed clusters mirror external values or APIs whose contract distinguishes explicit `null` or `undefined`
   from an omitted property:
-  pi and Pi AI shapes in `package/agent-harness-shared/advisor/src/ports.ts`,
+  pi and Pi AI shapes in `package/advisor/core/src/ports.ts`,
   `package/agent-harness-shared/model-selection/src/types.ts`,
   `package/agent-harness-shared/truncate/src/truncate.ts`,
   `package/pi-plugin/thinking-default/src/model-policy.ts`,
-  `package/pi-plugin/advisor/src/tool.ts`,
+  `package/advisor/pi-plugin/src/tool.ts`,
   `package/pi-plugin/ask-user-question/src/tool.ts`,
   and `package/pi-plugin/bash-poke/src/register.ts`;
   dsh and qwen listing shapes in `package/agent-harness-shared/neuralwatt-listing/lint-boundaries.md`,

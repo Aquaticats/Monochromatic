@@ -1,5 +1,15 @@
 # Probes of what Claude Code gives a stdio MCP server and of forking the calling session
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 These records back the facts in [the interview record](../claude-code-mcp-advisor-grilling.md).
 Each probe registered a throwaway stdio MCP server with one tool,
 started a headless Claude Code session in an empty scratch folder,
@@ -278,6 +288,37 @@ So a server called from a script cannot find its own call in the file while it r
 but the script's call,
 with the model's message that holds the script,
 is in the file from the start.
+
+## The record shapes of an interactive Code Mode session, 2026-12-20T12:03:12-05:00
+
+The parser's first two layers were written from headless probe sessions.
+Run on the interview's own session file,
+an interactive Code Mode session,
+the conversation layer returned in 155 ms and held the owner's mid-turn messages and question answers,
+and it showed three things the headless shapes had not:
+
+- Record kinds the headless sessions never wrote:
+  `mode`,
+  `permission-mode`,
+  `repl-mode`,
+  `ai-title`,
+  `file-history-snapshot` and `file-history-delta`.
+  The parser warned once for every such record.
+- An `attachment` record carries `rendered` and `renderedRole` when it reached the model,
+  and carries neither when it did not.
+  The `hook_success` and `poll_events` attachments,
+  the most frequent ones,
+  carry neither.
+- One `user` record in the whole session has `origin` with `kind` `human`.
+  Everything else the owner sent arrived in the middle of a turn or as the answer to a question,
+  and the conversation layer labelled 285 messages as the owner's.
+
+`shapes-of-the-records-in-an-interactive-code-mode-session.txt` in this folder holds one example of each
+record shape that session file contains,
+with its count,
+its keys and its nesting,
+and with every string value replaced by its length.
+It holds no text of the conversation.
 
 ## How the forks of probes one and two spoke
 

@@ -1,0 +1,20 @@
+Running as unit: run-p247866-i12819657.scope; invocation ID: c7103a9c22c446f782023c4dc98688dc
+generated=1000000 hard=331 total=1000331
+probe key-desktop 1000000
+arm=desktop task=key n=1000000 elapsed_ns=555305777 key_bytes=54940359
+probe key-icu4j 1000000
+arm=icu4j task=key n=1000000 elapsed_ns=498304007 key_bytes=53140035
+probe sort-feruca 1000000
+arm=feruca task=sort n=1000000 elapsed_ns=1110279014 first=389870
+probe sort-desktop 500
+arm=desktop task=sort n=500 elapsed_ns=12800 first=0
+probe sort-feruca 500
+arm=feruca task=sort n=500 elapsed_ns=560858 first=99
+probe sort-icu4j 500
+arm=icu4j task=sort n=500 elapsed_ns=271259
+probe sort-desktop 100000
+arm=desktop task=sort n=100000 elapsed_ns=5026958 first=70740
+probe sort-feruca 100000
+arm=feruca task=sort n=100000 elapsed_ns=52389964 first=46490
+probe sort-icu4j 100000
+arm=icu4j task=sort n=100000 elapsed_ns=13691159
