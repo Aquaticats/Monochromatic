@@ -960,6 +960,14 @@ impl Controller {
         // ```ts
         // spawnQueueMeasurement({ tracks: this.queue.tracks(), current, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration });
         // ```
+        // What:     Group the queue's display names into page groups in the window's display order.
+        // Why:      The sweep's peek walks pages in the order the user sees them, one page lookup at a time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pages = pageGroups(this.queue.displayPaths());
+        // ```
+        let pages: Vec<Vec<usize>> = crate::peakcache::pages::page_groups(&self.queue.display_paths());
         spawn_queue_measurement(SweepJob {
             tracks: self.queue.tracks().to_vec(),
             current,
@@ -971,6 +979,7 @@ impl Controller {
             quiet: false,
             listed: false,
             announce: Vec::new(),
+            pages,
             refresh_id: None,
         });
     }

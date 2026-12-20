@@ -90,6 +90,124 @@ impl CacheHandle {
         }));
     }
 
+    /// What:
+    ///     `pub(crate) fn reset_page_catalog(&self)` clears the actor's page listing at the start of a new scan.
+    /// Why:
+    ///     Each folder open starts a fresh listing;
+    ///     old page rows would otherwise mix two roots.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// resetPageCatalog(): void { this.readTx.send({ kind: "resetPageCatalog" }); }
+    /// ```
+    pub(crate) fn reset_page_catalog(&self) {
+        let _ = self.read_tx.send(Read::ResetPageCatalog);
+    }
+
+    /// What:
+    ///     `pub(crate) fn add_page_listing(&self, pages)` queues one completed folder's per-page listing rows.
+    /// Why:
+    ///     The scan listener reports each folder's own files before its subfolders;
+    ///     the actor appends them to their pages.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addPageListing(pages: PageListingChunk[]): void { this.readTx.send({ kind: "addPageListing", pages }); }
+    /// ```
+    pub(crate) fn add_page_listing(
+        &self,
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    ) {
+        let _ = self.read_tx.send(Read::AddPageListing {
+            pages,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
+    ///     replace their catalog listings when changed.
+    /// Why:
+    ///     A refresh sweep must not treat a replaced file as exact from the old scan listing or old dirty decision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshListings(paths: string[]): void { this.readTx.send({ kind: "refreshListings", paths }); }
+    /// ```
+    pub(crate) fn refresh_listings(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        let _ = self.read_tx.send(Read::RefreshListings {
+            paths: paths.to_vec(),
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn lookup_page_with_fit(&self, paths: &[PathBuf]) -> service::PageLookup` asks the actor for
+    ///     the cached decisions of `paths` and whether their page came in whole.
+    /// Why:
+    ///     The measure peek and sweep need both the decisions and the page-fit flag in one round trip.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupPageWithFit(paths: string[]): PageLookup {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "lookupPage", paths, reply: replyTx })) return { decisions: [], wholePage: false };
+    ///   return replyRx.receive() ?? { decisions: [], wholePage: false };
+    /// }
+    /// ```
+    pub(crate) fn lookup_page_with_fit(
+        &self,
+        paths: &[PathBuf],
+    ) -> service::PageLookup {
+        // What:     Create the one-shot reply channel for the page lookup.
+        // Why:      The actor owns the library and returns the decisions on another thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the lookup request and return a default empty answer when the actor is gone.
+        // Why:      A closed actor cannot serve the lookup, and an empty result matches a degraded cache.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.readTx.send({ kind: "lookupPage", paths: paths.slice(), reply: replyTx })) return { decisions: [], wholePage: false };
+        // ```
+        if !self.read_tx.send(Read::LookupPage {
+            paths: paths.to_vec(),
+            reply: reply_tx,
+        }) {
+            return service::PageLookup::default();
+        }
+        // What:     Wait for the actor's reply, or return the default when the reply channel closed.
+        // Why:      The reply carries the decisions in the requested order and the page-fit flag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return replyRx.receive() ?? { decisions: [], wholePage: false };
+        // ```
+        return reply_rx.recv().unwrap_or_default();
+    }
+
+    /// What:
+    ///     `pub(crate) fn lookup_page(&self, paths: &[PathBuf]) -> Vec<Option<Decision>>` looks up a page's rows as
+    ///     one view and returns their decisions.
+    /// Why:
+    ///     The peek reports cached peaks and lengths for a page without the page-fit flag.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupPage(paths: string[]): (Decision | null)[] { return this.lookupPageWithFit(paths).decisions; }
+    /// ```
+    pub(crate) fn lookup_page(
+        &self,
+        paths: &[PathBuf],
+    ) -> Vec<Option<Decision>> {
+        return self.lookup_page_with_fit(paths).decisions;
+    }
+
     /// Return the subset of `paths` that already carry an exact cached decision.
     pub(crate) fn known_paths(
         &self,
@@ -211,7 +329,7 @@ impl CacheHandle {
         // ```ts
         // return replyRx.receive() ?? defaultStats;
         // ```
-        reply_rx.recv().unwrap_or_default()
+        return reply_rx.recv().unwrap_or_default();
     }
 
     /// Flush all queued and unsaved writes to disk before returning.

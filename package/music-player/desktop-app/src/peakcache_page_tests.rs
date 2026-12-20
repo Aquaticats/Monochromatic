@@ -4,8 +4,8 @@
 //! The tests seed one page through the desktop scan and cache actor,
 //! then count the record-store reads and single-path lookups the page peek takes.
 //! Why:
-//! A page whose size+time records fit one read must fill its screen and the rest of the page from one
-//! store read, and the page path must never fall back to per-track lookups.
+//! A page whose size+time records fit one read must fill its screen and the rest of the page from one store read,
+//! and the page path must never fall back to per-track lookups.
 
 /// Import the controller that walks a folder into a queue.
 use crate::controller::Controller;
@@ -25,7 +25,8 @@ use std::path::{
 /// What:
 ///     `fn page_fixture(root: &Path, count: usize) -> Vec<PathBuf>` writes one folder page of fake audio files.
 /// Why:
-///     The page has enough rows to span several store chunks, so a per-track lookup reads more than one page span.
+///     The page has enough rows to span several store chunks,
+///     so a per-track lookup reads more than one page span.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,12 +96,12 @@ fn sample_decision(index: usize) -> Decision {
     // ```ts
     // return { kind: "fullScanExact", gain: 0.5, measuredPeak: 0.8, durationSecs: 120 + index };
     // ```
-    Decision {
+    return Decision {
         gain: 0.5,
         kind: DecisionKind::FullScanExact,
         measured_peak: 0.8,
         duration_secs: 120.0 + index as f64,
-    }
+    };
 }
 
 /// What:
@@ -138,10 +139,11 @@ fn unique_root(tag: &str) -> PathBuf {
 
 /// What:
 ///     `fn scan_with_cache(root: &Path, cache_dir: &Path) -> (Controller, CacheHandle)` opens the cache,
-///     scans the folder through a controller, and waits until the actor handled the scan's listing events.
+///     scans the folder through a controller,
+///     and waits until the actor handled the scan's listing events.
 /// Why:
-///     The actor builds its page listing from the scan before any lookup, and a synchronous stats read is the
-///     barrier that proves those listing messages were processed.
+///     The actor builds its page listing from the scan before any lookup,
+///     and a synchronous stats read is the barrier that proves those listing messages were processed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +195,8 @@ fn scan_with_cache(
 }
 
 /// What:
-///     A page that fits one read fills its screen with one store read, scrolling within it reads nothing more,
+///     A page that fits one read fills its screen with one store read,
+///     scrolling within it reads nothing more,
 ///     and no single-path lookup runs on that path.
 /// Why:
 ///     This is the desktop half of the cache design's page-at-a-time read path (DESIGN section 3 step 5 and 3a).
@@ -343,7 +346,7 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // assert(screenReads <= 3, `the screen cost ${screenReads} reads`);
     // ```
     assert!(
-        screen_reads >= 1 && screen_reads <= 3,
+        (1..=3).contains(&screen_reads),
         "the screen cost {screen_reads} store reads; expected the index chunks and one page read"
     );
     // What:     Assert the screen path took no single-path lookup.
@@ -410,10 +413,22 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // assert.equal(afterScroll.pathLookups - afterScreen.pathLookups, 0);
     // ```
     assert_eq!(scroll_reads, 0, "scrolling within the page took {scroll_reads} store reads");
+    let scroll_path_lookups: u64 = after_scroll.path_lookups - after_screen.path_lookups;
     assert_eq!(
-        after_scroll.path_lookups - after_screen.path_lookups,
+        scroll_path_lookups,
         0,
         "scrolling fell back to single-path lookups"
+    );
+    // What:     Print the measured read and lookup counts so the test log records before-and-after evidence.
+    // Why:      The report quotes this test's measured store reads and proves the path bypassed per-track lookups.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log({ screenReads, scrollReads, screenPathLookups, scrollPathLookups });
+    // ```
+    println!(
+        "page read test: screen_reads={screen_reads}, scroll_reads={scroll_reads}, screen_path_lookups={}, scroll_path_lookups={scroll_path_lookups}",
+        after_screen.path_lookups - before.path_lookups
     );
 
     // What:     Remove the fixture root with both files and cache store.
@@ -423,5 +438,146 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // ```ts
     // rmSync(root, { recursive: true, force: true });
     // ```
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
+///     `struct FolderLog` records each folder-complete callback's folder and file names during a scan.
+/// Why:
+///     A test proves the walk reports a folder's own files in natural order before it reports its subfolders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FolderLog implements BatchListener {
+///   events: [string, string[]][] = [];
+///   onBatch() {}
+///   onFolderComplete(folder, entries) { this.events.push([folder, entries.map((e) => basename(e.path))]); }
+/// }
+/// ```
+struct FolderLog {
+    /// Folder path and its sorted file names for each callback in walk order.
+    events: Vec<(PathBuf, Vec<String>)>,
+}
+
+/// The recording listener receives batches without using them and records completed folders.
+impl crate::scan_stream::BatchListener for FolderLog {
+    /// What:
+    ///     `on_batch` ignores the track batches.
+    /// Why:
+    ///     This test checks folder completion order,
+    ///     not batch announcements.
+    fn on_batch(
+        &mut self,
+        _batch: &[PathBuf],
+    ) {
+    }
+
+    /// What:
+    ///     `on_folder_complete` records the folder path and its own file names in sorted order.
+    /// Why:
+    ///     The events prove each folder's own files arrive complete before its subfolders.
+    fn on_folder_complete(
+        &mut self,
+        folder: &Path,
+        entries: &[crate::scan_stream::FolderEntry],
+    ) {
+        let mut names: Vec<String> = Vec::with_capacity(entries.len());
+        for entry in entries {
+            names.push(
+                entry
+                    .path
+                    .file_name()
+                    .map_or_else(String::new, |name| return name.to_string_lossy().into_owned()),
+            );
+        }
+        self.events.push((folder.to_path_buf(), names));
+    }
+}
+
+/// What:
+///     The folder-complete callback reports a folder's own files (in natural order) before its subfolders' files,
+///     and the page listing groups those files into their canonical page identities.
+/// Why:
+///     Page clusters depend on each folder's own files being complete before its subfolders and on walk order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("folders report own files before subfolders", () => { ... });
+/// ```
+#[test]
+fn folders_report_own_files_before_subfolders_and_group_into_pages() {
+    // What:     Create a throwaway root with loose files, one artist folder, and one album subfolder.
+    // Why:      The tree exercises root letter pages, a folder page, and nested folder completion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("folders");
+    // ```
+    let root: PathBuf = unique_root("folders");
+    std::fs::create_dir_all(root.join("Artist").join("Album")).expect("folders are created");
+    for path in [
+        root.join("loose.flac"),
+        root.join("Artist").join("Track 10.flac"),
+        root.join("Artist").join("Track 2.flac"),
+        root.join("Artist").join("Album").join("deep.flac"),
+    ] {
+        std::fs::write(path, b"x").expect("fixture file is written");
+    }
+    // What:     Run the scan with the recording listener.
+    // Why:      The recorded events show the walk's folder-complete order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log = new FolderLog();
+    // scanStreaming(root, Number.MAX_SAFE_INTEGER, log);
+    // ```
+    let mut log = FolderLog {
+        events: Vec::new(),
+    };
+    let _tracks = crate::scan_stream::scan_streaming(&root, usize::MAX, &mut log);
+    // What:     Check the folder order: root own files, Artist own files, then Artist/Album files.
+    // Why:      A folder is complete for clustering once its own files are listed, before its subfolders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(log.events.map(([folder, names]) => [relative(folder), names]), [
+    //   ["", ["loose.flac"]],
+    //   ["Artist", ["Track 2.flac", "Track 10.flac"]],
+    //   ["Artist/Album", ["deep.flac"]],
+    // ]);
+    // ```
+    assert_eq!(log.events.len(), 3, "one folder-complete event per directory");
+    assert_eq!(log.events[0].1, vec!["loose.flac".to_string()]);
+    assert_eq!(
+        log.events[1].1,
+        vec!["Track 2.flac".to_string(), "Track 10.flac".to_string()]
+    );
+    assert_eq!(log.events[2].1, vec!["deep.flac".to_string()]);
+    // What:     Convert the first folder's entries into page chunks and check the loose file's page identity.
+    // Why:      Root-level loose files split into letter pages while subfolder files join their top folder page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rootChunks = pageListingChunksForFolder(root, &root, rootEntries);
+    // assert.equal(rootChunks[0].identity, "root:L");
+    // ```
+    let mut folder_entries: Vec<crate::scan_stream::FolderEntry> = Vec::new();
+    for entry in log.events[0].1.iter() {
+        let path = root.join(entry);
+        let meta = std::fs::metadata(&path).expect("fixture metadata readable");
+        let modified = meta.modified().expect("fixture modified time readable");
+        folder_entries.push(crate::scan_stream::FolderEntry {
+            path,
+            size: meta.len(),
+            mtime_ns: crate::peakcache::system_time_ns(modified),
+            btime_ns: None,
+        });
+    }
+    let root_chunks =
+        crate::peakcache::pages::page_listing_chunks_for_folder(&root, &root, &folder_entries);
+    assert_eq!(root_chunks.len(), 1, "one loose file forms one letter page chunk");
+    assert_eq!(root_chunks[0].identity, "root:L");
+    // What:     Remove the fixture tree after the assertions.
+    // Why:      The test leaves no scratch files behind.
     let _ = std::fs::remove_dir_all(&root);
 }

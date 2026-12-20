@@ -137,14 +137,14 @@ impl Cache {
             bytes += store.stats.read_bytes;
             seeks += store.stats.seeks;
         }
-        // What:     Return the three sums as a tuple. Tail expression, so Rust hands it back without `return`.
+        // What:     Return the three sums as a tuple.
         // Why:      Callers subtract two readings to price one lookup.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return [calls, bytes, seeks];
         // ```
-        (calls, bytes, seeks)
+        return (calls, bytes, seeks);
     }
 
     /// Install the unlocked secret and open `ids/` and `measure/<identity>/`.

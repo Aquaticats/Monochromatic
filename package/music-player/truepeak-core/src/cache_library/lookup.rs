@@ -57,8 +57,9 @@ impl Library {
     ///     `pub fn store_reads(&self) -> (u64, u64, u64)` sums the cumulative record-store reads of every
     ///     retained generation as `(read calls, bytes read, seeks)`.
     /// Why:
-    ///     A lookup may fall through to the previous generation, so tests price the whole library rather than
-    ///     one store; a degraded library with no open store reports zero.
+    ///     A lookup may fall through to the previous generation,
+    ///     so tests price the whole library rather than one store;
+    ///     a degraded library with no open store reports zero.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -95,14 +96,14 @@ impl Library {
             bytes += part_bytes;
             seeks += part_seeks;
         }
-        // What:     Return the summed tuple; the tail expression is the function's answer.
+        // What:     Return the summed tuple as the function's answer.
         // Why:      Tests subtract two calls to get one page lookup's cost.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return [calls, bytes, seeks];
         // ```
-        (calls, bytes, seeks)
+        return (calls, bytes, seeks);
     }
 
     /// Preload the active working generation's `Stat` records into memory when they fit.
@@ -117,14 +118,42 @@ impl Library {
         view: &[Listed],
         clusters: &[u64],
     ) -> io::Result<Vec<Option<Track>>> {
+        // What:     Delegate to `lookup_with_fit` and keep only the rows.
+        // Why:      Existing callers do not need the page-fit flag; the desktop sweep does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupWithFit(view, clusters)[0];
+        // ```
+        let (found, _whole_page): (Vec<Option<Track>>, bool) = self.lookup_with_fit(view, clusters)?;
+        return Ok(found);
+    }
+
+    /// What:
+    ///     `pub fn lookup_with_fit(&mut self, view: &[Listed], clusters: &[u64])` looks up a page in the working
+    ///     generation,
+    ///     falls through to the previous open generation,
+    ///     and reports whether the page came in whole.
+    /// Why:
+    ///     The desktop sweep uses the flag to stop after the on-screen rows of a page wider than one read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupWithFit(view, clusters): [Track[], boolean] { ... }
+    /// ```
+    pub fn lookup_with_fit(
+        &mut self,
+        view: &[Listed],
+        clusters: &[u64],
+    ) -> io::Result<(Vec<Option<Track>>, bool)> {
         let w = self.working_index();
-        let mut found = self.gens[w].1.lookup(view, clusters)?;
+        let (mut found, whole_page): (Vec<Option<Track>>, bool) = self.gens[w].1.lookup_with_fit(view, clusters)?;
         if self.gens.len() < 2 {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         let other_idx = 1 - w;
         if !self.gens[other_idx].1.is_open() {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         // Want rows that are missing, unmeasured, or only probe estimates (an older gen may hold exact).
         let want: Vec<usize> = (0..view.len())
@@ -139,7 +168,7 @@ impl Library {
             })
             .collect();
         if want.is_empty() {
-            return Ok(found);
+            return Ok((found, whole_page));
         }
         let other_clusters = self.gens[other_idx].1.clusters(view);
         let other_found = self.gens[other_idx].1.lookup(view, &other_clusters)?;
@@ -182,7 +211,7 @@ impl Library {
             });
             self.copied += 1;
         }
-        return Ok(found);
+        return Ok((found, whole_page));
     }
 
     /// Convenience wrapper computing clusters for `view` and running [`Library::lookup`].

@@ -14,6 +14,7 @@ use crate::cache_flow::{
     Cache,
     Listed,
     Opened,
+    Track,
 };
 use crate::cache_library::{
     Answer,
@@ -389,6 +390,118 @@ fn store_saves_merges_spills_and_handles_equal_ids() {
         .expect("batch ok");
     assert!(found.iter().all(|ok| return *ok));
     assert!(store.stats.temp_bytes > 0);
+}
+
+#[test]
+fn a_wide_page_prefetches_only_the_folders_on_screen() {
+    // What:     Make a disposable cache folder for one page whose records exceed the 512 KiB read size.
+    // Why:      The page has a tiny first folder for the screen rows and a huge second folder off screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = new ScratchDir("wide-page");
+    // ```
+    let scratch = ScratchDir::new("wide-page");
+    // What:     Build a page of 20 screen rows in folder F0 and 12,020 off-screen rows in folder F1.
+    // Why:      Its size+time records span more than 512 KiB, so a page read cannot bring the page in whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const view: Listed[] = [];
+    // ```
+    let mut view: Vec<Listed> = Vec::with_capacity(12_040);
+    for folder in ["F0", "F1"] {
+        let count: usize = if folder == "F0" { 20 } else { 12_020 };
+        for index in 0..count {
+            view.push(Listed {
+                folder: vec![folder.to_string()],
+                name: format!("{folder}-{index:05}.flac"),
+                size: 1_000_000 + index as u64 + if folder == "F0" { 0 } else { 100_000 },
+                mtime_ns: 1_650_000_000_000_000_000_i128 + index as i128 * 1_000_000_007,
+                btime_ns: None,
+            });
+        }
+    }
+    // What:     Open the cache, unlock it with a known secret, and derive the page clusters.
+    // Why:      The stored rows must use the page's full-listing clusters so the later lookup finds them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cache = Cache.open(scratch.path(), TEST_ID, 16 << 20, 4 << 20);
+    // ```
+    let mut cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("cache opens");
+    let secret: Key = [0x77_u8; 32];
+    cache
+        .unlock(&view, Some(Some(secret)), &mut |_| return None)
+        .expect("cache unlocks");
+    let clusters: Vec<u64> = cache.clusters(&view);
+    // What:     Store one exact measurement for every row and save the single segment.
+    // Why:      The page's rows then exist in one segment whose F0 and F1 spans are far apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 0; i < view.length; i++) { cache.resolve(view, clusters, i, BigInt(i + 1)); cache.putMeasurement(view, clusters, i, BigInt(i + 1), sample, 0); }
+    // cache.save();
+    // ```
+    for index in 0..view.len() {
+        let content: u128 = (index + 1) as u128;
+        cache.resolve(&view, &clusters, index, content).expect("row resolves");
+        cache.put_measurement(
+            &view,
+            &clusters,
+            index,
+            content,
+            decision_sample(DecisionKind::FullScanExact, 0.5),
+            0,
+        );
+    }
+    cache.save().expect("wide page saves");
+    drop(cache);
+    // What:     Reopen cold, set the 512 KiB read cap, and look up only the 20 screen rows.
+    // Why:      The lookup must report the page did not fit and read only F0's records, not F1's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cold = Cache.open(scratch.path(), TEST_ID, 16 << 20, 4 << 20);
+    // cold.unlock(view, Some(Some(secret)), ...);
+    // cold.setReadSize(512 << 10);
+    // const [found, wholePage] = cold.lookupWithFit(view.slice(0, 20), clusters.slice(0, 20));
+    // ```
+    let mut cold = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("cold cache opens");
+    cold.unlock(&view, Some(Some(secret)), &mut |_| return None)
+        .expect("cold cache unlocks");
+    cold.set_read_size(512 << 10);
+    let before = cold.store_reads();
+    let (found, whole_page): (Vec<Option<Track>>, bool) = cold
+        .lookup_with_fit(&view[..20], &clusters[..20])
+        .expect("screen lookup succeeds");
+    let after = cold.store_reads();
+    // What:     Every screen row is measured, and the page flag says the whole page was not prefetched.
+    // Why:      A fit page would report `true`; a wide page stops after the on-screen folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(found.every((t) => t?.measured));
+    // assert.equal(wholePage, false);
+    // ```
+    assert!(
+        found.iter().all(|item| return item.is_some_and(|track| return track.measured.is_some())),
+        "every screen row was measured"
+    );
+    assert!(!whole_page, "the wide page did not fit one read");
+    // What:     Measure the bytes read and require them to stay far below the page's total span.
+    // Why:      Reading all of F1 would exceed 512 KiB; reading F0 only stays around one small chunk span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytesRead = after[1] - before[1];
+    // assert(bytesRead < 50_000);
+    // ```
+    let bytes_read: u64 = after.1 - before.1;
+    assert!(
+        bytes_read < 50_000,
+        "the wide page screen lookup read {bytes_read} bytes; expected only the on-screen folder's span"
+    );
 }
 
 #[test]
