@@ -26,7 +26,7 @@ import {
   runTests,
   type TestRunOutcome,
 } from './test-run.ts';
-import { tsgoCheck, } from './tsgo-check.ts';
+import { tsrsCheck, type TsrsOutcome, } from './tsrs-check.ts';
 import type { MutantStatus, } from '../engine/types.ts';
 import type {
   ShardManifest,
@@ -236,18 +236,22 @@ export async function runMutantLoop(options: {
       /**
        Type-check verdict for the spliced mutant.
        */
-      const typeCheck = build.clean
-        ? await tsgoCheck({ cwd: options.packageCwd, },)
+      const typeCheck: TsrsOutcome = build.clean
+        ? await tsrsCheck({ cwd: options.packageCwd, },)
         : {
-          clean: false,
+          kind: 'typeError',
           durationMs: 0,
           detail: build.detail,
         };
+
+      if (typeCheck.kind === 'toolError')
+        throw new Error(`tsrs check failed: ${typeCheck.detail}`,);
+
       /**
        Final status for this mutant.
        */
       const status: MutantStatus = await (async function classify(): Promise<MutantStatus> {
-        if (!typeCheck.clean)
+        if (typeCheck.kind === 'typeError')
           return 'compileError';
 
         /**
