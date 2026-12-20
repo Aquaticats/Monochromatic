@@ -1,11 +1,10 @@
 /**
- Runs this repository's own refresh of the built files Pi loads, from the session's `session_start` and without holding Pi's start.
+ Runs this repository's own refresh of the built files Pi loads inside the factory Pi awaits before it imports the next plugin.
 
  Pi awaits the factory of every extension before it continues starting (`docs/extensions.md` of the installed
- `@earendil-works/pi-coding-agent` 1.7.0: "If the factory returns a `Promise`, Pi awaits it before continuing startup"), so a
- rebuild finished inside a factory would hold the person's start. The plugin therefore starts this refresh from the session's
- `session_start` handler, in a child process, and the session keeps the plugin code it loaded until the plugin reloads Pi's
- extensions (`ctx.reload()`, sent from a command of its own once the agent is idle).
+ `@earendil-works/pi-coding-agent` 1.10.0: "If the factory returns a `Promise`, Pi awaits it before continuing startup"), and it
+ imports extension modules one at a time in settings order (`dist/core/extensions/loader.js`). The plugin therefore awaits this
+ refresh inside its factory, so the later plugins' imports read the files it rebuilt and Pi is never reloaded.
 
  The refresh is not reimplemented here. It is the same command by hand
  (`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins`), which resolves the main checkout from the folder it is run in, reads
@@ -82,12 +81,13 @@ const MILLISECONDS_PER_SECOND = 1_000;
 /**
  How long the refresh may run before this start stops it.
 
- One build is bounded at 120 seconds by the driver (`building-every-pi-plugin-that-owes-a-build.ts`), the plugins are built at once,
- and a start that meets another start's refresh waits up to 60 seconds for it (`the-record-and-the-claim-of-a-pi-plugins-refresh.ts`),
- which leaves 180 seconds for one round plus that wait. The person's start does not wait for this: the refresh runs after the session
- exists, and its answer arrives when it ends.
+ This is read from the refresh's own bounds: one build is bounded at 120 seconds by the driver
+ (`building-every-pi-plugin-that-owes-a-build.ts`), the plugins are built at once, and a start that meets another start's refresh
+ waits up to 60 seconds for it (`the-record-and-the-claim-of-a-pi-plugins-refresh.ts`), which leaves 180 seconds for one round plus
+ that wait. The person's start waits for the refresh now, and this bound keeps a wedged child process from holding the start past the
+ refresh's own bounds.
 
- The refresh's own bound is the one that stops a build; this one only keeps a wedged child process from outliving the session.
+ The refresh's own bound is the one that stops a build; this one only keeps a wedged child process from outliving it.
  */
 const REFRESH_SECONDS = 180;
 
@@ -127,6 +127,12 @@ export type AnswerOfARefresh = {
    What the command wrote on its standard error, which is where the refresh says what it rebuilt or what stopped it.
    */
   readonly stderr: string;
+
+  /**
+   What this module knows about the end that the command did not say itself, such as its own bound stopping it. Empty or absent
+   when the command answered on its own.
+   */
+  readonly problem?: string;
 };
 
 /**
@@ -155,10 +161,7 @@ export type RefreshBeforeLoad = {
   readonly problem: string;
 
   /**
-   Whether the refresh changed a built file, which is the one state that buys a session a reload: the file this session imported is
-   older than the one now on disk, and re-reading it is what the session is for.
-
-   A refusal changes no file, so reloading on one would re-import the same stale code and tell the person nothing new.
+   Whether the refresh changed a built file, which is the one state worth showing the person the refresh's own line for.
    */
   readonly rebuilt: boolean;
 };
@@ -246,11 +249,37 @@ async function runTheRefresh({
      What the command wrote before it ended, which the rejection carries when it wrote anything.
      */
     const standardError = standardErrorIn({ error, },);
+    /**
+     What this module knows about the end when its own bound stopped the command.
+     */
+    const problem = killedByItsOwnBoundIn({ error, },)
+      ? `the refresh of the Pi plugins exceeded its bound of ${String(REFRESH_SECONDS,)} seconds and was stopped`
+      : '';
     return {
       status,
       stderr: standardError,
+      ...(problem === '' ? {} : { problem, }),
     };
   }
+}
+
+/**
+ Reads whether the bound `execFile` was given is what ended the command, which Node reports as `killed`.
+
+ @param error - what the command's promise refused with
+
+ @returns whether this module's bound stopped the command
+
+ @example
+ ```ts
+ const killed = killedByItsOwnBoundIn({ error },);
+ ```
+ */
+function killedByItsOwnBoundIn({ error, }: { readonly error: unknown },): boolean {
+  if ((!Error.isError(error)) || (!('killed' in error))) {
+    return false;
+  }
+  return error.killed === true;
 }
 
 /**
@@ -342,6 +371,17 @@ export function linesOfTheAnswer({ answered, }: { readonly answered: AnswerOfARe
         .length
         > 0;
     },);
+  /**
+   What this module knows about the end that the command did not say itself, or the empty string.
+   */
+  const boundProblem = answered.problem ?? '';
+  if (boundProblem !== '') {
+    return {
+      lines,
+      problem: boundProblem,
+      rebuilt: false,
+    };
+  }
   if ((lines.length === 0) && (answered.status !== 0)) {
     return {
       lines,
