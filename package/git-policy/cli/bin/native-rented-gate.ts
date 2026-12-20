@@ -17,7 +17,10 @@
 
  The machine is made from the image `bin/native-rented-gate-machine-image.ts` names and gives the reason for, and the call
  prints both that image and the kernel release the machine it made answered, so a reader of one run knows what its
- containers ran on.
+ containers ran on. Under `--backend local-beam-gcloud` the create passes the `LXO` probe and tries this machine first,
+ then Beam, then Google Cloud, and every follow-up call reaches the machine through the provider record `mvm` wrote:
+ the call's first line about the machine and every destroy and listing line name the provider the record names, and the
+ destroy command it prints is the virtual one, which sweeps all three providers.
 
  ```sh
  # package/git-policy/cli: the round's two letters and the machine's name, on Beam first; the sample name and the
@@ -29,11 +32,21 @@
  pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
  # package/git-policy/cli: OVHcloud, whose catalogue names a size the call may pass with --flavor
  pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
+ # package/git-policy/cli: the virtual provider, which tries this machine, then Beam, then Google Cloud
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend local-beam-gcloud --prefix sample sample-r1
+ # package/git-policy/cli: Google Cloud alone, asking for four vCPUs and sixteen gibibytes
+ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend gcloud --prefix sample sample-r1
  ```
 
- A call asks for the size its work needs, eight vCPUs and sixteen gibibytes: OVHcloud through the catalogue flavor
- `c3-16-flex`, which `--flavor` may replace, and Beam and libvirt through `mvm create --vcpus 8 --memory 16`. `--flavor`
- on a backend without named sizes is refused before anything reaches a provider, with the words a person types instead.
+ A call asks for the size its work needs: eight vCPUs and sixteen gibibytes on OVHcloud and libvirt, and four vCPUs and
+ sixteen gibibytes on Beam, Google Cloud and the virtual provider (Beam's account limits concurrent vCPUs, Google
+ Cloud's global CPU quota is close to Beam's plan, and the virtual provider may land on Beam). OVHcloud takes its size
+ through the catalogue flavor `c3-16-flex`, which `--flavor` may replace, and the other backends through
+ `mvm create --vcpus <count> --memory 16`. `--flavor` on a backend without named sizes is refused before anything reaches a
+ provider, with the words a person types instead.
+
+ Every listing, destroy step and log name of the call and of the branch check uses the backend the run resolved, so a
+ round under `local-beam-gcloud` cleans every provider of the chain and a round under `gcloud` cleans Google Cloud.
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
  ends: a machine bills by the second until it is destroyed.
@@ -46,6 +59,7 @@ import { mkdir, } from 'node:fs/promises';
 import { FOLDER_MODE, } from './mvm-guest-bounds.ts';
 import {
   guestBackendWordOf,
+  machineProviderNameOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
@@ -218,6 +232,12 @@ export async function main({
   using _watch = announceTheMachineOnInterrupt({
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
+    providerOf: function providerOfTheMachine(): string {
+      return machineProviderNameOf({
+        backend,
+        name: chosen.name,
+      },);
+    },
   },);
   /**
    Whether this call made the machine, which the first line a person reads says.
@@ -227,11 +247,20 @@ export async function main({
     backend,
     createWords: gateMachineCreateWords({ backend, },),
   },);
+  /**
+   The concrete provider holding the machine, which the gate's first line about it names.
+   */
+  const providerName = machineProviderNameOf({
+    backend,
+    name: chosen.name,
+  },);
   if (madeNow)
     console.error(`git-policy rented gate: '${chosen.name}' is made at ${gateMachineSizeLineOf({
       backend,
       ovhFlavor: process.env[FLAVOR_VARIABLE] ?? '',
-    },)}`,);
+    },)} on the ${providerName} provider`,);
+  else
+    console.error(`git-policy rented gate: '${chosen.name}' stands on the ${providerName} provider`,);
   // What the machine is, said before anything is built on it: the image this backend's gate call makes its machine from,
   // and, once the machine answers, the kernel it boots. A provider moves a catalogue image without asking, so the second
   // line is a measurement and not a promise.

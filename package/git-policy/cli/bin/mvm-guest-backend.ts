@@ -15,13 +15,28 @@
  `/mnt/shared` under the file's own name, and the guest's hostname is the name the run gave it. An OVHcloud instance is a
  machine reached over SSH as the account its image names (`package/mvm/cli/README.md`, "The login account is the image's
  own, never `root`"), `mvm push` writes the absolute path it is given over `scp`, its hostname is the instance's name with
- `mvm`'s prefix (`package/mvm/cli/src/backend/ovh/config.ts`, `validateOvhName`), and it has no share at all.
+ `mvm`'s prefix (`package/mvm/cli/src/backend/ovh/config.ts`, `validateOvhName`), and it has no share at all. A Google
+ Compute Engine instance is reached the same way over SSH as the `ubuntu` account its image accepts
+ (`package/mvm/cli/src/backend/gcloud/config.ts`, `GCLOUD_GUEST_ACCOUNT`), and its hostname is the instance's name with
+ `mvm`'s prefix. The virtual provider `local-beam-gcloud` lands on any of the three, so its hostname is read from the
+ provider record `mvm` writes for that machine: a libvirt guest answers the name the run gave it and a Beam or Google
+ Cloud guest answers the name with `mvm`'s prefix.
 
- The folder is the same `/mnt/shared` on both backends: libvirt mounts its share there, and a backend without a share
+ The folder is the same `/mnt/shared` on every backend: libvirt mounts its share there, and a backend without a share
  has the folder made once, owned by the account its pushes and pulls run as ({@link GuestBackend.makesTheSharedFolder}).
- So the arm scripts, which name `/mnt/shared` themselves, run on either backend without a change of their own, and the
+ So the arm scripts, which name `/mnt/shared` themselves, run on every backend without a change of their own, and the
  one mechanism that moves their files in and out is the one every driver already used.
  */
+
+import {
+  readFileSync,
+} from 'node:fs';
+import {
+  homedir,
+} from 'node:os';
+import {
+  join,
+} from 'node:path';
 
 import {
   flagWord,
@@ -34,7 +49,7 @@ import {
  The backends a guest driver can drive a machine on.
  Not every backend `mvm` knows: a kind belongs here once this package's steps run on it.
  */
-export type GuestBackendKind = 'beam' | 'libvirt' | 'ovh';
+export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
 
 /**
  One backend, as every guest step of this package needs it.
@@ -94,15 +109,236 @@ export const GUEST_BACKEND_ENV_VAR = 'MVM_BACKEND';
 const BACKEND_FLAG = '--backend';
 
 /**
- The home of the account an OVHcloud Ubuntu image logs in as.
+ The environment variable `mvm` reads to move the virtual provider's record folder
+ (`package/mvm/cli/src/backend/provider-record-types.ts`, `PROVIDER_RECORDS_DIR_ENV`).
+ */
+const PROVIDER_RECORDS_DIR_ENV = 'MVM_PROVIDER_RECORDS_DIR';
+
+/**
+ The folders of the virtual provider's record folder below the home when the environment names no other
+ (`package/mvm/cli/src/config.ts`, `DATA_DIR`).
+ */
+const PROVIDER_RECORDS_FOLDER_PARTS: readonly string[] = [
+  '.local',
+  'share',
+  'mvm',
+  'provider-records',
+];
+
+/**
+ The home of the account a cloud Ubuntu image logs in as.
  `/root` is not writable by that account, so a pushed file and a copied-out log live here.
  */
-const OVH_ACCOUNT = 'ubuntu';
+const UBUNTU_ACCOUNT = 'ubuntu';
 
 /**
  The folder inside the guest every pushed file lands in, and the one a libvirt guest mounts its virtue share at.
  */
 const SHARED_FOLDER = '/mnt/shared';
+
+/**
+ What runs a guest command as root on a backend reached over SSH as the image's own account.
+ */
+const ROOT_WORDS_OVER_SSH: readonly string[] = [
+  'sudo',
+  '--non-interactive',
+  '--',
+];
+
+/**
+ The concrete providers the virtual provider's record can name.
+ */
+const VIRTUAL_PROVIDERS: ReadonlySet<string> = new Set([
+  'libvirt',
+  'beam',
+  'gcloud',
+],);
+
+/**
+ The command a guest runs to make its shared folder when the backend mounts none there.
+ */
+const MAKES_SHARED_FOLDER: readonly string[] = [
+  'install',
+  '--directory',
+  '--owner',
+  UBUNTU_ACCOUNT,
+  '--group',
+  UBUNTU_ACCOUNT,
+  '--mode',
+  '0755',
+  SHARED_FOLDER,
+];
+
+/**
+ The folder holding the virtual provider's records for this process, which `MVM_PROVIDER_RECORDS_DIR` moves and which
+ otherwise sits under the account's own home.
+
+ @returns the absolute path of the provider record folder
+
+ @example
+ ```ts
+ providerRecordsFolder();
+ ```
+ */
+function providerRecordsFolder(): string {
+  /**
+   The value the environment names, or empty text when it names none.
+   */
+  const override = (process.env[PROVIDER_RECORDS_DIR_ENV] ?? '').trim();
+  if (override !== '')
+    return override;
+  return join(
+    homedir(),
+    ...PROVIDER_RECORDS_FOLDER_PARTS,
+  );
+}
+
+/**
+ Whether a caught value is the kernel saying a path is not there.
+
+ @param error - the caught value
+
+ @returns whether its `code` is `ENOENT`
+
+ @example
+ ```ts
+ isMissingPathError({ code: 'ENOENT' }); // true
+ ```
+ */
+function isMissingPathError(error: unknown,): boolean {
+  if (((typeof error) !== 'object') || (error === null))
+    return false;
+  /**
+   The caught value's `code` property, if it has one.
+   */
+  const code: unknown = Reflect.get(
+    error,
+    'code',
+  );
+  return code === 'ENOENT';
+}
+
+/**
+ The concrete provider a virtual machine's record names, or empty text when no readable record names one.
+
+ The virtual provider `local-beam-gcloud` records which of the three providers made each machine under the account's
+ `mvm` data folder (`package/mvm/cli/README.md`, "The virtual provider"). A guest step needs the concrete provider only
+ to know the hostname the guest answers on; a record that is missing or unreadable is read as naming none, and the
+ guest hostname falls back to the cloud form.
+
+ @param name - the machine's name without `mvm`'s prefix
+
+ @param recordsDirectory - the folder holding the records, the process's own when no caller names one
+
+ @returns `libvirt`, `beam`, `gcloud` or empty text
+
+ @example
+ ```ts
+ recordedProviderOf({ name: 'dev-01' }); // 'libvirt' when mvm's record says the machine is local
+ ```
+ */
+export function recordedProviderOf({
+  name,
+  recordsDirectory = providerRecordsFolder(),
+}: {
+  readonly name: string;
+  readonly recordsDirectory?: string;
+},): string {
+  /**
+   The record file of this machine.
+   */
+  const path = join(
+    recordsDirectory,
+    `${name}.json`,
+  );
+  try {
+    /**
+     The record's whole text.
+     */
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- why: `hostnameOf` is synchronous and every guest step calls it while building a command; input: one small JSON record under mvm's data folder; config: only test and bench overrides turn no-sync off; why config is not enough: recorded in package/git-policy/cli/doc/sync-read-of-the-virtual-provider-record.md
+    const text = readFileSync(
+      path,
+      'utf8',
+    );
+    /**
+     The parsed record value.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    if (((typeof parsed) !== 'object') || (parsed === null))
+      return '';
+    if (!('provider' in parsed))
+      return '';
+    /**
+     The provider the record names.
+     */
+    const { provider, } = parsed;
+    if (((typeof provider) === 'string') && VIRTUAL_PROVIDERS.has(provider,))
+      return provider;
+    return '';
+  }
+  catch (error) {
+    if (isMissingPathError(error,))
+      return '';
+    console.error(`the virtual provider record ${path} could not be read: ${String(error,)}`,);
+    return '';
+  }
+}
+
+/**
+ The hostname a guest made by the virtual provider answers on, from the concrete provider its record names.
+
+ A libvirt guest's cloud-init names it the way the run named it; a Beam or Google Cloud guest answers the instance name
+ `mvm-<name>`. An unknown provider falls back to the cloud form, which is the answer a record that has not been written
+ yet or cannot be read leaves.
+
+ @param name - the machine's name without `mvm`'s prefix
+
+ @param provider - the concrete provider from the virtual provider's record, or empty text when none is known
+
+ @returns the hostname the guest answers on
+
+ @example
+ ```ts
+ virtualGuestHostnameOf({ name: 'dev-01', provider: 'libvirt' }); // 'dev-01'
+ virtualGuestHostnameOf({ name: 'dev-01', provider: 'beam' }); // 'mvm-dev-01'
+ ```
+ */
+export function virtualGuestHostnameOf({
+  name,
+  provider,
+}: {
+  readonly name: string;
+  readonly provider: string;
+},): string {
+  return (provider === 'libvirt') ? name : `mvm-${name}`;
+}
+
+/**
+ The provider a machine's backend names for a line a person reads: the concrete backend's own kind, or the concrete
+ provider the virtual provider's record names when the backend is `local-beam-gcloud` and its record is readable.
+
+ @param backend - the backend the call drives
+
+ @param name - the machine's name without `mvm`'s prefix
+
+ @returns the provider word to print
+
+ @example
+ ```ts
+ machineProviderNameOf({ backend: GUEST_BACKENDS.ovh, name: 'dev-01' }); // 'ovh'
+ ```
+ */
+export function machineProviderNameOf({
+  backend,
+  name,
+}: {
+  readonly backend: GuestBackend;
+  readonly name: string;
+},): string {
+  if (backend.kind !== 'local-beam-gcloud')
+    return backend.kind;
+  return recordedProviderOf({ name, },) || backend.kind;
+}
 
 /**
  Every backend a guest driver can drive, keyed by kind.
@@ -148,17 +384,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       return `${SHARED_FOLDER}/${file}`;
     },
     // Owned by the account the crate's controls run as; `runuser --user ubuntu` needs it writable and readable.
-    makesTheSharedFolder: [
-      'install',
-      '--directory',
-      '--owner',
-      OVH_ACCOUNT,
-      '--group',
-      OVH_ACCOUNT,
-      '--mode',
-      '0755',
-      SHARED_FOLDER,
-    ],
+    makesTheSharedFolder: MAKES_SHARED_FOLDER,
     // `beam vm exec` starts every command as root, so the action script needs `runuser` while the launcher stays root.
     commandsRunAsRoot: true,
   },
@@ -173,11 +399,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       return `mvm-${name}`;
     },
     // The command runs over SSH as the image's own account, which the Ubuntu image lets sudo without a password.
-    rootWords: [
-      'sudo',
-      '--non-interactive',
-      '--',
-    ],
+    rootWords: ROOT_WORDS_OVER_SSH,
     // The same folder the share is mounted at on libvirt, made once by `makesTheSharedFolder`, so a guest script that
     // names `/mnt/shared` runs on either backend.
     guestSharedFolder: SHARED_FOLDER,
@@ -187,17 +409,53 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     },
     // Owned by the account every `scp` and `ssh` of this backend runs as, so a push can write into it and a pull can
     // read what a root command copied there.
-    makesTheSharedFolder: [
-      'install',
-      '--directory',
-      '--owner',
-      OVH_ACCOUNT,
-      '--group',
-      OVH_ACCOUNT,
-      '--mode',
-      '0755',
-      SHARED_FOLDER,
+    makesTheSharedFolder: MAKES_SHARED_FOLDER,
+  },
+  gcloud: {
+    kind: 'gcloud',
+    mvmArgumentWords: [
+      BACKEND_FLAG,
+      'gcloud',
     ],
+    // Compute Engine names the instance `mvm-<name>`, which is the hostname its Ubuntu image answers with.
+    hostnameOf(name: string,): string {
+      return `mvm-${name}`;
+    },
+    // `gcloud compute ssh` connects as the image's own `ubuntu` account, which the image lets sudo without a password.
+    rootWords: ROOT_WORDS_OVER_SSH,
+    // The same folder the libvirt share is mounted at, made once by `makesTheSharedFolder`.
+    guestSharedFolder: SHARED_FOLDER,
+    // A push writes the absolute path it is given over `gcloud compute scp`, so the word is the file's whole path.
+    pushDestinationOf(file: string,): string {
+      return `${SHARED_FOLDER}/${file}`;
+    },
+    // Owned by the `ubuntu` account every `gcloud compute scp` and `ssh` of this backend runs as.
+    makesTheSharedFolder: MAKES_SHARED_FOLDER,
+  },
+  'local-beam-gcloud': {
+    kind: 'local-beam-gcloud',
+    mvmArgumentWords: [
+      BACKEND_FLAG,
+      'local-beam-gcloud',
+    ],
+    // The virtual provider lands on libvirt, Beam or Google Cloud; the record it writes names which, and so the hostname.
+    hostnameOf(name: string,): string {
+      return virtualGuestHostnameOf({
+        name,
+        provider: recordedProviderOf({ name, },),
+      },);
+    },
+    // Whichever concrete provider the create landed on is reached over SSH as `ubuntu` or already runs as root, and
+    // `sudo --non-interactive --` reaches root on all three.
+    rootWords: ROOT_WORDS_OVER_SSH,
+    // The same folder the libvirt share is mounted at, made once by `makesTheSharedFolder`.
+    guestSharedFolder: SHARED_FOLDER,
+    // A push writes the absolute path it is given through whichever `mvm` provider the machine stands on.
+    pushDestinationOf(file: string,): string {
+      return `${SHARED_FOLDER}/${file}`;
+    },
+    // Owned by the `ubuntu` account every SSH-backed provider of the chain pushes as, and harmless on libvirt.
+    makesTheSharedFolder: MAKES_SHARED_FOLDER,
   },
 };
 

@@ -62,14 +62,17 @@ import {
   gateMachineCreateWords,
   gateMachineImageLineOf,
   gateMachineKernelLineOf,
+  RENTED_GATE_GCLOUD_GUEST_IMAGE,
   RENTED_GATE_GUEST_IMAGE,
 } from './native-rented-gate-machine-image.ts';
 import {
   gateFlavorVerdict,
   gateMachineSizeWords,
+  gateMachineVcpusOf,
   ovhFlavorInEffect,
   RENTED_GATE_BEAM_VCPUS,
   RENTED_GATE_DEFAULT_OVH_FLAVOR,
+  RENTED_GATE_GCLOUD_VCPUS,
   RENTED_GATE_MEMORY_GIB,
   RENTED_GATE_VCPUS,
 } from './native-rented-gate-machine-size.ts';
@@ -194,7 +197,7 @@ const STAND_IN_BACKEND_WORD = 'libvirt';
  `resolveGuestBackend`, which builds it from the kinds `GUEST_BACKENDS` names and `GUEST_BACKEND_ENV_VAR`.
  */
 const NO_BACKEND_SENTENCE
-  = 'no backend named: a guest driver drives libvirt, beam, ovh, and MVM_BACKEND or --backend must name one of those';
+  = 'no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those';
 
 /**
  The line a call prints at the step that makes the machine, copied from
@@ -1005,6 +1008,77 @@ await describe({
           },
         }),
         it({
+          name: 'gives Google Cloud and the virtual provider four vCPUs and sixteen GiB, and names the Ubuntu 24.04 family',
+          fn: async () => {
+            for (const kind of ['gcloud', 'local-beam-gcloud',] as const) {
+              const backend = GUEST_BACKENDS[kind];
+              expect(gateMachineVcpusOf({ backend, },),).toBe(RENTED_GATE_GCLOUD_VCPUS,);
+              expect(RENTED_GATE_GCLOUD_VCPUS,).toBe(RENTED_GATE_BEAM_VCPUS,);
+              expect(RENTED_GATE_GCLOUD_VCPUS,).toBeLessThan(RENTED_GATE_VCPUS,);
+              expect(gateMachineSizeWords({ backend, },),).toEqual([
+                '--vcpus',
+                String(RENTED_GATE_GCLOUD_VCPUS,),
+                '--memory',
+                String(RENTED_GATE_MEMORY_GIB,),
+              ],);
+              // Google Cloud's default is its image family, which `--image` does not take; the recipe passes no image word
+              // and the line the call prints names the family the provider boots.
+              expect(gateMachineCreateWords({ backend, },),).toEqual([
+                '--vcpus',
+                String(RENTED_GATE_GCLOUD_VCPUS,),
+                '--memory',
+                String(RENTED_GATE_MEMORY_GIB,),
+              ],);
+              expect(gateMachineCreateWords({ backend, },),).not.toContain('--guest-image',);
+              expect(gateMachineCreateWords({ backend, },),).not.toContain('--image',);
+              expect(gateMachineImageLineOf({ backend, name: CALL_NAME, },),).toContain(RENTED_GATE_GCLOUD_GUEST_IMAGE,);
+              expect(gateMachineImageLineOf({ backend, name: CALL_NAME, },),).toContain(CALL_NAME,);
+              const refusedFlavor = gateFlavorVerdict({ backend, flavor: RENTED_GATE_DEFAULT_OVH_FLAVOR, },);
+              expect(refusedFlavor.kind,).toBe('refused',);
+              if (refusedFlavor.kind === 'refused') {
+                expect(refusedFlavor.problem,).toContain(
+                  `launcher exec -- mvm --backend ${kind} sizes --vcpus ${String(RENTED_GATE_GCLOUD_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+                );
+              }
+              expect(gateFlavorVerdict({ backend, },),).toEqual({ kind: 'allowed', },);
+            }
+          },
+        },),
+        it({
+          name: 'refuses --flavor on Google Cloud and the virtual provider before any provider and says what to type',
+          fn: async () => {
+            /**
+             The two backends that take four vCPUs and refuse `--flavor`.
+             */
+            const kinds = [
+              'gcloud',
+              'local-beam-gcloud',
+            ] as const;
+            /**
+             What the two refused calls answered.
+             */
+            const refusedCalls = await Promise.all(kinds.map(function refusesOne(kind) {
+              return aGateCallWithNoBackendNamed({
+                words: `${BACKEND_FLAG} ${kind} --prefix ${CALL_PREFIX} --flavor ${RENTED_GATE_DEFAULT_OVH_FLAVOR} gate ${CALL_NAME}`,
+              },);
+            },),);
+            for (const [index, kind,] of kinds.entries()) {
+              const refused = refusedCalls[index];
+              expect(refused,).toBeDefined();
+              if (refused === undefined)
+                continue;
+              expect(refused.status,).toBe(1,);
+              expect(refused.stderr,).toContain('--flavor names a size in a provider\'s catalogue',);
+              expect(refused.stderr,).toContain('drop --flavor',);
+              expect(refused.stderr,).toContain(
+                `launcher exec -- mvm --backend ${kind} sizes --vcpus ${String(RENTED_GATE_GCLOUD_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+              );
+              expect(refused.mvmCalls,).toEqual([],);
+              expect(refused.recipeCalls,).toEqual([],);
+            }
+          },
+        },),
+        it({
           name: 'gives Beam the size words on the recipe command line and never the OVHcloud image word',
           fn: async () => {
             /**
@@ -1160,7 +1234,7 @@ await describe({
             },);
             expect(run.status,).toBe(0,);
             expect(run.stderr,).toContain(
-              `nothing of the prefix '${CALL_PREFIX}' is left standing: 2 ended, and the listing read again named none`,
+              `nothing of the prefix '${CALL_PREFIX}' is left standing on the ${STAND_IN_BACKEND_WORD} backend: 2 ended, and the listing read again named none`,
             );
             /**
              The words the recipe's own destroy step was started with, one entry per machine of the prefix.

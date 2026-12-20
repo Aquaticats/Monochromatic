@@ -24,7 +24,7 @@
 //          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|
 //          zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
-//          --backend <beam|libvirt|ovh> [--guest-image <name>] [--image <template>]
+//          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
 //          [--vcpus <count>] [--memory <gib>] [--kernel-release <release>]
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused

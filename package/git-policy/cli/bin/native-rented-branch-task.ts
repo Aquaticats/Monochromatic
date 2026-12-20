@@ -13,6 +13,7 @@ import {
   join,
 } from 'node:path';
 
+import type { GuestBackend, } from './mvm-guest-backend.ts';
 import { isMissingPathError, } from './native-gate-paths.ts';
 import {
   type GateCommandOutcome,
@@ -43,6 +44,11 @@ export type RentedTaskRequest = {
    The branch's worktree, where its own `native-rented-machine.ts` runs.
    */
   readonly worktree: string;
+  /**
+   The backend the branch check resolved from its environment, which every `mvm` command and the branch worktree's
+   rented-machine script are given.
+   */
+  readonly backend: GuestBackend;
   /**
    The action word, as the settings and printed line spell it.
    */
@@ -91,16 +97,17 @@ export function scriptActionOf({ action, }: { readonly action: string; },): stri
 /**
  Run one rented action through the branch worktree's own `native-rented-machine.ts`.
 
- The words are the task's own `run` line: `node bin/native-rented-machine.ts <action> --backend beam <machine>` and
- the filter words after the machine's name, in the branch worktree.
+ The words are the task's own `run` line: `node bin/native-rented-machine.ts <action> --backend <kind> <machine>` and
+ the filter words after the machine's name, in the branch worktree, where `<kind>` is the backend the branch check
+ resolved from its environment.
 
- @param request - the action, machine, filters and environment
+ @param request - the action, backend, machine, filters and environment
 
  @returns the action's status and both captured streams
 
  @example
  ```ts
- const answer = await runRentedTaskInWorktree({ worktree: '/work', action: 'check', slot: 'r1', machine: 'ab-r1', filterWords: [], environment: process.env, });
+ const answer = await runRentedTaskInWorktree({ worktree: '/work', backend: GUEST_BACKENDS.ovh, action: 'check', slot: 'r1', machine: 'ab-r1', filterWords: [], environment: process.env, });
  ```
  */
 export async function runRentedTaskInWorktree(request: RentedTaskRequest,): Promise<GateCommandOutcome> {
@@ -115,20 +122,23 @@ export async function runRentedTaskInWorktree(request: RentedTaskRequest,): Prom
     'bin',
     'native-rented-machine.ts',
   );
+  /**
+   The backend the branch check resolved, whose words and variable every call names.
+   */
+  const { backend, } = request;
   return await runGateCommand({
     program: process.execPath,
     args: [
       script,
       scriptActionOf({ action: request.action, },),
-      '--backend',
-      'beam',
+      ...backend.mvmArgumentWords,
       request.machine,
       ...request.filterWords,
     ],
     deadlineMilliseconds: RENTED_TASK_DEADLINE_MS,
     environment: {
       ...request.environment,
-      MVM_BACKEND: 'beam',
+      MVM_BACKEND: backend.kind,
     },
     workingDirectory: request.worktree,
   },);
@@ -304,7 +314,9 @@ export function filterSlugOf({ filterWords }: { readonly filterWords: readonly s
 /**
  The log file name one step writes, as the scratch script named it.
 
- @param letters - the lint machine's two letters, which every log name begins with
+ @param backendKind - the backend the branch check resolved, whose kind prefixes every log name
+
+ @param letters - the lint machine's two letters, which every log name begins with next
 
  @param slot - the machine slot
 
@@ -316,19 +328,21 @@ export function filterSlugOf({ filterWords }: { readonly filterWords: readonly s
 
  @example
  ```ts
- stepLogNameOf({ letters: 'ab', slot: 'r2', action: 'test', filterWords: ['',], }); // 'beam-ab-r2-test-.log'
+ stepLogNameOf({ backendKind: 'ovh', letters: 'ab', slot: 'r2', action: 'test', filterWords: ['',], }); // 'ovh-ab-r2-test-.log'
  ```
  */
 export function stepLogNameOf({
+  backendKind,
   letters,
   slot,
   action,
   filterWords,
 }: {
+  readonly backendKind: string;
   readonly letters: string;
   readonly slot: 'r1' | 'r2';
   readonly action: string;
   readonly filterWords: readonly string[];
 },): string {
-  return `beam-${letters}-${slot}-${stepNameSlugOf({ action, },)}-${filterSlugOf({ filterWords, },)}.log`;
+  return `${backendKind}-${letters}-${slot}-${stepNameSlugOf({ action, },)}-${filterSlugOf({ filterWords, },)}.log`;
 }

@@ -44,6 +44,7 @@ import { mkdir, } from 'node:fs/promises';
 import { FOLDER_MODE, } from './mvm-guest-bounds.ts';
 import {
   guestBackendWordOf,
+  machineProviderNameOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
 
@@ -185,6 +186,12 @@ export async function main({
   using _watch = announceTheMachineOnInterrupt({
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
+    providerOf: function providerOfTheMachine(): string {
+      return machineProviderNameOf({
+        backend,
+        name: chosen.name,
+      },);
+    },
   },);
   await makeTheMachineWhenNoneIsListed({
     chosen,

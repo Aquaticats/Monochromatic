@@ -154,11 +154,16 @@ export async function runRentedStep({
     testLetters: settings.lettersForTests,
   },);
   /**
+   The backend the branch check resolved for this step.
+   */
+  const { backend, } = request;
+  /**
    The log file this step writes inside the log folder.
    */
   const logPath = join(
     logDirectory,
     stepLogNameOf({
+      backendKind: backend.kind,
       letters: settings.letters,
       slot: request.slot,
       action: request.action,

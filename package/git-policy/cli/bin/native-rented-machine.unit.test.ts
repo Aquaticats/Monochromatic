@@ -560,8 +560,8 @@ function recipeStepNames({ calls, }: { readonly calls: readonly string[]; },): r
  listingRowOf({ name: 'zh-r1' }); // 'zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9'
  ```
  */
-function listingRowOf({ name }: { readonly name: string; }): string {
-  return `${name.padEnd(LISTING_NAME_COLUMN_WIDTH,)} ${A_LISTED_STATE}  (${A_LISTED_SIZE})${A_LISTED_PLACE}`;
+function listingRowOf({ name, provider }: { readonly name: string; readonly provider?: string; }): string {
+  return `${name.padEnd(LISTING_NAME_COLUMN_WIDTH,)} ${A_LISTED_STATE}${provider === undefined ? '' : ` ${provider}`}  (${A_LISTED_SIZE})${A_LISTED_PLACE}`;
 }
 
 /**
@@ -1376,7 +1376,7 @@ await describe({
               },
             });
             expect(run.status).toBe(0);
-            expect(run.stderr).toContain(`'${LISTED_MACHINE}' is listed already, so this call uses it`);
+            expect(run.stderr).toContain(`'${LISTED_MACHINE}' is listed already on the ovh backend, so this call uses it`);
             // The recipe's own `create` is what makes a machine, and the record of its words is where a case reads
             // whether a call tried to make one.
             expect(await standInCalls({ path: standIn.recipeCallsPath })).toEqual([]);
@@ -1679,7 +1679,7 @@ await describe({
               ANOTHER_MACHINE,
               A_THIRD_MACHINE,
             ],);
-            expect(run.stderr,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing: 2 ended`,);
+            expect(run.stderr,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing on the ovh backend: 2 ended`,);
             expect(run.stderr,).not.toContain(`ending '${LISTED_MACHINE}'`,);
           },
         }),
@@ -1817,7 +1817,7 @@ await describe({
               ANOTHER_MACHINE,
             ],);
             expect(run.stderr,).toContain(
-              `ending '${LISTED_MACHINE}' failed and said: the guest recipe's destroy step exited 1`,
+              `ending '${LISTED_MACHINE}' on the ovh backend failed and said: the guest recipe's destroy step exited 1`,
             );
             // The failure line gives no command of its own: the listing read after the steps says which machines stand and
             // prints the one line a round acts on, so a machine the listing no longer names is never given an end command.
@@ -2038,12 +2038,94 @@ await describe({
               },
             });
             expect(run.status,).toBe(0,);
-            expect(run.stderr,).toContain(`'${LISTED_MACHINE}' is listed already, so this call uses it`,);
+            expect(run.stderr,).toContain(`'${LISTED_MACHINE}' is listed already on the ovh backend, so this call uses it`,);
             expect(run.stderr,).toContain('made: false',);
             expect(await standInCalls({ path: standIn.recipeCallsPath, }),).toEqual([],);
             expect(await recordedVerbs({ path: standIn.callsPath, }),).toEqual(['list',],);
           },
         }),
+        it({
+          name: 'lists the round\'s prefix and ends its machines through the virtual provider, naming the provider it used',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, provider: 'libvirt', }),
+                        listingRowOf({ name: ANOTHER_MACHINE, provider: 'gcloud', }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+            },);
+            /**
+             What the case read of one whole destroy call through the virtual provider.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend local-beam-gcloud ${LISTED_MACHINE}`,
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            // Both listing rows name their provider after the state, and the name parser still reads the machine's name as
+            // the row's first word, so both machines of the prefix are ended.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              LISTED_MACHINE,
+              ANOTHER_MACHINE,
+            ],);
+            // Every destroy step is handed the virtual provider's own words, and the recipe names `--backend` so its own
+            // `mvm destroy` sweeps all three providers.
+            for (const words of await standInCalls({ path: standIn.recipeCallsPath, }))
+              expect(words,).toContain('"--backend","local-beam-gcloud"',);
+            expect(run.stderr,).toContain(`ending '${LISTED_MACHINE}' on the local-beam-gcloud backend`,);
+            expect(run.stderr,).toContain(
+              `nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing on the local-beam-gcloud backend: 2 ended`,
+            );
+            expect(await recordedVerbs({ path: standIn.callsPath, }),).toEqual(['list', 'list',],);
+            expect(await standInCalls({ path: standIn.callsPath, }),).toEqual([
+              JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', THE_ROUNDS_PREFIX,], },),
+              JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', THE_ROUNDS_PREFIX,], },),
+            ],);
+          },
+        },),
+        it({
+          name: 'refuses to make a machine beside another through the virtual provider, asking for the virtual destroy that sweeps all three',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [{ status: 0, stdout: listingOf({ rows: [listingRowOf({ name: ANOTHER_MACHINE, provider: 'beam', }),], }), }],
+              },
+            },);
+            /**
+             What the case read of one whole create question through the virtual provider.
+             */
+            const run = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: LISTED_MACHINE,
+                LOG_DIR: standIn.directory,
+                MVM_BACKEND: 'local-beam-gcloud',
+              },
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain(`the round's prefix '${THE_ROUNDS_PREFIX}' on the local-beam-gcloud backend already holds '${ANOTHER_MACHINE}'`,);
+            expect(run.stderr,).toContain(`mvm --backend local-beam-gcloud destroy ${ANOTHER_MACHINE}`,);
+            expect(await standInCalls({ path: standIn.callsPath, }),).toEqual([
+              JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', THE_ROUNDS_PREFIX,], },),
+            ],);
+            expect(await standInCalls({ path: standIn.recipeCallsPath, }),).toEqual([],);
+          },
+        },),
         it({
           name: 'refuses a name that begins with no two lowercase Latin letters and a hyphen, reaching no provider',
           fn: async () => {
