@@ -100,7 +100,7 @@ not suppressions of live code.
     `package/watch-restart/cli/src/cli-helpers.ts`,
     `package/wg/cli-quicker/src/opensnitch-rule-operator-compile.ts`,
     `package/pi-shared/subagent-driver/src/shell-assignments-of-a-start-up-file.ts`,
-    and `package/advisor/core/src/size-refusal-numbers.ts`.
+    and `package/advisor/evidence-size/src/size-refusal-numbers.ts`.
   - Values that are test fixtures or regex-typed inputs:
     `package/or-throw/core/src/regexp-or-throw.unit.test.ts`,
     `package/test-harness/core-expect/src/expect-matchers-core.ts`,

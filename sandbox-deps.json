@@ -143,11 +143,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
-      },
-      "oxlint-tsgolint": {
-        "kind": "store",
-        "version": "7.0.2009"
+        "version": "1.98.0"
       },
       "rolldown": {
         "kind": "store",
@@ -178,6 +174,14 @@
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/advisor-evidence-size": {
+        "kind": "workspace",
+        "path": "package/advisor/evidence-size"
+      },
+      "@monochromatic-dev/advisor-reviewer-prompt": {
+        "kind": "workspace",
+        "path": "package/advisor/reviewer-prompt"
       },
       "@monochromatic-dev/agent-harness-shared-model-selection": {
         "kind": "workspace",
@@ -386,6 +390,32 @@
         "version": "7.1.2"
       }
     },
+    "package/advisor/evidence-size": {
+      "@monochromatic-dev/agent-harness-shared-model-selection": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/model-selection"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
     "package/advisor/pi-plugin": {
       "@earendil-works/pi-ai": {
         "kind": "store",
@@ -402,6 +432,10 @@
       "@monochromatic-dev/advisor-core": {
         "kind": "workspace",
         "path": "package/advisor/core"
+      },
+      "@monochromatic-dev/advisor-evidence-size": {
+        "kind": "workspace",
+        "path": "package/advisor/evidence-size"
       },
       "@monochromatic-dev/agent-harness-shared-model-selection": {
         "kind": "workspace",
@@ -458,6 +492,28 @@
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
+      }
+    },
+    "package/advisor/reviewer-prompt": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
       }
     },
     "package/agent-harness-shared/current-time-context": {
@@ -1383,7 +1439,7 @@
       },
       "oxlint": {
         "kind": "store",
-        "version": "1.98.0(oxlint-tsgolint@7.0.2009)"
+        "version": "1.98.0"
       },
       "typescript": {
         "kind": "store",

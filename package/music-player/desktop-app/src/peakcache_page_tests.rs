@@ -11,10 +11,11 @@
 use crate::controller::Controller;
 /// Import the cache handle whose counters the tests read.
 use crate::peakcache::CacheHandle;
-/// Import the decision type stored for each track.
+/// Import the decision type stored for each track and the locked-keystore answer.
 use truepeak_core::{
     Decision,
     DecisionKind,
+    KeystoreAnswer,
 };
 /// Import the path types used by the fixture and the queue.
 use std::path::{
@@ -438,6 +439,97 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // ```ts
     // rmSync(root, { recursive: true, force: true });
     // ```
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
+///     `fn locked_page_lookup_answers_without_measures` opens a fresh store whose keystore answer is `NeedsYou`,
+///     scans a small page into the catalog,
+///     and looks the page up while the store stays locked.
+/// Why:
+///     The page lookup that landed after the notice change must not panic when `ensure_unlocked` stays locked,
+///     and every row must come back without a cached measure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("locked page lookup answers without measures", () => { ... });
+/// ```
+#[test]
+fn a_page_lookup_while_the_store_is_locked_answers_without_measures_and_does_not_panic() {
+    // What:     Build a throwaway root and its cache folder under the test scratch area.
+    // Why:      The test writes a small page and a locked store, so nothing may touch real state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("locked-page");
+    // const cacheDir = root.join("cache");
+    // ```
+    let root: PathBuf = unique_root("locked-page");
+    let cache_dir: PathBuf = root.join("cache");
+    // What:     Write fewer tracks than one time lock needs, so only the keystore answer could open the store.
+    // Why:      The page lookup must reach the locked path instead of opening the store from folder locks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tracks = pageFixture(root, 3);
+    // ```
+    let tracks: Vec<PathBuf> = page_fixture(&root, 3);
+    // What:     Open the cache actor with a deterministic NeedsYou keystore answer.
+    // Why:      This reproduces a store whose OS keystore waits for the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cache = CacheHandle.openAtWithAnswer(cacheDir, NeedsYou, noopNoticeSink);
+    // ```
+    let cache: CacheHandle = CacheHandle::open_at_with_answer(
+        cache_dir,
+        KeystoreAnswer::NeedsYou,
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    // What:     Build a silent controller and walk the fixture folder so the actor learns its page listing.
+    // Why:      The page lookup needs catalog rows and their listing to exercise the page-cluster path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controller = new Controller(() => {}, null, cache.clone());
+    // controller.scanRootIntoQueue(root);
+    // cache.readStats();
+    // ```
+    let mut controller: Controller = Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(root.clone());
+    let _ = cache.read_stats();
+    // What:     Look the whole page up as one view through the desktop handle.
+    // Why:      The page lookup must answer with no decisions and no panic while the store is locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lookup = cache.lookupPageWithFit(tracks);
+    // ```
+    let lookup = cache.lookup_page_with_fit(&tracks);
+    // What:     Assert the lookup answered per row with no measure and did not claim a whole page.
+    // Why:      A false return from `ensure_unlocked` must leave every decision empty rather than reading the closed store.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(lookup.decisions.length, tracks.length);
+    // assert(lookup.decisions.every((d) => d === null));
+    // assert.equal(lookup.wholePage, false);
+    // ```
+    assert_eq!(lookup.decisions.len(), tracks.len(), "the page lookup answers one slot per row");
+    assert!(
+        lookup.decisions.iter().all(Option::is_none),
+        "a locked store answers no measure for any visible row"
+    );
+    assert!(!lookup.whole_page, "a locked store claims no whole page fit");
+    // What:     Remove the fixture root with its files and locked store.
+    // Why:      The test leaves no scratch files behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(root, { recursive: true, force: true });
+    // ```
+    drop(controller);
+    drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
 

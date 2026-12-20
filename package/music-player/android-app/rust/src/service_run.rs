@@ -23,6 +23,7 @@ use std::time::Instant;
 use truepeak_core::{
     CacheIdentity,
     KeystoreAnswer,
+    PRIVACY_CACHE_DEFAULT_READ_SIZE,
     PrivacyCacheLibrary,
     cache_budget,
     default_policy,
@@ -168,7 +169,10 @@ fn open_library(
     }
     let (cap, transient) = cache_budget::current();
     match PrivacyCacheLibrary::open(cache_root, identity, cap, transient) {
-        Ok(lib) => return Some(lib),
+        Ok(mut lib) => {
+            lib.set_read_size(PRIVACY_CACHE_DEFAULT_READ_SIZE);
+            return Some(lib);
+        }
         Err(error) => {
             tracing::warn!(path = %cache_root.display(), %error, "android encrypted cache open failed; running degraded");
             return None;
@@ -194,6 +198,8 @@ pub(crate) fn run(
         dirty: std::collections::HashMap::new(),
         first_dirty: None,
         last_dirty: None,
+        #[cfg(test)]
+        track_lookups: 0,
     };
     tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
     loop {
@@ -205,6 +211,14 @@ pub(crate) fn run(
                     reply,
                 } => {
                     let _ = reply.send(actor.get(&unit, &listed));
+                }
+                Read::GetPage {
+                    unit,
+                    listed,
+                    screen,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.get_page(&unit, &listed, screen));
                 }
                 Read::RegisterView {
                     payload,

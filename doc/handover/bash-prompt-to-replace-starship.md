@@ -1,25 +1,27 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T11:31:00-05:00.
+State on 2026-12-20T12:10:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## Runs still going
+## A run still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-prototyping in a container how one shell lets a prompt be drawn again when a segment's result arrives,
-and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
-When one ends,
+Pi unit `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
+with its run folder under `~/temp/agent/pi-runs/`,
+prototypes in a container how PowerShell on Linux lets a prompt be drawn again when a segment's result arrives,
+and writes what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
+When it ends,
 read `summary.json` in its run folder and what it committed,
-and check that it removed the images it built.
+and check that the image `localhost/pwsh-repaint-prototype:2026-12-20` is removed.
 
-- `pi-prototype-repaint-of-a-prompt-in-zsh-1`,
-  for zsh.
-- `pi-prototype-repaint-of-a-prompt-in-fish-1`,
-  for fish.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
-  for PowerShell on Linux.
+## The zsh and fish prototypes are in
+
+Both shells draw their own prompt again,
+and what each showed is in the planning record,
+section `What each shell's prototype showed`.
+Their runs' scratch folders hold only `keep/`,
+and the fish run removed the image it built.
 
 ## The vets of reading Git status are in
 

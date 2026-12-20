@@ -2120,7 +2120,11 @@ What stays in scope is that the new worktree equals what a clean `git worktree a
 
 ### What stays a refusal
 
-An operation in progress or a held `index.lock`;
+An operation in progress other than a held `index.lock`,
+which is snapshotted like a source with changes because Git writes a whole new index into the lock and renames it
+over `index`,
+the copied lock leaves with the copied Git administration in the trash,
+and the restore's proof decides;
 an unmerged,
 intent-to-add,
 skip-worktree or assume-unchanged entry,

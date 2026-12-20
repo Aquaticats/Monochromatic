@@ -6,7 +6,7 @@
 
 import type { AssistantMessage, } from '@earendil-works/pi-ai';
 import type { ReadonlyDeep, } from 'type-fest';
-import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
+import { ADVISOR_SYSTEM_PROMPT, } from '@monochromatic-dev/advisor-reviewer-prompt/ts';
 import type { AdvisorConfig, } from './types.ts';
 
 //region Public API

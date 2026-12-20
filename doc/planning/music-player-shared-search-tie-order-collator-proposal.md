@@ -1196,3 +1196,100 @@ fer-pos-kata | doc/audit/measurements-of-feruca-for-the-shared-search-tie-order-
 quote-research | doc/decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md | literal: Research a shared collator first
 # figures:end
 ```
+
+## What a second reader found (gate review of 2026-12-20T11:51:33-05:00)
+
+A reviewer from another model vendor than this proposal's author read it against the measurements,
+their raw outputs and the code,
+before the options went to the owner.
+The session that asked for the review accepted these findings.
+Where one contradicts a section of this proposal,
+the finding holds until the proposal is revised.
+
+- Scope.
+  The desktop's key orders more than tied Search results:
+  `collation_key` also orders the folder index (`package/music-player/search-core/src/folder_index.rs`)
+  and the folder rail (`package/music-player/desktop-app/src/folder_rail.rs`),
+  and its own comment says the rail and Search share it so that they order alike.
+  Android's `railCollator()` likewise serves `FolderRail.kt`,
+  `FolderIndex.kt` and `AsciiCollation.kt`.
+  So an option that changes the tie order changes the rail and the folder index with it,
+  or leaves each app ordering its rail one way and its Search another.
+  Step 7 cannot delete Android's collation path unless the rail and the folder index move too.
+- What ICU4X costs against what ships.
+  The desktop arm of the measurement skipped the shortcut for ASCII names that the shipped `ordering_key` takes,
+  so the ratios of 1.62,
+  1.59 and 1.52 understate ICU4X's cost against today's desktop.
+  Android has an ASCII shortcut of its own.
+  Against the ICU4J stand-in,
+  which the proposal never states,
+  the raw rounds give ICU4X about 1.8 times the key making and 1.7 to 2.8 times the sort of 100,000 names.
+  The names sorted were paths with folder and extension,
+  not titles,
+  and the first 500 are root files that both orders sort alike,
+  so that sample cannot tell the orders apart.
+  No figure comes from a phone.
+- "Android's order stays".
+  No record names the ICU that any Android device carries.
+  ICU4J 79.1 and ICU4X both carry CLDR 49,
+  so no difference between them shows that two implementations of one data set agree,
+  not that a device agrees.
+  A device at the app's lowest supported release carries a much older ICU.
+  What ICU4X does give,
+  and the proposal does not say,
+  is one order on every device.
+  Reading the collator of a phone and of an emulator at the lowest supported release would settle how far they differ.
+- Coverage.
+  The settings of the two arms match and the zero is real.
+  The generated names use a small set of ASCII syllables,
+  kana,
+  Han,
+  lowercase Cyrillic,
+  digits and symbols,
+  and the 101 hard cases are short,
+  with no ignorable or format characters,
+  no Arabic,
+  Hebrew,
+  Thai or Indic script,
+  no typographic punctuation and no emoji.
+  The longer hard-case list never ran on ICU4X.
+  The measured release itself fixed bugs in combining order and in primary ignorables,
+  which the hard cases barely touch.
+- Counts of positions.
+  Where two orders differ,
+  the count of positions that differ is inflated by shifts and is quoted as if it were a size.
+  In the table of 101 hard cases 97 positions differ,
+  while 639 of 5,050 pairs are ordered differently.
+  No score uses such a count;
+  the reason that puts the desktop's key over `feruca` leans on one.
+- `feruca`'s speed.
+  Its 44.832 times is against desktop keys made beforehand,
+  while ICU4X's sorts include making the keys;
+  across the two rounds `feruca` sorted 100,000 names in 41.1 ms and ICU4X in 86.5 ms.
+  The speed rating that separates them is not supported,
+  though the ranking holds without it.
+- The ranking's margin.
+  ICU4X leads the desktop's key by 6 points of 60 under weights the author chose.
+  One step down on two criteria at once gives a tie.
+  The check of sensitivity varied one thing at a time.
+- The catalog.
+  The release-age rule passes.
+  The trust rule applies,
+  and there is a precedent the proposal omits:
+  ICU4X 2.4.0 crates needed exact-version exceptions from the owner for a changed publisher
+  (`rust-catalog.toml`,
+  `doc/planning/browser-selector.md`),
+  and 2.4.1 changed publisher again.
+  A refusal sets the lock aside to 2.4.0 and stops the push check.
+- Options not considered.
+  ICU4X with root data only,
+  which would cut most of the added 1.2 MB.
+  Weights taken from ICU for ASCII names,
+  with ICU4X for the rest.
+  A better shared key with no dependency:
+  compatibility decomposition,
+  folds for letters that do not decompose,
+  and a fold for kana.
+  For separate orders,
+  a callback that asks the app for the keys of one group of tied rows,
+  in place of stored keys.
