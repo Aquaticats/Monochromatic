@@ -12,7 +12,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type { ProviderName, } from '../provider-records.ts';
+import {
+  PROVIDER_NAMES,
+  type ProviderName,
+} from '../provider-records.ts';
 import type {
   Backend,
   BackendKind,
@@ -48,11 +51,7 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Every provider kind the chain sweeps, in chain order.
  */
-const CHAIN_PROVIDERS: readonly ProviderName[] = [
-  'libvirt',
-  'beam',
-  'gcloud',
-];
+const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
 
 //endregion Constants
 

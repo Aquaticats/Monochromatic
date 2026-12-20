@@ -18,10 +18,12 @@ import {
   localOnlyReason,
   type VirtualContext,
 } from './chain.ts';
+import { offerPriceLine, } from './create-offer-lines.ts';
+import { planCloudOffers, } from './create-offers.ts';
 import {
-  offerPriceLine,
-  planCloudOffers,
-} from './create-offers.ts';
+  machineKindForNeeds,
+  validateVirtualMachineNeeds,
+} from '../machine-kind.ts';
 
 //region Sizes, update and run
 
@@ -48,12 +50,75 @@ export async function sizesOverChain({
   readonly ctx: VirtualContext;
 },): Promise<SizesAnswer> {
   /**
+   Validated needs of this request.
+   */
+  const needs = validateVirtualMachineNeeds(args.needs ?? [],);
+  /**
    Whether this request could only run locally.
    */
   const localOnly = await localOnlyReason({
     ...((args.image === undefined) ? {} : { image: args.image, }),
     isLocalCustomTemplate: ctx.isLocalCustomTemplate,
   },);
+  /**
+   Machine kind this request asks for.
+   */
+  const kind = (localOnly === '') ? machineKindForNeeds(needs,) : 'virtual-machine';
+  if (kind === 'container') {
+    /**
+     What the local container toolchain check answered.
+     */
+    const containerToolchain = await ctx.containerToolchain();
+    if (containerToolchain.usable) {
+      /**
+       This machine's readings, which say whether local admits the work.
+       */
+      const probe = await ctx.probeResources();
+      if (!probe.atOrAboveThreshold)
+        return await ctx.providers
+          .podman
+          .sizes(args,);
+    }
+    /**
+     Beam's published tier prices read at this listing's choice.
+     */
+    const beamPrices = await ctx.readBeamPriceList();
+    /**
+     Cloud Run's prices read at this listing's choice.
+     */
+    const cloudRunPrices = await ctx.readCloudRunPriceList();
+    /**
+     Container offers in hourly price order.
+     */
+    const plan = planCloudOffers({
+      args: {
+        name: 'sizes',
+        needs,
+        ...((args.image === undefined) ? {} : { image: args.image, }),
+        ...((args.location === undefined) ? {} : { location: args.location, }),
+        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+        ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+      },
+      beamPrices,
+      cloudRunPrices,
+      gcloudOffers: [],
+      gcloudPrices: {
+        reason: 'a container job uses no Compute Engine offer',
+        status: 'unavailable',
+      },
+    },);
+    return {
+      lines: [
+        'the cheapest container offers this workstation, Beam and Google Cloud offer, in hourly price order; this workstation`s Podman is first while the LXO probe admits it and costs nothing by the hour:',
+        ...plan.notes,
+        ...plan.offers
+          .map(function oneOffer(offer,) {
+            return offerPriceLine(offer,);
+          },),
+      ],
+    };
+  }
   /**
    What the local toolchain check answered.
    */
@@ -86,6 +151,7 @@ export async function sizesOverChain({
   const gcloudOffers = await ctx.listGcloudOffers({
     args: {
       name: 'sizes',
+      needs,
       ...((args.image === undefined) ? {} : { image: args.image, }),
       ...((args.location === undefined) ? {} : { location: args.location, }),
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
@@ -96,11 +162,12 @@ export async function sizesOverChain({
     prices: gcloudPrices,
   },);
   /**
-   Every cloud offer in hourly price order and the named fallback notes.
+   Every cloud virtual-machine offer in hourly price order and the named fallback notes.
    */
   const plan = planCloudOffers({
     args: {
       name: 'sizes',
+      needs,
       ...((args.image === undefined) ? {} : { image: args.image, }),
       ...((args.location === undefined) ? {} : { location: args.location, }),
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
@@ -109,6 +176,10 @@ export async function sizesOverChain({
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     },
     beamPrices,
+    cloudRunPrices: {
+      reason: 'a virtual machine job uses no Cloud Run offer',
+      status: 'unavailable',
+    },
     gcloudOffers,
     gcloudPrices,
   },);

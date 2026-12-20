@@ -9,6 +9,7 @@ import { or, } from '@optique/core/constructs';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 
+import type { VirtualMachineNeed, } from './backend/machine-kind.ts';
 import type { DestroyReading, } from './backend/types.ts';
 import {
   createCmd,
@@ -50,6 +51,7 @@ export type MvmArgs =
     name: string;
     from?: string;
     memoryGiB?: number;
+    needs?: readonly VirtualMachineNeed[];
     network?: NetworkMode;
     serverType?: string;
     location?: string;
@@ -94,6 +96,7 @@ export type MvmArgs =
       from?: string;
       image?: string;
       memoryGiB?: number;
+      needs?: readonly VirtualMachineNeed[];
       network?: NetworkMode;
       quotaWaitSeconds?: number;
       screen?: ScreenMode;
@@ -123,6 +126,7 @@ export type MvmArgs =
       cmd: 'sizes';
       image?: string;
       memoryGiB?: number;
+      needs?: readonly VirtualMachineNeed[];
       serverType?: string;
       location?: string;
       vcpus?: number;

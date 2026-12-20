@@ -44,6 +44,10 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that declare the machine needs only a virtual machine meets, so the create runs on a virtual machine and never in a container.
+   */
+  readonly createMachineKindWords: readonly string[];
+  /**
    The hostname a guest `mvm` made under `name` answers on.
    */
   readonly hostnameOf: (name: string) => string;
@@ -101,12 +105,18 @@ const OVH_ACCOUNT = 'ubuntu';
 const LIBVIRT_SHARED_FOLDER = '/mnt/shared';
 
 /**
+ What this recipe's guest needs from a machine: its own kernel and kernel modules, which only a virtual machine gives the ZFS binding's kernel-facing work.
+ */
+const GUEST_VM_NEED_WORDS: readonly string[] = ['--needs-vm', 'kernel-modules',];
+
+/**
  Every backend this recipe can drive, keyed by kind.
  */
 export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   libvirt: {
     kind: 'libvirt',
     mvmArgumentWords: ['--backend', 'libvirt',],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
     hostnameOf: (name: string,): string => name,
     // The guest agent runs as root, so a step that must be root asks for nothing.
@@ -124,6 +134,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   beam: {
     kind: 'beam',
     mvmArgumentWords: ['--backend', 'beam',],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // Beam names the machine `mvm-<name>` and its own hostname is the VM's name, measured on a live run on 2026-12-16.
     hostnameOf: (name: string,): string => `mvm-${name}`,
     // `beam vm exec` runs commands as root, measured on the same run (`id -un` answered `root`).
@@ -154,6 +165,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   ovh: {
     kind: 'ovh',
     mvmArgumentWords: ['--backend', 'ovh',],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
     hostnameOf: (name: string,): string => `mvm-${name}`,
     // The command runs over SSH as the image's own account, which the Ubuntu image lets sudo without a password.

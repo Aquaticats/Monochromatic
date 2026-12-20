@@ -16,30 +16,40 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
-import {
-  kindOfBeamCreateFailure,
-  type BeamCreateFailureKind,
-} from '../beam/failure.ts';
+import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
+import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
+import { kindOfGcloudCreateFailure, } from '../gcloud/failure.ts';
 import {
-  kindOfGcloudCreateFailure,
-  type GcloudCreateFailureKind,
-} from '../gcloud/failure.ts';
-import {
-  NO_PROVIDER_RECORD,
-  type ProviderRecord,
-} from '../provider-records.ts';
+  machineKindForNeeds,
+  validateVirtualMachineNeeds,
+  type MachineKind,
+} from '../machine-kind.ts';
+import type { ProviderName, } from '../provider-records.ts';
+import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
+import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
 } from './create-all-full.ts';
+import { runLocalContainerStep, } from './create-container-local-step.ts';
+import {
+  adoptOrClearCreatingRecord,
+  ensureNameIsFree,
+  NO_ADOPTED_MACHINE,
+} from './create-existing-machine.ts';
 import { runLocalStep, } from './create-local-step.ts';
 import {
   localPriceLine,
   offerPriceLine,
-  planCloudOffers,
-} from './create-offers.ts';
+} from './create-offer-lines.ts';
+import {
+  movesToNextOffer,
+  providerWords,
+  type OfferFailureKind,
+} from './create-failure-kinds.ts';
+import { planCloudOffers, } from './create-offers.ts';
 import {
   tryProvider,
   type VirtualCreateRequest,
@@ -47,11 +57,7 @@ import {
 import {
   attemptMayStandSentence,
   discardFailedAttempt,
-  listAllProviders,
-  listProvider,
   localOnlyReason,
-  markReady,
-  matchesOfName,
   providerLabel,
   validateNameAcrossChain,
 } from './chain.ts';
@@ -69,48 +75,8 @@ export type {
 
 //region Failure kinds
 
-/**
- What kind of failure one cloud offer ended with.
- */
-type OfferFailureKind = BeamCreateFailureKind | GcloudCreateFailureKind;
-
-/**
- Whether one cloud offer's refusal says the provider had no room for it.
-
- @param kind - failure kind of one offer
-
- @returns whether the refusal is a capacity or full-quota refusal
-
- @example
- ```ts
- isCapacityKind('capacity'); // true
- isCapacityKind('name-taken'); // false
- ```
- */
-function isCapacityKind(kind: OfferFailureKind,): boolean {
-  return (kind === 'capacity') || (kind === 'account-quota')
-    || (kind === 'quota');
-}
-
-/**
- Whether one cloud offer's refusal may move the create to the next price up.
-
- @param kind - failure kind of one offer
-
- @returns whether the next priced offer is tried
-
- @example
- ```ts
- movesToNextOffer('quota'); // true
- movesToNextOffer('name-taken'); // false
- ```
- */
-function movesToNextOffer(kind: OfferFailureKind,): boolean {
-  return isCapacityKind(kind,) || (kind === 'outage')
-    || (kind === 'shared-size');
-}
-
 //endregion Failure kinds
+
 
 //region Create over the chain
 
@@ -146,6 +112,14 @@ export async function createOverChain({
   const { name, } = args;
   validateNameAcrossChain(name,);
   /**
+   Needs this job declared, validated.
+   */
+  const needs = validateVirtualMachineNeeds(args.needs ?? [],);
+  /**
+   Kind the job declared, before local-only requests are considered.
+   */
+  const declaredKind: MachineKind = machineKindForNeeds(needs,);
+  /**
    Logger scoped to this create.
    */
   const rl = tagged({
@@ -162,136 +136,61 @@ export async function createOverChain({
     ...(args.screen === undefined ? {} : { screen: args.screen, }),
   },);
   /**
-   Record an earlier operation left, held in one mutable object so reconciliation
-   needs no function-root `let`.
+   Machine kind this job runs on: a local-only request is one only a virtual
+   machine meets.
    */
-  const state: { record: ProviderRecord | typeof NO_PROVIDER_RECORD; } = {
-    record: await ctx.records
-      .read(name,),
-  };
-  if ((state.record !== NO_PROVIDER_RECORD) && (state.record
-    .state
-    === 'creating')) {
-    /**
-     The creating record an earlier create left.
-     */
-    const existing = state.record;
-    if (await ctx.records
-      .ownerIsAlive(existing,)) {
-      throw new Error(
-        `the create of ${VM_PREFIX}${name} is still in progress in process ${String(existing.pid,)}; wait for that create to finish before creating it again`,
-      );
-    }
-    /**
-     Listing of the provider the crashed attempt chose.
-     */
-    const recordedListing = await listProvider({
-      backend: ctx.providers[existing.provider],
-      provider: existing.provider,
-    },);
-    if (recordedListing.failure !== '') {
-      throw new Error(
-        `the earlier create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(existing.provider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
-      );
-    }
-    /**
-     Whether the provider still holds the machine the crashed create made.
-     */
-    const exists = recordedListing.machines
-      .some(function same(vm,) {
-        return vm.name === name;
-      },);
-    if (exists) {
-      /**
-       Record marked ready for the adopted machine.
-       */
-      const ready = await markReady({
-        ctx,
-        creating: existing,
-        providerName: existing.providerName ?? `${VM_PREFIX}${name}`,
-      },);
-      /**
-       Human label of the provider holding it.
-       */
-      const label = providerLabel(ready.provider,);
-      rl.info(`adopted ${VM_PREFIX}${name} already standing on the ${label} provider`,);
-      return {
-        notes: [`mvm: ${VM_PREFIX}${name} was already made on the ${label} provider; this create adopted it`],
-        provider: ready.provider,
-        ...(ready.providerName === undefined ? {} : { providerName: ready.providerName, }),
-        ...(ready.project === undefined ? {} : { project: ready.project, }),
-        sizeLine: `adopted existing machine ${VM_PREFIX}${name} on the ${label} provider`,
-        ...(ready.zone === undefined ? {} : { zone: ready.zone, }),
-      };
-    }
-    await ctx.records
-      .remove(name,);
-    state.record = NO_PROVIDER_RECORD;
-  }
+  const kind: MachineKind = (localOnly === '') ? declaredKind : 'virtual-machine';
   /**
-   Listings of all three providers, which decide whether the name is held.
+   Adopted machine an earlier crashed create left, or the sentinel.
    */
-  const listings = await listAllProviders(ctx.providers,);
-  /**
-   Joined failure sentences of any listing that could not be read.
-   */
-  const failures = listings
-    .filter(function failed(listing,) {
-      return listing.failure !== '';
-    },)
-    .map(function one(listing,) {
-      return `${providerLabel(listing.provider,)} listing failed: ${listing.failure}`;
-    },)
-    .join('; ',);
-  if (failures !== '') {
-    throw new Error(
-      `could not check whether ${name} is free on local, Beam and Google Cloud: ${failures}`,
-    );
-  }
-  /**
-   Matches of the name across the three providers.
-   */
-  const matches = matchesOfName({
-    listings,
+  const adopted = await adoptOrClearCreatingRecord({
+    ctx,
+    name,
+    rl,
+  },);
+  if (adopted !== NO_ADOPTED_MACHINE)
+    return adopted;
+  await ensureNameIsFree({
+    ctx,
     name,
   },);
-  if (matches.length > 0) {
-    /**
-     Distinct provider labels holding the name.
-     */
-    const holders = [...new Set(matches.map(function label(match,) {
-      return providerLabel(match.provider,);
-    },),),].join(', ',);
-    throw new Error(
-      `${VM_PREFIX}${name} is already held on ${holders}; nothing was created. Run \`mvm --backend local-beam-gcloud destroy ${name}\` to end it if it is yours`,
-    );
-  }
-  if (state.record !== NO_PROVIDER_RECORD) {
-    await ctx.records
-      .remove(name,);
-  }
   /**
    Sentences naming why each offer refused, in the order tried.
    */
   const refusals: string[] = [];
   /**
-   What the local step answered.
+   What the local step of the needed kind answered.
    */
-  const local = await runLocalStep({
-    args,
-    ctx,
-    localOnly,
-    name,
-    refusals,
-    rl,
-  },);
+  const local = (kind === 'container')
+    ? await runLocalContainerStep({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      name,
+      refusals,
+      rl,
+    },)
+    : await runLocalStep({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      localOnly,
+      name,
+      refusals,
+      rl,
+    },);
   if (local.kind === 'made') {
     /**
      The line naming this workstation's zero hourly charge.
      */
-    const line = localPriceLine(
-      localDateString(ctx.now(),),
-    );
+    const line = localPriceLine({
+      kind,
+      pricedOn: localDateString(ctx.now(),),
+    },);
     rl.info(line,);
     return {
       ...local.made,
@@ -308,30 +207,71 @@ export async function createOverChain({
    */
   const beamPrices = await ctx.readBeamPriceList();
   /**
-   Google Cloud's Compute Engine prices read at this choice.
+   Google Cloud's Compute Engine prices read at this choice, for virtual machines only.
    */
-  const gcloudPrices = await ctx.readGcloudPriceList();
+  const gcloudPrices = (kind === 'virtual-machine')
+    ? await ctx.readGcloudPriceList()
+    : {
+      reason: 'a container job uses no Compute Engine offer',
+      status: 'unavailable' as const,
+    };
+  /**
+   Cloud Run's job prices read at this choice, for containers only.
+   */
+  const cloudRunPrices: CloudRunPriceListRead = (kind === 'container')
+    ? await ctx.readCloudRunPriceList()
+    : {
+      reason: 'a virtual machine job uses no Cloud Run offer',
+      status: 'unavailable' as const,
+    };
   /**
    Google Cloud offers built from its catalogue and price list.
    */
-  const gcloudOffers: readonly GcloudPricedOffer[] = await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
-    try {
-      return await ctx.listGcloudOffers({
-        args,
-        prices: gcloudPrices,
-      },);
-    }
-    catch (error: unknown) {
-      refusals.push(`Google Cloud offer listing failed: ${caughtValueText(error,)}`,);
-      return [];
-    }
-  })();
+  const gcloudOffers: readonly GcloudPricedOffer[] = (kind === 'container')
+    ? []
+    : await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
+      try {
+        return await ctx.listGcloudOffers({
+          args,
+          prices: gcloudPrices,
+        },);
+      }
+      catch (error: unknown) {
+        refusals.push(`Google Cloud offer listing failed: ${caughtValueText(error,)}`,);
+        return [];
+      }
+    })();
+  /**
+   Cloud Run offers built from its price list.
+   */
+  const cloudRunOffers: readonly CloudRunPricedOffer[] = (kind === 'container')
+    ? await (async function runOffersOrFailure(): Promise<readonly CloudRunPricedOffer[]> {
+      try {
+        return await ctx.listCloudRunOffers({
+          args: {
+            ...args,
+            needs,
+          },
+          prices: cloudRunPrices,
+        },);
+      }
+      catch (error: unknown) {
+        refusals.push(`Cloud Run offer listing failed: ${caughtValueText(error,)}`,);
+        return [];
+      }
+    })()
+    : [];
   /**
    Every cloud offer in hourly price order and the named fallback notes.
    */
   const plan = planCloudOffers({
-    args,
+    args: {
+      ...args,
+      needs,
+    },
     beamPrices,
+    cloudRunOffers,
+    cloudRunPrices,
     gcloudOffers,
     gcloudPrices,
   },);
@@ -353,7 +293,7 @@ export async function createOverChain({
     /**
      Provider this offer would make the machine on.
      */
-    const provider: 'beam' | 'gcloud' = offer.provider;
+    const provider: ProviderName = offer.provider;
     /**
      What this priced offer's provider attempt answered.
      */
@@ -389,13 +329,15 @@ export async function createOverChain({
     /**
      Kind of refusal this offer ended with.
      */
-    const kind: OfferFailureKind = (provider === 'beam')
+    const failureKind: OfferFailureKind = (provider === 'beam')
       ? kindOfBeamCreateFailure(attempt.error,)
-      : kindOfGcloudCreateFailure(attempt.error,);
+      : (provider === 'gcloud')
+        ? kindOfGcloudCreateFailure(attempt.error,)
+        : kindOfContainerRouteFailure(attempt.error,);
     /**
      Whether the refusal said another caller holds the name.
      */
-    const nameTaken = kind === 'name-taken';
+    const nameTaken = failureKind === 'name-taken';
     /**
      The listing check after the failed offer.
      */
@@ -422,16 +364,20 @@ export async function createOverChain({
         `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; no machine was removed because the name belongs to another caller`,
       );
     }
-    refusals.push(`${provider === 'beam' ? 'Beam' : 'Google Cloud'} ${offer.description}: ${reason}`,);
-    kinds[provider]
-      .push(kind,);
-    if (!movesToNextOffer(kind,)) {
+    refusals.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
+    if ((provider === 'beam') || (provider === 'beam-container'))
+      kinds.beam
+        .push(failureKind,);
+    else
+      kinds.gcloud
+        .push(failureKind,);
+    if (!movesToNextOffer(failureKind,)) {
       throw new Error(
-        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${kind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
+        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${failureKind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
       );
     }
     rl.info(
-      `${offer.description} was refused (${kind}); trying the next price up`,
+      `${offer.description} was refused (${failureKind}); trying the next price up`,
     );
   }
   /**

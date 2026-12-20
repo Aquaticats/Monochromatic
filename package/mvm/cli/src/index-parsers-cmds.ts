@@ -35,6 +35,7 @@ import {
   string,
 } from '@optique/core/valueparser';
 
+import { VIRTUAL_MACHINE_NEEDS, } from './backend/machine-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -158,6 +159,30 @@ const memoryOption = optional(
  Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
  refused by the account's processor quota waits for room before failing.
  */
+/**
+ TODO: deprecate Optique
+ Option parser for repeatable `--needs-vm NEED`: the needs only a virtual machine
+ meets, which keep the job on virtual machines instead of containers.
+ */
+const needsVmOption = multiple(
+  option(
+    '--needs-vm',
+    choice(
+      VIRTUAL_MACHINE_NEEDS,
+      { metavar: 'NEED', },
+    ),
+    {
+      description:
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ refused by the account's processor quota waits for room before failing.
+ */
 const quotaWaitSecondsOption = optional(
   option(
     '--quota-wait-seconds',
@@ -253,6 +278,7 @@ export const createCmd: SubcommandParser = command(
       image: imageOption,
       serverType: serverTypeOption,
       location: locationOption,
+      needs: needsVmOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       screen: screenOption,
@@ -263,6 +289,9 @@ export const createCmd: SubcommandParser = command(
       return {
         cmd: 'create',
         name: v.name,
+        ...((v.needs
+          .length
+          === 0) ? {} : { needs: v.needs, }),
         ...(v.from !== undefined ? { from: v.from, } : {}),
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
@@ -290,12 +319,16 @@ export const sizesCmd: SubcommandParser = command(
       image: imageOption,
       serverType: serverTypeOption,
       location: locationOption,
+      needs: needsVmOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
     function toSizesArgs(v,): MvmArgs {
       return {
         cmd: 'sizes',
+        ...((v.needs
+          .length
+          === 0) ? {} : { needs: v.needs, }),
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
@@ -370,6 +403,7 @@ export const runCmd: SubcommandParser = command(
     object({
       from: fromOption,
       image: imageOption,
+      needs: needsVmOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
       screen: screenOption,
@@ -381,6 +415,9 @@ export const runCmd: SubcommandParser = command(
       return {
         cmd: 'run',
         words: v.args,
+        ...((v.needs
+          .length
+          === 0) ? {} : { needs: v.needs, }),
         ...(v.from !== undefined ? { from: v.from, } : {}),
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),

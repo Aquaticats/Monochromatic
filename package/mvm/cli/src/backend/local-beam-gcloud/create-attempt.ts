@@ -6,6 +6,10 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import {
+  isProviderName,
+  type ProviderName,
+} from '../provider-records.ts';
 import type {
   Backend,
   CreatedMachine,
@@ -74,7 +78,7 @@ export async function tryProvider({
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
   readonly name: string;
-  readonly provider: 'beam' | 'gcloud' | 'libvirt';
+  readonly provider: ProviderName;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<ProviderAttempt> {
   /**
@@ -118,6 +122,13 @@ export async function tryProvider({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
+   Provider word for the note naming the route.
+   */
+  const providerWord: ProviderName = ((made.provider !== undefined)
+    && isProviderName(made.provider,))
+    ? made.provider
+    : provider;
+  /**
    The record marked ready with the provider's own details.
    */
   const ready = await markReady({
@@ -133,7 +144,7 @@ export async function tryProvider({
   /**
    Human label of the provider that took the machine.
    */
-  const label = providerLabel(provider,);
+  const label = providerLabel(providerWord,);
   /**
    Sentence naming the provider in the create answer.
    */
@@ -147,7 +158,8 @@ export async function tryProvider({
         ...(made.notes ?? []),
         note,
       ],
-      provider,
+      ...((made.machineKind === undefined) ? {} : { machineKind: made.machineKind, }),
+      provider: providerWord,
       ...(ready.providerName === undefined ? {} : { providerName: ready.providerName, }),
     },
   };

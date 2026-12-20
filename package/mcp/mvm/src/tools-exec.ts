@@ -9,14 +9,16 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
-  NETWORK_MODES,
   isNetworkMode,
   isScreenMode,
+  isVirtualMachineNeed,
+  NETWORK_MODES,
   networkNoneOnACloneMessage,
   type NetworkMode,
   SCREEN_MODES,
   screenOnACloneMessage,
   type ScreenMode,
+  VIRTUAL_MACHINE_NEEDS,
 } from '@monochromatic-dev/mvm-cli/ts';
 
 import {
@@ -99,7 +101,7 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and local-beam-gcloud the cheapest priced offer across Beam and Google Cloud after this workstation while LXO admits it. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`; gcloud machines also refuse it. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
+      'Creates an ephemeral machine, runs a shell command inside it, then destroys it: a container on a host that offers one unless `needs_vm` declares a need only a virtual machine meets, in which case a virtual machine is made, and under local-beam-gcloud the cheapest offer of that kind wins. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh machine: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and local-beam-gcloud the cheapest priced offer across Beam and Google Cloud after this workstation while LXO admits it. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`; gcloud machines also refuse it. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
         'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner, ovh and gcloud: remote login shell)',
@@ -123,6 +125,10 @@ export const runTool: ToolEntry = defineTool({
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner, ovh and gcloud, whose machines are instances the provider starts with a network interface',
         words: NETWORK_MODES,
+      }),
+      needs_vm: optionalChoice({
+        description: 'A need only a virtual machine meets, keeping the job on virtual machines instead of a container: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; omit it to run in a container where a host offers one',
+        words: VIRTUAL_MACHINE_NEEDS,
       }),
       backend: BACKEND_ARGUMENT,
     },),
@@ -161,6 +167,12 @@ export const runTool: ToolEntry = defineTool({
       const screen: { readonly screen?: ScreenMode; } = isScreenMode(args.screen,)
         ? { screen: args.screen, }
         : {};
+      /**
+       The virtual-machine need the call declared, when it declared one.
+       */
+      const needs = ((typeof args.needs_vm) === 'string') && isVirtualMachineNeed(args.needs_vm,)
+        ? [args.needs_vm,]
+        : [];
       if ((from !== undefined) && (screen.screen !== undefined)) {
         return invalidArgumentsResponse({
           tag: 'run_in_vm',
@@ -201,6 +213,7 @@ export const runTool: ToolEntry = defineTool({
           ...((image === undefined) ? {} : { image, }),
           ...network,
           ...screen,
+          ...((needs.length === 0) ? {} : { needs, }),
           ...(vcpus !== undefined ? { vcpus, } : {}),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
           // One string from this tool is one word, the whole shell line the

@@ -9,6 +9,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { BeamCreateFailureKind, } from '../beam/failure.ts';
 import type { GcloudCreateFailureKind, } from '../gcloud/failure.ts';
+import type { ContainerRouteFailureKind, } from '../route-failure.ts';
 import { newRecord, } from './chain-records.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import { allProvidersFullBody, } from './notify-owner.ts';
@@ -40,15 +41,16 @@ export function allProvidersFull({
   gcloudKinds,
   localCapacityRefusal,
 }: {
-  readonly beamKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind)[];
-  readonly gcloudKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind)[];
+  readonly beamKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind | ContainerRouteFailureKind)[];
+  readonly gcloudKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind | ContainerRouteFailureKind)[];
   readonly localCapacityRefusal: boolean;
 },): boolean {
   if ((!localCapacityRefusal) || (beamKinds.length === 0)
     || (gcloudKinds.length === 0))
     return false;
   for (const kind of beamKinds) {
-    if ((kind !== 'capacity') && (kind !== 'account-quota'))
+    if ((kind !== 'capacity') && (kind !== 'account-quota')
+      && (kind !== 'quota'))
       return false;
   }
   for (const kind of gcloudKinds) {

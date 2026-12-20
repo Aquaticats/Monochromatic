@@ -7,7 +7,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { Backend, } from '../types.ts';
-import type { ProviderName, } from '../provider-records.ts';
+import {
+  PROVIDER_NAMES,
+  type ProviderName,
+} from '../provider-records.ts';
 import {
   providerLabel,
   type ChainProviders,
@@ -67,20 +70,12 @@ export async function listProvider({
  ```
  */
 export async function listAllProviders(providers: ChainProviders,): Promise<readonly ProviderListing[]> {
-  return await Promise.all([
-    listProvider({
-      backend: providers.libvirt,
-      provider: 'libvirt',
-    },),
-    listProvider({
-      backend: providers.beam,
-      provider: 'beam',
-    },),
-    listProvider({
-      backend: providers.gcloud,
-      provider: 'gcloud',
-    },),
-  ],);
+  return await Promise.all(PROVIDER_NAMES.map(function oneProvider(provider,) {
+    return listProvider({
+      backend: providers[provider],
+      provider,
+    },);
+  },),);
 }
 
 /**

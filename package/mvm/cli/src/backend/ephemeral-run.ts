@@ -24,6 +24,7 @@ import type {
   CreatedMachine,
   RunOutcome,
 } from './types.ts';
+import type { VirtualMachineNeed, } from './machine-kind.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -203,6 +204,7 @@ export async function ephemeralRun(
     from,
     image,
     memoryGiB,
+    needs,
     network,
     ops,
     quotaWaitSeconds,
@@ -213,6 +215,7 @@ export async function ephemeralRun(
     readonly from?: string;
     readonly image?: string;
     readonly memoryGiB?: number;
+    readonly needs?: readonly VirtualMachineNeed[];
     readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
     readonly quotaWaitSeconds?: number;
@@ -389,6 +392,7 @@ export async function ephemeralRun(
       name,
       ...((image === undefined) ? {} : { image, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      ...((needs === undefined) ? {} : { needs, }),
       ...(network === undefined ? {} : { network, }),
       ...((screen === undefined) ? {} : { screen, }),
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),

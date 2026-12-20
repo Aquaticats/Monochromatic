@@ -71,6 +71,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./beam/index.ts')).beamBackend;
     },
   },
+  'beam-container': {
+    meta: {
+      description: 'Beam container sandboxes driven through the beam command (any platform; spends money per running second)',
+      platforms: 'all',
+    },
+    load: async function loadBeamContainer(): Promise<Backend> {
+      return (await import('./beam-container/index.ts')).beamContainerBackend;
+    },
+  },
   gcloud: {
     meta: {
       description: 'Google Compute Engine instances driven through the gcloud command (any platform; uses the existing gcloud login; spot first with standard on capacity, quota wait, IAP with Cloud NAT by default)',
@@ -78,6 +87,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
     },
     load: async function loadGcloud(): Promise<Backend> {
       return (await import('./gcloud/index.ts')).gcloudBackend;
+    },
+  },
+  'gcloud-run': {
+    meta: {
+      description: 'Google Cloud Run jobs driven through the gcloud command (any platform; uses the existing gcloud login; per-second billing with a one-minute minimum per execution)',
+      platforms: 'all',
+    },
+    load: async function loadGcloudRun(): Promise<Backend> {
+      return (await import('./gcloud-run/index.ts')).gcloudRunBackend;
     },
   },
   hetzner: {
@@ -109,11 +127,20 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   'local-beam-gcloud': {
     meta: {
-      description: 'Virtual provider that tries this machine (libvirt) under the LXO threshold, then Beam, then Google Cloud, recording which provider each machine went to',
+      description: 'Virtual provider that runs a job in the cheapest container offer when no virtual-machine need is declared, or the cheapest virtual-machine offer when one is, trying this workstation, Beam and Google Cloud and recording which provider each machine went to',
       platforms: 'all',
     },
     load: async function loadLocalBeamGcloud(): Promise<Backend> {
       return (await import('./local-beam-gcloud/index.ts')).localBeamGcloudBackend;
+    },
+  },
+  podman: {
+    meta: {
+      description: 'Local Podman containers on this workstation (Linux only; needs podman)',
+      platforms: ['linux',],
+    },
+    load: async function loadPodman(): Promise<Backend> {
+      return (await import('./podman/index.ts')).podmanBackend;
     },
   },
 };

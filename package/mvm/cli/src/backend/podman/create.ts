@@ -1,0 +1,317 @@
+/**
+ Creating a Podman container on this workstation.
+
+ A create asks Podman for a detached container whose idle command keeps it
+ running between `exec` calls, labelled with mvm's own marks so a listing and a
+ sweep find only containers mvm made.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import { isRecord, } from '../gcloud/record-fields.ts';
+import type { CreatedMachine, } from '../types.ts';
+import { ContainerRouteFailureError, } from '../route-failure.ts';
+import {
+  floorsInEffect,
+} from '../size-request.ts';
+import {
+  PODMAN_DEFAULT_IMAGE,
+  PODMAN_IDLE_COMMAND,
+  podmanContainerName,
+  validatePodmanName,
+} from './config.ts';
+import { runPodman, } from './runner.ts';
+
+//region Constants
+
+/**
+ Milliseconds one `podman create` may take before mvm stops it.
+ */
+const CREATE_TIMEOUT_MS: number = 300_000;
+
+/**
+ Mebibytes in one gibibyte, the factor between a machine's GiB and Podman's MiB.
+ */
+const MEBIBYTES_PER_GIBIBYTE: number = 1_024;
+
+/**
+ Smallest memory a Podman container is created with, in mebibytes.
+ */
+const MINIMUM_PODMAN_MEMORY_MIB: number = 128;
+
+//endregion Constants
+
+//region Listing helpers
+
+/**
+ Whether a container listing names a full container name.
+
+ @param fullName - full container name to find
+
+ @param names - container names a Podman listing reported
+
+ @returns whether the listing holds it
+
+ @example
+ ```ts
+ listedNames({ names: ['mvm-dev'], fullName: 'mvm-dev' });
+ ```
+ */
+export function listedNames({
+  fullName,
+  names,
+}: {
+  readonly fullName: string;
+  readonly names: readonly string[];
+},): boolean {
+  return names.includes(fullName,);
+}
+
+//endregion Listing helpers
+
+//region Create
+
+/**
+ Creates and starts one Podman container.
+
+ @param name - machine name without mvm's prefix
+
+ @param image - container image, or omitted for Alpine
+
+ @param vcpus - fewest virtual CPUs the container may have, or omitted for the default floor
+
+ @param memoryGiB - least memory the container may have in gibibytes, or omitted for the default floor
+
+ @returns what the container was made with
+
+ @throws {@link ContainerRouteFailureError} when the name is taken or Podman refuses the create
+
+ @example
+ ```ts
+ await podmanCreate({ name: 'dev-01' });
+ ```
+ */
+export async function podmanCreate({
+  image,
+  memoryGiB,
+  name,
+  vcpus,
+}: {
+  readonly name: string;
+  readonly image?: string;
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  validatePodmanName(name,);
+  /**
+   Floors in effect for this request.
+   */
+  const floors = floorsInEffect({
+    named: (vcpus === undefined) && (memoryGiB === undefined),
+    request: {
+      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      ...((vcpus === undefined) ? {} : { vcpus, }),
+    },
+  },);
+  /**
+   Full container name Podman knows it by.
+   */
+  const fullName = podmanContainerName(name,);
+  /**
+   Image the container is made from.
+   */
+  const chosenImage = ((image === undefined) || (image === ''))
+    ? PODMAN_DEFAULT_IMAGE
+    : image;
+  /**
+   Existing names Podman lists, which say whether the name is free.
+   */
+  const before = await runPodman({
+    args: [
+      'ps',
+      '--all',
+      '--filter',
+      'label=mvm=true',
+      '--format',
+      'json',
+    ],
+    deadlineMs: CREATE_TIMEOUT_MS,
+  },);
+  if (before.status !== 0) {
+    throw new ContainerRouteFailureError({
+      kind: 'outage',
+      message: `podman ps failed before creating ${fullName}: ${caughtValueText(
+        new Error(`${before.stderr}${before.stdout}`.trim(),),
+      )}`,
+    },);
+  }
+  /**
+   Names Podman listed before the create.
+   */
+  const names = listedContainerNames(before.stdout,);
+  if (names.includes(fullName,)) {
+    throw new ContainerRouteFailureError({
+      kind: 'name-taken',
+      message: `a container named ${fullName} already exists on this workstation`,
+    },);
+  }
+  /**
+   Memory Podman is asked for, in mebibytes.
+   */
+  const memoryMiB = Math.max(
+    MINIMUM_PODMAN_MEMORY_MIB,
+    Math.round((floors.request
+      .memoryGiB
+      ?? 1) * MEBIBYTES_PER_GIBIBYTE),
+  );
+  /**
+   What `podman create` answered.
+   */
+  const created = await runPodman({
+    args: [
+      'create',
+      '--name',
+      fullName,
+      '--label',
+      'mvm=true',
+      '--label',
+      `mvm-name=${name}`,
+      '--cpus',
+      String(floors.request
+        .vcpus
+        ?? 1,),
+      '--memory',
+      `${String(memoryMiB,)}m`,
+      chosenImage,
+      ...PODMAN_IDLE_COMMAND,
+    ],
+    deadlineMs: CREATE_TIMEOUT_MS,
+  },);
+  if (created.status !== 0) {
+    throw new ContainerRouteFailureError({
+      kind: classifyCreateFailure(`${created.stderr}${created.stdout}`,),
+      message: `podman create ${fullName} exited ${String(created.status ?? 'without a status',)}: ${
+        `${created.stderr}${created.stdout}`.trim()
+      }`,
+    },);
+  }
+  /**
+   What `podman start` answered.
+   */
+  const started = await runPodman({
+    args: [
+      'start',
+      fullName,
+    ],
+    deadlineMs: CREATE_TIMEOUT_MS,
+  },);
+  if (started.status !== 0) {
+    await runPodman({
+      args: [
+        'rm',
+        '--force',
+        fullName,
+      ],
+      deadlineMs: CREATE_TIMEOUT_MS,
+    },);
+    throw new ContainerRouteFailureError({
+      kind: classifyCreateFailure(`${started.stderr}${started.stdout}`,),
+      message: `podman start ${fullName} exited ${String(started.status ?? 'without a status',)}: ${
+        `${started.stderr}${started.stdout}`.trim()
+      }`,
+    },);
+  }
+  return {
+    machineKind: 'container',
+    notes: [
+      `mvm: ${fullName} is a container on this workstation (podman) at 0.0000 USD per hour`,
+    ],
+    provider: 'podman',
+    providerName: fullName,
+    sizeLine: `size ${String(floors.request
+      .vcpus
+      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Podman container on this workstation at 0.0000 USD per hour`,
+  };
+}
+
+/**
+ Classifies Podman's own create failure words into capacity, quota or request.
+
+ @param text - both streams of the failed command
+
+ @returns the failure kind
+
+ @example
+ ```ts
+ classifyCreateFailure('no space left on device'); // 'capacity'
+ ```
+ */
+function classifyCreateFailure(text: string,): 'capacity' | 'name-taken' | 'outage' | 'quota' | 'request' {
+  /**
+   Lower-cased failure text.
+   */
+  const lower = text.toLowerCase();
+  if ((lower.includes('already exists',)) || (lower.includes('already in use',)))
+    return 'name-taken';
+  if ((lower.includes('no space left',)) || (lower.includes('quota',)))
+    return 'capacity';
+  return 'request';
+}
+
+/**
+ Reads container names out of a `podman ps --format json` answer.
+
+ @param stdout - JSON text the command printed
+
+ @returns full container names
+
+ @throws Error when the JSON cannot be read
+
+ @example
+ ```ts
+ listedContainerNames('[{"Names":["mvm-dev"]}]'); // ['mvm-dev']
+ ```
+ */
+export function listedContainerNames(stdout: string,): readonly string[] {
+  /**
+   Trimmed answer text.
+   */
+  const text = stdout.trim();
+  if (text === '')
+    return [];
+  /**
+   Parsed JSON value.
+   */
+  const parsed: unknown = JSON.parse(text,);
+  if (!Array.isArray(parsed,))
+    return [];
+  /**
+   Names collected from the listing.
+   */
+  const names: string[] = [];
+  for (const row of parsed) {
+    if (!isRecord(row,)) continue;
+    /**
+     Names field a Podman row may carry as an array.
+     */
+    const collected = row.Names;
+    if (Array.isArray(collected,)) {
+      for (const name of collected) {
+        if ((typeof name) === 'string')
+          names.push(name,);
+      }
+      continue;
+    }
+    /**
+     Single name a row may carry instead.
+     */
+    const single = row.Name;
+    if ((typeof single) === 'string')
+      names.push(single,);
+  }
+  return names;
+}
+
+//endregion Create

@@ -49,6 +49,10 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that declare the guest needs only a virtual machine meets, so a create runs on a virtual machine and never in a container.
+   */
+  readonly createMachineKindWords: readonly string[];
+  /**
    The hostname a guest `mvm` made under `name` answers on.
    */
   readonly hostnameOf: (name: string) => string;
@@ -105,6 +109,11 @@ const OVH_ACCOUNT = 'ubuntu';
 const SHARED_FOLDER = '/mnt/shared';
 
 /**
+ What a guest of this package needs from a machine: a kernel of its own and its kernel modules, which only a virtual machine gives a package's kernel-facing tests.
+ */
+const GUEST_VM_NEED_WORDS: readonly string[] = ['--needs-vm', 'kernel-modules',];
+
+/**
  Every backend a guest driver can drive, keyed by kind.
  */
 export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
@@ -114,6 +123,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       BACKEND_FLAG,
       'libvirt',
     ],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
     hostnameOf(name: string,): string {
       return name;
@@ -133,6 +143,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       BACKEND_FLAG,
       'beam',
     ],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // Beam names the machine `mvm-<name>` and its own hostname was measured as the VM's name in a live run on
     // 2026-12-16 (issue 6977), so the guest answers on the name mvm gave it.
     hostnameOf(name: string,): string {
@@ -168,6 +179,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       BACKEND_FLAG,
       'ovh',
     ],
+    createMachineKindWords: GUEST_VM_NEED_WORDS,
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
     hostnameOf(name: string,): string {
       return `mvm-${name}`;

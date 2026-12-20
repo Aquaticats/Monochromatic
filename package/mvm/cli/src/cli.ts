@@ -156,7 +156,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|gcloud|hetzner|libvirt|local-beam-gcloud|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
   },
 );
 
@@ -212,6 +212,7 @@ async function dispatch(): Promise<void> {
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
+        ...(args.needs !== undefined ? { needs: args.needs, } : {}),
         ...(args.network !== undefined ? { network: args.network, } : {}),
         ...(args.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: args.quotaWaitSeconds, } : {}),
         ...(args.screen !== undefined ? { screen: args.screen, } : {}),
@@ -262,6 +263,7 @@ async function dispatch(): Promise<void> {
       ...(args.image !== undefined ? { image: args.image, } : {}),
       ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
       ...(args.location !== undefined ? { location: args.location, } : {}),
+      ...(args.needs !== undefined ? { needs: args.needs, } : {}),
       ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
       ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
       overrideFlag: SERVER_TYPE_FLAG,

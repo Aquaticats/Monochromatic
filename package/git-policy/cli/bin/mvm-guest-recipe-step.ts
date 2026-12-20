@@ -103,6 +103,7 @@ export async function runGuestRecipeStep({
       name,
       '--log-dir',
       logDirectory,
+      ...((step === 'create') ? backend.createMachineKindWords : []),
       ...extraArgumentWords,
     ],
     timeoutMilliseconds: RECIPE_STEP_TIMEOUT_MS,

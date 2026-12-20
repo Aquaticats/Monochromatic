@@ -9,14 +9,16 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
-  NETWORK_MODES,
   isNetworkMode,
   isScreenMode,
+  isVirtualMachineNeed,
+  NETWORK_MODES,
   networkNoneOnACloneMessage,
   type NetworkMode,
   SCREEN_MODES,
   screenOnACloneMessage,
   type ScreenMode,
+  VIRTUAL_MACHINE_NEEDS,
 } from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
@@ -47,7 +49,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS\'s master branch, installed the first time a create finds it (about three minutes plus the download), and its commands are cmd.exe command lines; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name; gcloud uses the default ubuntu-2404-lts-amd64 family, another image name or a full image path, and takes a named `server_type` or the cheapest fitting type by the Google Cloud price list read at the choice (spot and standard rates from the Cloud Billing Catalog or its dated copy, naming price, region and read date). Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and gcloud the cheapest fitting priced spot or standard type from its price list or a custom E2 type when no predefined type fits; under local-beam-gcloud the virtual provider orders every fitting Beam and Google Cloud machine by hourly price after this workstation while LXO admits it. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR, MVM_HCLOUD_SERVER_TYPE or MVM_GCLOUD_MACHINE_TYPE. A clone boots the source\'s own disk and carries no location of its own, so `from` refuses `image` and `location` too. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine, including a gcloud machine, always has an interface the provider starts it with. `screen` says whether a libvirt guest gets a video card that screenshot_vm reads: on by default for windows and reactos, off for Linux; a clone keeps its source\'s setting.',
+      'Creates and starts a new machine on the selected backend: a container on a host that offers one unless `needs_vm` declares a need only a virtual machine meets, in which case a virtual machine is made. Under local-beam-gcloud the cheapest offer of that kind wins; beam-container, gcloud-run and podman are the container routes, while beam, gcloud, libvirt, hetzner and ovh are virtual-machine routes. libvirt supports ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS\'s master branch, installed the first time a create finds it (about three minutes plus the download), and its commands are cmd.exe command lines; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name; gcloud uses the default ubuntu-2404-lts-amd64 family, another image name or a full image path, and takes a named `server_type` or the cheapest fitting type by the Google Cloud price list read at the choice (spot and standard rates from the Cloud Billing Catalog or its dated copy, naming price, region and read date). Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and gcloud the cheapest fitting priced spot or standard type from its price list or a custom E2 type when no predefined type fits; under local-beam-gcloud the virtual provider orders every fitting Beam and Google Cloud machine by hourly price after this workstation while LXO admits it. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR, MVM_HCLOUD_SERVER_TYPE or MVM_GCLOUD_MACHINE_TYPE. A clone boots the source\'s own disk and carries no location of its own, so `from` refuses `image` and `location` too. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine, including a gcloud machine, always has an interface the provider starts it with. `screen` says whether a libvirt guest gets a video card that screenshot_vm reads: on by default for windows and reactos, off for Linux; a clone keeps its source\'s setting.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -75,6 +77,10 @@ export const createTool: ToolEntry = defineTool({
       screen: optionalChoice({
         description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, off is refused for reactos, whose agent never answered without one, and either is refused beside from, because a clone keeps its source\'s setting',
         words: SCREEN_MODES,
+      }),
+      needs_vm: optionalChoice({
+        description: 'A need only a virtual machine meets, keeping the job on virtual machines instead of a container: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; omit it to run in a container where a host offers one',
+        words: VIRTUAL_MACHINE_NEEDS,
       }),
       backend: BACKEND_ARGUMENT,
     },),
@@ -120,6 +126,12 @@ export const createTool: ToolEntry = defineTool({
       const screen: { readonly screen?: ScreenMode; } = isScreenMode(args.screen,)
         ? { screen: args.screen, }
         : {};
+      /**
+       The virtual-machine need the call declared, when it declared one.
+       */
+      const needs = ((typeof args.needs_vm) === 'string') && isVirtualMachineNeed(args.needs_vm,)
+        ? [args.needs_vm,]
+        : [];
       /**
        Floor clauses as a person reads them, one per number asked.
        */
@@ -220,6 +232,7 @@ export const createTool: ToolEntry = defineTool({
             ...(location !== undefined ? { location, } : {}),
             ...network,
             ...screen,
+            ...((needs.length === 0) ? {} : { needs, }),
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',
