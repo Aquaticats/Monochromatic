@@ -1160,6 +1160,55 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
         task: task.clone(),
     }];
     let read = |one: i32| return read_process_record(Path::new("/proc"), one);
+    // What: the kernel's answer when this account reads the planted task's record.
+    // Why:  the removal's refusal is built from the kernel refusing that read, so the control first asks for the same answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = read(pid); // Found, Gone or Blind
+    // ```
+    let record: ReadOutcome = read(pid);
+    // What: whether the kernel refused this account the planted task's record.
+    // Why:  a privileged account reads every record, so on such a machine the removal has no refusal to make and this control proves nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (record.kind !== 'blind') { console.error('GIT PROCESS CONTROL NOT RUN: ...'); hidden.kill(); hidden.wait(); return; }
+    // ```
+    if !matches!(record, ReadOutcome::Blind { .. }) {
+        // What: a line naming what this machine lacks.
+        // Why:  the control passes without claiming the refusal was exercised, and the line says an account reads the hidden task.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.error('GIT PROCESS CONTROL NOT RUN: a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders (this account reads the record of a task that set PR_SET_DUMPABLE to 0)');
+        // ```
+        eprintln!(
+            "GIT PROCESS CONTROL NOT RUN: a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders (this account reads the record of a task that set PR_SET_DUMPABLE to 0)"
+        );
+        // What: end the planted task, as the control's own ending below does.
+        // Why:  nothing of this control's may outlive it, including on this early return.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // hidden.kill(); expect(finishedWithin(() => hidden.wait())).toBeDefined();
+        // ```
+        let _killed: std::io::Result<()> = hidden.kill();
+        let ended: Option<std::io::Result<std::process::ExitStatus>> =
+            finished_within(move || return hidden.wait());
+        assert!(
+            ended.is_some_and(|ending| return ending.is_ok()),
+            "the task this control planted ended with it"
+        );
+        // What: answer this test without asking the removal for a refusal.
+        // Why:  the kernel gave this account no refusal for the removal to meet, so its assertions would test nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
     let refused: AHolderItCannotEnd = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
             records_root: Path::new("/proc"),

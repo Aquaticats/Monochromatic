@@ -247,5 +247,46 @@ fn the_process_check_answers_what_git_reports() {
     let direct: Result<GitRelease, String> = ask_git_version(&context);
     let checked: Result<GitRelease, String> = check_git_version(&context);
     assert_eq!(checked, direct);
+    // What: the release the host Git reported, which the process-wide check agreed with.
+    // Why:  the floor assertion below is about this machine's Git, so its own release must be read before asking it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const release: [number, number, number] = direct.ok ?? throw new Error('the host Git reports a readable release');
+    // ```
+    let release: GitRelease = direct.expect("the host Git reports a readable release");
+    // What: whether this machine's Git is older than the release the wrapper was tested with.
+    // Why:  the wrapper accepts an older Git with a warning, so the floor this control proves can only be checked where Git is not older.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (release[0] < minimum[0] || (release[0] === minimum[0] && release[1] < minimum[1])) {
+    // ```
+    if release < MINIMUM_GIT_VERSION {
+        // What: a line naming what this machine's Git reports and the release this control needs.
+        // Why:  the control passes without claiming the floor was checked, and the line tells a reader why.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.error(`GIT VERSION CONTROL NOT RUN: the_process_check_answers_what_git_reports (the host Git reports ${release.join('.')}, older than ${MINIMUM_GIT_VERSION.join('.')} minimum this control proves)`);
+        // ```
+        eprintln!(
+            "GIT VERSION CONTROL NOT RUN: the_process_check_answers_what_git_reports (the host Git reports {}.{}.{}, older than the {}.{}.{} minimum this control proves)",
+            release.0,
+            release.1,
+            release.2,
+            MINIMUM_GIT_VERSION.0,
+            MINIMUM_GIT_VERSION.1,
+            MINIMUM_GIT_VERSION.2,
+        );
+        // What: end this control now that it named what the machine lacks.
+        // Why:  the assertion below needs a host Git at or above the minimum, which this one is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
     assert!(checked.expect("the host Git is supported") >= MINIMUM_GIT_VERSION);
 }
