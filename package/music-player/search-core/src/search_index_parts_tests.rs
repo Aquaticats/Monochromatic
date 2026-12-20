@@ -207,11 +207,20 @@ fn generated_libraries_cut_into_parts_match_the_whole_index_and_the_oracle() {
     let names: Vec<String> = generated_names(count);
     let tracks: Vec<Track> = tracks_of(&names);
     let whole: SearchIndex = whole_index_of(&names);
-    // One part, one track per part and an uneven repeating cut.
+    // One part, one track per part, an uneven repeating cut, and the unequal and many-part shapes this round adds.
+    let tenth: usize = count / 10;
+    let twenty_fifth: usize = count / 25;
+    let hundredth: usize = count / 100;
     let cuts: Vec<(&str, Vec<usize>)> = vec![
         ("one part", vec![names.len()]),
         ("one track per part", vec![1]),
         ("uneven parts", vec![1, 17, 3, 40, 2, 9]),
+        ("one large part with one small one", vec![count - tenth, tenth]),
+        (
+            "parts falling by a factor of four",
+            vec![16 * twenty_fifth, 4 * twenty_fifth, 4 * twenty_fifth, twenty_fifth],
+        ),
+        ("many small parts", vec![hundredth; 100]),
     ];
     for (label, sizes) in cuts {
         // Build one parts index for this cut and check its count and generation.
@@ -528,6 +537,32 @@ fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_who
         fill_parts(&parts, &names, &sizes);
         for query in ["ka", "kal", "kaleidoscope"] {
             assert_parallel_parts_equal(&parts, &whole, &tracks, query, "one large part among many small ones");
+        }
+    }
+}
+
+// What: A forced parallel parts scan over one large part with one small one, four parts falling by a factor of four and many small parts
+//       equals the sequential scan, the whole index and the oracle.
+// Why:  The multi-threaded scan shares candidate work instead of part count, so it splits a large part and groups small parts without changing results.
+#[test]
+fn parallel_parts_scan_with_unequal_and_many_parts_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = generated_names(600);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let twenty_fifth: usize = names.len() / 25;
+    let shapes: Vec<(&str, Vec<usize>)> = vec![
+        ("one large part with one small one", vec![540, 60]),
+        (
+            "parts falling by a factor of four",
+            vec![16 * twenty_fifth, 4 * twenty_fifth, 4 * twenty_fifth, twenty_fifth],
+        ),
+        ("many small parts", vec![names.len() / 100; 100]),
+    ];
+    for (label, sizes) in shapes {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["ka", "kal", "kaleidoscope", "café", "カラス"] {
+            assert_parallel_parts_equal(&parts, &whole, &tracks, query, label);
         }
     }
 }
