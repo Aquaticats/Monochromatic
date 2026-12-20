@@ -474,10 +474,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-19",
+      "version": "nightly-2026-12-20",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-19",
+      "packageId": "nightly-2026-12-20",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -491,7 +491,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-19"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-20"
       },
       "options": {
         "rustComponents": [
@@ -1693,5 +1693,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:01947d7ff362a3cad6ba04277962cd67c13b4e9e9704348311557d3df19ffb6c"
+  "digest": "sha256:aa977b580a49ea2944a949d07d1b601978d9b4a4e7ad0e45a5216b235f990c8d"
 }
