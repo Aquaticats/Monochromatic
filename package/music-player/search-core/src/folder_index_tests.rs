@@ -292,6 +292,18 @@ fn dot_segments_are_dropped_before_grouping() {
     assert_eq!(entries[1].items, vec![track_item(&tracks, 2)]);
 }
 
+// What:     `#[test]` marks the next function as a test case.
+// Why:      Leading punctuation sorts before the plain name in the root collation, so the folder index uses the shared key.
+#[test]
+fn leading_punctuation_folder_precedes_plain_name() {
+    let entries = folder_index(&[track("~Name/x.flac"), track("Name/y.flac")]);
+    let names: Vec<&str> = entries
+        .iter()
+        .map(|entry| return entry.name.as_str())
+        .collect();
+    assert_eq!(names, vec!["~Name", "Name"]);
+}
+
 // What:     `#[test]` marks the next function as a test case. This case is an extra with no Kotlin counterpart.
 // Why:      A control character in a subfolder name becomes a space in its header.
 #[test]
