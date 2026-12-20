@@ -9,7 +9,7 @@
 //!  and this module owns only the trim and empty-to-`None` step that follows it.
 
 /// Folder list types that the track rows are built from.
-use crate::folder_index::{
+use search_core::folder_index::{
     FolderEntry,
     FolderListItem,
     FolderTrackRow,
@@ -24,32 +24,23 @@ use crate::track_measure::{
 };
 /// The map type the measures arrive in.
 use std::collections::HashMap;
-
 /// What:
-///      `const TRACK_PATH_SEPARATOR: char = '/';`.
-///  Splits a display path into folder and file.
+///      `use search_core::track_entries::{EXTENSION_SEPARATOR, TRACK_PATH_SEPARATOR, file_name_of, track_title_for};`
+///  brings the shared title and path helpers.
 /// Why:
-///       Display paths join segments with `/`,
-///  so the split uses the same character.
+///      The track list and Search show the same title for a track and split paths with the same characters,
+///  so both call the crate's one implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TRACK_PATH_SEPARATOR = "/";
+/// import { EXTENSION_SEPARATOR, TRACK_PATH_SEPARATOR, fileNameOf, trackTitleFor } from "search_core/track_entries";
 /// ```
-const TRACK_PATH_SEPARATOR: char = '/';
-
-/// What:
-///      `const EXTENSION_SEPARATOR: char = '.';`.
-///  Splits a file name from its extension.
-/// Why:
-///       Only the last dot counts,
-///  and a leading dot keeps the name whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EXTENSION_SEPARATOR = ".";
-/// ```
-const EXTENSION_SEPARATOR: char = '.';
+use search_core::track_entries::{
+    EXTENSION_SEPARATOR,
+    TRACK_PATH_SEPARATOR,
+    file_name_of,
+    track_title_for,
+};
 
 /// What:
 ///      `pub struct TrackRowModel { index_in_library, title, supporting_line, is_current }`.
@@ -101,24 +92,6 @@ pub enum TrackListEntry {
         /// Number of tracks listed directly under this header.
         track_count: usize,
     },
-}
-
-/// What:
-///      `fn file_name_of(display_path: &str) -> &str`.
-///  The part after the last `/`,
-///  or the whole path.
-/// Why:
-///       A path with no folder is just a file name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fileNameOf = (p: string) => p.substring(p.lastIndexOf("/") + 1);
-/// ```
-fn file_name_of(display_path: &str) -> &str {
-    return match display_path.rsplit_once(TRACK_PATH_SEPARATOR) {
-        Some((_, file_name)) => file_name,
-        None => display_path,
-    };
 }
 
 /// What:
@@ -176,26 +149,6 @@ fn extension_of(file_name: &str) -> &str {
     return match file_name.rfind(EXTENSION_SEPARATOR) {
         Some(dot_index) if dot_index > 0 => &file_name[dot_index + 1..],
         _ => "",
-    };
-}
-
-/// What:
-///      `pub fn track_title_for(display_path: &str) -> String`.
-///  The file name without its last extension.
-/// Why:
-///       Only the last extension is dropped,
-///  so `01 Song.v2.flac` keeps `.v2`,
-///  and a hidden name stays whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const trackTitleFor = (p: string) => { const f = p.split("/").pop()!; const i = f.lastIndexOf("."); return i <= 0 ? f : f.slice(0, i); };
-/// ```
-pub fn track_title_for(display_path: &str) -> String {
-    let file_name = file_name_of(display_path);
-    return match file_name.rfind(EXTENSION_SEPARATOR) {
-        Some(dot_index) if dot_index > 0 => file_name[..dot_index].to_string(),
-        _ => file_name.to_string(),
     };
 }
 

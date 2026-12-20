@@ -19,7 +19,7 @@ use music_player::template_model::{
     playing_template_fields,
 };
 /// Imports the title that a track shows.
-use music_player::track_entries::track_title_for;
+use search_core::track_entries::track_title_for;
 /// Imports the track measure and the field filler.
 use music_player::track_measure::{
     TrackMeasure,

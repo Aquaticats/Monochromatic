@@ -9,8 +9,8 @@ use crate::ui_screen::{
 };
 use crate::ui_test_support::fresh_window_at;
 use crate::ui_test_support::load_library;
-use music_player::search_matcher::SearchHighlight;
-use music_player::search_results::SearchResult;
+use search_core::search_matcher::SearchHighlight;
+use search_core::search_results::SearchResult;
 
 // What:     A track result at library position `index`.
 // Why:      The cases need only the kind, the position and the folder.

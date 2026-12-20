@@ -710,29 +710,6 @@ mod template_fixtures;
 pub mod track_supporting_line;
 
 /// What:
-///      `pub mod track;` the one-track value (`src/track.rs`) with its URI and display path.
-/// Why:
-///       Folder and search modules group tracks by display path,
-///  so they share this record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as track from "./track";
-/// ```
-pub mod track;
-
-/// What:
-///      `pub mod display_path;` joins and sanitizes display paths (`src/display_path.rs`).
-/// Why:
-///       Folder rows and search results both show the same `/`-joined path text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as displayPath from "./display_path";
-/// ```
-pub mod display_path;
-
-/// What:
 ///      `pub mod folder_rail;` the folder rail sections and collation keys (`src/folder_rail.rs`).
 /// Why:
 ///       The folder picker and the search page both sort folder names with the same collation rule.
@@ -742,19 +719,6 @@ pub mod display_path;
 /// export * as folderRail from "./folder_rail";
 /// ```
 pub mod folder_rail;
-
-/// What:
-///      `pub mod folder_index;` groups the library into folders and their flat track lists (`src/folder_index.rs`).
-/// Why:
-///       The folder picker,
-///  the search page,
-///  and the player content all read the same folder layout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as folderIndex from "./folder_index";
-/// ```
-pub mod folder_index;
 
 /// What:
 ///      `pub mod track_entries;` the flat track rows for one folder,
@@ -784,86 +748,6 @@ pub mod track_entries;
 /// export * as playerContent from "./player_content";
 /// ```
 pub mod player_content;
-
-/// What:
-///      `pub mod non_spacing_mark;` tests for non-spacing marks,
-///  used by the search matcher
-///  (`src/non_spacing_mark.rs`).
-/// Why:
-///       Search ignores combining marks when it compares text,
-///  so the matcher needs this predicate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as nonSpacingMark from "./non_spacing_mark";
-/// ```
-pub mod non_spacing_mark;
-
-/// What:
-///      `pub mod search_matcher;` the case- and mark-insensitive search matcher (`src/search_matcher.rs`).
-/// Why:
-///       Search results and the search page both need the same match and highlight offsets.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as searchMatcher from "./search_matcher";
-/// ```
-pub mod search_matcher;
-
-/// What:
-///      `pub mod search_results;` the ranked search results and their state (`src/search_results.rs`).
-/// Why:
-///       The search page renders these results,
-///  and their order and limit are fixed here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as searchResults from "./search_results";
-/// ```
-pub mod search_results;
-
-/// What:
-///      `pub mod search_index;` the in-memory Search index (`src/search_index.rs`).
-/// Why:
-///       D112 moves Search onto normalized names in memory with first-character buckets,
-///  so a keystroke tests a bucket instead of the whole library.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as searchIndex from "./search_index";
-/// ```
-pub mod search_index;
-
-/// What:
-///      `mod search_index_text;` the text arena and title normalizer of the index (`src/search_index_text.rs`).
-/// Why:
-///       One buffer per list of names keeps a million names to a few allocations.
-mod search_index_text;
-
-/// What:
-///      `mod search_index_batch;` batch preparation for the index (`src/search_index_batch.rs`).
-/// Why:
-///       Normalization and key extraction run before the write lock is taken.
-mod search_index_batch;
-
-/// What:
-///      `mod search_index_rank;` the tier test and best-five-hundred selection (`src/search_index_rank.rs`).
-/// Why:
-///       Ranking needs integer keys first and string keys only for ties.
-mod search_index_rank;
-
-/// What:
-///      `mod search_index_top;` the single-character answer cache (`src/search_index_top.rs`).
-/// Why:
-///       A one-character query matches a large share of the library,
-///  so its answer is kept and merged with later tracks.
-mod search_index_top;
-
-/// What:
-///      `mod search_index_query;` query answering for the index (`src/search_index_query.rs`).
-/// Why:
-///       Keeps `SearchIndex::search` and row building apart from the index storage.
-mod search_index_query;
 
 /// What:
 ///      `pub mod search_service;` the Search worker thread,

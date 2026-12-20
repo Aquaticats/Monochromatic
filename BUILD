@@ -252,7 +252,7 @@ files(name="workspace_sources_package_monorepo-task_core-exec", sources=["packag
 
 files(name="workspace_sources_package_monorepo-task_pants-build", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_music-player_desktop-app", sources=["package/music-player/paired-text/**", "package/music-player/truepeak-core/**"])
+files(name="workspace_sources_package_music-player_desktop-app", sources=["package/music-player/paired-text/**", "package/music-player/search-core/**", "package/music-player/truepeak-core/**"])
 
 files(name="workspace_sources_package_music-player_desktop-e2e", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
