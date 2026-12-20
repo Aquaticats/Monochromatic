@@ -26,7 +26,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:37:09-05:00)
+## State (2026-12-20T10:41:51-05:00)
 
 Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -55,11 +55,15 @@ Shared Search:
    the vet report with its ranking,
    which goes to the owner before step 7.
 - `shared-search-index-without-concurrency-locks-shapes-measured`
-   (branch `docs/planning-shared-search-index-without-concurrency-locks`):
-   the shapes a surface without concurrency locks can take,
-   each measured,
-   as a proposal in `doc/planning/`.
-   The owner sees it before step 2 starts.
+   (branch `docs/planning-shared-search-index-without-concurrency-locks`,
+   kept while the round goes on):
+   its proposal is on `main`,
+   `doc/planning/music-player-shared-search-index-without-concurrency-locks.md`.
+   Its first ranking rests on a comparison that mixes two things
+   (parts scanned one after another against a whole index scanned on four threads),
+   so the round was resumed for four more measurements and a second look at the ranking.
+   The owner sees it after that,
+   before step 2 starts.
 
 The Pi launcher:
 
@@ -148,10 +152,10 @@ the screen rounds call it.
    on a million synthetic paths triples made one query about 2 ms faster.
    The owner is asked about triples together with the collator,
    once the collator measurements are in.
-   The measuring run printed one track's path,
-   two file names and the library's root folder to the writer pool's provider
-   before a note from the session reached it;
-   the owner was told.
+   The measuring run printed one track's path and two file names with their folder
+   to the writer pool's provider before a note from the session reached it,
+   and the library's root folder about five seconds after the note was delivered;
+   the owner was told of all three.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
