@@ -209,7 +209,6 @@ val buildHeadingHost by tasks.registering(Exec::class) {
     workingDir(headingNativeDir)
     inputs.files(headingNativeDir.files("Cargo.toml", "Cargo.lock", "build.rs"))
     inputs.dir(headingNativeDir.dir("src"))
-    inputs.dir(headingNativeDir.dir("vendor"))
     inputs.dir(rootProject.layout.projectDirectory.dir("../paired-text/src"))
     inputs.file(rootProject.layout.projectDirectory.file("../paired-text/Cargo.toml"))
     outputs.file(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
