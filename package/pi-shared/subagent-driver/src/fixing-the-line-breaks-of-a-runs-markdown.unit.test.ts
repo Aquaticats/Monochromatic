@@ -193,7 +193,7 @@ async function fixtureGit({
 /**
  How the stand-in linter behaves.
  */
-type StandInLinterMode = 'fix' | 'fail-after-change' | 'invalid-after' | 'code-change' | 'none';
+type StandInLinterMode = 'fix' | 'fail-after-change' | 'invalid-after' | 'code-change' | 'none' | 'only-retired';
 
 /**
  Writes the stand-in linter of one fixture checkout: a stand-in, defined here, for the real `monochromatic-lint --fix` the step runs.
@@ -213,10 +213,11 @@ async function writeStandInLinter({
   /**
    The folder the checkout's installed linter lives in, where the step looks for it.
    */
+  // The retired folder name is assembled here so the live repository holds no such line.
   const folder = join(
     checkout,
     '.cache',
-    'chromapm-bin',
+    (mode === 'only-retired') ? ['toolchain', 'bin',].join('-',) : 'chromapm-bin',
   );
   await mkdir(folder, { recursive: true, },);
   /**
@@ -932,6 +933,21 @@ await describe({
             const summary = JSON.parse(await readFile(join(fixture.runFolder, 'summary.json',), 'utf8',),) as Record<string, unknown>;
             expect(summary[MARKDOWN_LINE_BREAKS_FIELD],).toBe(answer.line,);
             expect(summary.endReason,).toBe('idle',);
+          },
+        },),
+        it({
+          name: 'treats a linter in the retired cache folder as missing',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const fixture = await makeBranchFixture({
+              folder: folder.path,
+              linterMode: 'only-retired',
+            },);
+            const before = await commitCountOf({ fixture, },);
+            const answer = await runTheStep({ fixture, },);
+            expect(answer.line,).toContain('could not be started',);
+            expect(await textIn({ fixture, path: 'doc/a.md', },),).toBe('one two\n',);
+            expect(await commitCountOf({ fixture, },),).toBe(before,);
           },
         },),
         it({

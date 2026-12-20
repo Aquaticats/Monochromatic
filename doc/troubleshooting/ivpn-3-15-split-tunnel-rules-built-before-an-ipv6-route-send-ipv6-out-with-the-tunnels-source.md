@@ -1834,7 +1834,8 @@ the whole PR batch ran and returned the same results as below.
   `'ip6tables'` open #447 and #344,
   closed #406,
   #223 and #93;
-  `'IPv6'` the same open and closed neighbourhood as the 2026-12-19 section above;
+  `'IPv6'` the same open and closed neighbourhood as the section "The duplicate search,
+  2026-12-19";
   `'masquerade'` none;
   `'exclude'` open #718,
   #624,

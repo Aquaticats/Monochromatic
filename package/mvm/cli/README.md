@@ -1613,7 +1613,7 @@ The window this closed,
 its measurement and what is still open:
 [`doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md`](../../../doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md).
 
-### Which tasks read the built copy, and build it first
+### Which tasks read the built copy
 
 44 of this package's 47 unit test files read `dist/final/node`,
 counted over the import statements on 2026-11-29:
@@ -1624,19 +1624,25 @@ and two read the built launcher `dist/final/node/cli.mjs`.
 A fixture they import,
 `src/backend/ovh/fixture.ovh-api-stand-in.ts`,
 imports it too.
-So every target that reads that copy declares the build in its `BUILD` file:
-`test:unit` depends on `build`,
-the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
-and `lint:types`,
-`lint:oxlint` and `format:oxlint` depend on `build:js:node`,
-the task that writes `dist/final/node`.
-`lint` runs its two readers one after the other rather than through the shared fanout template,
-because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+A test task builds nothing:
+`test:unit` and the live provisioners `test:hetzner`,
+`test:ovh` and `test:gcloud` declare no build step.
+Unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
+A caller that needs a fresh copy runs `pants --no-pantsd export-codegen //package/mvm/cli:build` before its test task.
+The lint readers keep the build that writes `dist/final/node`:
+`lint:oxlint` and `format:oxlint` depend on `build.js.node`,
+and `lint` runs its steps one after the other rather than through the shared fanout template,
+so one reader never writes `dist` while the other reads it.
+`lint:types` builds nothing,
+and `buildAndLint.types` depends on `build`.
 
-Without those declarations a worktree whose copy is older than its sources fails on files the branch never touched:
+With a stale copy a worktree whose copy is older than its sources fails on files the branch never touched:
 on 2026-11-29 a worktree made from `main` ran `lint:types` against the main checkout's build and got 46 `tsc` errors in 12 files,
 every one a name that copy does not export (issue 6707).
-The cost is one `build:js:node` per reader.
+The cost is one `build.js.node` per oxlint reader.
 Measured in that worktree against the same task with its declaration removed and restored between runs,
 eight rounds of each arm interleaved,
 each in a scope capped at 3 CPUs,
@@ -1652,9 +1658,8 @@ the one part it reports itself is rolldown's own line,
 A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
 almost all of it mise's start-up rather than the build,
 and the check does not pay that a second time because the task runner runs the dependency in its own process.
-`buildAndTest` still builds before it calls `test:unit`,
-which now builds a second time;
-the second build rewrites the same artifact.
+`buildAndTest` still builds before it calls `test:unit`;
+`test:unit` itself builds nothing.
 
 ### Refreshing an older checkout's shim
 

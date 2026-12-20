@@ -358,7 +358,8 @@ fn hidden_edits_in_one(
 ///  and one cut off before its index was published leaves the checked-out files without an index.
 ///  No index means no marked entry can carry a hidden edit,
 ///  so the folder of only `.git` may go,
-///  and a folder with files may go only when every file equals the tree of `HEAD` and no non-ignored extra file stands beside them.
+///  and a folder with files may go only when its files equal the tree of a commit a branch reaches
+///  and no non-ignored extra file stands beside them.
 ///  A live add claim keeps it untouched,
 ///  and a modified or extra file keeps it and names what stopped it.
 ///

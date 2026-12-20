@@ -287,19 +287,26 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
-## Tasks that read the built copy build it first
+## Tasks that read the built copy
 
 All three of this package's unit test files read `dist/final/node`,
 through `exports-for-built-artifact-tests.mjs` or the built bin:
 `response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
 and `index.unit.test.ts` spawns the second.
-So every target that reads that copy declares the build in its `BUILD` file:
-`test:unit` depends on `build`,
-and `lint:types`,
-`lint:oxlint` and `format:oxlint` depend on `build:js:node`.
-`lint` runs its two readers one after the other rather than through the shared fanout template,
-because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
-Without those declarations a worktree whose `dist` is older than its sources fails on files the branch never touched:
+A test task builds nothing:
+`test.unit` declares no build step,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
+A caller that needs a fresh copy runs `pants --no-pantsd export-codegen //package/mcp/mvm:build` before `test.unit`.
+The lint readers keep the build that writes that copy:
+`lint:oxlint` and `format:oxlint` depend on `build.js.node`,
+and `lint` runs its steps one after the other rather than through the shared fanout template,
+so one reader never writes `dist` while the other reads it.
+`lint:types` builds nothing,
+and `buildAndLint.types` depends on `build`.
+Without a fresh copy a worktree whose `dist` is older than its sources fails on files the branch never touched:
 on 2026-11-29,
 a worktree made from `main` failed `lint:types` with
 `error TS2305: Module '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`

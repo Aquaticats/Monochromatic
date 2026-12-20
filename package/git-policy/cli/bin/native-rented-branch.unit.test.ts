@@ -27,6 +27,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GUEST_BACKENDS,
+} from './mvm-guest-backend.ts';
+import {
+  listPrefixOf,
+  machineCleanupOf,
+} from './native-rented-branch-cleanup.ts';
+import {
   landingCommandWordsOf,
   landingLogPathOf,
   runLandingCalls,
@@ -34,6 +41,7 @@ import {
 import {
   accountIsFullOf,
   filterSlugOf,
+  runRentedTaskInWorktree,
   scriptActionOf,
   stepLogNameOf,
   stepNameSlugOf,
@@ -458,6 +466,143 @@ process.exitCode = await main({
 }
 
 await describe({
+  name: 'the resolved backend of a branch check\'s cleanup and task',
+  children: [
+    it({
+      name: 'lists the round\'s prefix through the backend the check resolved, which for the virtual provider sweeps all three',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'branch-cleanup-backend-', },);
+        await using standIn = await createMvmStandIn({
+          answers: {
+            list: [{ status: 0, stdout: 'qa-r1                    active libvirt\n', },],
+          },
+        },);
+        /**
+         What the prefix listing read.
+         */
+        const listed = await listPrefixOf({
+          prefix: 'qa-',
+          repositoryRoot: scratch.path,
+          environment: {
+            ...standIn.environment,
+            MVM_BACKEND: 'ovh',
+          },
+          backend: GUEST_BACKENDS['local-beam-gcloud'],
+        },);
+        expect(listed.status,).toBe(0,);
+        expect(listed.names,).toEqual(['qa-r1',],);
+        expect(listed.output,).toContain('active libvirt',);
+        expect(await standInCalls({ path: standIn.callsPath, },),).toEqual([
+          JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', 'qa-',], },),
+        ],);
+      },
+    },),
+    it({
+      name: 'destroys both slots through the resolved backend and lists each prefix through it, naming the backend in the line',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'branch-cleanup-sweep-', },);
+        await using standIn = await createMvmStandIn({
+          answers: {
+            list: [{ status: 0, stdout: '', },],
+          },
+        },);
+        /**
+         The printed lines.
+         */
+        const printed: string[] = [];
+        /**
+         Every rented task the cleanup asked for.
+         */
+        const requests: { readonly action: string; readonly slot: string; readonly backendKind: string }[] = [];
+        /**
+         The state that holds whether the listings proved the prefixes empty.
+         */
+        const state = { proved: true, };
+        {
+          await using _cleanup = machineCleanupOf({
+            worktree: scratch.path,
+            repositoryRoot: scratch.path,
+            machines: { r1: 'qa-r1', r2: 'qb-r2', },
+            letters: 'qa',
+            testLetters: 'qb',
+            environment: standIn.environment,
+            backend: GUEST_BACKENDS['local-beam-gcloud'],
+            runTask: async (request,) => {
+              requests.push({ action: request.action, slot: request.slot, backendKind: request.backend.kind, },);
+              return answerOf({},);
+            },
+            print: (line: string,) => {
+              printed.push(line,);
+            },
+            state,
+          },);
+        }
+        expect(state.proved,).toBe(true,);
+        expect(requests,).toEqual([
+          { action: 'destroy', slot: 'r1', backendKind: 'local-beam-gcloud', },
+          { action: 'destroy', slot: 'r2', backendKind: 'local-beam-gcloud', },
+        ],);
+        expect(printed.filter(function lists(line: string,): boolean {
+          return line.startsWith('listing after on the local-beam-gcloud backend: ');
+        },),).toHaveLength(2,);
+        expect(await standInCalls({ path: standIn.callsPath, },),).toEqual([
+          JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', 'qa-',], },),
+          JSON.stringify({ verb: 'list', args: ['--backend', 'local-beam-gcloud', 'list', '--prefix', 'qb-',], },),
+        ],);
+      },
+    }),
+    it({
+      name: 'runs an action in the branch worktree\'s rented-machine script with the resolved backend on its words and in its environment',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'branch-task-backend-', },);
+        /**
+         The branch worktree the task script stands in.
+         */
+        const worktree = join(scratch.path, 'worktree',);
+        /**
+         The file the stand-in rented-machine script records its own words and variable in.
+         */
+        const recordPath = join(scratch.path, 'task-record.json',);
+        await writeFileAt({
+          path: join(worktree, 'package/git-policy/cli/package.json',),
+          text: '{"type":"module"}\n',
+        },);
+        await writeFileAt({
+          path: join(worktree, 'package/git-policy/cli/bin/native-rented-machine.ts',),
+          text: `import { writeFileSync } from 'node:fs'\nwriteFileSync(process.env.TASK_RECORD, JSON.stringify({ argv: process.argv.slice(2), MVM_BACKEND: process.env.MVM_BACKEND }))\n`,
+        },);
+        /**
+         What the task's run answered.
+         */
+        const answer = await runRentedTaskInWorktree({
+          worktree,
+          backend: GUEST_BACKENDS['local-beam-gcloud'],
+          action: 'check',
+          slot: 'r1',
+          machine: 'qa-r1',
+          filterWords: ['a_filter',],
+          environment: {
+            ...environmentAFixtureChildMayInherit(),
+            MVM_BACKEND: 'beam',
+            TASK_RECORD: recordPath,
+          },
+        },);
+        expect(answer.status,).toBe(0,);
+        /**
+         What the stand-in script recorded.
+         */
+        const recorded = JSON.parse(await readFile(recordPath, 'utf8',),) as {
+          readonly argv: readonly string[];
+          readonly MVM_BACKEND: string;
+        };
+        expect(recorded.argv,).toEqual(['check', '--backend', 'local-beam-gcloud', 'qa-r1', 'a_filter',],);
+        expect(recorded.MVM_BACKEND,).toBe('local-beam-gcloud',);
+      },
+    }),
+  ],
+},);
+
+await describe({
   name: 'native-rented-branch task pieces',
   children: [
     it({
@@ -474,11 +619,12 @@ await describe({
         expect(stepNameSlugOf({ action: 'test:binary', },),).toBe('test-binary',);
         expect(filterSlugOf({ filterWords: ['A::b',], },),).toBe('-b',);
         expect(stepLogNameOf({
+          backendKind: 'ovh',
           letters: 'qa',
           slot: 'r2',
           action: 'test',
           filterWords: ['',],
-        },),).toBe('beam-qa-r2-test-.log',);
+        },),).toBe('ovh-qa-r2-test-.log',);
       },
     },),
     it({
@@ -931,7 +1077,7 @@ await describe({
         expect(printed.join('\n',),).toContain('the worktree made for the branch: remove exit 0',);
         expect(printed.join('\n',),).toContain('destroy r1 exit 0',);
         expect(printed.filter(function listing(line: string,): boolean {
-          return line.startsWith('listing after: ',);
+          return line.startsWith('listing after on the ovh backend: ',);
         },),).toHaveLength(2,);
         expect(await readFile(landSettingsPath.replace('.json', '.log',), 'utf8',),).toContain('LANDED fix/topic',);
       },
@@ -1071,7 +1217,7 @@ await describe({
         expect(await readFile(join(
           scratch.path,
           'step-logs',
-          'beam-qa-r1-test-.log',
+          'ovh-qa-r1-test-.log',
         ), 'utf8',),).toContain('a::new_failure',);
       },
     },),
@@ -1267,7 +1413,7 @@ await describe({
         expect(status,).toBe(1,);
         expect(landed.called,).toBe(false,);
         expect(printed,).toContain('NOT LANDED, the listing after the destroys did not prove the machines of the round gone',);
-        expect(printed.join('\n',),).toContain('listing after: <machine> active',);
+        expect(printed.join('\n',),).toContain('listing after on the ovh backend: <machine> active',);
       },
     },),
     it({
@@ -1513,7 +1659,7 @@ await describe({
         expect(output,).toContain('destroy r1 exit 0',);
         expect(output,).toContain('destroy r2 exit 0',);
         expect(printed.filter(function listing(line: string,): boolean {
-          return line.startsWith('listing after: ',);
+          return line.startsWith('listing after on the ovh backend: ',);
         },),).toHaveLength(2,);
         expect(output,).toContain('== land-fixture.json',);
         expect(output,).toContain('LANDED fix/topic',);
@@ -1524,7 +1670,7 @@ await describe({
         const checkLog = await readFile(join(
           scratch.path,
           'step-logs',
-          'beam-qa-r1-check-.log',
+          'ovh-qa-r1-check-.log',
         ), 'utf8',);
         expect(checkLog,).toContain('<machine>',);
         expect(checkLog,).not.toContain('qa-r1',);

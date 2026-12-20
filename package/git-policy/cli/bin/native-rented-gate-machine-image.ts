@@ -55,13 +55,22 @@ import {
 export const RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04';
 
 /**
+ The image family a Google Cloud gate machine boots when the run names no image: `mvm`'s default
+ (`package/mvm/cli/src/backend/gcloud/config.ts`, `GCLOUD_DEFAULT_IMAGE_FAMILY`), which is the Ubuntu 24.04 release the
+ recipe prepares.
+ */
+export const RENTED_GATE_GCLOUD_GUEST_IMAGE = 'ubuntu-2404-lts-amd64';
+
+/**
  The words the guest recipe's `create` step is given so the machine it makes boots the gate's image and is made at the
  gate's size.
 
- OVHcloud's catalogue names the image, which the recipe reads as `--guest-image`; Beam and libvirt take their own
- default Ubuntu 24.04 image, so no image word is given there, because a catalogue name is no registry image reference or
- template either of them boots. The size words are the floors a backend without named sizes takes, which the recipe
- forwards to `mvm create` beside the image word.
+ OVHcloud's catalogue names the image, which the recipe reads as `--guest-image`; Beam, Google Cloud, the virtual provider
+ and libvirt take their own default Ubuntu 24.04 image, so no image word is given there, because a catalogue name is no
+ registry image reference or template any of them boots. Google Cloud's default is the
+ {@link RENTED_GATE_GCLOUD_GUEST_IMAGE} family from `ubuntu-os-cloud`, and the virtual provider's chosen provider picks
+ its own default, so the line {@link gateMachineImageLineOf} prints names the image each turns to. The size words are
+ the floors a backend without named sizes takes, which the recipe forwards to `mvm create` beside the image word.
 
  @param backend - the backend this call resolves, whose kind decides the image and size words
 
@@ -92,9 +101,9 @@ export function gateMachineCreateWords({ backend, }: { readonly backend: GuestBa
  still a call whose containers run on that machine's kernel, so the choice is stated either way. The kernel the machine
  it meets actually boots is the other line {@link gateMachineKernelLineOf} prints.
 
- OVHcloud's catalogue names the gate's image and its kernel answers the six controls' three calls; Beam and libvirt boot
- their own default Ubuntu 24.04 image, and the kernel line printed after preparation says what their containers
- actually run on.
+ OVHcloud's catalogue names the gate's image and its kernel answers the six controls' three calls; Beam, Google Cloud,
+ the virtual provider and libvirt boot an Ubuntu 24.04 image, and the kernel line printed after preparation says what
+ their containers actually run on.
 
  @param name - the machine this call drives
 
@@ -119,6 +128,12 @@ export function gateMachineImageLineOf({
   }
   if (backend.kind === 'beam') {
     return `git-policy rented gate: '${name}' is made from Beam's own default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+  }
+  if (backend.kind === 'gcloud') {
+    return `git-policy rented gate: '${name}' is made from Google Cloud's ${RENTED_GATE_GCLOUD_GUEST_IMAGE} Ubuntu 24.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+  }
+  if (backend.kind === 'local-beam-gcloud') {
+    return `git-policy rented gate: '${name}' is made from the Ubuntu 24.04 image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's ${RENTED_GATE_GCLOUD_GUEST_IMAGE} family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
   }
   return `git-policy rented gate: '${name}' is made from the libvirt default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below`;
 }

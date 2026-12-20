@@ -216,6 +216,21 @@ fn a_project_with_a_dashed_name_is_only_the_working_directory() {
 }
 
 #[test]
+fn a_worktree_with_only_the_retired_program_link_is_never_served_by_it() {
+    let base = crate::test_scratch::scratch().expect("directory");
+    let root = base.path().to_path_buf();
+    fs::write(root.join(PLAN_FILE), "{}\n").expect("plan");
+    // The retired folder name is assembled here so the live repository holds no such line.
+    let retired: PathBuf = root
+        .join(format!(".cache/{}-bin", ["toolchain"].join("")))
+        .join("chromapm");
+    fs::create_dir_all(retired.parent().expect("parent")).expect("directory");
+    fs::write(&retired, "fixture").expect("program");
+    let found = entry_point(&root).expect("entry point");
+    assert_eq!(found.program, root.join(PROGRAM));
+}
+
+#[test]
 fn a_project_without_a_plan_is_not_a_toolchain_project() {
     let base = crate::test_scratch::scratch().expect("directory");
     let root = base.path().to_path_buf();

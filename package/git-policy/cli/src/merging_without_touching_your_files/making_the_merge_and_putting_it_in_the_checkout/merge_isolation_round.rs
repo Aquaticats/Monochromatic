@@ -53,10 +53,9 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The merge another command left open in this checkout,
 /// the bounded wait for it,
 /// and the checks that this merge may not write under it.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_open_merge::{
-    the_forwarded_command_that_outlasted_its_wait,
-    the_merge_that_outlasted_its_wait,
-};
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_open_merge::the_merge_that_outlasted_its_wait;
+/// The wait for an open merge before a command this wrapper forwards to native Git.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_waiting_for_a_forwarded_command::wait_before_a_forwarded_command;
 /// Recovery of the merges a dead process left,
 /// before this merge reads the checkout.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_before_the_merge::recover_dead_merges;
@@ -112,8 +111,6 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     MergeShape,
     ParsedMerge,
     parse_merge_shape,
-    runs_no_merge_of_its_own,
-    the_command_as_typed,
 };
 /// The two questions a finish asks about the terminal before it ends an operation Git left stopped.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::{
@@ -139,39 +136,6 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-/// What:
-///  Wait for the merge another command left open in this checkout,
-///  before a command this wrapper does not complete goes to Git unchanged.
-/// Why:
-///   Native Git refuses every merge of a checkout that holds unmerged files,
-///  so without this wait such a command ends at once on that refusal however soon the open merge ends (issue 6908).
-///   The owner chose the wait on 2026-12-04,
-///   and the record is
-///   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///   section "A merge typed with an option the wrapper passes to Git waits for the open merge first".
-///   Nothing of such a command is saved,
-///   and the lines of its wait say so;
-///   a line that makes no merge of its own,
-///   which is a command on the open merge or a help request,
-///   does not wait for one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitBeforeAForwardedCommand(region, session, gitDir) { if (runsNoMergeOfItsOwn(region)) return; wait({ what: forwarded(theCommandAsTyped(region)) }); }
-/// ```
-fn wait_before_a_forwarded_command(
-    region: &[OsString],
-    session: &Session,
-    git_dir: &Path,
-) {
-    if runs_no_merge_of_its_own(region) {
-        return;
-    }
-    // The whole command as the person typed it, which is what the wait's lines name.
-    let typed: String = the_command_as_typed(region);
-    let _ = the_forwarded_command_that_outlasted_its_wait(typed.as_str(), session, git_dir);
-}
-
 /// What:
 ///  One round of the attempt:
 /// everything from the recovery of dead merges to the application,

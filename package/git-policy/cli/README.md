@@ -2113,15 +2113,22 @@ revert,
 sequence or held index lock is recorded in its own Git directory,
 and no commit is named only by this worktree's records,
 and either the folder holds nothing but its own `.git` file
-or every checked-out file equals the tree of `HEAD`
-and no file Git's ignore rules do not cover stands beside it.
+or its files equal the tree of a commit the repository reaches from a branch
+and no file Git's ignore rules do not cover stands beside them.
 That comparison is `worktree_clean_tree_without_index.rs`:
 Git builds a temporary private index from `HEAD`,
 one `git status --porcelain -z` runs against the worktree through it,
-and Git's own attributes,
-filters and ignore rules judge every file.
-A modified,
-missing or untracked file keeps the folder and the refusal names it;
+and its empty listing accepts files equal to `HEAD`.
+When they differ,
+`worktree_clean_tree_matches_a_branch_commit.rs` has Git build a temporary tree of the worktree through the same index,
+in a temporary object store whose alternate is the repository's own,
+and accepts it when the root tree of a commit under `refs/heads` equals that tree.
+Git's own attributes,
+filters and ignore rules judge every file,
+and a path tracked in `HEAD` keeps its place in the temporary index even when an ignore rule matches it.
+An ignored path that `HEAD` does not track stays out of the temporary tree,
+so a worktree whose matching commit adds one is kept.
+A file that matches no commit a branch reaches keeps the folder and the refusal names it;
 the same proof is the cleanliness proof a bound slot's removal runs,
 so a managed clone cut off before its index was published is removed the same way.
 The wrapper's own managed lock on the registration goes with it;
@@ -10779,18 +10786,26 @@ and the same account runs the work.
 ```sh
 # Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
-# are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
-# eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
+# are refused on purpose, so a pasted example reaches no provider. Beam, Google Cloud and the virtual provider
+# take the four vCPUs and sixteen gibibytes the gate asks them for; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend local-beam-gcloud --prefix sample sample-r1
 ```
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
   which is the first three characters of the machine's name,
   refuses a second machine of that prefix,
-  prepares it,
+  prints its first line with the provider and the machine it names,
+  and,
+  through `local-beam-gcloud`,
+  reads the concrete provider the create landed on from `mvm`'s provider record
+  and shows it on the line and in the destroy and listing sentences;
+  the listing rows name the provider after the machine's state,
+  so a reader sees where the round's machine stands.
+  It prepares the machine,
   checks that this worktree's commit is pushed,
   fetches that full commit from its anonymous public remote on the machine,
   refuses an unpushed commit here with the command that pushes it,
@@ -10823,19 +10838,32 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend o
   (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
-  it ends every machine of the round's prefix,
-  names each machine it left with the command that ends it,
-  and ends zero only once a second listing named no machine of the prefix.
+  it ends every machine of the round's prefix through the resolved backend,
+  names the provider and each machine it left with the command that ends it,
+  and ends zero only once a second listing through that backend named no machine of the prefix.
+  Through `local-beam-gcloud`,
+  that listing and destroy sweep every provider of the chain,
+  and the destroy command it prints is the virtual one,
+  which ends a machine on whichever provider holds it.
   A call asks for the size its work needs,
-  eight vCPUs and sixteen gibibytes:
+  eight vCPUs and sixteen gibibytes on OVHcloud and libvirt,
+  and four vCPUs and sixteen gibibytes on Beam,
+  Google Cloud and the virtual provider:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
   (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
-  and Beam and libvirt through `mvm create --vcpus 8 --memory 16`.
-  `--flavor` on a backend with no catalogue of named sizes (Beam or libvirt) is refused before anything reaches a
-  provider,
+  and Beam,
+  Google Cloud,
+  the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`.
+  Beam asks four because its account limits concurrent vCPUs;
+  Google Cloud asks four because its global CPU quota is close to Beam's plan;
+  and the virtual provider asks four because its create may land on Beam.
+  `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
-  `launcher exec -- mvm --backend <kind> sizes --vcpus 8 --memory 16` to type.
+  `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
+  Those backends are Beam,
+  Google Cloud,
+  the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`bin/native-rented-gate-machine-image.ts`),
@@ -10851,9 +10879,14 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend o
   which answered both.
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
-  Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name,
-  and every call prints the image it chose and the kernel release the machine answered,
-  because OVHcloud moves a catalogue image without asking and Beam's kernel is Beam's own.
+  Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name;
+  Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`;
+  and the virtual provider boots whichever of the three its create landed on.
+  Every call prints the image it chose and the kernel release the machine answered,
+  because OVHcloud moves a catalogue image without asking,
+  Beam's kernel is Beam's own,
+  Google Cloud publishes the family and moves its images,
+  and the virtual provider's chosen provider can change between calls.
   What each image answered,
   what one whole gate on it cost,
   and the four controls a gate machine still cannot run,
@@ -10961,7 +10994,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend o
 
 ### The branch check on rented machines
 
-One task checks one wrapper branch at Beam and hands it to the landing command when every step is green:
+One task checks one wrapper branch on a rented machine of the backend the run names and hands it to the landing command
+when every step is green:
 `native:rented:branch`
 (`bin/native-rented-branch.ts`).
 It is the scratch script `wrapper-branch-at-beam.py` moved into the package with its settings file shape and its printed
@@ -10985,7 +11019,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   With `one machine` true all of them run on the first machine in order;
   otherwise the lints and the tests run at once.
   Each step runs the branch worktree's own `native-rented-machine.ts` with the words its `native:rented:*` task runs,
-  with `--backend beam`.
+  with the backend the check resolved from its environment (`--backend <kind>` and `MVM_BACKEND`),
+  so a check under `local-beam-gcloud` makes,
+  reaches and ends machines on every provider of the chain.
 - A step whose machine create met the account's full quota words waits a minute and tries again,
   printing one `waits for a machine: the account is full` line,
   for up to the scratch script's three hours.
@@ -11004,12 +11040,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   or with no failure line at all,
   is red.
   Its masked output is kept in
-  `package/git-policy/cli/target/rented-machine-logs/beam-<letters>-<slot>-<action>-<filters>.log`.
+  `package/git-policy/cli/target/rented-machine-logs/<kind>-<letters>-<slot>-<action>-<filters>.log`,
+  where `<kind>` is the backend the check resolved.
 - After the steps the command destroys both prefixes,
   prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
-  lists each prefix with `mvm --backend beam list --prefix <letters>-`,
-  prints the masked last part of each listing after `listing after:`,
+  lists each prefix with `mvm <backend words> list --prefix <letters>-`,
+  prints the masked last part of each listing after `listing after on the <kind> backend:`,
   and lands nothing unless both listings answered and named no machine of the prefix.
+  A listing through `local-beam-gcloud` reads every provider and its rows name the provider after the state,
+  so a leftover machine on any provider refuses the landing.
 - When every step is green and no machine stands,
   each `land` entry (one name or a list) hands its landing settings file to the landing command:
   `land-a-finished-branch-onto-main-one-at-a-time` in `package/pi-shared/subagent-driver`,

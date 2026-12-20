@@ -13,8 +13,12 @@
 
  The size is a word OVHcloud's catalogue names (`launcher exec -- mvm --backend ovh sizes` prints them), and `mvm` reads it
  out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none asks for the size its work needs: the
- catalogue flavor `c3-16-flex` on OVHcloud, and `--vcpus 8 --memory 16` on Beam and libvirt. `--flavor` is refused on a
- backend with no catalogue of named sizes before anything reaches a provider (`native-rented-gate-machine-size.ts`).
+ catalogue flavor `c3-16-flex` on OVHcloud, `--vcpus 4 --memory 16` on Beam, Google Cloud and the virtual provider, and
+ `--vcpus 8 --memory 16` on libvirt. `--flavor` is refused on a backend with no catalogue of named sizes before anything
+ reaches a provider (`native-rented-gate-machine-size.ts`).
+
+ The backend is named the way every guest task of this package names it, `--backend <beam|gcloud|libvirt|local-beam-gcloud|ovh>`
+ or `MVM_BACKEND`, and through `local-beam-gcloud` the round's listing and destroy sweep every provider of the chain.
 
  Every answer here is its own shape rather than a nullish value: a flag the line did not give and a name this round may
  not make each say so, because this repository models absence without nullish unions.

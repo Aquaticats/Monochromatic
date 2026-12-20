@@ -246,8 +246,7 @@ function directoryAlternation({ directories, }: { readonly directories: readonly
  The first rule matches everything below `monochromatic-dev/toolchain/` and `monochromatic-dev/toolchain-global/`,
  where `chromapm` and the TypeScript sync install every tool version,
  so a new version needs no new rule.
- The second matches direct children of `.cache/chromapm-bin/` and `.cache/chromapm-launchers/` and of the older
- folders `.cache/toolchain-bin/` and `.cache/toolchain-launchers/`, which the new chromapm keeps as links
+ The second matches direct children of `.cache/chromapm-bin/` and `.cache/chromapm-launchers/`
  for the main checkout and each `.claude/worktrees/<id>`.
  The third matches rustup's proxies and cargo-binstall in the Cargo home and every binary of each rustup toolchain.
  Every expression is anchored at both ends of the directory it names,
@@ -303,10 +302,10 @@ export function toolchainRuleSpecs(
     : [
       {
         name: `${TOOLCHAIN_RULE_NAME_PREFIX}exposure-links`,
-        summary: 'files directly in .cache/chromapm-bin and .cache/chromapm-launchers, or the older links toolchain-bin and toolchain-launchers, of the checkout and its worktrees',
+        summary: 'files directly in .cache/chromapm-bin and .cache/chromapm-launchers of the checkout and its worktrees',
         pattern: `^${
           directoryAlternation({ directories: roots.repositoryRoots, },)
-        }/(?:\\.claude/worktrees/[^/]+/)?\\.cache/(?:chromapm-bin|chromapm-launchers|toolchain-bin|toolchain-launchers)/[^/]+$`,
+        }/(?:\\.claude/worktrees/[^/]+/)?\\.cache/(?:chromapm-bin|chromapm-launchers)/[^/]+$`,
         covers: function coversPath(path,): boolean {
           return coversExposureLink({
             path,

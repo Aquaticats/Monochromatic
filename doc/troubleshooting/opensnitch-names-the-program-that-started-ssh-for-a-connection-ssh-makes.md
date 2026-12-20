@@ -3611,9 +3611,9 @@ This draft reports the finding,
 which a poster can state without an incident of their own.
 The owner answered "File issue and pull request" on 2026-12-19;
 the final issue text is [the filing issue](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md),
-which adds runs 31 and 32 and the AI-assistance disclosure to the draft below,
+which adds runs 31 and 32 and the AI-assistance disclosure to the draft under "The draft of the new issue",
 and the pull request text is [the filing pull request](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md).
-The fenced draft below is kept as the text the last gate read checked,
+The fenced draft under "The draft of the new issue" is kept as the text the last gate read checked,
 with its semantic line breaks and its run 31 count.
 
 What the public runs remove:

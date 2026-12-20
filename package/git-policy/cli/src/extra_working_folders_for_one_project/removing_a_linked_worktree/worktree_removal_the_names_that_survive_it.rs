@@ -121,14 +121,13 @@ const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function survivingNames(context, commonDir, root): string[]; // throws the reason
+/// function survivingNames(context, commonDir): string[]; // throws the reason
 /// ```
 pub(super) fn surviving_names(
     context: &GitContext,
     common_dir: &Path,
-    root: &Path,
 ) -> Result<Vec<String>, String> {
-    let references: Vec<String> = reference_names(context, root)?;
+    let references: Vec<String> = reference_names(context, common_dir)?;
     let mut names: Vec<String> = Vec::new();
     for one in &references {
         // What:     the references Git keeps per worktree, which die with it.
@@ -159,28 +158,32 @@ pub(super) fn surviving_names(
 }
 
 /// What:
-///  The names of every reference Git lists for this repository,
+///  The names of every reference Git lists for the common Git directory,
 ///  the ones it keeps per worktree among them.
 /// Why:
 ///  The names that outlive a removal are the references outside the per-worktree namespaces,
 ///  and Git's own expiry is asked about one reference at a time,
 ///  so a log is asked about only where the reference it belongs to is one Git names.
+///  The common Git directory is named explicitly,
+///  so a worktree whose `.git` is a whole copied repository still asks the repository it belongs to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function referenceNames(context, root): string[]; // throws the reason
+/// function referenceNames(context, commonDir): string[]; // throws the reason
 /// ```
 fn reference_names(
     context: &GitContext,
-    root: &Path,
+    common_dir: &Path,
 ) -> Result<Vec<String>, String> {
     let arguments: Vec<OsString> = [
+        OsString::from("--git-dir"),
+        common_dir.as_os_str().to_os_string(),
         OsString::from("for-each-ref"),
         OsString::from("--format=%(refname)"),
     ]
     .to_vec();
     let request: GitRequest = GitRequest {
-        cwd: root.to_path_buf(),
+        cwd: common_dir.to_path_buf(),
         arguments,
         without_prefix: true,
         ..GitRequest::default()

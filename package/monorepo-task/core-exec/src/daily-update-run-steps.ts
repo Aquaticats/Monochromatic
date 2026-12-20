@@ -11,10 +11,7 @@
  @module
  */
 
-import {
-  FILE_NOT_THERE,
-  type FileText,
-} from './daily-update-file-absence.ts';
+import type { FileText, } from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
 import {
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
@@ -31,7 +28,6 @@ import {
   restoreFiles,
 } from './daily-update-restore-files.ts';
 import { runStep, } from './daily-update-run-one-step.ts';
-import { LEGACY_DEPENDENCY_HOLDS_FILE, } from './cache-folder-paths.ts';
 import {
   NO_HOLD_RECORD,
   NO_HOLDS,
@@ -43,13 +39,13 @@ import {
 //region The record of what was held back
 
 /**
- Reads what this run held back from the new record, or from the older file name while the new file does not exist yet.
+ Reads what this run held back from the record at its current file name.
 
  @param effects - the outside world
 
- @param recordPath - the repository-relative path of the new record
+ @param recordPath - the repository-relative path of the record
 
- @returns the record, empty when neither file exists or can be read
+ @returns the record, empty when the file does not exist or cannot be read
 
  @example
  ```ts
@@ -64,22 +60,13 @@ async function readTheHoldRecord({
   readonly recordPath: string;
 },): Promise<ReturnType<typeof holdRecordOf>> {
   /**
-   The record text under the current file name, or `FILE_NOT_THERE`.
+   The record file's text, as the effects read it.
    */
-  const current = await effects.readText(absoluteOf({
+  const text = await effects.readText(absoluteOf({
     repository: effects.repository,
     repositoryPath: recordPath,
   },),);
-  if (current !== FILE_NOT_THERE)
-    return holdRecordOf(current,);
-  /**
-   The record text under the older file name, or `FILE_NOT_THERE`.
-   */
-  const legacy = await effects.readText(absoluteOf({
-    repository: effects.repository,
-    repositoryPath: LEGACY_DEPENDENCY_HOLDS_FILE,
-  },),);
-  return holdRecordOf(legacy,);
+  return holdRecordOf(text,);
 }
 
 /**

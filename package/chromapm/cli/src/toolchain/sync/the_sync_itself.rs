@@ -80,8 +80,6 @@ use super::super::published_archive::{
     program_that_finishes_the_install,
     remove_older_archives_with_kept,
 };
-/// Imports the preparation of the new `.cache` folders before any state record is read or written.
-use super::super::the_old_folder_names_become_links::prepare_the_new_folders;
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
 /// Imports the text of the hidden sibling's own name from `super::super::util`.
@@ -349,21 +347,6 @@ pub fn sync_tools(
         scope: &selected_scope,
         ..*supplied
     };
-    // What: the new folders and the state records copied into them before any install step reads one.
-    // Why: the older folders stay whole until the links and launchers are rebuilt,
-    //  and the manager-install and postinstall records must still be found while the new folder is filled.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // report.warnings.push(...prepareTheNewFolders(ctx.scope))
-    // ```
-    match prepare_the_new_folders(ctx.scope) {
-        Ok(notes) => report.warnings.extend(notes),
-        Err(error) => {
-            report.failed.push(("folders".to_string(), error.text()));
-            return report;
-        }
-    }
     let mut entries: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {

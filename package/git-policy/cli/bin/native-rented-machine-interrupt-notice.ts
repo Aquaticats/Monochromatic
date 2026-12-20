@@ -66,6 +66,9 @@ export type InterruptWatch = {
 
  @param removeWords - the words that select the machine's backend on an `mvm` command
 
+ @param providerOf - reads the provider holding the machine when the interrupt arrives, the backend the words name by
+ default
+
  @returns the watch, which a caller keeps with `using`
 
  @example
@@ -76,9 +79,13 @@ export type InterruptWatch = {
 export function announceTheMachineOnInterrupt({
   name,
   removeWords,
+  providerOf = function providerOfTheWords(): string {
+    return removeWords.at(1,) ?? '';
+  },
 }: {
   readonly name: string;
   readonly removeWords: readonly string[];
+  readonly providerOf?: () => string;
 },): InterruptWatch {
   /**
    Take the watch away, so the signal this handler sends itself has the action a shell expects.
@@ -98,7 +105,7 @@ export function announceTheMachineOnInterrupt({
    */
   function announced(signal: NodeJS.Signals,): void {
     forget();
-    console.error(`git-policy rented machine: ${signal} ended this call, so '${name}' stands; delete it with: ${deleteRequestOf({
+    console.error(`git-policy rented machine: ${signal} ended this call, so '${name}' stands on the ${providerOf()} provider; delete it with: ${deleteRequestOf({
       name,
       removeWords,
     },)}`,);

@@ -1275,7 +1275,29 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
-#### Measure-vs-ask: why waste is cut without being asked (BG1, BG4)
+#### Communication style: why a reworded instruction keeps what each word implied (OWV)
+
+On 2026-12-19 the owner asked that `ASK` say blocking on the owner is almost always better than "going down a wrong rabbit hole".
+The session wrote "waiting almost always beats a wrong path",
+and the owner answered:
+"There is a reason I used 'rabbit hole' instead of path:
+You're supposed to make the wording imply only long paths are included."
+A rabbit hole is long;
+a path can be a step,
+so the rewording widened the rule to every small guess.
+The owner then asked for a rule
+"to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+
+#### Measure-vs-ask: why a question blocks the work (ASK)
+
+On 2026-12-19 an agent was briefed on an issue the project's model made invalid,
+and remote builds kept going to virtual machines where containers would do;
+each time a question to the owner would have cost one answer,
+and the guess cost runs and money.
+The owner wrote:
+"Update the rule about asking me to say it's almost always better to block on me rather than going down a wrong rabbit hole."
+
+#### Measure-vs-ask: why waste is cut without being asked (BG1)
 
 On 2026-12-19 the owner asked again and again that no money or compute be wasted,
 and found three wastes in one evening:
@@ -1286,9 +1308,10 @@ and remote builds and lints sent to virtual machines when a container would do
 The owner then wrote:
 "Make the don't waste anyone's money or compute rule stronger.
 Reducing waste should be automatic."
-So `BG1` cuts waste unasked,
-and `BG4` names the cheapest-first order so no one has to ask for it,
-and so the tools the project builds start from it.
+So `BG1` cuts waste unasked.
+A separate list of cheap choices was added as `BG4` and removed the same evening,
+after the owner wrote "BG4 is redundant and obviously so.":
+`BG1` and `BG3` already say to take the cheapest step and the cheapest hand.
 
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 

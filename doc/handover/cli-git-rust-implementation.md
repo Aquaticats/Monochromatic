@@ -93,7 +93,14 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   `wrapper-removes-an-indexless-worktree-whose-files-match-a-commit-on-a-branch`;
   issues 7025 and 1109;
   and `settle-five-branches-of-2026-12-15-to-17-left-off-main`.
-  The relink round landed at 22:09:41.
+  The relink round landed at 22:09:41,
+  the test tasks' build-first removal at 22:49:11,
+  the indexless-worktree removal at 22:55:44
+  and issue 7025's step two at 22:58:25.
+  Running at 22:59:23:
+  mvm rounds 4b and 5,
+  issue 1109,
+  and `wrapper-lint-green-again-merge-isolation-files-over-300-lines`.
   Rounds 6 and 7 follow round 5.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
@@ -105,6 +112,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   A brief-writing command that lives in the repository is the lasting home:
   `package/pi-shared/subagent-driver` has `write-a-prompt-and-its-batch-entry-from-a-frame`.
 - **chromapm:**
+  `0.3.0-alpha.11`,
+  with issue 7025's step two (only the chromapm cache folders are read or written),
+  was started at 22:59:12 as unit `release-chromapm-alpha-11`;
+  close issue 7025 once it is installed and the old `.cache/toolchain-*` folders are unused.
   `0.3.0-alpha.10` is released,
   locked (`abd5c5c5476`) and installed:
   a `sudo` launch installs distribution packages
@@ -134,12 +145,15 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   11 worktrees and 11 clones stand at 22:16,
   the pool at 45%.
   Left:
-  `pi-tests-keep-their-throwaway-repositories-to-themselves` waits for the indexless-removal round and the alpha after it;
+  `pi-tests-keep-their-throwaway-repositories-to-themselves` goes with `0.6.1-alpha.121`,
+  which carries the indexless removal and was started at 22:56:51 as unit `release-wrapper-alpha-121`;
   `november-fixes-tried-together` waits for the round that settles five branches of 2026-12-15 to 17 that never reached `main`;
   one clone of 2026-12-17 stands unmounted with no worktree,
   left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
   so read `zfs list` for it on the next pass.
-  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  Issue 7055 is closed:
+  the ZFS landing `f0f3c934599` met its case and raised nothing.
+  Close issue 7054 after reading a merge that landed while the daily update held its run lock (the update runs at 01:29).
   Close issue 7038 (ZFS on Beam,
   landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
   no Beam run is started only to close it.
@@ -341,8 +355,8 @@ Each line below names its issue and any owner's words recorded for it.
   "We should eliminate .cache/toolchain-* .
   Because it should be called chromapm."
   Step one landed 2026-12-17;
-  step two waits until nothing uses the old names
-  (`doc/runbook/chromapm-cache-folder-names-between-the-steps.md`);
+  step two is committed on branch `fix/chromapm-toolchain-folders-keep-their-own-names-issue-7025` on 2026-12-19 and removes the links and the code that knew the old names;
+  open until that branch lands and a chromapm release carries it;
   open to work since the hold ended.
 - 7030 chromapm:
   three prune tests count the unreadable processes of the whole machine.

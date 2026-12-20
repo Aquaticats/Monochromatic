@@ -834,13 +834,13 @@ so neither a local guest nor a rented machine can start by omission.
 A run names its backend in one of two ways,
 read in `mvm`'s own order:
 
-- `--backend <libvirt|ovh>` after the driver's step word,
+- `--backend <libvirt|beam|ovh|gcloud|local-beam-gcloud>` after the driver's step word,
   which wins over everything else;
 - the `MVM_BACKEND` environment variable.
 
 A run that names neither stops at once,
-saying so and naming both ways and both backends:
-`no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+saying so and naming both ways and every backend a driver can drive:
+`no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those`.
 
 No task of this package names a backend:
 every guest task's command is its driver alone,
@@ -888,27 +888,38 @@ The guest recipe's own module reads the same two inputs the same way
 which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).
 
 What that place answers is more than a word on a command line,
-because the two backends differ in four ways a guest step meets on every command:
+because the backends differ in four ways a guest step meets on every command:
 
 - the guest's hostname:
   a libvirt guest answers the name the run gave it,
-  and an OVHcloud instance answers `mvm-<name>`,
-  which is the name `mvm` created and the name the crate's guest arms compare `gethostname()` with;
+  and an OVHcloud,
+  Beam or Google Cloud instance answers `mvm-<name>`,
+  which is the name `mvm` created and the name the crate's guest arms compare `gethostname()` with.
+  The virtual provider `local-beam-gcloud` reads the concrete provider from the record `mvm` wrote for the machine,
+  so a libvirt machine answers the name the run gave it and a cloud machine answers `mvm-<name>`;
 - how a command runs as root:
   a libvirt guest's command runs through the QEMU guest agent,
   which is root,
-  and an OVHcloud instance's runs over SSH as the account its image names,
+  and an OVHcloud,
+  Google Cloud or virtual-provider command runs over SSH or through the provider as its image's account,
   so a step that must be root is started through `sudo --non-interactive --` there;
 - where a pushed file is readable:
   libvirt's `mvm push` puts the file in the guest's `/mnt/shared` share under its own name,
-  and `ovh`'s writes the absolute path it is given over `scp`,
-  which for that account is `~`;
+  and `ovh`,
+  `gcloud` and the virtual provider write the absolute path they are given over `scp` or the provider's route;
 - where an arm's script,
   its log and its status line live:
   the same `/mnt/shared`,
-  which `ovh` keeps inside the guest and libvirt mounts,
+  which the backends that mount no share keep inside the guest and libvirt mounts,
   so the folder is made once per guest where the backend does not mount it
   (`bin/mvm-guest-shared-folder.ts`) and no arm script changed.
+
+The virtual provider `local-beam-gcloud` tries this machine first,
+then Beam,
+then Google Cloud,
+and records the concrete provider it chose;
+its guest steps reach the machine through that record on every follow-up call,
+and its listing names each machine's provider after the state.
 
 A backend this package does not drive is refused where the run names it,
 with the word and the kinds a driver can drive,
@@ -919,7 +930,9 @@ and not at the first step that reaches a guest.
 A driver's `create` hands the recipe no image word,
 so the recipe names the one its backend should get:
 `libvirt` takes `mvm`'s own Ubuntu 24.04 template,
-and `ovh` takes the catalogue's `Ubuntu 24.04`,
+`ovh` takes the catalogue's `Ubuntu 24.04`,
+and `gcloud` and `local-beam-gcloud` take the Ubuntu 24.04 image its provider defaults to
+(Google Cloud's `ubuntu-2404-lts-amd64` family for the cloud step),
 the release this package's arms and the recipe's packages are written for.
 That is the record's `defaultGuestImage`,
 and a run that wants another release names it with `--guest-image <name>` on the recipe's command line.
@@ -943,11 +956,14 @@ its log and its `DONE=` status line reach and leave the guest the same way on ei
 Two things a run should know:
 
 - the recipe's steps whose subject is a reboot or a power cut refuse on `ovh`,
+  `gcloud` and `local-beam-gcloud`,
   and for a reason of `mvm`'s own:
   it never stops,
   pauses,
-  shelves or resumes an OVHcloud instance (`package/mvm/cli/README.md`,
-  "OVHcloud Public Cloud backend"),
+  shelves or resumes a rented machine on those providers
+  (`package/mvm/cli/README.md`,
+  "OVHcloud Public Cloud backend",
+  "The Google Cloud backend" and "The virtual provider"),
   so a guest that did not come back could be neither reset nor inspected
   (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`);
 - `e2e/zfs-step-22-measurements-guest.ts` reads a detached script's log the way its backend allows:
@@ -1136,32 +1152,45 @@ This section is unapproved and non-final.
 
 ### What a round must do so that no machine is left behind
 
-An OVHcloud instance bills by the second until it is deleted,
-and `mvm` keeps nothing on this host that records which machines exist,
+A rented machine bills by the second until it is deleted,
+and a round that uses the virtual provider may have made it on local libvirt,
+Beam or Google Cloud,
 so the round itself is what leaves none behind:
 
 - keep no count of the project's machines before a create:
   the provider's quota in each region is the bound,
-  a create goes to whichever region has room,
-  and when every region is full the round waits
+  a create goes to whichever provider and region has room,
+  and when every provider is full the round waits or gets `mvm`'s refusal naming each
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "The provider's quotas bound the rented machines alive at once",
   which replaced the bound of six machines this list carried until 2026-11-30T13:13:37-05:00);
 - make one machine at a time;
 - destroy your own machine by its name (`mvm --backend ovh destroy <name>`,
+  or the gate's `destroy` call through the backend the round resolved,
   which the recipe's `destroy` step runs) and never `destroy --all`,
   which deletes every `mvm-*` machine in the project,
   including another round's;
+- through `--backend local-beam-gcloud`,
+  listing the round's prefix and destroying a name sweep every provider of the chain:
+  the destroy ends every match on its own provider,
+  confirms each gone,
+  and reads every provider's listing again;
 - destroy it when its step is done and whenever a step fails,
   because a failed step leaves the machine billing;
-- end with a listing that shows none of yours.
+- end with a listing through the round's backend that shows none of yours,
+  and through `local-beam-gcloud` that listing names the provider after each row's state;
+- the gate's `destroy <machine>` and the branch check's two cleanup slots resolve the backend the run names and pass it
+  to every listing,
+  destroy step and log name,
+  so a round whose backend is `local-beam-gcloud` cleans every provider and whose backend is `gcloud` cleans Google
+  Cloud rather than assuming Beam.
 
 A driver's `all` step destroys the guest it made,
 even when the arms refused (`bin/mvm-guest-whole-run.ts`),
 and `--keep-guest` is the one exception a person asks for.
 A guest survives an interrupted driver,
 because taking it away is a step of the run's own,
-so the interruption names the guest and `mvm --backend ovh destroy <name>` is the next thing a person runs.
+so the interruption names the guest and the backend's own destroy command is the next thing a person runs.
 
 ## The recipe's first OVHcloud run
 

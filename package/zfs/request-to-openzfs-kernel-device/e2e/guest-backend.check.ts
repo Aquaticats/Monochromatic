@@ -321,6 +321,30 @@ const EXPECTED_FACTS: Readonly<Record<
     powerCycles: false,
     makesTheFolder: true,
   },
+  gcloud: {
+    hostname: 'mvm-guest-a',
+    rootWords: [
+      'sudo',
+      '--non-interactive',
+      '--',
+    ],
+    pushDestination: '/mnt/shared/a.tar.gz',
+    pushedFolder: '/mnt/shared',
+    powerCycles: false,
+    makesTheFolder: true,
+  },
+  'local-beam-gcloud': {
+    hostname: 'mvm-guest-a',
+    rootWords: [
+      'sudo',
+      '--non-interactive',
+      '--',
+    ],
+    pushDestination: '/mnt/shared/a.tar.gz',
+    pushedFolder: '/mnt/shared',
+    powerCycles: false,
+    makesTheFolder: true,
+  },
   libvirt: {
     hostname: 'guest-a',
     rootWords: [],
@@ -385,32 +409,34 @@ hold(
   POWER_CYCLE_STEPS.every((step: string,): boolean => RECIPE_TEXT.includes(`'${step}':`,)),
 );
 
-for (const step of POWER_CYCLE_STEPS) {
-  /** What the refusal said, so the claim rests on the words a person reads. */
-  let said = '';
-  try {
-    refuseAStepThatNeedsAPowerCycle({
-      backend: GUEST_BACKENDS.ovh,
-      step,
-    },);
-  }
-  catch (caught) {
-    said = String(caught,);
-  }
-  hold(
-    `ovh refuses '${step}' by name before anything is created`,
-    said.includes(`step '${step}'`,) && said.includes(`backend 'ovh'`,),
-  );
-  hold(
-    `libvirt still runs '${step}'`,
-    ((): boolean => {
+for (const kind of ['ovh', 'gcloud', 'local-beam-gcloud',] as const) {
+  for (const step of POWER_CYCLE_STEPS) {
+    /** What the refusal said, so the claim rests on the words a person reads. */
+    let said = '';
+    try {
       refuseAStepThatNeedsAPowerCycle({
-        backend: GUEST_BACKENDS.libvirt,
+        backend: GUEST_BACKENDS[kind],
         step,
       },);
-      return true;
-    })(),
-  );
+    }
+    catch (caught) {
+      said = String(caught,);
+    }
+    hold(
+      `${kind} refuses '${step}' by name before anything is created`,
+      said.includes(`step '${step}'`,) && said.includes(`backend '${kind}'`,),
+    );
+    hold(
+      `libvirt still runs '${step}'`,
+      ((): boolean => {
+        refuseAStepThatNeedsAPowerCycle({
+          backend: GUEST_BACKENDS.libvirt,
+          step,
+        },);
+        return true;
+      })(),
+    );
+  }
 }
 
 hold(

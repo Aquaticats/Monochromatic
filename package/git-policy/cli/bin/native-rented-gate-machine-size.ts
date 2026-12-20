@@ -56,8 +56,15 @@ export const RENTED_GATE_VCPUS = 8;
 export const RENTED_GATE_BEAM_VCPUS = 4;
 
 /**
- How many virtual CPUs the gate asks a backend without named sizes for: `RENTED_GATE_BEAM_VCPUS` on Beam, whose account
- limits running vCPUs, and `RENTED_GATE_VCPUS` on libvirt, which runs on this computer.
+ How many virtual CPUs the gate asks Google Cloud and the virtual provider for: four, twice as many runs fit under
+ Google Cloud's global vCPU quota, which is close to Beam's 30-vCPU plan, and under Beam's own limit when the virtual
+ provider lands there.
+ */
+export const RENTED_GATE_GCLOUD_VCPUS: number = RENTED_GATE_BEAM_VCPUS;
+
+/**
+ How many virtual CPUs the gate asks a backend without named sizes for: four on Beam, Google Cloud and the virtual
+ provider, whose accounts limit running vCPUs, and eight on libvirt, which runs on this computer.
 
  @param backend - the backend this call drives
 
@@ -66,11 +73,17 @@ export const RENTED_GATE_BEAM_VCPUS = 4;
  @example
  ```ts
  gateMachineVcpusOf({ backend: GUEST_BACKENDS.beam }); // 4
+ gateMachineVcpusOf({ backend: GUEST_BACKENDS.gcloud }); // 4
+ gateMachineVcpusOf({ backend: GUEST_BACKENDS['local-beam-gcloud'] }); // 4
  gateMachineVcpusOf({ backend: GUEST_BACKENDS.libvirt }); // 8
  ```
  */
 export function gateMachineVcpusOf({ backend, }: { readonly backend: GuestBackend; },): number {
-  return backend.kind === 'beam' ? RENTED_GATE_BEAM_VCPUS : RENTED_GATE_VCPUS;
+  if (backend.kind === 'beam')
+    return RENTED_GATE_BEAM_VCPUS;
+  if ((backend.kind === 'gcloud') || (backend.kind === 'local-beam-gcloud'))
+    return RENTED_GATE_GCLOUD_VCPUS;
+  return RENTED_GATE_VCPUS;
 }
 
 /**
@@ -84,8 +97,8 @@ export const RENTED_GATE_MEMORY_GIB = 16;
  The words the guest recipe's `create` step forwards to `mvm create` so the machine is made at the gate's size.
 
  OVHcloud takes its size through `MVM_OVH_FLAVOR`, which the gate sets in its own environment and the recipe inherits, so
- this answers no words there. Beam and libvirt have no flavour environment, so the two floors `mvm create` takes are
- given on the command line, which the recipe forwards after its image word.
+ this answers no words there. Beam, Google Cloud, the virtual provider and libvirt have no flavour environment, so the
+ two floors `mvm create` takes are given on the command line, which the recipe forwards after its image word.
 
  @param backend - the backend this call drives
 
@@ -168,10 +181,10 @@ export type GateFlavorVerdict = {
 /**
  Whether `--flavor` means anything on this backend, or the refusal that says what to type instead.
 
- On OVHcloud the word names a catalogue flavor, as it always has. Beam has no named sizes and libvirt takes the vCPU and
- memory floors directly, so a word is refused on either before anything reaches a provider, naming the floors the gate
- asks for and the exact `launcher exec -- mvm --backend <kind> sizes` command a person types to see what a create would ask
- for.
+ On OVHcloud the word names a catalogue flavor, as it always has. Beam, Google Cloud, the virtual provider and libvirt
+ have no named sizes and take the vCPU and memory floors directly, so a word is refused on any of them before anything
+ reaches a provider, naming the floors the gate asks for and the exact `launcher exec -- mvm --backend <kind> sizes`
+ command a person types to see what a create would ask for.
 
  @param flavor - the word the call gave `--flavor`, absent when it gave none
 
@@ -204,8 +217,8 @@ export function gateFlavorVerdict({
 /**
  The words a gate call prints and compares for the size its machine was made at.
 
- OVHcloud prints the catalogue flavor the call named, the inherited environment named, or the default the gate set. Beam
- and libvirt print the two floors the gate asked `mvm create` for.
+ OVHcloud prints the catalogue flavor the call named, the inherited environment named, or the default the gate set. Beam,
+ Google Cloud, the virtual provider and libvirt print the two floors the gate asked `mvm create` for.
 
  @param backend - the backend this call drives
 

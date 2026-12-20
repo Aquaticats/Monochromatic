@@ -229,6 +229,14 @@ including "I",
 as the human typing,
 even in handovers.
 
+OWV:
+Treat each word the owner chose as possibly deliberate:
+before rewording it,
+find what it implies (scope,
+length,
+strength) and keep that.
+Paraphrase freely once the meaning survives.
+
 SRC:
 Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,
@@ -459,16 +467,6 @@ your own for a fix one command verifies,
 the agent that holds the context before a fresh one;
 keep briefs short.
 
-BG4:
-Cheapest first,
-unasked:
-a read before a run,
-a targeted check before a suite,
-local before rented,
-a container before a VM,
-one agent before many.
-Tools we build pick the cheapest by default.
-
 XIC:
 Keep similar or overlapping symptoms separate until their user-visible scope matches.
 Component removal,
@@ -535,12 +533,14 @@ Report the ratio to the control and its range;
 give absolute times only as context.
 
 ASK:
-Ask about user-facing choices no measurement settles:
-preferred behavior,
+Ask about choices no measurement or record settles:
+behavior,
 features,
 destructive actions,
 values.
-Decide and note internal test or fixture choices with no end-user effect.
+Block on the answer:
+waiting almost always beats a rabbit hole.
+Decide internal test choices.
 
 QGR:
 Even while grilling,

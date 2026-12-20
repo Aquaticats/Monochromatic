@@ -31,6 +31,13 @@ use super::super::names_and_bounds::TAG;
 use super::super::names_and_bounds::{
     LAUNCHERS,
     LOCK_KEY,
+    launchers_directory,
+    toolchain_link_for,
+};
+/// Import the launcher record readers the retired folder name must not reach.
+use super::super::launcher_records::{
+    installed_program_of,
+    stale_launch_records,
 };
 /// The removal the two lines are said from,
 /// which the fixture reaches through the module they stand in.
@@ -631,6 +638,64 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
             };
         });
     }
+}
+
+/// What:
+///  A worktree whose retired cache folders hold a launcher directory,
+///  a program link and a launcher record is seen by
+///  none of the repair's readers,
+///  and the chromapm-named folders are seen.
+/// Why:
+///  Step two retired the older folder names,
+///  so a worktree left with them must repair against the new folders alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(launchersDirectory(dest)).toBeUndefined()
+/// expect(toolchainLinkFor(dest, 'cargo')).toBeUndefined()
+/// expect(staleLaunchRecords(dest)).toEqual([])
+/// ```
+#[test]
+fn the_repair_reads_only_the_chromapm_named_cache_folders() {
+    let root: PathBuf = fixture("repair-retired-cache-folder-names");
+    let destination: PathBuf = root.join("destination");
+    let retired_bin: String = format!(".cache/{}-bin", ["toolchain"].join(""));
+    let retired_launchers: String = format!(".cache/{}-launchers", ["toolchain"].join(""));
+    let program: PathBuf = root.join("chromapm-program");
+    std::fs::write(program.as_path(), b"").expect("program");
+    std::fs::create_dir_all(destination.join(retired_bin.as_str()).as_path()).expect("retired bin");
+    std::fs::write(
+        destination.join(retired_bin.as_str()).join("chromapm"),
+        b"",
+    )
+    .expect("retired link");
+    let retired_launcher_path: PathBuf = destination.join(retired_launchers.as_str());
+    std::fs::create_dir_all(retired_launcher_path.as_path()).expect("retired launchers");
+    std::fs::write(
+        retired_launcher_path.join("chromapm.launch"),
+        format!("{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}", program.display()),
+    )
+    .expect("retired record");
+    assert!(launchers_directory(destination.as_path()).is_none());
+    assert!(toolchain_link_for(destination.as_path(), "chromapm").is_none());
+    assert!(stale_launch_records(destination.as_path()).is_empty());
+    assert!(installed_program_of(destination.as_path()).is_none());
+    std::fs::create_dir_all(destination.join(LAUNCHERS).as_path()).expect("new launchers");
+    std::fs::write(
+        destination.join(LAUNCHERS).join("chromapm.launch"),
+        format!("{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}", program.display()),
+    )
+    .expect("new record");
+    std::fs::create_dir_all(destination.join(".cache/chromapm-bin").as_path()).expect("new bin");
+    std::fs::write(
+        destination.join(".cache/chromapm-bin").join("chromapm"),
+        b"",
+    )
+    .expect("new link");
+    assert!(launchers_directory(destination.as_path()).is_some());
+    assert!(toolchain_link_for(destination.as_path(), "chromapm").is_some());
+    assert_eq!(stale_launch_records(destination.as_path()).len(), 1);
+    assert_eq!(installed_program_of(destination.as_path()), Some(program));
 }
 
 /// What:
