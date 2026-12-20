@@ -521,12 +521,53 @@ and that nobody has read for this design:
 `doc/troubleshooting/pi-advisor-tool-result-truncation.md`
 and `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`.
 
+## The independent review and how it was weighed
+
+A reviewer on Qwen 4 Max,
+run through Pi as Q17 decided,
+read the planning document,
+this record,
+the probe record and the source the design names.
+Its review is [the independent review](../planning/claude-code-mcp-advisor-independent-review.md).
+It found no statement presented as decided that this record does not hold as the owner's decision.
+The planning document's writer was DeepSeek V4.1 Flash,
+so the reviewer's vendor differs from the writer's and from the interviewing session's.
+
+The interviewing session weighed each finding and took every one in,
+with these readings of its own:
+
+- The move breaks the owner's live Pi and DSH advisors unless the owner's own settings move with it.
+  Confirmed:
+  the owner's Pi settings name `package/pi-plugin/advisor` by path,
+  and DSH profiles under the owner's home name the DSH adapter.
+- "The server may never connect" is taken in part.
+  `package/mcp/stdio/README.md` says Claude Code's connection inside a session asks `server/discover` first,
+  and the two servers on that library were connected in the interview's own session;
+  `claude mcp get` is the path that stays red.
+  The design gains an early check in a real session and names what happens if it fails.
+- Q28 and Q11 pull against each other:
+  a review moved to the background lets the model go on without it.
+  The owner chose Q28 with that stated in the question;
+  the guidance has to say what the model may do meanwhile,
+  and the owner is asked to confirm the wording.
+- An interactive session's MCP server holds `CLAUDECODE`,
+  `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PROJECT_DIR`
+  (names read from the environment of this session's own servers,
+  2026-12-20).
+- The remaining findings are corrections of wording,
+  order,
+  checks and inventory,
+  and are taken as written.
+
 ## Who did what
 
 The reading and the probes were done by the Claude Code session that held the interview (Fable 5.2),
 on 2026-12-20.
-No one has checked them.
-A reviewer from another model vendor reads the design before the owner is asked to confirm shared understanding.
+The planning document was written and revised by Pi runs on DeepSeek V4.1 Flash.
+A Fable reviewer read the whole interview as a long-conversation probe,
+and a Qwen 4 Max reviewer read the design;
+both are recorded here and in the probe record.
+No one has rerun the probes.
 The owner's answers so far are quoted under Settled decisions.
 
 ## Proposals of the session that the owner has not decided
@@ -557,21 +598,15 @@ and the confirmation puts them to the owner.
 
 ## Still to do before the design is confirmed
 
-- The planning document `doc/planning/claude-code-mcp-advisor.md` takes in Q20 to Q29,
-  probe four,
-  the long-conversation run and what its reviewer reported.
-  Its writer's Pi session is resumed for that as user unit `pi-planning-doc-claude-code-mcp-advisor-revised`.
-- The design review Q17 decided,
-  of that document,
-  this record and the probe record.
+- The planning document takes in the independent review,
+  as user unit `pi-planning-doc-claude-code-mcp-advisor-after-review`.
 - Telling the owner what Q28's variable does not do in Code Mode,
-  and asking whether the deny rules' own text names the Q27 exception.
+  asking the owner to confirm what the guidance says about a review in the background,
+  and asking whether the owner's auto-mode settings name the Q27 exception.
 
 ## Next step
 
-Read the revised planning document when its unit ends,
-start the design review,
-take its findings in,
+Read the planning document when its unit ends,
 then ask the owner to confirm shared understanding.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates

@@ -137,67 +137,74 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the firewall rule `mvm-iap-ssh`,
   the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
-- **A daily update takes too long,
-  and the owner expects about a minute (at 2026-12-20T09:33:09-05:00)**:
+- **A daily update takes too long;
+  the owner expects about a minute (at 2026-12-20T10:07:10-05:00)**:
   the decision record of 2026-12-19 has the owner's words and answer in its section
   "A daily update finishes within a minute",
   and issue 7117 has the measurements.
   The run of 2026-12-20 08:40:19 took 43 min 46 s:
   32 min 19 s for the pass before the update under a CPU cap of two threads,
   2 min 25 s for its three update groups,
-  and 8 min 23 s for the second pass once the cap was lifted.
-  That last figure is no measure of an unthrottled pass yet:
-  Pants answers a type check from its cache when the package's own files are unchanged,
-  and the inputs it counts hold no lock and nothing of `node_modules`
-  (`pants --no-pantsd dependencies --transitive` on one such target),
-  so the pass after an update may not see what an npm bump breaks.
-  The proposal round and the tsrs round both have a note on it.
-  Three rounds run since 09:18 and 09:24:
-  `proposal-for-a-daily-update-that-finishes-within-a-minute` writes
-  `doc/planning/a-daily-update-that-finishes-within-a-minute.md` and builds nothing;
-  when it ends,
-  read it,
-  have another vendor's reviewer read the design,
-  land the page and put its questions to the owner,
-  whose yes comes before anything of it is built.
-  The round `daily-update-cpu-cap-follows-the-machines-threads` landed at 09:35:42:
-  the cap is rendered from the machine's threads less four,
-  2800% on this workstation.
-  The owner chose "Install now",
-  and `pants --no-pantsd run //:chromapm.timer.install` installed it at 09:41:34:
-  the installed unit says `CPUQuota=2800%` and the timer is enabled.
-  A runtime setting of the same value,
-  made by hand with `systemctl --user set-property --runtime` at 09:41:43,
-  stands until the next reboot and changes nothing.
+  and 8 min 23 s for the second pass once the cap was lifted,
+  in which every check ran again,
+  because each check's cache key holds both root locks and the run had just moved one.
+  The cap is mended:
+  it is rendered from the machine's threads less four,
+  the owner chose "Install now",
+  and the installed unit says `CPUQuota=2800%` since 09:41:34.
+  The proposal is on `main`:
+  `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
+  with six questions for the owner.
+  Left:
+  a gate read of that page by another vendor's reviewer,
+  then its questions to the owner in the question tool;
+  nothing of it is built before the owner's yes.
   What that run also showed:
-  its pnpm lock update has failed since 2026-12-19 on an unused patch for weval 0.5.1,
-  so no npm dependency moves (issue 7118,
-  which the tsrs round mends first);
-  `package/logger/core.fuzz` `lint:types` failed with `TS2307` in both of its passes and passes when run alone,
-  in the main checkout and in a worktree,
-  and its cause is not shown
-  (setting the build output of `package/logger/core` aside did not reproduce it;
-  issue 7119);
-  and `package/git-policy/cli` `lint:clippy` failed on a test that imported two names the repair library dropped on 2026-12-19,
-  which is fixed on `main` since 09:31:04.
-  The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
-  for twelve hours from 09:18.
+  `package/logger/core.fuzz` `lint:types` failed with `TS2307` in both passes and passes when run alone,
+  cause not shown (issue 7119);
+  and its pnpm lock update had failed since 2026-12-19 (issue 7118),
+  which the tsrs step mended at its cause.
 - **The rest of the tsrs move (issue 6965,
-  at 2026-12-20T09:33:09-05:00)**:
+  at 2026-12-20T10:07:10-05:00)**:
   the decision record of 2026-12-19 has the order in its section "The rest of the tsrs move starts,
   stable release first".
-  The first step runs as the round `tsrs-7-1-0-stable-and-why-the-daily-update-kept-the-release-candidate`:
-  it mends the weval patch pair of issue 7118,
-  moves the repository to `tsrs` 7.1.0 and runs the type-check comparison again.
-  When it has landed,
-  brief the second step,
-  the two Oxlint plugin packages onto the tsrs API
-  (`doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`,
-  "What I would do");
-  then type-aware lint from `oxlint-tsgolint` to `tsrs-lint`;
+  Step one landed at 10:04:22 on 2026-12-20:
+  the repository runs `tsrs` 7.1.0,
+  and the weval patch pair that blocked every pnpm lock update is gone.
+  Step two runs as the round `tsrs-step-two-the-oxlint-plugin-packages-onto-the-tsrs-api`
+  (the two Oxlint plugin packages onto the tsrs API,
+  and the `typescript` pin of `7.1.0-beta` against the TypeScript 7.1.2 that tsrs 7.1.0 targets).
+  After it:
+  type-aware lint from `oxlint-tsgolint` to `tsrs-lint`;
   then the watch task,
   the IDE path and the mutation-test container.
   Each step lands on its own.
+- **Misuse is met in what we ship,
+  by a program (at 2026-12-20T10:07:10-05:00)**:
+  the decision record of 2026-12-19 has the owner's words in its section
+  "What we ship is hardened against misuse deterministically,
+  before and after".
+  No rule for agents answers a misuse;
+  three such rules were added to `AGENTS.md` and taken out again the same hour.
+  Three rounds run since 10:05:
+  `daily-update-and-pants-goals-end-a-misuse-deterministically`
+  (a test that fails when a text pairs a Pants goal with a target that does not take it;
+  a failed step of the daily update opens an issue;
+  a patch keyed to an exact version holds its package;
+  issues 7118 and 7119),
+  `mvm-removes-a-kept-template-and-names-what-a-name-is-issue-7115`,
+  and `misuse-shapes-across-what-we-ship-found-and-ranked`,
+  which only reads and writes `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
+  When the survey ends,
+  start a code round for each ranked group that needs no decision and put the rest to the owner.
+  The launcher's `--cpu`,
+  read as percent where its caller meant processors,
+  is mended by the session "shared-search-bundle.zip".
+  Issue 7116,
+  a merge saved under the daily update's run lock that never lands,
+  needs the owner's answers before a wrapper round.
+  The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
+  for twelve hours from 09:18.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,

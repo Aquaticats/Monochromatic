@@ -1,0 +1,68 @@
+== features: uniffi, run 1
+paths: 1000000
+append 1000000 paths, one call: median 874.5 ms (7 runs, first 2 included)
+append 1000000 paths, batches of 65,536: median 772.6 ms (7 runs, first 2 included)
+query "a"        rows 500   Rust search_state 1.916 ms
+query "ka"       rows 500   Rust search_state 6.578 ms
+query "lind"     rows 500   Rust search_state 7.015 ms
+query "quin dom" rows 500   Rust search_state 6.206 ms
+query "ashsa"    rows 500   Rust search_state 5.867 ms
+query "venyr"    rows 500   Rust search_state 5.461 ms
+query "kafe"     rows 500   Rust search_state 4.982 ms
+query "domdom"   rows 500   Rust search_state 6.466 ms
+query "tekquin"  rows 500   Rust search_state 5.478 ms
+query "アアタ"      rows 231   Rust search_state 1.867 ms
+query "夜光"       rows   0   Rust search_state 0.022 ms
+query "zzqx"     rows   0   Rust search_state 0.018 ms
+index heap: 132.8 MB
+== features: uniffi, run 2
+paths: 1000000
+append 1000000 paths, one call: median 765.1 ms (7 runs, first 2 included)
+append 1000000 paths, batches of 65,536: median 612.6 ms (7 runs, first 2 included)
+query "a"        rows 500   Rust search_state 1.511 ms
+query "ka"       rows 500   Rust search_state 5.628 ms
+query "lind"     rows 500   Rust search_state 7.739 ms
+query "quin dom" rows 500   Rust search_state 5.883 ms
+query "ashsa"    rows 500   Rust search_state 4.681 ms
+query "venyr"    rows 500   Rust search_state 5.635 ms
+query "kafe"     rows 500   Rust search_state 5.780 ms
+query "domdom"   rows 500   Rust search_state 6.560 ms
+query "tekquin"  rows 500   Rust search_state 5.776 ms
+query "アアタ"      rows 231   Rust search_state 2.089 ms
+query "夜光"       rows   0   Rust search_state 0.021 ms
+query "zzqx"     rows   0   Rust search_state 0.017 ms
+index heap: 132.8 MB
+== features: uniffi,triples, run 1
+paths: 1000000
+append 1000000 paths, one call: median 1266.0 ms (7 runs, first 2 included)
+append 1000000 paths, batches of 65,536: median 1069.4 ms (7 runs, first 2 included)
+query "a"        rows 500   Rust search_state 1.231 ms
+query "ka"       rows 500   Rust search_state 5.230 ms
+query "lind"     rows 500   Rust search_state 6.176 ms
+query "quin dom" rows 500   Rust search_state 5.871 ms
+query "ashsa"    rows 500   Rust search_state 4.970 ms
+query "venyr"    rows 500   Rust search_state 5.200 ms
+query "kafe"     rows 500   Rust search_state 2.778 ms
+query "domdom"   rows 500   Rust search_state 6.077 ms
+query "tekquin"  rows 500   Rust search_state 5.726 ms
+query "アアタ"      rows 231   Rust search_state 1.522 ms
+query "夜光"       rows   0   Rust search_state 0.024 ms
+query "zzqx"     rows   0   Rust search_state 0.018 ms
+index heap: 156.8 MB
+== features: uniffi,triples, run 2
+paths: 1000000
+append 1000000 paths, one call: median 1403.5 ms (7 runs, first 2 included)
+append 1000000 paths, batches of 65,536: median 1096.8 ms (7 runs, first 2 included)
+query "a"        rows 500   Rust search_state 1.307 ms
+query "ka"       rows 500   Rust search_state 5.905 ms
+query "lind"     rows 500   Rust search_state 5.913 ms
+query "quin dom" rows 500   Rust search_state 5.638 ms
+query "ashsa"    rows 500   Rust search_state 5.255 ms
+query "venyr"    rows 500   Rust search_state 5.641 ms
+query "kafe"     rows 500   Rust search_state 3.368 ms
+query "domdom"   rows 500   Rust search_state 6.045 ms
+query "tekquin"  rows 500   Rust search_state 6.315 ms
+query "アアタ"      rows 231   Rust search_state 1.599 ms
+query "夜光"       rows   0   Rust search_state 0.024 ms
+query "zzqx"     rows   0   Rust search_state 0.018 ms
+index heap: 156.8 MB

@@ -1264,7 +1264,8 @@ and the package's lint fails on any loop.
 ### Concurrency
 
 NLK:
-Concurrency is lock-free first (atomic rename,
+Use as few concurrency locks as possible:
+lock-free first (atomic rename,
 `O_EXCL`,
 one owner per item).
 An unavoidable lock covers the smallest unit,
