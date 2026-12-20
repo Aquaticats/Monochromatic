@@ -1,0 +1,12 @@
+[package]
+name = "harness"
+version = "0.0.0"
+edition = "2024"
+
+[[bin]]
+name = "harness"
+path = "src/main.rs"
+
+[dependencies]
+icu_collator = "=2.4.1"
+unicode-normalization = "=0.1.26"

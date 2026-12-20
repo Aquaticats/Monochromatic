@@ -30,9 +30,17 @@ and checks and measurements live in the round's report.
 - `search_index_parts::SearchIndexParts`:
   the same library held as immutable parts behind one atomically swapped snapshot.
   `new(generation)` makes an empty library,
-  `append(expected_tracks, PreparedBatch)` publishes one new part only when the library holds exactly the expected track count,
+  `append(expected_generation, expected_tracks, PreparedBatch)` publishes one new part only when the library
+  is still the expected generation and holds exactly the expected track count,
+  `replace_library(generation, paths)` builds a fresh library beside the old one and publishes it in one step,
+  `replace_paths(expected_generation, paths)` publishes parts with new display paths and folder tables when
+  the generation and count are unchanged and every title is kept,
+  `clear(generation)` publishes an empty library under the generation given,
+  and every writer refuses its change when another writer published first.
+  A path swap shares each replaced part's titles and buckets through an `Arc` and copies only paths and folders.
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
-  and `generation` and `track_count` read the loaded snapshot.
+  `generation` and `track_count` read the loaded snapshot,
+  and `heap_bytes()` estimates the loaded snapshot's memory.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
   sharing consecutive groups of parts among the threads;

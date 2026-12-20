@@ -1,0 +1,2 @@
+PASS 27 named metric lines and 566 numeric tokens checked against raw logs
+PASS all equality, folder, race and merge-sees checks in the raw logs

@@ -10,6 +10,29 @@
  */
 
 export {
+  AdvisorLedgerError,
+  appendAdvisorLedgerEntry,
+  readAdvisorLedger,
+} from './advisor-call-ledger.ts';
+export type {
+  AdvisorLedgerEntry,
+  AdvisorLedgerEntryInput,
+  AdvisorLedgerRead,
+  AppendAdvisorLedgerEntryOptions,
+} from './advisor-call-ledger.ts';
+export {
+  AdvisorSettingsError,
+  DEFAULT_ADVISOR_SETTINGS,
+  parseAdvisorSettings,
+  readAdvisorSettings,
+} from './advisor-settings.ts';
+export type { AdvisorSettings, } from './advisor-settings.ts';
+export {
+  advisorLedgerFilePath,
+  advisorSettingsFilePath,
+} from './advisor-user-paths.ts';
+export type { AdvisorUserPathOptions, } from './advisor-user-paths.ts';
+export {
   ADVISOR_REVIEWER_MARKER_VALUE,
   ADVISOR_REVIEWER_MARKER_VARIABLE,
   REVIEWER_DISABLE_ADVISOR_VALUE,
@@ -19,6 +42,17 @@ export {
 } from './reviewer-environment.ts';
 export { AdvisorReviewerError, } from './reviewer-error.ts';
 export { runReviewer, } from './reviewer-run.ts';
+export {
+  CALLING_CONVERSATION_POLL_INTERVAL_MS,
+  CALLING_CONVERSATION_WAIT_LIMIT_MS,
+  CallingConversationFinderError,
+  findCallingConversation,
+  type CallingConversationFinderErrorKind,
+  type CallingConversationFoundBy,
+  type CallingConversationFoundIn,
+  type FindCallingConversationOptions,
+  type FoundCallingConversation,
+} from './find-calling-conversation.ts';
 export type {
   AdvisorReviewerErrorKind,
   ReviewerAnswered,

@@ -117,3 +117,51 @@ pub(crate) fn folder_record(
         nested_or_prefixed,
     };
 }
+
+/// What:
+///      `pub(crate) fn folder_table_heap_bytes(folders: &[FolderRecord], folder_slots: &HashMap<String, usize>) -> usize`.
+///  Estimates the heap bytes of a folder table and its name-to-slot map.
+/// Why:
+///       The whole index,
+///  a prepared path replacement and a snapshot of parts all hold a folder table,
+///  and each measurement must count the record vector,
+///  the owned names and normalized text and the slot map by one rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderTableHeapBytes = (folders: FolderRecord[], slots: Map<string, number>): number =>
+///   folders.length * recordSize + sum(names) + slots.size * (keySize + valueSize);
+/// ```
+pub(crate) fn folder_table_heap_bytes(
+    folders: &[FolderRecord],
+    folder_slots: &HashMap<String, usize>,
+) -> usize {
+    // Count the record entries the table holds.
+    let mut total: usize = folders.len() * std::mem::size_of::<FolderRecord>();
+    // Count each record's owned name and normalized name buffers.
+    for folder in folders {
+        total += folder.name.capacity() + folder.norm.capacity();
+    }
+    // Count the slot map's table entries and each owned key string.
+    total += folder_slots.capacity()
+        * (std::mem::size_of::<String>() + std::mem::size_of::<usize>() + 1);
+    for name in folder_slots.keys() {
+        total += name.capacity();
+    }
+    return total;
+}
+
+/// Methods of `PathReplacement`.
+impl PathReplacement {
+    /// What:
+    /// `heap_bytes` estimates the memory a prepared replacement holds:
+    /// its new path arena and the folder table those paths imply.
+    /// Why:
+    /// a measurement of the swap while old and new paths coexist adds this to the old index's bytes.
+    #[cfg(test)]
+    pub(crate) fn heap_bytes(&self) -> usize {
+        // Count the new path arena and the new folder table with its slot map.
+        return self.paths.heap_bytes()
+            + folder_table_heap_bytes(&self.folders, &self.folder_slots);
+    }
+}

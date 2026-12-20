@@ -143,6 +143,8 @@ import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -192,6 +194,9 @@ import dev.monochromatic.musicplayer.core.adjacentFolderLabel
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.NO_VISIBLE_TRACK
 import dev.monochromatic.musicplayer.core.pageMeasurePasses
+import dev.monochromatic.musicplayer.core.pageScrollPasses
+import dev.monochromatic.musicplayer.core.mergeMeasureUpdates
+import dev.monochromatic.musicplayer.core.startPositionFor
 import dev.monochromatic.musicplayer.core.seekTargetSec
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 import dev.monochromatic.musicplayer.core.PlayingPlace
@@ -696,6 +701,35 @@ fun playerHost(
             firstVisibleUri = { controller.uriAt(firstVisibleTrack.intValue) },
             visibleCount = { visibleTrackCount.intValue },
             read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
+            publish = { updates ->
+                controller.mergeMeasures(mergeMeasureUpdates(controller.uiState.measures, updates))
+            },
+            log = { line -> Log.i(MEASURE_TAG, line) },
+        )
+    }
+    // What:     `LaunchedEffect(pageTracks)` reads the page's screen rows when the list scrolls, then its rows around.
+    // Why:      A page too wide for one read answers only the rows on screen; scrolling must ask for the new screen
+    //           rows and the rows around them, and a newer position replaces a read ahead that has not started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => {
+    //   pageScrollPasses(visibleWindows, pageTracks, () => measures, readScreen, readAhead, mergeMeasures, log);
+    // }, [pageTracks]);
+    // ```
+    LaunchedEffect(pageTracks) {
+        pageScrollPasses(
+            windows = snapshotFlow {
+                /** Position in the page of the first visible track, or a negative value before the list reports one. */
+                val start: Int = startPositionFor(pageTracks, controller.uriAt(firstVisibleTrack.intValue))
+                /** Visible track row count, or zero when no track row is on screen. */
+                val count: Int = visibleTrackCount.intValue
+                if (start < 0 || count <= 0) null else start to count
+            }.filterNotNull().distinctUntilChanged(),
+            tracks = pageTracks,
+            known = { controller.uiState.measures },
+            read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
+            readAhead = { page, start, count -> TrackMeasures.readAheadPeaks(context, page, start, count) },
             publish = { updates -> controller.mergeMeasures(updates) },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )

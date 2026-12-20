@@ -23,6 +23,11 @@ use truepeak_core::{
 
 /// Import the queued write request type from the service module.
 use super::Upsert;
+/// Import the save debounce and maximum wait constants from the service module.
+use super::{
+    SAVE_DEBOUNCE,
+    SAVE_MAX_WAIT,
+};
 /// Import the actor state whose private fields these writes update.
 use super::actor::ActorState;
 
@@ -33,6 +38,16 @@ fn content_id_from_pair(pair: (u128, u32)) -> u128 {
 
 /// Write-side actor operations over the shared cache state.
 impl ActorState {
+    /// Compute the next automatic save deadline,
+    /// if unsaved records exist.
+    pub(super) fn save_deadline(&self) -> Option<Instant> {
+        let first = self.first_dirty?;
+        let last = self.last_dirty.unwrap_or(first);
+        let debounce_due = last + SAVE_DEBOUNCE;
+        let max_due = first + SAVE_MAX_WAIT;
+        return Some(debounce_due.min(max_due));
+    }
+
     /// Store a batch of track decisions,
     /// updating locks and saving if unsaved threshold is hit.
     pub(super) fn put_batch(

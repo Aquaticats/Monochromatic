@@ -1,0 +1,8 @@
+[package]
+name = "search_tie_key_without"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "search_tie_key_without"
+crate-type = ["cdylib"]
