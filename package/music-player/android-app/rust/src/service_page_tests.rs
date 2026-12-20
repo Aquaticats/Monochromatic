@@ -89,6 +89,21 @@ fn page_listing() -> Vec<PrivacyCacheListed> {
     return listed;
 }
 
+/// Build one folder of `tracks` synthetic tracks, wide enough that the folder does not fit one read.
+fn wide_folder_listing(tracks: usize) -> Vec<PrivacyCacheListed> {
+    let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(tracks);
+    for track in 0..tracks {
+        listed.push(PrivacyCacheListed {
+            folder: vec![PAGE_FOLDER.to_owned()],
+            name: format!("track-{track:05}.mp3"),
+            size: 3_000_000 + track as u64,
+            mtime_ns: BASE_MTIME_NS + track as i128 * MTIME_STEP_NS,
+            btime_ns: None,
+        });
+    }
+    return listed;
+}
+
 /// Build a balanced page of two folders with `per_folder` synthetic tracks each.
 fn split_page_listing(per_folder: usize) -> Vec<PrivacyCacheListed> {
     let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(per_folder * 2);
@@ -260,4 +275,62 @@ fn a_page_too_wide_for_one_read_looks_up_only_the_screen_rows() {
         "the screen read is smaller than the whole page; reads={reads:?} page={total_stat_bytes}"
     );
     assert_eq!(actor.track_lookups, 0, "the wide page path makes no per-track lookup");
+}
+
+/// A page too wide for one read reads around its screen rows, so scrolling into them reads nothing more.
+#[test]
+fn a_wide_page_reads_two_screens_ahead_and_one_behind_then_further_scrolling_reads_again() {
+    let scratch = Scratch::new("ahead");
+    let tracks: usize = 12_000;
+    let screen_count: usize = 10;
+    let initial_start: usize = 10;
+    let listing = wide_folder_listing(tracks);
+    let (cache_root, page) = prepare_closed_store(&scratch, "ahead", listing);
+    let mut actor = open_page_actor(&cache_root, &page);
+
+    let screen_before = total_reads(&actor);
+    let screen = actor.get_page(UNIT, &page, Some((initial_start, screen_count)));
+    let screen_reads = delta(screen_before, total_reads(&actor));
+    assert!(
+        screen[initial_start..initial_start + screen_count]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "the screen rows return their cached decisions"
+    );
+
+    let ahead_before = total_reads(&actor);
+    let _repeat = actor.get_page(UNIT, &page, Some((initial_start, screen_count)));
+    let ahead_reads = delta(ahead_before, total_reads(&actor));
+
+    let on_before = total_reads(&actor);
+    let two_on = actor.get_page(UNIT, &page, Some((initial_start + 2 * screen_count, screen_count)));
+    let on_reads = delta(on_before, total_reads(&actor));
+    assert!(
+        two_on[initial_start + 2 * screen_count..initial_start + 3 * screen_count]
+            .iter()
+            .all(|decision| return *decision == Some(TEST_DECISION)),
+        "two screens on returns the read-ahead decisions"
+    );
+
+    let back_before = total_reads(&actor);
+    let _back = actor.get_page(UNIT, &page, Some((initial_start + screen_count, screen_count)));
+    let back_reads = delta(back_before, total_reads(&actor));
+
+    let past_before = total_reads(&actor);
+    let _past = actor.get_page(UNIT, &page, Some((initial_start + 3 * screen_count, screen_count)));
+    let past_reads = delta(past_before, total_reads(&actor));
+
+    println!(
+        "wide read ahead reads: screen={screen_reads:?} ahead={ahead_reads:?} two_on={on_reads:?} back={back_reads:?} past={past_reads:?}"
+    );
+    assert!(
+        ahead_reads.0 > 0 || ahead_reads.1 > 0,
+        "the read ahead read rows around the screen; reads={ahead_reads:?}"
+    );
+    assert_eq!(on_reads.0, 0, "scrolling two screens on reads nothing; reads={on_reads:?}");
+    assert_eq!(back_reads.0, 0, "scrolling one screen back reads nothing; reads={back_reads:?}");
+    assert!(
+        past_reads.0 > 0 || past_reads.1 > 0,
+        "scrolling past the read-ahead rows reads again; reads={past_reads:?}"
+    );
 }
