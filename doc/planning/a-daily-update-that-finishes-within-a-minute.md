@@ -613,10 +613,18 @@ not a daily unchanged run.
 
 ### The Pants cache and what it caches
 
-A check's Pants target has `environment="workspace"` and usually `cache_scope="success"`
-(for example `package/logger/core.fuzz/BUILD:73-85`),
+A check's Pants target has `environment="workspace"`.
+Since 2026-12-20,
+workspace tasks that write the checkout (builds,
+Cargo targets including every `lint.clippy`,
+generators and build chains) have `cache_scope="session"` and run on every invocation;
+a workspace success cache hit replayed the log without writing or restoring checkout files.
+Read-only checks (`lint.types`,
+`lint.oxlint`,
+`test.unit` and the type-check step of a combined chain) keep `cache_scope="success"`
+(for example `package/logger/core.fuzz:lint.types`),
 and the daily update passes no `--no-local-cache`.
-A second run of an unchanged check can therefore print no `Starting: Running the adhoc_tool` line and exit 0,
+A second run of an unchanged read-only check can therefore print no `Starting: Running the adhoc_tool` line and exit 0,
 while `--no-local-cache` prints it and runs.
 That was measured on `//package/pi-plugin/current-time-context:lint.types`:
 the unmodified repeat exited 0 with no starting line;
@@ -639,45 +647,42 @@ It hashes each matched file's metadata,
 including created and modified times,
 so a `touch` or a rewrite with equal content invalidates the key too.
 The same help says environment variables are part of a process's cache key.
+Installed source `pants/backend/adhoc/target_types.py:364-401` lists the cache scopes
+(`from_environment`, `success`, `success_per_pantsd_restart`, `session`),
+and `pants/core/environments/target_types.py:409-414` gives workspace environments default `session`.
+A workspace cache hit does not restore or rewrite outputs in the checkout;
+`pants/core/environments/target_types.py:416-420` turns off
+`use_working_directory_as_base_for_output_captures` for workspace environments.
 
-Read from all `package/*/*/BUILD` files:
-270 package BUILD files,
-257 name both `../../../pnpm-lock.yaml` and `../../../chromapm.lock.json` in `workspace_invalidation_sources`,
-and the four step-style `lint.types` targets carry the list in their `_lint.types_step_0` target.
-Every one of the 274 lint checks therefore carries both root locks in the invalidation sources of its check process.
+Read from all 276 BUILD files:
+263 name both `../../../pnpm-lock.yaml` and `../../../chromapm.lock.json` in `workspace_invalidation_sources`,
+and the step-style `lint.types` targets carry the list in their `_lint.types_step_0` target.
+Every lint check therefore carries both root locks in the invalidation sources of its check process.
 `pants dependencies --transitive //package/logger/core.fuzz:lint.types` lists only `//.gitignore`,
 and that package's own files,
 because these globs are not materialisation dependencies.
+Read-only workspace checks also list their own `:build_outputs` target and the root
+`//:workspace_sources_<package>` files target in `execution_dependencies`,
+so the input digest changes when a built file changes even if its sources do not.
+That was measured on `//package/async-time/core:test.unit`:
+with its built `dist/final/neutral/index.mjs` replaced by a file that throws,
+the cached check exited 0 before the dependency was added;
+after it was added the check started and failed,
+and rebuilding the package made it pass.
 
-The cache claim holds for cacheable checks:
-274 checks are 232 `lint.types` and 42 `lint.clippy`;
-140 of the 207 TypeScript checks run as the combined `buildAndLint.types` task,
-not as `lint.types`.
-The checks that always run are:
-`package/kwin/key-helper` combined type check (session scope,
-no invalidation list);
-`package/doodle-widget/app` and `package/typeface/aquaticat` combined type checks,
-which are session-scoped on the step that runs the check;
-`package/pi-plugin/qwen-token-plan-individual`,
-`package/agent-harness-shared/qwen-token-plan-individual-listing` and
-`package/dsh-plugin/qwen-token-plan-individual` combined checks,
-whose `build.generate` dependency runs again each invocation and re-ran the check on a repeated run;
-`package/music-player/android-app`,
-`package/music-player/desktop-app`,
-`package/nested-wayland-session/cli` and `package/terminal/app` `lint.clippy` (session scope on the actual command);
-and `package/terminal/app` `lint.types` has a session-scoped outer target. 
-`package/pi-plugin/vercel-token-pass` was in the gate's five no-list chains,
-but a repeat run showed its actual `_lint.types_step_0` was answered from the cache
-(only its empty wrapper ran the second time),
-so it is not listed as always running.
+Read from the same BUILD files:
+201 `lint.types`, 202 `lint.oxlint` and 185 `test.unit` targets carry `cache_scope="success"`;
+187 combined `buildAndLint.types` chains keep success on their type-check step
+while the chain wrapper and build targets run every time;
+all 44 `lint.clippy` targets are `cache_scope="session"` through the Cargo rule.
 A lock move changes the metadata hash in every cacheable check's key;
 so the post-update pass is not answered from the cache for a cacheable check whose own files did not change,
 and an npm bump cannot hide behind a cache hit.
 A check whose files,
 dependency globs,
-both root locks and metadata are unchanged can be answered from the cache.
-The 2026-12-20 second pass followed a commit that changed `chromapm.lock.json`,
-so its cacheable checks missed.
+both root locks,
+built inputs and metadata are unchanged can be answered from the cache.
+A changed built input now makes the check miss instead of replaying another checkout's result.
 
 ## The budget
 

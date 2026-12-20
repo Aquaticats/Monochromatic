@@ -145,8 +145,15 @@ where writes land in the checkout,
 or declared output files plus a materializer.
 Workspace cache scope defaults to `session`;
 `cache_scope = "success"` across checkouts skipped the side effect without restoring output,
-so a workspace side-effect task must stay out of a cross-checkout success cache
-or use `workspace_invalidation_sources`.
+so every workspace task that writes the checkout stayed out of a cross-checkout success cache
+from 2026-12-20 onward.
+The committed `BUILD` files give builds,
+Cargo targets,
+generators and build chains `cache_scope="session"`;
+read-only workspace tasks keep `cache_scope="success"` and their keys now include the built outputs they read.
+Including the output in `workspace_invalidation_sources` did not work:
+its metadata hash changed while the process wrote the output,
+causing repeated retries and cache misses.
 
 ### Reused result before the `.gitignore` fix
 
@@ -859,6 +866,12 @@ workspace cache scope and symlink behavior stay.
 
 ### The generator package
 
+Since 2026-12-19 the committed `BUILD` files are the task source and the generator retired,
+on the owner's answer recorded in
+[the end of Mise and file-enforcer's login watch](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md):
+"the generator retires after one final rewrite (only a small sandbox-deps.json writer stays if Pants still needs it)".
+The rest of this section records the retired generator.
+
 The two commands are
 `task-run //package/monorepo-task/pants-build:write:builds`,
 which writes every `BUILD` file,
@@ -1053,18 +1066,53 @@ Stop or hold the migration if any of these becomes true:
 
 ## Repeat of an unchanged task
 
-The generator first put every task of a package with `package.json` or `Cargo.toml`
+The retired generator first put every task of a package with `package.json` or `Cargo.toml`
 in the workspace environment with session cache scope,
 so every repeat re-ran.
-The rule now sends read-only tasks (type checks,
+It then sent read-only tasks (type checks,
 linters without `--fix`,
 unit tests) to the sandbox with `cache_scope="success"`;
-writers stay in the workspace with
+writers stayed in the workspace with
 `cache_scope="session"`;
-builds and Cargo targets run in the workspace with
+builds and Cargo targets ran in the workspace with
 `cache_scope="success"` and `workspace_invalidation_sources` over the package entries,
 workspace dependency entries and root configuration files.
-The generator records the workspace reason as a `# Workspace: ...` comment on the target.
+The measurements below used that earlier rule.
+On 2026-12-20 every checkout-writing task returned to session scope because a success cache hit
+replayed a build without writing its files;
+read-only workspace tasks keep success with built outputs in their execution dependencies.
+The committed targets carry the workspace reason as a `# Workspace: ...` comment on the target,
+and `package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts` guards the rule.
+
+### Checkout-writing targets after the cache-scope change
+
+Measured on 2026-12-20 with `pants --no-pantsd` and a fresh local store,
+interleaving the earlier success rule as the control with the session-scope rule,
+control and candidate in the same round for five rounds (three for `aquati.cat`),
+wall seconds median with minimum to maximum;
+the pair ratio is candidate over control in the same round.
+
+- `package/mvm/cli:build` unchanged repeat:
+  control 2.62 (1.74 to 5.64),
+  session 5.31 (3.86 to 16.86),
+  ratio 2.78 (2.00 to 3.05).
+- `package/ssg/aquati.cat:build` unchanged repeat:
+  control 1.85 (1.84 to 1.94),
+  session 7.77 (7.59 to 8.52),
+  ratio 4.21 (3.92 to 4.62).
+- `package/mvm/cli:build` with an older file in `dist` (fresh-worktree clone shape):
+  control 4.19 (1.76 to 6.25) left the stale file untouched,
+  session 7.86 (2.91 to 17.03) replaced it,
+  ratio 1.93 (1.62 to 4.07).
+- `package/parallel-work-within-a-budget/core-rust:build` unchanged repeat:
+  control 1.50 (1.34 to 1.90),
+  session 1.48 (1.31 to 1.62),
+  ratio 0.98 (0.85 to 1.08); Cargo's own record keeps the run current.
+
+The fixture guard in
+`package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`
+builds one stand-in package in two checkouts and requires the second build to write its file;
+it failed under the earlier success rule and passes under session scope.
 
 ### Measurement method
 
@@ -1170,13 +1218,14 @@ whether run by Pants or `task-run`.
 `experimental_workspace_environment` defaults to session cache scope and sets
 `use_working_directory_as_base_for_output_captures` to false.
 A workspace target with `output_directories` wrote its files in place but left `dist/codegen`
-empty under `export-codegen`;
+empty under `export-codegen`,
+and on a cache hit it wrote nothing into the checkout;
 `export-codegen` writes hydrated generated sources there.
-The chosen build target runs in the workspace with `cache_scope="success"` and
+The chosen build target runs in the workspace with `cache_scope="session"` and
 `workspace_invalidation_sources`,
 so its files stay where people and tools expect them and
-an unchanged repeat is a cache hit.
-A workspace cache hit does not restore deleted outputs;
+every run writes the build of the current sources.
+A workspace success cache hit does not restore deleted or stale outputs;
 only a fresh run writes them.
 Writers such as format tasks keep session scope and always run.
 
@@ -1187,14 +1236,21 @@ On `package/parallel-work-within-a-budget/core-rust:build`,
 call:
 median 0.64 s wall (0.54 to 0.70)
 and 1.10 CPU s (1.09 to 1.11).
+Under the earlier success-scope rule,
 Pants first run was 0.29 s wall (0.27 to 0.31)
 with the copied target folder,
 and the unchanged repeat was 0.23 s wall
 (0.23 to 0.26) and 0.22 CPU s
 (0.22 to 0.24).
-`workspace_invalidation_sources` spares even Cargo's own start:
-the repeat started no adhoc target.
-Cargo local path dependencies are included in the invalidation entries.
+`workspace_invalidation_sources` spared even Cargo's own start,
+but a cross-checkout cache hit also skipped Cargo writing its target folder.
+Cargo targets now use session cache scope;
+Cargo keeps its own record of what is current,
+so the measured repeat cost is unchanged:
+control 1.50 s median (1.34 to 1.90),
+session 1.48 s (1.31 to 1.62),
+paired ratio 0.98 (0.85 to 1.08).
+Cargo local path dependencies remain in the invalidation entries.
 
 ### Invalidation exercise
 
