@@ -71,8 +71,7 @@ Shared Search:
    cleared,
    and every display path swapped,
    each published in one step with a generation check.
-- A reviewer from another model vendor is reading
-   [the measurements of one-character answers and of merging][parts-rules]
+- A reviewer from another vendor is reading [the measurements of one-character answers and of merging][parts-rules]
    before the two rules go to the owner.
    Its merging figures were taken before the parts scanned in parallel,
    so its case for merging is weaker than it reads.
