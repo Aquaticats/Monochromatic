@@ -27,7 +27,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapsho
     SnapshotDestroyDevice,
     send_request,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::{
+    NameOutcome,
+    SubmittedName,
+};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     ZfsDevice,
@@ -195,6 +198,15 @@ fn the_name_holds_the_plans_guid(
     }
 }
 
+/// Why one submitted snapshot did not answer destroyed, as words for the refusal.
+fn an_undestroyed_snapshot_answer(submitted: &SubmittedName) -> Option<String> {
+    return match &submitted.outcome {
+        NameOutcome::Destroyed => None,
+        NameOutcome::Refused { errno } => Some(format!("`{}` was refused with errno {errno}", submitted.name)),
+        NameOutcome::Unknown { said } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
+    };
+}
+
 /// The pool component of the plan's clone dataset name.
 fn the_owed_clone_pool(plan: &DestructionPlan) -> Result<&str, OwedDestruction> {
     return match plan.facts.clone_dataset.split_once('/') {
@@ -326,17 +338,10 @@ pub(super) fn destroy_a_visible_owed_clone_with(
                     if outcome.errno() == Some(libc::EBUSY) {
                         return Err(OwedDestruction::StillBusy);
                     }
-                    let not_destroyed: Option<String> = outcome.names().iter().find_map(|submitted| {
-                        return match &submitted.outcome {
-                            NameOutcome::Destroyed => None,
-                            NameOutcome::Refused {
-                                errno,
-                            } => Some(format!("`{}` was refused with errno {errno}", submitted.name)),
-                            NameOutcome::Unknown {
-                                said,
-                            } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
-                        };
-                    });
+                    let not_destroyed: Option<String> = outcome
+                        .names()
+                        .iter()
+                        .find_map(an_undestroyed_snapshot_answer);
                     if let Some(said) = not_destroyed {
                         return Err(OwedDestruction::Refused {
                             said: format!("the snapshot destroy was refused ({said})"),

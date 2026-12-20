@@ -341,7 +341,8 @@ fn a_refused_absence_proof_reports_the_pools_own_reason() {
     );
 }
 
-/// What one owed destruction came to, as words a failed assertion prints.
+/// What one owed destruction came to,
+/// as words a failed assertion prints.
 fn said_of(outcome: OwedDestruction) -> String {
     return match outcome {
         OwedDestruction::Refused {
@@ -355,7 +356,8 @@ fn said_of(outcome: OwedDestruction) -> String {
     };
 }
 
-/// What one owed destruction call came to, as words a failed assertion prints.
+/// What one owed destruction call came to,
+/// as words a failed assertion prints.
 fn outcome_words(outcome: Result<(), OwedDestruction>) -> String {
     return match outcome {
         Ok(()) => String::from("destroyed"),
@@ -422,7 +424,8 @@ impl DatasetReader for RenamedProbe {
     }
 }
 
-/// A probe whose renamed child answers the plan's GUID until one read, then another GUID.
+/// A probe whose renamed child answers the plan's GUID until one read,
+/// then another GUID.
 struct ANameThatChanges {
     /// How many reads of the renamed name happened.
     reads: Cell<usize>,
@@ -662,7 +665,8 @@ fn a_reused_name_refuses_with_both_guids() {
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
 
-/// A probe whose every read answers `ENOENT`, as a process that cannot see the pool sees it.
+/// A probe whose every read answers `ENOENT`,
+/// as a process that cannot see the pool sees it.
 struct UnseenPoolProbe;
 
 impl DatasetReader for UnseenPoolProbe {
@@ -762,7 +766,9 @@ enum SnapshotFailure {
     Elements(i32),
 }
 
-/// A device that lists a set, answers snapshot destruction with `failure`, and records the head.
+/// A device that lists a set,
+/// answers snapshot destruction with `failure`,
+/// and records the head.
 struct AFailingDevice {
     /// The snapshot names and creation transaction groups the clone lists.
     listed: Vec<(String, u64)>,
