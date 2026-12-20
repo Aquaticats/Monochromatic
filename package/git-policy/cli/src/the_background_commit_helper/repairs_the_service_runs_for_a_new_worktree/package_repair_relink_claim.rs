@@ -202,6 +202,7 @@ impl HeldRelinkClaim {
     pub(crate) fn kept_fresh(self) -> RelinkClaimRunning {
         let work_dir: PathBuf = self.work_dir;
         let id: String = self.id;
+        let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem = self.claimed.item;
         let renewal: Option<tokio::task::JoinHandle<()>> =
             spawn_on_runtime(renew_until_stopped(work_dir.clone(), self.claimed.name));
         if renewal.is_none() {
@@ -214,6 +215,7 @@ impl HeldRelinkClaim {
         return RelinkClaimRunning {
             work_dir,
             id,
+            item,
             renewal,
         };
     }
@@ -240,6 +242,8 @@ pub(crate) struct RelinkClaimRunning {
     work_dir: PathBuf,
     /// The record's id.
     id: String,
+    /// The decoded record, so a successful run can write its note into the claim before settling it done.
+    item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem,
     /// The renewal task,
     /// taken out when it is stopped.
     renewal: Option<tokio::task::JoinHandle<()>>,
@@ -253,7 +257,10 @@ impl RelinkClaimRunning {
     ///   A record left claimed after its work is done would be requeued by its lease and run again,
     ///  and a task that renewed it after the command's early end would keep a file nothing reads.
     ///  The settle runs on the blocking pool because a task may not read or move storage itself.
-    async fn give_back(&mut self) {
+    async fn give_back(
+        &mut self,
+        note: Option<String>,
+    ) {
         if let Some(handle) = self.renewal.take() {
             handle.abort();
             if let Err(error) = handle.await
@@ -265,7 +272,7 @@ impl RelinkClaimRunning {
                 );
             }
         }
-        let state: (PathBuf, String) = (self.work_dir.clone(), self.id.clone());
+        let state: (PathBuf, String, crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem, Option<String>) = (self.work_dir.clone(), self.id.clone(), self.item.clone(), note);
         match run_a_job_or_in_turn(state, settle_claim_in_a_job).await {
             Ok(Ok(())) => {}
             Ok(Err(reason)) => {
@@ -293,10 +300,13 @@ impl Drop for RelinkClaimRunning {
 }
 
 impl TakingBackTheRecord for RelinkClaimRunning {
-    fn take_back(self: Box<Self>) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    fn take_back(
+        self: Box<Self>,
+        note: Option<String>,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send>> {
         return Box::pin(async move {
             let mut running: RelinkClaimRunning = *self;
-            running.give_back().await;
+            running.give_back(note).await;
         });
     }
 }
@@ -350,25 +360,38 @@ fn renew_in_a_job(state: (PathBuf, String)) -> Option<String> {
 
 /// The settle of one claim,
 /// as a job of the blocking pool.
-fn settle_claim_in_a_job(state: (PathBuf, String)) -> Result<(), String> {
-    let (work_dir, id): (PathBuf, String) = state;
-    return settle_by_id(work_dir.as_path(), id.as_str());
+fn settle_claim_in_a_job(
+    state: (PathBuf, String, crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem, Option<String>)
+) -> Result<(), String> {
+    let (work_dir, id, item, note): (PathBuf, String, crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem, Option<String>) = state;
+    return settle_by_id_with_note(work_dir.as_path(), id.as_str(), &item, note.as_deref());
 }
 
-/// Move the claimed record `id` to `done` by the name it is filed under now.
+/// Move the claimed record `id` to `done` by the name it is filed under now,
+/// writing `note` into its bytes first when there is one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const settleById = (workDir, id) => { const path = findClaim(workDir, id); const name = path && basename(path); return name ? settleNamed(workDir, name, DONE) : `not claimed`; };
+/// const settleById = (workDir, id, item, note) => { const path = findClaim(workDir, id); const name = path && basename(path); if (!name) return 'not claimed'; if (note) nameTheNote(workDir, name, item, note); return settleNamed(workDir, name, DONE); };
 /// ```
-fn settle_by_id(
+fn settle_by_id_with_note(
     work_dir: &Path,
     id: &str,
+    item: &crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem,
+    note: Option<&str>,
 ) -> Result<(), String> {
     let Some(path) = find_claim(work_dir, id) else {
         return Err(format!("{id} is not claimed"));
     };
     let name: String = path.file_name().map_or_else(String::new, text_of_file_name);
+    if let Some(said) = note {
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::name_the_note(
+            work_dir,
+            name.as_str(),
+            item,
+            said,
+        )?;
+    }
     return settle_named(work_dir, name.as_str(), DONE);
 }
 

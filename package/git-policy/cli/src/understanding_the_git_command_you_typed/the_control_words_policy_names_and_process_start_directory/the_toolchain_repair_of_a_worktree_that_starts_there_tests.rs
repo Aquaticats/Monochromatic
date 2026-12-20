@@ -1464,6 +1464,7 @@ impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_pack
                     detail: String::from("a stand-in hands no filling to the service"),
                     millis: 0,
                 },
+                note: None,
             };
         });
     }

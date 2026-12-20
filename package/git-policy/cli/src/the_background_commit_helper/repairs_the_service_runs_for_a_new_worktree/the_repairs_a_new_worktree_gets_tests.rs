@@ -795,3 +795,45 @@ fn a_refused_system_is_reported_in_plain_words_and_changes_nothing() {
         },
     );
 }
+
+/// What:
+///  A repair whose offline install lacks metadata prints one success line naming the package and the network.
+/// Why:
+///  The person's standard error and the findings must say the wrapper used the network once,
+///  and the line names the package pnpm refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { printed } = repair(scene, defaultSwitch); assert(printed.split('\n').filter((line) => line.includes(packageName)).length === 1);
+/// ```
+#[test]
+fn a_missing_metadata_refusal_prints_one_line_naming_the_package_and_the_network() {
+    let scene: Scene = scene("repair-missing-metadata-line");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \" $* \" in\n  *\" --offline \"*)\n    printf '%s\\n' 'Error: ERR_PNPM_META_FETCH_FAIL' '' '  × installing dependencies' '  ╰─▶ ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror /home/user/.cache/pnpm/v12/metadata/https%3A+registry.npmjs.org/@napi-rs/tar-freebsd-x64.jsonl' >&2\n    exit 1\n    ;;\n  *)\n    exit 0\n    ;;\nesac\n",
+            scene.record.display()
+        )
+        .as_bytes(),
+    );
+    let (findings, printed) = repair(&scene, RepairSwitch::default());
+    assert_eq!(findings.len(), 1, "{findings:?} {printed}");
+    let Outcome::Repaired {
+        detail,
+        ..
+    } = &findings[0].outcome
+    else {
+        panic!("the online install finishes the relink: {findings:?} {printed}")
+    };
+    assert!(detail.contains("@napi-rs/tar-freebsd-x64"), "{detail}");
+    assert!(detail.contains("with the network"), "{detail}");
+    let lines: Vec<&str> = printed.lines().collect();
+    let naming: Vec<&&str> = lines
+        .iter()
+        .filter(|line| line.contains("@napi-rs/tar-freebsd-x64"))
+        .collect();
+    assert_eq!(naming.len(), 1, "one line names the package: {printed}");
+    assert!(naming[0].contains("with the network"), "{printed}");
+    remove(&scene.root);
+}

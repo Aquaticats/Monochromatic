@@ -827,3 +827,91 @@ fn the_program() -> std::sync::Arc<
 >{
     return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
+
+/// What:
+///  A stand-in pnpm whose offline install refuses for missing metadata
+///  and whose online install ends with `online_status`.
+/// Why:
+///  The service's own relink must turn the first refusal into one online install,
+///  and both controls below differ only in that online end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const missingMetadataTool = (scene, onlineStatus) => executable(join(scene.bin, 'pnpm'), script);
+/// ```
+fn missing_metadata_tool(
+    scene: &Scene,
+    online_status: u8,
+) {
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\necho \"pnpm $*\" >> '{started}'\ncase \" $* \" in\n  *\" --offline \"*)\n    printf '%s\\n' 'Error: ERR_PNPM_META_FETCH_FAIL' '' '  × installing dependencies' '  ╰─▶ ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror /home/user/.cache/pnpm/v12/metadata/https%3A+registry.npmjs.org/@napi-rs/tar-freebsd-x64.jsonl' >&2\n    exit 1\n    ;;\n  *)\n    printf '%s\\n' 'ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR: getaddrinfo ENOTFOUND registry.npmjs.org' >&2\n    exit {online_status}\n    ;;\nesac\n",
+            started = scene.record.display(),
+        )
+        .as_bytes(),
+    );
+}
+
+/// What:
+///  A relink whose offline install lacks metadata returns done with the package note.
+/// Why:
+///  The service must carry the package and the network use into the done record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdict = relink(scene, item); assert(verdict.kind === 'doneWithNote' && verdict.note.includes('@napi-rs/tar-freebsd-x64'));
+/// ```
+#[test]
+fn a_relink_whose_offline_install_lacks_metadata_returns_done_with_the_package_note() {
+    let scene: Scene = scene("relink-job-missing-meta");
+    missing_metadata_tool(&scene, 0);
+    let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::DoneWithNote(note) = verdict else {
+        panic!("the online install finishes the relink: {verdict:?}")
+    };
+    assert!(note.contains("@napi-rs/tar-freebsd-x64"), "{note}");
+    assert!(note.contains("with the network"), "{note}");
+    let named: String = starts(&scene);
+    let lines: Vec<&str> = named.lines().collect();
+    assert_eq!(lines.len(), 2, "{named}");
+    assert!(
+        lines[0].starts_with("pnpm install --offline --frozen-lockfile"),
+        "{named}"
+    );
+    assert!(
+        lines[1].starts_with("pnpm install --frozen-lockfile") && !lines[1].contains("--offline"),
+        "{named}"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A relink whose online install fails too retries naming both failures.
+/// Why:
+///  The failed record and its notice must say both installs failed and name the package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdict = relink(scene, item); assert(verdict.kind === 'retry' && verdict.text.includes('offline install failed') && verdict.text.includes('with the network failed'));
+/// ```
+#[test]
+fn a_relink_whose_online_install_fails_too_retries_naming_both_failures() {
+    let scene: Scene = scene("relink-job-both-fail");
+    missing_metadata_tool(&scene, 1);
+    let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Retry(reason) = verdict else {
+        panic!("both installs failed, which may pass on another try: {verdict:?}")
+    };
+    assert!(reason.contains("@napi-rs/tar-freebsd-x64"), "{reason}");
+    assert!(reason.contains("the offline install failed"), "{reason}");
+    assert!(
+        reason.contains("the install with the network failed"),
+        "{reason}"
+    );
+    let named: String = starts(&scene);
+    assert_eq!(named.lines().count(), 2, "{named}");
+    remove(scene.root.as_path());
+}

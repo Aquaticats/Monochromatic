@@ -20,7 +20,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::Duration;
 
 /// What:
@@ -222,5 +225,217 @@ fn a_slow_pnpm_is_stopped_and_reported() {
         panic!("expected a failure")
     };
     assert!(reason.contains("no sign of work"), "{reason}");
+    remove(&root);
+}
+
+/// What:
+///  The package name in a real offline metadata refusal.
+/// Why:
+///  Every control about missing metadata names the same package pnpm refused,
+///  so the stand-in's sentence stays the real producer's.
+///  Captured from pnpm 12.30.1 in
+///  `.git/monochromatic-git-policy-cli/work/failed/relink-0f9c9c006a63392c5313fcd8f52cc31ede184afa`
+///  (`lastFailure`), and the words are the installed pnpm 12.30.1 binary's own strings.
+const MISSING_PACKAGE: &str = "@napi-rs/tar-freebsd-x64";
+
+/// What:
+///  A stand-in pnpm that records arguments,
+///  refuses an offline install with pnpm's missing-metadata sentence,
+///  and answers `online_status` for the online install.
+/// Why:
+///  The four controls need the same real refusal and differ only in what the online install does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function missingMetadataPnpm(record: string, onlineStatus: number, onlineWords: string): string;
+/// ```
+fn missing_metadata_pnpm(
+    record: &Path,
+    online_status: u8,
+    online_words: &str,
+) -> String {
+    return format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{record}'\ncase \" $* \" in\n  *\" --offline \"*)\n    printf '%s\\n' 'Error: ERR_PNPM_META_FETCH_FAIL' '' '  × installing dependencies' '  ╰─▶ ERR_PNPM_NO_OFFLINE_META: Failed to resolve {MISSING_PACKAGE} in package mirror /home/user/.cache/pnpm/v12/metadata/https%3A+registry.npmjs.org/{MISSING_PACKAGE}.jsonl' >&2\n    exit 1\n    ;;\n  *)\n    printf '%s\\n' '{online_words}' >&2\n    exit {online_status}\n    ;;\nesac\n",
+        record = record.display()
+    );
+}
+
+/// What:
+///  The argument lines the stand-in pnpm recorded.
+/// Why:
+///  The controls prove how many installs ran and with which switches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordedRuns = (record: string): string[] => readFileSync(record, 'utf8').trim().split('\n');
+/// ```
+fn recorded_runs(record: &Path) -> Vec<String> {
+    let text: String = std::fs::read_to_string(record).unwrap_or_default();
+    return text
+        .lines()
+        .map(str::to_owned)
+        .filter(|line| !line.is_empty())
+        .collect();
+}
+
+/// What:
+///  A missing metadata refusal lets exactly one online install finish the relink,
+///  and the finding names the package and the network.
+/// Why:
+///  The owner allowed the network only after this refusal,
+///  and both the stderr line and the record must say it happened and for which package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finding = repairPnpm(destination, environment);
+/// assert(finding.note.includes(MISSING_PACKAGE) && finding.note.includes('with the network'));
+/// ```
+#[test]
+fn a_missing_metadata_refusal_names_the_package_and_its_online_run_finishes_the_relink() {
+    let (root, destination, bin, environment) = scene("pnpm-missing-meta-success");
+    let record: PathBuf = root.join("record");
+    executable(
+        bin.join("pnpm").as_path(),
+        missing_metadata_pnpm(&record, 0, "").as_bytes(),
+    );
+    let finding: Finding = repair_pnpm(destination.as_path(), &environment).expect("a finding");
+    let Outcome::Repaired {
+        detail,
+        ..
+    } = &finding.outcome
+    else {
+        panic!("the online install finishes the relink: {finding:?}")
+    };
+    assert!(detail.contains(MISSING_PACKAGE), "{detail}");
+    assert!(detail.contains("with the network"), "{detail}");
+    assert_eq!(
+        finding.note.as_deref(),
+        Some(detail.as_str()),
+        "the record keeps the same sentence the report prints"
+    );
+    remove(&root);
+}
+
+/// What:
+///  The offline install runs first and the same install runs once online after it.
+/// Why:
+///  The contract is offline first and one online retry with the frozen lockfile,
+///  never the online command first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runs = recordedRuns(record);
+/// assert(runs.length === 2); assert(runs[0].includes('--offline')); assert(!runs[1].includes('--offline'));
+/// ```
+#[test]
+fn the_install_runs_offline_first_and_then_once_with_the_network() {
+    let (root, destination, bin, environment) = scene("pnpm-missing-meta-order");
+    let record: PathBuf = root.join("record");
+    executable(
+        bin.join("pnpm").as_path(),
+        missing_metadata_pnpm(&record, 0, "").as_bytes(),
+    );
+    let finding: Finding = repair_pnpm(destination.as_path(), &environment).expect("a finding");
+    assert!(
+        matches!(finding.outcome, Outcome::Repaired { .. }),
+        "{finding:?}"
+    );
+    let runs: Vec<String> = recorded_runs(&record);
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert!(
+        runs[0].contains("install --offline --frozen-lockfile"),
+        "{runs:?}"
+    );
+    assert!(
+        runs[1].contains("install --frozen-lockfile") && !runs[1].contains("--offline"),
+        "{runs:?}"
+    );
+    remove(&root);
+}
+
+/// What:
+///  Another offline refusal starts no online install.
+/// Why:
+///  The owner allowed the network only for missing metadata;
+///  an offline tarball refusal, even one that an online run would pass, must stay offline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finding = repairPnpm(destination, environment); assert(recordedRuns(record).length === 1);
+/// ```
+#[test]
+fn another_offline_failure_starts_no_online_install() {
+    let (root, destination, bin, environment) = scene("pnpm-other-failure");
+    let record: PathBuf = root.join("record");
+    executable(
+        bin.join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nprintf '%s\\n' 'ERR_PNPM_NO_OFFLINE_TARBALL' >&2\nexit 1\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    let finding: Finding = repair_pnpm(destination.as_path(), &environment).expect("a finding");
+    let Outcome::Failed {
+        reason,
+        run_instead,
+    } = finding.outcome
+    else {
+        panic!("the offline tarball refusal stays a failure: {finding:?}")
+    };
+    let runs: Vec<String> = recorded_runs(&record);
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    assert!(runs[0].contains("--offline"), "{runs:?}");
+    assert!(reason.contains("ERR_PNPM_NO_OFFLINE_TARBALL"), "{reason}");
+    assert!(
+        !reason.contains("install with the network failed"),
+        "{reason}"
+    );
+    assert!(run_instead.contains("--offline"), "{run_instead}");
+    remove(&root);
+}
+
+/// What:
+///  When the online install fails too, the finding names both failures and the online command.
+/// Why:
+///  The record and the notice must say both installs failed and offer the one command that fetches the metadata.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finding = repairPnpm(destination, environment);
+/// assert(finding.reason.includes('offline install failed') && finding.reason.includes('with the network failed'));
+/// ```
+#[test]
+fn when_the_online_install_fails_too_both_failures_are_reported() {
+    let (root, destination, bin, environment) = scene("pnpm-missing-meta-both-fail");
+    let record: PathBuf = root.join("record");
+    executable(
+        bin.join("pnpm").as_path(),
+        missing_metadata_pnpm(&record, 1, "ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR: getaddrinfo ENOTFOUND registry.npmjs.org").as_bytes(),
+    );
+    let finding: Finding = repair_pnpm(destination.as_path(), &environment).expect("a finding");
+    let Outcome::Failed {
+        reason,
+        run_instead,
+    } = finding.outcome
+    else {
+        panic!("both installs failed: {finding:?}")
+    };
+    let runs: Vec<String> = recorded_runs(&record);
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert!(reason.contains("the offline install failed"), "{reason}");
+    assert!(reason.contains("ERR_PNPM_NO_OFFLINE_META"), "{reason}");
+    assert!(
+        reason.contains("the install with the network failed"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR"),
+        "{reason}"
+    );
+    assert!(
+        run_instead.contains("install --frozen-lockfile") && !run_instead.contains("--offline"),
+        "{run_instead}"
+    );
     remove(&root);
 }

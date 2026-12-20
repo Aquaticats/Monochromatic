@@ -36,6 +36,9 @@ pub const VERSION: u64 = 1;
 /// The field of a failed record that names the last try's answer.
 const LAST_FAILURE_FIELD: &str = "lastFailure";
 
+/// The field of a finished record that keeps the note its handler left.
+const NOTE_FIELD: &str = "note";
+
 /// The work directory of a repository.
 pub fn work_directory(git_dir: &Path) -> PathBuf {
     return path_for_reading(git_dir, WORK_DIRECTORY);
@@ -195,6 +198,26 @@ impl WorkItem {
         &self,
         last_failure: Option<&str>,
     ) -> String {
+        return self.encode_with_note(last_failure, None);
+    }
+
+    /// What:
+    ///  The record's one JSON line with the last answer a failed try gave
+    ///  and the note a finished run leaves,
+    ///  each written as its field when there is one.
+    /// Why:
+    ///  A relink that used the network once keeps that fact and the package in its `done` record,
+    ///  while a failed one keeps both failures in `lastFailure`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encodeWithNote = (item, lastFailure, note) => JSON.stringify({ ...item, ...(lastFailure !== undefined ? { lastFailure } : {}), ...(note !== undefined ? { note } : {}) });
+    /// ```
+    pub(crate) fn encode_with_note(
+        &self,
+        last_failure: Option<&str>,
+        note: Option<&str>,
+    ) -> String {
         let mut fields: Map<String, Value> = Map::new();
         fields.insert(String::from("v"), Value::from(VERSION));
         fields.insert(String::from("tries"), Value::from(self.tries));
@@ -221,6 +244,12 @@ impl WorkItem {
         // In TS: `if (lastFailure !== undefined) fields.lastFailure = lastFailure;`
         if let Some(reason) = last_failure {
             fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));
+        }
+        // What: the note a finished run leaves, when there is one.
+        // Why:  a relink that fetched missing metadata once says so and names the package after its worktree is gone.
+        // In TS: `if (note !== undefined) fields.note = note;`
+        if let Some(said) = note {
+            fields.insert(String::from(NOTE_FIELD), Value::from(said));
         }
         return format!("{}\n", Value::Object(fields));
     }

@@ -164,6 +164,7 @@ pub(crate) fn handed_over(
             ),
             millis,
         },
+        note: None,
     };
 }
 
@@ -405,8 +406,12 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
 /// ```
 impl TakingBackTheRecord for WrittenRecord {
     /// Take the record back,
-    /// which is the queue's own removal of the pending file.
-    fn take_back(self: Box<Self>) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    /// which is the queue's own removal of the pending file;
+    /// a pending record leaves no done record, so it carries no note.
+    fn take_back(
+        self: Box<Self>,
+        _note: Option<String>,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send>> {
         WrittenRecord::take_back(self.as_ref());
         return Box::pin(async {});
     }

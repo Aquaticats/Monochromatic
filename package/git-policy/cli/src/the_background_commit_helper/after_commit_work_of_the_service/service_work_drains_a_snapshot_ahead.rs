@@ -71,6 +71,7 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             handlers.snapshot_ahead_awaiting(&item.item).await;
         let settle_as: Option<&'static str> = match &verdict {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Done
+            | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::DoneWithNote(_)
             | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Skipped(_) => Some(DONE),
             // Only a push answers this, and the upkeep of this kind settles nothing a push said; a record of a snapshot ahead
             //  that landed is the state it asks for.
