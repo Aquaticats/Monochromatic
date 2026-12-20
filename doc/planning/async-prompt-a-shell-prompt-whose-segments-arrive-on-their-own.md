@@ -15,7 +15,7 @@ Each choice it rests on is the owner's and is quoted in
 everything else this page adds starts with "Proposal".
 Nothing is built.
 Left to do:
-three prototypes the reviews asked for,
+two prototypes the reviews asked for,
 named in section `Not decided`,
 and the owner's acceptance.
 
@@ -146,7 +146,8 @@ none ran all of it for many prompts in a row.
   which is right.
 - The worker and every process it starts are one group:
   a process group on Linux,
-  and a job object that ends its processes when closed on Windows.
+  and a job object that ends its processes when closed on Windows,
+  which ended a worker's children and grandchildren in its prototype.
   Ending the worker ends the group,
   Git's children and a tool's children included.
 - The shell does not name the worker by a process number it stored.
@@ -184,7 +185,7 @@ Then each shell learns of it by its own route,
 which section `Each shell` gives:
 zsh reads a pipe with `zle -F`,
 fish is sent a signal while its pipe is open,
-PowerShell on Windows by a route a prototype is showing,
+PowerShell on Windows reads the worker's standard output through an event,
 and in bash and PowerShell on Linux the worker paints the reserved rows itself.
 
 ### Segments and where their values come from
@@ -542,16 +543,33 @@ Whether `before-enter`'s question survives a repaint in fish is being shown.
 
 The `prompt` function returns what `async-prompt render` gives,
 with its extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`.
-When a result arrives,
-an event action calls `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`,
-which returned without a key in the prototype.
-The prototype's results came from timers inside the shell;
-how a result from the worker,
-outside the shell,
-raises that event is being shown,
-with the key handler for Enter ending the worker's job object.
-Evidence so far:
+The shell starts the worker as a .NET `Process` object,
+reads its standard output with `BeginOutputReadLine()`,
+and registers its `OutputDataReceived` event with `Register-ObjectEvent`;
+the event action calls `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`.
+With a worker outside the shell that painted three results with no key pressed,
+and results arriving while typing kept the typed text.
+A `FileSystemWatcher` on a results folder also delivered every result with no key,
+later and with duplicate events,
+so this design takes standard output.
+The worker and its children are in a job object that ends its processes when closed.
+A key handler for Enter asks PSReadLine whether the input is complete;
+when it is,
+it closes the job object,
+notes the time the command starts,
+and accepts the line.
+With seven processes of the worker's running at Enter,
+none was left,
+and a command printing for a second kept every output row.
+When the input is not complete,
+as at the first Enter of a command of several lines,
+the worker goes on painting until the command is accepted.
+Ctrl+C at the prompt runs no Enter handler,
+and the worker went on painting the new prompt.
+Evidence:
 [the PowerShell on Windows record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-windows-2026-12-20.md).
+The prototype started one worker for the whole session,
+not one for each prompt.
 `before-enter` has no PowerShell hook.
 
 ### PowerShell on Linux
@@ -706,11 +724,9 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- Three prototypes are running,
-  and their results change sections `zsh`,
-  `fish` and `PowerShell on Windows`:
-  `before-enter` beside the zsh and fish repaints,
-  and a worker outside PowerShell on Windows that paints and ends at Enter.
+- Two prototypes are running,
+  and their results change sections `zsh` and `fish`:
+  `before-enter` beside the zsh and fish repaints.
 - Every paragraph marked "Proposal".
 - Colours,
   symbols,
