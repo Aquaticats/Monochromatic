@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:12:00-05:00.
+State on 2026-12-20T16:14:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -17,6 +17,11 @@ and check that the images it built are removed.
   It writes `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-bash-2026-12-20.md`.
 - `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-3` is the author of the PowerShell on Linux record,
   resumed to find a route that paints every late result while nothing is typed.
+- `pi-record-how-google-clouds-active-account-and-region-are-resolved-1` records how Google Cloud's active account and region are resolved,
+  in `doc/planning/bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md`.
+  Check that no value of the owner's configuration is in it.
+- `pi-record-what-starship-prints-for-each-tool-version-and-from-what-1` records what Starship prints for each tool version and from what,
+  in `doc/planning/bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md`.
 
 
 ## The PowerShell prototypes are in
