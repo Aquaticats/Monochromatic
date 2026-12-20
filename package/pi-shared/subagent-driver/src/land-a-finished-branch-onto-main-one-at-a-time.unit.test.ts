@@ -318,7 +318,13 @@ async function makeFixture(): Promise<Fixture> {
   await writeProgram({
     folder: bins,
     name: 'gh',
-    body: 'printf \'gh %s\\n\' "$*" >> "$STAND_IN_LOG"\nexit 0',
+    body: [
+      String.raw`printf 'gh %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_FAIL_GH" ]; then',
+      String.raw`  printf 'Error: the stand-in gh refused the settlement\n' >&2; exit 1`,
+      'fi',
+      'exit 0',
+    ].join('\n',),
   },);
   await fixtureGit({
     words: ['init', '-q', '-b', 'main',],
@@ -2288,6 +2294,114 @@ await describe({
           'land-a-finished-branch-onto-main-one-at-a-time.lock',
         ),);
         expect(lockLeft,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses --line with no specification, naming the valid form before anything runs',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         What the command answered when --line named no specification.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line',],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('--line');
+        expect(ran.stderr,).toContain('--line <spec.json>');
+        expect(ran.stdout,).not.toContain('did not land');
+      },
+    },),
+    it({
+      name: 'exits non-zero for a line whose specification did not land',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         What the command answered for a specification file that is not there.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', 'missing-spec.json',],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('missing-spec.json DID NOT LAND');
+        expect(ran.stdout,).toContain('did not land: missing-spec.json');
+      },
+    },),
+    it({
+      name: 'carries a failed gh issue settlement into the landing status',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/failed-gh-settlement',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the single landing answered when gh failed.
+         */
+        const single = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'failed-gh-settlement',
+            subject: 'feat(example): merge the branch whose issue settlement fails',
+            body: 'The branch lands and gh refuses its issue settlement.',
+            checks: [],
+            close: { 601: 'Should close here.', },
+            note: { 602: 'Should be noted here.', },
+            leave: [],
+          },),
+          extra: { STAND_IN_FAIL_GH: '1', },
+        },);
+        expect(single.status,).toBe(1,);
+        expect(single.stdout,).toContain('close 601 exit 1');
+        expect(single.stdout,).toContain('note 602 exit 1');
+        expect(single.stdout,).toContain('ISSUE SETTLEMENT FAILED');
+        expect(single.stdout,).not.toContain('LANDED feat/failed-gh-settlement');
+      },
+    },),
+    it({
+      name: 'exits non-zero for a line whose green landing failed its gh issue settlement',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/failed-gh-line',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'failed-gh-line-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'failed-gh-line',
+            subject: 'feat(example): merge the line branch whose gh settlement fails',
+            body: 'The branch lands and gh refuses its issue settlement.',
+            checks: [],
+            close: { 603: 'Should close here.', },
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the line command answered when gh failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: { STAND_IN_FAIL_GH: '1', },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, ISSUE SETTLEMENT FAILED`);
+        expect(ran.stdout).toContain('landed on main with issue settlement failed');
       },
     },),
   ],
