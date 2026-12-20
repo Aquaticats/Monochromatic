@@ -9,23 +9,27 @@
 
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
-/// Import timing types for debounced automatic saves.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Import the instant type for debounced automatic save timestamps.
+use std::time::Instant;
 
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
     DecisionKind,
     KeystoreAnswer,
+    KeystoreRetry,
+    KeystoreRetryClock,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
     cache_flow::{
         Opened,
         Track,
     },
+};
+/// Import the quiet keystore source and worker answer sink the actor retry state holds.
+use crate::service_keystore::{
+    KeystoreAnswerSink,
+    KeystoreSource,
 };
 
 /// Import the queued mutation types produced by the service handle.
@@ -49,11 +53,16 @@ mod read_ahead_window;
 /// Read-ahead window work for the actor.
 #[path = "service_actor_read_ahead.rs"]
 mod read_ahead;
-
-/// Save debounce delay after the most recent unsaved write (2 seconds).
-const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
-/// Maximum wait before unsaved writes are forced to disk (10 seconds).
-const SAVE_MAX_WAIT: Duration = Duration::from_secs(10);
+/// Quiet keystore asks,
+/// retries and answer handling for the actor.
+#[path = "service_actor_keystore.rs"]
+mod keystore;
+/// Save scheduling and flushing for the actor.
+#[path = "service_actor_saving.rs"]
+mod saving;
+/// Construction of the actor state.
+#[path = "service_actor_construction.rs"]
+mod construction;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -64,11 +73,6 @@ fn dirty_key(listed: &PrivacyCacheListed) -> String {
 /// Return the cached decision held by one looked-up track record.
 fn track_measured(track: Track) -> Option<Decision> {
     return track.measured;
-}
-
-/// Report whether the cache's unsaved bytes have reached its flush threshold.
-fn cache_over_threshold(lib: &PrivacyCacheLibrary) -> bool {
-    return lib.cache().unsaved_bytes() >= lib.cache().unsaved_threshold();
 }
 
 /// Mutable state owned exclusively by the actor thread.
@@ -83,8 +87,28 @@ pub(crate) struct ActorState {
     pub(crate) opened: Option<Opened>,
     /// Registered Android views keyed by their unit identity.
     pub(crate) views: HashMap<String, UnitView>,
-    /// The normalized keystore answer Kotlin supplied when it created the service.
+    /// The latest normalized keystore answer this launch received.
     pub(crate) keystore: KeystoreAnswer,
+    /// Whether the first quiet keystore answer has arrived or a test supplied one up front.
+    pub(crate) keystore_known: bool,
+    /// Source of each quiet keystore answer,
+    /// called only on worker threads.
+    pub(crate) keystore_source: KeystoreSource,
+    /// Clock the shared retry schedule reads,
+    /// monotone in production and moved by tests.
+    pub(crate) retry_clock: KeystoreRetryClock,
+    /// Active quiet retry schedule after an unreachable answer,
+    /// if any.
+    pub(crate) keystore_retry: Option<KeystoreRetry>,
+    /// Whether the retry window already ended unreachable for the latest answer.
+    pub(crate) keystore_unreachable_exhausted: bool,
+    /// Identifier of the first quiet ask still in flight,
+    /// if any.
+    pub(crate) keystore_initial_pending: Option<u64>,
+    /// Number the next first quiet ask receives.
+    pub(crate) next_keystore_ask: u64,
+    /// Sink that carries a worker's quiet answer back to the actor.
+    pub(crate) keystore_answer_sink: KeystoreAnswerSink,
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
     /// Read-your-writes overlay keyed by track path,
@@ -106,48 +130,6 @@ pub(crate) struct ActorState {
 
 /// Cache operations performed on the actor thread.
 impl ActorState {
-    /// Compute the next automatic save deadline from the dirty timestamps.
-    pub(crate) fn save_deadline(&self) -> Option<Instant> {
-        let first = self.first_dirty?;
-        let last = self.last_dirty.unwrap_or(first);
-        return Some((last + SAVE_DEBOUNCE).min(first + SAVE_MAX_WAIT));
-    }
-
-    /// Save unsaved records when the cache has pending bytes and clear the dirty overlay.
-    pub(crate) fn flush(&mut self) {
-        if !self.unlocked {
-            return;
-        }
-        let Some(lib) = self.library.as_mut() else {
-            return;
-        };
-        if lib.cache().unsaved_bytes() == 0 {
-            self.dirty.clear();
-            self.first_dirty = None;
-            self.last_dirty = None;
-            return;
-        }
-        if let Err(error) = lib.save() {
-            tracing::warn!(%error, "android encrypted peak cache save failed");
-        }
-        self.dirty.clear();
-        self.first_dirty = None;
-        self.last_dirty = None;
-    }
-
-    /// Record a dirty write and flush when unsaved bytes reach the cache threshold.
-    fn mark_dirty(&mut self) {
-        let now = Instant::now();
-        if self.first_dirty.is_none() {
-            self.first_dirty = Some(now);
-        }
-        self.last_dirty = Some(now);
-        let over_threshold = self.library.as_ref().is_some_and(cache_over_threshold);
-        if over_threshold {
-            self.flush();
-        }
-    }
-
     /// Read one decision from the dirty overlay or the unlocked cache library.
     pub(crate) fn get(
         &mut self,
@@ -366,3 +348,7 @@ mod tests;
 #[cfg(test)]
 #[path = "service_page_tests.rs"]
 mod page_tests;
+/// Host tests of the Android service's quiet keystore retries.
+#[cfg(test)]
+#[path = "service_keystore_tests.rs"]
+mod keystore_tests;

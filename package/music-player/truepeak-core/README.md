@@ -115,6 +115,16 @@ so playback cannot overflow the converter.
    the shared decision of which DESIGN 8a keystore notice shows,
   and whether the player may ask the system's unlock prompt once.
   The caller supplies elapsed time and the decision reads no clock inside it.
+- `KeystoreRetry`,
+   `KeystoreRetryStep`,
+   `KeystoreRetryClock`,
+   `KEYSTORE_RETRY_WINDOW`,
+   `KEYSTORE_RETRY_SPACING`
+  (behind the `service` feature):
+   the shared quiet retry schedule both apps use after an unreachable keystore answer.
+  It gives a five-second window with one second from one call's end to the next,
+  takes the current time as an argument,
+  and supplies a manual clock tests move instead of sleeping.
 - `track_fingerprint`,
    `FINGERPRINT_DOMAIN_TAG`
   (behind the `fingerprint` feature):

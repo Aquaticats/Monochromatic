@@ -33,6 +33,7 @@ use jni::sys::jlong;
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
+    KeystoreAnswer,
     PrivacyCacheListed,
 };
 
@@ -124,6 +125,20 @@ pub(crate) enum Read {
         /// One-slot reply channel signalled after the flush completes.
         reply: SyncSender<()>,
     },
+    /// A worker's quiet answer to the service's first keystore ask.
+    KeystoreInitialAnswer {
+        /// Identifier of the first quiet ask this answer belongs to.
+        id: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
+    },
+    /// A worker's quiet answer to one scheduled keystore retry.
+    KeystoreRetryAnswer {
+        /// Attempt number the retry schedule marked in flight.
+        attempt: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
+    },
 }
 
 /// One write storing a resolved decision and its content ID.
@@ -189,6 +204,50 @@ pub(crate) struct SharedQueues {
     pub(crate) state: Mutex<QueueState>,
     /// Wakeup signal for the actor thread.
     pub(crate) wake: Condvar,
+}
+
+/// Shared queue construction and worker answer delivery.
+impl SharedQueues {
+    /// What:
+    ///     `SharedQueues::new` builds an open queue with no pending reads or mutations.
+    /// Why:
+    ///     the handle and actor thread share one queue value from service start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): SharedQueues { return { state: { reads: [], writes: [], open: true }, wake: new Condvar() }; }
+    /// ```
+    pub(crate) fn new() -> Self {
+        return Self {
+            state: Mutex::new(QueueState {
+                reads: VecDeque::new(),
+                writes: VecDeque::new(),
+                open: true,
+            }),
+            wake: Condvar::new(),
+        };
+    }
+
+    /// What:
+    ///     `push_read` appends one read request from a worker or test and wakes the actor thread.
+    /// Why:
+    ///     keystore worker answers enter the actor through the same read queue as other reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pushRead(read: Read): void { const guard = this.state.lock(); guard.reads.push(read); this.wake.notifyOne(); }
+    /// ```
+    pub(crate) fn push_read(
+        &self,
+        read: Read,
+    ) {
+        let mut guard = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.reads.push_back(read);
+        self.wake.notify_one();
+    }
 }
 
 /// Handle Kotlin holds as a `jlong` (`Arc<SharedQueues>` is `Send + Sync`).

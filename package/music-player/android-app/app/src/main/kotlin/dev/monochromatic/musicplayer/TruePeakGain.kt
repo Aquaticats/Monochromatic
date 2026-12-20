@@ -19,15 +19,6 @@ object TruePeakGain {
     /** Directory holding the encrypted peak cache under the app-private files directory. */
     private const val CACHE_DIR_NAME = "peak-cache"
 
-    /** Native kind value for a keystore answer that opened the library secret. */
-    private const val KEYSTORE_OPENED = 0
-
-    /** Native kind value for a keystore that is temporarily unavailable. */
-    private const val KEYSTORE_UNREACHABLE = 2
-
-    /** Native kind value for a missing, corrupt or foreign keystore secret. */
-    private const val KEYSTORE_LOST = 3
-
     /** The cached native service handle, `0` until created. */
     @Volatile
     private var handle: Long = 0L
@@ -42,6 +33,10 @@ object TruePeakGain {
     /** Whether a generation holding a store existed before the cache service opened. */
     @Volatile
     private var olderStoreExistedBeforeOpen: Boolean = false
+
+    /** Whether the latest keystore answer this launch opened the secret. */
+    @Volatile
+    private var keystoreAnsweredOpened: Boolean = false
 
     /** Whether the first view registration has finished and therefore tried the locks. */
     @Volatile
@@ -65,26 +60,19 @@ object TruePeakGain {
             }
             /** Absolute path of the encrypted peak-cache directory. */
             val cacheDir = cacheDirectory.absolutePath
-            /** Normalized answer from the keystore wrapper. */
-            val answer = PeakCacheKeystore.load(appContext)
-            KeystoreNotices.reportKeystoreAnswer(answer)
-            /** Native keystore kind number passed to the service. */
-            val kind = when (answer) {
-                is PeakKeystoreAnswer.Opened -> KEYSTORE_OPENED
-                PeakKeystoreAnswer.Unreachable -> KEYSTORE_UNREACHABLE
-                PeakKeystoreAnswer.Lost -> KEYSTORE_LOST
-            }
-            /** Unwrapped library secret bytes, or null when the keystore did not open one. */
-            val secret = when (answer) {
-                is PeakKeystoreAnswer.Opened -> answer.secret
-                else -> null
-            }
-            handle = NativeBridge.nativeTruePeakServiceCreate(cacheDir, kind, secret)
-            if (answer !is PeakKeystoreAnswer.Opened) {
-                generationDirsBeforeOpen = beforeOpen
-                olderStoreExistedBeforeOpen = olderStoreExisted
-                generationCheckPending.set(true)
-            }
+            generationDirsBeforeOpen = beforeOpen
+            olderStoreExistedBeforeOpen = olderStoreExisted
+            keystoreAnsweredOpened = false
+            generationCheckPending.set(olderStoreExisted)
+            /** Quiet loader the native service calls on its own worker threads. */
+            val loader = PeakKeystoreLoader(
+                loadAnswer = { PeakCacheKeystore.load(appContext) },
+                reportAnswer = { answer ->
+                    keystoreAnsweredOpened = answer is PeakKeystoreAnswer.Opened
+                    KeystoreNotices.reportKeystoreAnswer(answer)
+                },
+            )
+            handle = NativeBridge.nativeTruePeakServiceCreateWithKeystore(cacheDir, loader)
         }
         return handle
     }
@@ -112,9 +100,6 @@ object TruePeakGain {
     /** Reports a new cache generation or an opened lock once the first view registration tried unlock. */
     private fun finishGenerationCheck(context: Context, unlockedByRegistration: Boolean) {
         viewsRegistered = true
-        if (!generationCheckPending.compareAndSet(true, false)) {
-            return
-        }
         if (!olderStoreExistedBeforeOpen) {
             return
         }
@@ -123,21 +108,28 @@ object TruePeakGain {
             File(context.applicationContext.filesDir, CACHE_DIR_NAME),
         )
         if (afterOpen != generationDirsBeforeOpen) {
-            KeystoreNotices.newGenerationStarted(olderExists = true)
-        } else if (unlockedByRegistration) {
-            KeystoreNotices.lockOpened()
+            if (generationCheckPending.compareAndSet(true, false)) {
+                KeystoreNotices.newGenerationStarted(olderExists = true)
+            }
+            return
+        }
+        if (unlockedByRegistration && !keystoreAnsweredOpened) {
+            if (generationCheckPending.compareAndSet(true, false)) {
+                KeystoreNotices.lockOpened()
+            }
+            return
+        }
+        if (keystoreAnsweredOpened) {
+            generationCheckPending.set(false)
         }
     }
 
     /** Reports a new cache generation once after a later cache access changed the generations. */
     fun noteCacheAccess(context: Context) {
-        if (!viewsRegistered) {
+        if (!viewsRegistered || !olderStoreExistedBeforeOpen) {
             return
         }
-        if (!generationCheckPending.compareAndSet(true, false)) {
-            return
-        }
-        if (!olderStoreExistedBeforeOpen) {
+        if (!generationCheckPending.get()) {
             return
         }
         /** Generation directory names present after this cache access. */
@@ -145,7 +137,11 @@ object TruePeakGain {
             File(context.applicationContext.filesDir, CACHE_DIR_NAME),
         )
         if (afterOpen != generationDirsBeforeOpen) {
-            KeystoreNotices.newGenerationStarted(olderExists = true)
+            if (generationCheckPending.compareAndSet(true, false)) {
+                KeystoreNotices.newGenerationStarted(olderExists = true)
+            }
+        } else if (keystoreAnsweredOpened) {
+            generationCheckPending.set(false)
         }
     }
 
