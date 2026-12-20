@@ -14,6 +14,7 @@ import {
   KEYS_FILE_NAME,
   SILENT_TOLD_FILE_NAME,
   SPINNING_TOLD_FILE_NAME,
+  type ReadStateFile,
   handledEntriesOf,
   silentToldOf,
   spinningToldOf,
@@ -107,6 +108,11 @@ export type AgentWatchLookRequest = {
    How one send-back of a turn-capped agent is asked.
    */
   readonly sendBack: SendBackRunner;
+
+  /**
+   How one of the watch's own state files is read, which a test replaces with a slow or failing read; the real reader by default.
+   */
+  readonly readStateFile?: ReadStateFile;
 };
 
 /**
@@ -135,6 +141,7 @@ export async function agentWatchLook({
   processFolder,
   checkoutFolder,
   sendBack,
+  readStateFile,
 }: AgentWatchLookRequest,): Promise<AgentWatchLook> {
   /**
    The clock reading this look is taken at.
@@ -165,18 +172,27 @@ export async function agentWatchLook({
    The keys file, the handled file and the not-yet-merged file.
    */
   const [keys, handled, leftForMerge,] = await Promise.all([
-    wordsOfStateFile(stateFileIn({
-      folder: stateFolder,
-      name: KEYS_FILE_NAME,
-    },),),
-    handledEntriesOf(stateFileIn({
-      folder: stateFolder,
-      name: HANDLED_FILE_NAME,
-    },),),
-    wordsOfStateFile(stateFileIn({
-      folder: stateFolder,
-      name: ENDED_NOT_MERGED_FILE_NAME,
-    },),),
+    wordsOfStateFile(
+      stateFileIn({
+        folder: stateFolder,
+        name: KEYS_FILE_NAME,
+      },),
+      readStateFile,
+    ),
+    handledEntriesOf(
+      stateFileIn({
+        folder: stateFolder,
+        name: HANDLED_FILE_NAME,
+      },),
+      readStateFile,
+    ),
+    wordsOfStateFile(
+      stateFileIn({
+        folder: stateFolder,
+        name: ENDED_NOT_MERGED_FILE_NAME,
+      },),
+      readStateFile,
+    ),
   ],);
   /**
    The handled keys and names that still name the newest run of their name.
@@ -225,6 +241,7 @@ export async function agentWatchLook({
       stateFolder,
       now,
       sendBack,
+      readStateFile,
     },);
   if (turnCapped.left
     .length
@@ -245,10 +262,13 @@ export async function agentWatchLook({
     ? await silentLinesOf({
       unitsText,
       runsFolder,
-      told: await silentToldOf(stateFileIn({
-        folder: stateFolder,
-        name: SILENT_TOLD_FILE_NAME,
-      },),),
+      told: await silentToldOf(
+        stateFileIn({
+          folder: stateFolder,
+          name: SILENT_TOLD_FILE_NAME,
+        },),
+        readStateFile,
+      ),
       now,
     },)
     : {
@@ -281,10 +301,13 @@ export async function agentWatchLook({
   const spinning = await spinningLinesOf({
     psOutput: ps.stdout,
     processFolder,
-    told: await spinningToldOf(stateFileIn({
-      folder: stateFolder,
-      name: SPINNING_TOLD_FILE_NAME,
-    },),),
+    told: await spinningToldOf(
+      stateFileIn({
+        folder: stateFolder,
+        name: SPINNING_TOLD_FILE_NAME,
+      },),
+      readStateFile,
+    ),
   },);
   if (spinning.lines
     .length

@@ -47,9 +47,9 @@ await describe({
          */
         const reportLines: string[] = [];
         /**
-         The lines the wait returned for the ended agent.
+         What the wait returned for the ended agent.
          */
-        const lines = await waitForAgentFindings({
+        const ending = await waitForAgentFindings({
           look: async function look(): Promise<AgentWatchLook> {
             /**
              The keys the stand-in read answered.
@@ -75,7 +75,8 @@ await describe({
           deadline: Date.now() + 60_000,
           intervalMilliseconds: 1,
         },);
-        expect(lines,).toEqual(['ENDED ended-agent 2026-12-20T16:00:00-05:00',],);
+        expect(ending.endedByAgent,).toBe(true,);
+        expect(ending.lines,).toEqual(['ENDED ended-agent 2026-12-20T16:00:00-05:00',],);
         expect(state.reads,).toBe(2,);
         expect(reportLines,).toHaveLength(1,);
         expect(reportLines[0],).toContain('keys.txt',);
@@ -91,9 +92,9 @@ await describe({
          */
         const reportLines: string[] = [];
         /**
-         The lines the wait returned when every look failed.
+         What the wait returned when every look failed.
          */
-        const lines = await waitForAgentFindings({
+        const ending = await waitForAgentFindings({
           look: async function look(): Promise<AgentWatchLook> {
             throw new ReadThatTookTooLongError(
               'reading /state/handled.txt took longer than 30000 ms, so this process stopped waiting for it.',
@@ -111,10 +112,11 @@ await describe({
         },);
         expect(reportLines,).toHaveLength(1,);
         expect(reportLines[0],).toContain('handled.txt',);
-        expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('handled.txt',);
-        expect(lines[0],).toContain('could not be read',);
-        expect(lines[0],).not.toContain('\n',);
+        expect(ending.endedByAgent,).toBe(false,);
+        expect(ending.lines,).toHaveLength(1,);
+        expect(ending.lines[0],).toContain('handled.txt',);
+        expect(ending.lines[0],).toContain('could not be read',);
+        expect(ending.lines[0],).not.toContain('\n',);
       },
     },),
   ],

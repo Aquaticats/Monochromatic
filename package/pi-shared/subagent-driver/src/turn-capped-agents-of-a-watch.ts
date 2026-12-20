@@ -18,6 +18,7 @@ import {
 } from './error-code-of.ts';
 import {
   SENT_BACK_ON_TURN_CAP_FILE_NAME,
+  type ReadStateFile,
   sentBackOnTurnCapOf,
   stateFileIn,
   writeJsonStateWhole,
@@ -311,12 +312,14 @@ export async function sendBackTurnCappedAgents({
   stateFolder,
   now,
   sendBack,
+  readStateFile,
 }: {
   readonly ended: readonly string[];
   readonly runsFolder: string;
   readonly stateFolder: string;
   readonly now: Date;
   readonly sendBack: SendBackRunner;
+  readonly readStateFile?: ReadStateFile;
 },): Promise<{
   readonly left: readonly string[];
   readonly notices: readonly string[];
@@ -335,7 +338,7 @@ export async function sendBackTurnCappedAgents({
   /**
    The attempt numbers this watch has already sent from.
    */
-  const sent: Record<string, number> = { ...await sentBackOnTurnCapOf(sentPath,), };
+  const sent: Record<string, number> = { ...await sentBackOnTurnCapOf(sentPath, readStateFile,), };
   /**
    The keys left for the coordinator.
    */

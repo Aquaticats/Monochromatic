@@ -20,6 +20,7 @@ export {
   ENDED_NOT_MERGED_FILE_NAME,
   HANDLED_FILE_NAME,
   KEYS_FILE_NAME,
+  type ReadStateFile,
   SENT_BACK_ON_TURN_CAP_FILE_NAME,
   SILENT_TOLD_FILE_NAME,
   SPINNING_TOLD_FILE_NAME,
@@ -116,6 +117,7 @@ export {
 export {
   AGENT_WATCH_DEADLINE_LINE,
   type AgentWatchLook,
+  type AgentWatchWaitEnding,
   type AgentWatchWaitRequest,
   waitForAgentFindings,
 } from './wait-for-agent-findings.ts';

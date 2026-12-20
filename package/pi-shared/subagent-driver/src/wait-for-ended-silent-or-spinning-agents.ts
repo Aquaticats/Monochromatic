@@ -155,7 +155,7 @@ function look(): Promise<{
 /**
  What the wait ended with.
  */
-const lines = await waitForAgentFindings({
+const ending = await waitForAgentFindings({
   look,
   now: Date.now,
   wait: async function passTime(milliseconds,) {
@@ -171,4 +171,7 @@ const lines = await waitForAgentFindings({
 },);
 
 process.stdout
-  .write(`${lines.join('\n',)}\n`,);
+  .write(`${ending.lines.join('\n',)}\n`,);
+// A watch that ended for a reason other than an agent's end (its deadline, or state files it still could not read) says so in its
+// last line and its exit status.
+process.exitCode = ending.endedByAgent ? 0 : 1;
