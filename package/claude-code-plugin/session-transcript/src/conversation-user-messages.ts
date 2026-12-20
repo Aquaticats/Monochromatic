@@ -14,7 +14,8 @@ import {
 import {
   countUnsupportedBlock,
   isString,
-  ownerMessageOf,
+  userMessageFromOf,
+  userMessageOf,
   type MessageBuildState,
 } from './conversation-message-state.ts';
 import {
@@ -70,12 +71,14 @@ function messageTextOf(message: SessionMessage,): string {
  */
 async function appendToolResultBlock({
   block,
+  recordUuid,
   state,
 }: {
   readonly block: Readonly<{
     readonly tool_use_id?: string;
     readonly content?: unknown;
   }>;
+  readonly recordUuid?: string;
   readonly state: MessageBuildState;
 },): Promise<void> {
   /**
@@ -154,6 +157,20 @@ async function appendToolResultBlock({
     ...existing,
     result: result.value,
   };
+  if (recordUuid !== undefined) {
+    /**
+     Existing call indexes already recorded for this result record.
+     */
+    const indexes = state.callIndexesByResultRecordUuid
+      .get(recordUuid,)
+      ?? [];
+    if (!indexes.includes(callIndex,)) indexes.push(callIndex,);
+    state.callIndexesByResultRecordUuid
+      .set(
+      recordUuid,
+      indexes,
+      );
+  }
 }
 
 /**
@@ -186,18 +203,27 @@ async function appendUserRecord({
     const summaryMessage: CompactionSummaryMessage = {
       kind: 'compaction-summary',
       text: message === NO_MESSAGE ? '' : messageTextOf(message,),
+      from: 'compaction-summary',
     };
     state.messages
       .push(summaryMessage,);
     return;
   }
   if (message === NO_MESSAGE) return;
+  /**
+   Whether the source record carried `isMeta: true`.
+   */
+  const isMeta = record.isMeta === true;
+  /**
+   Provenance label the record supports.
+   */
+  const from = userMessageFromOf(record,);
   if (isString(message.content,)) {
     state.messages
-      .push(ownerMessageOf({
+      .push(userMessageOf({
         text: message.content,
-        delivery: 'typed',
-        isMeta: record.isMeta === true,
+        from,
+        isMeta,
       },),);
     return;
   }
@@ -205,18 +231,25 @@ async function appendUserRecord({
     if (block.type === 'text') {
       if (isString(block.text,)) {
         state.messages
-          .push(ownerMessageOf({
+          .push(userMessageOf({
             text: block.text,
-            delivery: 'typed',
-            isMeta: record.isMeta === true,
+            from,
+            isMeta,
           },),);
       }
       continue;
     }
     if (block.type === 'tool_result') {
+      if (isString(block.tool_use_id,)
+        && state.scriptToolUseIds
+          .has(block.tool_use_id,)) {
+        state.omittedScriptResultCount += 1;
+        continue;
+      }
       /* oxlint-disable-next-line eslint/no-await-in-loop -- each result file read finishes before the next block's message position is chosen. */
       await appendToolResultBlock({
         block,
+        ...(isString(record.uuid,) ? { recordUuid: record.uuid, } : {}),
         state,
       },);
       continue;

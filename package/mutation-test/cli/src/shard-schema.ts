@@ -62,7 +62,7 @@ export type ShardMutantResult = {
 export type ShardBaseline = {
   readonly green: boolean;
   readonly testsMs: number;
-  readonly tsgoMs: number;
+  readonly tsrsMs: number;
   readonly detail: string;
 };
 

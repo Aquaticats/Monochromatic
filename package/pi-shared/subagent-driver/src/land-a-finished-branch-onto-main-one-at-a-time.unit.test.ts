@@ -131,6 +131,43 @@ async function writeProgram({
 }
 
 /**
+ Writes a stand-in `git` that lets the real Git add the checks worktree, then files a failed relink record for missing offline
+ metadata and prints the wrapper line that names it.
+
+ @param request - the fixture and the relink record id
+
+ @example
+ ```ts
+ await writeGitQueuingFailedRelink({ fixture, recordId: 'relink-1', });
+ ```
+ */
+async function writeGitQueuingFailedRelink({
+  fixture,
+  recordId,
+}: {
+  readonly fixture: Fixture;
+  readonly recordId: string;
+},): Promise<void> {
+  await writeProgram({
+    folder: fixture.bins,
+    name: 'git',
+    body: [
+      'if [ "$1" = "worktree" ] && [ "$2" = "add" ] && [ "$3" = "--detach" ]; then',
+      '  "$STAND_IN_REAL_GIT" "$@"',
+      '  status=$?',
+      '  if [ "$status" -eq 0 ]; then',
+      '    mkdir -p .git/monochromatic-git-policy-cli/work/failed',
+      `    printf '{"kind":"relink","lastFailure":"ERR_PNPM_META_FETCH_FAIL: ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror"}\\n' > ".git/monochromatic-git-policy-cli/work/failed/${recordId}"`,
+      `    printf "monochromatic-git-policy-cli: the package-manager state of %s has work queued: pnpm will try to relink the copied node_modules here, because the commit service runs it after this command returns; its record ${recordId} shows its progress in the queue's states, queued in 0.0 s.\\n" "$4"`,
+      '  fi',
+      '  exit "$status"',
+      'fi',
+      'exec "$STAND_IN_REAL_GIT" "$@"',
+    ].join('\n',),
+  },);
+}
+
+/**
  Says whether a path is there.
 
  @param path - the path to look for
@@ -262,9 +299,6 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE" ]; then',
       '  chmod 500 "$PWD"',
       'fi',
-      'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
-      String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
-      'fi',
       'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
       String.raw`  case "$*" in *"//:check.files"*)`,
       '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
@@ -272,6 +306,9 @@ async function makeFixture(): Promise<Fixture> {
       '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
       '    ;;',
       '  esac',
+      'fi',
+      'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
+      String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
       'fi',
       'if [ -n "$STAND_IN_RUN_NODE_SCRIPT" ]; then',
       String.raw`  node "$STAND_IN_RUN_NODE_SCRIPT" || exit 1`,
@@ -318,7 +355,13 @@ async function makeFixture(): Promise<Fixture> {
   await writeProgram({
     folder: bins,
     name: 'gh',
-    body: 'printf \'gh %s\\n\' "$*" >> "$STAND_IN_LOG"\nexit 0',
+    body: [
+      String.raw`printf 'gh %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_FAIL_GH" ]; then',
+      String.raw`  printf 'Error: the stand-in gh refused the settlement\n' >&2; exit 1`,
+      'fi',
+      'exit 0',
+    ].join('\n',),
   },);
   await fixtureGit({
     words: ['init', '-q', '-b', 'main',],
@@ -736,8 +779,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit //:check.files',);
         expect(logged,).toContain('gh issue close 101 --repo Aquaticats/Monochromatic --reason completed --comment Mended on main.',);
         expect(logged,).toContain('gh issue comment 102 --repo Aquaticats/Monochromatic --body Read on main.',);
         expect(await pathExists(worktree,),).toBe(false,);
@@ -1090,8 +1132,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit //:check.files',);
         expect(logged,).not.toContain('gh issue',);
       },
     },),
@@ -1238,7 +1279,7 @@ await describe({
           args: ['--line', specification,],
           extra: { STAND_IN_FAIL_CHECK: '//package/example:test.unit', },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).toContain('feat/red-line-branch landed on main and a check after the merge is red',);
@@ -1342,7 +1383,7 @@ await describe({
           args: ['--line', specification,],
           extra: { STAND_IN_FAIL_PNPM: '1', },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run`);
         expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
         expect(ran.stdout,).toContain('feat/unrelinked-checks-line landed on main and its checks were not run');
@@ -1647,7 +1688,7 @@ await describe({
             STAND_IN_FILE_ENFORCER_READY: ready,
           },
         },);
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
@@ -1718,8 +1759,9 @@ await describe({
           ),
           0o755,
         );
-        expect(ran.status,).toBe(0,);
+        expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).toContain('checks worktree left behind:');
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
         /**
          What the landing wrote beside the specification.
@@ -1732,6 +1774,126 @@ await describe({
           { encoding: 'utf8', },
         );
         expect(log,).toContain('checks worktree could not be removed:');
+        expect(ran.stdout,).toContain('landed on main with checks worktree left: ');
+      },
+    },),
+    it({
+      name: 'tries the checks worktree removal again after a failure and lands',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/removal-retried',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_FAIL_REMOVE_ONCE" ] && [ ! -e "$STAND_IN_REMOVE_FAILED_ONCE" ]; then',
+            '  : > "$STAND_IN_REMOVE_FAILED_ONCE"',
+            String.raw`  printf 'git worktree remove: the mounted clone is still busy\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         The file the stand-in writes when its first removal fails.
+         */
+        const failedOnce = join(fixture.path, 'remove-failed-once',);
+        /**
+         What the landing answered while the first removal failed and the second succeeded.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'removal-retried',
+            subject: 'feat(example): merge a branch whose worktree removal is tried again',
+            body: 'The first removal fails and the wrapper succeeds on the second try.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_FAIL_REMOVE_ONCE: '1',
+            STAND_IN_REMOVE_FAILED_ONCE: failedOnce,
+          },
+        },);
+        expect(await pathExists(failedOnce,),).toBe(true,);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/removal-retried',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'names a checks worktree it left behind in its last line and exits non-zero',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/worktree-left',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_REFUSE_REMOVE" ]; then',
+            String.raw`  printf 'git worktree remove: the worktree stayed\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         What the landing answered when every wrapper removal failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'worktree-left',
+            subject: 'feat(example): merge a branch whose checks worktree stays',
+            body: 'The landing names the worktree left behind on its last line.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_REFUSE_REMOVE: '1',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        /**
+         The landing's last line.
+         */
+        const lastLine = ran.stdout.trim()
+          .split('\n',)
+          .at(-1) ?? '';
+        expect(lastLine,).toContain('LANDED, CHECKS WORKTREE LEFT: feat/worktree-left landed on main but its checks worktree could not be removed:',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).toContain('landing-checks-',);
       },
     },),
     it({
@@ -1743,6 +1905,19 @@ await describe({
           branch: 'feat/leftover-checks',
           file: 'feature.txt',
           text: 'feature\n',
+        },);
+        // The wrapper's removal fails during the first landing while its worktree is still registered and standing, as a
+        // mounted clone's does; the second landing's wrapper removes it once the first process has ended.
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "worktree" ] && [ "$2" = "remove" ] && [ -n "$STAND_IN_REFUSE_CHECK_WORKTREE_REMOVE" ]; then',
+            String.raw`  printf 'git worktree remove: the mounted clone is still busy\n' >&2`,
+            '  exit 1',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
         },);
         /**
          The first landing's specification file name.
@@ -1771,19 +1946,11 @@ await describe({
           args: ['--line', firstSpecification,],
           extra: {
             STAND_IN_FAIL_CHECK: '//package/example:test.unit',
-            STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
-            STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE: '1',
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_REFUSE_CHECK_WORKTREE_REMOVE: '1',
           },
         },);
-        await chmod(
-          join(
-            fixture.repo,
-            '.claude',
-            'worktrees',
-          ),
-          0o755,
-        );
-        expect(first.status,).toBe(0,);
+        expect(first.status,).toBe(1,);
         /**
          The records the first landing wrote under the checkout's Git folder.
          */
@@ -1810,10 +1977,6 @@ await describe({
          */
         const leftover = record.worktree;
         expect(await pathExists(leftover,),).toBe(true,);
-        await chmod(
-          leftover,
-          0o755,
-        );
         await addBranch({
           fixture,
           branch: 'feat/after-leftover',
@@ -1834,6 +1997,7 @@ await describe({
             note: {},
             leave: [],
           },),
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
         },);
         expect(second.status,).toBe(0,);
         expect(second.stdout,).toContain(`earlier landing's checks worktree gone: ${leftover}`,);
@@ -2180,7 +2344,7 @@ await describe({
       },
     },),
     it({
-      name: 'holds one lock so a commit on main waits until a landing that holds it ends',
+      name: 'holds the lock across the merge so a commit on main waits while that merge runs',
       fn: async () => {
         await using fixture = await makeFixture();
         /**
@@ -2193,37 +2357,49 @@ await describe({
           text: 'feature\n',
         },);
         /**
-         The file the slow stand-in check writes when it starts.
+         The file the slow stand-in merge writes when it starts.
          */
         const started = join(
           fixture.path,
-          'slow-check-started',
+          'merge-started',
         );
         /**
-         The file that releases the slow stand-in check.
+         The file that releases the slow stand-in merge.
          */
         const release = join(
           fixture.path,
-          'slow-check-release',
+          'merge-release',
         );
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "merge" ] && [ -n "$STAND_IN_WAIT_FOR_MERGE" ]; then',
+            '  : > "$STAND_IN_MERGE_STARTED"',
+            '  while [ ! -e "$STAND_IN_MERGE_RELEASE" ]; do sleep 0.1; done',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
         /**
-         The first landing, holding the lock while its check waits.
+         The first landing, holding the lock while its merge waits.
          */
         const first = runLanding({
           fixture,
           input: JSON.stringify({
             find: 'held-lock',
             subject: 'feat(example): merge the held branch',
-            body: 'The check waits until the test releases it.',
-            checks: ['slow:test',],
+            body: 'The merge waits until the test releases it.',
+            checks: [],
             close: {},
             note: {},
             leave: [],
           },),
           extra: {
-            STAND_IN_WAIT_FOR: '//package/slow:test',
-            STAND_IN_STARTED: started,
-            STAND_IN_RELEASE: release,
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_WAIT_FOR_MERGE: '1',
+            STAND_IN_MERGE_STARTED: started,
+            STAND_IN_MERGE_RELEASE: release,
           },
         },);
         await waitForFile({
@@ -2243,6 +2419,7 @@ await describe({
         const second = runLanding({
           fixture,
           args: ['--commit-on-main', 'docs(example): commit after the lock', 'a-file.txt',],
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
         },);
         /**
          Which of the two happened first: the waiting commit ending, or the test's wait.
@@ -2288,6 +2465,388 @@ await describe({
           'land-a-finished-branch-onto-main-one-at-a-time.lock',
         ),);
         expect(lockLeft,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'lets a second landing merge while the first landing\'s checks wait on an event',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/overlap-first',
+          file: 'first.txt',
+          text: 'first\n',
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/overlap-second',
+          file: 'second.txt',
+          text: 'second\n',
+        },);
+        /**
+         The file the first landing's slow check writes when it starts.
+         */
+        const started = join(
+          fixture.path,
+          'first-check-started',
+        );
+        /**
+         The file that releases the first landing's slow check.
+         */
+        const release = join(
+          fixture.path,
+          'first-check-release',
+        );
+        /**
+         The first landing, whose checks wait on the release file.
+         */
+        const first = runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'overlap-first',
+            subject: 'feat(example): merge overlap first',
+            body: 'Its checks wait on an event.',
+            checks: ['slow:test',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_WAIT_FOR: '//package/slow:test',
+            STAND_IN_STARTED: started,
+            STAND_IN_RELEASE: release,
+          },
+        },);
+        await waitForFile({
+          file: started,
+          milliseconds: STARTED_MILLISECONDS,
+        },);
+        /**
+         The second landing, which must merge while the first landing's checks still wait.
+         */
+        const second = runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'overlap-second',
+            subject: 'feat(example): merge overlap second',
+            body: 'It merges while the first landing checks.',
+            checks: ['fast:test',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        /**
+         Whether the second landing ended while the first landing's check still waits.
+         */
+        const race = await Promise.race([
+          second.then(function ended(result,) {
+            return { ended: true, result, };
+          },),
+          wait(STARTED_MILLISECONDS,)
+            .then(function waited() {
+              return { ended: false, result: undefined, };
+            },),
+        ],);
+        await writeFile(
+          release,
+          'release\n',
+        );
+        const [firstRan, secondRan,] = await Promise.all([
+          first,
+          second,
+        ],);
+        expect(race.ended,).toBe(true,);
+        expect(secondRan.status,).toBe(0,);
+        expect(secondRan.stdout,).toContain('LANDED feat/overlap-second');
+        expect(firstRan.status,).toBe(0,);
+        expect(firstRan.stdout,).toContain('LANDED feat/overlap-first');
+        /**
+         Main's subjects, which hold both merged branches.
+         */
+        const subjects = await gitIn({
+          fixture,
+          words: ['log', '--format=%s', 'main',],
+          folder: fixture.repo,
+        },);
+        expect(subjects.stdout,).toContain('feat(example): merge overlap first');
+        expect(subjects.stdout,).toContain('feat(example): merge overlap second');
+      },
+    },),
+    it({
+      name: 'hands independent checks to one Pants call and runs a needed build before the checks that read it',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await Promise.all([
+          {
+            name: 'alpha',
+            build: '',
+            test: 'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", ""],\n    workdir=".",\n)\n',
+          },
+          {
+            name: 'beta',
+            build: 'adhoc_tool(\n    name="build",\n    execution_dependencies=[":sources"],\n)\n\n',
+            test: 'adhoc_tool(\n    name="test.unit",\n    execution_dependencies=[":sources"],\n)\n',
+          },
+        ].map(async function writePackage({ name, build, test, },) {
+          await mkdir(
+            join(
+              fixture.repo,
+              'package',
+              name,
+            ),
+            { recursive: true, },
+          );
+          await writeFile(
+            join(
+              fixture.repo,
+              'package',
+              name,
+              'BUILD',
+            ),
+            `${build}${test}`,
+          );
+        },),);
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add two packages for batched checks',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/batched-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the landing answered with two independent checks and one inserted build.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'batched-checks',
+            subject: 'feat(example): merge a branch with batched checks',
+            body: 'Independent checks share one Pants call; the build runs before them.',
+            checks: ['alpha:test:unit', 'beta:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/batched-checks');
+        /**
+         What the stand-ins logged, one line per Pants call.
+         */
+        const logged = await loggedBy({ fixture, },);
+        const pantsCalls = logged.split('\n',)
+          .filter(function isPants(line,) {
+            return line.startsWith('pants ',);
+          },);
+        expect(pantsCalls,).toEqual([
+          'pants --no-pantsd export-codegen //package/beta:build',
+          'pants --no-pantsd export-codegen //package/alpha:test.unit //package/beta:test.unit //:check.files',
+        ],);
+      },
+    },),
+    it({
+      name: 'refuses --line with no specification, naming the valid form before anything runs',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         What the command answered when --line named no specification.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line',],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('--line');
+        expect(ran.stderr,).toContain('--line <spec.json>');
+        expect(ran.stdout,).not.toContain('did not land');
+      },
+    },),
+    it({
+      name: 'exits non-zero for a line whose specification did not land',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         What the command answered for a specification file that is not there.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', 'missing-spec.json',],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('missing-spec.json DID NOT LAND');
+        expect(ran.stdout,).toContain('did not land: missing-spec.json');
+      },
+    },),
+    it({
+      name: 'carries a failed gh issue settlement into the landing status',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/failed-gh-settlement',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the single landing answered when gh failed.
+         */
+        const single = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'failed-gh-settlement',
+            subject: 'feat(example): merge the branch whose issue settlement fails',
+            body: 'The branch lands and gh refuses its issue settlement.',
+            checks: [],
+            close: { 601: 'Should close here.', },
+            note: { 602: 'Should be noted here.', },
+            leave: [],
+          },),
+          extra: { STAND_IN_FAIL_GH: '1', },
+        },);
+        expect(single.status,).toBe(1,);
+        expect(single.stdout,).toContain('close 601 exit 1');
+        expect(single.stdout,).toContain('note 602 exit 1');
+        expect(single.stdout,).toContain('ISSUE SETTLEMENT FAILED');
+        expect(single.stdout,).not.toContain('LANDED feat/failed-gh-settlement');
+      },
+    },),
+    it({
+      name: 'exits non-zero for a line whose green landing failed its gh issue settlement',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/failed-gh-line',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'failed-gh-line-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'failed-gh-line',
+            subject: 'feat(example): merge the line branch whose gh settlement fails',
+            body: 'The branch lands and gh refuses its issue settlement.',
+            checks: [],
+            close: { 603: 'Should close here.', },
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the line command answered when gh failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: { STAND_IN_FAIL_GH: '1', },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, ISSUE SETTLEMENT FAILED`);
+        expect(ran.stdout).toContain('landed on main with issue settlement failed');
+      },
+    },),
+    it({
+      name: 'runs one online pnpm install and then its checks when the checks worktree relink record failed for missing offline metadata',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/offline-metadata-recovery',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeGitQueuingFailedRelink({
+          fixture,
+          recordId: `relink-${'e'.repeat(40)}`,
+        },);
+        /**
+         What the landing answered after the failed relink record.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'offline-metadata-recovery',
+            subject: 'feat(example): merge the branch whose relink record needs one online install',
+            body: 'The landing runs the online install and then its checks.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/offline-metadata-recovery');
+        expect(ran.stdout,).toContain('//:check:files');
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --frozen-lockfile',);
+        expect(logged,).not.toContain('pnpm install --offline --frozen-lockfile',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+      },
+    },),
+    it({
+      name: 'names the failed online install and exits non-zero when the checks still cannot run',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/offline-metadata-recovery-fails',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeGitQueuingFailedRelink({
+          fixture,
+          recordId: `relink-${'f'.repeat(40)}`,
+        },);
+        /**
+         What the landing answered while the online install failed.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'offline-metadata-recovery-fails',
+            subject: 'feat(example): merge the branch whose online install fails',
+            body: 'The landing names the failed online install and exits non-zero.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_FAIL_PNPM: '1',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
+        expect(ran.stdout,).toContain('pnpm install --frozen-lockfile could not relink the checks worktree');
+        expect(ran.stdout,).not.toContain('LANDED feat/offline-metadata-recovery-fails');
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --frozen-lockfile',);
+        expect(logged,).not.toContain('pants ',);
       },
     },),
   ],

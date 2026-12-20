@@ -169,6 +169,87 @@ function gitAnsweringCommonDirectory(common: string,): GitRunner {
   };
 }
 
+/**
+ A command runner that records each command and answers with the configured status and output.
+
+ @param request - the status and streams to answer with
+
+ @returns the runner and its recorded calls
+ */
+function recordingRun({
+  status = 0,
+  stdout = '',
+  stderr = '',
+}: {
+  readonly status?: number;
+  readonly stdout?: string;
+  readonly stderr?: string;
+} = {},): {
+  readonly run: RunCommand;
+  readonly calls: () => readonly string[];
+} {
+  /**
+   The recorded calls kept in one object so no function-root `let` is needed.
+   */
+  const recorded = { calls: [] as string[], };
+  return {
+    run: async function runRecorded(request,) {
+      recorded.calls.push(`${request.command} ${request.words.join(' ')}`,);
+      return {
+        status,
+        stdout,
+        stderr,
+      };
+    },
+    calls: function count() {
+      return recorded.calls;
+    },
+  };
+}
+
+/**
+ Writes one failed relink record under the queue's failed folder.
+
+ @param request - the common Git directory, the record id and the failed record's text
+ */
+async function writeFailedRelinkRecord({
+  common,
+  id,
+  text,
+}: {
+  readonly common: string;
+  readonly id: string;
+  readonly text: string;
+},): Promise<void> {
+  /**
+   The queue's failed folder.
+   */
+  const failed = join(common, 'monochromatic-git-policy-cli', 'work', 'failed',);
+  await mkdir(failed, { recursive: true, },);
+  await writeFile(join(failed, id,), text,);
+}
+
+/**
+ The wrapper's worktree-add line that names one queued relink record.
+
+ @param worktree - the checks worktree the line names
+ @param common - the common Git directory holding the queue
+ @param id - the relink record id
+
+ @returns the line
+ */
+function wrapperQueuedRelinkLine({
+  worktree,
+  common,
+  id,
+}: {
+  readonly worktree: string;
+  readonly common: string;
+  readonly id: string;
+},): string {
+  return `monochromatic-git-policy-cli: the package-manager state of ${worktree} has work queued: pnpm will try to relink the copied node_modules here, because the commit service runs it after this command returns; its record ${id} shows its progress in the queue's states, \`${join(common, 'monochromatic-git-policy-cli', 'work')}/{pending,claimed,done,failed}\`, and the service's journal, queued in 0.0 s.\n`;
+}
+
 await describe({
   name: '',
   children: [
@@ -281,6 +362,146 @@ await describe({
               timeoutMilliseconds: 1_000,
             },);
             expect(commands.calls(),).toBe(0,);
+          },
+        },),
+        it({
+          name: 'runs one online pnpm install in the checks worktree when the relink record failed for missing offline metadata',
+          fn: async () => {
+            await using worktree = await makeChecksWorktree();
+            /**
+             The repository's common Git directory and its queue.
+             */
+            const common = join(worktree.folder, '.git',);
+            /**
+             One record id, as the wrapper names and files it.
+             */
+            const recordId = `relink-${'b'.repeat(40)}`;
+            await writeFailedRelinkRecord({
+              common,
+              id: recordId,
+              text: `${JSON.stringify({
+                kind: 'relink',
+                lastFailure: 'ERR_PNPM_META_FETCH_FAIL: ERR_PNPM_NO_OFFLINE_META: Failed to resolve @napi-rs/tar-freebsd-x64 in package mirror',
+              })}\n`,
+            },);
+            /**
+             What the command runner was asked to do.
+             */
+            const commands = recordingRun();
+            await ensurePackageLinksOfChecksWorktree({
+              worktree: worktree.folder,
+              addedOutput: wrapperQueuedRelinkLine({
+                worktree: worktree.folder,
+                common,
+                id: recordId,
+              },),
+              checkoutFolder: worktree.folder,
+              git: gitAnsweringCommonDirectory(common,),
+              run: commands.run,
+              timeoutMilliseconds: 1_000,
+            },);
+            expect(commands.calls(),).toEqual(['pnpm install --frozen-lockfile',],);
+          },
+        },),
+        it({
+          name: 'refuses a failed relink record for another cause without running pnpm',
+          fn: async () => {
+            await using worktree = await makeChecksWorktree();
+            /**
+             The repository's common Git directory and its queue.
+             */
+            const common = join(worktree.folder, '.git',);
+            /**
+             One record id, as the wrapper names and files it.
+             */
+            const recordId = `relink-${'c'.repeat(40)}`;
+            await writeFailedRelinkRecord({
+              common,
+              id: recordId,
+              text: `${JSON.stringify({ kind: 'relink', lastFailure: 'pnpm: exit status 1', })}\n`,
+            },);
+            /**
+             What the command runner was asked to do.
+             */
+            const commands = recordingRun();
+            /**
+             What the check threw.
+             */
+            let caught: unknown;
+            try {
+              await ensurePackageLinksOfChecksWorktree({
+                worktree: worktree.folder,
+                addedOutput: wrapperQueuedRelinkLine({
+                  worktree: worktree.folder,
+                  common,
+                  id: recordId,
+                },),
+                checkoutFolder: worktree.folder,
+                git: gitAnsweringCommonDirectory(common,),
+                run: commands.run,
+                timeoutMilliseconds: 1_000,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('settled the checks worktree\'s relink record',);
+            expect(commands.calls(),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'names the failed online install when the checks still cannot run',
+          fn: async () => {
+            await using worktree = await makeChecksWorktree();
+            /**
+             The repository's common Git directory and its queue.
+             */
+            const common = join(worktree.folder, '.git',);
+            /**
+             One record id, as the wrapper names and files it.
+             */
+            const recordId = `relink-${'d'.repeat(40)}`;
+            await writeFailedRelinkRecord({
+              common,
+              id: recordId,
+              text: `${JSON.stringify({
+                kind: 'relink',
+                lastFailure: 'ERR_PNPM_META_FETCH_FAIL: ERR_PNPM_NO_OFFLINE_META: Failed to resolve a package in package mirror',
+              })}\n`,
+            },);
+            /**
+             What the command runner answered.
+             */
+            const commands = recordingRun({
+              status: 1,
+              stderr: 'the online install refused\n',
+            },);
+            /**
+             What the check threw.
+             */
+            let caught: unknown;
+            try {
+              await ensurePackageLinksOfChecksWorktree({
+                worktree: worktree.folder,
+                addedOutput: wrapperQueuedRelinkLine({
+                  worktree: worktree.folder,
+                  common,
+                  id: recordId,
+                },),
+                checkoutFolder: worktree.folder,
+                git: gitAnsweringCommonDirectory(common,),
+                run: commands.run,
+                timeoutMilliseconds: 1_000,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('pnpm install --frozen-lockfile could not relink the checks worktree',);
+            expect((caught as Error).message,).toContain('the online install refused',);
+            expect(commands.calls(),).toEqual(['pnpm install --frozen-lockfile',],);
           },
         },),
       ],

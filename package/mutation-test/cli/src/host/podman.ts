@@ -203,7 +203,7 @@ export function isShardReport(value: unknown,): value is ShardReport {
     && isRecord(baseline,)
     && ((typeof baseline.green) === 'boolean')
     && ((typeof baseline.testsMs) === 'number')
-    && ((typeof baseline.tsgoMs) === 'number')
+    && ((typeof baseline.tsrsMs) === 'number')
     && ((typeof baseline.detail) === 'string');
 }
 

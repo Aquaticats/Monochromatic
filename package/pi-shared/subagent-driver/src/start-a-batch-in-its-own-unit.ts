@@ -26,6 +26,7 @@ import {
   startedLineOf,
 } from './batch-run-as-a-unit.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
 import {
   requiredPositiveNumber,
@@ -98,6 +99,17 @@ function batchUnitOptionsErrorOf(message: string,): Error {
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'batch-file': { type: 'string', },
+    'deadline-seconds': { type: 'string', },
+    'output-file': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: batchUnitOptionsErrorOf,
+},);
 
 /**
  The batch list the unit starts runs from.

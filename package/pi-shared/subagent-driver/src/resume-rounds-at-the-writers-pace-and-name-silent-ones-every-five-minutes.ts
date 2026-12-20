@@ -47,6 +47,7 @@ import {
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -166,6 +167,25 @@ if (usageWasAsked({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    resume: { type: 'string', },
+    pace: { type: 'string', },
+    launcher: { type: 'string', },
+    'silent-rounds-file': { type: 'string', },
+    'runs-folder': { type: 'string', },
+    'checkout-folder': { type: 'string', },
+    'ceiling-rounds': { type: 'string', },
+    'pass-seconds': { type: 'string', },
+    passes: { type: 'string', },
+    'launcher-seconds': { type: 'string', },
+    'deadline-seconds': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: resumeLoopOptionsErrorOf,
+},);
 
 // The project forbids a program that starts itself again, so this one refuses before it does anything when the environment says a
 // copy of it started it (`AGENTS.md` rule `SPG`).
