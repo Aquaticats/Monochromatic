@@ -23,6 +23,7 @@
     "check-a-start-after-a-merge-to-the-drivers-source": "dist/final/node/check-a-start-after-a-merge-to-the-drivers-source.mjs",
     "retry-pi-run-start-until-a-pool-has-room": "dist/final/node/retry-pi-run-start-until-a-pool-has-room.mjs",
     "start-pi-runs-from-a-batch-list": "dist/final/node/start-pi-runs-from-a-batch-list.mjs",
+    "rewrite-batch-lists-from-cpu-to-cpu-percent": "dist/final/node/rewrite-batch-lists-from-cpu-to-cpu-percent.mjs",
     "save-the-final-message-of-a-review-that-wrote-no-review-file": "dist/final/node/save-the-final-message-of-a-review-that-wrote-no-review-file.mjs",
     "list-processes-whose-command-line-holds-text": "dist/final/node/list-processes-whose-command-line-holds-text.mjs",
     "list-running-units-whose-worktree-is-gone": "dist/final/node/list-running-units-whose-worktree-is-gone.mjs",
@@ -497,6 +498,17 @@
           "systemctl",
           "systemd-run"
         ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "rewrite-batch-lists-from-cpu-to-cpu-percent": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
         "env": [
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",

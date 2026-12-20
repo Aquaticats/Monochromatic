@@ -400,7 +400,7 @@ async function launch({
       `--name=${name}`,
       `--branch=${branch}`,
       `--prompt=${prompt}`,
-      '--cpu=100',
+      '--cpu-percent=100',
       '--memory=1G',
       '--tasks=100',
       `--wall=${String(wallSeconds,)}`,

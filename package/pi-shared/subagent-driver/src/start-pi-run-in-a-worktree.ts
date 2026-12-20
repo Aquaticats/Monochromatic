@@ -41,6 +41,7 @@ import {
   makeTheRunFolderOfAStart,
   theRunFolderOfTheNumberAStartReads,
 } from './make-the-run-folder-of-a-start.ts';
+import { carriedOverOldCpuOptionIn, } from './old-cpu-option-of-a-resumed-run.ts';
 import {
   NO_WORKTREE_BRANCH,
   WORKTREE_LAUNCHER_USAGE,
@@ -96,10 +97,18 @@ const git = gitRunnerOf({
 const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
+ The launcher's words, with an old `--cpu` carried over to `--cpu-percent` only when the run's own record shows this is a
+ wake or resume of that run.
+ */
+const commandLine = await carriedOverOldCpuOptionIn({
+  commandLine: argv.slice(2,),
+},);
+
+/**
  What this run of the command was asked for.
  */
 const options = parseWorktreeLauncherOptions({
-  commandLine: argv.slice(2,),
+  commandLine,
   checkoutFolder,
 },);
 
@@ -477,7 +486,7 @@ const finished = await finishTheRun({
   checkoutFolder: options.checkoutFolder,
   base: options.base,
   processFolder,
-  commandLine: argv.slice(2,),
+  commandLine,
   launcherEntry: argv[1] ?? '',
   wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
   // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely

@@ -335,7 +335,7 @@ async function startTheLauncherOnce({
       `--name=${RUN_NAME}`,
       '--branch=none',
       `--prompt=${promptFile}`,
-      `--cpu=${String(CHECK_UNIT_CAPS.cpu,)}`,
+      `--cpu-percent=${String(CHECK_UNIT_CAPS.cpu,)}`,
       `--memory=${CHECK_UNIT_CAPS.memory}`,
       `--tasks=${String(CHECK_UNIT_CAPS.tasks,)}`,
       `--wall=${String(WALL_SECONDS,)}`,

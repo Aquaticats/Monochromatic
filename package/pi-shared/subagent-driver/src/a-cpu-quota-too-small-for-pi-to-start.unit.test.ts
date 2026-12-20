@@ -1,5 +1,5 @@
 /**
- The CPU quota guard: `--cpu` is a percentage of one processor, and a value below the smallest a start can finish under is refused
+ The CPU quota guard: `--cpu-percent` is a percentage of one processor, and a value below the smallest a start can finish under is refused
  before a worktree, a run folder or a unit is made, by the worktree launcher, by a batch list's reader and by the command that writes
  a prompt and its batch entry from a frame.
 
@@ -150,7 +150,7 @@ function launcherWords({
     '--name=a-cpu-quota-guard-round',
     '--branch=feat/a-cpu-quota-guard-round',
     '--prompt=/runs/a-prompt.md',
-    `--cpu=${String(cpu,)}`,
+    `--cpu-percent=${String(cpu,)}`,
     '--memory=1G',
     '--tasks=10',
     '--wall=60',
@@ -166,10 +166,10 @@ await describe({
       name: 'the CPU quota refusal',
       children: [
         it({
-          name: 'names --cpu, its unit, the value, the smallest accepted value, and the measurement that value rests on',
+          name: 'names --cpu-percent, its unit, the value, the smallest accepted value, and the measurement that value rests on',
           fn: async () => {
             const refusal = cpuPercentTooSmallOf({ value: 2, },);
-            expect(refusal,).toContain('--cpu=2',);
+            expect(refusal,).toContain('--cpu-percent=2',);
             expect(refusal,).toContain('percentage of one processor, so 200 is two processors',);
             expect(refusal,).toContain(`smallest value this command accepts is ${String(MINIMUM_CPU_PERCENT_OF_A_RUN,)}`,);
             expect(refusal,).toContain('7223230 microseconds',);
@@ -205,7 +205,7 @@ await describe({
                 cpu: MINIMUM_CPU_PERCENT_OF_A_RUN - 1,
               },),
               checkoutFolder: folder.path,
-            },),).toThrow(`--cpu=${String(MINIMUM_CPU_PERCENT_OF_A_RUN - 1,)} is too small`,);
+            },),).toThrow(`--cpu-percent=${String(MINIMUM_CPU_PERCENT_OF_A_RUN - 1,)} is too small`,);
             const ran = await runCommand({
               command: process.execPath,
               words: [
@@ -218,7 +218,7 @@ await describe({
               cwd: folder.path,
             },);
             expect(ran.status,).not.toBe(0,);
-            expect(ran.stderr,).toContain('--cpu=2 is too small to start a Pi run',);
+            expect(ran.stderr,).toContain('--cpu-percent=2 is too small to start a Pi run',);
             expect(ran.stderr,).toContain('smallest value this command accepts is',);
             expect(ran.stderr,).toContain('7223230 microseconds',);
             // Nothing was made: no run folder, no worktree and no unit.
@@ -238,14 +238,14 @@ await describe({
             const runs = join(folder.path, 'runs',);
             await mkdir(runs, { recursive: true, },);
             const accepted = batchEntriesIn({
-              shown: JSON.stringify([{ name: 'a', branch: 'feat/a', cpu: MINIMUM_CPU_PERCENT_OF_A_RUN, },],),
+              shown: JSON.stringify([{ name: 'a', branch: 'feat/a', cpuPercent: MINIMUM_CPU_PERCENT_OF_A_RUN, },],),
               listFile: join(runs, 'batch.json',),
             },);
-            expect(accepted[0]?.cpu,).toBe(MINIMUM_CPU_PERCENT_OF_A_RUN,);
+            expect(accepted[0]?.cpuPercent,).toBe(MINIMUM_CPU_PERCENT_OF_A_RUN,);
             const listFile = join(folder.path, 'batch.json',);
             await writeFile(
               listFile,
-              JSON.stringify([{ name: 'a', branch: 'feat/a', cpu: 2, },],),
+              JSON.stringify([{ name: 'a', branch: 'feat/a', cpuPercent: 2, },],),
               'utf8',
             );
             const ran = await runCommand({
@@ -258,7 +258,7 @@ await describe({
               cwd: folder.path,
             },);
             expect(ran.status,).not.toBe(0,);
-            expect(ran.stderr,).toContain('--cpu=2 is too small to start a Pi run',);
+            expect(ran.stderr,).toContain('--cpu-percent=2 is too small to start a Pi run',);
             expect(ran.stderr,).toContain('smallest value this command accepts is',);
             expect(ran.stderr,).toContain('7223230 microseconds',);
             expect(ran.stderr,).toContain('120000 ms',);
@@ -271,7 +271,7 @@ await describe({
       name: 'write-a-prompt-and-its-batch-entry-from-a-frame',
       children: [
         it({
-          name: 'refuses a too-small --cpu and writes no prompt and no batch list, and writes a batch list at the smallest accepted value',
+          name: 'refuses a too-small --cpu-percent and writes no prompt and no batch list, and writes a batch list at the smallest accepted value',
           fn: async () => {
             await using folder = await makeFolder();
             const runs = join(folder.path, 'runs',);
@@ -297,7 +297,7 @@ await describe({
                 `--body=${body}`,
                 `--report=${report}`,
                 `--runs-folder=${runs}`,
-                `--cpu=${String(cpu,)}`,
+                `--cpu-percent=${String(cpu,)}`,
               ];
             }
             const refused = await runCommand({
@@ -309,7 +309,7 @@ await describe({
               cwd: folder.path,
             },);
             expect(refused.status,).not.toBe(0,);
-            expect(refused.stderr,).toContain('--cpu=2 is too small to start a Pi run',);
+            expect(refused.stderr,).toContain('--cpu-percent=2 is too small to start a Pi run',);
             expect(refused.stderr,).toContain('percentage of one processor, so 200 is two processors',);
             expect(refused.stderr,).toContain(`smallest value this command accepts is ${String(MINIMUM_CPU_PERCENT_OF_A_RUN,)}`,);
             expect(refused.stderr,).toContain('7223230 microseconds',);
@@ -334,8 +334,8 @@ await describe({
             const batch = JSON.parse(await readFile(
               join(runs, listed[0] ?? '',),
               'utf8',
-            ),) as readonly { readonly cpu?: number }[];
-            expect(batch[0]?.cpu,).toBe(MINIMUM_CPU_PERCENT_OF_A_RUN,);
+            ),) as readonly { readonly cpuPercent?: number }[];
+            expect(batch[0]?.cpuPercent,).toBe(MINIMUM_CPU_PERCENT_OF_A_RUN,);
           },
         },),
       ],
