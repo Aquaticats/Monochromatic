@@ -1,18 +1,9 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:47:00-05:00.
+State on 2026-12-20T10:50:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
-
-## A run still going
-
-Pi unit `pi-record-before-enter-as-precedent-for-a-shell-hot-path-program-1`,
-with its run folder under `~/temp/agent/pi-runs/`,
-records what `before-enter` already decided for a program on the shell's hot path,
-in `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md`.
-When it ends,
-read `summary.json` in its run folder and what it committed.
 
 ## The Flyline vet is in
 
@@ -77,11 +68,11 @@ not in OdyTTY.
 
 - The owner chose readline kept,
   with a repaint of our own,
-  as the line editor.
-  The dependencies of a program of our own are listed in the planning record,
+  as the line editor,
+  and the answers of `before-enter` are adopted where it has them.
+  What is left is in the planning record,
   section `What is still to choose`;
-  put them to the owner one question each,
-  with the precedent record read first.
+  the segments were put to the owner on 2026-12-20.
 
 ## Not started
 
