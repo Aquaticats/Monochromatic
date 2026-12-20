@@ -21,6 +21,9 @@ export { AdvisorReviewerError, } from './reviewer-error.ts';
 export { runReviewer, } from './reviewer-run.ts';
 export {
   CALLING_CONVERSATION_POLL_INTERVAL_MS,
+  CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS,
+  CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
+  CALLING_CONVERSATION_TAIL_WINDOW_BYTES,
   CALLING_CONVERSATION_WAIT_LIMIT_MS,
   CallingConversationFinderError,
   findCallingConversation,

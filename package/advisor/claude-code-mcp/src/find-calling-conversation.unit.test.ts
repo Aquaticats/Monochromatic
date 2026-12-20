@@ -20,6 +20,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 import {
   appendFile,
+  chmod,
   mkdir,
   mkdtempDisposable,
   utimes,
@@ -29,6 +30,9 @@ import { join, } from 'node:path';
 
 import {
   CALLING_CONVERSATION_POLL_INTERVAL_MS,
+  CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS,
+  CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
+  CALLING_CONVERSATION_TAIL_WINDOW_BYTES,
   CALLING_CONVERSATION_WAIT_LIMIT_MS,
   CallingConversationFinderError,
   findCallingConversation,
@@ -104,14 +108,25 @@ const OLDER_STARTED_TOOL_USE_ID = 'toolu_fixture_script_older';
 const ABSENT_TOOL_USE_ID = 'toolu_fixture_absent';
 
 /**
- Modification time written to files that must lose to a newer file.
+ Finder reference time the fixture write times are measured back from.
  */
-const OLDER_WRITE_TIME = new Date('2026-12-20T10:00:00.000Z',);
+const TEST_REFERENCE_TIME_MS = Date.now();
 
 /**
- Modification time written to files that must win as written last.
+ Modification time written to files that must lose to a newer file while
+ still sitting inside the recent-file window.
  */
-const NEWER_WRITE_TIME = new Date('2026-12-20T10:05:00.000Z',);
+const OLDER_WRITE_TIME = new Date(
+  TEST_REFERENCE_TIME_MS - Math.floor(CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS / 2,),
+);
+
+/**
+ Modification time written to files that must win as written last while
+ still sitting inside the recent-file window.
+ */
+const NEWER_WRITE_TIME = new Date(
+  TEST_REFERENCE_TIME_MS - Math.floor(CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS / 10,),
+);
 
 /**
  Wait limit used for cases expected to time out quickly.
@@ -684,6 +699,299 @@ await describe({
         },);
         expect(result.endRecord.uuid,).toBe('assistant-complete',);
         expect(result.foundBy,).toBe('call-record',);
+      },
+    },),
+    it({
+      name: 'does not open a stale session file that would fail if opened',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         File changed before the recent-file window whose session_id would
+         name this process if it were opened.
+         */
+        const stalePath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'stale-unrelated.jsonl',
+          records: [
+            userRecord({
+              uuid: 'stale-user',
+              sessionId: 'other-process',
+              sessionIdField: SESSION_ID,
+            },),
+            assistantToolCallRecord({
+              uuid: 'stale-call',
+              toolUseId: DIRECT_TOOL_USE_ID,
+              sessionId: 'other-process',
+              sessionIdField: SESSION_ID,
+            },),
+          ],
+        },);
+        await setWrittenAt({
+          path: stalePath,
+          time: new Date(Date.now() - (CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS * 2)),
+        },);
+        await chmod(stalePath, 0o000,);
+        /**
+         Recent file named by the environment that holds the call.
+         */
+        const path = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [assistantToolCallRecord({
+            uuid: 'recent-call',
+            toolUseId: DIRECT_TOOL_USE_ID,
+          },),],
+        },);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Finder result from the recent file.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.transcriptPath,).toBe(path,);
+        expect(result.endRecord.uuid,).toBe('recent-call',);
+        expect(result.foundIn,).toBe('environment-named-file',);
+      },
+    },),
+    it({
+      name: 'does not open a stale environment-named file while waiting for the call',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Environment-named file changed before the recent-file window and
+         impossible to open.
+         */
+        const stalePath = await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [assistantToolCallRecord({
+            uuid: 'stale-env-call',
+            toolUseId: DIRECT_TOOL_USE_ID,
+          },),],
+        },);
+        await setWrittenAt({
+          path: stalePath,
+          time: new Date(Date.now() - (CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS * 2)),
+        },);
+        await chmod(stalePath, 0o000,);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Refusal after the bounded wait, proving the stale file was never opened.
+         */
+        const error = await caughtFinderError(findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: SHORT_WAIT_LIMIT_MS,
+          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
+        },),);
+        expect(error.kind,).toBe('call-record-not-found',);
+        expect(error.message,).toContain(stalePath,);
+      },
+    },),
+    it({
+      name: 'finds the call without reading a malformed early line outside the tail window',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Padding record whose line pushes the malformed first line before the
+         first tail window.
+         */
+        const paddingLine = JSON.stringify({
+          type: 'user',
+          uuid: 'padding-user',
+          parentUuid: null,
+          sessionId: SESSION_ID,
+          message: {
+            role: 'user',
+            content: 'x'.repeat(CALLING_CONVERSATION_TAIL_WINDOW_BYTES,),
+          },
+        },);
+        /**
+         Malformed line before the window, then padding, then the call at the end.
+         */
+        await writeJsonlText({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          text: `not a json line\n${paddingLine}\n${JSON.stringify(assistantToolCallRecord({
+            uuid: 'assistant-tail-call',
+            toolUseId: DIRECT_TOOL_USE_ID,
+          },),)}\n`,
+        },);
+        /**
+         Recording logger and the warnings it captured.
+         */
+        const { logger, warnings, } = makeRecordingLogger();
+        /**
+         Finder result from the tail window alone.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.endRecord.uuid,).toBe('assistant-tail-call',);
+        expect(result.foundBy,).toBe('call-record',);
+        expect(warnings,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'finds the call in a record larger than the first tail window at the end',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Assistant record whose serialized line is larger than the first tail window.
+         */
+        const hugeRecord = {
+          ...assistantToolCallRecord({
+            uuid: 'assistant-huge',
+            toolUseId: DIRECT_TOOL_USE_ID,
+          },),
+          hugePadding: 'x'.repeat(CALLING_CONVERSATION_TAIL_WINDOW_BYTES,),
+        };
+        await writeJsonlRecords({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          records: [
+            userRecord({ uuid: 'user-before-huge', },),
+            hugeRecord,
+          ],
+        },);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Finder result after the tail window grew to hold the whole record.
+         */
+        const result = await findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },);
+        expect(result.endRecord.uuid,).toBe('assistant-huge',);
+        expect(result.endRecordUuid,).toBe('assistant-huge',);
+        expect(result.foundBy,).toBe('call-record',);
+      },
+    },),
+    it({
+      name: 'reports the tail search bound when the direct call lies before it',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Call record followed by a filler line larger than the search limit.
+         */
+        const fillerLine = JSON.stringify({
+          type: 'user',
+          uuid: 'huge-tail-filler',
+          parentUuid: null,
+          sessionId: SESSION_ID,
+          message: {
+            role: 'user',
+            content: 'x'.repeat(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,),
+          },
+        },);
+        /**
+         Path of the recent file whose early call lies beyond the bound.
+         */
+        const path = await writeJsonlText({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: `${SESSION_ID}.jsonl`,
+          text: `${JSON.stringify(assistantToolCallRecord({
+            uuid: 'assistant-before-bound',
+            toolUseId: DIRECT_TOOL_USE_ID,
+          },),)}\n${fillerLine}\n`,
+        },);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Refusal naming the bound and the file.
+         */
+        const error = await caughtFinderError(findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+          waitLimitMs: SHORT_WAIT_LIMIT_MS,
+          pollIntervalMs: SHORT_POLL_INTERVAL_MS,
+        },),);
+        expect(error.kind,).toBe('call-record-not-found',);
+        expect(error.message,).toContain(String(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,),);
+        expect(error.message,).toContain(path,);
+      },
+    },),
+    it({
+      name: 'refuses a recent file whose session_id lies before the tail search bound',
+      fn: async () => {
+        await using home = await mkdtempDisposable(join(scratchRoot(), 'find-calling-conversation-',),);
+        /**
+         Filler line larger than the search limit that carries no session_id.
+         */
+        const fillerLine = JSON.stringify({
+          type: 'user',
+          uuid: 'huge-unmarked-filler',
+          parentUuid: null,
+          sessionId: 'other-process',
+          message: {
+            role: 'user',
+            content: 'x'.repeat(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,),
+          },
+        },);
+        /**
+         Recent file whose session_id record sits before the bound.
+         */
+        const path = await writeJsonlText({
+          home: home.path,
+          sessionFolderName: PLAIN_PROJECT_FOLDER_SLUG,
+          fileName: 'recent-session-name-before-bound.jsonl',
+          text: `${JSON.stringify(userRecord({
+            uuid: 'names-before-bound',
+            sessionIdField: SESSION_ID,
+          },),)}\n${fillerLine}\n`,
+        },);
+        /**
+         Recording logger passed to the finder.
+         */
+        const { logger, } = makeRecordingLogger();
+        /**
+         Refusal naming the tail search bound and the file.
+         */
+        const error = await caughtFinderError(findCallingConversation({
+          sessionId: SESSION_ID,
+          projectFolder: PLAIN_PROJECT_FOLDER,
+          toolUseId: DIRECT_TOOL_USE_ID,
+          homeFolder: home.path,
+          logger,
+        },),);
+        expect(error.kind,).toBe('session-file-search-bound-reached',);
+        expect(error.message,).toContain(String(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,),);
+        expect(error.message,).toContain(path,);
       },
     },),
     it({
