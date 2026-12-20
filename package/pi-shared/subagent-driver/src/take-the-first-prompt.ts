@@ -10,7 +10,7 @@
 
 import type { ConnectionToPi, } from './connection-to-pi.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
-import { cpuUsageMicrosecondsOfThisProcess, } from './cpu-of-a-start.ts';
+import { cpuUsageMicrosecondsWhenPiAnswered, } from './cpu-of-a-start.ts';
 import {
   commandsNoteOf,
   maskingNoteOf,
@@ -136,9 +136,8 @@ async function noteStartingState({
    CPU time the start's unit had used when Pi first answered, recorded so every later start adds to the measurement the smallest
    accepted `--cpu` rests on; read only when Pi answered, and absent when this process's cgroup could not be read.
    */
-  const cpuUsedMicroseconds = (stateAnswer.ending === 'answered')
-    ? await cpuUsageMicrosecondsOfThisProcess()
-    : undefined;
+  const { usedMicroseconds: cpuUsedMicroseconds, } =
+    await cpuUsageMicrosecondsWhenPiAnswered({ answered: stateAnswer.ending === 'answered', },);
   record.note({
     kind: 'state',
     model: fieldsOf(state.model,)

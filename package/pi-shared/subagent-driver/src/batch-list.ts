@@ -253,13 +253,21 @@ export function batchEntriesIn({
         `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''} names a field this command does not read: ${unread.join(', ')}. It reads ${BATCH_ENTRY_FIELDS.join(', ')}, so a field that would be dropped is refused rather than ignored.`,
       );
     }
-    if (('cpu' in entry) && (typeof entry.cpu === 'number') && cpuPercentIsTooSmall({ value: entry.cpu, },)) {
+    /**
+     The CPU share this entry names, when it names one.
+     */
+    const cpuNamed = ('cpu' in entry) ? entry.cpu : undefined;
+    /**
+     Whether the `cpu` field holds a number.
+     */
+    const cpuIsNumber = ((typeof cpuNamed) === 'number');
+    if (cpuIsNumber && cpuPercentIsTooSmall({ value: cpuNamed, },)) {
       /**
        The run the entry names, which tells a reader which entry to fix.
        */
       const named = ('name' in entry) ? entry.name : undefined;
       throw new BatchListError(
-        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''}: ${cpuPercentTooSmallOf({ value: entry.cpu, },)}`,
+        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''}: ${cpuPercentTooSmallOf({ value: cpuNamed, },)}`,
       );
     }
   },);

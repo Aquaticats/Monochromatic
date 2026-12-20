@@ -219,6 +219,26 @@ export type WorktreeLauncherOptions = {
 };
 
 /**
+ Reads the CPU share and refuses a value too small for a start to finish inside the driver's start-up waits.
+
+ @param option - the `--cpu` option as the command line wrote it
+
+ @returns the accepted percentage of one processor
+
+ @throws WorktreeLauncherOptionsError when the value is missing, not a positive number, or below the smallest accepted value
+ */
+function startableCpuPercentOf(option: RequiredOption,): number {
+  /**
+   The CPU share as a number of percent.
+   */
+  const percent = requiredPositiveNumber(option,);
+  if (cpuPercentIsTooSmall({ value: percent, },)) {
+    throw option.errorOf(`${cpuPercentTooSmallOf({ value: percent, },)}\nUsage: ${option.usage}`);
+  }
+  return percent;
+}
+
+/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -245,16 +265,6 @@ export function parseWorktreeLauncherOptions({
    The options as written.
    */
   const parsed = writtenValuesIn(commandLine,);
-  /**
-   The run's CPU share in percent, checked against the smallest value a start can finish under before anything else is read.
-   */
-  const cpuPercent = requiredPositiveNumber(optionOf({
-    value: parsed.cpu,
-    name: 'cpu',
-  },),);
-  if (cpuPercentIsTooSmall({ value: cpuPercent, },)) {
-    throw worktreeLauncherOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpuPercent, },)}\nUsage: ${WORKTREE_LAUNCHER_USAGE}`);
-  }
   return {
     name: requiredText(optionOf({
       value: parsed.name,
@@ -269,7 +279,10 @@ export function parseWorktreeLauncherOptions({
       value: parsed.prompt,
       name: 'prompt',
     },),),
-    cpuPercent,
+    cpuPercent: startableCpuPercentOf(optionOf({
+      value: parsed.cpu,
+      name: 'cpu',
+    },),),
     memory: requiredText(optionOf({
       value: parsed.memory,
       name: 'memory',

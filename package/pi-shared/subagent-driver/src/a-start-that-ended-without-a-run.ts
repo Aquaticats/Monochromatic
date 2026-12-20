@@ -96,7 +96,7 @@ export type StartThatEndedWithoutARun = {
  @returns the quota as a percentage and as the two numbers in `cpu.max`
  */
 function quotaInWords({ throttling, }: { readonly throttling: CpuThrottlingOfAStart },): string {
-  return `${String(throttling.quotaPercent,)}% (cpu.max ${String(throttling.quotaMaxMicroseconds,)} ${String(throttling.periodMicroseconds,)}):`;
+  return `${String(throttling.quotaPercent,)}% (cpu.max ${String(throttling.quotaMaxMicroseconds,)} ${String(throttling.periodMicroseconds,)})`;
 }
 
 /**
@@ -107,7 +107,7 @@ function quotaInWords({ throttling, }: { readonly throttling: CpuThrottlingOfASt
  @returns one sentence for the line and the summary
  */
 function throttlingSentenceOf({ throttling, }: { readonly throttling: CpuThrottlingOfAStart },): string {
-  return `The start's unit was throttled: its CPU quota was ${quotaInWords({ throttling, })} the kernel throttled ${String(throttling.throttledPeriods,)} of ${String(throttling.periods,)} periods, and it was throttled for ${String(throttling.throttledSeconds,)} seconds in all.`;
+  return `The start's unit was throttled: its CPU quota was ${quotaInWords({ throttling, })}; the kernel throttled ${String(throttling.throttledPeriods,)} of ${String(throttling.periods,)} periods, and it was throttled for ${String(throttling.throttledSeconds,)} seconds in all.`;
 }
 
 /**
@@ -126,11 +126,22 @@ function throttledNextOf({
   readonly start: StartThatEndedWithoutARun;
   readonly throttling: CpuThrottlingOfAStart;
 },): string {
-  const rest = start.next.replaceAll(
+  /**
+   The ending's own advice, before the host-quieter wording is replaced.
+   */
+  const { next, } = start;
+  /**
+   The ending's own advice, with the host-quieter wording replaced by the larger `--cpu` the throttling asks for.
+   */
+  const rest = next.replaceAll(
     'Start the run again when the host is quieter',
     'Start the run again with a larger --cpu',
   );
-  return `Raise --cpu for this run (in a batch list, the entry's cpu field): --cpu is a percentage of one processor, so 200 is two processors, and this start's unit was throttled at ${quotaInWords({ throttling, }).slice(0, -1)}. ${rest}`;
+  /**
+   The throttled quota, without the colon the sentence form carries.
+   */
+  const quotaWords = quotaInWords({ throttling, },);
+  return `Raise --cpu for this run (in a batch list, the entry's cpu field): --cpu is a percentage of one processor, so 200 is two processors, and this start's unit was throttled at ${quotaWords}. ${rest}`;
 }
 
 /**
@@ -193,10 +204,17 @@ export async function startWithThrottlingOfItsUnit({
   readonly processFolder?: string;
   readonly cgroupRoot?: string;
 },): Promise<StartThatEndedWithoutARun> {
-  const throttling = await cpuThrottlingOfThisProcess({
+  /**
+   What reading this start's unit cgroup answered.
+   */
+  const read = await cpuThrottlingOfThisProcess({
     ...(processFolder === undefined ? {} : { processFolder, }),
     ...(cgroupRoot === undefined ? {} : { cgroupRoot, }),
   },);
+  /**
+   The throttling facts when the unit was readable.
+   */
+  const { throttling, } = read;
   return startWithCpuThrottlingOf({
     start,
     ...(throttling === undefined ? {} : { throttling, }),
@@ -264,6 +282,9 @@ export function sentenceOfAStartThatEndedWithoutARun({
 }: {
   readonly start: StartThatEndedWithoutARun
 },): string {
+  /**
+   The throttling sentence, with its trailing space, or empty text when the start was not throttled.
+   */
   const throttling = (start.cpuThrottling === undefined)
     ? ''
     : `${throttlingSentenceOf({ throttling: start.cpuThrottling, })} `;

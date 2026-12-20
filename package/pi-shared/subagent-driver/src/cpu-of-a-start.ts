@@ -7,7 +7,7 @@
  quota made the unit wait. `--cpu=2` reaches systemd as `CPUQuota=2%`, whose `cpu.max` is `2000 100000`.
 
  Every read here is best-effort: a missing or unreadable control-group file never hides the ending that was already decided, so the
- caller gets nothing and the failure is logged on the driver's own standard error.
+ caller gets an empty answer and the failure is logged on the driver's own standard error.
 
  @module
  */
@@ -129,30 +129,65 @@ export type CpuStatCounters = {
 };
 
 /**
+ Splits one line at its spaces and drops the empty fields a run of spaces leaves.
+
+ @param line - the line to split
+
+ @returns its non-empty fields
+
+ @example
+ ```ts
+ const fields = wordsInLine({ line: '2000 100000', }); // ['2000', '100000']
+ ```
+ */
+function wordsInLine({ line, }: { readonly line: string },): readonly string[] {
+  /**
+   The line without its outer spaces.
+   */
+  const trimmed = line.trim();
+  /**
+   The fields that hold at least one character.
+   */
+  const words: string[] = [];
+  for (const word of trimmed.split(' ',)) {
+    if (word !== '') {
+      words.push(word,);
+    }
+  }
+  return words;
+}
+
+/**
  Reads the unified cgroup path from a process's `cgroup` record.
 
  @param text - the process's `cgroup` record
 
- @returns the unified hierarchy's path, or nothing when the record names no unified path
+ @returns the unified hierarchy's path when the record names one
 
  @example
  ```ts
- const path = cgroupPathInSelfCgroup({ text: '0::/user.slice/pi-a.service\n', });
+ const { path } = cgroupPathInSelfCgroup({ text: '0::/user.slice/pi-a.service\n', });
  ```
  */
-export function cgroupPathInSelfCgroup({ text, }: { readonly text: string },): string | undefined {
+export function cgroupPathInSelfCgroup({ text, }: { readonly text: string },): { readonly path?: string } {
   for (const line of text.split('\n',)) {
+    /**
+     The line without its outer spaces.
+     */
     const trimmed = line.trim();
     if (!trimmed.startsWith('0::',)) {
       continue;
     }
+    /**
+     The path after the unified hierarchy marker.
+     */
     const path = trimmed.slice('0::'.length,)
       .trim();
     if (path !== '') {
-      return path;
+      return { path, };
     }
   }
-  return undefined;
+  return {};
 }
 
 /**
@@ -160,30 +195,46 @@ export function cgroupPathInSelfCgroup({ text, }: { readonly text: string },): s
 
  @param text - the `cpu.max` file's text
 
- @returns the quota and period, or nothing when the text holds no finite quota
+ @returns the quota and period when the text holds a finite quota
 
  @example
  ```ts
- const quota = parseCpuMax({ text: '2000 100000\n', });
+ const { quota } = parseCpuMax({ text: '2000 100000\n', });
  ```
  */
-export function parseCpuMax({ text, }: { readonly text: string },): CpuQuota | undefined {
-  const [quotaField, periodField,] = text.trim()
-    .split(/\s+/,);
-  if ((quotaField === undefined) || (periodField === undefined) || (quotaField === 'max')) {
-    return undefined;
+export function parseCpuMax({ text, }: { readonly text: string },): { readonly quota?: CpuQuota } {
+  /**
+   The two fields of the file.
+   */
+  const fields = wordsInLine({ line: text, },);
+  /**
+   The quota field in microseconds per period, and the period field in microseconds.
+   */
+  const [quotaField, periodField,] = fields;
+  if ((quotaField === undefined)
+    || (periodField === undefined)
+    || (quotaField === 'max')) {
+    return {};
   }
+  /**
+   The quota as a number of microseconds per period.
+   */
   const quotaMaxMicroseconds = Number(quotaField,);
+  /**
+   The period as a number of microseconds.
+   */
   const periodMicroseconds = Number(periodField,);
   if ((!Number.isFinite(quotaMaxMicroseconds,))
     || (!Number.isFinite(periodMicroseconds,))
     || (quotaMaxMicroseconds <= 0)
     || (periodMicroseconds <= 0)) {
-    return undefined;
+    return {};
   }
   return {
-    quotaMaxMicroseconds,
-    periodMicroseconds,
+    quota: {
+      quotaMaxMicroseconds,
+      periodMicroseconds,
+    },
   };
 }
 
@@ -192,35 +243,55 @@ export function parseCpuMax({ text, }: { readonly text: string },): CpuQuota | u
 
  @param text - the `cpu.stat` file's text
 
- @returns the counters, or nothing when the text holds no `usage_usec` line
+ @returns the counters when the text holds a `usage_usec` line
 
  @example
  ```ts
- const stat = parseCpuStat({ text: 'usage_usec 3217812\nnr_periods 1654\nnr_throttled 1652\nthrottled_usec 299451353\n', });
+ const { stat } = parseCpuStat({ text: 'usage_usec 3217812\nnr_periods 1654\nnr_throttled 1652\nthrottled_usec 299451353\n', });
  ```
  */
-export function parseCpuStat({ text, }: { readonly text: string },): CpuStatCounters | undefined {
+export function parseCpuStat({ text, }: { readonly text: string },): { readonly stat?: CpuStatCounters } {
+  /**
+   The numeric fields by name.
+   */
   const fields = new Map<string, number>();
   for (const line of text.split('\n',)) {
-    const [name, value,] = line.trim()
-      .split(/\s+/,);
+    /**
+     The non-empty fields of one line.
+     */
+    const words = wordsInLine({ line, },);
+    /**
+     The field name, such as `usage_usec`, and the field value as written.
+     */
+    const [name, value,] = words;
     if ((name === undefined) || (value === undefined)) {
       continue;
     }
+    /**
+     The value as a number, when it is one.
+     */
     const parsed = Number(value,);
     if (Number.isFinite(parsed,)) {
-      fields.set(name, parsed,);
+      fields.set(
+        name,
+        parsed,
+      );
     }
   }
+  /**
+   The CPU time the cgroup and its descendants used.
+   */
   const usageMicroseconds = fields.get('usage_usec',);
   if (usageMicroseconds === undefined) {
-    return undefined;
+    return {};
   }
   return {
-    usageMicroseconds,
-    periods: fields.get('nr_periods',) ?? 0,
-    throttledPeriods: fields.get('nr_throttled',) ?? 0,
-    throttledMicroseconds: fields.get('throttled_usec',) ?? 0,
+    stat: {
+      usageMicroseconds,
+      periods: fields.get('nr_periods',) ?? 0,
+      throttledPeriods: fields.get('nr_throttled',) ?? 0,
+      throttledMicroseconds: fields.get('throttled_usec',) ?? 0,
+    },
   };
 }
 
@@ -238,7 +309,13 @@ export function parseCpuStat({ text, }: { readonly text: string },): CpuStatCoun
  ```
  */
 function quotaPercentOf({ quota, }: { readonly quota: CpuQuota },): number {
+  /**
+   The percentage before rounding.
+   */
   const raw = (quota.quotaMaxMicroseconds / quota.periodMicroseconds) * PERCENT;
+  /**
+   How many times the rounded value is scaled before dividing back.
+   */
   const scale = 10 ** QUOTA_PERCENT_DECIMALS;
   return Math.round(raw * scale) / scale;
 }
@@ -250,11 +327,11 @@ function quotaPercentOf({ quota, }: { readonly quota: CpuQuota },): number {
 
  @param cgroupRoot - the mounted control-group hierarchy root, `/sys/fs/cgroup` unless a test gives its own
 
- @returns the cgroup folder, or nothing when the record could not be read or named no unified path
+ @returns the cgroup folder when the record named a unified path
 
  @example
  ```ts
- const folder = await cgroupFolderOfThisProcess({ processFolder: '/proc', cgroupRoot: '/sys/fs/cgroup', });
+ const { folder } = await cgroupFolderOfThisProcess({ processFolder: '/proc', cgroupRoot: '/sys/fs/cgroup', });
  ```
  */
 export async function cgroupFolderOfThisProcess({
@@ -263,27 +340,39 @@ export async function cgroupFolderOfThisProcess({
 }: {
   readonly processFolder?: string;
   readonly cgroupRoot?: string;
-} = {},): Promise<string | undefined> {
+} = {},): Promise<{ readonly folder?: string }> {
   try {
+    /**
+     The text of this process's `cgroup` record.
+     */
     const text = await readOrdinaryFile(join(
       processFolder,
       SELF_CGROUP_RECORD,
     ),);
-    const path = cgroupPathInSelfCgroup({ text, },);
-    return (path === undefined)
-      ? undefined
-      : join(
+    /**
+     The unified path the record names.
+     */
+    const { path, } = cgroupPathInSelfCgroup({ text, },);
+    if (path === undefined) {
+      return {};
+    }
+    return {
+      folder: join(
         cgroupRoot,
         path,
-      );
+      ),
+    };
   }
   catch (error) {
+    /**
+     The logger of this function's own lines.
+     */
     const l = tagged({
       l: driverLogger,
       tag: cgroupFolderOfThisProcess.name,
     },);
     l.error(`could not read this process's cgroup record: ${caughtValueText(error,)}`,);
-    return undefined;
+    return {};
   }
 }
 
@@ -292,47 +381,64 @@ export async function cgroupFolderOfThisProcess({
 
  @param cgroupFolder - the control-group folder of the unit
 
- @returns the quota and counters, or nothing when either file cannot be read or carries no quota
+ @returns the quota and counters when both files could be read and named a quota
 
  @example
  ```ts
- const throttling = await cpuThrottlingInCgroup({ cgroupFolder: '/sys/fs/cgroup/user.slice/pi-a.service', });
+ const { throttling } = await cpuThrottlingInCgroup({ cgroupFolder: '/sys/fs/cgroup/user.slice/pi-a.service', });
  ```
  */
 export async function cpuThrottlingInCgroup({
   cgroupFolder,
 }: {
   readonly cgroupFolder: string;
-},): Promise<CpuThrottlingOfAStart | undefined> {
+},): Promise<{ readonly throttling?: CpuThrottlingOfAStart }> {
   try {
+    /**
+     The text of the cgroup's `cpu.max` file.
+     */
     const quotaText = await readOrdinaryFile(join(
       cgroupFolder,
       CPU_MAX_FILE_NAME,
     ),);
+    /**
+     The text of the cgroup's `cpu.stat` file.
+     */
     const statText = await readOrdinaryFile(join(
       cgroupFolder,
       CPU_STAT_FILE_NAME,
     ),);
-    const quota = parseCpuMax({ text: quotaText, },);
-    const stat = parseCpuStat({ text: statText, },);
+    /**
+     The parsed quota and period.
+     */
+    const { quota, } = parseCpuMax({ text: quotaText, },);
+    /**
+     The parsed usage and throttling counters.
+     */
+    const { stat, } = parseCpuStat({ text: statText, },);
     if ((quota === undefined) || (stat === undefined)) {
-      return undefined;
+      return {};
     }
     return {
-      ...quota,
-      quotaPercent: quotaPercentOf({ quota, },),
-      periods: stat.periods,
-      throttledPeriods: stat.throttledPeriods,
-      throttledSeconds: stat.throttledMicroseconds / MICROSECONDS_PER_SECOND,
+      throttling: {
+        ...quota,
+        quotaPercent: quotaPercentOf({ quota, },),
+        periods: stat.periods,
+        throttledPeriods: stat.throttledPeriods,
+        throttledSeconds: stat.throttledMicroseconds / MICROSECONDS_PER_SECOND,
+      },
     };
   }
   catch (error) {
+    /**
+     The logger of this function's own lines.
+     */
     const l = tagged({
       l: driverLogger,
       tag: cpuThrottlingInCgroup.name,
     },);
     l.error(`could not read the CPU quota and throttling of ${cgroupFolder}: ${caughtValueText(error,)}`,);
-    return undefined;
+    return {};
   }
 }
 
@@ -343,11 +449,11 @@ export async function cpuThrottlingInCgroup({
 
  @param cgroupRoot - the mounted control-group hierarchy root, `/sys/fs/cgroup` unless a test gives its own
 
- @returns the quota and counters, or nothing when this process's cgroup could not be read
+ @returns the quota and counters when this process's cgroup could be read
 
  @example
  ```ts
- const throttling = await cpuThrottlingOfThisProcess();
+ const { throttling } = await cpuThrottlingOfThisProcess();
  ```
  */
 export async function cpuThrottlingOfThisProcess({
@@ -356,15 +462,45 @@ export async function cpuThrottlingOfThisProcess({
 }: {
   readonly processFolder?: string;
   readonly cgroupRoot?: string;
-} = {},): Promise<CpuThrottlingOfAStart | undefined> {
-  const cgroupFolder = await cgroupFolderOfThisProcess({
+} = {},): Promise<{ readonly throttling?: CpuThrottlingOfAStart }> {
+  /**
+   What reading this process's cgroup folder answered.
+   */
+  const read = await cgroupFolderOfThisProcess({
     processFolder,
     cgroupRoot,
   },);
+  /**
+   The cgroup folder this process runs in.
+   */
+  const cgroupFolder = read.folder;
   if (cgroupFolder === undefined) {
-    return undefined;
+    return {};
   }
   return await cpuThrottlingInCgroup({ cgroupFolder, },);
+}
+
+/**
+ Reads the CPU time the control group of this process had used when Pi answered, which is nothing when Pi did not answer.
+
+ @param answered - whether Pi answered the state ask
+
+ @returns the used microseconds when Pi answered and the file could be read
+
+ @example
+ ```ts
+ const { usedMicroseconds } = await cpuUsageMicrosecondsWhenPiAnswered({ answered: true, });
+ ```
+ */
+export async function cpuUsageMicrosecondsWhenPiAnswered({
+  answered,
+}: {
+  readonly answered: boolean;
+},): Promise<{ readonly usedMicroseconds?: number }> {
+  if (!answered) {
+    return {};
+  }
+  return await cpuUsageMicrosecondsOfThisProcess();
 }
 
 /**
@@ -374,11 +510,11 @@ export async function cpuThrottlingOfThisProcess({
 
  @param cgroupRoot - the mounted control-group hierarchy root, `/sys/fs/cgroup` unless a test gives its own
 
- @returns microseconds of CPU time the unit and its descendants used, or nothing when the file could not be read
+ @returns the used microseconds when the file could be read
 
  @example
  ```ts
- const used = await cpuUsageMicrosecondsOfThisProcess();
+ const { usedMicroseconds } = await cpuUsageMicrosecondsOfThisProcess();
  ```
  */
 export async function cpuUsageMicrosecondsOfThisProcess({
@@ -387,27 +523,44 @@ export async function cpuUsageMicrosecondsOfThisProcess({
 }: {
   readonly processFolder?: string;
   readonly cgroupRoot?: string;
-} = {},): Promise<number | undefined> {
-  const cgroupFolder = await cgroupFolderOfThisProcess({
+} = {},): Promise<{ readonly usedMicroseconds?: number }> {
+  /**
+   What reading this process's cgroup folder answered.
+   */
+  const read = await cgroupFolderOfThisProcess({
     processFolder,
     cgroupRoot,
   },);
+  /**
+   The cgroup folder this process runs in.
+   */
+  const cgroupFolder = read.folder;
   if (cgroupFolder === undefined) {
-    return undefined;
+    return {};
   }
   try {
+    /**
+     The text of the cgroup's `cpu.stat` file.
+     */
     const statText = await readOrdinaryFile(join(
       cgroupFolder,
       CPU_STAT_FILE_NAME,
     ),);
-    return parseCpuStat({ text: statText, },)?.usageMicroseconds;
+    /**
+     The parsed counters.
+     */
+    const { stat, } = parseCpuStat({ text: statText, },);
+    return (stat === undefined) ? {} : { usedMicroseconds: stat.usageMicroseconds, };
   }
   catch (error) {
+    /**
+     The logger of this function's own lines.
+     */
     const l = tagged({
       l: driverLogger,
       tag: cpuUsageMicrosecondsOfThisProcess.name,
     },);
     l.error(`could not read CPU use from ${cgroupFolder}: ${caughtValueText(error,)}`,);
-    return undefined;
+    return {};
   }
 }

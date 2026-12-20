@@ -64,7 +64,7 @@ const MEASURED_START_CPU_SECONDS = MEASURED_START_CPU_MICROSECONDS / MICROSECOND
 /**
  The unrounded percentage the headroom factor gives, which the accepted value is rounded up from.
  */
-const UNROUNDED_MINIMUM_PERCENT = (START_COST_HEADROOM_FACTOR * MEASURED_START_CPU_SECONDS / START_UP_BOUND_SECONDS) * PERCENT;
+const UNROUNDED_MINIMUM_PERCENT = ((START_COST_HEADROOM_FACTOR * MEASURED_START_CPU_SECONDS) / START_UP_BOUND_SECONDS) * PERCENT;
 
 /**
  The smallest `--cpu` a Pi run may be started with, as a percentage of one processor: 25, rounded up from 24.0774%.

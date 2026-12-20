@@ -1929,7 +1929,7 @@ It takes these options:
 - `--name`,
   `--branch`,
   `--prompt`,
-  `--cpu`,
+  `--cpu` (a percentage of one processor, so `200` is two processors),
   `--memory`,
   `--tasks`,
   and `--wall`,
@@ -1979,6 +1979,17 @@ It takes these options:
   `--model`,
   `--runs-folder`,
   and `--checkout-folder`.
+
+A `--cpu` below `25` is refused before a worktree,
+before a run folder and before a unit is made,
+naming the option,
+that its unit is a percentage of one processor,
+the value it got,
+the smallest accepted value,
+and the measured start cost that smallest value rests on
+(`MINIMUM_CPU_PERCENT_OF_A_RUN` in `src/minimum-cpu-percent-of-a-run.ts`).
+The driver records the CPU time the unit had used when Pi first answered on the feed's `state` line as `cpuUsedMicroseconds`,
+so every later start adds to that measurement.
 
 A start prints what every run going now holds open past the limit the finished runs give,
 one line per finding under the unit it belongs to,
@@ -3295,7 +3306,7 @@ which is two hours by default.
 The file holds a JSON array of entries,
 each with `name` and `branch` required.
 An entry may also name `prompt`,
-`cpu`,
+`cpu` (a percentage of one processor, so `200` is two processors),
 `memory`,
 `tasks`,
 `wall`,
@@ -3310,6 +3321,9 @@ and never used when the run's branch already exists).
 An entry that names a field this command does not read refuses the whole list,
 with a message naming the field and the entry,
 so a field is never dropped silently.
+An entry whose `cpu` is below `25` refuses the whole list before any entry starts,
+with the same refusal the launcher gives,
+so a batch list that can only fail is never started.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
 A `sessionOf` names the run folder whose session this entry continues,
@@ -4566,12 +4580,19 @@ so the session either keeps the unit's name or moves `--resume-unit` with it.
 `--report`,
 `--runs-folder`,
 `--batch-file`,
-`--cpu`,
+`--cpu` (a percentage of one processor, so `200` is two processors),
 `--memory`,
 `--tasks`,
 `--wall`,
 `--provider`,
 and `--model`.
+
+A `--cpu` below `25` is refused before the prompt or the batch list is written,
+with the refusal naming the option,
+its unit,
+the value it got,
+the smallest accepted value,
+and the measured start cost that smallest value rests on.
 
 A round's brief was framed by a chain of scripts in the session's scratch folder,
 and the day-old cleaner removed the file that chain read (`gh issue view 6893`).
@@ -6258,7 +6279,9 @@ before it makes anything
   each with its bound,
   how long it had waited,
   why no run happened,
-  and what to do next
+  and what to do next,
+  plus `cpuThrottling` with the unit's quota,
+  throttled periods of total periods and seconds throttled when the unit was throttled
   (the section "A start that ended without a run"),
   and `retries` and `rateLimitErrors` count what the driver retried and what the run met of the failures the
   coordinator measures apart.
@@ -7156,6 +7179,13 @@ how long it had waited,
 and what to do next.
 A wait Pi left or a run's deadline ended has no bound of its own to name,
 and the line says which of the two ended it instead.
+When the start's unit was throttled,
+the driver reads its own unit's `cpu.max` and `cpu.stat`,
+and the line and `startThatEndedWithoutARun` add its CPU quota,
+how many periods of how many were throttled,
+the seconds throttled,
+and advice to raise `--cpu` (in a batch list, the entry's `cpu` field).
+A start whose unit was not throttled keeps the advice it had.
 
 The ways a start can end this way,
 each with its own test:

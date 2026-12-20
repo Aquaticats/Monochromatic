@@ -70,6 +70,19 @@ export {
 } from './cpu-of-a-start.ts';
 
 /**
+ The smallest CPU share a Pi run may be started with and the measurement it rests on, which the launcher, the batch list's reader
+ and the frame command refuse a smaller value with.
+ */
+export {
+  MEASURED_START_CPU_MICROSECONDS,
+  MINIMUM_CPU_PERCENT_BASIS,
+  MINIMUM_CPU_PERCENT_MEASUREMENT,
+  MINIMUM_CPU_PERCENT_OF_A_RUN,
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
+
+/**
  The record a run writes of the Pi session file it keeps, as soon as Pi names it, and the reader a start takes it from: a run whose
  unit was killed wrote no summary, and this is what a later start continues that conversation from
  (`the-record-of-a-runs-session-file.ts`, and the section "Continuing a run whose unit was killed" of this package's README).
