@@ -142,9 +142,8 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   A clean night sends no notification,
   as before;
   a report on every night is not built
-  (the decision record's section "Adopted without asking,
-  open to the owner's veto:
-  a clean night of the daily update stays silent" says where the code would change).
+  (the owner's choice,
+  in the decision record's section "A clean night of the daily update stays silent").
   Not decided:
   what a move of the TypeScript compiler or of a linter selects.
   That run is also the first whole run under the mended CPU cap,
