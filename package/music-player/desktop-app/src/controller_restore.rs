@@ -1,0 +1,256 @@
+//! Controller side of session restore before the whole folder is walked.
+//!
+//! What:
+//! `start_restore` sets the Source Root and starts the walk and keystore workers.
+//! `poll_restore_events` applies their events on the engine thread.
+//! Why:
+//! the saved track must load before the rest of a large library is listed.
+//! A launch without a usable keystore keeps the previous restore path.
+
+/// Imports the owned path type used by the restore methods.
+use std::path::PathBuf;
+/// Imports the channel ends carried by a running restore.
+use std::sync::mpsc::{
+    Receiver,
+    Sender,
+    TryRecvError,
+};
+
+/// Imports the saved playback mode restored with volume and position.
+use crate::command::PlaybackMode;
+/// Imports the engine-to-window message enum these methods emit.
+use crate::command::Update;
+/// Imports the controller state struct these methods extend.
+use crate::controller::Controller;
+/// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
+#[path = "restore_walk.rs"]
+mod restore_walk;
+/// Declares the finish methods in the sibling file.
+#[path = "controller_restore_finish.rs"]
+mod restore_finish;
+/// Imports the background restore workers and their event type.
+use self::restore_walk::{
+    RestoreEvent,
+    spawn_keystore_open,
+    spawn_restore_walk,
+};
+
+/// State of one running restore attempt.
+pub(crate) struct RestoreRun {
+    /// Attempt identifier carried on every event.
+    pub(crate) id: u64,
+    /// Channel receiving the walk's and keystore's events.
+    pub(crate) events: Receiver<RestoreEvent>,
+    /// Sender that hands the selected path to the waiting walk.
+    pub(crate) selection_tx: Option<Sender<Option<PathBuf>>>,
+    /// Selected track path passed by the restore command if any.
+    pub(crate) selected_plain: Option<PathBuf>,
+    /// Saved position in seconds.
+    pub(crate) position: f64,
+    /// Whether the keystore opened and a selected path was resolved.
+    pub(crate) early: bool,
+    /// Whether the saved track was loaded early.
+    pub(crate) loaded: bool,
+    /// Selected path resolved by the keystore open.
+    pub(crate) selected_for_restore: Option<PathBuf>,
+}
+
+/// Restore methods added to `Controller`.
+impl Controller {
+    /// Checks whether the newest restore attempt has this identifier.
+    fn restore_matches(&self, id: u64) -> bool {
+        return match self.restore_run.as_ref() {
+            Some(run) => run.id == id,
+            None => false,
+        };
+    }
+
+    /// Starts a restore.
+    /// It sets the Source Root and lists the folder while asking the keystore.
+    pub(crate) fn start_restore(
+        &mut self,
+        root: PathBuf,
+        selected: Option<PathBuf>,
+        position: f64,
+        volume: f32,
+        playback_mode: PlaybackMode,
+    ) {
+        self.volume = volume;
+        self.restore_run = None;
+        self.restore_generation = self.restore_generation.wrapping_add(1);
+        let id: u64 = self.restore_generation;
+        self.emit(Update::Reading {
+            name: crate::controller_measures::display_name_of(&root),
+        });
+        self.source_root = Some(root.clone());
+        {
+            let mut reported =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            reported.clear();
+        }
+        self.queue.set_display_root(Some(root.clone()));
+        self.queue.set_playback_mode(playback_mode);
+        self.rewatch_source_root();
+        let sealed: Option<String> = if selected.is_none() {
+            crate::session::Session::load().selected_sealed
+        } else {
+            None
+        };
+        let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
+        let (selection_tx, selection_rx) = std::sync::mpsc::channel::<Option<PathBuf>>();
+        let wake = std::thread::current();
+        spawn_restore_walk(id, root, selection_rx, events_tx.clone(), wake.clone());
+        spawn_keystore_open(
+            id,
+            self.peaks.clone(),
+            sealed,
+            selected.clone(),
+            events_tx,
+            wake,
+        );
+        self.restore_run = Some(RestoreRun {
+            id,
+            events: events_rx,
+            selection_tx: Some(selection_tx),
+            selected_plain: selected,
+            position,
+            early: false,
+            loaded: false,
+            selected_for_restore: None,
+        });
+    }
+
+    /// Applies every restore event waiting on the channel.
+    /// It returns whether any event arrived.
+    pub(crate) fn poll_restore_events(&mut self) -> bool {
+        let mut pending: Vec<RestoreEvent> = Vec::new();
+        let Some(run) = self.restore_run.as_ref() else {
+            return false;
+        };
+        loop {
+            match run.events.try_recv() {
+                Ok(event) => pending.push(event),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        let handled: bool = !pending.is_empty();
+        for event in pending {
+            self.handle_restore_event(event);
+        }
+        return handled;
+    }
+
+    /// Routes one restore event to its handler.
+    fn handle_restore_event(
+        &mut self,
+        event: RestoreEvent,
+    ) {
+        match event {
+            RestoreEvent::Keystore {
+                id,
+                opened,
+                selected,
+            } => self.on_restore_keystore(id, opened, selected),
+            RestoreEvent::Page {
+                id,
+                tracks,
+            } => self.on_restore_page(id, tracks),
+            RestoreEvent::Batch {
+                id,
+                first_index,
+                names,
+            } => self.on_restore_batch(id, first_index, names),
+            RestoreEvent::WalkDone {
+                id,
+                tracks,
+            } => self.on_restore_walk_done(id, tracks),
+        }
+    }
+
+    /// Applies the keystore answer.
+    /// It opens the saved track early or starts the old full-walk path.
+    fn on_restore_keystore(
+        &mut self,
+        id: u64,
+        opened: bool,
+        selected: Option<PathBuf>,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        let from_plain: bool = match self.restore_run.as_ref() {
+            Some(run) => run.selected_plain.is_some(),
+            None => false,
+        };
+        let resolved: Option<PathBuf> = match selected {
+            Some(path) if opened => {
+                if !from_plain && path.is_relative() {
+                    match self.source_root.as_ref() {
+                        Some(root) => Some(root.join(path)),
+                        None => Some(path),
+                    }
+                } else {
+                    Some(path)
+                }
+            }
+            _ => None,
+        };
+        let position: f64 = match self.restore_run.as_ref() {
+            Some(run) => run.position,
+            None => 0.0,
+        };
+        let early: bool = opened && resolved.is_some();
+        let selection: Option<PathBuf> = if early {
+            resolved.clone()
+        } else {
+            None
+        };
+        if let Some(run) = self.restore_run.as_mut() {
+            run.early = early;
+            run.selected_for_restore = resolved.clone();
+            if let Some(tx) = run.selection_tx.take() {
+                let _ = tx.send(selection);
+            }
+        }
+        if early && let Some(path) = resolved {
+            self.load_restored_early(id, path, position);
+        }
+    }
+
+    /// Loads the saved track at its saved position.
+    /// The track waits paused before the rest walk finishes.
+    fn load_restored_early(
+        &mut self,
+        id: u64,
+        path: PathBuf,
+        position: f64,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        self.queue.set_tracks(vec![path.clone()]);
+        self.queue.play_index(0);
+        self.emit(Update::Library(self.queue.tracks().to_vec()));
+        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit_source_root();
+        self.emit(Update::Volume(self.volume));
+        self.emit(Update::PlaybackMode(self.queue.playback_mode()));
+        self.playing = false;
+        let loaded: bool = self.load_current();
+        if !loaded {
+            self.emit_no_track();
+        }
+        self.emit(Update::Playing(false));
+        let still_selected: bool = match self.queue.current_path() {
+            Some(current) => current == &path,
+            None => false,
+        };
+        if loaded && position > 0.0 && still_selected {
+            self.seek(position);
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.loaded = loaded;
+        }
+    }
+}
