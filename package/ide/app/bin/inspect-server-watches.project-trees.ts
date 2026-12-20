@@ -252,7 +252,7 @@ for (let group = 0; group < VALUE_40; group++) {
   join(
     ts,
     'node_modules',
-    'typescript'
+    'tsrs'
   ),
   { recursive: true }
 ));
@@ -261,8 +261,8 @@ for (let group = 0; group < VALUE_40; group++) {
   join(
     ts,
     'node_modules',
-    '@typescript',
-    'typescript-linux-x64'
+    '@tsrs',
+    'linux-x64-gnu'
   ),
   { recursive: true }
 ));

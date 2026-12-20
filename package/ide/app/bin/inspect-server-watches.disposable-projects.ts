@@ -71,7 +71,7 @@ const store = join(
   'links'
 );
 /**
- The typescript value.
+ The tsrs value.
  */
 export const typescript: {
   readonly compiler: string;

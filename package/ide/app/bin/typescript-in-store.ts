@@ -1,5 +1,5 @@
-// The TypeScript compiler a disposable project copies out of the workspace's shared package store.
-// What: the store directories of the compiler and of its platform binary, read from the store's own shape.
+// The tsrs TypeScript compiler a disposable project copies out of the workspace's shared package store.
+// What: the store directories of tsrs and of its platform binary, read from the store's own shape.
 // Why: the workspace keeps one global virtual store whose folders carry the version and a content hash, so a path and a
 //      version written into a check go stale silently: the copy fails or copies nothing, and the check reports the
 //      harness with the same weight as the behaviour it measures.
@@ -7,7 +7,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
- What: the store directories holding the TypeScript compiler and its platform binary.
+ What: the store directories holding tsrs and its platform binary.
  Why: the shared store is the only copy the check may point a disposable project at, and only the store knows which
       version and which content hash it holds.
 
@@ -27,11 +27,11 @@ export async function typescriptInStore({ store }: { readonly store: string }): 
   return {
     compiler: (await packageInStore({
       store,
-      name: 'typescript'
+      name: 'tsrs'
     })),
     platformBinary: (await packageInStore({
       store,
-      name: '@typescript/typescript-linux-x64'
+      name: '@tsrs/linux-x64-gnu'
     })),
   };
 }
@@ -49,7 +49,7 @@ export async function typescriptInStore({ store }: { readonly store: string }): 
  @example A store holding one compiler version
 
  ```ts
- packageInStore({ store: '~/.local/share/pnpm/store/v11/links', name: 'typescript' });
+ packageInStore({ store: '~/.local/share/pnpm/store/v11/links', name: 'tsrs' });
  ```
  
  @param store - the store directory and the package name as a manifest spells it

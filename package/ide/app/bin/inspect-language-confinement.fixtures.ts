@@ -97,7 +97,7 @@ const store = join(
   'links'
 );
 /**
- The typescript value.
+ The tsrs value.
  */
 const typescript = await typescriptInStore({ store });
 /**
@@ -338,7 +338,7 @@ export async function makeTypeScript(root: string): Promise< void > {
     typescript.compiler,
     join(
       root,
-      'node_modules/typescript'
+      'node_modules/tsrs'
     ),
     { recursive: true }
   ));
@@ -346,26 +346,28 @@ export async function makeTypeScript(root: string): Promise< void > {
     typescript.platformBinary,
     join(
       root,
-      'node_modules/@typescript/typescript-linux-x64'
+      'node_modules/@tsrs/linux-x64-gnu'
     ),
     { recursive: true }
   ));
   (await write({
     path: join(
       root,
-      'node_modules/typescript/bin/tsc'
+      'node_modules/tsrs/bin/tsrs'
     ),
     text: [
       '#!/usr/bin/env node',
-      'import { createRequire } from "node:module";',
-      'if (process.env.IDE_PROBE_SCRIPT) {',
-      '  try { await createRequire(import.meta.url)(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
+      '"use strict";',
+      '(async () => {',
+      '  if (process.env.IDE_PROBE_SCRIPT) {',
+      '    try { await require(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
       [
-        '  catch (error) { process.stderr.write(`probe failed: $',
+        '    catch (error) { process.stderr.write(`probe failed: $',
         '{error}\\n`); }'
       ].join(''),
-      '}',
-      'await import("../lib/tsc.js");',
+      '  }',
+      '  await import("../lib/tsrs.js");',
+      '})().catch(function fail(error) { console.error(error); process.exit(1); });',
       '',
     ].join('\n'),
     mode: 0o755

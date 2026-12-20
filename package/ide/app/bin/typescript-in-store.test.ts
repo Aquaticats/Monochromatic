@@ -42,8 +42,8 @@ void test(
   async () => {
     // The pair the workspace installs, as its store names them; the version and hash are the store's, not this check's.
     const store = storeHolding([
-      { name: 'typescript', version: '7.1.0-beta' },
-      { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
+      { name: 'tsrs', version: '7.1.0' },
+      { name: '@tsrs/linux-x64-gnu', version: '7.1.0' },
       { name: 'typescript-eslint', version: '8.0.0' },
     ]);
     {
@@ -56,8 +56,8 @@ void test(
       };
 
       assert.deepEqual(await typescriptInStore({ store }), {
-        compiler: join(store, '@', 'typescript', '7.1.0-beta', hash, 'node_modules', 'typescript'),
-        platformBinary: join(store, '@typescript', 'typescript-linux-x64', '7.1.0-beta', hash, 'node_modules', '@typescript', 'typescript-linux-x64'),
+        compiler: join(store, '@', 'tsrs', '7.1.0', hash, 'node_modules', 'tsrs'),
+        platformBinary: join(store, '@tsrs', 'linux-x64-gnu', '7.1.0', hash, 'node_modules', '@tsrs', 'linux-x64-gnu'),
       });
     
     }
@@ -68,9 +68,9 @@ void test(
   'a store holding two compiler versions names both instead of choosing one',
   async () => {
     const store = storeHolding([
-      { name: 'typescript', version: '7.0.2' },
-      { name: 'typescript', version: '7.1.0-beta' },
-      { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
+      { name: 'tsrs', version: '7.0.2' },
+      { name: 'tsrs', version: '7.1.0' },
+      { name: '@tsrs/linux-x64-gnu', version: '7.1.0' },
     ]);
     {
       using _finallyCleanup = {
@@ -83,7 +83,7 @@ void test(
 
       assert.ok((await saidBy(function readCompiler() {
         return typescriptInStore({ store }); 
-      })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
+      })).includes('7.0.2, 7.1.0'), 'both versions are named');
     
     }
   }
@@ -104,7 +104,7 @@ void test(
 
       assert.ok((await saidBy(function readCompiler() {
         return typescriptInStore({ store }); 
-      })).includes('holds no versions of typescript'), 'the error names what the store lacks');
+      })).includes('holds no versions of tsrs'), 'the error names what the store lacks');
     
     }
   }
