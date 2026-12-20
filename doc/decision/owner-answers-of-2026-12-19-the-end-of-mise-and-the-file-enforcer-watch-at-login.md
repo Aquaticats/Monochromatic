@@ -699,8 +699,8 @@ which no reader of the repository callers had found:
 `toolchain-daily-update.service` and `pi-plugins-refresh.service` named `.cache/chromapm-bin/node`,
 and `claude-cpu-watch.service` and `kopia-snapshot-all.service` named the global exposure links of `node` and `kopia`.
 The refresh unit failed with status 203 at 20:08:55.
-At about 20:13 the coordinating session changed each installed unit's `ExecStart` to the distribution's program,
-as handover section "Unit files changed by hand at 20:13 on 2026-12-19" in
+At 20:12:05 and 20:15:22 the coordinating session changed each installed unit's `ExecStart` to the distribution's program,
+as handover section "Unit files changed by hand on 2026-12-19 from 20:12:05" in
 [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md) records.
 
 ## The reboot comes before the held issues

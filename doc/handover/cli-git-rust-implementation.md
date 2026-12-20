@@ -83,12 +83,12 @@ task 1126 then starts the held issues.
   release or root install running,
   with mvm's round 3 ended and its cloud machine gone,
   and after a push.
-- **Agent running at 20:16**:
+- **Agent running at 20:15:50**:
   `mvm-google-cloud-round-3-create-exec-push-pull-clone-quota`
   (round 3 of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
   it ends with one real create and destroy).
   Round 2 landed at 20:06:08.
-- **Landed between 19:46 and 20:16**:
+- **Landed between 19:46 and 20:15:50**:
   the fuzz build steps keep their Pants timeout,
   chromapm makes no link for a tool it takes from the distribution,
   the landing-lock test waits for the ticket it means,
@@ -107,9 +107,9 @@ task 1126 then starts the held issues.
   and the checkout's `node`,
   `npm` and `npx` links are gone.
   Installed units that named a removed link were changed by hand,
-  as the after-reboot page's section "Unit files changed by hand at 20:13 on 2026-12-19" records,
+  as the after-reboot page's section "Unit files changed by hand on 2026-12-19 from 20:12:05" records,
   and the daily update's stand-in timers are stopped until the boot.
-  The released binary passed in a throwaway CachyOS container at 20:27:
+  The released binary passed in a throwaway CachyOS container at 20:21:56:
   a launch as by `sudo` installed `nodejs 26.15.0-1` and left the lock and work folder the caller's
   (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-released-alpha-10.log`).
   Not done:

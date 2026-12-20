@@ -22,7 +22,7 @@ it does these in order:
     `git log`,
     `ps`,
     the user units and the run folders under `~/temp/agent/pi-runs`.
-2.  Check the units of the section "Unit files changed by hand at 20:13 on 2026-12-19".
+2.  Check the units of the section "Unit files changed by hand on 2026-12-19 from 20:12:05".
 3.  Re-make the two-hourly cron "Can we parallelize better?"
     (`17 */2 * * *`).
 4.  Start the waiting-brief starter and the agent watch again,
@@ -35,7 +35,7 @@ it does these in order:
 6.  Finish whatever that handover section still lists,
     then start the held issues (task 1126).
 
-## Unit files changed by hand at 20:13 on 2026-12-19
+## Unit files changed by hand on 2026-12-19 from 20:12:05
 
 chromapm `0.3.0-alpha.10` makes no link for a tool it takes from the distribution
 and removes the links that exist,
@@ -81,7 +81,7 @@ whose timer is persistent and catches up at the boot,
 runs `chromapm:install:global`,
 which removes the global links of the tools the distribution supplies,
 after which `chromapm list -g` shows no drift and the next backup still ends `success`.
-The daily update's stand-in timers of this boot were stopped at about 20:14,
+The daily update's stand-in timers of this boot were stopped by 20:15:22,
 because tonight's global install would have removed the `kopia` link while the loaded backup unit still named it.
 
 ## The journal keeps the kernel's first lines
