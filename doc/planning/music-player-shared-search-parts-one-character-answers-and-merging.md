@@ -849,10 +849,10 @@ merge time and peaks recompute from the raw outputs;
 taking the best 500 of each part is valid;
 and the refusal of another track count covers two appenders.
 
-## What three runs on the crate measured (2026-12-20T13:53:49-05:00)
+## What the runs on the crate measured (2026-12-20T13:53:49-05:00)
 
 After the review,
-three Pi runs built and measured inside the crate,
+Pi runs built and measured inside the crate,
 through `SearchIndexParts` itself and not through a prototype.
 Each asserted every timed answer equal to the whole index's.
 Their raw outputs are in the evidence folder under `crate-runs/`.
@@ -907,10 +907,10 @@ A search reads the map of the snapshot it loaded and ranks nothing.
 - Memory:
   about 225 KB whatever the number of parts.
 - Writers pay.
-  An append of 10,000 names takes about 12 ms where it took 0.3 ms.
-  A whole load in such appends takes 1,890 ms where it took 395 ms.
-  A replacement takes about 0.2 s longer (620 to 680 ms against 440 to 470 ms),
-  and so does a swap of display paths (270 to 300 ms against 84 to 105 ms).
+  An append of 10,000 names takes 11 to 17 ms where it took 0.3 ms.
+  A whole load in such appends takes 1.7 to 2.0 s where it took 0.4 to 0.5 s.
+  A replacement takes about 0.2 s longer (610 to 700 ms against 430 to 500 ms),
+  and so does a swap of display paths (260 to 340 ms against 83 to 114 ms).
   No search waits for any of it.
 - At 4,100 names in one part,
   the size of the library the player is used with today,
@@ -923,6 +923,29 @@ A search reads the map of the snapshot it loaded and ranks nothing.
   The differences reported here are three to forty-seven times the control,
   so none depends on that.
 - The run found no better way to hold these answers without a lock.
+
+At the sizes the apps append with,
+from that candidate's second measurement,
+as ranges over its two runs:
+
+- An append costs several milliseconds more with the answers,
+  whatever its size:
+  4 to 8 ms for 128 names against 0.01 to 0.15 ms,
+  and 10 to 16 ms for 5,000 names against 0.1 to 0.4 ms.
+- So a load in appends of 128 names takes 107 to 129 ms against 2.3 to 2.9 ms for 4,100 names,
+  3.1 to 3.4 s against 0.05 to 0.06 s for 100,000,
+  and 35 to 53 s against 0.9 to 1.1 s for a million.
+  In appends of 5,000 names a million take 2.5 to 3.1 s against 0.36 to 0.44 s.
+  No search waits for any of it.
+- After a million names in appends of 128,
+  the first one-character search takes 1.3 ms with the answers and 15.6 ms without,
+  where the whole index took 8.4 ms cold;
+  a repeated one takes 0.9 ms against 15.3 ms.
+- Nearly 8,000 parts of 128 names hold 179.9 MB for a million names,
+  where parts of 5,000 names hold 140.7 MB and one part 132.7 MB;
+  the answers add 225 KB to each.
+  For 4,100 names,
+  32 parts hold 898 KB where one part holds 599 KB.
 
 ### The desktop's Search service on the parts
 
@@ -948,12 +971,96 @@ appended by `core/LibraryFeed.kt`).
 Never merging would then hold about 200 parts for a million names on the desktop,
 and on Android nearly 8,000,
 or 32 for 4,100 names.
-No measurement here reaches such shapes.
-Two runs are measuring them:
-one with and without the answers on the snapshot,
-one for searches of two characters and more,
-which also builds a rule to compare,
-a last part that grows until it holds a bound of names.
+The candidate's second run measured one-character searches and writes at those sizes;
+its figures are under the heading on the answers.
+Another run measured every kind of search over such shapes,
+and built a rule to compare,
+a last part that grows until it holds a bound of names;
+the next heading holds its figures.
+
+### Small appends: never merging, and a last part that grows
+
+Three runs each,
+with differences against the whole index in the same binary.
+The rule built to compare is on the branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append`,
+not merged.
+
+- Never merging,
+  4,100 names in appends of 128,
+  which makes 33 parts:
+  no search differs beyond the spread by more than microseconds.
+  The parts hold 898 KB where one part holds 599 KB and the whole index 723 KB.
+- Never merging,
+  100,000 names in appends of 128,
+  782 parts:
+  a search of two characters and more takes 0.4 to 0.9 ms longer and a one-character search 1.0 to 1.5 ms longer,
+  each beyond the spread in all three runs.
+  The parts hold 18.1 MB where one part holds 13.6 MB.
+- Never merging,
+  a million names in appends of 128,
+  7,813 parts:
+  4.2 to 5.8 ms longer for two characters and more,
+  about 3 ms longer for a query that matches nothing,
+  and 15 to 16 ms longer for one character.
+  The parts hold 179.9 MB where one part holds 132.7 MB.
+- Never merging,
+  a million names in appends of 5,000,
+  200 parts:
+  two characters and more stay within the spread,
+  at 0.1 to 0.7 ms.
+  The parts hold 140.7 MB.
+- A last part that grows to 10,000 names:
+  a million names in appends of 128 end as 99 parts,
+  and searches of two characters and more return to within the spread.
+  But the load takes 1.1 to 2.0 s where never merging took 0.8 s,
+  and the snapshot holds 254.9 MB,
+  more than never merging's 179.9 MB,
+  because each rebuilt part reserves more than it fills.
+  At 4,100 names it changes nothing a search can show,
+  and holds 1.0 MB where never merging holds 0.9 MB.
+- The run would not build that rule.
+  It names another,
+  not built:
+  an append stays cheap,
+  and the small parts at the end are merged into one when together they reach a size,
+  with buffers of exact size.
+- Loads,
+  appends and memory had no control arm;
+  they are ranges over three runs.
+
+### What a second reader found in the candidate (gate review of 2026-12-20T14:19:15-05:00)
+
+A reviewer from another model vendor than the candidate's author read its branch and its raw outputs.
+The session that asked accepted these findings,
+and the candidate's run was resumed to answer them and to measure again.
+
+- What an append costs with the answers belongs to how this map is made,
+  not to holding a map.
+  The old best list is given its ordering keys again at every append,
+  for every character the batch touches,
+  whatever the size of the batch.
+  The reviewer names a change of a few dozen lines that should remove most of it;
+  nobody has measured it.
+  The loads given under the heading on the answers are therefore not what that choice has to cost.
+- The desktop's own way of replacing a library,
+  `replace_library_from_parts`,
+  recomputes every answer,
+  although the library it was handed already holds them.
+  That path was not measured.
+- An append makes its answers from the new part.
+  A rule under which the last part grows needs them made from the appended names alone,
+  or the names of the old last part count twice.
+- The test of searches during writes asserts only that searches ran.
+  That answers match the parts beside them follows from the snapshot itself,
+  which holds both and never changes once published.
+- Android does not run this crate yet,
+  so every figure for a phone is this host's.
+- A way that the three choices leave out,
+  and that nobody has built:
+  answers computed at the first search that needs them and remembered inside the snapshot,
+  which costs writers nothing.
+- The figures were given as one run's medians where the two runs differed by a third;
+  the section on the answers now gives ranges.
 
 ### What this leaves of the two rules
 
@@ -969,6 +1076,12 @@ a last part that grows until it holds a bound of names.
   and whose prototype had the fault the review names.
   Answers carried by each part are the map's parts unfolded,
   and cost a search more as parts grow in number.
+  The map's cost to writers is being lowered and measured again before the choice goes to the owner.
 - Merging.
-  Not ready for the owner:
-  its case now rests on shapes nobody has measured.
+  Never merging costs nothing a search can show at 4,100 names,
+  nor up to 200 parts at a million.
+  At the size Android appends with,
+  it costs about a millisecond a search at 100,000 names,
+  and 4 to 16 ms at a million.
+  The one rule built costs more memory than never merging,
+  and a better one is not built.

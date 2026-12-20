@@ -3,7 +3,8 @@
 Status:
 proposal,
 unapproved and non-final.
-Steps 1 and 3 are on `main`;
+Steps 1,
+2 and 3 are on `main`;
 no other step is implemented.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),
@@ -338,6 +339,20 @@ Check step 2 is done:
 - `pants --no-pantsd export-codegen //package/music-player/search-core:lint.clippy` passes with all features.
 - `pants --no-pantsd export-codegen //package/music-player/desktop-app:test` passes without the `uniffi` feature.
 - `pants --no-pantsd export-codegen //:check.files` passes after the catalog change.
+
+As built on 2026-12-20 (`src/ffi.rs` in the crate),
+the surface differs from this list in three places:
+
+- `warm_characters` and `warm` are left out.
+  The parts hold no one-character answers and have nothing to warm,
+  and how those answers are held is not chosen.
+- `replace_library` and `clear` return a boolean,
+  false when another writer published first.
+- `append` reads the track count it expects from the snapshot it read the generation from,
+  and tries again when another caller appended in between,
+  so false still means a stale generation only.
+
+The catalog's trust policy admitted `uniffi` 0.33.0 with no exclusion.
 
 ## 3. The Kotlin generator binary
 
