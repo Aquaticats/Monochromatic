@@ -450,21 +450,57 @@ fn running_threads(service: &SearchService) -> usize {
         .len();
 }
 
-// What:     `shutdown` joins the three threads once, and the later `drop` and a second `shutdown` find nothing to join.
+// What:     `shutdown` joins the two threads once, and the later `drop` and a second `shutdown` find nothing to join.
 // Why:      `main` calls it while the threads are alive; the thread-local handle is dropped later, during process exit,
 //           where a join on a killed thread panics on Windows.
 #[test]
-fn shutdown_ends_all_three_threads_and_a_second_call_does_nothing() {
+fn shutdown_ends_both_threads_and_a_second_call_does_nothing() {
     let (service, receiver) = service_with_channel();
     let generation: u64 = service.reset(10, 200);
     service.append_for(generation, &names(0..10, "song"));
     let sequence: u64 = service.query("song");
     wait_for(&receiver, |answer| return answer.sequence == sequence);
-    assert_eq!(running_threads(&service), 3);
+    assert_eq!(running_threads(&service), 2);
     service.shutdown();
     assert_eq!(running_threads(&service), 0);
     service.shutdown();
     assert_eq!(running_threads(&service), 0);
+}
+
+// What:     Two callers append batches to one library at the same time.
+// Why:      The parts index refuses a writer whose expected track count another writer changed;
+//           the service retries with the batch's names so neither batch is lost.
+#[test]
+fn concurrent_appends_are_retried_and_both_batches_land() {
+    let (service, _receiver) = service_with_channel();
+    let generation: u64 = service.reset(8, 160);
+    let left: Vec<String> = names(0..4, "left");
+    let right: Vec<String> = names(4..8, "right");
+    let barrier = std::sync::Barrier::new(2);
+    let (left_result, right_result) = thread::scope(|scope| {
+        let left_service = &service;
+        let right_service = &service;
+        let left_barrier = &barrier;
+        let right_barrier = &barrier;
+        let left_handle = scope.spawn(move || {
+            left_barrier.wait();
+            return left_service.append_for(generation, &left);
+        });
+        let right_handle = scope.spawn(move || {
+            right_barrier.wait();
+            return right_service.append_for(generation, &right);
+        });
+        let right_result = right_handle.join().expect("right append finishes");
+        let left_result = left_handle.join().expect("left append finishes");
+        return (left_result, right_result);
+    });
+    assert!(
+        left_result && right_result,
+        "both appends are accepted after retry"
+    );
+    assert_eq!(service.track_count(), 8, "both batches are in the library");
+    assert_eq!(result_count(&service.search_now("left")), 4);
+    assert_eq!(result_count(&service.search_now("right")), 4);
 }
 
 // What:     After `shutdown`, a query is not answered and nothing panics.

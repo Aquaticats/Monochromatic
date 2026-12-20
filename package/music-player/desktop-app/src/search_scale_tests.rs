@@ -2,8 +2,8 @@
 //           `#[cfg(test)] #[path = "search_scale_tests.rs"] mod search_scale_tests;` in `lib.rs`.
 //           1,000 artists and 1,000,000 tracks are normal operation, so the 1M test belongs to the normal suite.
 //           Each test builds a synthetic library, appends it in feed-sized batches, and times queries of 1, 2, 3 and 8
-//           characters (median of five runs, with min and max), the cold and warm one-character answer, the batch
-//           preparation and the push, the memory of the index, and the old matcher on a small library for parity.
+//           characters (median of five runs, with min and max), the cold one-character answer, the batch
+//           preparation and the part publication, the memory of the index, and the old matcher on a small library for parity.
 // Why:      The old matcher took seconds per keystroke at 1M; these tests keep the keystroke in milliseconds and keep
 //           the index small, and print the numbers the report quotes.
 use std::hint::black_box;
@@ -20,7 +20,7 @@ use crate::search_feed::{
     FEED_BATCH,
     prepare_in_order,
 };
-use search_core::search_index::SearchIndex;
+use search_core::search_index_parts::SearchIndexParts;
 use search_core::search_results::oracle::oracle_search_library;
 use search_core::search_results::{
     SEARCH_RESULT_LIMIT,
@@ -33,7 +33,7 @@ use search_core::track::Track;
 //           runs once, because its timings are only informational and the suite must stay short.
 const REPEATS: usize = if cfg!(debug_assertions) { 1 } else { 5 };
 
-// What:     The release bars: the slowest push under the write lock, and the median of any one query, at every size.
+// What:     The release bars: the slowest part publication, and the median of any one query, at every size.
 // Why:      Measured in release at 1,000,000 tracks on a shared host with a load average near 40: the slowest push was
 //           3 to 10 ms (55 ms once under heavy load), and the median query was 2 ms for one letter and 12 to 16 ms for
 //           two, three and eight characters before large buckets were tiered on four threads (4 to 8 ms after, on real
@@ -87,21 +87,24 @@ fn library_of(size: usize) -> SyntheticLibrary {
     return build_library((size / 1000).max(1), 1000);
 }
 
-// What:     `built_index`, the index of all names, appended in feed-sized batches, with the time of each push.
-// Why:      The push is what runs under the write lock, so its worst case is the stall a keystroke could see.
-fn built_index(names: &[String]) -> (SearchIndex, Duration, Vec<Duration>) {
+// What:     `built_index`, the parts-backed index of all names, appended in feed-sized batches,
+//           with the time of each part's publication.
+// Why:      The publication is what a search no longer waits behind,
+//           so its worst case is the cost a keystroke could have seen before the parts shape.
+fn built_index(names: &[String]) -> (SearchIndexParts, Duration, Vec<Duration>) {
     let started: Instant = Instant::now();
-    let mut index: SearchIndex = SearchIndex::new(1);
-    index.reserve(
-        names.len(),
-        names.iter().map(String::len).sum(),
-        names.iter().map(String::len).sum::<usize>() / 2,
-    );
+    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let mut expected_tracks: usize = 0;
     let mut pushes: Vec<Duration> = Vec::new();
     prepare_in_order(names, FEED_BATCH, &mut |_number, prepared| {
         let pushed: Instant = Instant::now();
-        index.append(prepared);
+        let accepted: bool = index.append(1, expected_tracks, prepared);
         pushes.push(pushed.elapsed());
+        assert!(
+            accepted,
+            "the parts index accepts a batch at expected track {expected_tracks}"
+        );
+        expected_tracks = index.track_count();
         return true;
     });
     return (index, started.elapsed(), pushes);

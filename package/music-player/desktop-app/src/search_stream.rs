@@ -7,15 +7,17 @@
 //! in order,
 //! on its own thread.
 //! `reset_index` and `append_prepared_batch` are the two operations on the
-//! shared index that this thread and the service handle both use.
+//! shared parts-backed index that this thread and the service handle both use.
 //! Why:
 //! D111 makes tracks searchable while the walk runs,
 //! but the walk is on the engine thread,
-//! and preparing a batch costs milliseconds and the push may wait for readers.
+//! and preparing a batch costs milliseconds.
 //! The engine thread must only hand the names over,
 //! so the walk,
 //! and the first rows of the library that wait for it,
 //! are not slowed by the feed.
+//! Each writer names the generation and track count it expects,
+//! and a writer that another publication preceded re-reads and retries.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,43 +31,18 @@ use std::sync::mpsc::{
     Receiver,
     Sender,
 };
-/// Imports the shared ownership and poison types that reach the guarded index.
-use std::sync::{
-    Arc,
-    PoisonError,
-};
+/// Imports the shared ownership type that shares the service state with the stream thread.
+use std::sync::Arc;
 /// Imports the duration type that bounds each wait for a flush.
 use std::time::Duration;
 
-/// Imports the index that the stream appends to.
-use search_core::search_index::SearchIndex;
 /// Imports the prepared batch and the function that prepares it.
 use search_core::search_index_batch::{
     PreparedBatch,
     prepare_batch,
 };
-/// Imports the shared state and the lock helpers that the stream thread uses.
-use crate::search_worker::{
-    Shared,
-    read_index,
-    write_when_free,
-};
-
-/// What:
-///      `pub(crate) const STREAM_RESERVE_TRACKS: usize = 1_000_000`.
-///  How many tracks a streamed library reserves room for before its size is known.
-/// Why:
-///       Reserved memory is address space until written,
-/// so a small library does not pay for it,
-/// and the buffers never have to be copied under the write lock while the walk runs.
-pub(crate) const STREAM_RESERVE_TRACKS: usize = 1_000_000;
-
-/// What:
-///      `pub(crate) const STREAM_RESERVE_BYTES: usize = 100`.
-///  The bytes of display path reserved per streamed track.
-/// Why:
-///       See `STREAM_RESERVE_TRACKS`.
-pub(crate) const STREAM_RESERVE_BYTES: usize = 100;
+/// Imports the shared state and the writer helpers that the stream thread uses.
+use crate::search_worker::Shared;
 
 /// What:
 ///      `pub(crate) const FLUSH_PATIENCE: Duration`.
@@ -98,55 +75,97 @@ pub(crate) enum StreamRequest {
 }
 
 /// What:
-///      `pub(crate) fn reset_index(shared: &Shared, expected_tracks: usize, expected_path_bytes: usize) -> u64`.
-///  Replaces the index with an empty one of a new generation and room for the expected tracks.
+///      `pub(crate) fn reset_index(shared: &Shared) -> u64`.
+///  Publishes an empty library of a new generation and marks the library incomplete.
 /// Why:
 ///       A library that cannot be expressed as an append starts over;
-/// the old index is dropped under the write lock.
-pub(crate) fn reset_index(
-    shared: &Shared,
-    expected_tracks: usize,
-    expected_path_bytes: usize,
-) -> u64 {
-    let _order = shared
-        .append_order
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let generation: u64 = shared.generation.fetch_add(1, Ordering::AcqRel) + 1;
-    let mut fresh: SearchIndex = SearchIndex::new(generation);
-    fresh.reserve(
-        expected_tracks,
-        expected_path_bytes,
-        expected_path_bytes / 2,
-    );
-    *write_when_free(shared) = fresh;
-    shared.complete.store(false, Ordering::Release);
-    shared.signal_grew();
-    return generation;
+/// a publication that another writer preceded is retried under a newer generation.
+pub(crate) fn reset_index(shared: &Shared) -> u64 {
+    loop {
+        // Take the next library number for this reset.
+        let generation: u64 = shared.take_next_generation();
+        if shared.index.clear(generation) {
+            // The empty library is live,
+            // so the scan is no longer complete.
+            shared.complete.store(false, Ordering::Release);
+            shared.signal_grew();
+            return generation;
+        }
+        // Another writer published since the clear read its snapshot,
+        // so try again with a newer library number.
+        tracing::debug!(
+            generation,
+            "library reset was refused because another writer published first; retrying"
+        );
+    }
 }
 
 /// What:
 ///      `pub(crate) fn append_prepared_batch(shared: &Shared, generation: u64, batch: PreparedBatch) -> bool`.
 ///  Appends a prepared batch to library `generation`,
-/// or refuses when that library was replaced.
+/// or refuses when that library was replaced or another writer appended first.
 /// Why:
 ///       A feeder may outlive its library,
-/// and its late batch must not land in the new one.
+/// and its late batch must not land in the new one;
+/// the index refuses a track count that changed since the writer read it.
 pub(crate) fn append_prepared_batch(
     shared: &Shared,
     generation: u64,
     batch: PreparedBatch,
 ) -> bool {
-    let _order = shared
-        .append_order
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    if shared.generation.load(Ordering::Acquire) != generation {
+    // Read one snapshot's generation and track count to name what this append expects.
+    let (current_generation, expected_tracks): (u64, usize) =
+        shared.index.generation_and_track_count();
+    if current_generation != generation {
         return false;
     }
-    write_when_free(shared).append(batch);
-    shared.signal_grew();
-    return true;
+    if shared.index.append(generation, expected_tracks, batch) {
+        shared.signal_grew();
+        return true;
+    }
+    // Another writer published first,
+    // and the prepared batch was consumed by the refused attempt.
+    tracing::debug!(
+        generation,
+        expected_tracks,
+        "prepared append was refused because another writer published first"
+    );
+    return false;
+}
+
+/// What:
+///      `pub(crate) fn append_paths_for<S: AsRef<str>>(shared: &Shared, generation: u64, paths: &[S]) -> bool`.
+///  Prepares and appends `paths` to library `generation`,
+/// retrying when another writer appended first.
+/// Why:
+///       A caller that has the names can prepare the batch again after a lost race,
+/// so a concurrent append does not lose its tracks.
+pub(crate) fn append_paths_for<S: AsRef<str>>(
+    shared: &Shared,
+    generation: u64,
+    paths: &[S],
+) -> bool {
+    loop {
+        // Read one snapshot's generation and track count to name what this append expects.
+        let (current_generation, expected_tracks): (u64, usize) =
+            shared.index.generation_and_track_count();
+        if current_generation != generation {
+            return false;
+        }
+        // Prepare the batch outside the snapshot publication.
+        let batch: PreparedBatch = prepare_batch(paths);
+        if shared.index.append(generation, expected_tracks, batch) {
+            shared.signal_grew();
+            return true;
+        }
+        // Another writer published first,
+        // so re-read the library and retry unless its generation was replaced.
+        tracing::debug!(
+            generation,
+            expected_tracks,
+            "path append was refused because another writer published first; retrying"
+        );
+    }
 }
 
 /// What:
@@ -161,29 +180,49 @@ fn apply_batch(
     first_index: usize,
     names: &[String],
 ) {
-    if first_index == 0 {
+    // A batch at position zero starts a new library and cancels older feeds.
+    let expected_generation: u64 = if first_index == 0 {
         let _cancelled = shared.feed_epoch.fetch_add(1, Ordering::AcqRel);
-        reset_index(
-            shared,
-            STREAM_RESERVE_TRACKS,
-            STREAM_RESERVE_TRACKS * STREAM_RESERVE_BYTES,
-        );
+        let generation: u64 = reset_index(shared);
         tracing::info!(
             batch = names.len(),
+            generation,
             "scan stream: the first batch is being appended"
         );
+        generation
+    } else {
+        shared.index.generation()
+    };
+    loop {
+        // Read one snapshot's generation and track count to name what this append expects.
+        let (generation, known): (u64, usize) =
+            shared.index.generation_and_track_count();
+        if generation != expected_generation {
+            tracing::warn!(
+                generation,
+                expected_generation,
+                first_index,
+                "ignored a scan batch from a library that was replaced"
+            );
+            return;
+        }
+        if known != first_index {
+            tracing::warn!(
+                known,
+                first_index,
+                "ignored a scan batch that does not continue the index"
+            );
+            return;
+        }
+        // Prepare the batch outside the snapshot and publish it at the expected count.
+        let prepared: PreparedBatch = prepare_batch(names);
+        if shared.index.append(expected_generation, first_index, prepared) {
+            shared.signal_grew();
+            return;
+        }
+        // Another writer published first;
+        // re-read the library to see whether this batch still continues it.
     }
-    let known: usize = read_index(shared).track_count();
-    if known != first_index {
-        tracing::warn!(
-            known,
-            first_index,
-            "ignored a scan batch that does not continue the index"
-        );
-        return;
-    }
-    let generation: u64 = shared.generation.load(Ordering::Acquire);
-    append_prepared_batch(shared, generation, prepare_batch(names));
 }
 
 /// What:
