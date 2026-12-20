@@ -115,10 +115,6 @@ The peak cache:
    and the session looks at its captures.
    The host had about 15 GB of memory available when it started;
    it stops and reports if the emulator does not start.
-- `shared-search-matching-text-on-android-and-in-the-crate-what-differs`
-   (branch `docs/planning-shared-search-matching-text-on-android-and-in-the-crate`):
-   the record the owner decides Rust's Unicode tables on Android from.
-
 ## What a brief for these rounds says that the frame does not
 
 - The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
@@ -186,8 +182,12 @@ The peak cache:
    and the owner is asked which account holds it.
 - Step 7:
    the owner's decisions on the order of names and on Rust's Unicode tables on Android,
-   asked together once the proposal is revised for its review
-   and the record of what differs between Kotlin's matching text and the crate's is in.
+   asked together once the proposal is revised for its review.
+   The record of what differs between Kotlin's matching text and the crate's is on `main`
+   (`doc/planning/music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md`):
+   the generated names and both hard-case lists come out alike on both sides,
+   and what differs is characters newer than a device's Unicode tables,
+   which are older the older the Android release.
    Reading the collator of a phone and of an emulator at the lowest supported release
    would show how far a device's order is from ICU4X's;
    nobody has done it.

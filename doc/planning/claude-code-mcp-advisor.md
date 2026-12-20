@@ -6,11 +6,20 @@ Written 2026-12-20 by a Pi run from the design interview record
 [probe record][probe-record],
 then revised 2026-12-20T09:56:34-05:00 for the sixth interview round,
 probe four and the other facts the record now holds,
-and revised 2026-12-20T10:29:01-05:00 to answer the independent review of Qwen 4 Max.
+and revised 2026-12-20T10:29:01-05:00 to answer the independent review of Qwen 4 Max,
+and revised 2026-12-20T12:20:40-05:00 to take in the reviewer-run and calling-session probes
+(`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`),
+the interactive session records in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+and the landed work recorded in `doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway".
 Status:
-this is a proposal.
-It waits for the owner's confirmation.
-Nothing in it is authorized to be built.
+this is a proposal,
+whose design the owner confirmed on 2026-12-20 and whose work the owner authorized to start
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`,
+Q33,
+Q34 and Q38).
 
 The owner's request,
 quoted from the interview record:
@@ -192,19 +201,25 @@ record).
 Probe four measured that a tool whose `tools/list` entry carried that field was called directly,
 with no `ToolSearch` before it,
 and Claude Code's MCP page documents the field under "Mark a tool to load upfront or stay deferred" (record fact).
-`@monochromatic-dev/mcp-stdio` today has no `_meta` field on a tool definition,
-so this needs an extension of that package (recorded from `src/protocol-tool.ts` and `src/server-types.ts`).
+`@monochromatic-dev/mcp-stdio` had no `_meta` field on a tool definition,
+so this needed an extension of that package (recorded from `src/protocol-tool.ts` and `src/server-types.ts`);
+that extension has landed on main:
+a tool can carry `_meta`,
+and a tool that sets `receivesRequestMeta` gets the request's `_meta` as a second argument,
+while a tool that asks and is sent no `_meta` object is refused with an invalid-parameters error
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 
 Each call gets its own reviewer run,
 with no queue and no limit of the server's own (settled,
 Q29,
 "Each call gets its own review (Recommended)").
-`@monochromatic-dev/mcp-stdio` runs tool handlers one at a time in arrival order,
-as its README states,
-so the server cannot meet Q29 through the framework as it stands
+`@monochromatic-dev/mcp-stdio` ran tool handlers one at a time in arrival order,
+as its README stated,
+so the server could not meet Q29 through the framework as it stood
 (recorded from `package/mcp/stdio/README.md` and `src/transport-queue.ts`).
-The library extensions this design asks for are opt-in per server or tool,
-and every existing server keeps what it has today (proposal,
+The library extensions this design asked for are opt-in per server or tool,
+and every existing server keeps what it had (proposal,
 answering review finding 4):
 
 - the optional tool `_meta` field on a `tools/list` entry is additive;
@@ -217,18 +232,26 @@ answering review finding 4):
   because killing an `mvm` VM creation mid-flight is worse than completing it
   (`src/transport-queue.ts`).
 
-The step that extends the library runs the suites of the servers that already use it:
+The step that extends the library ran the suites of the servers that already use it:
 `package/mcp/stdio`,
 `package/mcp/mvm` and `package/search-fetch/mcp`
 (proposal,
 answering review finding 4).
+The extension has landed on main:
+a tool that sets `receivesAbortSignal` gets an `AbortSignal` that a cancel of its running call aborts,
+and a tool that sets `runsConcurrently` has its calls start as they arrive,
+while tools that ask for neither run one at a time and finish on a cancel
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 
 A cancelled call ends its reviewer's process (proposal,
 record).
-`@monochromatic-dev/mcp-stdio` today lets an already-running call finish and withholds its reply,
-and passes no cancellation signal to a tool handler
+`@monochromatic-dev/mcp-stdio` let an already-running call finish and withhold its reply,
+and passed no cancellation signal to a tool handler
 (recorded from `package/mcp/stdio/README.md` and `src/server-tool-call.ts`);
-the opt-in abort is the extension this proposal asks for.
+the opt-in abort has landed as the extension this proposal asked for
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 
 ### How the server connects to Claude Code
 
@@ -269,21 +292,29 @@ The source labels say which steps are fixed decisions and which are proposals.
     the names read from the environment of the interview session's own servers on 2026-12-20,
     recorded under "The independent review and how it was weighed",
     and the names in `probe-four-what-the-server-recorded.txt`).
+    A Fable caller gave the server the same structural inputs,
+    environment variable names and `_meta` keys and types as a Haiku caller
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+    Question 7).
 2.  Claude Code sends `tools/call` for `advisor`.
     For a direct tool call the request carries `_meta` with `claudecode/toolUseId`
     and a `progressToken` (record fact,
     probe one).
-    What `_meta` holds for a call made from a script in Code Mode is not known
+    For a call made from a script in Code Mode the request's `_meta` holds a
+    `claudecode/toolUseId` that starts `repl_` and a `progressToken`
     (record fact,
-    "What is not known").
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+    Probe six).
     `@monochromatic-dev/mcp-stdio` validates the arguments against the advertised schema,
     then dispatches the handler (record fact,
     `package/mcp/stdio/README.md`).
     The handler must receive the request `_meta` and a cancellation signal;
-    `package/mcp/stdio/src/server-tool-call.ts` passes only the validated arguments today
-    (recorded from the source),
-    so this is a required extension (proposal,
-    open).
+    `package/mcp/stdio/src/server-tool-call.ts` passed only the validated arguments before the
+    library extension landed,
+    and the landed opt-in `receivesRequestMeta` and `receivesAbortSignal` carry them
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 3.  The server checks the settings file (settled location,
     Q14;
     keys under "Settings"),
@@ -299,7 +330,11 @@ The source labels say which steps are fixed decisions and which are proposals.
     and waits for that record when it does not yet.
     For a call made from a script in Code Mode the record lands after the call is over,
     so the server cannot wait for it;
-    that path is unverified and its probe comes first under "Order of work".
+    probe six measured that path
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+    Probe six),
+    and the rule proposed for it is under "Finding the calling conversation".
 5.  The server parses that file into the serialized conversation text
     (settled parser,
     Q4;
@@ -391,13 +426,31 @@ Reading before that record exists would serialize a prefix that lacks the call i
 and would also fail the toolUseId confirmation.
 Probe four ran this wait for the whole path from inside a live session and then serialized the
 conversation (record fact).
+The calling-session probes also found the `call-started` record for direct headless calls,
+not only for scripts;
+in a direct-call run no record except `call-started` held the call's id at 201 ms,
+while the `assistant` records held it by 1005 ms
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 4 and "Planning statements these runs confirm, contradict or leave open").
 The wait is a bounded poll on the file named by the session id (proposal).
 The bound is a shipped resource limit under rule `LQM`,
 so no number is typed here before a measurement or an owner decision.
 
+A calling session started with `--no-session-persistence` left no project folder or transcript
+during or after the call,
+while the server still received `CLAUDE_CODE_SESSION_ID` and the same `_meta`,
+and the tool answered;
+which diagnostic or refusal the advisor should return is left open
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 2).
+
 A stale session id after `/clear` or a resume is one of the unprobed cases
 (record fact,
-"What is not known");
+"What is not known",
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+"Planning statements these runs confirm, contradict or leave open");
 the toolUseId search across the project's files is the proposed way to survive it (proposal),
 and a probe settles the file layout.
 
@@ -423,9 +476,27 @@ probe six in the probe record).
 - Messages the owner sends in the middle of a turn are `queue-operation` records,
   not `user` records (record fact,
   "What the session file holds in Code Mode").
+  In the interactive session the `queue-operation` records with content held owner-typed text,
+  a peer message,
+  harness events and task notices;
+  what reached the model from the queue was an `attachment` of type `queued_command` in the
+  parent chain,
+  carrying `origin` with a `kind`,
+  `commandMode` and the rendered text
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "What a compaction leaves in an interactive session file").
+  In that session a `user` record carries `origin` with `kind` `human`,
+  everything else the owner sent arrived in the middle of a turn or as the answer to a question,
+  and the conversation layer labelled many messages as the owner's
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "The record shapes of an interactive Code Mode session").
 
 One rule for both ways of calling (proposal of the interviewing session,
-not yet reviewed):
+not yet reviewed;
+probe six is recorded in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`):
 the server finds the session file by `CLAUDE_CODE_SESSION_ID`,
 waits until the call named by the newest `call-started` record has its complete `assistant` record,
 and serializes the conversation that ends at the newest record.
@@ -436,10 +507,13 @@ For a call from a script the id starts `repl_`,
 the newest `call-started` record is the script's,
 and nothing in the file confirms which script made the call;
 the conversation up to the newest record is what the worker's context holds either way.
-Probe six ran one script at a time.
+Probe six did not run scripts side by side.
 A session with several scripts running,
 a subagent calling from a script,
-and a session id gone stale are not covered by it.
+and a session id gone stale are not covered by it
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+Probe six).
 
 ## What the serialized text holds
 
@@ -460,11 +534,52 @@ Its package path is `package/claude-code-plugin/session-transcript` (settled,
 Q16).
 What record kinds it must read is under "The session file parser and the cost-dismissal reader".
 
+The interactive session records add what the worker receives after a compaction
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"What a compaction leaves in an interactive session file" and
+"What the session's own request log shows"):
+after a compaction the worker still receives the records the boundary's
+`compactMetadata.preservedMessages` list names as kept,
+in rising line order and grouped into `assistant` and `user` messages,
+with the summary in the first user message and attachments rendered as `system` between the kept
+messages.
+A walk of `parentUuid` from the newest record ends at the boundary and visits none of those kept
+records.
+The records the boundary leaves out between its head and tail are a script's own tool calls
+(`assistant` records marked `madeBy` `other`) and their results;
+a script's own tool calls never reach the model,
+which sees the script's result instead.
+An attachment reaches the model only when the record carries `rendered` and `renderedRole`,
+and carries neither when it did not.
+A script's result can reach the model as events in a `Poll` result:
+when the record's text says there were no events,
+an `attachment` of type `poll_events` with `endsRequest` true and its `parentUuid` naming the
+`Poll` result can carry the event text in its `envelopes`,
+so a reader that takes only the record's text loses it.
+The session's own request log is incomplete:
+some hashes in a request's `tail` have no `api-request-blob` record,
+so the worker's last request cannot be rebuilt from `api-request` and `api-request-blob`,
+and the log is a check, not the parser's source;
+the first request after a compaction had a blob for every message,
+is the measured answer to what the worker's context holds after a compaction,
+and maps to the session records as a check on what the parser produces.
+The calling-session probes found the same missing tail blobs in the session file
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 5).
+
 Proposals about the text's shape and completeness:
 
 - Tool results are kept in full,
   including large outputs held in the session's `tool-results` folder (proposal,
   from the Pi tool-result-truncation precedent under "Precedent from the Pi advisor weighed under EPR").
+  The calling-session probes measured that a large tool result sits under
+  `<session-id>/tool-results/`,
+  and the session row holds a line naming that file
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  Question 4).
 - The text is written in a data format in which conversation content cannot pass for the server's
   own headings (proposal,
   record).
@@ -475,19 +590,36 @@ Proposals about the text's shape and completeness:
   record).
   The record kind's name is the parser's own closed name for it;
   an unrecognized `type` field is named as the raw type string when printable (proposal).
-- The serialized text reflects what the worker's context now holds,
-  including the things the reviewer reported missing:
-  a message the owner sent in the middle of a turn,
-  an answer to a question,
-  each tool call made from a script once rather than a second time with an empty result,
-  and the thinking text rather than `[thinking]` (proposal,
-  from the reviewer's unverified report under "Unknowns and their probes").
+- The serialized text reflects what the worker's context now holds.
+  On an interactive Code Mode session the conversation layer returned the owner's mid-turn
+  messages and question answers,
+  and a `user` record carries `origin` with `kind` `human`
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "The record shapes of an interactive Code Mode session").
+  The reviewer's report that each script tool call appeared a second time with an empty result
+  is not what reaches the model,
+  because a script's own tool calls never reach it
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "What the session's own request log shows").
+  The thinking text rather than `[thinking]` remains a proposal from the unverified report
+  (proposal,
+  "What that reviewer reported from its own seat").
 
-Project instructions are no longer a settled list item in the record;
-whether the session file records the instructions the session loaded,
-as attachments or system records,
-or whether the server reads project files itself,
-is open and probed under "Unknowns and their probes" (record fact).
+Project instructions are recorded in the session file:
+an `attachment` record of type `instructions` and an `api-request-blob` system prompt message hold
+the loaded `CLAUDE.md` text,
+and after a compaction the first request wrote instructions and file references again
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 4,
+and
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"What the session's own request log shows").
+Whether the serialized text takes them from that attachment or the server reads project files
+itself is open (record fact,
+"What is not known").
 
 ## When the text is too large
 
@@ -590,9 +722,12 @@ Every flag and what it is for:
   following probes three and four,
   which answered as a reviewer with it).
 - `--tools ''`:
-  no tools for the reviewer (settled,
+  no client tools for the reviewer (settled,
   Q10,
-  "No tools (Recommended)").
+  "No tools (Recommended)");
+  request captures show the request still carries the server-side built-in `advisor` tool under
+  `--tools ''` until `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` disables it (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`).
 - `--safe-mode`:
   probe two used it and probe four passed it (record fact);
   it is an implementation proposal here (proposal),
@@ -600,7 +735,11 @@ Every flag and what it is for:
 - `--strict-mcp-config`:
   part of the recursion guard,
   keeping the reviewer from loading MCP servers (adopted;
-  probes one to four used it).
+  probes one to four used it);
+  request captures and the `stream-json` init event showed such runs sent no MCP servers
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  "What these runs say about Starting the reviewer").
 - `--no-session-persistence`:
   the reviewer's own run is not kept (settled,
   Q20);
@@ -639,13 +778,27 @@ Not flags of the design:
   no per-call money cap is decided,
   and whether to have one is an owner question (proposal).
 
-The reviewer runs in the caller's project folder (proposal),
+The reviewer runs in the caller's project folder (settled,
+Q35),
 which the server takes from `CLAUDE_PROJECT_DIR` with the server's working directory as fallback
 (the environment variable is a record fact from probe one and the interactive measurement).
-No probe has yet run the reviewer in a non-empty caller project folder;
-probes three and four and the long run used empty folders (record fact,
-`long-conversation-review-by-fable-result.txt`),
-so a probe under "Unknowns and their probes" covers it.
+Request captures ran the reviewer in a throwaway Git folder holding a `CLAUDE.md` under
+`--safe-mode`:
+the file's text did not reach the request,
+and only the working-directory and git-repository environment lines differed between an empty
+folder and the Git folder;
+the JSON input token totals did not distinguish the two folders at that resolution
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 4 and 7).
+The request without `--safe-mode`,
+where Claude Code's documentation says found `CLAUDE.md` files load,
+and the folder the advisor server passes through `CLAUDE_PROJECT_DIR`,
+since every reviewer probe chose its own working folder,
+remain open
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+"What these runs say about Starting the reviewer").
 The serialized text goes on standard input,
 as probes three and four passed it (record fact,
 proposal for keeping that form).
@@ -653,14 +806,34 @@ The reviewer answers with its own working folder named in its reply,
 so Claude Code tells it where it runs even under `--system-prompt` (record fact,
 probe three).
 
-The reviewer's environment is proposed to carry `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`
-(proposal,
-answering review finding 7);
-Q7 puts that variable in the owner's user settings for the calling session,
-and the reviewer process also needs it in its own environment so its prompt and tool surface do
-not carry the built-in advisor.
-The evidence that a reviewer run without it has the built-in advisor attached is three pieces of
-different strength (record fact,
+Request captures on `haiku` with the reviewer flags settled that every item the long-conversation
+reviewer reported reaches the request:
+the built-in advisor tool and `# Advisor Tool` guidance,
+the owner's auto-mode deny rules,
+the owner's email address,
+an additional working folder,
+an environment block and a line naming the Claude Agent SDK,
+beside the reviewer prompt
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Question 1).
+Those runs unset every `CLAUDE` variable,
+so whether the long-conversation run had identical settings and inherited `CLAUDE` variables is
+left open (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`).
+
+Request captures on `haiku` and `sonnet` measured the attached side directly
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 1 to 3 and "What these runs say about Starting the reviewer"):
+without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` the captured request's tool list held the
+built-in `advisor` tool and the system-role message held `# Advisor Tool`;
+with the variable both were gone;
+the `stream-json` init event's `tools` field was empty even in a run whose request carried the
+advisor tool,
+so the request's `tools` array and guidance decide the question;
+`fable` and `opus` runs remain open.
+The prior evidence for the attached side has pieces of different strength (record fact,
 answering review finding 7):
 
 - a reviewer's own report:
@@ -673,34 +846,45 @@ answering review finding 7):
   and without the variable,
   printed "Advisor disabled" and gave as its reason that the base model has no advisor rank;
   so such a run weighs the built-in advisor for its model,
-  which is not yet a tool list of a reviewer run;
+  which was not a tool list of a reviewer run;
 - probe four's first run:
   with the owner's settings as they are,
   the calling session chose the built-in advisor and the probe server recorded no call,
   which shows the built-in advisor active in the calling session with the owner's settings,
   not a reviewer run's tool list.
 
-So the attached side is proposed and unverified until a probe reads the tool list of a reviewer run
-with and without the variable
-(proposal,
-answering review finding 7;
-probe under "Unknowns and their probes").
-What the long-conversation reviewer reported about the owner's settings reaching its prompt is
-also open and not yet checked against a recorded request (record fact,
-"What that reviewer reported from its own seat"):
-its prompt held the built-in advisor's tool and guidance although it ran with `--tools ''` and `--safe-mode`,
-the owner's auto-mode deny rules,
-the owner's email address,
-an additional working folder,
-an environment block and a line naming the Claude Agent SDK,
-and it inherited the caller's `CLAUDE_CODE_SESSION_ID`,
-messaging socket and token and child-session variables.
+Request captures with the reviewer flags on `haiku` also settled which single candidate removes
+which reported item (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Question 2):
+
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` removes the built-in advisor tool and its guidance and
+  removes no other listed item;
+- `--setting-sources` with an empty list,
+  `project` or `local` removes the advisor tool and guidance,
+  the auto-mode deny rules and the additional working folder,
+  and leaves the owner's email address,
+  environment block and Claude Agent SDK line;
+  `--setting-sources user` kept every item,
+  so the removed items came from the user settings source;
+- `--exclude-dynamic-system-prompt-sections` removes none of the listed items,
+  and `claude --help` says it is ignored with `--system-prompt`;
+- a minimal environment holding `HOME`,
+  `PATH`,
+  `TERM`,
+  `XDG_RUNTIME_DIR` and `LANG` removes none of the listed items,
+  and changes only whether the `Shell:` line carries a login-shell annotation.
+
 So `--system-prompt` with `--safe-mode` does not make the prompt the server's alone.
-Which flags or variables keep the owner's settings out is unknown (record fact,
-"What is not known");
-the probe tries `--setting-sources`,
-`--exclude-dynamic-system-prompt-sections` and an environment allowlist among its candidates (proposal,
-from the reviewer's report).
+`fable` and `opus` runs,
+inherited `CLAUDE` session,
+socket and token variables,
+and the recursion guard's marker variable remain open,
+and no flag was found that removes the remaining email address,
+environment block and SDK line
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+"What these runs say about Starting the reviewer").
 The design makes no claim that it is solved today.
 
 Reviewer effort is decided by measurement,
@@ -755,19 +939,41 @@ Proposals from the record about how a model failure is handled:
   and the next model in the list is asked (proposal,
   record).
 
-Measured facts bearing on those proposals:
+Measured facts bearing on those proposals (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 5 and 6):
 a shell run with `--model claude-nonexistent-model-9 --fallback-model haiku` was answered by
 `claude-haiku-5-5` named under `modelUsage`,
-with a line tagged `claude-code:unrecognized_model` on standard error (record fact,
-probe four).
-What `claude -p` prints when a plan limit refuses the first model,
-and whether `--fallback-model` acts on it,
-has not been seen (record fact,
-"What is not known").
-An output-length stop can also end a review mid-sentence (the Pi reasoning-output-exhaustion precedent);
-whether `claude -p`'s JSON result marks that state is not measured,
-so the design proposes checking the result's terminal state before accepting its text
-(proposal).
+with a line tagged `claude-code:unrecognized_model` on standard error;
+the JSON held no field saying why the first model did not answer,
+only `modelUsage` named the fallback model,
+and the original model name appeared in no JSON field.
+A local endpoint stand-in for an overloaded first model fell back to the second model after
+retries,
+while a stand-in rate-limit answer did not fall back within its configured retries;
+both left standard error empty with no reason in JSON,
+only the debug file recording the errors,
+and neither is evidence about the real provider's refusal messages.
+A real plan-limit or provider refusal was not produced,
+and whether `--fallback-model` acts on one has not been seen.
+At `CLAUDE_CODE_MAX_OUTPUT_TOKENS` 64 and 256 an answer cut by the output limit came back with
+`is_error` true,
+`subtype` `success`,
+`stop_reason` `stop_sequence`,
+`terminal_reason` `api_error`,
+`api_error` `max_output_tokens`,
+exit status 1,
+and `result` holding the API error string rather than the partial answer;
+a run at 1024 returned `is_error` false,
+`subtype` `success`,
+`stop_reason` `end_turn`,
+`terminal_reason` `completed`,
+and a `result` that began mid-sentence rather than the requested essay.
+The threshold and why the 1024 run reported completion with a mid-sentence result remain open.
+The design proposes checking the result's terminal state before accepting its text (proposal);
+the probes show the cut marked at 64 and 256 but not by the terminal state in the 1024 run
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`).
 
 The result's last line says when the review saw a cut conversation (settled,
 Q26);
@@ -893,6 +1099,16 @@ lets headless sessions call the tool (settled,
 Q25).
 It follows `package/mcp/mvm` and `package/search-fetch/mcp`,
 which register at user scope as `node` running the built `dist/final/node/index.mjs` (record fact).
+The calling-session probes measured that `mcp__probe__*` in `permissions.allow` let a headless
+session call the tool without `--allowedTools`,
+and that a run with only project settings and no rule was refused with `permission_denials`
+naming the tool and no server record;
+with default settings and neither `--allowedTools` nor `--settings` the unrestricted call also went
+through,
+and what in the owner's settings or headless defaults allowed it was not read
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 6).
 That the session,
 not the owner,
 makes the edits to the owner's `~/.claude.json` and user settings and shows them is a proposal
@@ -936,12 +1152,27 @@ and the tool refuses with the reason when the call cannot be traced to a file
 (settled,
 Q23,
 "Its own conversation (Recommended)").
-The server looks in the subagent's own file under the session's `subagents` folder (record fact,
-"What Claude Code gives the server"),
-and finds it by the same `claudecode/toolUseId` search (proposal).
-Whether a subagent's call can be traced to its file is one of the unprobed cases (record fact,
-"What is not known");
-the probe under "Unknowns and their probes" settles it.
+The calling-session probes measured that a subagent's records sit in its own file under
+`<session-id>/subagents/agent-<id>.jsonl`,
+with a `.meta.json` beside it,
+that the `assistant` record holding the call's `claudecode/toolUseId` was in that file 202 ms into
+the call,
+that the parent file never held that id,
+and that `CLAUDE_CODE_SESSION_ID` named the parent root file,
+not the subagent file
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 1 and Question 8).
+So the server looks in the subagent's own file under the session's `subagents` folder and finds it
+by the same `claudecode/toolUseId` search;
+the environment id alone cannot find it (proposal,
+confirmed as needed by that probe record).
+How a deeper subagent or several subagents would be traced,
+and whether a subagent's own conversation file always contains the whole conversation the owner
+chose to review,
+remain open (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+"Planning statements these runs confirm, contradict or leave open").
 
 ## Pieces split out of the advisor core
 
@@ -1194,13 +1425,32 @@ and what the design takes where it holds.
   The Pi-specific configured-cap-over-model-maximum cause does not transfer while the server sets no output cap;
   if the server ever asks for a cap,
   the model's advertised maximum still applies.
+  Probes of the reviewer run measured that at output limits 64 and 256 the JSON result held the API
+  error string,
+  with `is_error` true,
+  `subtype` `success`,
+  `stop_reason` `stop_sequence`,
+  `terminal_reason` `api_error` and exit status 1,
+  not the partial answer;
+  a run at 1024 returned `is_error` false,
+  `subtype` `success`,
+  `stop_reason` `end_turn`,
+  `terminal_reason` `completed`,
+  and a `result` that began mid-sentence (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 5).
 - What the design takes:
   inspect the JSON result's terminal state or stop reason for an output-length cut before
-  treating its text as a complete review (proposal).
+  treating its text as a complete review (proposal);
+  the probes mark the cut at 64 and 256 but the 1024 run reported completion with a mid-sentence
+  result,
+  and the threshold and cause remain open (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 5).
   The design does not get an automatic retry from Q26,
   which covers a too-large input;
   a cut answer is proposed as a failure of that model or as a clearly marked incomplete answer
-  until a probe shows how `claude -p` reports it (proposal).
+  (proposal).
   Do not equate complete serialized input with a complete answer (proposal).
 
 ### Tool result truncation
@@ -1227,6 +1477,10 @@ and what the design takes where it holds.
   the parser reads each tool result in full,
   including files in the session's `tool-results` folder,
   and the serialized text keeps it whole unless Q26 cuts whole messages for size (proposal).
+  The calling-session probes measured that a large tool result sits in that folder and the session
+  row holds a line naming the file (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  Question 4).
   A parser test puts a tool result longer than 2,000 characters through and checks that its tail
   survives to the serialized text (proposal).
   This is the local serializer work that record calls for (proposal).
@@ -1460,53 +1714,121 @@ with the remaining completeness questions open.
 ### Record kinds and structure the record names
 
 Besides `user` and `assistant` records,
-the record names these kinds and folders (record fact,
-"What Claude Code gives the server" and "What the session file holds in Code Mode"):
+the records name these kinds and folders (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 4,
+and
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"The record shapes of an interactive Code Mode session",
+"What a compaction leaves in an interactive session file" and
+"What the session's own request log shows"):
 
 - `call-started`:
-  exists for each script the model ran,
-  and none for a tool call made inside a script.
+  exists for each script the model ran and none for a tool call made inside a script;
+  the calling-session probes also found it for direct headless calls,
+  so the "for each script" wording is narrower than what the file held.
 - `queue-operation`:
   holds messages the owner sends in the middle of a turn,
-  where they are not `user` records.
+  where they are not `user` records;
+  in the interactive session what reached the model from the queue was an `attachment` of type
+  `queued_command` in the parent chain,
+  carrying `origin` with a `kind` (`human`, `task-notification` or `peer`),
+  `commandMode` and the rendered text.
+- `attachment`:
+  carries `rendered` and `renderedRole` when it reached the model and neither when it did not;
+  the `hook_success` and `poll_events` attachments carried neither;
+  an `attachment` of type `instructions` held the loaded `CLAUDE.md` text.
 - `api-request`:
   names a base request,
   a count of its messages to keep,
   and hashes of the messages added.
 - `api-request-blob`:
   holds a message for a hash.
+- `poll_events` attachment:
+  can carry a script's result as events in the `envelopes` of an attachment whose `endsRequest` is
+  true and whose `parentUuid` names the `Poll` result.
 - `subagents` folder:
-  a subagent's records sit in their own file under the session's `subagents` folder.
+  a subagent's records sit in `<session-id>/subagents/agent-<id>.jsonl`,
+  with a `.meta.json` beside it.
 - `tool-results` folder:
-  large tool outputs sit in the session's `tool-results` folder.
+  large tool outputs sit under `<session-id>/tool-results/`,
+  and the session row holds a line naming that file.
+- interactive Code Mode record kinds:
+  `mode`,
+  `permission-mode`,
+  `repl-mode`,
+  `ai-title`,
+  `file-history-snapshot` and `file-history-delta`,
+  which the headless sessions never wrote.
+- compaction records:
+  a `system` record with subtype `compact_boundary`,
+  null `parentUuid` and `logicalParentUuid` naming the last record before the compaction;
+  its `compactMetadata` holds `preservedSegment` with `headUuid`, `tailUuid` and `anchorUuid`,
+  and `preservedMessages` with a `uuids` list not in line order;
+  the anchor is the summary record,
+  a `user` record with `isCompactSummary` and `isVisibleInTranscriptOnly` both true and a string
+  `message.content`;
+  `slug` appears on `user`,
+  `attachment` and `system` records around a compaction.
 
-The record also states structure (record fact):
+The records also state structure (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+"Planning statements these runs confirm, contradict or leave open",
+and
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"What a compaction leaves in an interactive session file"):
 
-- user and assistant records each name a parent record,
-  and some records share one parent,
-  so file order is not the conversation's order;
-- a tool call made inside a script is an `assistant` record marked `madeBy` `other` with an id starting `repl_`,
-  timestamped at the moment the script ended.
+- user and assistant records each name a parent record;
+  calls run side by side were written as separate `assistant` records chained by `parentUuid`,
+  each `user` tool result parented to its own call,
+  and the calling-session probes did not show two user or assistant records sharing one parent;
+- a tool call made inside a script is an `assistant` record marked `madeBy` `other` with an id
+  starting `repl_`,
+  timestamped at the moment the script ended;
+  in the compacted interactive session the records between the boundary's head and tail that the
+  `preservedMessages` list left out were a script's own tool calls (`assistant` records marked
+  `madeBy` `other`) and their results,
+  and a walk of `parentUuid` from the newest record ended at the boundary and visited none of the
+  kept records.
 
-`api-request` is a candidate source for rebuilding the worker's last context,
-not a decision:
-whether the worker's last request can be rebuilt from `api-request` and `api-request-blob`
-records has not been tried (record fact),
-and the work has to study it before any design relies on it (proposal).
-The same applies to `queue-operation` for mid-turn owner messages and `call-started` for the Code Mode call record.
+`api-request` and `api-request-blob` were tried for rebuilding the worker's last context and cannot:
+in the calling-session probe some `tail` hashes of the last request had no blob record anywhere in
+the file,
+the same missing tail blobs appeared in the second run and the compacted session,
+and in the interactive session some of the hashes the requests name had no blob record,
+so the log is incomplete and is a check, not the parser's source
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+Question 5,
+and
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"What the session's own request log shows").
+Whether those missing blobs are omitted on purpose or written elsewhere,
+and whether the missing messages could be rebuilt from conversation records instead,
+remain open (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+"Planning statements these runs confirm, contradict or leave open").
 
-The exact record schema,
-every record kind,
-and what the parser must read beside `user` and `assistant` records to hold what the worker's
-context holds are open work (record fact,
-"What is not known").
-The reviewer's report that the serialized text held no mid-turn owner message,
-no answer to a question,
-a duplicate empty-result entry for each script tool call,
-`[thinking]` where thinking should be,
-and skill bodies and system reminders as if the owner typed them is also unverified until checked
-against a recorded request (record fact,
-"What that reviewer reported from its own seat").
+What the parser must read beside `user` and `assistant` records was partly measured:
+the conversation layer returned the owner's mid-turn messages and question answers,
+an attachment reaches the model only when rendered,
+a script's own tool calls never reach the model,
+and a script's result can arrive as events in a `Poll` attachment
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"The record shapes of an interactive Code Mode session" and
+"What the session's own request log shows").
+The full schema of every record kind,
+how `[thinking]` maps to thinking text and whether skill bodies and system reminders appear as
+owner text,
+the meaning of `isVisibleInTranscriptOnly` for the request,
+and where the kept messages sit among the attachments after the summary remain open
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+"Planning statements these runs confirm, contradict or leave open",
+and
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+"What a compaction leaves in an interactive session file").
 The parser work must study and settle each against real records (proposal).
 
 A record kind the parser does not know is skipped,
@@ -1538,12 +1860,11 @@ the JSONL row split,
 the tail window drop of a partial leading row,
 the non-JSON skip,
 and Claude Code message text and thinking extraction (proposal).
-Before the move,
-tests pin the reader's present output with user-row and non-assistant fixtures
-as well as the existing assistant thinking and malformed rows
-(proposal,
-answering review finding 8;
-`transcript-read.unit.test.ts` today has no user-row fixture).
+The tests that pin the reader's present output with user-row and non-assistant fixtures
+as well as the existing assistant thinking and malformed rows have landed on main
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`,
+"Work underway").
 The move keeps that current output for the fixtures;
 whether the role-less collection is intended or a defect to fix separately is its own decision,
 not folded into the move (proposal).
@@ -1614,8 +1935,14 @@ the session's first record was a call to `mcp__advisor__advisor` with a `questio
 with no `ToolSearch` before it,
 and the `claude -p` reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`;
 the caller took some advice and declined some with reasons.
-The attached side of that variable is unverified through a reviewer's tool list;
-the three pieces of evidence are weighed under "Starting the reviewer" (proposal,
+Request captures on `haiku` and `sonnet` measured the attached side on reviewer runs:
+without the variable the captured request held the built-in `advisor` tool and its guidance,
+and with it both were gone,
+while `fable` and `opus` remain open
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 1 to 3).
+That evidence is weighed under "Starting the reviewer" (proposal,
 answering review finding 7).
 
 Two dated facts from Claude Code's [advisor page][built-in-advisor-ends] (record fact,
@@ -1633,8 +1960,11 @@ not by editing the owner's settings first (proposal,
 rule `THR`):
 with the disable variable set in both the calling session and the reviewer's environment,
 the built-in advisor is absent from the MCP call path and `mcp__advisor__advisor` answers;
-a probe reads a reviewer run's tool list with and without the variable (proposal,
-answering review finding 7).
+request captures measured a reviewer run's tool list with and without the variable on `haiku`
+and `sonnet`,
+leaving `fable` and `opus` open (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 1 to 3).
 Q25 adds the user-scope registration and permission rule,
 Q28 adds `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` to the owner's user settings,
 and Q31's allow sentence is already in `autoMode.allow`;
@@ -1756,9 +2086,17 @@ a call with the tool disabled is refused,
 and two calls at once each start their own reviewer run (Q29).
 Run a reviewer with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` and read its tool list to see
 whether the built-in advisor is present (proposal,
-answering review finding 7).
+answering review finding 7;
+request captures measured `haiku` and `sonnet`, leaving `fable` and `opus` open,
+record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 1 to 3).
 Probe what the reviewer's prompt actually holds,
-since the reviewer reported owner settings reaching it.
+since the reviewer reported owner settings reaching it;
+request captures on `haiku` measured each reported item and which candidate removed which
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+Questions 1 and 2).
 In an interactive session,
 run a main-conversation call past one minute under Q28's threshold and observe it move to a
 background task while the model carries on without a waiting sentence (settled,
@@ -1817,121 +2155,179 @@ Q28's Code Mode limit and the background consequence were told to the owner with
 ## Unknowns and their probes
 
 Each item states what is unknown and the probe that settles it.
+The reviewer-run and calling-session probes
+(`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`)
+answered the Code Mode,
+compaction,
+output-limit,
+Fable-caller,
+subagent,
+no-session-persistence,
+permission-rule and reviewer-prompt and tool-list items;
+what remains is listed here.
 All probes run in throwaway profiles and with sessions created for the purpose (rule `THR`).
 
-- A call made from a script in an interactive Code Mode session:
-  whether the call can be traced to a file at all,
-  what record holds it,
-  when that record lands,
-  and what the server's `_meta` holds for it.
+- Several scripts running at once in Code Mode, and a subagent calling from a script:
+  probe six did not run scripts side by side,
+  and whether a script's call can be attributed to one script is open
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  Probe six).
   Probe:
-  a throwaway interactive Code Mode session whose script calls the tool,
-  recording the call's `_meta`,
-  the session file's records and the server's observation;
-  this probe is the first step under "Order of work".
-- More than one run of each probe:
-  run-to-run spread on unchanged input,
-  per rule `QNB`.
+  a throwaway interactive Code Mode session with several scripts at once and a subagent calling
+  from a script,
+  recording each call's `_meta`,
+  the session file's records and the server's observation.
+- More than one run of the probes not repeated:
+  the calling-session subagent and record-kind probes and the reviewer's Question 1 and Question 4
+  probes were repeated,
+  and reproduced structure while model-chosen content,
+  optional records and costs differed;
+  the spread of the other probes remains unmeasured (rule `QNB`,
+  record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  Question 8,
+  and
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 7).
   Probe:
   repeat each probe and record the spread.
-- A compacted session:
-  what records hold the summary and what followed,
-  and whether the serialized text keeps what the worker sees now.
-  Probe:
-  create a long throwaway session,
-  trigger compaction,
-  capture its file shape,
-  turn it into a parser fixture and check the serialized text.
 - A session near the reviewer's context limit:
   how the whole-message cut,
   the marker,
   the size refusal,
   the resend and `modelUsage` behave.
+  Probe four measured a nine-megabyte input refused with "Prompt is too long" and no sizes,
+  and the reviewer probes measured output limits rather than a near-limit input
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 5).
   Probe:
   construct sessions of increasing size and run the reviewer command;
   read the JSON result's `modelUsage` and any refusal text,
   and record the shape of each.
-- What `claude -p` prints when a plan limit refuses the first model,
-  and whether `--fallback-model` acts on it.
+- A real plan-limit or provider refusal of the first model,
+  and whether `--fallback-model` acts on it:
+  no real refusal was produced;
+  local endpoint stand-ins produced a simulated 529 that fell back after retries and a simulated
+  429 that did not fall back within its configured retries,
+  with standard error empty,
+  no reason in JSON,
+  and only the debug file recording the errors
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 6).
   Probe:
   a shell run with a configured plan-limit refusal and a fallback model,
   recording the JSON result,
   `modelUsage` and standard error.
-- What `claude -p` reports when an output limit cuts an answer.
+- The threshold at which an output limit cuts an answer,
+  and why a run at 1024 reported completion with a result that began mid-sentence:
+  probes measured the error shape at 64 and 256 and the completion-flagged mid-sentence result at
+  1024
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Question 5).
   Probe:
-  a run whose output reaches its limit,
+  runs at limits between those values,
   recording terminal fields and text.
-- Which flags or variables keep the owner's settings out of the reviewer's prompt:
-  the reviewer reported the owner's auto-mode deny rules,
-  email address,
-  an additional working folder,
-  an environment block,
-  a Claude Agent SDK line and the built-in advisor's tool and guidance in its prompt,
-  despite `--tools ''` and `--safe-mode`,
-  and inherited `CLAUDE_CODE` variables.
+- Which flags or variables keep the remaining owner settings out of the reviewer's prompt,
+  and the reviewer tool list on `fable` and `opus`:
+  request captures with `haiku` measured that `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` removes only the
+  advisor tool and guidance,
+  that `--setting-sources` with an empty,
+  `project` or `local` list removes the advisor tool and guidance,
+  the auto-mode rules and the additional working folder while leaving the email address,
+  environment block and SDK line,
+  and that `--exclude-dynamic-system-prompt-sections` and a minimal environment remove none
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Questions 1 and 2).
+  Request captures on `haiku` and `sonnet` measured the built-in advisor tool present without the
+  variable and gone with it,
+  while the `stream-json` init event's `tools` field was empty even when the request carried the
+  tool (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Questions 1 and 3).
   Probe:
-  capture the reviewer's actual request or prompt in a throwaway profile with a marker for each reported item,
-  then test candidate flags and variables,
-  including `--setting-sources`,
-  `--exclude-dynamic-system-prompt-sections` and an environment allowlist,
-  one at a time to see which removes each item (proposal,
-  from the reviewer's report).
-- A reviewer run's tool list with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`:
-  the attached side of the built-in-advisor claim is a reviewer's self-report and a calling-session observation,
-  not a direct tool-list read of a reviewer run (proposal,
-  answering review finding 7).
+  request captures with `fable` and `opus` in both states,
+  inherited `CLAUDE` session,
+  socket and token variables,
+  and the recursion guard's marker variable,
+  and candidate flags for the email address,
+  environment block and SDK line.
+- The reviewer's working folder without `--safe-mode` and through `CLAUDE_PROJECT_DIR`:
+  request captures under `--safe-mode` in a throwaway Git folder holding `CLAUDE.md` showed the
+  file's text did not reach the request,
+  and only the working-directory and git-repository environment lines differed between empty and
+  Git folders;
+  input token totals did not distinguish the folders at that resolution
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+  Questions 4 and 7).
   Probe:
-  read the tool list and prompt of a throwaway reviewer run in both states.
-- The reviewer's working folder:
-  probes so far ran it in empty folders,
-  not in a non-empty caller project folder.
-  Probe:
-  run it in a throwaway project folder with `CLAUDE.md` and compare its stated folder and context.
+  run the reviewer in a throwaway project folder with `CLAUDE.md` without `--safe-mode`,
+  and in the folder the server passes through `CLAUDE_PROJECT_DIR`.
 - The remaining items the reviewer reported about the serialized text:
-  a missing mid-turn owner message,
-  a missing answer to a question,
-  duplicated empty tool results from scripts,
   `[thinking]` instead of thinking text,
-  skill bodies and system reminders appearing as owner text.
+  and skill bodies and system reminders appearing as owner text;
+  the conversation layer held the owner's mid-turn messages and question answers,
+  and an attachment reaches the model only when rendered
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "The record shapes of an interactive Code Mode session").
   Probe:
-  a throwaway session containing each shape,
+  a throwaway session containing each remaining shape,
   inspect its records and the serialized text from the parser.
-- What the parser must read beside `user` and `assistant` records to hold what the worker's context holds,
-  including `queue-operation`,
-  `call-started`,
-  `api-request` and `api-request-blob`.
+- Parser record questions still open:
+  the full schema of every record kind,
+  whether the missing `api-request` tail blobs are omitted on purpose or written elsewhere,
+  whether the worker's last request can be rebuilt from conversation records instead,
+  the meaning of `isVisibleInTranscriptOnly` for the request,
+  and where the kept messages sit among the attachments after the summary
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  "Planning statements these runs confirm, contradict or leave open",
+  and
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "What a compaction leaves in an interactive session file").
   Probe:
-  read those records from throwaway sessions,
-  and try rebuilding the worker's last request from `api-request` and `api-request-blob`.
-- Project instructions in the session file:
-  whether the session file records them as attachment or system records,
-  or whether the server must read the project files itself.
-  Probe:
-  a throwaway project with `CLAUDE.md`,
-  an ancestor instructions file and a tool call;
-  inspect the session file and the serialized text.
-- A Fable caller (a calling session on Fable):
-  probe four used a Sonnet caller with a Fable reviewer (record fact);
-  a Fable caller and its reviewer behavior are still unprobed.
-  Probe:
-  a throwaway Fable session calling the tool with the default list.
+  parser fixtures over the interactive session records and a comparison with the first request
+  after a compaction.
+- Project instructions:
+  the session file records them in an `attachment` of type `instructions` and in an
+  `api-request-blob` system prompt message,
+  and the first request after a compaction wrote them again
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  Question 4,
+  and
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+  "What the session's own request log shows").
+  Whether the serialized text takes them from that attachment or the server reads project files
+  itself remains open (proposal).
 - A session id made stale by `/clear` or a resume inside one process:
   whether `CLAUDE_CODE_SESSION_ID` still names the file with the call,
-  and whether the toolUseId search finds the right file.
+  and whether the toolUseId search finds the right file;
+  the calling-session probes left it open
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  "Planning statements these runs confirm, contradict or leave open").
   Probe:
   a throwaway interactive and headless session that runs `/clear` and resumes,
   calls the tool,
   and records the environment id and the file holding the call.
-- A subagent caller:
-  where its conversation is written under the `subagents` folder,
-  and whether its call can be traced to its file.
+- A deeper subagent or several subagents,
+  and whether a subagent's own conversation file always contains the whole conversation the owner
+  chose to review:
+  the calling-session subagent probe left these open
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`,
+  Question 1 and "Planning statements these runs confirm, contradict or leave open").
   Probe:
-  a throwaway session whose subagent calls the tool and records the file layout.
-- A calling session started with `--no-session-persistence`:
-  whether any file exists to read and what the server should return.
-  Probe:
-  such a session calls the tool;
-  the design then chooses a clear diagnostic or refusal instead of silently reading nothing.
+  a throwaway session with a deeper subagent and with several subagents calling the tool,
+  recording each file layout and content.
 - The MCP protocol connection:
   `package/mcp/stdio/README.md` records that Claude Code's in-session connection probes
   `server/discover` first and that `claude mcp get` and `claude mcp list` send `initialize` only,
@@ -1948,26 +2344,6 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   the owner chooses between staying modern-only and serving both eras
   (`doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
   "Verified workarounds").
-- Request `_meta` and cancellation delivery:
-  `package/mcp/stdio` passes neither today.
-  Probe:
-  a stdio test against the extended handler checks `claudecode/toolUseId` reaches it,
-  and a `notifications/cancelled` stops the spawned reviewer process.
-- Concurrency:
-  `package/mcp/stdio` runs handlers one at a time today while Q29 requires each call its own reviewer run.
-  Probe:
-  a stdio test issuing two calls at once shows both reviewers start and answer.
-- The permission rule that lets headless sessions call the tool:
-  its exact Claude Code settings syntax.
-  Probe:
-  a throwaway settings file and a headless session that is allowed to call the tool and one that is not.
-- The built-in advisor disable switch in the calling session:
-  probe four measured that `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session and
-  reviewer made the MCP tool answer and the calling session reach it (record fact);
-  the reviewer tool-list probe above covers the reviewer side,
-  and the throwaway user settings check remains for the owner's settings replacement.
-  Probe:
-  compare a throwaway session's tool list and advisor answers with and without the variable.
 - The deadline and reviewer effort:
   measured over recorded long sessions before any number ships (settled,
   Q12;
@@ -1986,6 +2362,16 @@ This order is a proposal.
 Each step has one check that shows it done (rule `TKP`),
 and the probes that do not need the built server come before the parser and server whose shapes they decide (proposal,
 answering review finding 5).
+The status of each step on 2026-12-20 is recorded in
+`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway":
+steps 1, 2, 3, 4 and 6 have landed on main;
+the record layer and the conversation layer of step 5 have landed,
+and a run mends the conversation layer against a real interactive session;
+step 7 has begun with the piece that starts the reviewer;
+steps 8 to 12 have not started;
+probes still owed are a session id made stale by `/clear` or a resume,
+several scripts at once in Code Mode,
+and a refusal for a plan limit.
 
 1.  Probe a call made from a script in an interactive Code Mode session:
     what `_meta` carries,
@@ -1995,6 +2381,7 @@ answering review finding 5).
     Check:
     the probe record answers those questions for a script call,
     and the design under "Finding the calling conversation" is updated before building.
+    Status: landed on main (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 2.  Run the environment and record-shape probes that do not need the built server:
     compacted and near-limit sessions,
     parent-order and attachment / `queue-operation` / `api-request` / `api-request-blob` records,
@@ -2010,11 +2397,17 @@ answering review finding 5).
     and the repeat runs.
     Check:
     each probe has a recorded answer that supplies the fixtures for the parser and the shapes for the server.
+    Status: landed on main, in
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
+    and
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 3.  Add characterization tests that pin the cost-dismissal reader's present output,
     including user-row and non-assistant fixtures (proposal,
     answering review finding 8).
     Check:
     the new tests pass against the current reader before any move.
+    Status: landed on main (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 4.  Move the three advisor packages into `package/advisor` and split `reviewer-prompt` and
     `evidence-size` out of the core,
     updating every place in the move ledger together,
@@ -2028,12 +2421,23 @@ answering review finding 5).
     `pnpm install --lockfile-only` has run,
     generated files are regenerated,
     and a Pi session and a DSH session load the advisor from the new paths.
+    Status: landed on main,
+    the move and the split,
+    and the owner's Pi and DSH settings moved with the packages;
+    DSH resolves the adapter from its new path and skips it,
+    with every DSH plugin of this repository,
+    as incompatible with the installed DSH version
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 5.  Build `package/claude-code-plugin/session-transcript` from the fixtures of steps 1 and 2,
     with the named record kinds,
     parent-ordered conversation,
     `subagents` and `tool-results` folders,
     and `queue-operation`,
-    study whether `api-request` and `api-request-blob` rebuild the worker's last context,
+    use `api-request` and `api-request-blob` only as a check because the probes found the log
+    incomplete and unable to rebuild the last request
+    (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`,
+    "What the session's own request log shows"),
     and move the cost-dismissal reader's overlapping code onto it while keeping its pinned output.
     Check:
     the parser's,
@@ -2043,6 +2447,11 @@ answering review finding 5).
     thinking,
     user-row and non-assistant fixtures,
     unknown kinds and a partial first row.
+    Status: the record layer and the conversation layer landed on main;
+    the conversation layer is wrong on real interactive sessions and a run mends it,
+    checked afterwards against the request log of a real session;
+    the cost-dismissal reader has not moved onto the parser yet
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 6.  Extend `@monochromatic-dev/mcp-stdio` with opt-in request `_meta` delivery and cancellation,
     an opt-in tool `_meta` field,
     and opt-in concurrent dispatch for this server (Q29),
@@ -2051,6 +2460,12 @@ answering review finding 5).
     Check:
     the library's own tests drive the opt-in cases,
     and the suites of `package/mcp/mvm` and `package/search-fetch/mcp` still pass with the defaults.
+    Status: landed on main;
+    a tool can carry `_meta`,
+    `receivesRequestMeta` delivers the request's `_meta`,
+    `receivesAbortSignal` delivers a signal aborted by a cancel,
+    and `runsConcurrently` starts calls as they arrive
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 7.  Build `package/advisor/claude-code-mcp`:
     settings reader,
     conversation finder for both the measured direct path and the probed Code Mode path,
@@ -2063,6 +2478,14 @@ answering review finding 5).
     and recursion guard.
     Check:
     its built-artifact tests cover every branch and pass.
+    Status: begun;
+    one run builds the package with the piece that starts the reviewer and asks each model in turn,
+    another builds the cutter of whole messages in `package/advisor/evidence-size`,
+    and the finder and the serialized text wait for the mended parser;
+    the reviewer's flags come from the probes of step two:
+    `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
+    and a fallback the server drives itself
+    (`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway").
 8.  Run the real-session connection check right after the server is built:
     register the built modern-only server in a throwaway profile and call its tool from a real
     Claude Code session (proposal,
@@ -2150,10 +2573,12 @@ says what changed in this document for each (the review is
 7.  Built-in-advisor attachment rests on a self-report:
     "Starting the reviewer" separates the reviewer's own report,
     the stderr line from a run shaped like a reviewer's,
-    and probe four's first run,
-    marks the attached side unverified,
-    proposes the environment variable,
-    and a probe now reads a reviewer run's tool list with and without the variable.
+    and probe four's first run;
+    request captures on `haiku` and `sonnet` measured the built-in advisor tool and guidance
+    present without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` and gone with it,
+    leaving `fable` and `opus` open (record fact,
+    `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`,
+    Questions 1 to 3).
 8.  Cost-dismissal reader is not assistant-only:
     the parser section now describes the source's role-less `.thinking` and `.text` collection,
     user rows included,
@@ -2190,21 +2615,35 @@ says what changed in this document for each (the review is
 
 The interview and its probes were done by the Claude Code session that held the interview
 (Fable 5.2) on 2026-12-20.
+The reviewer-run and calling-session probes were done by Pi runs on 2026-12-20
+(`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-calling-session.md`),
+and the interactive session records are in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`.
 No one has checked them,
-as both records state.
+as the records state.
 The owner's answers are quoted in the interview record.
 A Qwen 4 Max reviewer read the design through Pi as Q17 decided
 ([the review](claude-code-mcp-advisor-independent-review.md));
 the interviewing session weighed its findings in the interview record,
 and no one has checked the review.
-No package has been built or moved.
+The handover records under
+`doc/handover/claude-code-mcp-advisor-grilling.md`,
+"Work underway",
+that the move of the advisor packages landed on main with the owner's Pi and DSH settings,
+that the split and the parser's record layer run on their branches,
+that the `@monochromatic-dev/mcp-stdio` extensions landed,
+and that steps 7 to 12 have not started;
+no advisor server has been built or registered yet.
 One setting was changed:
 the Q31 sentence is in the owner's user settings.
 
 This planning document was written by a Pi run on 2026-12-20 from those records,
 revised for the sixth round,
 probe four and the other facts the record now holds,
-and revised again to answer the review,
+revised again to answer the review,
+and revised 2026-12-20T12:20:40-05:00 to take in the reviewer-run and calling-session probes,
+the interactive session records and the handover's "Work underway",
 with the tree searches and source reads listed in its steps.
 
 The folder named `~` in the repository root stays (settled,
@@ -2213,13 +2652,14 @@ Q32,
 We have no choice but to deal with it.");
 no cleanup removes it.
 
-What remains open before the owner confirms:
+What remains open
+(record fact,
+`doc/handover/claude-code-mcp-advisor-grilling.md`, "Work underway",
+and the probe records cited under "Unknowns and their probes"):
 
-- every probe listed under "Unknowns and their probes",
-  starting with the Code Mode script call,
-  including the real-session connection check,
-  the reviewer tool-list probe and the `mcp/stdio` request-context findings;
-- the owner's confirmation of the design;
+- every probe still listed under "Unknowns and their probes",
+  the real-session connection check,
+  and the reviewer tool-list check on `fable` and `opus`;
 - the measurement Q12 requires before a deadline or effort number ships;
 - the owner's choices on open design items named above:
   the settings key names and file name,

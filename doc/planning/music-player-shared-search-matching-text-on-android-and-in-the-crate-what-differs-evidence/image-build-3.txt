@@ -1,0 +1,192 @@
+STEP 1/18: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/18: SHELL ["/bin/bash", "-c"]
+--> Using cache f38198be35b43e3b13b37f78bf15bd8a910cfbf2099010a86954f37b8284eb3e
+--> f38198be35b4
+STEP 3/18: RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed       gcc tar diffutils findutils ca-certificates curl python unzip     && rm --recursive --force /var/cache/pacman/pkg/*
+--> Using cache 5a6ea288f97501e7339aa7da87510edde119d181d8bffaff0cae9b5f256812e3
+--> 5a6ea288f975
+STEP 4/18: ENV RUSTUP_HOME=/rustup
+--> Using cache bd1317bdbabf8ea1f81134693a547b12b4ff7a5eaa18e4c7cb9d4a89f6c0eb96
+--> bd1317bdbabf
+STEP 5/18: RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal           --default-toolchain nightly-2026-12-20
+--> Using cache e1a90f271b5e7a42b449c3c4c51fc5ea764ee6a559b5f25380377cf3827f548e
+--> e1a90f271b5e
+STEP 6/18: ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+--> Using cache 65177cf2a8d1e9908c0c36d943ef81605d5cb50ec729ba2bb706a5f78200d33d
+--> 65177cf2a8d1
+STEP 7/18: RUN mkdir --parents /opt/jdk     && curl --fail --location --show-error --silent          'https://api.adoptium.net/v3/binary/version/jdk-21.0.13.1%2B2/linux/x64/jdk/hotspot/normal/eclipse'       | tar --extract --gzip --file=- --strip-components=1 --directory=/opt/jdk
+--> Using cache ff80f74074360d5a9e3bca9f7f20992495189106120449370b331a3a31953872
+--> ff80f7407436
+STEP 8/18: ENV JAVA_HOME=/opt/jdk PATH=/opt/jdk/bin:/usr/local/bin:${PATH}
+--> Using cache f4bf4922db2e4da38313fe6e4a506cf14cb238d8bf40b62261a0ecef38b3c395
+--> f4bf4922db2e
+STEP 9/18: RUN curl --fail --location --show-error --silent       --output /tmp/kotlin-compiler.zip       https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip     && unzip -q /tmp/kotlin-compiler.zip -d /opt     && rm /tmp/kotlin-compiler.zip
+--> Using cache d9323bf285f00cf0bcd6bfa65eda2d015797bacc2a900b0c05fb5945e9c1c23f
+--> d9323bf285f0
+STEP 10/18: ENV PATH=/opt/kotlinc/bin:${PATH}
+--> Using cache 15979367c6204131fc58ad41a78577038c4f18ecf76202c3b94bc80f50316ae1
+--> 15979367c620
+STEP 11/18: COPY rust /opt/rust-harness
+time="2026-12-20T12:09:48-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> a8308c6dfa5a
+STEP 12/18: RUN cd /opt/rust-harness     && cargo fetch --locked     && cargo build --release --offline --locked
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded unicode-normalization v0.1.26
+  Downloaded tinyvec v1.13.3
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling matching-text-harness v0.0.0 (/opt/rust-harness)
+warning: function `is_regional_indicator` is never used
+   --> src/search_core_sources/non_spacing_mark.rs:143:4
+    |
+143 | fn is_regional_indicator(character: char) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `is_emoji_modifier` is never used
+   --> src/search_core_sources/non_spacing_mark.rs:158:4
+    |
+158 | fn is_emoji_modifier(character: char) -> bool {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: field `artists` is never read
+   --> src/scale_library_tests.rs:394:16
+    |
+391 | pub(crate) struct SyntheticLibrary {
+    |                   ---------------- field in this struct
+...
+394 |     pub(crate) artists: usize,
+    |                ^^^^^^^
+
+warning: function `attaches_to_previous` is never used
+   --> src/search_core_sources/non_spacing_mark.rs:186:4
+    |
+186 | fn attaches_to_previous(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cluster_starts` is never used
+   --> src/search_core_sources/non_spacing_mark.rs:225:8
+    |
+225 | pub fn cluster_starts(text: &str) -> Vec<usize> {
+    |        ^^^^^^^^^^^^^^
+
+warning: method `paths` is never used
+   --> src/scale_library_tests.rs:407:19
+    |
+401 | impl SyntheticLibrary {
+    | --------------------- method in this implementation
+...
+407 |     pub(crate) fn paths(&self) -> Vec<PathBuf> {
+    |                   ^^^^^
+
+warning: struct `SearchHighlight` is never constructed
+  --> src/search_core_sources/search_matcher.rs:99:12
+   |
+99 | pub struct SearchHighlight {
+   |            ^^^^^^^^^^^^^^^
+
+warning: struct `TextArena` is never constructed
+  --> src/search_core_sources/search_index_text.rs:44:19
+   |
+44 | pub(crate) struct TextArena {
+   |                   ^^^^^^^^^
+
+warning: fields `origin_starts` and `origin_ends` are never read
+   --> src/search_core_sources/search_matcher.rs:122:5
+    |
+117 | struct NormalizedText {
+    |        -------------- fields in this struct
+...
+122 |     origin_starts: Vec<usize>,
+    |     ^^^^^^^^^^^^^
+...
+125 |     origin_ends: Vec<usize>,
+    |     ^^^^^^^^^^^
+
+warning: function `to_offset` is never used
+   --> src/search_core_sources/search_matcher.rs:348:8
+    |
+348 | pub fn to_offset(index: usize) -> i32 {
+    |        ^^^^^^^^^
+
+warning: multiple associated items are never used
+   --> src/search_core_sources/search_index_text.rs:58:19
+    |
+ 53 | impl TextArena {
+    | -------------- associated items in this implementation
+...
+ 58 |     pub(crate) fn new() -> TextArena {
+    |                   ^^^
+...
+ 68 |     pub(crate) fn heap_bytes(&self) -> usize {
+    |                   ^^^^^^^^^^
+...
+ 77 |     pub(crate) fn get(
+    |                   ^^^
+...
+100 |     pub(crate) fn push(
+    |                   ^^^^
+...
+113 |     pub(crate) fn buffer_mut(&mut self) -> &mut String {
+    |                   ^^^^^^^^^^
+...
+126 |     pub(crate) fn close_entry(&mut self) {
+    |                   ^^^^^^^^^^^
+...
+138 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+156 |     pub(crate) fn append(
+    |                   ^^^^^^
+
+warning: function `by_start_then_end` is never used
+   --> src/search_core_sources/search_matcher.rs:363:4
+    |
+363 | fn by_start_then_end(
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `merge_overlapping` is never used
+   --> src/search_core_sources/search_matcher.rs:381:4
+    |
+381 | fn merge_overlapping(ranges: Vec<SearchHighlight>) -> Vec<SearchHighlight> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `highlight_ranges` is never used
+   --> src/search_core_sources/search_matcher.rs:414:8
+    |
+414 | pub fn highlight_ranges(
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `highlight_ranges_for_terms` is never used
+   --> src/search_core_sources/search_matcher.rs:432:8
+    |
+432 | pub fn highlight_ranges_for_terms(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `matching-text-harness` (bin "matching-text-harness") generated 15 warnings
+    Finished `release` profile [optimized] target(s) in 2.42s
+time="2026-12-20T12:10:19-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 1ac529301684
+STEP 13/18: COPY kotlin /opt/kotlin-harness
+time="2026-12-20T12:10:36-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 31eb32921302
+STEP 14/18: RUN kotlinc       /opt/kotlin-harness/KotlinHarness.kt       /opt/kotlin-harness/search_core_sources/SearchMatcher.kt       /opt/kotlin-harness/search_core_sources/SearchIndexText.kt       -d /opt/kotlin-classes
+time="2026-12-20T12:10:51-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 423a022bc748
+STEP 15/18: COPY data /data
+time="2026-12-20T12:11:00-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> f1aa2fccbbcf
+STEP 16/18: COPY compare.py /opt/compare.py
+time="2026-12-20T12:11:11-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 6388b14671fa
+STEP 17/18: COPY run-measurements.sh /opt/run-measurements.sh
+time="2026-12-20T12:12:10-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 0f565c81e309
+STEP 18/18: RUN chmod 755 /opt/run-measurements.sh
+COMMIT localhost/matching-text-measure-20261220:latest
+time="2026-12-20T12:12:54-05:00" level=warning msg="SHELL is not persisted in the OCI image format, [/bin/bash -c] will be used for RUN subsequent instructions to build this image but will not be present in saved image which may affect any images that use this as a base. Must use `docker` format to persist in saved image"
+--> 9e4280dbe63f
+Successfully tagged localhost/matching-text-measure-20261220:latest
+9e4280dbe63fea8b6643d5f28a88772b7f29c9af4373947b21b9d3841309a0e6
