@@ -454,18 +454,22 @@ await describe({
             // The add reaches its own end only by writing this marker, so its presence says the launcher stopped waiting without
             // ending the add.
             /**
+             The file the add writes at its own end.
+             */
+            const marker = join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,);
+            /**
              When this control stops waiting for the add's own marker.
              */
             const deadline = Date.now() + 20_000;
             /* oxlint-disable eslint/no-await-in-loop -- the add ends on its own schedule after the launcher stopped waiting. See doc/lint/sequential-awaits.md. */
-            while (!await isThere(join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,))) {
+            while (!await isThere(marker,)) {
               if (Date.now() >= deadline) {
                 break;
               }
               await wait(200,);
             }
             /* oxlint-enable eslint/no-await-in-loop */
-            const endedOnItsOwn = await isThere(join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,));
+            const endedOnItsOwn = await isThere(marker,);
             expect(endedOnItsOwn,).toBe(true,);
             // The line says what happened, that the add was left running, the window that held and where that window comes from.
             expect(outcome.failed,).toContain('left the add running',);
@@ -495,18 +499,22 @@ await describe({
             expect(outcome.failed,).toContain('showed no sign of work for',);
             expect(outcome.failed,).toContain('while it is copying the ignored files into the new worktree',);
             /**
+             The file the stand-in writes at its own end.
+             */
+            const marker = join(worktree, TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER,);
+            /**
              When this control stops waiting for the stand-in to end on its own.
              */
             const deadline = Date.now() + 10_000;
             /* oxlint-disable eslint/no-await-in-loop -- the stand-in ends on its own after the launcher stopped waiting. See doc/lint/sequential-awaits.md. */
-            while (!await isThere(join(worktree, TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER,))) {
+            while (!await isThere(marker,)) {
               if (Date.now() >= deadline) {
                 break;
               }
               await wait(200,);
             }
             /* oxlint-enable eslint/no-await-in-loop */
-            expect(await isThere(join(worktree, TIMER_ONLY_ENDED_ON_ITS_OWN_MARKER,)),).toBe(true,);
+            expect(await isThere(marker,),).toBe(true,);
           },
         },),
         it({

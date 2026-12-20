@@ -16,6 +16,11 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 export const AGENT_WATCH_DEADLINE_LINE = 'DEADLINE passed, every code round still runs; no agent ended';
 
 /**
+ A look that failed, as a symbol so no failure line can be mistaken for one.
+ */
+const NO_FAILURE: unique symbol = Symbol('the last look answered');
+
+/**
  What one look of the agent watch found.
  */
 export type AgentWatchLook = {
@@ -95,8 +100,8 @@ export type AgentWatchWaitRequest = {
 function failureLineOf(error: unknown,): string {
   return caughtValueText(error,)
     .replaceAll(
-      '\n',
-      ' ',
+    '\n',
+    ' ',
     )
     .trim();
 }
@@ -166,7 +171,7 @@ export async function waitForAgentFindings({
   /**
    The failure of the last look, cleared by a look that answered.
    */
-  const state: { failure?: string } = {};
+  const state: { failure: string | typeof NO_FAILURE } = { failure: NO_FAILURE, };
   /* oxlint-disable eslint/no-await-in-loop -- a look, then a wait, then the next look: the wait is what keeps the watch up
      while the agents work, and a promise per look would put every look at once. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -174,22 +179,31 @@ export async function waitForAgentFindings({
      What the session's agents look like now, or the line naming why this look could not read them.
      */
     const looked = await lookOrFailure({ look, },);
-    if (looked.found !== undefined) {
-      state.failure = undefined;
-      for (const notice of looked.found.notices) {
+    /**
+     What the look found, or why it failed.
+     */
+    const {
+      found,
+      failure,
+    } = looked;
+    if (found !== undefined) {
+      state.failure = NO_FAILURE;
+      for (const notice of found.notices) {
         report(notice,);
       }
-      if (looked.found.lines
-        .length
-        > 0) {
+      /**
+       The lines to act on this look found.
+       */
+      const { lines, } = found;
+      if (lines.length > 0) {
         return {
-          lines: looked.found.lines,
+          lines,
           endedByAgent: true,
         };
       }
     }
     else {
-      state.failure = looked.failure ?? 'the look failed without a message';
+      state.failure = failure ?? 'the look failed without a message';
       report(`STATE READ FAILED: ${state.failure}; looking again`,);
     }
     /**
@@ -197,7 +211,7 @@ export async function waitForAgentFindings({
      */
     const left = deadline - now();
     if (left <= 0) {
-      return (state.failure === undefined)
+      return (state.failure === NO_FAILURE)
         ? {
           lines: [AGENT_WATCH_DEADLINE_LINE,],
           endedByAgent: false,

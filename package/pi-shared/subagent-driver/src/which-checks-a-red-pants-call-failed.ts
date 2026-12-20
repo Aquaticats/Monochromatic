@@ -10,7 +10,10 @@
  @module
  */
 
-import type { PantsCheck, PantsInvocation, } from './pants-invocations-of-a-landings-checks.ts';
+import type {
+  PantsCheck,
+  PantsInvocation,
+} from './pants-invocations-of-a-landings-checks.ts';
 import type {
   CommandOutput,
 } from './run-command.ts';
@@ -128,10 +131,18 @@ function lintSummaryIsRed(line: string,): boolean {
     .filter(function nonempty(word,) {
       return word !== '';
     },);
-  if ((words.length < 5) || (words[1] !== 'warnings') || (words[2] !== 'and') || (!(words[4] ?? '').startsWith('errors',))) {
+  /**
+   The summary's warning count, connecting word, error count and ending word.
+   */
+  const [warningsText, warningsWord, andWord, errorsText, errorsWord,] = words;
+  if ((warningsWord !== 'warnings')
+    || (andWord !== 'and')
+    || (errorsText === undefined)
+    || (errorsWord === undefined)
+    || (!errorsWord.startsWith('errors',))) {
     return false;
   }
-  return ((Number(words[0],) > 0) || (Number(words[3],) > 0));
+  return ((Number(warningsText,) > 0) || (Number(errorsText,) > 0));
 }
 
 /**
@@ -194,8 +205,8 @@ export function failureDetailLinesOf({ output, }: { readonly output: string },):
      */
     const trimmed = line.trim()
       .slice(
-        0,
-        FAILURE_DETAIL_CHARACTERS,
+      0,
+      FAILURE_DETAIL_CHARACTERS,
       );
     if (kept.includes(trimmed,)) {
       continue;
@@ -273,10 +284,14 @@ export function failedTargetsNamedByPants({ output, }: { readonly output: string
     if (close === (-1)) {
       continue;
     }
-    named.add(withoutRootSlashes(line.slice(
+    /**
+     The target address this failure sentence named.
+     */
+    const target = line.slice(
       at + PROCESS_TARGET_OPEN.length,
       close,
-    ),),);
+    );
+    named.add(withoutRootSlashes(target,),);
   }
   return named;
 }
@@ -305,7 +320,10 @@ function pantsWordsOfOneCheck({
   /**
    The pass-through words every check of the call shares.
    */
-  const forwarded = invocation.checks[0]?.request.words ?? [];
+  const forwarded = invocation.checks[0]
+    ?.request
+    .words
+    ?? [];
   return [
     NO_PANTSD,
     invocation.goal,
@@ -390,11 +408,13 @@ export async function outcomesOfARedPantsCall({
    The targets Pants' failure sentences named.
    */
   const namedFailures = failedTargetsNamedByPants({ output, },);
-  if (invocation.checks.length === 1) {
+  if (invocation.checks
+    .length
+    === 1) {
     /**
      The one check of this call.
      */
-    const check = invocation.checks[0];
+    const [check,] = invocation.checks;
     if (check === undefined) {
       return {
         outcomes: [],
@@ -419,6 +439,9 @@ export async function outcomesOfARedPantsCall({
   /* oxlint-disable eslint/no-await-in-loop -- each check is run alone after the wave failed, one Pants call after another;
      see doc/lint/sequential-awaits.md. */
   for (const check of invocation.checks) {
+    /**
+     What this check's own Pants call answered.
+     */
     const answered = await runOne(check,);
     /**
      What the check's own call printed, without terminal colour codes once the caller passes it through.

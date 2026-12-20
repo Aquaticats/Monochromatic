@@ -118,25 +118,9 @@ export function stateFileIn({
 }
 
 /**
- How one of the watch's state files is read, which a test replaces with a slow or failing read.
-
- @param file - the state file's path
-
- @returns the file's text
-
- @example
- ```ts
- const text = await readStateFile('/state/keys.txt');
- ```
- */
-export type ReadStateFile = (file: string) => Promise<string>;
-
-/**
  Reads a word file's text, or {@link NO_WORD_FILE} when it is not there yet.
 
  @param file - the word file's path
-
- @param read - how the file is read, which a test replaces
 
  @returns its text, or the symbol
 
@@ -145,9 +129,9 @@ export type ReadStateFile = (file: string) => Promise<string>;
  const text = await wordFileTextOf('/state/keys.txt',);
  ```
  */
-async function wordFileTextOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<string | typeof NO_WORD_FILE> {
+async function wordFileTextOf(file: string,): Promise<string | typeof NO_WORD_FILE> {
   try {
-    return await read(file,);
+    return await readOrdinaryFile(file,);
   }
   catch (error) {
     // A keys or handled file the session has not written yet holds no key.
@@ -170,11 +154,11 @@ async function wordFileTextOf(file: string, read: ReadStateFile = readOrdinaryFi
  const keys = await wordsOfStateFile('/state/keys.txt',);
  ```
  */
-export async function wordsOfStateFile(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<readonly string[]> {
+export async function wordsOfStateFile(file: string,): Promise<readonly string[]> {
   /**
    The file's text, or nothing for a file not written yet.
    */
-  const text = await wordFileTextOf(file, read,);
+  const text = await wordFileTextOf(file,);
   if (text === NO_WORD_FILE) {
     return [];
   }
@@ -246,11 +230,11 @@ export function handledEntryLineOf({
  const entries = await handledEntriesOf('/state/handled.txt',);
  ```
  */
-export async function handledEntriesOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<readonly HandledEntry[]> {
+export async function handledEntriesOf(file: string,): Promise<readonly HandledEntry[]> {
   /**
    The file's text, or nothing for a file not written yet.
    */
-  const text = await wordFileTextOf(file, read,);
+  const text = await wordFileTextOf(file,);
   if (text === NO_WORD_FILE) {
     return [];
   }
@@ -317,9 +301,9 @@ export async function handledEntriesOf(file: string, read: ReadStateFile = readO
  const text = await jsonStateTextOf('/state/silent-told.json',);
  ```
  */
-async function jsonStateTextOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<string | typeof NO_JSON_STATE> {
+async function jsonStateTextOf(file: string,): Promise<string | typeof NO_JSON_STATE> {
   try {
-    return await read(file,);
+    return await readOrdinaryFile(file,);
   }
   catch (error) {
     // A state file the watch has not written yet holds no state.
@@ -347,16 +331,14 @@ async function jsonStateTextOf(file: string, read: ReadStateFile = readOrdinaryF
 export async function jsonStateOf({
   file,
   empty,
-  read = readOrdinaryFile,
 }: {
   readonly file: string;
   readonly empty: string;
-  readonly read?: ReadStateFile;
 },): Promise<string> {
   /**
    The file's text, or nothing for a file not written yet.
    */
-  const text = await jsonStateTextOf(file, read,);
+  const text = await jsonStateTextOf(file,);
   return (text === NO_JSON_STATE) ? empty : text;
 }
 
@@ -372,14 +354,13 @@ export async function jsonStateOf({
  const told = await silentToldOf('/state/silent-told.json',);
  ```
  */
-export async function silentToldOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<Readonly<Record<string, number>>> {
+export async function silentToldOf(file: string,): Promise<Readonly<Record<string, number>>> {
   /**
    The file's JSON text.
    */
   const shown = await jsonStateOf({
     file,
     empty: '{}',
-    read,
   },);
   return parsedNumberRecordOf({
     shown,
@@ -399,14 +380,13 @@ export async function silentToldOf(file: string, read: ReadStateFile = readOrdin
  const told = await spinningToldOf('/state/spinning-told.json',);
  ```
  */
-export async function spinningToldOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<readonly string[]> {
+export async function spinningToldOf(file: string,): Promise<readonly string[]> {
   /**
    The file's JSON text.
    */
   const shown = await jsonStateOf({
     file,
     empty: '[]',
-    read,
   },);
   return parsedStringListOf(shown,);
 }
@@ -423,14 +403,13 @@ export async function spinningToldOf(file: string, read: ReadStateFile = readOrd
  const sent = await sentBackOnTurnCapOf('/state/sent-back-on-turn-cap.json',);
  ```
  */
-export async function sentBackOnTurnCapOf(file: string, read: ReadStateFile = readOrdinaryFile,): Promise<Readonly<Record<string, number>>> {
+export async function sentBackOnTurnCapOf(file: string,): Promise<Readonly<Record<string, number>>> {
   /**
    The file's JSON text.
    */
   const shown = await jsonStateOf({
     file,
     empty: '{}',
-    read,
   },);
   return parsedNumberRecordOf({
     shown,

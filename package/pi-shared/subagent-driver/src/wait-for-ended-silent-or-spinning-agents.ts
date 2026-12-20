@@ -170,8 +170,22 @@ const ending = await waitForAgentFindings({
   intervalMilliseconds: options.periodSeconds * MILLISECONDS_PER_SECOND,
 },);
 
+/**
+ The watch's last lines as one block of text.
+ */
+/**
+ What the watch ended with: its lines and whether an agent's end ended the wait.
+ */
+const {
+  lines,
+  endedByAgent,
+} = ending;
+/**
+ The watch's last lines as one block of text.
+ */
+const endingText = lines.join('\n',);
 process.stdout
-  .write(`${ending.lines.join('\n',)}\n`,);
+  .write(`${endingText}\n`,);
 // A watch that ended for a reason other than an agent's end (its deadline, or state files it still could not read) says so in its
 // last line and its exit status.
-process.exitCode = ending.endedByAgent ? 0 : 1;
+process.exitCode = endedByAgent ? 0 : 1;

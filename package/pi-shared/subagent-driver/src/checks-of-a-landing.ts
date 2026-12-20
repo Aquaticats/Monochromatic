@@ -288,11 +288,15 @@ async function runPantsInvocation({
     },),);
   }
   for (const outcome of read.outcomes) {
-    lines.push(timedLineOf({
-      line: outcome.passed
-        ? `${outcome.what} passed`
-        : `${outcome.what} FAILED${(outcome.detailLines.length === 0) ? '' : ` ${JSON.stringify(outcome.detailLines,)}`}`,
-    },),);
+    /**
+     This check's own line: its name and whether it passed, and the bounded failing lines when it failed.
+     */
+    const detail = (outcome.detailLines
+      .length
+      === 0)
+      ? ''
+      : ` ${JSON.stringify(outcome.detailLines,)}`;
+    lines.push(timedLineOf({ line: `${outcome.what} ${outcome.passed ? 'passed' : 'FAILED'}${detail}`, },),);
   }
   /**
    The checks that failed when each was run alone.

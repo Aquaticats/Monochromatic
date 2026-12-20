@@ -162,40 +162,64 @@ export type ChosenSession = {
 };
 
 /**
- Says why one run folder has no session file to resume, or nothing when it has one.
+ One run folder's summary, or why it holds none.
+ */
+type AttemptSummaryText = {
+  /**
+   The summary's text, when it could be read.
+   */
+  readonly text?: string;
+
+  /**
+   Why the folder holds no readable summary, when it holds none.
+   */
+  readonly missing?: string;
+};
+
+/**
+ Why one run folder has no session file to resume, or the session file it has.
+ */
+type AttemptSession = {
+  /**
+   The session file, when the attempt has one.
+   */
+  readonly sessionFile?: string;
+
+  /**
+   Why the attempt has no session file, when it has none.
+   */
+  readonly missing?: string;
+};
+
+/**
+ Reads one run folder's summary, or says why the folder holds none.
 
  @param runsFolder - the folder the driver writes one run folder per run into
 
  @param folder - the run folder's name
 
- @returns the session file, or the reason the attempt holds none
+ @returns the summary's text, or why it could not be read
 
  @example
  ```ts
- const found = await sessionInAttempt({ runsFolder: '/runs', folder: 'a-1' },);
+ const read = await summaryTextOfAttempt({ runsFolder: '/runs', folder: 'a-1' },);
  ```
  */
-async function sessionInAttempt({
+async function summaryTextOfAttempt({
   runsFolder,
   folder,
 }: {
   readonly runsFolder: string;
   readonly folder: string;
-},): Promise<{ readonly sessionFile?: string; readonly missing?: string }> {
-  /**
-   The summary file's path.
-   */
-  const summaryFile = join(
-    runsFolder,
-    folder,
-    SUMMARY_FILE_NAME,
-  );
-  /**
-   The summary's text, when it could be read.
-   */
-  let shown: string;
+},): Promise<AttemptSummaryText> {
   try {
-    shown = await readOrdinaryFile(summaryFile,);
+    return {
+      text: await readOrdinaryFile(join(
+        runsFolder,
+        folder,
+        SUMMARY_FILE_NAME,
+      ),),
+    };
   }
   catch (error) {
     if ((errorCodeOf(error,) === MISSING_PATH_CODE) || (error instanceof NotAnOrdinaryFileError)) {
@@ -217,34 +241,83 @@ async function sessionInAttempt({
     }
     throw error;
   }
+}
+
+/**
+ Reads the session file one summary's text names, or says why it names none.
+
+ @param shown - the summary's JSON text
+
+ @returns the session file, or why the summary names none
+
+ @example
+ ```ts
+ const found = sessionInSummaryText('{"sessionStats":{"sessionFile":"/s/a.jsonl"}}');
+ ```
+ */
+function sessionInSummaryText(shown: string,): AttemptSession {
+  return (function parseSummary(): AttemptSession {
+    try {
+      /**
+       What the summary parsed as.
+       */
+      const parsed: unknown = JSON.parse(shown,);
+      if (!isRecord(parsed,)) {
+        return { missing: `its ${SUMMARY_FILE_NAME} is not a JSON object`, };
+      }
+      /**
+       The summary's fields.
+       */
+      const { sessionStats, } = fieldsOf(parsed,);
+      if (!isRecord(sessionStats,)) {
+        return { missing: `its ${SUMMARY_FILE_NAME} names no sessionStats`, };
+      }
+      /**
+       The session file's path.
+       */
+      const { sessionFile, } = fieldsOf(sessionStats,);
+      return ((typeof sessionFile) === 'string')
+        ? { sessionFile, }
+        : { missing: `its ${SUMMARY_FILE_NAME} names no sessionFile`, };
+    }
+    catch (_error: unknown) {
+      return { missing: `its ${SUMMARY_FILE_NAME} is not JSON`, };
+    }
+  })();
+}
+
+/**
+ Says why one run folder has no session file to resume, or nothing when it has one.
+
+ @param runsFolder - the folder the driver writes one run folder per run into
+
+ @param folder - the run folder's name
+
+ @returns the session file, or the reason the attempt holds none
+
+ @example
+ ```ts
+ const found = await sessionInAttempt({ runsFolder: '/runs', folder: 'a-1' },);
+ ```
+ */
+async function sessionInAttempt({
+  runsFolder,
+  folder,
+}: {
+  readonly runsFolder: string;
+  readonly folder: string;
+},): Promise<AttemptSession> {
   /**
-   What the summary parsed as.
+   The summary's text, or why the folder has none.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(shown,);
+  const read = await summaryTextOfAttempt({
+    runsFolder,
+    folder,
+  },);
+  if (read.text === undefined) {
+    return { missing: read.missing ?? `its ${SUMMARY_FILE_NAME} could not be read`, };
   }
-  catch (_error: unknown) {
-    return { missing: `its ${SUMMARY_FILE_NAME} is not JSON`, };
-  }
-  if (!isRecord(parsed,)) {
-    return { missing: `its ${SUMMARY_FILE_NAME} is not a JSON object`, };
-  }
-  /**
-   The summary's fields.
-   */
-  const { sessionStats, } = fieldsOf(parsed,);
-  if (!isRecord(sessionStats,)) {
-    return { missing: `its ${SUMMARY_FILE_NAME} names no sessionStats`, };
-  }
-  /**
-   The session file's path.
-   */
-  const { sessionFile, } = fieldsOf(sessionStats,);
-  if ((typeof sessionFile) !== 'string') {
-    return { missing: `its ${SUMMARY_FILE_NAME} names no sessionFile`, };
-  }
-  return { sessionFile, };
+  return sessionInSummaryText(read.text,);
 }
 
 /**
@@ -286,8 +359,12 @@ export async function sessionFileOfNewestRun({
    One line for each newer attempt that holds no session file.
    */
   const skipped: string[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- the attempts are read newest first so the newest one with a session stops the
+     search; see doc/lint/sequential-awaits.md. */
   for (const attempt of attempts) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the attempts are read newest first so the newest one with a session stops the search; see doc/lint/sequential-awaits.md
+    /**
+     What this attempt holds: a session file, or why it has none.
+     */
     const found = await sessionInAttempt({
       runsFolder,
       folder: attempt.folder,
@@ -300,6 +377,7 @@ export async function sessionFileOfNewestRun({
     }
     skipped.push(`skipped attempt ${attempt.folder}: ${found.missing ?? `it holds no session file`}`,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   throw new SendBackOfAnEndedAgentError(
     `${name} has no attempt with a session in ${runsFolder}: ${skipped.join('; ')}.`,
   );

@@ -242,7 +242,9 @@ export async function ensureWorktreeOfAnEndedAgent({
   },);
   if (added.leftRunning === true) {
     throw new SendBackOfAnEndedAgentError(
-      `the worktree add for ${worktree} was left running: ${added.problem ?? added.stderr.trim()}`,
+      `the worktree add for ${worktree} was left running: ${added.problem
+        ?? added.stderr
+          .trim()}`,
     );
   }
   /**

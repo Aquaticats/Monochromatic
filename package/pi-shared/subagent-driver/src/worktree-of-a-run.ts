@@ -348,7 +348,9 @@ export async function makeWorktree({
         // however long it takes (issue 6563).
         silenceWindows: windows,
       },);
-      if ((attempted.leftRunning === true) || (attempted.status === 0) || (attempt === WORKTREE_ADD_ATTEMPTS)) {
+      if ((attempted.leftRunning === true)
+        || (attempted.status === 0)
+        || (attempt === WORKTREE_ADD_ATTEMPTS)) {
         return attempted;
       }
       // A failed add may have made the folder and registered the path before it was ended for showing no sign of work. Both are
@@ -377,7 +379,9 @@ export async function makeWorktree({
   if (added.leftRunning === true) {
     // The add is still running and was left running to its end: nothing is cleared, retried or deleted while it works.
     throw new GitCommandFailedError(
-      `git worktree add for ${worktree} was left running: ${added.problem ?? added.stderr.trim()}`,
+      `git worktree add for ${worktree} was left running: ${added.problem
+        ?? added.stderr
+          .trim()}`,
     );
   }
   if (added.status !== 0) {

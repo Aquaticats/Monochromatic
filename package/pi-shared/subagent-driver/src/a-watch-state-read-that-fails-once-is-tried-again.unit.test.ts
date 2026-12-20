@@ -17,7 +17,7 @@ import {
 } from '../dist/final/node/index.mjs';
 
 await describe({
-  name: 'waitForAgentFindings',
+  name: waitForAgentFindings.name,
   children: [
     it({
       name: 'tries a slow state read again within its deadline, names it in one line and reports the ended agent',

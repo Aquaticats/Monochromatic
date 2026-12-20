@@ -26,6 +26,7 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { leaveTheAddRunning, } from './leaving-the-add-running.ts';
 import {
   aTreeNoLookHasSeen,
   lookAtTheTreeOfAnAdd,
@@ -318,59 +319,6 @@ async function watchTheAdd({
     watch.stoppedForSilence = true;
     return;
   }
-}
-
-/**
- Leaves a still-running command running: hands each of its pipes to a detached keeper that drains it, and lets this process end
- without waiting for the command.
-
- A pipe whose reader ended would break the next write the add makes, so a keeper holds each read end until the add closes it; the
- keeper is a Node process that reads and discards its standard input, and it ends when the add's pipe closes.
-
- @param child - the still-running command
-
- @example
- ```ts
- leaveTheAddRunning({ child, });
- ```
- */
-function leaveTheAddRunning({ child, }: { readonly child: ChildProcess },): void {
-  for (const stream of [
-    child.stdout,
-    child.stderr,
-  ]) {
-    if (stream === null) {
-      continue;
-    }
-    stream.removeAllListeners('data',);
-    stream.pause();
-    /**
-     The detached keeper draining this stream's pipe until the add closes it.
-     */
-    const keeper = spawn(
-      process.execPath,
-      [
-        '-e',
-        'process.stdin.resume()',
-      ],
-      {
-        stdio: [
-          stream,
-          'ignore',
-          'ignore',
-        ],
-        detached: true,
-      },
-    );
-    keeper.on(
-      'error',
-      function keeperUnableToStart() {
-        // A keeper that could not start leaves the add's pipe as it was; the add still runs to its own end.
-      },
-    );
-    keeper.unref();
-  }
-  child.unref();
 }
 
 /**

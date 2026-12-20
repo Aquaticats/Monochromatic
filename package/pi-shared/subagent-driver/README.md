@@ -2087,15 +2087,17 @@ in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-
 "How a slow `git worktree add` is judged:
 a bound on silence".
 An add that goes on showing work is waited for however long it takes,
-and one that shows none is ended after the window its step runs under:
+and one that shows none stops being waited for after the window its step runs under:
 60 seconds for a quick query step and 300 for a bulk one,
 the wrapper's own two figures.
+The add is never ended, killed or abandoned:
+when the window passes the command says so and leaves the add running to its end.
 The wrapper states them in its README,
 defines them in the one file of its source that declares both windows,
 and names the subcommands that separate the two kinds of step there too.
 `CLI_GIT_CHILD_WAIT_SECONDS` in the launcher's environment gives both windows one figure of the person's own,
 read the way the wrapper reads it,
-so a launcher never ends an add on a window the wrapper would not use.
+so a launcher never stops waiting for an add on a window the wrapper would not use.
 `quiet-windows-of-the-git-wrapper.unit.test.ts` holds four controls to that source file
 and one to the wrapper's README,
 and fails when any of them would differ.
@@ -2139,31 +2141,37 @@ and a stuck add is noticed only after its window.
 Two limits are worth naming.
 An add whose copy moves no disk byte for a whole window,
 while its lines only count,
-is ended;
+stops being waited for at the window;
 a kernel that keeps a whole copy in its cache could produce that for a short while,
-and the clearing and the second attempt answer it.
-And a process wedged in an uninterruptible wait is ended at the window rather than waited for,
+and the add is left running to its end instead of being killed.
+And an add wedged in an uninterruptible wait is left running at the window rather than waited for,
 which is the opposite of what the wrapper does for the Git steps it watches itself.
 
 The launcher runs that add through `runWatchedCommand`,
 which starts the command,
 reads its standard error as it arrives,
-looks at its process tree every second,
-and sends it `SIGKILL` once a whole window has passed with no sign of work.
+and looks at its process tree every second.
+Once a whole window has passed with no sign of work it stops waiting,
+hands each of the add's pipes to a detached keeper that drains it,
+and lets its own process end without waiting for the add.
 The line the failed start then prints names the add,
 the step it last said it was in,
 the window that held,
 which kind of step that window belongs to,
 and `CLI_GIT_CHILD_WAIT_SECONDS` as what changes it,
-because an add ended on a machine that was only slow is a cost a reader has to be able to read and act on.
+and says the add was left running to its end,
+because an add left to finish on a machine that was only slow is a cost a reader has to be able to read and act on.
+No command of this package kills a `git worktree add` that is still running,
+and one that must stop waiting leaves the add running and says so.
 
-An attempt ended for its silence is cleared and tried once more,
+An attempt that ended non-zero on its own is cleared and tried once more,
 and when both attempts fail the branch the first one made is removed too:
 whoever makes a thing cleans it up,
 and `git branch --delete`,
 never the forced form,
 is what decides,
 so a branch holding anything unmerged stays and the line that says the start failed names it.
+Nothing is cleared, retried or deleted while an add is still running.
 The clearing,
 `git worktree remove --force`,
 keeps a bound of its own,
@@ -2171,7 +2179,7 @@ which is a clock of fifteen minutes:
 it is another program with another job,
 this launcher reads no progress of it,
 and leaving a clock over the add itself would make "the add's bound is progress and no longer a clock" false.
-A removal of what a killed add left took 25 to 124 seconds on 2026-11-27,
+A removal of what an ended add left took 25 to 124 seconds on 2026-11-27,
 so fifteen minutes is a bound rather than a measurement.
 The add's own children keep the pipes they were given,
 so the launcher answers at the command's own exit,
@@ -8253,7 +8261,13 @@ The watch reads the state folder's `keys.txt`,
 - When the look finds something to act on it stops and prints `ENDED <keys or twin names> <ISO time>` or the
   quiet lines above.
   Otherwise it looks again after `--period-seconds`,
-  and prints `DEADLINE passed, every code round still runs` when the deadline passes.
+  and prints `DEADLINE passed, every code round still runs; no agent ended` when the deadline passes.
+- A read of the watch's own state files that fails or takes too long prints
+  `STATE READ FAILED: <why>; looking again` in one line and is tried again on the next look within the watch's deadline.
+  A watch that still cannot read them at its deadline ends with
+  `DEADLINE passed and the watch's state files could not be read: <why>` as its last line and exits 1.
+  A watch that ends for a reason other than an agent's end, its deadline included, exits 1 and says why in its last line;
+  one that ends on an agent's end exits 0.
 
 ### `send-back-an-ended-agent`
 
@@ -8271,8 +8285,12 @@ The command continues an ended agent in its own conversation under its own run n
   brief beside the brief it was made from,
   replacing `.md` with `.whole.md` or adding `.whole.md`,
   and wraps `--turn-cap-continue`'s own brief the same way.
-- The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder of
-  that name.
+- The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder
+  that has a session.
+  A newer attempt with no session, such as one whose only record is `refused-start.json`, is skipped with one line
+  naming it and why.
+  A name with no attempt that has a session ends with one plain line naming the attempts it skipped and exits 1,
+  never with a stack trace.
   The branch is the one `git worktree list` names for
   `<checkout>/.claude/worktrees/pi-<name>`;
   when no worktree names it,
@@ -8288,6 +8306,10 @@ The command continues an ended agent in its own conversation under its own run n
   If the branch exists and `<checkout>/.claude/worktrees/pi-<name>` is gone,
   the command makes the worktree itself with
   `git worktree add <path> <branch>` before asking for the launch unit.
+  That add is waited for as long as the wrapper's notices say it is working, never killed;
+  when it must stop waiting the command leaves it running and says so in one plain line.
+  When the add has ended the command judges it by whether the worktree stands registered on the branch in
+  `git worktree list`, and goes on to start the agent in the same call.
   When no branch can be found,
   it prints one plain line naming the worktree path,
   `<name>.branch` record and `git for-each-ref`
@@ -8331,7 +8353,8 @@ The command continues an ended agent in its own conversation under its own run n
   the manager's command did not end at 0.
 
 The commands' unit tests are `src/send-back-an-ended-agent.unit.test.ts`,
-`src/the-agent-watch-names-ended-silent-spinning-and-turn-capped-agents.unit.test.ts` and
+`src/the-agent-watch-names-ended-silent-spinning-and-turn-capped-agents.unit.test.ts`,
+`src/a-watch-state-read-that-fails-once-is-tried-again.unit.test.ts` and
 `src/the-agent-watch-names-are-read-from-the-built-package.unit.test.ts`.
 Each uses a throwaway home and stand-ins for the manager,
 `systemd-run`,
@@ -8473,6 +8496,12 @@ A landing:
    and different goals run in concurrent Pants calls;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
+   A red Pants call names each check of it that failed and each that passed,
+   and quotes the failing check's own failing lines bounded, never the first line of the wave.
+   Pants prints one `ProcessExecutionFailure` and its `Completed:` line for every target, failing ones included,
+   so a red call holding more than one check cannot tell the checks apart:
+   the landing says so and runs each check of that call again on its own to find out which failed and which passed,
+   keeping each check's own output in its `land-<task>.log`.
 6. On any failing check prints
    `RED, no issue touched: [...] (<branch> landed on main and a check after the merge is red)` and exits 1.
    Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
