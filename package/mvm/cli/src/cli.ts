@@ -156,7 +156,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|hetzner|libvirt|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <beam|gcloud|hetzner|libvirt|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
   },
 );
 

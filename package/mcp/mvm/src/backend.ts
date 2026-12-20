@@ -27,7 +27,7 @@ import {
 /**
  Every kind a call may name, alphabetical and joined as the refusal below lists them.
  */
-const KIND_LIST: string = Object.keys(BACKENDS,)
+export const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
   .toSorted()
   .join(', ',);
 
@@ -48,7 +48,7 @@ const KIND_LIST: string = Object.keys(BACKENDS,)
  ```
  */
 export const BACKEND_ARGUMENT: DescribedString = requiredString(
-  `Backend to target, which every call must name: ${KIND_LIST}. There is no default, and a call that names none is refused. There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call.`,
+  `Backend to target, which every call must name: ${BACKEND_KIND_LIST}. There is no default, and a call that names none is refused. There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call; under the gcloud backend this build carries listing, destroy, folder leftovers and sizes, and creating a machine is refused until a later round adds it.`,
 );
 
 /**
@@ -78,7 +78,7 @@ export function backendFromArgs(
   const raw = ((typeof args.backend) === 'string') ? args.backend : '';
   if (raw === '') {
     throw new Error(
-      `no backend named: every mvm tool call names one with its \`backend\` argument, one of ${KIND_LIST}`,
+      `no backend named: every mvm tool call names one with its \`backend\` argument, one of ${BACKEND_KIND_LIST}`,
     );
   }
   return selectBackend(resolveBackendKind(raw,),);

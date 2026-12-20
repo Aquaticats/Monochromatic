@@ -11,9 +11,13 @@ import {
 import packageManifest from '../package.json' with { type: 'json', };
 
 import {
+  BACKEND_KIND_LIST,
+} from './backend.ts';
+import {
   execTool,
   runTool,
-} from './tools-exec.ts';import {
+} from './tools-exec.ts';
+import {
   createTool,
   destroyTool,
 } from './tools-lifecycle-mutate.ts';
@@ -43,7 +47,7 @@ const server = createMcpServer({
     title: 'mvm VM manager',
     instructions:
       'Manages throwaway virtual machines for running commands that could crash or exhaust the host. '
-        + 'Every call must name its `backend` argument, one of libvirt, hetzner or ovh: there is no default, '
+        + `Every call must name its \`backend\` argument, one of ${BACKEND_KIND_LIST}: there is no default, `
         + 'and a call that names none is refused rather than resolved to a backend the caller never chose. '
         + 'Nothing records which backend a VM was created on, so every follow-up call must repeat the '
         + 'same `backend` argument used at create time, and `list_vms` only ever shows one backend at a time. '

@@ -17,7 +17,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives beam, hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives beam, gcloud, hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -50,6 +50,16 @@ and guest agent.
    Runs on any platform;
    asks for spot capacity first and falls back to a tier that cannot be interrupted,
    and spends real money.
+- **gcloud**:
+   Google Compute Engine instances driven through the `gcloud` command.
+   Runs on any platform;
+   uses the existing `gcloud` login,
+   runs an IAP tunnel with Cloud NAT by default and spends real money.
+   This build carries the backend's records,
+   listing,
+   destroy,
+   folder leftovers and sizes;
+   creating and reaching a machine is refused until a later round adds it.
 - **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
@@ -113,6 +123,18 @@ etc.) that you used to create the VM.
 `mvm shell` is refused on this backend because an interactive shell would need SSH,
 and the machines carry no SSH service;
 use `mvm --backend beam exec` for a command.
+
+### gcloud backend
+
+- The Google Cloud CLI (`gcloud`) on `PATH`,
+   or `MVM_GCLOUD_COMMAND` set to a JSON array naming it,
+   for example `["gcloud"]`
+- An existing `gcloud` login and configured project,
+   or `MVM_GCLOUD_PROJECT` naming the project id;
+   mvm runs the command and
+   never reads `gcloud`'s configuration file or handles its credential
+- Cross-platform:
+   no local hypervisor required
 
 ### hetzner backend
 
@@ -412,6 +434,76 @@ a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
 
+## The Google Cloud backend
+
+`mvm --backend gcloud` drives the `gcloud` command,
+never a Compute Engine client library:
+the command owns the account credential in `gcloud`'s own configuration,
+which mvm never reads,
+and every diagnostic masks the project id to its first two letters and an ellipsis,
+as `bl...`.
+The command is chosen with `MVM_GCLOUD_COMMAND` in the same JSON-array form as
+`MVM_BEAM_COMMAND`,
+and defaults to `gcloud`.
+
+The project is `MVM_GCLOUD_PROJECT` when set,
+otherwise the configured `gcloud` project read with `gcloud config get-value project`.
+There is no default region:
+every zone `gcloud compute zones list` answers is searched in its own order,
+and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or
+whitespace-separated zones and regions,
+a region expanding to its zones in gcloud's order.
+`MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
+no external address,
+SSH and file transfer through an IAP tunnel,
+egress through Cloud NAT)
+or `external-ip`.
+`MVM_GCLOUD_MACHINE_TYPE` and `--server-type` name a machine type outright and refuse
+a floor beside them,
+naming both ways.
+
+This build carries the backend's base,
+records and listing,
+and what it does rests on the stand-in `gcloud` command and the probe record of
+2026-12-19,
+not on a live create:
+`mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
+prints each `mvm-` machine with its state,
+size and region,
+and masks every project id,
+address and provider link.
+`mvm --backend gcloud destroy <name>` searches every zone,
+deletes each machine of the name,
+and returns only once two listing reads an interval apart find the machine and its
+boot disk gone;
+a destroy that cannot confirm it says so and names `mvm --backend gcloud list` and
+`mvm --backend gcloud destroy <name>`.
+`mvm --backend gcloud leftovers` names folders under the vms directory that no
+Google Cloud machine is behind.
+`mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
+filters them to the floors of 4 vCPUs and 8 GiB by default,
+and marks the cheapest fitting type by the pinned spot rates read on 2026-12-19,
+which are held in `src/backend/gcloud/config.ts` beside that day;
+a machine type with no pinned row falls back to the smallest by vCPUs and then memory,
+and its row says the price was not read.
+The pinned table names each machine type's accepted boot disk type:
+N4,
+C3,
+C4 and C4A take `hyperdisk-balanced`,
+and N2 and E2 take `pd-balanced`,
+because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
+(`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
+The standard rate measured by the probe for `n4-highcpu-4` in `northamerica-northeast1`
+is in the table;
+every other standard rate is absent so a standard create would say it is unmeasured.
+Creating,
+cloning,
+reaching and updating a Google Cloud machine are refused by this build
+until a later round adds them.
+The backend is registered as `gcloud`,
+its stored-credential list is empty,
+and the MCP server lists it among the backends it accepts.
+
 ## Usage
 
 These examples name `libvirt`,
@@ -622,8 +714,10 @@ Which size a backend takes among the ones that meet both floors is that backend'
 and each backend's subsection says what it takes:
 the libvirt backend gives exactly the numbers,
 the Hetzner backend takes the smallest server type that fits,
-and the OVHcloud backend takes the cheapest size that fits,
-or the smallest numbers when no hourly price can be read.
+the OVHcloud backend takes the cheapest size that fits,
+or the smallest numbers when no hourly price can be read,
+and the Google Cloud backend takes the cheapest type that fits by the pinned spot table,
+or the smallest by vCPUs and then memory when no row was priced.
 
 ### Seeing what a create would take, without creating it
 
@@ -680,6 +774,15 @@ What each backend prints:
   when that read fails the figures are printed without one.
   With no numbers the rows are the types the default floors of 4 vCPUs and 8 GiB select,
   and the header says the floors are the default's and not the caller's.
+- **Google Cloud**:
+  the selected zones,
+  how many offered machine types fit both floors,
+  and the cheapest four by the pinned spot rate read on 2026-12-19,
+  each naming its region,
+  its vCPUs and memory,
+  and its accepted boot disk type,
+  with the one a create would take marked the same way;
+  a type with no pinned row says the price was not read.
 - **libvirt**:
   the one guest a create would allocate,
   its virtual CPUs,

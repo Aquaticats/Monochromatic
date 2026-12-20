@@ -38,6 +38,7 @@ export const NO_CREDENTIAL_STORE_FAILURE: unique symbol = Symbol('NO_CREDENTIAL_
  */
 export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly string[]>> = Object.freeze({
   beam: [],
+  gcloud: [],
   hetzner: ['HCLOUD_TOKEN',],
   libvirt: [],
   ovh: [

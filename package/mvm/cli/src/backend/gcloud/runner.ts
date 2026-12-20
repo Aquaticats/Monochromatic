@@ -1,0 +1,376 @@
+/**
+ Running the `gcloud` command and resolving the project every operation runs in.
+
+ One runner starts the command with a JSON standard output and an optional
+ deadline, and answers its status and both streams. The provider's identifiers,
+ project id, account names, addresses, UUIDs and links never travel further:
+ masking lives in `./masking.ts`, and a project id is reduced to its first two
+ characters and an ellipsis, as `bl...`.
+
+ @module
+ */
+
+import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+
+import {
+  ExecutableNotFoundError,
+  isMissingExecutable,
+} from '../../spawn-errors.ts';
+import {
+  GCLOUD_PROJECT_ENV,
+  GCLOUD_REMEDY,
+  gcloudCommand,
+  gcloudProjectOverride,
+  LIST_TIMEOUT_MS,
+} from './config.ts';
+import { shortProjectForm, } from './masking.ts';
+
+//region Constants
+
+/**
+ Shortest valid Google Cloud project id, in characters.
+ */
+const PROJECT_ID_MIN_LENGTH = 6;
+
+/**
+ Longest valid Google Cloud project id, in characters.
+ */
+const PROJECT_ID_MAX_LENGTH = 30;
+
+//endregion Constants
+
+//region Running
+
+/**
+ What one run of the `gcloud` command answered.
+
+ @example
+ ```ts
+ const answer: GcloudAnswer = { status: 0, stderr: '', stdout: '[]', timedOut: false };
+ ```
+ */
+export type GcloudAnswer = {
+  /**
+   Exit status, or absent when the command did not end by itself (a signal, or
+   the deadline stopped it).
+   */
+  readonly status?: number;
+  /**
+   Everything the command wrote on standard output.
+   */
+  readonly stdout: string;
+  /**
+   Everything the command wrote on standard error.
+   */
+  readonly stderr: string;
+  /**
+   Whether this call's deadline or abort signal ended the command.
+   */
+  readonly timedOut: boolean;
+};
+
+/**
+ Turns a nano-spawn failure into a gcloud answer, keeping the exit status and
+ both streams, or throws when the executable itself could not be started.
+
+ @param error - rejection from nano-spawn
+
+ @param executable - the configured executable, named when it is missing
+
+ @returns the answer the failed command gave
+
+ @throws {@link ExecutableNotFoundError} when the executable is missing
+
+ @example
+ ```ts
+ const answer = failureAnswer({ error, executable: 'gcloud' });
+ ```
+ */
+function failureAnswer({
+  error,
+  executable,
+}: {
+  readonly error: unknown;
+  readonly executable: string;
+},): GcloudAnswer {
+  if (isMissingExecutable(error,)) {
+    throw new ExecutableNotFoundError({
+      cause: error,
+      executable,
+      remedy: GCLOUD_REMEDY,
+    },);
+  }
+  if (error instanceof SubprocessError) {
+    return {
+      stderr: error.stderr,
+      stdout: error.stdout,
+      ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      timedOut: error.isCanceled,
+    };
+  }
+  throw error;
+}
+
+/**
+ Runs the `gcloud` command once, captures both streams, and bounds the wait
+ with a deadline and an optional abort signal.
+
+ @param args - words after the executable's own
+
+ @param deadlineMs - milliseconds the command may run, or omitted for no bound
+
+ @param formatJson - whether `--format=json` is added, the default for every
+ compute command; `gcloud config get-value project` is asked without it
+
+ @param signal - abort signal that stops the command
+
+ @returns the status and both streams
+
+ @throws {@link ExecutableNotFoundError} when the `gcloud` command cannot be started
+
+ @example
+ ```ts
+ const answer = await runGcloud({ args: ['compute', 'instances', 'list'], deadlineMs: 60_000 });
+ ```
+ */
+export async function runGcloud({
+  args,
+  deadlineMs,
+  formatJson = true,
+  signal,
+}: {
+  readonly args: readonly string[];
+  readonly deadlineMs?: number;
+  readonly formatJson?: boolean;
+  readonly signal?: AbortSignal;
+},): Promise<GcloudAnswer> {
+  /**
+   Command mvm runs for Google Cloud, read at call time.
+   */
+  const [executable, ...leading] = gcloudCommand();
+  /**
+   When this call started, used to tell a deadline stop from a signal stop.
+   */
+  const startedAt = Date.now();
+  try {
+    /**
+     What the successful command printed.
+     */
+    const result = await nanoSpawn(
+      executable,
+      [
+        ...leading,
+        ...args,
+        ...((formatJson) ? ['--format=json',] : []),
+      ],
+      {
+        stdin: 'ignore',
+        ...(deadlineMs === undefined ? {} : {
+          killSignal: 'SIGKILL' as const,
+          timeout: deadlineMs,
+        }),
+        ...(signal === undefined ? {} : { signal, }),
+      },
+    );
+    return {
+      stderr: result.stderr,
+      status: 0,
+      stdout: result.stdout,
+      timedOut: false,
+    };
+  }
+  catch (error: unknown) {
+    /**
+     What the failed command answered.
+     */
+    const answer = failureAnswer({
+      error,
+      executable,
+    },);
+    if (answer.timedOut) {
+      /**
+       Whether the caller's own signal was what stopped this command.
+       */
+      const aborted = signal?.aborted === true;
+      if (!aborted) {
+        /**
+         Milliseconds since this call started, compared with its deadline.
+         */
+        const elapsed = Date.now() - startedAt;
+        return {
+          ...answer,
+          timedOut: (deadlineMs !== undefined) && (elapsed >= deadlineMs),
+        };
+      }
+    }
+    return answer;
+  }
+}
+
+//endregion Running
+
+//region Project
+
+/**
+ The project a Google Cloud operation runs in, together with the masked form
+ its diagnostics print and the `--project` argument its commands carry.
+
+ @example
+ ```ts
+ const project = await resolveGcloudProject();
+ ```
+ */
+export type GcloudProject = {
+  /**
+   Project id, never printed.
+   */
+  readonly id: string;
+  /**
+   Masked form every message prints instead of the id, as `bl...`.
+   */
+  readonly shortForm: string;
+  /**
+   `--project` argument when the caller named the project through
+   {@link GCLOUD_PROJECT_ENV}, empty when `gcloud`'s configured project is used.
+   */
+  readonly projectArgs: readonly string[];
+};
+
+/**
+ Whether `value` has the shape of a Google Cloud project id: 6 to 30 lowercase
+ letters, digits and hyphens, starting with a lowercase letter and ending with a
+ letter or digit.
+
+ @param value - candidate project id
+
+ @returns whether the value has the project id shape
+
+ @example
+ ```ts
+ looksLikeGcloudProjectId('blue-example-project'); // true
+ looksLikeGcloudProjectId('BAD'); // false
+ ```
+ */
+function looksLikeGcloudProjectId(value: string,): boolean {
+  if ((value.length < PROJECT_ID_MIN_LENGTH) || (value.length > PROJECT_ID_MAX_LENGTH))
+    return false;
+  /**
+   Characters of the value.
+   */
+  const chars = value.split('',);
+  if (!chars.every(function projectChar(c,) {
+    return ((c >= 'a') && (c <= 'z'))
+      || ((c >= '0') && (c <= '9'))
+      || (c === '-');
+  },)) {
+    return false;
+  }
+  if ((!((chars.at(0,) ?? '') >= 'a'))
+    || (!((chars.at(0,) ?? '') <= 'z'))) {
+    return false;
+  }
+  return !value.endsWith('-',);
+}
+
+/**
+ Builds the project record for one id.
+
+ @param id - validated project id
+
+ @param namedByCaller - whether {@link GCLOUD_PROJECT_ENV} named it, which
+ makes every command carry `--project`
+
+ @returns the project record
+
+ @example
+ ```ts
+ const project = projectRecord({ id: 'blue-example-project', namedByCaller: false });
+ ```
+ */
+function projectRecord({
+  id,
+  namedByCaller,
+}: {
+  readonly id: string;
+  readonly namedByCaller: boolean;
+},): GcloudProject {
+  return {
+    id,
+    projectArgs: namedByCaller ? [`--project=${id}`,] : [],
+    shortForm: shortProjectForm(id,),
+  };
+}
+
+/**
+ Resolves the Google Cloud project every operation runs in: the id named by
+ {@link GCLOUD_PROJECT_ENV} when the environment names one, otherwise the
+ project `gcloud` itself is configured with.
+
+ The project id never appears in a thrown message: the failure names the
+ variable and the `gcloud config set project` command instead.
+
+ @returns the project record
+
+ @throws Error when the environment names no valid project id and `gcloud`
+ answers no usable one
+
+ @example
+ ```ts
+ const project = await resolveGcloudProject();
+ ```
+ */
+export async function resolveGcloudProject(): Promise<GcloudProject> {
+  /**
+   Project id the environment names, empty when it names none.
+   */
+  const override = gcloudProjectOverride();
+  if (override !== '') {
+    if (!looksLikeGcloudProjectId(override,)) {
+      throw new Error(
+        `${GCLOUD_PROJECT_ENV} does not name a Google Cloud project id: a project id is 6 to 30 lowercase letters, digits and hyphens, begins with a letter and ends with a letter or digit`,
+      );
+    }
+    return projectRecord({
+      id: override,
+      namedByCaller: true,
+    },);
+  }
+  /**
+   What `gcloud config get-value project` answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'config',
+      'get-value',
+      'project',
+    ],
+    deadlineMs: LIST_TIMEOUT_MS,
+    formatJson: false,
+  },);
+  if (answer.timedOut) {
+    throw new Error(
+      `the gcloud command for config get-value project did not finish before its ${String(LIST_TIMEOUT_MS,)}ms deadline`,
+    );
+  }
+  if ((answer.status !== undefined) && (answer.status !== 0)) {
+    throw new Error(
+      `no Google Cloud project could be read from gcloud: the gcloud command for config get-value project exited ${String(answer.status,)}. Set ${GCLOUD_PROJECT_ENV}, or run \`gcloud config set project <PROJECT_ID>\`, and try again`,
+    );
+  }
+  /**
+   Trimmed project id gcloud printed.
+   */
+  const printed = answer.stdout
+    .trim();
+  if (!looksLikeGcloudProjectId(printed,)) {
+    throw new Error(
+      `no Google Cloud project is configured: set ${GCLOUD_PROJECT_ENV} to a project id, or run \`gcloud config set project <PROJECT_ID>\`, and try again`,
+    );
+  }
+  return projectRecord({
+    id: printed,
+    namedByCaller: false,
+  },);
+}
+
+//endregion Project
