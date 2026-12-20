@@ -30,10 +30,11 @@ The section "Held batches,
 and the tools that start,
 hold and wait for rounds" says what each does and how the session moves to them.
 
-One more command starts the waiting briefs of a queue whenever fewer agents run than its level allows,
+One more command starts the waiting briefs of a queue as soon as each is queued,
 each start standing for itself:
-`start-each-waiting-brief-the-moment-a-place-frees` reads `queue.txt`,
-`started.txt` and `level.txt` from its state folder.
+`start-each-waiting-brief-the-moment-a-place-frees` reads `queue.txt` and `started.txt` from its state folder.
+There is no agent count:
+where work runs follows `AGENTS.md` rule `LXO`.
 The section named after that command says what it does and how the session moves to it.
 
 Four commands steer the rounds a session holds and read what they answered,
@@ -3450,8 +3451,8 @@ with one provider answering on 2026-12-01,
 about 33 rounds ran without a run being ended for want of room,
 and with seven rounds running and seven batches held,
 one a pass kept ready work waiting half an hour for no reason.
-The machine-wide cap is the launcher's question,
-not this pass's.
+The machine-wide count is no gate here:
+where work runs follows `AGENTS.md` rule `LXO`.
 The gate it asks bounds what the writer pool admits:
 a pass starts no held batch while the rounds running reach the ceiling,
 which is 20 unless a session sets `--ceiling-rounds` otherwise,
@@ -3620,13 +3621,19 @@ the scratch script and the unit that runs it stay in place until the coordinatin
 `--period-seconds`,
 and `--arcstats-file`.
 
-It starts each waiting brief of a folder's queue as soon as fewer agents run than the folder's `level.txt` allows,
-each start standing for itself so a slow start holds up no other.
+It starts each waiting brief of a folder's queue as soon as it is queued,
+with no agent count:
+where work runs follows `AGENTS.md` rule `LXO`,
+use local resources first and,
+once 60% or more of any one is in use or when work cannot run locally,
+prefer external ones,
+because work never waits for room.
+Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
 The batch pass (`start-held-batches-at-the-writers-pace`) made eight briefs wait
 behind one worktree that took seven minutes to copy;
-here each brief is handed to its launcher and the next place is looked at while that start goes on.
+here each brief is handed to its launcher and the next brief is looked at while that start goes on.
 
 `--folder` is the state folder,
 `--launcher` is the program that starts one waiting brief,
@@ -3636,12 +3643,13 @@ and `--arcstats-file` is `/proc/spl/kstat/zfs/arcstats` when no caller names one
 The files are the scratch script's own,
 in `--folder`:
 `queue.txt` holds one brief folder per line in start order,
-`started.txt` gets each folder's line appended when its start begins,
-and `level.txt` holds how many agents may run at once.
+and `started.txt` gets each folder's line appended when its start begins.
+A `level.txt` left in the folder is ignored;
+no level is read.
 Each start's output is kept in `start-of-<name>.log` in that folder,
 where the name is the brief folder's last part.
-The command reads `queue.txt` and `level.txt` on every look,
-so a session changes the level or the queue while it runs.
+The command reads `queue.txt` on every look,
+so a session changes the queue while it runs.
 
 On each look it:
 
@@ -3653,16 +3661,13 @@ On each look it:
   printing `memory is short: ZFS gives its file cache away, <n> briefs wait`,
   while the smallest reading leaves less than 4 GiB plus 2 GiB for each start in flight;
 - holds it,
-  printing `<level> agents at work or starting, <n> briefs wait`,
-  while the agents systemd lists as active or activating plus the starts going reach the level;
-- holds it,
   printing `4 starts going, <n> briefs wait`,
   while four starts are going;
 - otherwise takes the head of the queue,
   removes its line from `queue.txt` under a `.new` name renamed into place,
   appends it to `started.txt`,
   writes an empty log for it and starts the launcher with the folder and 1800 seconds,
-  printing `starting <name> | <n> of <level>, cache target <n> GiB`;
+  printing `starting <name> | cache target <n> GiB`;
 - prints `the queue is empty` once when no brief waits and no start is going.
 
 A failed start is told apart and named with its reason:
@@ -3678,8 +3683,8 @@ as the scratch script left it.
 
 The launcher is a Node file,
 or a `.py` file run with `python3 -I` as the scratch `start-a-batch.py` is,
-and it is started with `startOneHeldBatch` and `reasonInAFailedLauncher` from `a-pass-of-held-batches.ts`,
-while the agents are counted through `roundsNamedInUnitListingOf` in `a-batch-started-in-turn.ts`.
+and it is started with `startOneHeldBatch` and `reasonInAFailedLauncher` from `a-pass-of-held-batches.ts`.
+No agent listing is read.
 The recursion guard refuses a copy started by itself.
 The scratch script and the unit that runs it are unchanged until the coordinating session switches:
 its command line changes only the command it runs,
@@ -3747,7 +3752,8 @@ so a caller that keeps a batch's file until the batch has started is never told 
 
 `--most-rounds-at-once` is 64,
 which the session's own script carried and cited to `doc/handover/agents-at-once-on-this-machine.md`;
-that page's section "The cap now" sets no machine-wide count any more (each provider pool's measured limit is what bounds the runs,
+that page's section "The cap now" sets no machine-wide count (each provider pool's measured limit is what bounds the runs,
+where work runs follows `AGENTS.md` rule `LXO`,
 and no run waits for a disk cap),
 so 64 is the session's own setting with no measurement on record,
 kept because it is what the queue was started under.

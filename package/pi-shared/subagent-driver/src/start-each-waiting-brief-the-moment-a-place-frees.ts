@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- `start-each-waiting-brief-the-moment-a-place-frees`: starts the next waiting brief whenever fewer agents run than the level,
- each start standing for itself so a slow start holds up no other. See `README.md` for the queue, started and level files, the
- options and the printed words.
+ `start-each-waiting-brief-the-moment-a-place-frees`: starts each waiting brief as soon as it is queued, each start standing
+ for itself so a slow start holds up no other. See `README.md` for the queue and started files, the options and the printed
+ words.
 
  Why each start stands for itself: the batch pass (`start-held-batches-at-the-writers-pace`) made eight briefs wait behind one
  worktree that took seven minutes to copy. This command hands each brief to its launcher and looks at the machine again while that
