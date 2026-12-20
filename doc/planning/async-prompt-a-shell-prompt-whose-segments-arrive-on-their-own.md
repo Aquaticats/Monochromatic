@@ -360,10 +360,377 @@ and a manifest can hold an escape sequence.
   ([the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md),
   section `How the width of text is counted`).
 - Text that goes into a prompt the shell expands is encoded for that shell at the point it is written:
-  in bash `PS1`,
-  `\`,
-  `$` and `` ` `` are escaped,
-  because `promptvars` expands them;
+  in bash,
+  the text reaches `PS1` through a shell variable that `PS1` names,
+  as Git's own `git-prompt.sh` passes a branch name,
+  because bash expands the variable and neither decodes nor expands its value;
+  escaping is not enough there,
+  since in a probe with bash 5.3 on 2026-12-20 `\# async-prompt:
+  a shell prompt whose segments arrive on their own
+
+Status:
+an unapproved draft,
+revised on 2026-12-20 after two reviews.
+Written by the Claude Code session that put the questions of 2026-12-20 to the owner.
+An independent review by DeepSeek through Pi,
+and a gate review by Claude Sonnet,
+which is a second pass because a Claude model wrote the draft,
+each read the first draft;
+this text answers their findings.
+The owner accepted it as the plan to build from on 2026-12-20
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `The async-prompt design is accepted, with three choices of what the person sees`),
+with its proposals as written.
+Each choice it rests on is the owner's and is quoted in
+[owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md);
+what this page added starts with "Proposal",
+and the owner's acceptance covers those as written.
+Nothing is built.
+The prototypes the reviews asked for are in.
+
+## What it is for
+
+`async-prompt` draws the owner's prompt in bash,
+zsh,
+fish and PowerShell,
+on Linux and for PowerShell on Windows too,
+in place of Starship.
+What it must do is in [the planning record](bash-prompt-to-replace-starship.md),
+section `What the owner requires`;
+what was measured and what each shell's prototype showed are in the same record.
+This page says how the pieces fit.
+
+## What a person sees
+
+- The prompt appears at once,
+  with every segment whose value is known at once:
+  the folder,
+  the branch,
+  an operation in progress,
+  the clock,
+  the last command's duration,
+  the user and host,
+  background jobs,
+  the container marker,
+  the shell marker and the prompt character.
+- A slow segment shows its value from the last prompt in the same folder,
+  dimmed and with a mark,
+  until its fresh result arrives.
+  In a folder seen for the first time it shows nothing until then.
+- Each fresh result replaces its own segment when it arrives,
+  whatever the others are doing.
+- When a line is too narrow,
+  whole segments flow onto more rows,
+  and the group at the right edge sits at the right edge of the last row.
+  One segment wider than the window is cut,
+  with `…` where the cut is.
+- When a command starts,
+  or a new prompt appears without one,
+  the work the earlier prompt started ends,
+  and nothing of it is painted after that.
+- The Google Cloud account is never shown unmasked,
+  not even when the configuration is wrong.
+- Where a shell cannot keep the picture right,
+  the picture is wrong;
+  section `What stays wrong` lists each case,
+  which ones mend at the next prompt and which stay in the scrollback.
+  In bash and PowerShell on Linux,
+  the start of a typed line can be painted over on the screen,
+  while what the shell runs is unchanged.
+  The owner chose that the worker ends when a continuation line appears,
+  so a command of several lines is not painted over;
+  a single long line that wraps still can be.
+
+## The parts
+
+### One program
+
+`async-prompt` is one Rust program,
+in the package `package/async-prompt/cli`,
+shaped like its sibling `package/before-enter/cli`.
+
+Proposal:
+its commands.
+
+- `async-prompt init <shell>` prints the hook for that shell,
+  kept as a file in the package and built into the program,
+  as `before-enter init` does.
+  A person adds one line to the shell's startup file.
+- `async-prompt start`,
+  which the hook runs once for each new prompt.
+  It is given what only the shell knows:
+  the window's width,
+  the last command's exit status and duration,
+  the count of background jobs.
+  It reads no Git status and starts no tool:
+  it reads files and the state file only.
+  It prints the prompt as it can be drawn at once,
+  the count of rows to reserve where the shell needs it,
+  and how to reach the worker it leaves behind.
+  It returns before the worker does any work.
+  Its time is to be measured against Starship's whole prompt here,
+  0.078 to 0.098 s;
+  no budget is chosen.
+- `async-prompt render`,
+  which zsh,
+  fish and PowerShell run when they draw the prompt again.
+  It lays out the results the worker has written so far at the width it is given,
+  and starts nothing.
+
+### When a prompt starts and ends
+
+Proposal,
+not chosen,
+and not shown as a whole by any prototype:
+each shell prototype ran one part of this cycle,
+none ran all of it for many prompts in a row.
+
+- The hook that runs before each new prompt first ends the worker of the prompt before,
+  if any,
+  then runs `async-prompt start`.
+  So an empty Enter,
+  Ctrl+C at a prompt,
+  or a line `before-enter` dropped,
+  which start no command,
+  still end the old worker when the new prompt appears.
+  Where each shell runs that hook:
+  bash at `PROMPT_COMMAND`,
+  zsh at `precmd`,
+  fish at an `--on-event fish_prompt` handler,
+  and PowerShell in the `prompt` function only when a flag the Enter key handler sets says this is a new prompt,
+  because fish and PowerShell run their prompt function again on every repaint.
+  A repaint runs `async-prompt render`,
+  never `start`.
+- The worker is also ended when a command starts:
+  bash by a command substitution in `PS0`,
+  beside the mark `before-enter` keeps there;
+  zsh at `preexec`;
+  fish at `fish_preexec`;
+  PowerShell in a key handler for Enter that then does what Enter did before.
+  The same place notes the time the command starts,
+  for the duration.
+  When `before-enter` drops a line or hands it back,
+  no command starts,
+  and the worker goes on painting the same prompt,
+  which is right.
+- The worker and every process it starts are one group:
+  a process group on Linux,
+  and a job object that ends its processes when closed on Windows,
+  which ended a worker's children and grandchildren in its prototype.
+  Ending the worker ends the group,
+  Git's children and a tool's children included.
+- The shell does not name the worker by a process number it stored.
+  The worker holds a pipe whose other end the shell holds open for that prompt;
+  the shell ends the worker by closing its end,
+  and the worker ends its group and itself when it sees the pipe closed.
+  A shell that exits closes the pipe too,
+  so no worker outlives its shell.
+  No process number is reused into a wrong signal.
+- The worker and its children read from `/dev/null`,
+  never from the terminal,
+  and their error output goes to the worker,
+  never to the screen.
+  The worker is started outside the shell's own jobs,
+  so it does not change `$!`,
+  the count of background jobs,
+  or whether job control is on.
+- The worker ends by itself when every segment has its result.
+  A segment that has not answered by a limit is given up and shows nothing;
+  that limit is a shipped number,
+  which needs a measurement or the owner's decision beside it,
+  and none is chosen.
+
+### How results reach the shell
+
+Proposal.
+
+The worker writes each result to a folder of its own for that prompt,
+under `$XDG_RUNTIME_DIR`,
+readable by the owner alone,
+and removed when the worker ends.
+A result is the text after its rewrites,
+so a raw account never reaches the folder.
+Then each shell learns of it by its own route,
+which section `Each shell` gives:
+zsh reads a pipe with `zle -F`,
+fish is sent a signal while its pipe is open,
+PowerShell on Windows reads the worker's standard output through an event,
+and in bash and PowerShell on Linux the worker paints the reserved rows itself.
+
+### Segments and where their values come from
+
+Known at once,
+from the shell or the system:
+
+- `folder`,
+  the working folder.
+- `git-branch`,
+  from Git's own files,
+  as the owner chose:
+  "Read HEAD instead."
+  The program finds the repository's Git folder as Git does:
+  from `GIT_DIR`,
+  or else by looking for `.git` in the working folder and in each folder over it,
+  stopping at `GIT_CEILING_DIRECTORIES` and at a file system boundary unless `GIT_DISCOVERY_ACROSS_FILESYSTEM` is set
+  (git(1),
+  section `ENVIRONMENT VARIABLES`).
+  A `.git` that is a file names the Git folder on its `gitdir:` line,
+  as each linked worktree of this repository has.
+  It then reads that folder's `HEAD`.
+  In a probe with Git 2.56.1 on 2026-12-20,
+  `HEAD` held `ref: refs/heads/<name>` on a branch,
+  in a linked worktree too,
+  and an object id alone on a detached head,
+  which is shown short.
+  A repository that keeps its references in reftable held `ref: refs/heads/.invalid` there
+  while `git symbolic-ref HEAD` gave `refs/heads/master`;
+  as the owner chose,
+  "Wait for status":
+  there the branch shows nothing until the status call's own branch line arrives,
+  and wherever that line differs from what `HEAD` gave,
+  it replaces it.
+- `git-operation`,
+  from the marker files Git keeps in its folder,
+  `rebase-merge`,
+  `MERGE_HEAD` and the like.
+  The folder found for the branch serves here too,
+  as the owner chose:
+  "Reuse the folder",
+  so no second `git` process runs.
+- `clock`,
+  the time the prompt appeared.
+- `duration`,
+  from the time the shell's own hook noted when the command started:
+  proposal,
+  in section `When a prompt starts and ends`.
+- `character`,
+  with the last exit status.
+- `shell`,
+  the shell marker.
+- The user and host,
+  background jobs,
+  and the container or network namespace marker,
+  each under the condition Starship shows it.
+
+Slow,
+from a child process or a file:
+
+- `git-status`,
+  from one `git status --porcelain=v2 --branch --show-stash` with optional locks off.
+  It can start Git's own children,
+  one for each submodule,
+  and a file system monitor's hook where a repository configures one
+  ([the record of running `git`](../audit/evidence-on-running-git-for-reading-git-status-in-a-prompt-2026-12-20.md));
+  they end with the worker,
+  as section `When a prompt starts and ends` gives.
+  A child that is ended before it finishes has no result:
+  the worker goes by its exit status,
+  never by output that stops early.
+- `gcloud`,
+  the account and region,
+  from Google Cloud's configuration files.
+  Proposal,
+  not chosen:
+  read them in the order `gcloud` itself reads them
+  ([the record of how they are resolved](bash-prompt-to-replace-starship-evidence/how-google-clouds-active-account-and-region-are-resolved-2026-12-20.md)):
+  the folder from `CLOUDSDK_CONFIG`,
+  else `~/.config/gcloud`,
+  or `%APPDATA%\gcloud` on Windows;
+  the active configuration from `CLOUDSDK_ACTIVE_CONFIG_NAME`,
+  else the file `active_config`;
+  the account from `CLOUDSDK_CORE_ACCOUNT`,
+  else `[core] account`;
+  the region from `CLOUDSDK_COMPUTE_REGION`,
+  else `[compute] region`;
+  each value from the installation's own `properties` file when the configuration has none.
+  A flag given to one `gcloud` command is not seen by a prompt.
+  Starship 1.28.0 reads less than this,
+  and the record lists each case where it would show another account or region than `gcloud` reports.
+  On this machine a reading of the files alone gave the same account and region as `gcloud config get-value`.
+  Proposal for each case the record lists where a reading could differ:
+  follow `gcloud`,
+  so an empty variable counts as unset,
+  an empty `CLOUDSDK_CORE_ACCOUNT` hides the account,
+  a configuration name `gcloud` would refuse or `NONE` shows nothing,
+  and `%SystemDrive%\gcloud` is the folder on Windows when `APPDATA` is unset,
+  which rests on source alone.
+  The segment shows when an account or a region is known,
+  and shows only the one that is.
+- Tool versions.
+  Each built-in ships as an entry of the declared kind:
+  what switches it on,
+  the command,
+  and a pattern for its output.
+  As the owner chose,
+  "Yes":
+  what switches an entry on can be file names,
+  file name extensions,
+  folder names,
+  environment variables,
+  and names whose presence turns it off,
+  because Starship's `nodejs`,
+  `kotlin`,
+  `rust`,
+  `c` and `typst` switch on by extension,
+  `gradle` by folder,
+  and `python` by `VIRTUAL_ENV`,
+  and the owner chose that what Starship detects keeps showing.
+  The built-ins are the ones the survey found:
+  `bun`,
+  `nodejs`,
+  `rust`,
+  `python`,
+  `kotlin`,
+  `c`,
+  `java`,
+  `gradle`,
+  `deno`,
+  `terraform` and `typst`,
+  and a package's own version.
+  Code is written beside an entry only where one command cannot give what Starship shows,
+  as the owner chose,
+  and [the record of what Starship prints for each](bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md) says where:
+  an entry alone gives `bun`,
+  `nodejs`,
+  `kotlin`,
+  `deno` and `typst`;
+  code is needed for `rust` (the toolchain `rustup` would choose),
+  `python` (three commands tried in turn,
+  and the virtual environment),
+  `c` (three compilers tried in turn,
+  and which one answered),
+  `java` (`JAVA_HOME`),
+  `gradle` (a file read,
+  no command),
+  `terraform` (the workspace,
+  and `tofu` when `terraform` is missing) and `package` (a manifest reader for each ecosystem).
+  An entry alone shows `nodejs`'s version but not the colour Starship gives a version its `engines.node` does not allow.
+  `terraform` runs no command by default,
+  as Starship runs none for its default text.
+  A tool's command runs with the precautions Starship takes,
+  such as `RUSTUP_AUTO_INSTALL=0`,
+  so a prompt never installs a toolchain.
+- Any segment the configuration declares.
+
+### Text that reaches the shell and the terminal
+
+Proposal.
+
+The folder's name,
+the branch,
+a package's version and a tool's output are text nobody vetted:
+a branch can be named `$(...)`,
+and a manifest can hold an escape sequence.
+
+- Before any layout,
+  every character a terminal would obey or hide is replaced by a visible name,
+  as `before-enter`'s `visible` does
+  ([the precedent record](bash-prompt-to-replace-starship-evidence/before-enter-as-the-precedent-for-a-program-on-the-shells-hot-path-2026-12-20.md),
+  section `How the width of text is counted`).
+- Text that goes into a prompt the shell expands is encoded for that shell at the point it is written:
+ showed as `#` in a root shell,
+  and an octal `\044` was decoded and then expanded,
+  so `\044(echo HACKED)` ran the command;
   in zsh `PROMPT`,
   `%` is doubled and our text is never subject to `PROMPT_SUBST`;
   fish and PowerShell print the text and never evaluate it.
