@@ -1275,6 +1275,19 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Communication style: why a reworded instruction keeps what each word implied (OWC)
+
+On 2026-12-19 the owner asked that `ASK` say blocking on the owner is almost always better than "going down a wrong rabbit hole".
+The session wrote "waiting almost always beats a wrong path",
+and the owner answered:
+"There is a reason I used 'rabbit hole' instead of path:
+You're supposed to make the wording imply only long paths are included."
+A rabbit hole is long;
+a path can be a step,
+so the rewording widened the rule to every small guess.
+The owner then asked for a rule
+"to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+
 #### Measure-vs-ask: why a question blocks the work (ASK)
 
 On 2026-12-19 an agent was briefed on an issue the project's model made invalid,

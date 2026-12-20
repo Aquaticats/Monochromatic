@@ -229,6 +229,14 @@ including "I",
 as the human typing,
 even in handovers.
 
+OWC:
+Treat each word the owner chose as possibly deliberate:
+before rewording it,
+find what it implies (scope,
+length,
+strength) and keep that.
+Paraphrase freely once the meaning survives.
+
 SRC:
 Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,

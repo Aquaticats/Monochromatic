@@ -917,6 +917,15 @@ before 22:47:43:
 "There is a reason I used 'rabbit hole' instead of path:
 You're supposed to make the wording imply only long paths are included."
 
+## Each word the owner chooses may carry meaning
+
+After the session rewrote the owner's "rabbit hole" as "a wrong path" in rule `ASK`,
+losing that only long paths were meant,
+the owner wrote,
+before 22:49:00:
+"Add an AGENTS.md rule to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+That became rule `OWC` in `AGENTS.md`.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
