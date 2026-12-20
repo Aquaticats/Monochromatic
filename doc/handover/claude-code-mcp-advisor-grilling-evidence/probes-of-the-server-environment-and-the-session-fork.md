@@ -565,6 +565,52 @@ was 736 items and 1,691,617 characters,
 the largest item 103,388 characters;
 reading took 269 ms and writing the text 5 ms.
 
+## The conversation layer reading from the end of real files, 2026-12-20T13:22:11-05:00
+
+After the change that makes the conversation layer read from the end of a file,
+`readConversationContext` was run for the newest record of the five largest session files of this repository's folder,
+and of the interview's own,
+in one process capped at 6 GB:
+
+- 6,748,290,863 bytes:
+  123 ms,
+  21,492,824 bytes read from the end,
+  556 messages.
+- 3,728,214,852 bytes:
+  50 ms,
+  229,501 bytes read,
+  32 messages.
+- 3,027,872,612 bytes:
+  54 ms,
+  9,810,550 bytes read,
+  437 messages.
+- 1,621,913,563 bytes:
+  52 ms,
+  12,446,126 bytes read,
+  250 messages.
+- 349,166,628 bytes:
+  1 ms,
+  125,757 bytes read,
+  13 messages.
+- 33,723,284 bytes,
+  the interview's own:
+  114 ms,
+  19,058,642 bytes read,
+  839 messages.
+
+The process held 272 MB when the last had been read.
+Every one of the six had been compacted,
+so none needed reading back to its start.
+The package's own command,
+`session-transcript-check-against-request-log`,
+then reported agreement for the interview's session at an early request,
+at the first after its compaction and at the latest.
+That command had first reported every `Poll` result with events as different:
+the lines it could not find were the opening tags of events,
+whose `nonce` attribute is stamped at each delivery and kept by no record.
+It now compares events without that attribute
+(`git log --grep="compares events without their delivery nonce"` finds the commit).
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:
