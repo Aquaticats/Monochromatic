@@ -24,13 +24,14 @@
   "sideEffects": false,
   "dependencies": {
     "@monochromatic-dev/advisor-reviewer-prompt": "workspace:*",
+    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*"
   },
   "devDependencies": {
-    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
