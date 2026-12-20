@@ -554,3 +554,110 @@ fn library_handles_broken_keystore_generations_and_session_sealing() {
     assert!(res_a4.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
     assert_eq!(lib4.copied, 0);
 }
+
+#[test]
+fn android_media_library_then_folder_picker_and_back() {
+    let scratch = ScratchDir::new("android-views");
+    let (base, files) = synthetic_library(1, 0, false);
+    let media: Vec<Listed> = base
+        .iter()
+        .map(|file| {
+            return Listed {
+                mtime_ns: file.mtime_ns - file.mtime_ns.rem_euclid(1_000_000_000),
+                ..file.clone()
+            };
+        })
+        .collect();
+    let picker: Vec<Listed> = base
+        .iter()
+        .map(|file| {
+            return Listed {
+                mtime_ns: file.mtime_ns - file.mtime_ns.rem_euclid(1_000_000),
+                ..file.clone()
+            };
+        })
+        .collect();
+
+    let mut media_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open media");
+    let opened = media_cache.unlock(&media, None, &mut |_| return None).expect("unlock media");
+    assert_eq!(opened, Opened::New);
+    let secret = media_cache.secret().expect("media secret");
+    let media_clusters = media_cache.clusters(&media);
+    let found = media_cache.lookup(&media, &media_clusters).expect("lookup media");
+    let mut contents: Vec<Option<u128>> = vec![None; media.len()];
+    for (idx, track) in found.into_iter().enumerate() {
+        assert!(track.is_none());
+        let (content, _) =
+            cache_content::content_id(&files[idx], Format::from_name(&media[idx].name)).expect("media cid");
+        media_cache
+            .resolve(&media, &media_clusters, idx, content)
+            .expect("resolve media");
+        contents[idx] = Some(content);
+        if idx % 2 == 0 {
+            media_cache.put_measurement(
+                &media,
+                &media_clusters,
+                idx,
+                content,
+                decision_sample(DecisionKind::FullScanExact, 0.8),
+                0,
+            );
+        }
+    }
+    media_cache.save().expect("save media");
+    let media_fresh: Vec<bool> = vec![true; media.len()];
+    media_cache
+        .relock(&media, &media_fresh, &contents)
+        .expect("relock media");
+    drop(media_cache);
+
+    let mut picker_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open picker");
+    let opened = picker_cache
+        .unlock(&picker, Some(Some(secret)), &mut |_| return None)
+        .expect("unlock picker");
+    assert_eq!(
+        opened,
+        Opened::Keystore,
+        "the media library's locks use whole seconds, so the keystore opens the picker view"
+    );
+    let picker_clusters = picker_cache.clusters(&picker);
+    let picker_found = picker_cache.lookup(&picker, &picker_clusters).expect("lookup picker");
+    let mut picker_contents: Vec<Option<u128>> = vec![None; picker.len()];
+    let mut picker_measured = 0;
+    for (idx, track) in picker_found.into_iter().enumerate() {
+        let track = track.expect("picker finds media library files by size and names");
+        assert_eq!(Some(track.content), contents[idx]);
+        picker_contents[idx] = Some(track.content);
+        if track.measured.is_none() {
+            picker_cache.put_measurement(
+                &picker,
+                &picker_clusters,
+                idx,
+                track.content,
+                decision_sample(DecisionKind::FullScanExact, 0.7),
+                0,
+            );
+            picker_measured += 1;
+        }
+    }
+    assert_eq!(picker_measured, media.len() / 2, "only the unmeasured half is measured");
+    picker_cache.save().expect("save picker");
+    let picker_fresh: Vec<bool> = vec![false; picker.len()];
+    picker_cache
+        .relock(&picker, &picker_fresh, &picker_contents)
+        .expect("relock picker");
+    drop(picker_cache);
+
+    let mut back_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open back");
+    let opened = back_cache
+        .unlock(&media, None, &mut |_| return None)
+        .expect("unlock back");
+    assert_eq!(opened, Opened::TimeLock);
+    let back_clusters = back_cache.clusters(&media);
+    let back_found = back_cache.lookup(&media, &back_clusters).expect("lookup back");
+    assert!(
+        back_found
+            .iter()
+            .all(|track| return track.is_some_and(|found_track| return found_track.measured.is_some()))
+    );
+}
