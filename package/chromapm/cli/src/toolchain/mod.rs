@@ -484,6 +484,11 @@ mod exposure_tests;
 #[cfg(test)]
 mod the_farm_removal_spares_and_names_tests;
 
+/// The controls of keeping an exposure link a systemd user unit still names,
+/// and of `list` reporting that link as drift with the unit and line.
+#[cfg(test)]
+mod the_systemd_units_that_name_a_link_tests;
+
 /// The controls of this repository's own `rust` row:
 /// an install of it names no unresolved bin,
 /// and a bin no route provides is still named.
