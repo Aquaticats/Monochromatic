@@ -167,19 +167,51 @@ and its session folder sits under `<homeFolder>/.claude/projects`,
 named with every character outside ASCII letters and digits replaced by a hyphen,
 as `doc/handover/claude-code-mcp-advisor-grilling-evidence/probe-seven-server-source.txt` measured.
 Candidate root session files in that folder are the file named `<sessionId>.jsonl`
-and every other `.jsonl` file whose complete records carry `sessionId`
+and every other `.jsonl` file whose records carry `sessionId`
 as their top-level `session_id` field.
+Choosing among files reads only each file's metadata, one look per file.
+A file whose modification time is older than `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS` (120000 ms, two minutes)
+is never opened.
+That window is sized from the measured run of 2026-12-20:
+a real project's session folder held 170 files of about 18 GB together,
+the largest 6.7 GB,
+and two of those files had changed in the two minutes before the finder ran,
+while the live call's record appears between 11 ms and about one second into the call.
+The environment-named file is a candidate by its name.
+For each other recent file the finder reads the end of the file
+to see whether a record carries `sessionId` as `session_id`,
+going further back only while no record states a `session_id`.
 The file written last by modification time is tried first;
 equal times fall back to path order.
 The finder does not rely on `derived-from` records:
 probe eight measured that after a second `/clear` the new file's `derived-from` names only the file before it,
 while its `assistant`, `user` and `attachment` records still carry the calling process's id as `session_id`.
 
+File content is read from its end through `readSessionTranscript` with `tailBytes`.
+The first window is `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` (262144 bytes, 256 KiB),
+the same last-262144-byte window the cost-dismissal reader uses;
+the measured example assistant records in
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/shapes-of-the-records-in-an-interactive-code-mode-session.txt`
+carry strings at most 3,784 characters long.
+When the answer is absent the window doubles until it covers the whole file or reaches
+`CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES` (4194304 bytes, 4 MiB).
+That bound is sized from the measured workload:
+one file was 6.7 GB and a whole-file read exhausted a four-gigabyte heap after 24 seconds,
+the longest string in the measured example records is 51,099 characters,
+and the measured example assistant records carry strings under four thousand characters.
+A record larger than the first window is found when a larger window reaches it.
+When a search stops at the bound before the start of a file,
+the refusal message says so and names the file and the bytes read;
+when membership of a recent file cannot be decided within the bound,
+the finder refuses with `session-file-search-bound-reached`.
+The cache keeps each file's last tail window by size and modification time.
+
 For a direct model call (`toolUseId` not starting `repl_`),
 the finder looks for a complete assistant record whose `tool_use` or `server_tool_use` block holds `toolUseId`
-in the candidate root file first and then its direct `subagents` files in name order.
+from the end of each candidate root file first and then from the end of its recent direct `subagents` files in name order.
 A subagent call is found in its own file under the selected root session's `subagents` folder,
 as probe one and probe eight measured.
+A subagent file older than the recent-file window is not opened.
 A partial trailing line is ignored by the session-transcript reader, so it cannot match by substring.
 
 The session file is still being written while the tool runs,
@@ -191,13 +223,13 @@ probe two saw the assistant record absent at 1 ms and present at 51 ms,
 probe four saw it absent at 201 ms and present at 1005 ms,
 probe one saw a subagent call's record absent at 54 ms and present at 202 ms,
 and probe six saw a script's assistant record present at 11 ms.
-Unchanged files are not reread; the reader caches a file's records by size and modification time.
+Unchanged files are not reread; the reader caches a file's tail window by size and modification time.
 
 For a call made from a script in Code Mode,
 the request's `toolUseId` starts `repl_` and no record holds it while the call runs,
 as probe six measured.
 The finder selects the newest candidate root file (the file written last),
-reads its newest `call-started` record,
+reads its newest `call-started` record from the end,
 and waits for the complete assistant record holding that started call's `toolUseId`.
 That assistant record is the model's message holding the script, and the conversation ends there.
 
@@ -208,8 +240,11 @@ naming the selected root file; a subagent transcript sits under that root sessio
 Refusals are `CallingConversationFinderError` instances with plain messages naming what was looked for and where
 and one of these kinds:
 `invalid-input`, `session-folder-not-found` (a session started with `--no-session-persistence` leaves no folder),
-`session-folder-unreadable`, `session-file-not-found`, `call-record-not-found`, `started-call-not-found`
-and `started-call-record-not-found`.
+`session-folder-unreadable`, `session-file-not-found`, `session-file-search-bound-reached`,
+`call-record-not-found`, `started-call-not-found` and `started-call-record-not-found`.
+The finder also exports `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS`,
+`CALLING_CONVERSATION_TAIL_WINDOW_BYTES` and `CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES`
+as the stated bounds.
 
 What the finder does not cover:
 
