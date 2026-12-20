@@ -5,9 +5,9 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-Three rounds were answered on 2026-12-20,
-and every dependency is chosen.
-A fourth round waits for answers.
+Four rounds were answered on 2026-12-20.
+A planning document and a design review come next,
+then the owner is asked to confirm.
 Nothing is authorized to be built.
 
 ## Request
@@ -125,6 +125,46 @@ after the session first read `claude -p` as the session that hosts the server:
   and where they live is asked again as Q14.
   The other items stand,
   listed under "Carried over and standing".
+- Q14,
+  where the server's settings live:
+  one global file under `~/.config/monochromatic-dev`,
+  and no project file.
+  The owner's answer:
+
+  > ~/.config/monochromatic-dev, no project file support.
+
+- Q15,
+  where the advisor packages go:
+  a `package/advisor` family now.
+  The MCP server is `package/advisor/claude-code-mcp`,
+  the split pieces are `package/advisor/reviewer-prompt` and `package/advisor/evidence-size`,
+  and in the same series the core becomes `package/advisor/core`,
+  the Pi adapter `package/advisor/pi-plugin` and the DSH adapter `package/advisor/dsh-plugin`,
+  folder,
+  name and consumers together.
+  The owner's answer:
+  "Whole family now",
+  against the session's recommendation to move the existing three later.
+- Q16,
+  where the parser of Claude Code session files goes:
+  `package/claude-code-plugin/session-transcript`.
+  The owner's answer:
+  "package/claude-code-plugin (Recommended)".
+- Q17,
+  who reviews the design before the owner confirms it:
+  a reviewer from another vendor,
+  run through Pi on the review pool the `pi-as-subagent` skill names.
+  The owner's answer:
+  "Another vendor through Pi (Recommended)".
+- Q18,
+  a rule about carrying a precedent to a new case:
+  no new rule;
+  rule `EPR` is tightened to say it.
+  The owner's answer:
+
+  > Prefer tightening existing rules.
+
+  The tightened text is shown to the owner before it is applied.
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -310,37 +350,22 @@ No one has checked them.
 A reviewer from another model vendor reads the design before the owner is asked to confirm shared understanding.
 The owner's answers so far are quoted under Settled decisions.
 
-## Questions asked and waiting
-
-Fourth round,
-asked 2026-12-20:
-
-- Q14,
-  where the server's settings live,
-  now that the Pi folders are out.
-- Q15,
-  where the new advisor packages go:
-  a `package/advisor` family,
-  with or without moving the three existing advisor packages into it,
-  or beside the existing ones.
-- Q16,
-  where the parser of Claude Code session files goes.
-- Q17,
-  who reviews the design before the owner is asked to confirm it.
-- Q18,
-  a tightening of rule `EPR` in `AGENTS.md`,
-  after a precedent was carried to a case its reason did not cover.
-
 ## Still to do before the design is confirmed
 
-- The design review Q17 decides.
+- The planning document `doc/planning/claude-code-mcp-advisor.md`,
+  which a Pi run writes from this record as user unit `pi-planning-doc-claude-code-mcp-advisor`.
+- The design review Q17 decided,
+  of that document.
+- The tightened text of rule `EPR`,
+  put to the owner.
 - The probes of the cases listed under "What is not known",
   which run when the parser exists.
 
 ## Next step
 
-Take the owner's answers to the fourth round,
-run the design review,
+Read the planning document when its unit ends,
+start the design review,
+take its findings in,
 then ask the owner to confirm shared understanding.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
