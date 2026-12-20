@@ -821,51 +821,79 @@ Started 2026-12-20.
   "Running" names the run that mends it.
 - Two unit tests of `package/monorepo-task/core-exec` that the move and a handover note had turned red are mended
   (`git log --grep="two core-exec unit tests"` finds the commit).
+- The mend of the conversation layer
+  (`git log --grep="match the conversation layer to what an interactive session sent"` finds the commit),
+  accepted on a real file and not on its tests:
+  for the interview's own session it returns what the request log says the model was sent,
+  at an early request,
+  at the first after the compaction and at the latest.
+  The probe record's section "The mended parser against the request log" holds the result.
+  A build of the package in the main checkout first exited zero and left the built files of before the merge,
+  so its tests failed until a build with `--no-local-cache`.
+- The cutter of whole messages,
+  `fitWholeMessages` and `shrinkWholeMessages` in `package/advisor/evidence-size`
+  (`git log --grep="cut whole messages from the middle"` finds the commit).
+  A step after a refusal that names no size leaves out one more message,
+  so the server's own loop chooses larger cuts through `fitWholeMessages` for a conversation far too large.
+  How the room is shared between head and tail is the run's proposal,
+  which the owner has not decided:
+  each next message goes to the end that holds fewer characters.
+- Step seven,
+  first piece:
+  `package/advisor/claude-code-mcp` exists and `runReviewer` starts the reviewer and asks each model in turn
+  (`git log --grep="start a Claude Code reviewer"` finds the commit).
+  Run against the real `claude` on Haiku it answered as a reviewer,
+  fell back from a model that does not exist and gave Claude Code's reason,
+  returned an oversized text as too large in about a second at no cost,
+  and ended the reviewer process on a cancel and on the deadline;
+  `the-reviewer-piece-against-the-real-claude-program.txt` in the evidence folder holds the output.
+  It removes every variable whose name starts `CLAUDE` from the reviewer's environment;
+  whether a login kept under `CLAUDE_CONFIG_DIR` then still works is not checked.
+- The planning document takes in the probe records
+  (`git log --grep="take in the reviewer and calling-session probes"` finds the commit).
+- Probe seven,
+  in the probe record:
+  after `/clear` the id in the server's environment names the cleared conversation,
+  and the new session file names the old id.
 ### Running
 
-Four Pi runs,
+Five Pi runs,
 each a user unit with its own branch and worktree,
-started 2026-12-20T12:16:25-05:00:
+started 2026-12-20T12:44:05-05:00:
 
-- `pi-session-transcript-context-matches-what-the-model-was-sent`,
-  on branch `fix/claude-code-plugin-session-transcript-context-matches-what-the-model-was-sent`:
-  the conversation layer mended against the records of a real interactive session.
-  Run on the interview's own session file,
-  the layer left out the messages a compaction keeps,
-  returned a script's own tool calls and unrendered attachments the model never received,
-  named hundreds of harness events the owner's messages,
-  and lost script results that arrive as events in a `Poll` result.
-  The evidence is in the probe record under
-  "The record shapes of an interactive Code Mode session",
-  "What a compaction leaves in an interactive session file" and
-  "What the session's own request log shows".
-- `pi-evidence-size-cuts-whole-messages-from-the-middle`,
-  on branch `feat/advisor-evidence-size-cut-whole-messages-from-the-middle`:
-  the cutter of whole messages the owner chose in Q26,
-  in `package/advisor/evidence-size`.
-- `pi-advisor-claude-code-mcp-starts-the-reviewer`,
-  on branch `feat/advisor-claude-code-mcp-start-the-reviewer-and-fall-back`:
-  the new package `package/advisor/claude-code-mcp` with its first piece,
-  which starts the reviewer with `claude -p` and asks each model of the list in turn.
-  Step seven has begun with it.
-- `pi-advisor-planning-document-takes-in-the-measurements`,
-  on branch `docs/planning-claude-code-mcp-advisor-takes-in-the-measurements`:
-  the planning document brought up to the probe records.
+- `pi-advisor-claude-code-mcp-settings-file-and-call-ledger`,
+  on branch `feat/advisor-claude-code-mcp-settings-file-and-call-ledger`:
+  the settings file reader and the ledger writer.
+- `pi-advisor-claude-code-mcp-finds-the-calling-conversation`,
+  on branch `feat/advisor-claude-code-mcp-find-the-calling-conversation`:
+  which session file holds the calling conversation and where it ends,
+  for a direct call,
+  a script's call,
+  a subagent's call and a conversation after `/clear`.
+- `pi-advisor-claude-code-mcp-writes-the-text-the-reviewer-reads`,
+  on branch `feat/advisor-claude-code-mcp-write-the-text-the-reviewer-reads`:
+  the serialized text,
+  as items the cutter can leave out whole.
+- `pi-session-transcript-checks-the-layer-against-the-request-log`,
+  on branch `feat/claude-code-plugin-session-transcript-check-the-layer-against-the-request-log`:
+  the comparison the mend was accepted on,
+  as a command of the parser's package.
+- `pi-cost-dismissal-reader-moves-onto-the-session-file-parser`,
+  on branch `refactor/claude-code-plugin-source-cost-dismissal-reader-onto-the-session-file-parser`:
+  the rest of step five.
+
+The three runs in `package/advisor/claude-code-mcp` each add files of their own and one export;
+their branches will collide in `src/index.ts`,
+the package manifest and the lockfile,
+which the session settles at each merge and regenerates the lockfile with `pnpm`.
 
 Each run's report is `summary.json` in its run folder under the owner's scratch.
 When a unit ends:
 read its report and its diff,
 merge its branch into `main`,
 and remove its worktree and branch.
-
-The parser mend is not accepted on its tests,
-because two runs passed theirs and were wrong on the first real file.
-After its merge the session compares what the layer returns for the interview's session file
-with the first request that file logs after its compaction:
-the same tool calls in the same order,
-none made by a script,
-the kept records present,
-and as many messages named the owner's as the file has records that say a human wrote them.
+A run is accepted on what its piece does when called,
+not on its tests alone.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
@@ -873,24 +901,34 @@ pass `--no-local-cache` to a build whose files a check or a program reads next.
 
 ### Not started
 
-- The rest of step five:
-  the cost-dismissal reader moving onto the parser,
-  after the mend lands.
-- The rest of step seven,
-  each piece a run of its own once the reviewer piece has landed:
-  the settings reader,
-  the ledger,
-  the finder of the calling conversation and the serialized text
-  (both wait for the parser mend),
-  and the tool itself with its recursion guard.
+- The last piece of step seven,
+  after the three pieces land:
+  the tool itself.
+  It joins the settings,
+  the finder,
+  the parser,
+  the serialized text,
+  the cutter,
+  the reviewer and the ledger;
+  sends again after a refusal for size;
+  writes the result with its last line;
+  and refuses a call made from a reviewer.
 - Steps eight to twelve.
 - Probes still owed:
-  a session id made stale by a resume or a second `/clear`
-  (probe seven in the probe record measured one `/clear`:
-  the id in the server's environment then names the cleared conversation,
-  and the new session file names the old id),
+  a session id made stale by a resume or a second `/clear`,
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
+
+### Waiting for the owner
+
+None of these holds work up.
+
+- How the cutter shares the room between the head and the tail of a conversation
+  (the run's proposal is in `package/advisor/evidence-size/README.md`).
+- Whether a call has a money cap
+  (the planning document,
+  "Starting the reviewer",
+  leaves it to the owner).
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers
