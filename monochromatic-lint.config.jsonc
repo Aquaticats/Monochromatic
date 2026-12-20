@@ -64,6 +64,22 @@
       },
     },
   },
+  // async-prompt's folder tree follows both layout rules from the start, as before-enter's does
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-async-prompt-cli",
+    "files": [
+      "package/async-prompt/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // before-enter's folder tree shows who depends on whom, with no allow list: the crate is new and follows both
   // layout rules from the start (AGENTS.md rules LYD, LYL and LYF).
   {
