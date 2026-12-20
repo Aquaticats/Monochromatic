@@ -52,6 +52,7 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
+import dev.monochromatic.musicplayer.core.buildLibrary
 import dev.monochromatic.musicplayer.core.measurePeakFromReply
 
 // What:     `import android.net.Uri` pulls in `Uri`, Android's parsed
@@ -176,6 +177,59 @@ enum class SweepOutcome {
      * selected.
      */
     FAILED,
+}
+
+// What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache once per page which wanted tracks
+//           already have an exact peak.
+// Why:      The sweep skips rows the cache already holds exact; asking per page carries the page's tracks in one
+//           cache call and writes the page's cluster for later measurements instead of one lookup per row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// async function exactPeaksByPage(context: Context, library: Track[], wanted: Set<string>): Promise<Set<string>> {
+//   const built = buildLibrary(library);
+//   const exact = new Set<string>();
+//   for (const page of built.pages) {
+//     const pageTracks = page.entries.map((e) => library[e.index]).filter(Boolean);
+//     if (!pageTracks.some((t) => wanted.has(t.uri))) continue;
+//     for (const [uri, peak] of await TrackMeasures.readPagePeaks(context, pageTracks)) {
+//       if (peak.exact && wanted.has(uri)) exact.add(uri);
+//     }
+//   }
+//   return exact;
+// }
+// ```
+/**
+ * Returns the URIs in [wanted] whose page lookup already finds an exact peak, asking the cache once per page that
+ * holds a wanted track.
+ */
+suspend fun exactPeaksByPage(
+    context: Context,
+    library: List<Track>,
+    wanted: Set<String>,
+): Set<String> {
+    if (library.isEmpty() || wanted.isEmpty()) {
+        return emptySet()
+    }
+    /** Library built into its pages, exactly as the player groups them. */
+    val built = buildLibrary(library)
+    /** URIs whose page lookup found an exact peak. */
+    val exact: MutableSet<String> = HashSet()
+    for (page in built.pages) {
+        if (page.entries.none { entry -> library.getOrNull(entry.index)?.uri in wanted }) {
+            continue
+        }
+        /** Every track of this page in page order, so the native lookup matches the page's stored clusters. */
+        val pageTracks: List<Track> = page.entries.mapNotNull { entry -> library.getOrNull(entry.index) }
+        /** Peaks the cache already holds for this page, keyed by URI. */
+        val peaks: Map<String, MeasurePeakReading> = TrackMeasures.readPagePeaks(context, pageTracks)
+        for ((uri, peak) in peaks) {
+            if (peak.exact && uri in wanted) {
+                exact += uri
+            }
+        }
+    }
+    return exact
 }
 
 // What:     `suspend fun measureAndCache(context: Context, uri: Uri): SweepOutcome`

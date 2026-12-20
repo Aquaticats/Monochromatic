@@ -40,6 +40,9 @@ use crate::service_views::UnitView;
 /// View registration and lock operations for the actor.
 #[path = "service_actor_views.rs"]
 mod views;
+/// Page lookups for the actor.
+#[path = "service_actor_pages.rs"]
+mod pages;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -88,6 +91,9 @@ pub(crate) struct ActorState {
     /// Timestamp of the most recent unsaved write,
     /// or `None` when the overlay is clean.
     pub(crate) last_dirty: Option<Instant>,
+    /// Count of single-track lookups in host tests.
+    #[cfg(test)]
+    pub(crate) track_lookups: usize,
 }
 
 /// Cache operations performed on the actor thread.
@@ -140,6 +146,10 @@ impl ActorState {
         unit: &str,
         listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
+        #[cfg(test)]
+        {
+            self.track_lookups += 1;
+        }
         let key = dirty_key(listed);
         if let Some((size, mtime_ns, maybe_decision)) = self.dirty.get(&key)
             && *size == listed.size
@@ -151,10 +161,22 @@ impl ActorState {
         if !self.ensure_unlocked(Some(unit), view) {
             return None;
         }
+        let stored_cluster = match self.views.get(unit) {
+            Some(unit_view) => unit_view.cluster_of(listed),
+            None => None,
+        };
         let found = {
             let lib = self.library.as_mut()?;
-            let (found, _) = lib.lookup_page(view).ok()?;
-            found[0]
+            match stored_cluster {
+                Some(cluster) => {
+                    let found = lib.lookup(view, &[cluster]).ok()?;
+                    found[0]
+                }
+                None => {
+                    let (found, _) = lib.lookup_page(view).ok()?;
+                    found[0]
+                }
+            }
         };
         self.observe_lookup(unit, listed, found);
         return found.and_then(track_measured);
@@ -191,9 +213,27 @@ impl ActorState {
         let mut found_track: Option<Track> = None;
         let mut wrote = false;
         if self.ensure_unlocked(Some(&unit), view) {
-            if let Some(lib) = self.library.as_mut()
-                && let Ok((found, clusters)) = lib.lookup_page(view)
-            {
+            let stored_cluster = match self.views.get(&unit) {
+                Some(unit_view) => unit_view.cluster_of(&listed),
+                None => None,
+            };
+            let looked = match stored_cluster {
+                Some(cluster) => {
+                    let mut result: Option<(Vec<Option<Track>>, Vec<u64>)> = None;
+                    if let Some(lib) = self.library.as_mut()
+                        && let Ok(found) = lib.lookup(view, &[cluster])
+                    {
+                        result = Some((found, vec![cluster]));
+                    }
+                    result
+                }
+                None => match self.library.as_mut() {
+                    Some(lib) => lib.lookup_page(view).ok(),
+                    None => None,
+                },
+            };
+            if let Some((found, clusters)) = looked {
+                let lib = self.library.as_mut().expect("library checked above");
                 found_track = found[0];
                 let existing = match found_track.and_then(track_measured) {
                     Some(stored) => Some(stored),
@@ -238,11 +278,19 @@ impl ActorState {
         if !self.ensure_unlocked(Some(&request.unit), view) {
             return false;
         }
+        let stored_cluster = match self.views.get(&request.unit) {
+            Some(unit_view) => unit_view.cluster_of(&request.listed),
+            None => None,
+        };
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
-        let Ok((_, clusters)) = lib.lookup_page(view) else {
-            return false;
+        let clusters = match stored_cluster {
+            Some(cluster) => vec![cluster],
+            None => match lib.lookup_page(view) {
+                Ok((_, clusters)) => clusters,
+                Err(_) => return false,
+            },
         };
         let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(request.content_id) else {
             return false;
@@ -306,3 +354,7 @@ impl ActorState {
 #[cfg(test)]
 #[path = "service_locks_tests.rs"]
 mod tests;
+/// Host tests of the Android service's page reads.
+#[cfg(test)]
+#[path = "service_page_tests.rs"]
+mod page_tests;
