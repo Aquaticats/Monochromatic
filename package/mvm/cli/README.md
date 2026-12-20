@@ -663,7 +663,8 @@ and `mvm --backend libvirt destroy --all` reports them as kept templates
 rather than deleting a warm cache;
 a person removes one with `rm` on the file the line names.
 [What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
-records the template file, the hidden backing link and the cleanup.
+records the template file,
+the hidden backing link and the cleanup.
 
 ## The Google Cloud backend
 

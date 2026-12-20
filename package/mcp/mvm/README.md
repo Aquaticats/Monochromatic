@@ -224,8 +224,10 @@ all with the same `backend` argument on every follow-up call.
    the virtual provider that tries this workstation first while the `LXO`
    threshold admits the work,
    then every fitting offer of the kind the job needs
-   (a container on Podman, Beam container sandboxes and Google Cloud Run jobs,
-   or a virtual machine on libvirt, Beam and Google Cloud Compute Engine)
+   (a container on Podman,
+   Beam container sandboxes and Google Cloud Run jobs,
+   or a virtual machine on libvirt,
+   Beam and Google Cloud Compute Engine)
    in every region in hourly price order from each provider's own price list;
    a capacity or quota refusal moves to the next price up,
    and the all-full notification fires only when every offer refused.

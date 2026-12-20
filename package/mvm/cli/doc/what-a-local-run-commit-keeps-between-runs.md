@@ -36,7 +36,8 @@ and a person removes one by the file path the `leftovers` line names.
 One standalone qcow2 file per worktree template stands at
 `~/.local/share/mvm/run-commit/<template name>.qcow2`.
 The template name is the core's worktree hash under `wt-` (or the caller's
-two-letter prefix), the same name Beam and Google Cloud use,
+two-letter prefix),
+the same name Beam and Google Cloud use,
 so switching provider does not change which caller locks the worktree.
 
 The first run has no template and boots the Ubuntu guest from the same baked
@@ -86,7 +87,8 @@ and the chain moves to the cheapest Beam or Google Cloud offer of the declared
 kind,
 moving to the next price up when this workstation refuses for local capacity.
 A direct `mvm --backend libvirt run-commit` is an explicit choice of the local
-virtual machine, so it makes its guest without the virtual chain's probe.
+virtual machine,
+so it makes its guest without the virtual chain's probe.
 
 ## Cleanup
 
