@@ -168,8 +168,8 @@ impl StagedFolderIdentity {
         // const filesystemId = statfs(fd).f_fsid || undefined;
         // ```
         let filesystem_id: Option<u64> = match rustix::fs::fstatvfs(folder) {
-            Ok(facts) => {
-                let number: u64 = facts.f_fsid;
+            Ok(mount_facts) => {
+                let number: u64 = mount_facts.f_fsid;
                 if number == 0 { None } else { Some(number) }
             }
             Err(_) => None,
