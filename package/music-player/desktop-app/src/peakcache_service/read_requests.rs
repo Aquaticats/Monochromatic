@@ -119,4 +119,6 @@ pub(crate) enum Read {
         /// One-shot channel carrying the keyed reference.
         reply: SyncSender<Option<[u8; 16]>>,
     },
+    /// Try the keystore again after a system unlock prompt finished.
+    RetryUnlock,
 }

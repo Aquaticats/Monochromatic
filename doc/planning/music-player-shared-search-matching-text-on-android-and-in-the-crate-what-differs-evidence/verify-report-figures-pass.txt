@@ -1,0 +1,1 @@
+PASS: figures block and prose match measurements-3.txt; corpus and sweep counts checked; probe tiers checked; Android table rows checked; source and platform quotations checked; collator context bytes checked

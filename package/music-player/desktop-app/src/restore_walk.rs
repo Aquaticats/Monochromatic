@@ -54,6 +54,11 @@ pub(crate) enum RestoreEvent {
         /// Tracks of the selected page in walk order.
         tracks: Vec<PathBuf>,
     },
+    /// The first album folder of the rest walk has been listed.
+    FirstAlbumListed {
+        /// Restore attempt this listing belongs to.
+        id: u64,
+    },
     /// One batch of the rest walk positioned in the final queue.
     Batch {
         /// Restore attempt this batch belongs to.
@@ -199,8 +204,8 @@ pub(crate) fn spawn_restore_walk(
     });
 }
 
-/// Starts the keystore worker thread.
-/// It opens the cache and unseals the selected path.
+/// Starts the keystore and lock waiter threads.
+/// The keystore thread answers the quiet keystore call while the lock waiter watches for a listed folder's lock.
 pub(crate) fn spawn_keystore_open(
     id: u64,
     cache: crate::peakcache::CacheHandle,
@@ -209,12 +214,24 @@ pub(crate) fn spawn_keystore_open(
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
-    let _detached = thread::spawn(move || {
-        let opened: bool = cache.unlock_keystore();
+    let keystore_cache = cache.clone();
+    let keystore_events = events.clone();
+    let keystore_wake = wake.clone();
+    let keystore_sealed = sealed.clone();
+    let keystore_plain = plain_selected.clone();
+    // What:     Start the quiet keystore call on its own thread.
+    // Why:      The quiet call runs concurrently with the listing so whichever secret answers first wins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => { const opened = cache.unlockKeystore(); ... });
+    // ```
+    let _keystore_thread = thread::spawn(move || {
+        let opened: bool = keystore_cache.unlock_keystore();
         let selected: Option<PathBuf> = if opened {
-            match &sealed {
-                Some(sealed_hex) => cache.open_selected(sealed_hex),
-                None => plain_selected.clone(),
+            match &keystore_sealed {
+                Some(sealed_hex) => keystore_cache.open_selected(sealed_hex),
+                None => keystore_plain,
             }
         } else {
             None
@@ -224,30 +241,21 @@ pub(crate) fn spawn_keystore_open(
             opened,
             selected,
         };
-        let _ = events.send(event);
-        wake.unpark();
-        if opened {
-            return;
-        }
-        // What:     Wait for a listed folder's lock to open a retained generation.
-        // Why:      Resume takes the secret from whichever answers first, the keystore or a lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!cache.waitUnlocked()) return;
-        // ```
+        let _ = keystore_events.send(event);
+        keystore_wake.unpark();
+    });
+    // What:     Start a separate waiter for a listed folder's lock secret.
+    // Why:      A lock that opens during listing resumes the saved track even while the keystore call is still running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => { if (!cache.waitUnlocked()) return; const p = sealed ? cache.openSelected(sealed) : plain; ... });
+    // ```
+    let _lock_thread = thread::spawn(move || {
         let secret_opened: bool = cache.wait_unlocked();
         if !secret_opened {
             return;
         }
-        // What:     Unseal the saved selection under the lock's secret and hand it to the controller.
-        // Why:      The saved track can load as soon as the first album folder's lock opened the store.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const path = sealed !== null ? cache.openSelected(sealed) : plainSelected;
-        // if (path !== null) { events.send({ kind: "lock", id, selected: path }); wake.unpark(); }
-        // ```
         let resolved: Option<PathBuf> = match &sealed {
             Some(sealed_hex) => cache.open_selected(sealed_hex),
             None => plain_selected,

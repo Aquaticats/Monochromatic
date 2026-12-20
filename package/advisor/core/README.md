@@ -180,11 +180,14 @@ the pi package keeps the `renderAdvisorResult` delegation case.
 
 Several modules were written here rather than moved,
 with their unit tests.
-`size-refusal-numbers` reads the sizes a refusal states,
-`evidence-shrink` turns a refusal into a smaller evidence budget,
-`evidence-size-retry` asks the same model again with it,
+`evidence-size-retry` asks the same model again after a size refusal,
 `provider-transient-retry` bounds the one retry a provider adapter may make,
 and `advisor-reasoning-level` names the level an empty answer falls to.
+The size-reading and evidence-shrinking modules moved on 2026-12-20 into
+`package/advisor/evidence-size` as `@monochromatic-dev/advisor-evidence-size`,
+and the reviewer system prompt moved into
+`package/advisor/reviewer-prompt` as `@monochromatic-dev/advisor-reviewer-prompt`;
+the core imports them back from those packages.
 
 ## Review reserve and token estimate
 
@@ -310,10 +313,10 @@ so a ledger written under this order counts each shortened re-ask and its outcom
   never the system prompt,
   the focused question,
   or the project instructions.
-  What was dropped is said to the model with `CONTEXT_TRUNCATION_MARKER`,
-  the marker a cut transcript already carries.
+  What was dropped is said to the model with `CONTEXT_TRUNCATION_MARKER`
+  from `package/advisor/evidence-size`, the marker a cut transcript already carries.
 - By the refusal's own numbers where it states them.
-  `src/size-refusal-numbers.ts` reads a limit,
+  `@monochromatic-dev/advisor-evidence-size` reads a limit,
   a size the provider counted,
   or a distance over the limit,
   from the shapes providers document for themselves.
@@ -321,7 +324,7 @@ so a ledger written under this order counts each shortened re-ask and its outcom
   when the answer also states the size it counted,
   so a provider that counts tokens differently still guides the cut.
 - By one whole part of the serialized conversation where it states none.
-  `src/evidence-shrink.ts` removes the largest middle part the cut may drop,
+  `@monochromatic-dev/advisor-evidence-size` removes the largest middle part the cut may drop,
   and falls back to the head and the tail once no middle part is left.
   Parts are the serializer's own:
   a serialized conversation is its messages joined by a blank line.
@@ -595,7 +598,8 @@ Extraction follow-ups resolve copy disagreements by the grilling picks recorded 
   keep the incumbent (the repo's existing shared implementation when one exists,
   otherwise the information-preserving variant) and report the discrepancy.
   Reviewed and not applied:
-  the local `truncateContext` (src/context.ts),
+  the local `truncateContext` (`package/advisor/evidence-size/src/context-truncation.ts`,
+  moved from `src/context.ts` on 2026-12-20),
   `buildAdvisorUserMessageText` (src/advisor-request.ts),
   and config `readJsonFile`
   (src/config.ts) copies keep their incumbent behavior.

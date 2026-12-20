@@ -110,8 +110,11 @@ pub enum CleanRefusalKind {
 
 impl CleanRefusalKind {
     /// Whether a reset to a commit can undo the state:
-    /// only ordinary changes,
-    /// not an operation in progress or a state Git keeps outside the tree and the files.
+    /// ordinary changes,
+    /// and a held `index.lock`,
+    /// whose `index` file is whole because Git replaces it through a rename and whose copied lock leaves with the
+    /// administration the add sets aside;
+    /// every other operation in progress and every state Git keeps outside the tree and the files stay refused.
     pub fn restorable(self) -> bool {
         return matches!(
             self,
@@ -121,6 +124,7 @@ impl CleanRefusalKind {
                 | Self::StatStale
                 | Self::Racy
                 | Self::Untracked
+                | Self::OperationInProgress("index.lock")
         );
     }
 }

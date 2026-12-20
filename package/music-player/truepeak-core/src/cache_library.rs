@@ -105,6 +105,8 @@ pub struct Library {
     cap: usize,
     /// Transient sorting budget handed to each generation.
     transient: usize,
+    /// Active read-size cap for page prefetching across generations.
+    read_size: usize,
     /// Count of rows copied from the previous generation during this handle's lifetime.
     pub copied: u64,
 }
@@ -154,6 +156,7 @@ impl Library {
             identity,
             cap,
             transient,
+            read_size: DEFAULT_READ_SIZE,
             copied: 0,
         });
     }

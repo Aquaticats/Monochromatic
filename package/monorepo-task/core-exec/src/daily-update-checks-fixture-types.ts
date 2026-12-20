@@ -19,6 +19,23 @@ import type {
 } from './daily-update-checks-fixture-script.ts';
 
 /**
+ The state a fixture starts with, before the update.
+ */
+export type FixtureCheckState =
+  | {
+    /**
+     The packages whose checks failed in an earlier run.
+     */
+    readonly failedPackages: readonly string[];
+    /**
+     ISO 8601 time of the last full Rust pass.
+     */
+    readonly lastFullRustPassAt: string;
+  }
+    | 'missing'
+    | 'unreadable';
+
+/**
  A commit made by the fixture, with the paths it holds.
  */
 export type FixtureCommit = {
@@ -137,6 +154,14 @@ export type FixtureOptions = {
    How a check is run, standing in for the package's own task; the fixture's scripted answer when absent.
    */
   readonly runCheck?: (check: PackageCheck,) => Promise<CheckOutcome>;
+  /**
+   The check state the run starts with; missing when absent.
+   */
+  readonly checkState?: FixtureCheckState;
+  /**
+   ISO 8601 wall-clock time the run reads; fixed when absent.
+   */
+  readonly wallNow?: string;
 };
 
 /**

@@ -1435,6 +1435,38 @@ So the standing yes for billed runs keeps its bounds for machines,
 disks and everything else,
 and routers and NATs whose names start `mvm-` may stay standing.
 
+## Adopted without asking, open to the owner's veto: a clean night of the daily update stays silent
+
+Recorded at 2026-12-20T12:18:36-05:00.
+The round that built the daily update's selected checks (issue 7117) first made the update send a notification on every night,
+titled "Daily update report" on a night with nothing to look at.
+Its source was one sentence of the coordinating session's brief,
+"The run's report and its notification say what was selected and why,
+what was skipped,
+what is unknown,
+and when the last full Rust pass ran",
+which no word of the owner backs.
+The option the owner accepted reads "an agent builds the four points above in the daily update,
+each with a test,
+and nothing else changes",
+and before that change a clean night sent no notification.
+So the session had it taken out before the branch landed:
+what was selected,
+skipped and unknown,
+and when the last full Rust pass ran,
+go to the journal and the run's report on every run,
+and into the notification only when one fires for the reasons it fired before.
+A report on every night is a proposal nobody decided.
+If the project wants one,
+the place is the condition around `effects.notify` in `package/monorepo-task/core-exec/src/daily-update-check-phase.ts`.
+
+The same round's design makes the first run after the landing one full pass over every check,
+because the list of failed packages does not exist yet and that pass writes it.
+The option the owner accepted says the session brings the real length of "the first night after it lands";
+that night is the full pass,
+so the session brings the length of that run and of the run after it,
+which is the first normal one.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

@@ -12,7 +12,7 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
-/// Import the quiet keystore answer type that the unlock request carries.
+/// Import the quiet keystore answer type that the unlock request and test constructors carry.
 use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
@@ -32,21 +32,29 @@ pub(crate) struct CacheHandle {
     read_tx: ReadSender,
     /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
-    /// Deterministic test keystore secret when this handle uses one.
-    test_secret: Option<[u8; 32]>,
+    /// Deterministic test keystore answer when this handle uses one.
+    test_answer: Option<KeystoreAnswer>,
     /// Whether this handle runs degraded with no store to ask a platform keystore about.
     degraded: bool,
 }
 
 /// Synchronous cache operations forwarding to the actor thread.
 impl CacheHandle {
-    /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
-    pub(crate) fn open() -> CacheHandle {
-        let (read_tx, write_tx) = service::spawn(super::cache_root(), true, None);
+    /// Start the production actor and report its keystore notice events through `events`.
+    /// What:
+    ///     `open_with_events` is production `open` with the callback the actor calls on keystore facts.
+    /// Why:
+    ///     the window needs those facts to decide its keystore notices,
+    ///     and tests keep using `open` with a sink that drops them.
+    ///
+    pub(crate) fn open_with_events(
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
         return CacheHandle {
             read_tx,
             write_tx,
-            test_secret: None,
+            test_answer: None,
             degraded: false,
         };
     }
@@ -54,11 +62,34 @@ impl CacheHandle {
     /// Start the actor on a throwaway test folder without touching real config files or keyring.
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
+        let answer: KeystoreAnswer = KeystoreAnswer::Opened([0xA5_u8; 32]);
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
         return CacheHandle {
             read_tx,
             write_tx,
-            test_secret: Some([0xA5_u8; 32]),
+            test_answer: Some(answer),
+            degraded: false,
+        };
+    }
+
+    /// Start a test actor with a chosen keystore answer and notice-event callback.
+    /// What:
+    ///     `open_at_with_answer` opens a throwaway cache folder with `answer` used instead of the OS keystore,
+    ///     and sends every keystore notice event to `events`.
+    /// Why:
+    ///     restore tests need deterministic NeedsYou and Opened answers and must read the same notice events the window reads.
+    ///
+    #[cfg(test)]
+    pub(crate) fn open_at_with_answer(
+        path: PathBuf,
+        answer: KeystoreAnswer,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
+        return CacheHandle {
+            read_tx,
+            write_tx,
+            test_answer: Some(answer),
             degraded: false,
         };
     }
@@ -70,7 +101,7 @@ impl CacheHandle {
         return CacheHandle {
             read_tx,
             write_tx,
-            test_secret: None,
+            test_answer: None,
             degraded: true,
         };
     }
@@ -84,14 +115,14 @@ impl CacheHandle {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// quietKeystoreAnswer(): KeystoreAnswer {
-    ///   if (this.testSecret) return { kind: "opened", secret: this.testSecret };
+    ///   if (this.testAnswer) return this.testAnswer;
     ///   if (this.degraded) return { kind: "unreachable" };
     ///   return loadQuiet();
     /// }
     /// ```
     fn quiet_keystore_answer(&self) -> KeystoreAnswer {
-        if let Some(secret) = self.test_secret {
-            return KeystoreAnswer::Opened(secret);
+        if let Some(answer) = self.test_answer {
+            return answer;
         }
         if self.degraded {
             return KeystoreAnswer::Unreachable;
@@ -401,6 +432,11 @@ impl CacheHandle {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// Try the keystore again after the system unlock prompt finished.
+    pub(crate) fn retry_unlock(&self) {
+        let _ = self.read_tx.send(Read::RetryUnlock);
     }
 
     /// What:

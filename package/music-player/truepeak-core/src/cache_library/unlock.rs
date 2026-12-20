@@ -16,7 +16,6 @@ use crate::cache_derive::{
 /// Import single-generation cache types and helpers.
 use crate::cache_flow::{
     Cache,
-    DEFAULT_READ_SIZE,
     Listed,
     Opened,
     atomic_write,
@@ -113,12 +112,12 @@ impl Library {
             }
             let (new_cap, old_cap) = generation_caps(self.cap, true);
             let mut fresh = Cache::open(&gen_dir(&self.root, next_num), self.identity, new_cap, self.transient)?;
-            fresh.set_read_size(DEFAULT_READ_SIZE);
+            fresh.set_read_size(self.read_size);
             opened = fresh.unlock(view, None, &mut |_| return None)?;
             let (prev_num, prev_cache) = self.gens.pop().expect("len >= 1");
             drop(prev_cache);
             let mut reopened_prev = Cache::open(&gen_dir(&self.root, prev_num), self.identity, old_cap, self.transient)?;
-            reopened_prev.set_read_size(DEFAULT_READ_SIZE);
+            reopened_prev.set_read_size(self.read_size);
             self.gens = vec![(next_num, fresh), (prev_num, reopened_prev)];
         }
         let working_idx = self.working_index();

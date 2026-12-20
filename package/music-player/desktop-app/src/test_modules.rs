@@ -231,6 +231,11 @@ mod task_definition_tests;
 #[path = "ui_preview_tests.rs"]
 mod ui_preview_tests;
 
+/// Tests that drive every broken-keystore notice through the shared decider with a movable clock.
+#[cfg(test)]
+#[path = "keystore_notices_tests.rs"]
+mod keystore_notices_tests;
+
 /// Tests of the accepted-license list that the third-party notices script prints.
 #[cfg(test)]
 #[path = "accepted_licenses_tests.rs"]

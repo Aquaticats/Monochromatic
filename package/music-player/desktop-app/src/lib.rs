@@ -279,6 +279,19 @@ pub mod truepeak;
 pub mod peakcache;
 
 /// What:
+///      `pub mod peakcache_events;` the callback type the encrypted peak-cache actor uses
+///           to report keystore facts to the window (`src/peakcache_events.rs`).
+/// Why:
+///       The actor runs on its own thread;
+///  a plain shared callback lets it send notice events without knowing window types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as peakcacheEvents from "./peakcacheEvents";
+/// ```
+pub mod peakcache_events;
+
+/// What:
 ///      `pub mod measure;` the measurement orchestration (`src/measure.rs`).
 /// Why:
 ///       Per-track gain resolution + the background queue-measurement sweep.

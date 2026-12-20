@@ -49,3 +49,30 @@ export component SettingsInnerDark inherits Window {
         height: parent.height;
     }
 }
+
+// Settings with the no-keyring notice, light and dark.
+component SettingsWithKeystoreNotice inherits TemplatesSettings {
+    keystore-notice: "No keyring, so the cache is protected only by your music files' sizes and times";
+}
+
+export component SettingsKeystoreNoticeLight inherits Window {
+    width: 443px;
+    height: 400px;
+    init => { Theme.scheme-override = 1; }
+
+    SettingsWithKeystoreNotice {
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+export component SettingsKeystoreNoticeDark inherits Window {
+    width: 443px;
+    height: 400px;
+    init => { Theme.scheme-override = 2; }
+
+    SettingsWithKeystoreNotice {
+        width: parent.width;
+        height: parent.height;
+    }
+}

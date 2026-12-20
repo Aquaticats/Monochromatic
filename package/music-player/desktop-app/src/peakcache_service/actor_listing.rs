@@ -27,6 +27,11 @@ use truepeak_core::{
 
 /// Imports the actor state these operations extend.
 use super::actor::ActorState;
+/// Imports the shared keystore notice event helpers.
+use super::keystore_events::{
+    report_answer,
+    report_opened,
+};
 
 /// What:
 ///     `fn wake_waiters(waiters: Vec<SyncSender<bool>>, opened: bool)` hands one answer to every waiting
@@ -46,6 +51,11 @@ fn wake_waiters(
     for waiter in waiters {
         let _ = waiter.send(opened);
     }
+}
+
+/// Return no Opus content ID when the keystore alone unlocks the library.
+pub(super) fn no_opus_content(_index: usize) -> Option<u128> {
+    return None;
 }
 
 /// Listing-time lock attempts and fallback unlock over the actor state.
@@ -68,11 +78,20 @@ impl ActorState {
         // this.listingActive = true; this.pages.clear();
         // ```
         self.listing_active = true;
+        self.opened_by_lock = false;
         self.pages.clear();
         #[cfg(test)]
         {
             self.folder_lock_attempts = 0;
         }
+    }
+
+    /// Try the keystore again after a prompt,
+    /// releasing any earlier unlock mark so the attempt really runs.
+    pub(super) fn retry_unlock(&mut self) {
+        self.unlocked = false;
+        let paths: std::sync::Arc<[PathBuf]> = std::sync::Arc::from(Vec::<PathBuf>::new());
+        let _ = self.ensure_unlocked(&paths, &[]);
     }
 
     /// What:
@@ -145,8 +164,14 @@ impl ActorState {
         match lib.try_folder_locks(folder, &files) {
             Ok(true) => {
                 tracing::info!(folder_depth = folder.len(), "peak cache opened from a folder time lock");
+                let older_exists: bool = match self.library.as_ref() {
+                    Some(current) => current.generations() > 1,
+                    None => false,
+                };
+                report_opened(&self.events, PrivacyCacheOpened::TimeLock, older_exists);
                 self.unlocked = true;
                 self.opened_by_secret = true;
+                self.opened_by_lock = true;
                 self.reseal_after_lock();
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
                 wake_waiters(waiters, true);
@@ -174,7 +199,7 @@ impl ActorState {
     /// }
     /// ```
     pub(super) fn reseal_after_lock(&mut self) {
-        if self.test_secret.is_some() {
+        if self.test_answer.is_some() {
             return;
         }
         let should_reseal: bool = match self.keystore_answer {
@@ -222,7 +247,7 @@ impl ActorState {
         self.listing_active = false;
         if self.unlocked {
             let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
-            wake_waiters(waiters, self.opened_by_secret);
+            wake_waiters(waiters, self.opened_by_lock);
             return;
         }
         if self.library.is_none() {
@@ -254,10 +279,15 @@ impl ActorState {
         // ```
         let answer: KeystoreAnswer = match self.keystore_answer {
             Some(answer) => answer,
-            None => match self.test_secret {
-                Some(secret) => KeystoreAnswer::Opened(secret),
-                None => crate::peakcache::keystore::load_quiet(),
-            },
+            None => {
+                let quiet_answer: KeystoreAnswer = match self.test_answer {
+                    Some(answer) => answer,
+                    None => crate::peakcache::keystore::load_quiet(),
+                };
+                report_answer(&self.events, quiet_answer);
+                self.keystore_answer = Some(quiet_answer);
+                quiet_answer
+            }
         };
         // What:     Resolve an Opus file's content ID only when the fallback asks for that row.
         // Why:      Opus locks read about ten files only when time locks and the keystore both failed.
@@ -291,25 +321,33 @@ impl ActorState {
                 if opened != PrivacyCacheOpened::Waiting && opened != PrivacyCacheOpened::Closed {
                     self.unlocked = true;
                 }
+                let opened_by_lock: bool = matches!(
+                    opened,
+                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
+                );
                 if previous_open
-                    || matches!(
-                        opened,
-                        PrivacyCacheOpened::Keystore
-                            | PrivacyCacheOpened::TimeLock
-                            | PrivacyCacheOpened::OpusLock
-                    )
+                    || opened_by_lock
+                    || matches!(opened, PrivacyCacheOpened::Keystore)
                 {
                     self.opened_by_secret = true;
                 }
-                if self.test_secret.is_none()
+                if opened_by_lock {
+                    self.opened_by_lock = true;
+                }
+                if self.test_answer.is_none()
                     && let Some(secret) = reseal
                 {
                     let sealed_ok: bool = crate::peakcache::keystore::seal(secret);
                     tracing::debug!(sealed_ok, "peak cache keystore reseal attempt finished");
                 }
                 tracing::info!(opened = ?opened, previous_open, "peak cache listing fallback unlock finished");
+                let older_exists: bool = match self.library.as_ref() {
+                    Some(current) => current.generations() > 1,
+                    None => false,
+                };
+                report_opened(&self.events, opened, older_exists);
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
-                wake_waiters(waiters, self.opened_by_secret);
+                wake_waiters(waiters, opened_by_lock);
             }
             Err(error) => {
                 tracing::warn!(%error, "peak cache listing fallback unlock failed");
@@ -350,18 +388,23 @@ impl ActorState {
             let _ = reply.send(false);
             return;
         }
-        // What:     A store already unlocked answers at once with whether a secret actually opened it.
-        // Why:      A fresh generation's secret cannot open an older sealed selection.
+        // What:     A store unlocked by the keystore answers false because that worker handles its secret.
+        // Why:      Only a lock opening the store belongs to the lock waiter.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.unlocked) { reply.send(this.openedBySecret); return; }
+        // if (this.openedByLock) { reply.send(true); return; }
+        // if (this.unlocked || !this.listingActive) { reply.send(false); return; }
         // ```
-        if self.unlocked {
-            let _ = reply.send(self.opened_by_secret);
+        if self.opened_by_lock {
+            let _ = reply.send(true);
             return;
         }
-        // What:     Hold the reply sender until a lock or keystore open wakes it.
+        if self.unlocked || !self.listing_active {
+            let _ = reply.send(false);
+            return;
+        }
+        // What:     Hold the reply sender until a listed folder's lock opens wakes it.
         // Why:      The actor owns the queue state and needs no lock to keep this list.
         //
         // In TS you'd write (pseudocode):

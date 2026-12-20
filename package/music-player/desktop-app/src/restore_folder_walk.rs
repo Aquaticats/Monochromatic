@@ -228,6 +228,8 @@ pub(super) struct RestWalk {
     pause: Duration,
     /// Tracks found so far in final order.
     pub(super) out: Vec<PathBuf>,
+    /// Whether the first folder holding audio has been reported.
+    first_album_listed: bool,
     /// How many entries of `out` were already reported.
     reported: usize,
     /// When the rest walk started.
@@ -252,6 +254,7 @@ impl RestWalk {
             wake,
             pause: walk_pause(),
             out: Vec::new(),
+            first_album_listed: false,
             reported: 0,
             started: walk_started(),
         };
@@ -301,6 +304,14 @@ impl RestWalk {
 
     /// Appends a folder's files in order and reports batches as they fill.
     pub(super) fn push_folder(&mut self, files: &[PathBuf]) -> bool {
+        if !self.first_album_listed && !files.is_empty() {
+            self.first_album_listed = true;
+            if !self.send(RestoreEvent::FirstAlbumListed {
+                id: self.id,
+            }) {
+                return false;
+            }
+        }
         for path in files {
             if !self.push_path(path) {
                 return false;

@@ -19,6 +19,8 @@ use std::sync::mpsc::{
 use crate::command::PlaybackMode;
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
+/// Imports the shared keystore notice event type these methods emit.
+use truepeak_core::KeystoreNoticeEvent;
 /// Imports the controller state struct these methods extend.
 use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
@@ -50,6 +52,10 @@ pub(crate) struct RestoreRun {
     pub(crate) loaded: bool,
     /// Selected path resolved by the keystore open.
     pub(crate) selected_for_restore: Option<PathBuf>,
+    /// Whether the keystore answer event has been reported for this restore.
+    pub(crate) keystore_answered: bool,
+    /// Whether the first album listing waits for the keystore answer event before it is reported.
+    pub(crate) pending_first_album_listed: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -79,6 +85,7 @@ impl Controller {
         self.emit(Update::Reading {
             name: crate::controller_measures::display_name_of(&root),
         });
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
         {
             let mut reported =
@@ -120,6 +127,8 @@ impl Controller {
             early: false,
             loaded: false,
             selected_for_restore: None,
+            keystore_answered: false,
+            pending_first_album_listed: false,
         });
     }
 
@@ -158,11 +167,14 @@ impl Controller {
             RestoreEvent::Lock {
                 id,
                 selected,
-            } => self.on_restore_keystore(id, true, selected),
+            } => self.on_restore_lock(id, selected),
             RestoreEvent::Page {
                 id,
                 tracks,
             } => self.on_restore_page(id, tracks),
+            RestoreEvent::FirstAlbumListed {
+                id,
+            } => self.on_restore_first_album_listed(id),
             RestoreEvent::Batch {
                 id,
                 first_index,
@@ -172,6 +184,29 @@ impl Controller {
                 id,
                 tracks,
             } => self.on_restore_walk_done(id, tracks),
+        }
+    }
+
+    /// Reports the first album folder the restore walk listed to the notice decision.
+    /// What:
+    ///     `on_restore_first_album_listed` emits `FirstAlbumListed` when the event belongs to the active restore.
+    /// Why:
+    ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
+    ///
+    fn on_restore_first_album_listed(&mut self, id: u64) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        let ready: bool = match self.restore_run.as_ref() {
+            Some(run) => run.keystore_answered,
+            None => false,
+        };
+        if ready {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            return;
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.pending_first_album_listed = true;
         }
     }
 
@@ -186,6 +221,44 @@ impl Controller {
         if !self.restore_matches(id) {
             return;
         }
+        self.apply_restore_secret(id, opened, selected);
+        let pending: bool = match self.restore_run.as_mut() {
+            Some(run) => {
+                run.keystore_answered = true;
+                let waiting: bool = run.pending_first_album_listed;
+                run.pending_first_album_listed = false;
+                waiting
+            }
+            None => false,
+        };
+        if pending {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        }
+    }
+
+    /// Applies a lock answer that opened the store during listing.
+    fn on_restore_lock(
+        &mut self,
+        id: u64,
+        selected: Option<PathBuf>,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        self.apply_restore_secret(id, true, selected);
+    }
+
+    /// Opens the saved track early from whichever secret answered first.
+    fn apply_restore_secret(
+        &mut self,
+        id: u64,
+        opened: bool,
+        selected: Option<PathBuf>,
+    ) {
+        let already_early: bool = match self.restore_run.as_ref() {
+            Some(run) => run.early,
+            None => false,
+        };
         let from_plain: bool = match self.restore_run.as_ref() {
             Some(run) => run.selected_plain.is_some(),
             None => false,
@@ -208,11 +281,17 @@ impl Controller {
             None => 0.0,
         };
         let early: bool = opened && resolved.is_some();
+        if already_early {
+            return;
+        }
+        if !early {
+            return;
+        }
         if let Some(run) = self.restore_run.as_mut() {
-            run.early = early;
+            run.early = true;
             run.selected_for_restore = resolved.clone();
         }
-        if early && let Some(path) = resolved {
+        if let Some(path) = resolved {
             self.load_restored_early(id, path, position);
         }
     }

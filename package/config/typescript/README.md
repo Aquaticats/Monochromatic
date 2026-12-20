@@ -103,7 +103,7 @@ and for tools that read tsconfig to locate declarations.
 
 `composite: true` is inherited from the base,
 but no package in this monorepo uses TypeScript project references and we have no plans to adopt them.
-`tsgo` reads source directly via the `./ts` entry in each package's `exports` map,
+`tsrs` reads source directly via the `./ts` entry in each package's `exports` map,
 which short-circuits the cold-rebuild cost references are meant to solve in classic-tsc workflows.
 
 See [`.out-of-scope/typescript-project-references.md`](../../../.out-of-scope/typescript-project-references.md)
@@ -123,7 +123,7 @@ Examples:
 
 - `module: preserve` for dependencies that ship extensionless relative `.d.ts` files
 - `noEmitOnError: false` to avoid a deadlock when test files import freshly-emitted types
-- the asset-extension `exclude` block as a workaround for tsgo's LSP panicking on non-source files
+- the asset-extension `exclude` block as a workaround for tsrs's LSP panicking on non-source files
 
 ## Troubleshooting
 

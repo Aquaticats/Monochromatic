@@ -31,7 +31,13 @@ use crate::search_matcher::trim_kotlin_whitespace;
 /// Why:
 ///       Folders are matched on every query,
 /// so their normalized names are kept ready.
-#[derive(Debug)]
+/// The `Clone` derive lets a snapshot of parts copy a part's new folder records into its merged folder table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderRecord = { name: string; norm: string; nlen: number; nestedOrPrefixed: boolean };
+/// ```
+#[derive(Clone, Debug)]
 pub(crate) struct FolderRecord {
     /// Folder name as displayed.
     pub(crate) name: String,
