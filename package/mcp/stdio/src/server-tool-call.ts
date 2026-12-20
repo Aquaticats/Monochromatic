@@ -11,7 +11,10 @@ import {
   type JsonRpcRequest,
 } from './json-rpc.ts';
 
-import type { ToolCallResult, } from './protocol-tool.ts';
+import type {
+  ToolCallResult,
+  ToolHandler,
+} from './protocol-tool.ts';
 
 import type {
   Implementation,
@@ -62,6 +65,60 @@ function isRequestMeta(value: unknown,): value is RequestMeta {
 }
 
 /**
+ Invokes a tool handler with only the optional arguments its entry asked for.
+
+ @param handler - Registered tool handler
+
+ @param toolArgs - Validated argument object from the request
+
+ @param requestMeta - Request `_meta`, present only when the entry asks for it
+
+ @param signal - Cancellation signal, present only when the entry asks for it
+
+ @returns Handler result
+
+ @example
+ ```ts
+ await invokeToolHandler({
+   handler: async () => ({ content: [], }),
+   toolArgs: {},
+ });
+ ```
+ */
+async function invokeToolHandler(
+  {
+    handler,
+    toolArgs,
+    requestMeta,
+    signal,
+  }: {
+    readonly handler: ToolHandler;
+    readonly toolArgs: Readonly<Record<string, unknown>>;
+    readonly requestMeta?: RequestMeta;
+    readonly signal?: AbortSignal;
+  },
+): Promise<ToolCallResult> {
+  if ((signal !== undefined) && (requestMeta !== undefined))
+    return await handler(
+      toolArgs,
+      requestMeta,
+      signal,
+    );
+  if (signal !== undefined)
+    return await handler(
+      toolArgs,
+      undefined,
+      signal,
+    );
+  if (requestMeta !== undefined)
+    return await handler(
+      toolArgs,
+      requestMeta,
+    );
+  return await handler(toolArgs,);
+}
+
+/**
  Dispatches a `tools/call` request to the registered handler.
  Validates tool name and arguments from untrusted client input before dispatch.
  
@@ -70,6 +127,8 @@ function isRequestMeta(value: unknown,): value is RequestMeta {
  @param request - Request containing tool `name` and `arguments` in `params`.
  
  @param serverInfo - Identity stamped into result metadata.
+ 
+ @param signal - Cancellation signal owned by the transport, passed only to a tool that asked for it.
  
  @returns Tool result wrapped in a JSON-RPC response via {@link respondSuccess}, or an error via {@link respondError} if the tool is unknown.
  
@@ -87,10 +146,12 @@ export async function handleToolCall(
     toolMap,
     request,
     serverInfo,
+    signal,
   }: {
     readonly toolMap: ReadonlyMap<string, RegisteredTool>;
     readonly request: JsonRpcRequest;
     readonly serverInfo: Implementation;
+    readonly signal?: AbortSignal;
   },
 ): Promise<JsonRpcOutbound> {
   /**
@@ -188,6 +249,18 @@ export async function handleToolCall(
     },);
   }
 
+  /**
+   Whether this tool asks to be told when its running call is cancelled.
+   */
+  const receivesAbortSignal = registered.receivesAbortSignal === true;
+  /**
+   Signal handed to a handler that asked for one; an unaborted signal keeps a
+   direct `handleMessage` call well-formed when no transport cancellation exists.
+   */
+  const abortSignal = receivesAbortSignal
+    ? (signal ?? new AbortController().signal)
+    : undefined;
+
   // Deliberate catch-and-return: a failure originating inside a tool belongs in the result
   // with `isError` set, not in a JSON-RPC error response. A protocol error hides the failure
   // from the model, which then cannot see what went wrong and correct its next call.
@@ -195,12 +268,12 @@ export async function handleToolCall(
     /**
      Tool handler output, wrapped below into a JSON-RPC success response.
      */
-    const result: ToolCallResult = (receivesRequestMeta && (requestMeta !== undefined))
-      ? await registered.handler(
-        toolArgs,
-        requestMeta,
-      )
-      : await registered.handler(toolArgs,);
+    const result: ToolCallResult = await invokeToolHandler({
+      handler: registered.handler,
+      toolArgs,
+      ...((receivesRequestMeta && (requestMeta !== undefined)) ? { requestMeta, } : {}),
+      ...((abortSignal === undefined) ? {} : { signal: abortSignal, }),
+    },);
     return respondSuccess({
       id,
       result: buildToolCallResult({
