@@ -35,16 +35,6 @@ Each runs as its own systemd user unit and writes `summary.json` in its run fold
   run the sensitivity matrix,
   and finish the report with a ranking or a no-recommendation result.
 
-## Taken by another session
-
-The session "CLI git rust implementation handover" took the agent-side fixes at 2026-12-20T16:55-05:00
-in the round `driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`
-(branch `fix/pi-shared-subagent-driver-guard-holds-every-scope-an-agent-starts-to-caps-and-a-deadline`):
-the Pi run guard refuses a scope or unit without `TasksMax`,
-`MemoryMax` and `CPUQuota`,
-asks for `RuntimeMaxSec` where the scope takes it,
-and the driver ends a run's scopes through `cgroup.kill`.
-
 ## Owner decisions not yet asked
 
 - A memory cap on `opensnitchd.service` (root,
