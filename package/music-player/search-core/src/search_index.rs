@@ -521,7 +521,8 @@ impl SearchIndex {
     }
 
     /// What:
-    /// `clear_single_character_cache` drops every cached one-character answer, leaving the tracks.
+    /// `clear_single_character_cache` drops every cached one-character answer,
+    /// leaving the tracks.
     /// Why:
     /// the measurement takes a cold first search on the same loaded index by clearing its cache.
     #[cfg(test)]

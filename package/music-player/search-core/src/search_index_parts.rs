@@ -209,7 +209,8 @@ pub(crate) struct IndexSnapshot {
     pub(crate) has_root_track: bool,
     /// Whether a root-level track in the snapshot starts with `Unfiled/`.
     pub(crate) root_prefixed: bool,
-    /// One-character answers of this snapshot, keyed by first character.
+    /// One-character answers of this snapshot,
+    /// keyed by first character.
     pub(crate) answers: AnswerMap,
 }
 

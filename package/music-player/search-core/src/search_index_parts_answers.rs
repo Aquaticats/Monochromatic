@@ -285,7 +285,8 @@ pub(crate) fn answers_for_parts(view: &IndexSnapshot) -> AnswerMap {
 
 /// What:
 /// `answers_heap_bytes` estimates the heap memory one answer map holds:
-/// its map table, each entry's wrapper and its best-answer vector.
+/// its map table,
+/// each entry's wrapper and its best-answer vector.
 /// Why:
 /// the answers are part of a snapshot's live memory,
 /// and a report that omits them understates what the holder adds.

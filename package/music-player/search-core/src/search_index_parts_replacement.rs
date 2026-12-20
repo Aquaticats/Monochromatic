@@ -11,7 +11,8 @@
 //! the desktop service and the Android surface need a whole library replaced without an empty window,
 //! a stale server's append refused,
 //! and paths swapped without rebuilding titles and buckets;
-//! a path swap changes the order of tied names, so the new snapshot's answers must follow the new paths;
+//! a path swap changes the order of tied names,
+//! so the new snapshot's answers must follow the new paths;
 //! publishing by one compare-and-swap keeps one writer when two meet.
 //!
 //! In TS you'd write (pseudocode):
