@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T17:31:00-05:00.
+State on 2026-12-20T17:50:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -104,21 +104,43 @@ not in OdyTTY.
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+in a worktree under `.claude/worktrees/` on the branch of the same name with `feat/` before it.
+When one ends:
+read its report,
+merge `main` into its branch,
+run its lint and tests,
+merge,
+and remove its worktree from the main checkout.
 
-- `pi-build-async-prompt-cli-package-1` builds piece 1,
-  the package,
-  in the worktree `.claude/worktrees/async-prompt-cli-the-package-and-its-version` on the branch `feat/async-prompt-cli-the-package-and-its-version`.
-  When it ends:
-  merge `main` into the branch,
-  run the type check,
-  merge,
-  remove the worktree,
-  and start the pieces of step 2.
-- `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`,
-  `pi-vet-termwiz-for-reading-a-shells-screen-in-tests-1` and `pi-vet-alacritty-terminal-for-reading-a-shells-screen-in-tests-1` vet the terminal emulator library the screen tests use,
-  one candidate each;
-  the first writes the vet report under `doc/audit/`.
+- `pi-build-async-prompt-layout-2` in `async-prompt-cli-layout-of-the-lines`.
+- `pi-build-async-prompt-text-1` in `async-prompt-cli-text-made-safe-for-each-shell`.
+- `pi-build-async-prompt-config-1` in `async-prompt-cli-config`.
+- `pi-build-async-prompt-fast-1` in `async-prompt-cli-segments-known-at-once`.
+- `pi-build-async-prompt-gcloud-1` in `async-prompt-cli-google-cloud-account-and-region`.
+- `pi-build-async-prompt-state-1` in `async-prompt-cli-state-files`.
+- `pi-record-which-shells-emit-csi-s-and-csi-u-1` records whether the shells the tests drive emit `CSI s`,
+  `CSI u`,
+  `CSI a` or `CSI e`,
+  which decides whether `vt100`'s failed gate bears on the use;
+  the three screen-reading vets are in under `doc/audit/`.
+
+## Worktrees the Git wrapper could not remove
+
+- `async-prompt-cli-the-package-and-its-version`:
+  its branch is merged;
+  system services' mount namespaces hold its clone mounted
+  (`systemd-userdbd`,
+  `systemd-udevd`,
+  `systemd-resolved`,
+  `systemd-timesyncd`).
+- `async-prompt-cli-layout`:
+  the add failed twice because the clone's copied index could not be read (`TooLarge`),
+  and the slot holds a copy of the main checkout as it stood,
+  including an older copy of another session's draft,
+  so it is kept rather than removed with `--force`.
+  Its branch `feat/async-prompt-cli-layout` has no commit of its own.
+
 
 ## Next
 
