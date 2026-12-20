@@ -156,7 +156,6 @@ catalog:
   'openai': '>=6.22.0'
   'opentype.js': '>=2.0.2'
   'oxlint': '>=1.98.0'
-  'oxlint-tsgolint': '>=7.0.2009'
   'p-limit': '>=7.3.3'
   # p-memoize-fork.fuzz differential subject; not a runtime dependency anywhere.
   'p-memoize': '>=9.0.0'
