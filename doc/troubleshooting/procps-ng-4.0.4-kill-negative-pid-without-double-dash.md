@@ -206,7 +206,7 @@ The six constraints are:
     The clone has no `CONTRIBUTING` file;
     `README.md`, `INSTALL.md`, `COPYING` and `COPYING.LIB` were checked.
 5.  Likely to fix it: unknown.
-    No matching issue was found in the searches above.
+    No matching issue was found by those two searches.
 6.  Minimal prototype: not run.
     This session's task authorized local tests and forbids GitHub posting,
     so no upstream patch or filing was attempted.
