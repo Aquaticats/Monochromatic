@@ -337,11 +337,13 @@ The same eight rounds started again with `"cpu": 200` sent their prompts within 
 
 ### What this round confirmed from the folders that still stand
 
-This round read the failing folders' feeds, summaries and `stderr.log` files,
+This round read the failing folders' feeds,
+summaries and `stderr.log` files,
 and the retried folders' feeds:
 
-- Seven `-1` folders and `vet-feruca-for-the-shared-search-tie-order-2` show the
-  `secret_values`, `state`, `commands` and `masking_not_armed` sequence;
+- Seven `-1` folders and `vet-feruca-for-the-shared-search-tie-order-2` show the `secret_values`,
+  `state`,
+  `commands` and `masking_not_armed` sequence;
   the music-player-search-core one has `secret_values` at 14498 ms,
   `state` at 134963 ms,
   `commands` (empty) at 255044 ms,
@@ -359,8 +361,7 @@ and the retried folders' feeds:
   4min 25.338s and 5.272s,
   4min 25.268s and 5.281s,
   and 4min 25.544s and 5.283s.
-  The retried `vet-feruca-for-the-shared-search-tie-order-2` stopped at
-  3min 17.020s and 3.851s,
+  The retried `vet-feruca-for-the-shared-search-tie-order-2` stopped at 3min 17.020s and 3.851s,
   and its feed held `secret_values` at 13301 ms and `state` at 133800 ms with no summary written.
 - The restarted `-2` folders' feeds (and `vet-feruca-for-the-shared-search-tie-order-3`)
   show `prompt_sent` with `success: true` at 6772 to 7154 ms,
@@ -391,8 +392,7 @@ which named neither the quota nor the throttling.
 The driver now records the CPU time its unit has used when Pi first answers `get_state`,
 on the feed's `state` line as `cpuUsedMicroseconds`.
 On 2026-12-20 at 10:06:15 (-05:00) this round ran one real start with the instrumented driver
-under `systemd-run --user --scope --slice=agent-work.slice` with
-`CPUQuota=200%`,
+under `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=200%`,
 `MemoryMax=1G`,
 `MemorySwapMax=1G`,
 `TasksMax=512`,
@@ -412,17 +412,19 @@ and `cpu.stat` read `usage_usec 7264158`,
 `throttled_usec 0`.
 So a start on this machine used 7.22323 CPU-seconds before Pi first answered,
 with no throttling at 200 percent.
-The driver gives one start-up answer `START_UP_ANSWER_MILLISECONDS`, 120000 ms.
+The driver gives one start-up answer `START_UP_ANSWER_MILLISECONDS`,
+which is 120000 ms.
 The smallest accepted `--cpu` is four times 7.22323 CPU-seconds inside one 120 s bound,
 which is 24.08 percent of one processor rounded up to 25
 (`MINIMUM_CPU_PERCENT_OF_A_RUN` in `package/pi-shared/subagent-driver/src/minimum-cpu-percent-of-a-run.ts`).
 
 ### What the programs do now
 
-Before a start, the worktree launcher,
+Before a start,
+the worktree launcher,
 the batch list's reader,
-and the command that writes a prompt and its batch entry from a frame
-refuse a `--cpu` below 25 before a worktree, a run folder or a unit is made,
+and the command that writes a prompt and its batch entry from a frame refuse a `--cpu` below 25 before a worktree,
+a run folder or a unit is made,
 naming the option,
 its unit,
 the value it got,

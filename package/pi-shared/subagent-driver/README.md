@@ -1929,7 +1929,8 @@ It takes these options:
 - `--name`,
   `--branch`,
   `--prompt`,
-  `--cpu` (a percentage of one processor, so `200` is two processors),
+  `--cpu` (a percentage of one processor,
+  so `200` is two processors),
   `--memory`,
   `--tasks`,
   and `--wall`,
@@ -3306,7 +3307,8 @@ which is two hours by default.
 The file holds a JSON array of entries,
 each with `name` and `branch` required.
 An entry may also name `prompt`,
-`cpu` (a percentage of one processor, so `200` is two processors),
+`cpu` (a percentage of one processor,
+so `200` is two processors),
 `memory`,
 `tasks`,
 `wall`,
@@ -4580,7 +4582,8 @@ so the session either keeps the unit's name or moves `--resume-unit` with it.
 `--report`,
 `--runs-folder`,
 `--batch-file`,
-`--cpu` (a percentage of one processor, so `200` is two processors),
+`--cpu` (a percentage of one processor,
+so `200` is two processors),
 `--memory`,
 `--tasks`,
 `--wall`,
@@ -7184,7 +7187,8 @@ the driver reads its own unit's `cpu.max` and `cpu.stat`,
 and the line and `startThatEndedWithoutARun` add its CPU quota,
 how many periods of how many were throttled,
 the seconds throttled,
-and advice to raise `--cpu` (in a batch list, the entry's `cpu` field).
+and advice to raise `--cpu` (in a batch list,
+the entry's `cpu` field).
 A start whose unit was not throttled keeps the advice it had.
 
 The ways a start can end this way,
