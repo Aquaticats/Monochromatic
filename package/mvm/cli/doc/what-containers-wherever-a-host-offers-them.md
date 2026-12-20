@@ -76,13 +76,15 @@ A container job's offers are:
   at zero USD per hour;
 - Beam's container sandbox at the floors' vCPUs and memory,
   priced by Beam's published CPU tier rates
-  (`https://www.beam.cloud/pricing.md`, read 2026-12-20:
+  (`https://www.beam.cloud/pricing.md`,
+  read 2026-12-20:
   sandboxes use the same tier rates as VMs,
   so its cost line uses the performance tier's 0.05 USD per vCPU-hour
   and 0.01 USD per GiB-hour),
   in region `global`;
 - Google Cloud Run jobs at the smallest allowed Cloud Run size meeting the
-  floors (at least 1 vCPU and 512 MiB; the allowed vCPU values and their
+  floors (at least 1 vCPU and 512 MiB;
+  the allowed vCPU values and their
   memory ceilings come from
   <https://cloud.google.com/run/docs/configuring/jobs/cpu> and
   <https://cloud.google.com/run/docs/configuring/jobs/memory-limits>,
@@ -93,11 +95,13 @@ A container job's offers are:
   the `Jobs CPU in <region>` and `Jobs Memory in <region>` rows,
   read 2026-12-20:
   for example `us-central1` CPU 0.000018 USD per vCPU-second and memory
-  0.000002 USD per GiB-second, which is 0.0648 and 0.0072 USD per hour).
+  0.000002 USD per GiB-second,
+  which is 0.0648 and 0.0072 USD per hour).
 
 A virtual-machine job's offers are unchanged from round 4a:
 this workstation's libvirt while `LXO` admits it,
-Beam's spot, shared and performance VM tiers,
+Beam's spot,
+shared and performance VM tiers,
 and Google Cloud Compute Engine machine types in every zone.
 The comparator ranks a priced offer before an unpriced one,
 cheapest hourly price first,
@@ -149,8 +153,8 @@ Hetzner's documentation lists servers,
 volumes,
 firewalls,
 floating IPs and placement groups
-(<https://docs.hetzner.com/cloud/>, read 2026-12-20)
-and no managed container service,
+(<https://docs.hetzner.com/cloud/>,
+read 2026-12-20) and no managed container service,
 so Hetzner has no container route.
 OVHcloud's Serverless container guides are marked "Coming soon:
 Serverless is not open yet" and the public alpha is not open

@@ -66,7 +66,8 @@ and guest agent.
    Google Cloud Run jobs driven through the `gcloud` command.
    Runs on any platform;
    uses the existing `gcloud` login;
-   a job is deployed, executed per command and deleted,
+   a job is deployed,
+   executed per command and deleted,
    billed per second with a one-minute minimum per execution.
 - **podman**:
    local Podman containers on this workstation.
@@ -83,15 +84,18 @@ and guest agent.
    Linux only.
 - **local-beam-gcloud**:
    the virtual provider that runs a job on the kind of machine its declared
-   needs select, cheapest first across the hosts that offer it.
+   needs select,
+   cheapest first across the hosts that offer it.
    A job that declares no need runs in a container:
    this workstation's Podman while the `LXO` threshold admits it,
    then Beam container sandboxes and Google Cloud Run jobs in every region
    each host reaches,
    ordered by hourly price from each host's own list.
    A job that declares a need only a virtual machine meets
-   (`--needs-vm own-kernel`, `kernel-modules`, `kvm`, `nested-podman` or
-   `container-kernel-missing-system-call`)
+   (`--needs-vm own-kernel`,
+   `kernel-modules`,
+   `kvm`,
+   `nested-podman` or `container-kernel-missing-system-call`)
    runs only on virtual machines:
    this workstation's libvirt while `LXO` admits it,
    then Beam and Google Cloud Compute Engine machines in every region,
@@ -142,12 +146,15 @@ The two container routes that need a provider identifier store it in
 
 A job runs in a container unless it declares a need only a virtual machine
 meets.
-The declaration is `--needs-vm <need>` on `mvm create`, `mvm run` and
+The declaration is `--needs-vm <need>` on `mvm create`,
+`mvm run` and
 `mvm sizes`,
 the MCP tools' `needs_vm` argument,
 or the `needs` property of a create request;
-its words are `own-kernel`, `kernel-modules`, `kvm`, `nested-podman` and
-`container-kernel-missing-system-call`.
+its words are `own-kernel`,
+`kernel-modules`,
+`kvm`,
+`nested-podman` and `container-kernel-missing-system-call`.
 A local-only request (ReactOS,
 `--screen on`,
 `--network none`,
@@ -166,7 +173,8 @@ mvm --backend gcloud-run run --vcpus 1 --memory 1 -- true
 
 Each host that offers containers has its route:
 
-- **this workstation's Podman** (`podman`, and first in the virtual provider):
+- **this workstation's Podman** (`podman`,
+   and first in the virtual provider):
    Linux only;
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
@@ -178,12 +186,14 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    the sandbox's identifier is the provider name stored in its route record;
-   Beam's CLI takes no image reference or location, so both are refused there.
+   Beam's CLI takes no image reference or location,
+   so both are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
    `gcloud run jobs create`,
    `execute --wait`,
    `delete` and `list`;
-   the region is the offer's region, `us-central1` when none is named;
+   the region is the offer's region,
+   `us-central1` when none is named;
    the job's region and name live in its route record;
    a command line holding a comma cannot be passed as the single comma-separated
    argument Cloud Run takes and is refused.
@@ -202,9 +212,11 @@ AWS has no mvm backend yet;
 its container route is added with its backend.
 
 Prices for container offers come from each host's own list:
-Beam's published sandbox rates (its CPU pricing tiers, performance tier for a
+Beam's published sandbox rates (its CPU pricing tiers,
+performance tier for a
 sandbox) and Google Cloud's Cloud Billing Catalog Cloud Run SKUs
-(`services/152E-C115-5142/skus`, the `Jobs CPU in <region>` and
+(`services/152E-C115-5142/skus`,
+the `Jobs CPU in <region>` and
 `Jobs Memory in <region>` rows),
 kept in dated copies beside the Compute Engine and Beam ones.
 The virtual provider never includes an offer of the other kind;

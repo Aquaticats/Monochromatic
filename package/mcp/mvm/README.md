@@ -7,7 +7,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 - **list_vms**:
    lists all managed VMs with their current state
 - **create_vm**:
-   creates and starts a new machine: a container unless `needs_vm` declares a
+   creates and starts a new machine:
+   a container unless `needs_vm` declares a
    need only a virtual machine meets,
    with `needs_vm` one of `own-kernel`,
    `kernel-modules`,
