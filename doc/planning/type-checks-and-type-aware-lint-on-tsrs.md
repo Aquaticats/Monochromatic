@@ -855,7 +855,9 @@ The remaining callers and names were swept:
   so no repository task imports TypeScript's API.
 - `package/mvm/cli` no longer treats `tsc` as a workspace tool,
   and `monochromatic.code-workspace` points VS Code at `node_modules/tsrs/tsdk`.
-- Root `README.md`, `package/forbidden-strings/cli/README.md`, `package/config/typescript/README.md`,
+- Root `README.md`,
+  `package/forbidden-strings/cli/README.md`,
+  `package/config/typescript/README.md`,
   and the task comments name `tsrs` for current behaviour and keep `tsc` only in historical records.
 
 `typescript` stays only as the optional peer of `rolldown-plugin-dts`:
