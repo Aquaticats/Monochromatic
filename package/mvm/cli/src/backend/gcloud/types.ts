@@ -49,6 +49,10 @@ export type GcloudMachine = {
    Labels the instance carries, copying only text values.
    */
   readonly labels: Readonly<Record<string, string>>;
+  /**
+   Names of the disks the instance's record lists as attached.
+   */
+  readonly attachedDiskNames: readonly string[];
 };
 
 /**

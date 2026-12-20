@@ -26,7 +26,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:26:18-05:00)
+## State (2026-12-20T10:32:25-05:00)
 
 Thirteen Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -72,12 +72,14 @@ Shared Search:
 
 The Pi launcher:
 
-- `pi-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`
-   (branch `fix/pi-shared-subagent-driver-the-launcher-refuses-a-cpu-quota-a-start-cannot-finish-under`):
-   eight starts of this session died on 2026-12-20 because their batch lists said `"cpu": 2`,
-   which the launcher reads as 2 percent of one processor.
-   The round makes the launcher refuse such a value and makes a throttled start say so.
-   The session "CLI git rust implementation handover" agreed that this session makes the change.
+- `pi-launcher-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`
+   (branch `feat/pi-shared-subagent-driver-the-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`):
+   the owner chose to rename `--cpu` to `--cpu-percent` and the batch field to `cpuPercent`
+   (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
+   Lists already written with `cpu` are refused once it lands,
+   so the session "CLI git rust implementation handover" was told and asked what of its queue carries the option;
+   the round also builds a command that rewrites queued lists.
+   The refusal of a quota under 25 is already on `main`.
 
 Started at 10:23 (-05:00),
 on files other runs are also changing,

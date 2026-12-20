@@ -961,7 +961,7 @@ await describe({
               branch: 'feat/a',
               base: 'main',
               prompt: 'p.md',
-              cpu: 1,
+              cpu: 200,
               memory: '1G',
               tasks: 1,
               wall: 1,

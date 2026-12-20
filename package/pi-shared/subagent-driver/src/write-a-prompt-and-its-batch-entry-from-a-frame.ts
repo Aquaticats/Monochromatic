@@ -34,6 +34,10 @@ import {
   isRoundFrameName,
   promptFromFrame,
 } from './frames-of-a-round.ts';
+import {
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { wordCountOf, } from './words-of-a-text.ts';
 
@@ -210,6 +214,29 @@ const branch = requiredText({
 },);
 
 /**
+ The CPU share the caller named, checked before a prompt or a batch list is written so a list that can only fail is never left in
+ the runs folder.
+ */
+const cpuNamed = optionIn({
+  commandLine: words,
+  option: CPU_OPTION,
+},);
+/**
+ The CPU share the caller named as a number, or nothing when the caller named none.
+ */
+const cpu = (cpuNamed === '')
+  ? undefined
+  : requiredPositiveNumber({
+    value: cpuNamed,
+    name: 'cpu',
+    usage: USAGE,
+    errorOf: promptFrameOptionsErrorOf,
+  },);
+if ((cpu !== undefined) && cpuPercentIsTooSmall({ value: cpu, },)) {
+  throw promptFrameOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpu, },)}\nUsage: ${USAGE}`);
+}
+
+/**
  The prompt the frame and the round's own words make.
  */
 const prompt = promptFromFrame({
@@ -283,10 +310,6 @@ await rename(
  The number of each limit one entry may name, as the caller wrote it.
  */
 const numbers = {
-  cpu: optionIn({
-    commandLine: words,
-    option: CPU_OPTION,
-  },),
   tasks: optionIn({
     commandLine: words,
     option: TASKS_OPTION,
@@ -326,14 +349,7 @@ const entry = entryOfARound({
     commandLine: words,
     option: MODEL_OPTION,
   },),
-  ...((numbers.cpu === '') ? {} : {
-    cpu: requiredPositiveNumber({
-      value: numbers.cpu,
-      name: 'cpu',
-      usage: USAGE,
-      errorOf: promptFrameOptionsErrorOf,
-    },),
-  }),
+  ...((cpu === undefined) ? {} : { cpu, }),
   ...((numbers.tasks === '') ? {} : {
     tasks: requiredPositiveNumber({
       value: numbers.tasks,
