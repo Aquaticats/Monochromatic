@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:18:35-05:00)
+## State (2026-12-20T10:21:20-05:00)
 
-Nine Pi runs are going,
+Ten Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -44,21 +44,22 @@ Shared Search:
    step 1.
    It was told to take `main` and to add the crate to the root `BUILD`'s lists.
    Step 2 and the listing of `search-core` for releases and caches follow it.
-- `uniffi-jni-backend-findings-of-the-shared-search-prototype-get-troubleshooting-records`
-   (branch `docs/troubleshooting-uniffi-jni-backend-findings-of-the-shared-search-prototype`):
-   one record per UniFFI finding.
-   Its report says whether UniFFI offers any way to name the library loader,
-   which decides whether the fork needs a commit of ours.
-- `vet-rust-icu-ucol-for-the-shared-search-tie-order`
-   (branch `docs/audit-vet-rust-icu-ucol-for-the-shared-search-tie-order`):
-   the last of three collator vets.
-   After it:
-   a round that measures the candidates that passed
-   (size,
-   speed,
-   and how their order compares with Android's and the desktop's),
-   then the vet report with its ranking,
+- `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
+   (branches `docs/audit-<name>`):
+   size,
+   speed and order of the two collators that passed their gates,
+   by one protocol.
+   `rust_icu` left at a hard gate:
+   it needs an ICU C library that Android does not offer at minSdk 26.
+   After both:
+   the vet report with its ranking,
    which goes to the owner before step 7.
+- `shared-search-index-without-concurrency-locks-shapes-measured`
+   (branch `docs/planning-shared-search-index-without-concurrency-locks`):
+   the shapes a surface without concurrency locks can take,
+   each measured,
+   as a proposal in `doc/planning/`.
+   The owner sees it before step 2 starts.
 - `triple-buckets-measured-on-the-real-music-library`
    (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
    pairs against triples on the real library,
@@ -128,6 +129,11 @@ the screen rounds call it.
    step 4 merged.
    Step 5 is the generator crate's first check inside the repository.
    Its fix for library loading waits for a Robolectric run of the unmodified generated Kotlin.
+   UniFFI offers no way to name the loader,
+   at its 0.33.0 tag or on its main branch
+   (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`),
+   so a confirmed break means a commit of ours on the fork,
+   and the owner is asked which account holds it.
 - Step 7:
    the collator decision,
    the triple-bucket decision,
