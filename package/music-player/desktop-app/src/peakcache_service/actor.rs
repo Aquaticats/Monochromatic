@@ -41,7 +41,8 @@ use super::keystore_events::{
     report_opened,
 };
 
-/// Import the shared quiet keystore source, retry schedule and clock types.
+/// Import the shared quiet keystore source,
+/// retry schedule and clock types.
 use super::keystore_retry::{
     KeystoreRetry,
     KeystoreSource,
@@ -102,19 +103,23 @@ pub(super) struct ActorState {
     pub(super) first_dirty: Option<Instant>,
     /// When the most recent unsaved write entered the overlay.
     pub(super) last_dirty: Option<Instant>,
-    /// Quiet keystore source shared with the handle, or a test source.
+    /// Quiet keystore source shared with the handle,
+    /// or a test source.
     pub(super) keystore_source: KeystoreSource,
-    /// Whether `keystore_source` is a test source, so production never seals into an OS keystore.
+    /// Whether `keystore_source` is a test source,
+    /// so production never seals into an OS keystore.
     pub(super) keystore_is_test: bool,
     /// Clock the keystore retry schedule reads.
     pub(super) retry_clock: RetryClock,
-    /// Active quiet retry schedule after an unreachable answer, if any.
+    /// Active quiet retry schedule after an unreachable answer,
+    /// if any.
     pub(super) keystore_retry: Option<KeystoreRetry>,
     /// Whether the retry window already ended unreachable for the stored answer.
     pub(super) keystore_unreachable_exhausted: bool,
     /// Keystore-asking replies held until the retries resolve.
     pub(super) pending_unlock_replies: Vec<SyncSender<bool>>,
-    /// First quiet keystore call a listing is waiting for, if any.
+    /// First quiet keystore call a listing is waiting for,
+    /// if any.
     pub(super) pending_initial_ask: Option<PendingInitialAsk>,
     /// Listing rows whose end-of-listing fallback waits for keystore retries.
     pub(super) pending_listing_fallback: Option<PendingListingFallback>,
@@ -167,7 +172,8 @@ where
 
 /// Read-side actor operations over the shared cache state.
 impl ActorState {
-    /// Create actor state with an opened library, quiet keystore source and retry clock.
+    /// Create actor state with an opened library,
+    /// quiet keystore source and retry clock.
     pub(super) fn new(
         library: Option<PrivacyCacheLibrary>,
         keystore_source: KeystoreSource,
@@ -269,7 +275,7 @@ impl ActorState {
         {
             return false;
         }
-        let answer: KeystoreAnswer = (self.keystore_source)();
+        let answer: KeystoreAnswer = self.keystore_source.answer();
         report_answer(&self.events, answer);
         let resolver_paths = Arc::clone(paths);
         let outcome = unlock_with_resolver(lib, listed, answer, move |idx| {
@@ -391,7 +397,8 @@ impl ActorState {
     }
 
     /// Ask a worker for the quiet keystore answer and try to open a retained generation.
-    /// The reply may wait through the quiet retry window, and never runs a keystore call on this thread.
+    /// The reply may wait through the quiet retry window,
+    /// and never runs a keystore call on this thread.
     pub(super) fn unlock_keystore(
         &mut self,
         reply: SyncSender<bool>,

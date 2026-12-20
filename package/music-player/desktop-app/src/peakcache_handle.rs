@@ -102,7 +102,8 @@ impl CacheHandle {
     /// Start a test actor with a scripted quiet keystore source and a manual retry clock.
     /// What:
     ///     `open_at_with_keystore_source` opens a throwaway cache folder,
-    ///     answers every quiet keystore call from `source`, and drives retry time from `clock`.
+    ///     answers every quiet keystore call from `source`,
+    ///     and drives retry time from `clock`.
     /// Why:
     ///     retry tests script successive answers and move the clock instead of asking the host keyring or sleeping.
     ///
@@ -472,23 +473,6 @@ impl CacheHandle {
         let _ = self.read_tx.send(Read::RetryUnlock);
     }
 
-    /// Move a test retry clock to `elapsed` and wait until the actor polled its retry schedule.
-    /// Why:
-    ///     retry tests give time to the code explicitly instead of sleeping.
-    #[cfg(test)]
-    pub(crate) fn advance_keystore_retry_clock(
-        &self,
-        elapsed: std::time::Duration,
-    ) {
-        self.retry_clock.set_manual(elapsed);
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if self.read_tx.send(Read::KeystoreRetryTick {
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
-    }
-
     /// What:
     ///     `pub(crate) fn read_stats(&self) -> service::CacheReadStats` reads the actor's record-store read counters
     ///     and single-path lookup count.
@@ -545,3 +529,8 @@ impl CacheHandle {
         }
     }
 }
+
+/// Retry-clock movement used only by retry tests.
+#[cfg(test)]
+#[path = "peakcache_handle_retry_clock_tests.rs"]
+mod retry_clock_tests;

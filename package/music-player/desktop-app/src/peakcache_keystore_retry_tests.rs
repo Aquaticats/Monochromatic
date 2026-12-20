@@ -6,7 +6,8 @@
 //! and moves a manual clock through the retry window.
 //! Why:
 //! design section 8a retries an unreachable keystore quietly before treating it as lost,
-//! and these tests prove the retry window, the lock override and lookups during retries without sleeping.
+//! and these tests prove the retry window,
+//! the lock override and lookups during retries without sleeping.
 
 use super::service::keystore_retry::{
     KEYSTORE_RETRY_SPACING,
@@ -181,7 +182,7 @@ fn opening_source(
     secret: [u8; 32],
     calls: Arc<AtomicUsize>,
 ) -> KeystoreSource {
-    let source: KeystoreSource = Arc::new(move || {
+    let source: KeystoreSource = KeystoreSource::scripted(move || {
         let call = calls.fetch_add(1, Ordering::SeqCst);
         if call == 0 {
             return KeystoreAnswer::Unreachable;
@@ -274,7 +275,7 @@ fn an_unreachable_keystore_for_the_whole_window_starts_a_new_generation_after_it
 
     let calls = Arc::new(AtomicUsize::new(0));
     let source_calls = Arc::clone(&calls);
-    let source: KeystoreSource = Arc::new(move || {
+    let source: KeystoreSource = KeystoreSource::scripted(move || {
         let _ = source_calls.fetch_add(1, Ordering::SeqCst);
         return KeystoreAnswer::Unreachable;
     });
@@ -323,7 +324,8 @@ fn an_unreachable_keystore_for_the_whole_window_starts_a_new_generation_after_it
 
 /// The secret the album's time lock recovers.
 const LOCK_SECRET: [u8; 32] = [0x11_u8; 32];
-/// Tracks in the lock album folder, at least the minimum a folder time lock needs.
+/// Tracks in the lock album folder,
+/// at least the minimum a folder time lock needs.
 const LOCK_TRACKS: usize = 9;
 
 #[test]
@@ -346,7 +348,7 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     let calls = Arc::new(AtomicUsize::new(0));
     let (call_tx, call_rx) = mpsc::channel();
     let source_calls = Arc::clone(&calls);
-    let source: KeystoreSource = Arc::new(move || {
+    let source: KeystoreSource = KeystoreSource::scripted(move || {
         let call = source_calls.fetch_add(1, Ordering::SeqCst);
         let _ = call_tx.send(call);
         return KeystoreAnswer::Unreachable;
@@ -409,7 +411,7 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     let barrier = Arc::new(Barrier::new(2));
     let source_calls = Arc::clone(&calls);
     let worker_barrier = Arc::clone(&barrier);
-    let source: KeystoreSource = Arc::new(move || {
+    let source: KeystoreSource = KeystoreSource::scripted(move || {
         let call = source_calls.fetch_add(1, Ordering::SeqCst);
         if call == 0 {
             return KeystoreAnswer::Unreachable;

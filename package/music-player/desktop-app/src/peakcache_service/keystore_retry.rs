@@ -8,7 +8,8 @@
 //! design section 8a keeps an unreachable keystore asking quietly for about five seconds,
 //! and tests move a clock instead of sleeping.
 
-/// Import the shared ownership type that lets the actor and a worker share one keystore call.
+/// Import the shared ownership type a scripted test keystore source holds.
+#[cfg(test)]
 use std::sync::Arc;
 /// Import the monotone origin and the duration type retries are measured in.
 use std::time::{
@@ -25,16 +26,72 @@ use std::sync::atomic::{
 };
 
 /// What:
-///     `KeystoreSource` is a callable that reads one quiet keystore answer from any thread.
+///     `KeystoreSource` produces one quiet keystore answer from any thread:
+///     the platform adapter,
+///     a constant test answer,
+///     or a scripted test callable.
 /// Why:
-///     the actor delegates every quiet keystore call to a worker thread and tests answer for the keystore,
-///     so both share this one callable type without a second report path.
+///     the actor delegates every quiet keystore call to a worker thread,
+///     and tests answer for the keystore without touching the host keyring.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type KeystoreSource = () => KeystoreAnswer;
+/// type KeystoreSource = { kind: "platform" } | { kind: "constant"; answer: KeystoreAnswer } | { kind: "scripted"; call: () => KeystoreAnswer };
 /// ```
-pub(crate) type KeystoreSource = Arc<dyn Fn() -> KeystoreAnswer + Send + Sync>;
+#[derive(Clone)]
+pub(crate) enum KeystoreSource {
+    /// Ask the platform keystore quietly.
+    Platform,
+    /// Answer with one constant test answer.
+    Constant(
+        /// Four-way answer this source returns.
+        KeystoreAnswer,
+    ),
+    /// Run a test callable that answers each quiet call.
+    #[cfg(test)]
+    Scripted(
+        /// Shared callable the test controls.
+        Arc<dyn Fn() -> KeystoreAnswer + Send + Sync>,
+    ),
+}
+
+/// Methods that read or build a quiet keystore source.
+impl KeystoreSource {
+    /// What:
+    ///     `answer` reads one quiet keystore answer on the calling worker thread.
+    /// Why:
+    ///     one method hides whether the source is the platform keystore or a test answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answer(): KeystoreAnswer { return this.kind === "platform" ? loadQuiet() : this.kind === "constant" ? this.answer : this.call(); }
+    /// ```
+    pub(crate) fn answer(&self) -> KeystoreAnswer {
+        return match self {
+            Self::Platform => crate::peakcache::keystore::load_quiet(),
+            Self::Constant(answer) => *answer,
+            #[cfg(test)]
+            Self::Scripted(call) => call(),
+        };
+    }
+
+    /// What:
+    ///     `scripted` builds a test source from a callable.
+    /// Why:
+    ///     retry tests script successive answers without a platform keystore call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static scripted(call: () => KeystoreAnswer): KeystoreSource { return { kind: "scripted", call }; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn scripted<F>(call: F) -> Self
+    where
+        F: Fn() -> KeystoreAnswer + Send + Sync + 'static,
+    {
+        return Self::Scripted(Arc::new(call));
+    }
+}
 
 /// What:
 ///     `KEYSTORE_RETRY_WINDOW` is how long an unreachable keystore is retried before it is treated as lost.
@@ -85,7 +142,8 @@ pub(crate) enum RetryStep {
 }
 
 /// What:
-///     `KeystoreRetry` tracks one retry window: when it began,
+///     `KeystoreRetry` tracks one retry window:
+///     when it began,
 ///     when the next quiet call is due,
 ///     and which attempt is in flight.
 /// Why:
@@ -101,7 +159,8 @@ pub(crate) struct KeystoreRetry {
     started_at: Duration,
     /// Time the next quiet call becomes due.
     next_attempt_at: Duration,
-    /// Attempt number whose worker is in flight, if any.
+    /// Attempt number whose worker is in flight,
+    /// if any.
     in_flight_attempt: Option<u64>,
     /// Number the next quiet call receives.
     next_attempt: u64,
@@ -196,7 +255,8 @@ impl KeystoreRetry {
     }
 
     /// What:
-    ///     `wake_at` names the next time the schedule needs a timer wake, if any.
+    ///     `wake_at` names the next time the schedule needs a timer wake,
+    ///     if any.
     /// Why:
     ///     an in-flight call wakes the actor with its answer,
     ///     while an idle schedule needs a timer at its next due time or window end.
@@ -344,8 +404,7 @@ impl RetryClock {
 /// const constantKeystoreSource = (answer: KeystoreAnswer): KeystoreSource => () => answer;
 /// ```
 pub(crate) fn constant_keystore_source(answer: KeystoreAnswer) -> KeystoreSource {
-    let source: KeystoreSource = Arc::new(move || return answer);
-    return source;
+    return KeystoreSource::Constant(answer);
 }
 
 /// What:
@@ -358,6 +417,5 @@ pub(crate) fn constant_keystore_source(answer: KeystoreAnswer) -> KeystoreSource
 /// const productionKeystoreSource = (): KeystoreSource => loadQuiet;
 /// ```
 pub(crate) fn production_keystore_source() -> KeystoreSource {
-    let source: KeystoreSource = Arc::new(crate::peakcache::keystore::load_quiet);
-    return source;
+    return KeystoreSource::Platform;
 }

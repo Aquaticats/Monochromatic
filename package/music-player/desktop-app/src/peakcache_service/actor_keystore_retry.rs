@@ -1,4 +1,4 @@
-//! Quiet keystore retries, the listing's first quiet ask, and unlock settling for the cache actor.
+//! Quiet keystore retries and answer handling for the cache actor.
 //!
 //! What:
 //! These methods extend `ActorState` with the asynchronous retry state machine:
@@ -9,8 +9,6 @@
 //! design section 8a retries an unreachable keystore quietly before treating it as lost,
 //! while the actor keeps serving lookups and folder locks without blocking.
 
-/// Import shared ownership for the keystore source cloned into worker threads.
-use std::sync::Arc;
 /// Import the bounded reply sender used by held unlock and settle waiters.
 use std::sync::mpsc::SyncSender;
 /// Import thread spawning for the workers that make quiet keystore calls.
@@ -26,10 +24,7 @@ use truepeak_core::PrivacyCacheOpened;
 /// Import the worker answer variants it sends back.
 use super::Read;
 /// Import the actor state these operations extend.
-use super::actor::{
-    ActorState,
-    PendingInitialAsk,
-};
+use super::actor::ActorState;
 /// Import the no-Opus-content resolver for keystore-only unlocks.
 use super::actor_listing::no_opus_content;
 /// Import the event-reporting helpers shared by every keystore answer path.
@@ -48,10 +43,12 @@ impl ActorState {
     /// What:
     ///     `apply_keystore_answer` records one quiet keystore answer,
     ///     reports it through the shared helper,
-    ///     and either opens the store, starts retries,
+    ///     and either opens the store,
+    ///     starts retries,
     ///     or runs the fallback that the answer settles.
     /// Why:
-    ///     every keystore answer, whether from the launch ask or a retry,
+    ///     every keystore answer,
+    ///     whether from the launch ask or a retry,
     ///     must reach the notice decision and the store through one path.
     ///
     /// In TS you'd write (pseudocode):
@@ -247,7 +244,7 @@ impl ActorState {
     ///     `finish_rejected_keystore_answer` answers waiting callers false
     ///     and runs the listing fallback when the store did not open from this answer.
     /// Why:
-    ///     a NeedsYou, Lost or rejected secret answer either waits or rolls a generation through the fallback.
+    ///     a NeedsYou or Lost answer or a rejected secret either waits or rolls a generation through the fallback.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -345,10 +342,10 @@ impl ActorState {
         &self,
         attempt: u64,
     ) {
-        let source = Arc::clone(&self.keystore_source);
+        let source = self.keystore_source.clone();
         let wake = self.wake.clone();
         let _detached = thread::spawn(move || {
-            let answer: KeystoreAnswer = (source)();
+            let answer: KeystoreAnswer = source.answer();
             wake.send_read(Read::KeystoreRetryAnswer {
                 attempt,
                 answer,
@@ -384,150 +381,6 @@ impl ActorState {
         }
         retry.finish_attempt(now);
         self.apply_keystore_answer(answer, None);
-    }
-
-    /// What:
-    ///     `request_keystore_unlock` answers an explicit keystore-asking caller,
-    ///     sharing an in-flight first ask or waiting on the retry window.
-    /// Why:
-    ///     restore asks the keystore while the listing may also want that same first quiet call,
-    ///     so one worker call serves both without asking the platform twice.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// requestKeystoreUnlock(reply) {
-    ///   if (this.retry) { this.pendingUnlockReplies.push(reply); return; }
-    ///   this.startQuietKeystoreAsk(null, reply);
-    /// }
-    /// ```
-    pub(super) fn request_keystore_unlock(
-        &mut self,
-        reply: SyncSender<bool>,
-    ) {
-        if self.keystore_retry.is_some() {
-            self.pending_unlock_replies.push(reply);
-            return;
-        }
-        self.start_quiet_keystore_ask(None, Some(reply));
-    }
-
-    /// What:
-    ///     `start_initial_keystore_ask` starts or joins one quiet keystore worker for a listing with no stored answer
-    ///     and holds the listing's finish reply until it returns.
-    /// Why:
-    ///     even the first quiet call of a folder open must stay off the cache actor thread.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// startInitialAsk(reply) { this.startQuietKeystoreAsk(reply, null); }
-    /// ```
-    pub(super) fn start_initial_keystore_ask(
-        &mut self,
-        reply: SyncSender<()>,
-    ) {
-        self.start_quiet_keystore_ask(Some(reply), None);
-    }
-
-    /// What:
-    ///     `start_quiet_keystore_ask` joins an in-flight first quiet ask or spawns one worker for it.
-    /// Why:
-    ///     a listing and a restore ask may arrive in either order and must share one platform call.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// startQuietKeystoreAsk(finish, keystore) {
-    ///   if (this.pendingInitialAsk) { finish && this.pendingInitialAsk.finishReplies.push(finish); keystore && this.pendingInitialAsk.keystoreReplies.push(keystore); return; }
-    ///   const id = this.nextAskId++;
-    ///   this.pendingInitialAsk = { id, finishReplies: finish ? [finish] : [], keystoreReplies: keystore ? [keystore] : [] };
-    ///   thread.spawn(() => { const answer = this.source(); this.wake.sendRead({ kind: "initialAnswer", id, answer }); });
-    /// }
-    /// ```
-    fn start_quiet_keystore_ask(
-        &mut self,
-        finish_reply: Option<SyncSender<()>>,
-        keystore_reply: Option<SyncSender<bool>>,
-    ) {
-        if let Some(pending) = self.pending_initial_ask.as_mut() {
-            if let Some(reply) = finish_reply {
-                pending.finish_replies.push(reply);
-            }
-            if let Some(reply) = keystore_reply {
-                pending.keystore_replies.push(reply);
-            }
-            return;
-        }
-        let ask_id: u64 = self.next_ask_id;
-        self.next_ask_id += 1;
-        let mut finish_replies: Vec<SyncSender<()>> = Vec::new();
-        if let Some(reply) = finish_reply {
-            finish_replies.push(reply);
-        }
-        let mut keystore_replies: Vec<SyncSender<bool>> = Vec::new();
-        if let Some(reply) = keystore_reply {
-            keystore_replies.push(reply);
-        }
-        self.pending_initial_ask = Some(PendingInitialAsk {
-            id: ask_id,
-            finish_replies,
-            keystore_replies,
-        });
-        let source = Arc::clone(&self.keystore_source);
-        let wake = self.wake.clone();
-        let _detached = thread::spawn(move || {
-            let answer: KeystoreAnswer = (source)();
-            wake.send_read(Read::KeystoreInitialAnswer {
-                id: ask_id,
-                answer,
-            });
-        });
-    }
-
-    /// What:
-    ///     `receive_initial_keystore_answer` accepts the listing's first quiet answer,
-    ///     applies it,
-    ///     and releases the finish replies it held.
-    /// Why:
-    ///     a listing waits for the first answer before deciding whether to start retries or run the fallback.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// receiveInitialAnswer(id, answer) {
-    ///   if (this.pendingInitialAsk?.id !== id) return;
-    ///   const pending = this.pendingInitialAsk; this.pendingInitialAsk = null;
-    ///   this.applyKeystoreAnswer(answer, null);
-    ///   for (const reply of pending.finishReplies) reply();
-    ///   this.notifySettled();
-    /// }
-    /// ```
-    pub(super) fn receive_initial_keystore_answer(
-        &mut self,
-        id: u64,
-        answer: KeystoreAnswer,
-    ) {
-        let matches: bool = self
-            .pending_initial_ask
-            .as_ref()
-            .is_some_and(|pending| return pending.id == id);
-        if !matches {
-            return;
-        }
-        let Some(pending) = self.pending_initial_ask.take() else {
-            return;
-        };
-        let opened: bool = self.apply_keystore_answer(answer, None);
-        let retry_active: bool = self.keystore_retry.is_some();
-        if retry_active {
-            self.pending_unlock_replies
-                .extend(pending.keystore_replies);
-        } else {
-            for reply in pending.keystore_replies {
-                let _ = reply.send(opened);
-            }
-        }
-        for reply in pending.finish_replies {
-            let _ = reply.send(());
-        }
-        self.notify_unlock_settled();
     }
 
     /// What:
@@ -623,66 +476,6 @@ impl ActorState {
         let replies: Vec<SyncSender<bool>> = std::mem::take(&mut self.pending_unlock_replies);
         for reply in replies {
             let _ = reply.send(opened);
-        }
-    }
-
-    /// What:
-    ///     `wait_unlock_settled` replies now when no retry, first ask or fallback is pending,
-    ///     or holds the reply until they settle.
-    /// Why:
-    ///     restore's walk worker waits here before announcing its finished walk,
-    ///     and tests use it as the barrier after a clock step.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitUnlockSettled(reply) { if (this.unlockSettled()) reply(); else this.settledWaiters.push(reply); }
-    /// ```
-    pub(super) fn wait_unlock_settled(
-        &mut self,
-        reply: SyncSender<()>,
-    ) {
-        if self.unlock_settled() {
-            let _ = reply.send(());
-            return;
-        }
-        self.settled_waiters.push(reply);
-    }
-
-    /// What:
-    ///     `unlock_settled` tells whether the listing's unlock decision has settled.
-    /// Why:
-    ///     a restore must wait through retries and the fallback before it resolves a sealed selection.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// unlockSettled(): boolean {
-    ///   return !this.listingActive && !this.retry && !this.pendingInitialAsk && !this.pendingListingFallback && this.pendingUnlockReplies.length === 0;
-    /// }
-    /// ```
-    fn unlock_settled(&self) -> bool {
-        return !self.listing_active
-            && self.keystore_retry.is_none()
-            && self.pending_initial_ask.is_none()
-            && self.pending_listing_fallback.is_none()
-            && self.pending_unlock_replies.is_empty();
-    }
-
-    /// What:
-    ///     `notify_unlock_settled` releases every waiter once the listing's unlock decision settled.
-    /// Why:
-    ///     retry answers, locks and fallbacks all end at different points and all wake the same waiters.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// notifySettled() { if (!this.unlockSettled()) return; for (const waiter of this.settledWaiters.splice(0)) waiter(); }
-    /// ```
-    pub(super) fn notify_unlock_settled(&mut self) {
-        if !self.unlock_settled() {
-            return;
-        }
-        let waiters: Vec<SyncSender<()>> = std::mem::take(&mut self.settled_waiters);
-        for waiter in waiters {
-            let _ = waiter.send(());
         }
     }
 }

@@ -9,28 +9,14 @@
 //! and on shutdown.
 //! No async runtime is required.
 
-/// Import the write queue.
-use std::collections::VecDeque;
 /// Import the owned path type for queue requests.
 use std::path::PathBuf;
-/// Import shared ownership,
-/// the queue mutex,
-/// and the wake condition variable.
-use std::sync::{
-    Arc,
-    Condvar,
-    Mutex,
-};
-/// Import the bounded one-shot reply channel sender used by the test flush barrier.
-#[cfg(test)]
-use std::sync::mpsc::SyncSender;
+/// Import shared ownership for the queues and actor spawn.
+use std::sync::Arc;
 /// Import thread spawning.
 use std::thread;
-/// Import duration and instant for debounced automatic saves.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Import the duration type for debounced automatic saves.
+use std::time::Duration;
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
@@ -90,231 +76,6 @@ pub(crate) struct CacheReadStats {
     pub(crate) path_lookups: u64,
     /// Count of finished folders whose time locks this listing tried.
     pub(crate) folder_lock_attempts: u64,
-}
-
-/// Fire-and-forget write request storing one track's decision.
-pub(super) struct Upsert {
-    /// Path of the track whose decision is stored.
-    pub(super) path: PathBuf,
-    /// Decision to store for that track.
-    pub(super) decision: Decision,
-}
-
-/// Write queue request variants.
-pub(super) enum Write {
-    /// Store or upgrade one track's decision.
-    PutPath(
-        /// The queued upsert for one track.
-        Upsert,
-    ),
-    /// Rebuild folder time and Opus locks across one complete scanned unit.
-    RelockUnit {
-        /// Paths belonging to the scanned unit.
-        paths: Vec<PathBuf>,
-    },
-}
-
-/// Shared queues guarded by one mutex and woken by one condition variable.
-struct QueueState {
-    /// Pending read requests drained ahead of writes.
-    reads: VecDeque<Read>,
-    /// Pending write requests.
-    writes: VecDeque<Write>,
-    /// Whether any read sender still exists.
-    read_open: bool,
-    /// Whether any write sender still exists.
-    write_open: bool,
-}
-
-/// Lock-and-condvar pair shared between the actor thread and all senders.
-pub(super) struct SharedQueues {
-    /// Queue state behind the mutex.
-    state: Mutex<QueueState>,
-    /// Wakeup condition variable for the actor thread.
-    wake: Condvar,
-}
-
-/// Marks the read queue closed when the last `ReadSender` drops.
-struct ReadLifetime {
-    /// Queues whose read side closes with this lifetime.
-    shared: Arc<SharedQueues>,
-}
-
-/// Mark the read queue closed and wake the actor when the last read sender drops.
-impl Drop for ReadLifetime {
-    /// Clear the read-open flag and wake the actor thread.
-    fn drop(&mut self) {
-        let mut guard = self
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.read_open = false;
-        self.shared.wake.notify_one();
-    }
-}
-
-/// Marks the write queue closed when the last `WriteSender` drops.
-struct WriteLifetime {
-    /// Queues whose write side closes with this lifetime.
-    shared: Arc<SharedQueues>,
-}
-
-/// Mark the write queue closed and wake the actor when the last write sender drops.
-impl Drop for WriteLifetime {
-    /// Clear the write-open flag and wake the actor thread.
-    fn drop(&mut self) {
-        let mut guard = self
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.write_open = false;
-        self.shared.wake.notify_one();
-    }
-}
-
-/// Cloneable sender for the read queue.
-#[derive(Clone)]
-pub(super) struct ReadSender {
-    /// Shared read-side lifetime handle.
-    lifetime: Arc<ReadLifetime>,
-}
-
-/// Queue one read request and wake the actor thread.
-impl ReadSender {
-    /// Push one read request onto the queue.
-    pub(super) fn send(
-        &self,
-        request: Read,
-    ) -> bool {
-        let mut guard = self
-            .lifetime
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.reads.push_back(request);
-        self.lifetime.shared.wake.notify_one();
-        return true;
-    }
-}
-
-/// Cloneable sender for the write queue.
-#[derive(Clone)]
-pub(super) struct WriteSender {
-    /// Shared write-side lifetime handle.
-    lifetime: Arc<WriteLifetime>,
-}
-
-/// Cloneable sender that queues an internal read request without keeping the actor open.
-/// What:
-///     `WakeSender` pushes a request onto the actor's read queue and wakes it,
-///     holding only the shared queues.
-/// Why:
-///     a worker thread spawned by the actor sends its keystore answer back through the same queue
-///     and must not keep the actor alive after every handle has dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class WakeSender { sendRead(request: Read): void { this.shared.reads.push(request); this.shared.wake.notifyOne(); } }
-/// ```
-#[derive(Clone)]
-pub(super) struct WakeSender {
-    /// Shared queues and wake condition variable.
-    shared: Arc<SharedQueues>,
-}
-
-/// Methods that queue an internal actor request.
-impl WakeSender {
-    /// What:
-    ///     `WakeSender::from_shared` builds a sender over the actor's shared queues.
-    /// Why:
-    ///     the actor loop creates it once from the queues it already owns.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static fromShared(shared: SharedQueues): WakeSender { return { shared }; }
-    /// ```
-    pub(super) fn from_shared(shared: &Arc<SharedQueues>) -> Self {
-        return Self {
-            shared: Arc::clone(shared),
-        };
-    }
-
-    /// What:
-    ///     `send_read` appends one read request and wakes the actor thread.
-    /// Why:
-    ///     a worker's keystore answer reaches the single actor owner without a new lock.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// sendRead(request: Read): void { const guard = lock(this.shared.state); guard.reads.push(request); this.shared.wake.notifyOne(); }
-    /// ```
-    pub(super) fn send_read(
-        &self,
-        request: Read,
-    ) {
-        let mut guard = self
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.reads.push_back(request);
-        self.shared.wake.notify_one();
-    }
-}
-
-/// Queue one write request and wake the actor thread.
-impl WriteSender {
-    /// Push one write request onto the queue.
-    pub(super) fn send(
-        &self,
-        request: Write,
-    ) -> bool {
-        let mut guard = self
-            .lifetime
-            .shared
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.writes.push_back(request);
-        self.lifetime.shared.wake.notify_one();
-        return true;
-    }
-}
-
-/// Next event popped from the actor queues or save timer.
-enum NextWork {
-    /// Serve one read request ahead of any pending writes.
-    Read(
-        /// The read request waiting on its reply sender.
-        Read,
-    ),
-    /// Store one drained batch of writes.
-    WriteBatch(
-        /// The writes gathered from the queue for one commit.
-        Vec<Upsert>,
-    ),
-    /// Rebuild locks for one complete scanned unit.
-    RelockUnit(
-        /// Paths belonging to the scanned unit.
-        Vec<PathBuf>,
-    ),
-    #[cfg(test)]
-    /// Drain pending writes before flushing for a test barrier.
-    FlushBarrier {
-        /// Writes drained ahead of the flush.
-        pending_writes: Vec<Upsert>,
-        /// One-shot channel signalling that the flush finished.
-        reply: SyncSender<()>,
-    },
-    /// Flush unsaved writes at the save deadline.
-    SaveTick,
-    /// Ask the actor to poll a due keystore retry.
-    RetryTick,
-    /// Flush and stop after both senders closed.
-    Stop,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
@@ -378,117 +139,26 @@ pub(super) fn spawn_with_keystore_source(
     clock: RetryClock,
     events: crate::peakcache_events::KeystoreNoticeSink,
 ) -> (ReadSender, WriteSender) {
-        let shared = Arc::new(SharedQueues {
-            state: Mutex::new(QueueState {
-                reads: VecDeque::new(),
-                writes: VecDeque::new(),
-                read_open: true,
-                write_open: true,
-            }),
-            wake: Condvar::new(),
-        });
-        let read_tx = ReadSender {
-            lifetime: Arc::new(ReadLifetime {
-                shared: Arc::clone(&shared),
-            }),
-        };
-        let write_tx = WriteSender {
-            lifetime: Arc::new(WriteLifetime {
-                shared: Arc::clone(&shared),
-            }),
-        };
+        let shared = Arc::new(SharedQueues::new());
+        let read_tx = ReadSender::new(&shared);
+        let write_tx = WriteSender::new(&shared);
         thread::spawn(move || {
             run::run(root, cleanup_legacy, source, is_test, clock, shared, events);
         });
         return (read_tx, write_tx);
     }
 
-/// Wait for the next read,
-/// write batch,
-/// save or retry deadline,
-/// or shutdown.
-fn next_work(
-    shared: &SharedQueues,
-    save_deadline: Option<Instant>,
-    retry_deadline: Option<Instant>,
-) -> NextWork {
-    let mut guard = shared
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    loop {
-        if let Some(read) = guard.reads.pop_front() {
-            #[cfg(test)]
-            if let Read::Flush { reply } = read {
-                // Drain every queued write before flushing so Flush is a true persistence barrier.
-                let mut pending_writes: Vec<Upsert> = Vec::new();
-                while let Some(front) = guard.writes.front() {
-                    if matches!(front, Write::PutPath(_))
-                        && let Some(Write::PutPath(upsert)) = guard.writes.pop_front()
-                    {
-                        pending_writes.push(upsert);
-                    } else {
-                        break;
-                    }
-                }
-                return NextWork::FlushBarrier {
-                    pending_writes,
-                    reply,
-                };
-            }
-            return NextWork::Read(read);
-        }
-        if let Some(first) = guard.writes.pop_front() {
-            match first {
-                Write::RelockUnit { paths } => {
-                    return NextWork::RelockUnit(paths);
-                }
-                Write::PutPath(upsert) => {
-                    let mut batch: Vec<Upsert> = vec![upsert];
-                    while let Some(front) = guard.writes.front() {
-                        if matches!(front, Write::PutPath(_))
-                            && let Some(Write::PutPath(next_upsert)) = guard.writes.pop_front()
-                        {
-                            batch.push(next_upsert);
-                        } else {
-                            break;
-                        }
-                    }
-                    return NextWork::WriteBatch(batch);
-                }
-            }
-        }
-        if !guard.read_open && !guard.write_open {
-            return NextWork::Stop;
-        }
-        let now = Instant::now();
-        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
-            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::RetryTick)),
-            (Some(save), _) => Some((save, NextWork::SaveTick)),
-            (None, Some(retry)) => Some((retry, NextWork::RetryTick)),
-            (None, None) => None,
-        };
-        match deadline {
-            Some((at, tick)) => {
-                if now >= at {
-                    return tick;
-                }
-                let wait_for = at.saturating_duration_since(now);
-                let (next_guard, _) = shared
-                    .wake
-                    .wait_timeout(guard, wait_for)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                guard = next_guard;
-            }
-            None => {
-                guard = shared
-                    .wake
-                    .wait(guard)
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-            }
-        }
-    }
-}
+/// Re-export the queue types and next-work helper to the actor modules.
+pub(super) use self::queues::{
+    NextWork,
+    ReadSender,
+    SharedQueues,
+    Upsert,
+    WakeSender,
+    Write,
+    WriteSender,
+    next_work,
+};
 
 /// In-memory page listing catalog owned by the actor.
 #[path = "peakcache_service/page_catalog.rs"]
@@ -502,9 +172,15 @@ mod actor;
 /// Listing-time lock attempts and end-of-listing fallback.
 #[path = "peakcache_service/actor_listing.rs"]
 mod actor_listing;
-/// Quiet keystore retries and listing initial asks.
+/// Quiet keystore retries and answer handling.
 #[path = "peakcache_service/actor_keystore_retry.rs"]
 mod actor_keystore_retry;
+/// First quiet keystore ask and unlock-settled waiters.
+#[path = "peakcache_service/actor_keystore_ask.rs"]
+mod actor_keystore_ask;
+/// Queue plumbing served by the actor loop.
+#[path = "peakcache_service/queues.rs"]
+mod queues;
 /// Page listing,
 /// cluster,
 /// and lookup operations of the actor state.
