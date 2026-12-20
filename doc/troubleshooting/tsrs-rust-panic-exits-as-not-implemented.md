@@ -1,10 +1,34 @@
-# `tsrs` 7.1.0-rc.5 Rust panic prints a thread line and ends a check with status 5
+# `tsrs` Rust panic prints a thread line and ends a check with status 5
 
 **Status:
 unapproved and non-final.**
 Written by the 2026-12-17 type-check migration run from its own runs and the
-published source.
+published source,
+and verified again on `7.1.0` by the 2026-12-20 tsrs 7.1.0 run.
 No other model vendor has reviewed it.
+
+## Current state: verified on `tsrs` 7.1.0, 2026-12-20
+
+`tsrs --version` on npm `tsrs@7.1.0` printed
+`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
+The panic status is unchanged from `7.1.0-rc.5`:
+`TSRS_CHECKER_ASSIGNMENT=bogus tsrs --noEmit -p tsconfig.json` printed the same `thread 'tsrs'` panic from
+`crates/tsrs_compiler/src/checkerpool.rs:2242:9`
+on standard error,
+left standard output empty,
+and exited with status 5.
+`TSRS_CHECKER_ASSIGNMENT=go` and a run with the variable unset both exited 0;
+a planted assignment error exited 2 with `a.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.`
+Running `tsrs --lsp -stdio` in a deleted working directory still printed the panic from
+`crates/tsrs_cli/src/lsp.rs:43:21`
+and exited 101.
+The source still passes `tsc::ExitStatus::NotImplemented as i32` to `signals::run_with_signals`
+(`crates/tsrs_cli/src/main.rs:115`),
+where `NotImplemented` is 5 (`crates/tsrs_execute/src/tsc/compile.rs:173`),
+and `catch_unwind` substitutes that status (`crates/tsrs_cli/src/signals.rs:156-157`);
+`--lsp` passes 101 and `--api` passes 1 (`crates/tsrs_cli/src/main.rs:104` and `:109`).
+
+The record from 2026-12-17, written on `7.1.0-rc.5`, follows with its text unchanged.
 
 ## Symptom
 
