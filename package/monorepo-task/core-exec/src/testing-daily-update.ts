@@ -141,6 +141,7 @@ export {
 } from './daily-update-check-phase.ts';
 export {
   issueMarker,
+  landedCommitsText,
   MAXIMUM_MOVE_LINES,
   renderIssue,
 } from './daily-update-issue-text.ts';

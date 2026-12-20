@@ -106,6 +106,20 @@ export type CommandRun = {
 };
 
 /**
+ One commit that landed on the branch during the daily update's run, not made by the update.
+ */
+export type LandedCommit = {
+  /**
+   Full commit object name.
+   */
+  readonly commit: string;
+  /**
+   Commit subject line.
+   */
+  readonly subject: string;
+};
+
+/**
  The outside world the runner acts on.
  */
 export type DailyUpdateEffects = {
@@ -160,6 +174,10 @@ export type DailyUpdateEffects = {
    Makes one text of a base, the branch's head and the update's work in a three-way merge.
    */
   readonly mergeTexts?: MergeTexts;
+  /**
+   Lists the commits `HEAD` carries beyond a commit, newest first, so a report can name what landed during the run.
+   */
+  readonly commitsLandedSince?: (startHead: string,) => Promise<readonly LandedCommit[]>;
   /**
    Tells the owner something, on the desktop and in the journal.
    */

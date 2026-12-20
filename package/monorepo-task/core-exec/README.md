@@ -464,6 +464,18 @@ The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
+The run lock `.cache/chromapm-daily-update.lock` is kept only so two updates never run at once and no run waits for another;
+the Git wrapper does not read it,
+and a merge lands on the branch while an update runs.
+Before the update writes or commits a file,
+it reads the branch's head and the file again and hands the base,
+the merged branch and its own work to a three-way merge,
+so an entry a merge added stays;
+a conflict refuses the group and puts the branch's own text back without losing the merge.
+The run's report and the issues it opens name the commits that landed on the branch during the run,
+not made by the update,
+so a check that turned red is not blamed on the update alone.
+The controls are `src/daily-update-merge-guard.unit.test.ts`.
 The timer install renders the service's `CPUQuota` from the installing machine's thread count less four
 (`CPU_QUOTA_SPARE_THREADS` in `src/daily-update-cpu-quota.ts`),
 so the cap follows the machine instead of the typed `200%` that issue 7117 measured throttled while the host was mostly

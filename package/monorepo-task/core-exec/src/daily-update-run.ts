@@ -39,6 +39,7 @@ export type {
   DailyUpdateEffects,
   GroupReport,
   HeldTools,
+  LandedCommit,
 } from './daily-update-run-types.ts';
 export {
   absoluteOf,

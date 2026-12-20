@@ -15,6 +15,10 @@ import {
   checkAfterUpdate,
   NO_CHECK_REPORT,
 } from './daily-update-check-after-update.ts';
+import {
+  landedCommitsLogLines,
+  landedCommitsOf,
+} from './daily-update-landed-commits.ts';
 import { checkBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
@@ -124,6 +128,10 @@ export async function runUpdateWithChecks({
    Problems of the check phase, told to the owner at the end.
    */
   const problems: string[] = [];
+  /**
+   Commit the run started at, where commits that landed during the run are counted from.
+   */
+  const startHead = await effects.headCommit();
   await attemptStep({
     effects,
     problems,
@@ -189,16 +197,34 @@ export async function runUpdateWithChecks({
         before: before.value,
         reports,
         problems,
+        startHead,
       },);
     },
   },);
   // One notification for the whole run: the groups' problems and the checks' problems together.
+  /**
+   Commits that landed on the branch during the run, not made by the update.
+   */
+  const landed = await landedCommitsOf({
+    effects,
+    startHead,
+    updateCommits: reports.map(function commitOf(report,) {
+      return report.commit;
+    },),
+  },);
+  /**
+   Lines naming those commits, empty when none landed.
+   */
+  const landedLines = landedCommitsLogLines(landed,);
+  for (const line of landedLines)
+    effects.log(line,);
   /**
    Everything the owner is told, the update's own problems first.
    */
   const told = [
     ...groupProblems(reports,),
     ...problems,
+    ...landedLines,
   ];
   if (told.length > 0) {
     await effects.notify({

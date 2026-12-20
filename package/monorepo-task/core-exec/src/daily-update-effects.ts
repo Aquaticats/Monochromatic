@@ -24,6 +24,7 @@ import type { MERGE_CONFLICT, } from './daily-update-merge-text.ts';
 import type {
   CommandOutcome,
   DailyUpdateEffects,
+  LandedCommit,
 } from './daily-update-run.ts';
 
 /**
@@ -344,6 +345,58 @@ export function logLine(line: string,): void {
 }
 
 /**
+ Lists the commits `HEAD` carries beyond a commit, newest first, through Git's own log.
+
+ @param repository - absolute repository path
+
+ @param startHead - commit the run started at
+
+ @returns one entry per commit with its full object name and subject
+
+ @example
+ ```ts
+ await readCommitsSince({ repository: '/r', startHead: 'abc', },);
+ ```
+ */
+async function readCommitsSince({
+  repository,
+  startHead,
+}: {
+  readonly repository: string;
+  readonly startHead: string;
+},): Promise<readonly LandedCommit[]> {
+  /**
+   Git's log lines, each with the object name, a NUL byte and the subject.
+   */
+  const output = await git({
+    repository,
+    args: [
+      'log',
+      '--format=%H%x00%s',
+      `${startHead}..HEAD`,
+    ],
+  },);
+  if (output === '')
+    return [];
+  return output.split('\n',)
+    .flatMap(function parse(line,) {
+      /**
+       Position of the separator between the object name and the subject.
+       */
+      const separator = line.indexOf('\0',);
+      if (separator === (-1))
+        return [];
+      return [{
+        commit: line.slice(
+          0,
+          separator,
+        ),
+        subject: line.slice(separator + 1,),
+      },];
+    },);
+}
+
+/**
  Builds the real effects for a repository.
 
  @param repository - absolute repository path
@@ -436,6 +489,12 @@ export function realEffects(repository: string,): DailyUpdateEffects {
           'HEAD',
         ],
       },)).trim();
+    },
+    commitsLandedSince: function commitsLandedSince(startHead,): Promise<readonly LandedCommit[]> {
+      return readCommitsSince({
+        repository,
+        startHead,
+      },);
     },
     notify: notifyOwner,
     log: logLine,

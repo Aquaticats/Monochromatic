@@ -26,6 +26,7 @@ import {
   MergeConflictError,
   reconcilePathsWithHead,
   realEffects,
+  renderIssue,
   restoreFiles,
   type DailyUpdateEffects,
   type FileText,
@@ -430,6 +431,41 @@ await describe({
             expect(caught,).toBeInstanceOf(MergeConflictError,);
             expect((caught as MergeConflictError).paths,).toEqual(['a',],);
             expect(files.get('/r/a',),).toBe('work',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: renderIssue.name,
+      children: [
+        it({
+          name: 'names the commits that landed during the run, not made by the update',
+          fn: async () => {
+            /**
+             The rendered issue.
+             */
+            const issue = renderIssue({
+              check: {
+                package: 'package/a/b',
+                kind: 'typescript',
+                task: 'lint:types',
+                timeoutMs: 1,
+              },
+              firstError: {
+                code: 'TS2307',
+                message: 'cannot find module',
+                excerpt: 'error TS2307: cannot find module',
+              },
+              updateCommits: ['update0001',],
+              baselineCommit: 'base0001',
+              moves: [],
+              landedCommits: [{
+                commit: 'merge0001',
+                subject: 'a merge that landed during the run',
+              },],
+            },);
+            expect(issue.body,).toContain('`merge0001` a merge that landed during the run',);
+            expect(issue.comment,).toContain('`merge0001` a merge that landed during the run',);
           },
         },),
       ],
