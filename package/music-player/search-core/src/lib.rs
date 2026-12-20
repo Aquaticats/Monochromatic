@@ -98,6 +98,32 @@ pub mod search_index_batch;
 pub mod search_index_parts;
 
 /// What:
+/// `pub(crate) mod search_index_parts_replacement;` adds replacing,
+/// clearing and path-swapping to parts.
+/// Why:
+/// the parts index publishes whole replaced libraries and swapped part paths without a concurrency lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_replacement;
+
+/// What:
+/// `pub(crate) mod scale_library_tests;` shares the deterministic scale library generator between test modules.
+/// Why:
+/// the search and path-swap measurements must build the same million generated names from one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture module
+/// ```
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../desktop-app/src/scale_library_tests.rs"]
+pub(crate) mod scale_library_tests;
+
+/// What:
 /// `pub(crate) mod search_index_query_scan;` chooses a query's bucket and tiers its members.
 /// Why:
 /// the whole index and a snapshot of parts share one matching scan.

@@ -67,6 +67,37 @@ export type {
 export { readConversationContext, } from './read-conversation-context.ts';
 export { findSessionTranscriptFileWithToolCall, } from './find-session-transcript-file-with-tool-call.ts';
 export { ConversationEndRecordNotFoundError, } from './conversation-end-record-not-found-error.ts';
+export { compareSessionTranscriptAgainstRequestLog, } from './conversation-against-request-log.ts';
+export type { CompareSessionTranscriptOptions, } from './conversation-against-request-log.ts';
+export type {
+  ComparisonCountsReport,
+  ContextTextsComparison,
+  DisagreementKind,
+  ExtraTextsComparison,
+  ModelTextComparison,
+  NoComparableRequestReport,
+  OwnerComparison,
+  RequestLogComparisonReport,
+  ThinkingComparison,
+  ToolCallsComparison,
+  ToolResultsComparison,
+} from './request-log-comparison-types.ts';
+export { REQUEST_SELECTORS, } from './api-request-log-reading.ts';
+export type {
+  CompactionBoundary,
+  LineRecord,
+  ReplayedRequest,
+  RequestSelector,
+} from './api-request-log-reading.ts';
+export { UnknownRequestSelectorError, } from './unknown-request-selector-error.ts';
+export {
+  EXIT_AGREEMENT,
+  EXIT_DISAGREEMENT,
+  EXIT_NOT_COMPARABLE,
+  exitStatusOfReport,
+  parseRequestSelector,
+  reportTextOf,
+} from './check-session-transcript-against-request-log.ts';
 export { ToolCallTranscriptFileNotFoundError, } from './tool-call-transcript-file-not-found-error.ts';
 export type {
   AttachmentMessage,

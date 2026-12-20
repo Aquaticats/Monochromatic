@@ -618,9 +618,15 @@ importers:
       '@monochromatic-dev/advisor-reviewer-prompt':
         specifier: workspace:*
         version: link:../reviewer-prompt
+      '@monochromatic-dev/async-time-core':
+        specifier: workspace:*
+        version: link:../../async-time/core
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/claude-code-plugin-session-transcript':
+        specifier: workspace:*
+        version: link:../../claude-code-plugin/session-transcript
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -631,9 +637,6 @@ importers:
         specifier: workspace:*
         version: link:../../type-guard/core
     devDependencies:
-      '@monochromatic-dev/async-time-core':
-        specifier: workspace:*
-        version: link:../../async-time/core
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown

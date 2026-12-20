@@ -23,6 +23,11 @@
 /// Imports the map type that collects the folders a batch mentions.
 use std::collections::HashMap;
 
+/// Imports the folder record and its builder that turn sorted sightings into a folder table.
+use crate::search_index_records::{
+    FolderRecord,
+    folder_record,
+};
 /// Imports the text arena and the title normalization that fill it.
 use crate::search_index_text::{
     TextArena,
@@ -290,6 +295,41 @@ pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
         has_root_track,
         root_prefixed,
     };
+}
+
+/// What:
+///      `pub(crate) fn folder_table_from_sightings(sightings: Vec<FolderSighting>) -> (Vec<FolderRecord>, HashMap<String, usize>)`.
+///  Builds a folder table and its name-to-slot map from sorted folder sightings.
+/// Why:
+///       The whole index's path swap and a part's path swap must build and order folder records by one rule,
+///  so both call this function instead of duplicating the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderTableFromSightings(sightings: FolderSighting[]) {
+///   const folders: FolderRecord[] = [];
+///   const folderSlots = new Map<string, number>();
+///   for (const sighting of sightings) {
+///     folderSlots.set(sighting.name, folders.length);
+///     folders.push(folderRecord(sighting.name, sighting.nestedOrPrefixed));
+///   }
+///   return [folders, folderSlots];
+/// }
+/// ```
+pub(crate) fn folder_table_from_sightings(
+    sightings: Vec<FolderSighting>,
+) -> (Vec<FolderRecord>, HashMap<String, usize>) {
+    // Start with an empty folder record list and an empty slot map.
+    let mut folders: Vec<FolderRecord> = Vec::with_capacity(sightings.len());
+    let mut folder_slots: HashMap<String, usize> = HashMap::new();
+    for sighting in sightings {
+        // Record the slot before pushing so the table index matches the map value.
+        folder_slots.insert(sighting.name.clone(), folders.len());
+        // Build the normalized folder record exactly as an append would.
+        folders.push(folder_record(sighting.name, sighting.nested_or_prefixed));
+    }
+    // Return the table and its slot map together.
+    return (folders, folder_slots);
 }
 
 /// What:
