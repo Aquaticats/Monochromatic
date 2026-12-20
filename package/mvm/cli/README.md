@@ -507,7 +507,8 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
   pants --no-pantsd export-codegen //package/logger/core:test.unit
 ```
 
-The command runs on `beam`, `gcloud` and `local-beam-gcloud`.
+The command runs on `beam`,
+`gcloud` and `local-beam-gcloud`.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
@@ -519,7 +520,8 @@ then Beam and Google Cloud in hourly price order.
 A container job with no declared virtual-machine need runs on this
 workstation's Podman when its toolchain and the `LXO` probe admit it;
 the Beam container and Cloud Run routes have no kept template or standing
-filesystem a prepared Ubuntu checkout can use, so no run-commit offer uses
+filesystem a prepared Ubuntu checkout can use,
+so no run-commit offer uses
 them.
 A virtual-machine job with no local libvirt run-commit port uses the cheapest
 Beam or Google Cloud virtual-machine offer,
@@ -616,7 +618,8 @@ On Google Cloud the worktree template is one Compute Engine boot disk named
 from the worktree template under mvm's prefix,
 labelled `mvm=true` and `mvm-template=<template name>`.
 The first run creates it from the Ubuntu image and the machine's boot disk;
-later runs attach the kept disk with `auto-delete=no`, so deleting the
+later runs attach the kept disk with `auto-delete=no`,
+so deleting the
 ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
@@ -634,7 +637,8 @@ a guest without `io.weight` runs without the weight and prints one line saying w
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 [What a Google Cloud run-commit keeps between runs](doc/what-a-google-cloud-run-commit-keeps-between-runs.md)
-records the template disk, lock and disk weight.
+records the template disk,
+lock and disk weight.
 
 ## The Google Cloud backend
 
