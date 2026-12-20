@@ -315,8 +315,8 @@ s3|file|s3-in|SEG3-GAMMA
 s4|file|s4-in|SEG4-DELTA
 ```
 
-The `fish_prompt` block quoted above is the single-layout form actually run;
-the wrap branch of the earlier fish prototype was omitted because this question used one reserved row.
+The `fish_prompt` block in this section is the single-layout form actually run;
+the wrap branch of the fish repaint record's prototype was omitted because this question used one reserved row.
 
 ### Rules used
 
@@ -409,7 +409,7 @@ and in both loading orders.
 Screens before Enter,
 during the check or question,
 and during the command were identical in the two arms unless a section says otherwise;
-the rows in the ended and control captures below state where they differ.
+the ended and control captures in each case's section state where they differ.
 
 ### A line no rule touches
 

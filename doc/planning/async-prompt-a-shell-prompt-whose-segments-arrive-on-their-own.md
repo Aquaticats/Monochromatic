@@ -15,7 +15,7 @@ Each choice it rests on is the owner's and is quoted in
 everything else this page adds starts with "Proposal".
 Nothing is built.
 Left to do:
-two prototypes the reviews asked for,
+one prototype the reviews asked for,
 named in section `Not decided`,
 and the owner's acceptance.
 
@@ -537,7 +537,32 @@ with one worker for all segments it would fire once,
 so this design takes the signal.
 Evidence:
 [the fish record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-fish-2026-12-20.md).
-Whether `before-enter`'s question survives a repaint in fish is being shown.
+
+With the real `before-enter` hook loaded beside a prototype worker,
+and the worker ended at `fish_preexec` beside `before-enter`'s own handler there,
+every `before-enter` outcome tested ran the command and wrote the history the case expected,
+in either order of loading:
+a line no rule touches,
+a rewrite,
+a warning,
+a held line answered with run,
+edit and drop,
+Ctrl+C at the question,
+and a command of several lines;
+lines typed ahead each ran on their own.
+fish holds a signal's handler while `before-enter`'s check or question runs,
+so a result arriving then is painted when it returns,
+and the question was never drawn over.
+After a drop,
+an edit or Ctrl+C no command starts,
+and the worker went on painting the same prompt.
+Without the end at `fish_preexec`,
+old jobs outlived their prompt and repeated an old segment row on every later prompt;
+command output was not overwritten in either arm,
+because fish holds repaints while a command runs.
+It ran fish 4.9.3 with `before-enter` 0.1.0-alpha.10.
+Evidence:
+[`before-enter` beside the fish repaint](bash-prompt-to-replace-starship-evidence/before-enter-beside-the-repaint-in-fish-2026-12-20.md).
 
 ### PowerShell on Windows
 
@@ -724,9 +749,9 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
 
 ## Not decided
 
-- Two prototypes are running,
-  and their results change sections `zsh` and `fish`:
-  `before-enter` beside the zsh and fish repaints.
+- One prototype is running,
+  and its result changes section `zsh`:
+  `before-enter` beside the zsh repaint.
 - Every paragraph marked "Proposal".
 - Colours,
   symbols,
