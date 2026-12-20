@@ -125,10 +125,10 @@ const THE_LIST_OF_CALLS: readonly OneCallOfTheList[] = [
     answered: { ran: ['--no-ask-password', 'is-active', 'an-ordinary-unit.service',], },
   },
   {
-    what: 'a systemd-run that says --user --scope, which gains the slice word',
+    what: 'a systemd-run that says --user --scope with the required properties, which gains the slice word',
     program: 'systemd-run',
-    words: ['--user', '--scope', '--', 'true',],
-    answered: { ran: [SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', '--', 'true',], },
+    words: ['--user', '--scope', '--property=RuntimeMaxSec=60', '--property=MemoryMax=64M', '--property=CPUQuota=10%', '--property=TasksMax=16', '--', 'true',],
+    answered: { ran: [SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', '--property=RuntimeMaxSec=60', '--property=MemoryMax=64M', '--property=CPUQuota=10%', '--property=TasksMax=16', '--', 'true',], },
   },
   {
     what: 'a systemctl whose verb changes a unit of the system manager',
@@ -312,7 +312,7 @@ await describe({
               '/bin/sh',
               [
                 '-c',
-                `head -c 1000000 /dev/zero | '${join(arms.links, 'systemd-run',)}' --user --scope -- cat | wc --bytes`,
+                `head -c 1000000 /dev/zero | '${join(arms.links, 'systemd-run',)}' --user --scope --property=RuntimeMaxSec=60 --property=MemoryMax=64M --property=CPUQuota=10% --property=TasksMax=16 -- cat | wc --bytes`,
               ],
               {
                 encoding: 'utf8',

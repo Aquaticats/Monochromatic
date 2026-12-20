@@ -395,9 +395,10 @@ await describe({
             /**
              What the call printed and ended with.
              */
-            const run = runThroughTheLink({ arms, program: 'systemd-run', words: ['--user', '--scope', '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',], },);
+            const requiredWords = ['--property=RuntimeMaxSec=60', '--property=MemoryMax=64M', '--property=CPUQuota=10%', '--property=TasksMax=16',];
+            const run = runThroughTheLink({ arms, program: 'systemd-run', words: ['--user', '--scope', ...requiredWords, '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',], },);
             expect(run.status,).toBe(3,);
-            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual([`${SLICE_WORD_OF_A_RUNS_UNIT} --user --scope -- pants --no-pantsd export-codegen //package/x:build`,],);
+            expect(await recordedCalls({ arms, program: 'systemd-run', },),).toStrictEqual([[SLICE_WORD_OF_A_RUNS_UNIT, '--user', '--scope', ...requiredWords, '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',].join(' ',),],);
           },
         },),
         it({

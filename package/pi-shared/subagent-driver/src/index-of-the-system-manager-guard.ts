@@ -48,17 +48,30 @@ export {
   STAND_IN_ENTRY_NAME,
   STAND_IN_FOLDER_NAME,
   STAND_IN_PROGRAMS,
+  UNITS_STARTED_FILE_NAME,
+  UNITS_STARTED_VARIABLE,
+  UNIT_PREFIX_VARIABLE,
+  callAsWritten,
   type AProgramTheGuardStandsInFor,
   type MachineEndingProgram,
 } from './names-of-the-stand-ins.ts';
 
 export {
-  callAsWritten,
   type DecisionOfACallToTheSystemManager,
   decisionOfACallToTheSystemManager,
   SLICE_WORD_OF_A_RUNS_UNIT,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
+  type UnitNamingOfACall,
 } from './refusal-of-a-call-to-the-system-manager.ts';
+
+export {
+  missingRequiredPropertiesIn,
+  notePropertyAssignment,
+  refusedForAUnitWithoutProperties,
+  REQUIRED_PROPERTIES_OF_A_UNIT,
+  type RequiredUnitProperty,
+  unitNameWithItsType,
+} from './required-properties-of-a-unit-the-guard-starts.ts';
 
 export {
   OPTIONS_OF_SYSTEMCTL,

@@ -1,0 +1,29 @@
+Running as unit: guest-measure-chain-1000.scope; invocation ID: 8231d56fd4da4825939b6196df86a1b1
+logger file sink: No ancestor node_modules directory was found; using fallback "/home/user/.local/state/monochromatic/log"
+MEASURE case=chain N=1000 phase=baseline ts=2026-12-20T22:23:35Z pid=8832 VmRSS_kB=100700 VmHWM_kB=100700 utime_ticks=3 stime_ticks=30 unit_memory_peak_bytes=70901760 unit_memory_current_bytes=70647808
+WAITED case=chain N=1000 chain_create_polls=104 chain_procs=1002
+IDLE_WAIT min=6 elapsed=8 hit=1
+MEASURE case=chain N=1000 phase=during_chain ts=2026-12-20T22:23:56Z pid=8832 VmRSS_kB=458752 VmHWM_kB=458752 utime_ticks=1059 stime_ticks=1977 unit_memory_peak_bytes=447868928 unit_memory_current_bytes=447545344
+IDLE_WAIT min=6 elapsed=6 hit=1
+AFTER_WAIT case=chain N=1000 total_after_kill=6
+MEASURE case=chain N=1000 phase=after_end ts=2026-12-20T22:24:02Z pid=8832 VmRSS_kB=471068 VmHWM_kB=471068 utime_ticks=1067 stime_ticks=1985 unit_memory_peak_bytes=457879552 unit_memory_current_bytes=455802880
+DAEMON_LOG_STATS case=chain N=1000 log_bytes=5106216 queue_full_lines=1248 exec_event_lines=975 exit_event_lines=183 daemon_active=active
+QUEUE_FULL_FIRST case=chain N=1000
+[2m[2026-12-20 22:23:35][0m [2m[30m[100m DBG [0m [eBPF] events queue full (0/0), ringbuf record lost. Try increasing the queue size and/or the number of workers
+[2m[2026-12-20 22:23:35][0m [2m[30m[100m DBG [0m [eBPF] events queue full (0/0), ringbuf record lost. Try increasing the queue size and/or the number of workers
+[2m[2026-12-20 22:23:35][0m [2m[30m[100m DBG [0m [eBPF] events queue full (0/0), ringbuf record lost. Try increasing the queue size and/or the number of workers
+DAEMON_LOG_HEAD case=chain N=1000
+[2m[2026-12-20 22:23:32][0m [97m[104m IMP [0m Starting opensnitch-daemon v1.9.0
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m Starting new fw checker every 15s ...
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch.o
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m Process monitor method ebpf
+[2m[2026-12-20 22:23:33][0m [2m[30m[100m DBG [0m Starting 16 workers ...
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m Running on netfilter queue #0 ...
+[2m[2026-12-20 22:23:33][0m [97m[42m INF [0m [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2m[2026-12-20 22:24:02][0m [2m[30m[100m DBG [0m [eBPF exec event] type: 1, ppid: 8824, pid: 9873, uid: 0, /usr/bin/grep -> [grep -E Starting|module loaded|Process monitor method|not available|error starting|Running on netfilter|panic|FATAL /var/log/opensnitchd.log]
+DAEMON_LOG_TAIL case=chain N=1000
+[2m[2026-12-20 22:24:02][0m [2m[30m[100m DBG [0m [eBPF exec event to cache] pid: 9873, uid: 0, , []
+[2m[2026-12-20 22:24:02][0m [2m[30m[100m DBG [0m [eBPF exit event] pid: 9873, ppid: 8824
+[2m[2026-12-20 22:24:02][0m [2m[30m[100m DBG [0m [eBPF exit event] pid: 9874, ppid: 8824
+Running as unit: osnitch-chain-1000.service; invocation ID: 54dc0b97bc31420d8fd1d8b36e183843
