@@ -1980,6 +1980,49 @@ the code references;
 the score arithmetic apart from the lines named here;
 and the table of Android releases.
 
+## What the collator costs in the real builds of both apps (2026-12-20T15:02:07-05:00)
+
+A Pi run built the release artifacts of both apps three ways:
+as `main` has them,
+with `icu_collator` and all its compiled data,
+and with the data of the root order only.
+The branch it built on,
+`test/music-player-icu4x-collator-priced-in-the-real-builds`,
+is never merged.
+The sizes are in
+`doc/audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20-evidence/real-app-builds/`.
+Where this section and the one before it differ,
+this one holds.
+
+- The desktop's release binary:
+  all the data adds 1,154,560 bytes,
+  the root order's data alone 237,568.
+- Android's release library for arm64-v8a:
+  all the data adds 1,162,112 bytes,
+  the root order's data alone 244,032;
+  the release package grows by the same,
+  because it stores the library uncompressed.
+- The route through `ICU4X_DATA_DIR` breaks both builds:
+  the variable is read by every ICU4X data crate,
+  and the apps already build such crates for properties,
+  decimal numbers,
+  plurals and the segmenter.
+  The desktop failed in `icu_properties`,
+  Android in `icu_segmenter`.
+- The route that works bakes the root order's data into `search-core` as a module of its own:
+  eleven generated files,
+  588 KB of source,
+  with the collator's own compiled data turned off.
+  It needs no build step and no tool,
+  but the files must be generated again when ICU4X's data changes,
+  and they keep the workaround that empties the tailoring data the root order never reads.
+- The catalog's trust policy admitted `icu_collator` 2.4.1 and every crate it brings,
+  with no exclusion.
+  No version of an ICU4X crate the apps already use moved.
+- The tests that order names passed on both apps with the collator,
+  and none expected another order.
+
+
 
 [against-what-ships]: ../audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20.md
 [shared-search-plan]: music-player-shared-search-on-uniffis-jni-backend.md
