@@ -1109,6 +1109,44 @@ the figures for searches and for memory stand.
   the first search after every write would be slow again,
   and a search would have to publish what it computed.
 
+### Tail merging as built (2026-12-20)
+
+The owner chose tail merging built in the crate
+(`doc/decision/owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md`).
+A Pi run built it and measured it,
+two runs each,
+named in the evidence folder as `tail-merging-run-*`;
+the session read the report and did not run the measurement itself.
+
+- Every index made through `SearchIndexParts::new` merges the small parts at its end into one part
+  once together they hold 10,000 names;
+  an added batch still becomes a part at once.
+  A merge copies each track once,
+  into buffers of exact size,
+  and carries the map of one-character answers over;
+  a test compares the carried map with one made afresh.
+- At a million generated names in Android's appends of 128,
+  never merging ends with 7,813 parts holding 180.1 MB;
+  merging at 10,000 ends with 169 parts holding 134.6 MB,
+  and at most 175 parts and 135.1 MB on the way.
+  The last part that grows held 255 MB there.
+- At 100,000 names in appends of 128,
+  782 parts holding 18.4 MB become 80 parts holding 14.2 MB.
+- At 4,100 names no merge happens,
+  and nothing a search can show differs.
+- Searches of two characters and more over the merged parts come back to within the whole index's spread
+  at a million names,
+  where never merging was 4 to 6 ms slower.
+- The session chose 10,000,
+  the size the run recommended:
+  at 5,000 a load merges twice as often for a part count barely lower,
+  and at 65,536 the parts reach 525 at a million names in appends of 128,
+  past the few hundred the owner's option set as the bound,
+  and a merge holds 7.5 MB more while it runs.
+  The owner may veto it.
+- Not measured:
+  a load time against the last part that grows on the same tree.
+
 ### What this leaves of the two rules
 
 - One-character answers.
@@ -1127,6 +1165,8 @@ the figures for searches and for memory stand.
   a second more for a million names,
   and adds about 0.1 s to a load of 4,100 names in Android's appends.
 - Merging.
+  Settled by the owner as tail merging,
+  built as the heading on it describes.
   Never merging costs nothing a search can show at 4,100 names,
   nor up to 200 parts at a million.
   At the size Android appends with,
