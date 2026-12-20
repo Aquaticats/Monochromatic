@@ -524,6 +524,10 @@ so any change inside `SearchIndex` reaches both apps even when only Android call
 
 ## Measurements
 
+The raw outputs and the measuring programs are kept in [the evidence folder][evidence].
+
+[evidence]: music-player-shared-search-index-without-concurrency-locks-evidence/README.md
+
 The harness compiled the worktree's own source files by path:
 `search_index.rs`,
 `search_index_batch.rs`,
