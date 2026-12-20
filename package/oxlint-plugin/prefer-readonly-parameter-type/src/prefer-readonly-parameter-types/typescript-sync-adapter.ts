@@ -7,7 +7,7 @@
 import { existsSync, } from 'node:fs';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { version as typescriptVersion, } from 'typescript';
+import { version as typescriptVersion, } from 'tsrs';
 import {
   cachedProjectForFile,
   nearestConfigFile,

@@ -310,7 +310,7 @@ fn an_answer_to_an_older_query_is_dropped() {
     let old_answer: SearchAnswer = SearchAnswer {
         sequence: 0,
         query: "trk".to_string(),
-        state: music_player::search_results::SearchState::NoMatch("trk".to_string()),
+        state: search_core::search_results::SearchState::NoMatch("trk".to_string()),
         known_tracks: 50,
         complete: true,
         refresh: false,

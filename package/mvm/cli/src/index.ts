@@ -262,6 +262,7 @@ export {
 } from './backend/local-resources.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
+export * from './leftover-removal.ts';
 /**
  The backend-neutral ephemeral run helper, exposed for built-artifact
  verification with a recording stand-in for its backend operations.
@@ -285,6 +286,8 @@ export type {
   CreatedMachine,
   DestroyReading,
   DestroyTarget,
+  Leftover,
+  LeftoverKind,
   RunOutcome,
   SizesAnswer,
   SizesRequest,

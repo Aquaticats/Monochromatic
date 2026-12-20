@@ -11,7 +11,7 @@ import type {
   ImportSpecifier,
   NamespaceImport,
   Node,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isIdentifier,
   isImportClause,
@@ -21,11 +21,11 @@ import {
   isPropertyAccessExpression,
   isSourceFile,
   isStringLiteral,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import type {
   Checker,
   Project,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 //region Identity shapes
 // The sentinel for a call without exact package import identity, the identity

@@ -35,6 +35,7 @@ export type WorldInstance = {
   readonly status?: string;
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly disks?: readonly string[];
 };
 
 /**

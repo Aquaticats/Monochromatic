@@ -7,7 +7,7 @@
 import type {
   Node,
   SourceFile,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 
 import { SemanticBridgeError, } from './semantic-bridge-error.ts';
 

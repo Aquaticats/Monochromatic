@@ -26,6 +26,7 @@ import {
   DELETE_TIMEOUT_MS,
   validateGcloudName,
 } from './config.ts';
+import { gcloudMachinesNamed, } from './find-machine.ts';
 import {
   destroyNotConfirmedMessage,
   listGcloudMachines,
@@ -34,6 +35,7 @@ import {
 } from './machine-presence.ts';
 import {
   gcloudRunCommitTemplateLines,
+  refuseGcloudTemplateNameAsMachine,
 } from './run-commit-templates.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
@@ -76,36 +78,6 @@ function unprefixedName(machine: GcloudMachine,): string {
     ? machine.fullName
       .slice(VM_PREFIX.length,)
     : machine.fullName;
-}
-
-/**
- Every mvm-owned machine the listing holds under one unprefixed name.
-
- @param machines - machines read from Google Cloud's listing
-
- @param name - unprefixed name to find
-
- @returns the matching machines, in the listing's order
-
- @example
- ```ts
- machinesNamed({ machines, name: 'dev-01' });
- ```
- */
-function machinesNamed({
-  machines,
-  name,
-}: {
-  readonly machines: readonly GcloudMachine[];
-  readonly name: string;
-},): readonly GcloudMachine[] {
-  /**
-   Full name Google Cloud knows the machine by.
-   */
-  const fullName = `${VM_PREFIX}${name}`;
-  return machines.filter(function sameName(machine,) {
-    return machine.fullName === fullName;
-  },);
 }
 
 /**
@@ -248,12 +220,17 @@ export async function gcloudDestroy({
     project,
     zones,
   },);
+  await refuseGcloudTemplateNameAsMachine({
+    project,
+    word,
+    zones,
+  },);
   /**
    Machines the listing holds under this name, one per zone that holds it.
    */
-  const found = machinesNamed({
+  const found = gcloudMachinesNamed({
+    fullName: `${VM_PREFIX}${word}`,
     machines,
-    name: word,
   },);
   /**
    Full name Google Cloud knows the machine by.

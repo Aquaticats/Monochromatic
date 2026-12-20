@@ -4,7 +4,7 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isClassLikeDeclaration,
   isGetAccessorDeclaration,
@@ -16,11 +16,11 @@ import {
   isSetAccessorDeclaration,
   isStringLiteral,
   isVariableDeclaration,
-} from 'typescript/ast/is';
+} from 'tsrs/ast/is';
 import {
   type Project,
   SymbolFlags,
-} from 'typescript/sync';
+} from 'tsrs/sync';
 
 import { callableDeclaration, } from './effect-call-resolution.ts';
 import {

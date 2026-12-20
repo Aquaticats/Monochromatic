@@ -26,9 +26,9 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T10:29:52-05:00)
+## State (2026-12-20T10:50:18-05:00)
 
-Twelve Pi runs are going,
+Eleven Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
 with its run folder in the runs folder `pi-runs` under the account's agent scratch folder.
 When one ends,
@@ -39,11 +39,13 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- `music-player-search-core-holds-the-desktops-search`
-   (branch `feat/music-player-search-core-holds-the-desktops-search`):
-   step 1.
-   It was told to take `main` and to add the crate to the root `BUILD`'s lists.
-   Step 2 and the listing of `search-core` for releases and caches follow it.
+- `music-player-search-core-swaps-display-paths-in-place`
+   (branch `feat/music-player-search-core-swaps-display-paths-in-place`):
+   the path swap Android needs,
+   the part of step 1 still missing.
+   Step 1 itself is on `main`:
+   the crate `package/music-player/search-core`,
+   which the desktop imports.
 - `measure-icu4x-collator-for-the-shared-search-tie-order` and `measure-feruca-for-the-shared-search-tie-order`
    (branches `docs/audit-<name>`):
    size,
@@ -55,28 +57,31 @@ Shared Search:
    the vet report with its ranking,
    which goes to the owner before step 7.
 - `shared-search-index-without-concurrency-locks-shapes-measured`
-   (branch `docs/planning-shared-search-index-without-concurrency-locks`):
-   the shapes a surface without concurrency locks can take,
-   each measured,
-   as a proposal in `doc/planning/`.
-   The owner sees it before step 2 starts.
-- `triple-buckets-measured-on-the-real-music-library`
-   (branch `docs/planning-triple-buckets-measured-on-the-real-music-library`):
-   pairs against triples on the real library,
-   for the owner's decision on Android's triple buckets.
-   Before a note from the session reached it,
-   this run printed the first line of the library's path list,
-   so one track's path went to the writer pool's provider;
-   the owner was told.
-   Its later output held counts and timings only.
+   (branch `docs/planning-shared-search-index-without-concurrency-locks`,
+   kept while the round goes on):
+   its proposal is on `main`,
+   `doc/planning/music-player-shared-search-index-without-concurrency-locks.md`.
+   Its first ranking rests on a comparison that mixes two things
+   (parts scanned one after another against a whole index scanned on four threads),
+   so the round was resumed for four more measurements and a second look at the ranking.
+   The owner sees it after that,
+   before step 2 starts.
+
+The Pi launcher:
+
+- `pi-launcher-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`
+   (branch `feat/pi-shared-subagent-driver-the-cpu-option-is-named-cpu-percent-and-the-old-name-is-refused`):
+   the owner chose to rename `--cpu` to `--cpu-percent` and the batch field to `cpuPercent`
+   (`doc/decision/owner-answer-of-2026-12-20-the-pi-launchers-cpu-option-carries-its-unit.md`).
+   Lists already written with `cpu` are refused once it lands,
+   so the session "CLI git rust implementation handover" was told and asked what of its queue carries the option;
+   the round also builds a command that rewrites queued lists.
+   The refusal of a quota under 25 is already on `main`.
 
 Started at 10:23 (-05:00),
 on files other runs are also changing,
 so each was told which files are whose:
 
-- `music-player-proposal-shared-core-is-revised-for-shared-search-on-uniffis-jni-backend`
-   (branch `docs/music-player-proposal-shared-core-revised-for-shared-search`):
-   the revision of `package/music-player/PROPOSAL.shared-core.md`.
 - `music-player-releases-and-caches-name-search-core-beside-truepeak-core`
    (branch `ci/music-player-releases-and-caches-name-search-core-beside-truepeak-core`):
    release selection and cache pruning name the new crate.
@@ -102,6 +107,10 @@ The peak cache:
 - `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
    (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
    resume on the desktop where the keystore gives the secret.
+   Its first run ended with its tests passing on a tree without step 1,
+   so it was sent back to take `main` and check the combined tree;
+   it merges after that.
+   It adds `PrivacyCacheLibrary::accepts_secret` to `truepeak-core`.
 - `music-player-android-app-writes-and-tries-time-and-opus-locks`
    (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
    Android's locks.
@@ -115,7 +124,7 @@ the screen rounds call it.
 ## What waits, and for what
 
 - Step 2 of shared Search:
-   step 1 merged,
+   the path swap merged,
    and a design of the index's Android surface with no concurrency lock,
    which the owner sees first
    ([the answers' section "Concurrency locks"][shared-search-answers]).
@@ -142,6 +151,17 @@ the screen rounds call it.
    the collator decision,
    the triple-bucket decision,
    and the owner's word on Rust's Unicode tables on Android.
+   The triple-bucket measurement is in
+   `doc/planning/music-player-shared-search-on-uniffis-jni-backend/triple-buckets-on-the-real-library-2026-12-20.md`:
+   on the real library of 4,114 tracks no query differed beyond the run-to-run spread,
+   while an append took 1.72 times as long and the index was 21.5 percent larger;
+   on a million synthetic paths triples made one query about 2 ms faster.
+   The owner is asked about triples together with the collator,
+   once the collator measurements are in.
+   The measuring run printed one track's path and two file names with their folder
+   to the writer pool's provider before a note from the session reached it,
+   and the library's root folder about five seconds after the note was delivered;
+   the owner was told of all three.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.

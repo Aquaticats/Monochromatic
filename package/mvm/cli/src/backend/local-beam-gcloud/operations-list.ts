@@ -20,6 +20,7 @@ import type {
   Backend,
   BackendKind,
   DestroyTarget,
+  Leftover,
   RunOutcome,
   SizesAnswer,
   SizesRequest,
@@ -125,20 +126,21 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
 }
 
 /**
- Lists every provider's leftover folders.
+ Lists every provider's leftover entries, keeping one folder entry per name and
+ one template entry per provider and name.
 
  @param ctx - virtual context
 
- @returns the folder names each provider reported, each kept once in chain order
+ @returns every leftover entry, each kept once in chain order
 
  @throws Error when any provider's leftovers read failed
 
  @example
  ```ts
- const folders = await leftoversOverChain({ ctx });
+ const leftovers = await leftoversOverChain({ ctx });
  ```
  */
-export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly string[]> {
+export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly Leftover[]> {
   /**
    Answers and failures of the three providers, each kept apart.
    */
@@ -151,9 +153,14 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
    */
   const failures: string[] = [];
   /**
-   Folder names collected so far, each once.
+   Leftover entries collected so far.
    */
-  const folders: string[] = [];
+  const entries: Leftover[] = [];
+  /**
+   Keys already collected, so one folder is named once across providers and one
+   provider's template is kept apart from another provider's of the same name.
+   */
+  const seen = new Set<string>();
   CHAIN_PROVIDERS.forEach(function collect(
     provider,
     index,
@@ -168,15 +175,23 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
       failures.push(`${providerLabel(provider,)} leftovers failed: ${caughtValueText(answer.reason,)}`,);
       return;
     }
-    for (const folder of answer.value) {
-      if (!folders.includes(folder,))
-        folders.push(folder,);
+    for (const entry of answer.value) {
+      /**
+       Dedupe key: folder names once across backends, templates per backend.
+       */
+      const key = (entry.kind === 'machine-folder')
+        ? `${entry.kind}:${entry.name}`
+        : `${entry.kind}:${entry.backend}:${entry.name}`;
+      if (seen.has(key,))
+        continue;
+      seen.add(key,);
+      entries.push(entry,);
     }
   },);
   if (failures.length > 0) {
     throw new Error(`could not list every provider's leftovers: ${failures.join('; ',)}`,);
   }
-  return folders;
+  return entries;
 }
 
 //endregion Listing and leftovers

@@ -47,8 +47,8 @@
 import type {
   CallExpression,
   Node,
-} from 'typescript/ast';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast';
+import type { Project, } from 'tsrs/sync';
 
 import { formalActualPositions, } from './effect-formal-actual-mapping.ts';
 import {

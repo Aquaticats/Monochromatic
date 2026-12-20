@@ -270,6 +270,9 @@ after the session first read `claude -p` as the session that hosts the server:
   > Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
   > or a measurement of it that the owner asked for.
 
+  The sentence was added to the owner's user settings on 2026-12-20T10:30:02-05:00,
+  and `jq` read it back as the last entry of `autoMode.allow`.
+
 - Q32,
   the folder named `~` in the repository root:
   it stays.
@@ -447,6 +450,9 @@ commands and results are in
   ten minutes when the call comes from code in Code Mode,
   and never in a headless session or from a subagent.
   `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` changes the threshold for every server.
+- A headless session given only the built `search-fetch` server,
+  which sits on `@monochromatic-dev/mcp-stdio` as the advisor server will,
+  listed both of that server's tools (probe five).
 - Claude Code's headless page says `--bare` "will become the default for `-p` in a future release",
   and `--bare` never reads OAuth.
   The page names no flag that turns it off.
@@ -626,14 +632,14 @@ and the confirmation puts them to the owner.
 
 ## Still to do before the design is confirmed
 
-- The planning document takes in the independent review and Q30 to Q32,
-  as user unit `pi-planning-doc-claude-code-mcp-advisor-after-review`.
-- The Q31 sentence goes into the owner's user settings.
+- The owner's confirmation of [the planning document](../planning/claude-code-mcp-advisor.md),
+  which now answers each finding of the independent review and holds Q30 to Q32.
+- The owner's word on the proposals listed under "Proposals of the session that the owner has not decided".
 
 ## Next step
 
-Read the planning document when its unit ends,
-then ask the owner to confirm shared understanding.
+Ask the owner to confirm shared understanding,
+and whether the work then starts in the planning document's order.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

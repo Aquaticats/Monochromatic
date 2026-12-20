@@ -15,7 +15,7 @@
 import {
   type Node,
   SyntaxKind,
-} from 'typescript/ast';
+} from 'tsrs/ast';
 import {
   isAssertionExpression,
   isBinaryExpression,
@@ -29,8 +29,8 @@ import {
   isShorthandPropertyAssignment,
   isSpreadAssignment,
   isSpreadElement,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 //region Passthrough operators
 // The operators whose value may be either operand's, exported so the holder

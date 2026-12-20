@@ -157,4 +157,40 @@ export function labelsOf(raw: unknown,): Readonly<Record<string, string>> {
   return labels;
 }
 
+/**
+ Reads the disk names an instance record lists as attached.
+
+ @param raw - value of the record's `disks` field
+
+ @returns disk names, in record order
+
+ @example
+ ```ts
+ attachedDiskNamesOf([{ source: '/projects/p/zones/z/disks/mvm-wt-a' }]); // ['mvm-wt-a']
+ ```
+ */
+export function attachedDiskNamesOf(raw: unknown,): readonly string[] {
+  if (!Array.isArray(raw,))
+    return [];
+  /**
+   Disk names read so far.
+   */
+  const names: string[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry,))
+      continue;
+    /**
+     Reference or device name the entry carries, empty when neither is text.
+     */
+    let reference = '';
+    if ((typeof entry.source) === 'string')
+      reference = entry.source;
+    else if ((typeof entry.deviceName) === 'string')
+      reference = entry.deviceName;
+    if (reference !== '')
+      names.push(basenameOf(reference,),);
+  }
+  return names;
+}
+
 //endregion Field readers

@@ -3,7 +3,8 @@
 Status:
 proposal,
 unapproved and non-final.
-Step 3 is on `main`;
+Steps 1 and 3 are on `main`,
+step 1 without the path swap Android needs;
 no other step is implemented.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),

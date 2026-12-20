@@ -40,9 +40,9 @@ use std::thread;
 use std::time::Duration;
 
 /// Imports the index that receives the batches.
-use crate::search_index::SearchIndex;
+use search_core::search_index::SearchIndex;
 /// Imports the prepared batch and the function that prepares it.
-use crate::search_index_batch::{
+use search_core::search_index_batch::{
     PreparedBatch,
     prepare_batch,
 };

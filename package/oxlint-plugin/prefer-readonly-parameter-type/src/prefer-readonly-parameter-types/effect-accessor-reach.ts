@@ -27,7 +27,7 @@
  @module
  */
 
-import type { Node, } from 'typescript/ast';
+import type { Node, } from 'tsrs/ast';
 import {
   isClassDeclaration,
   isClassExpression,
@@ -41,8 +41,8 @@ import {
   isSpreadAssignment,
   isSpreadElement,
   isVariableDeclaration,
-} from 'typescript/ast/is';
-import type { Project, } from 'typescript/sync';
+} from 'tsrs/ast/is';
+import type { Project, } from 'tsrs/sync';
 
 import { reachableValueSources, } from './effect-result-reach.ts';
 import {
