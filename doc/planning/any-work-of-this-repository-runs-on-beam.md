@@ -399,8 +399,14 @@ rather than guessing one.
   builds a fallback for `blkcg_punt_bio_submit` when the running kernel lacks `CONFIG_BLK_CGROUP_PUNT_BIO`,
   keeps them under `/opt/btrfs-modules/<release>` and loads them with `insmod`.
   `native:rented:test` with the filter `btrfs` ran these tests there.
-  ZFS tests still need a guest with its own kernel (`mvm --backend libvirt`) or a host with ZFS;
-  the same module mechanism could build OpenZFS later.
+  The ZFS guest recipe now prepares a Beam machine's running release on its own:
+  it builds the running kernel's headers from kernel.org's source when the image carries none,
+  builds OpenZFS 2.4.4 against them,
+  and writes the BTF files the layout gate reads where the kernel exposes none,
+  as the record `doc/troubleshooting/real-zfs-guest-recipe-cannot-prepare-on-beams-kernel-without-headers-or-btf.md`
+  measured.
+  Its root and delegated binding suites ran on one Beam spot machine on 2026-12-19;
+  a guest arm that needs a reboot still runs on a backend that can power-cycle its guest.
 - Graphics card:
   no `/dev/dri`,
   no `nvidia-smi` and no DRM node on the CPU
