@@ -56,6 +56,9 @@ pub(super) struct ActorState {
     pub(super) last_dirty: Option<Instant>,
     /// Deterministic secret used by tests instead of the OS keystore.
     test_secret: Option<[u8; 32]>,
+    /// Number of single-path `get_path` lookups served, for read-path tests.
+    #[cfg(test)]
+    path_lookups: u64,
 }
 
 /// Unlock the library with a resolver the callee keeps for the whole call.
@@ -85,7 +88,49 @@ impl ActorState {
             first_dirty: None,
             last_dirty: None,
             test_secret,
+            #[cfg(test)]
+            path_lookups: 0,
         };
+    }
+
+    /// What:
+    ///     `pub(super) fn read_stats(&self) -> CacheReadStats` snapshots the record-store reads and single-path
+    ///     lookup count.
+    /// Why:
+    ///     Tests count what a page lookup costs without touching the library's private stores; a degraded actor
+    ///     reports zero reads.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStats(): CacheReadStats {
+    ///   return { storeReads: this.library ? this.library.storeReads() : [0, 0, 0], pathLookups: this.pathLookups };
+    /// }
+    /// ```
+    #[cfg(test)]
+    pub(super) fn read_stats(&self) -> super::CacheReadStats {
+        // What:     `self.library.as_ref().map_or((0, 0, 0), |lib| lib.store_reads())` asks the open library for its
+        //           counters, or uses three zeros when the actor runs degraded.
+        // Why:      The degraded actor has no stores, so a test's delta stays zero rather than panicking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reads = this.library ? this.library.storeReads() : [0, 0, 0];
+        // ```
+        let reads: (u64, u64, u64) = match self.library.as_ref() {
+            Some(lib) => lib.store_reads(),
+            None => (0, 0, 0),
+        };
+        // What:     Build the snapshot from the library's store tuple and this actor's lookup counter.
+        // Why:      One value carries both readings back across the reply channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { storeReads: reads, pathLookups: this.pathLookups };
+        // ```
+        super::CacheReadStats {
+            store_reads: reads,
+            path_lookups: self.path_lookups,
+        }
     }
 
     /// Compute the next automatic save deadline,
@@ -167,6 +212,17 @@ impl ActorState {
         &mut self,
         path: &Path,
     ) -> Option<Decision> {
+        // What:     `self.path_lookups += 1;` counts one single-path lookup before any early return.
+        // Why:      The page-read test proves the page path never reaches this per-track entry point.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pathLookups += 1;
+        // ```
+        #[cfg(test)]
+        {
+            self.path_lookups += 1;
+        }
         let listed = crate::peakcache::listed_from_path(path)?;
         if let Some((size, mtime_ns, decision)) = self.dirty.get(path)
             && *size == listed.size

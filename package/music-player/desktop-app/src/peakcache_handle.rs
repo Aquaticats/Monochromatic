@@ -169,6 +169,51 @@ impl CacheHandle {
         return reply_rx.recv().ok().flatten();
     }
 
+    /// What:
+    ///     `pub(crate) fn read_stats(&self) -> service::CacheReadStats` reads the actor's record-store read counters
+    ///     and single-path lookup count.
+    /// Why:
+    ///     The page-read test prices one page lookup and proves it never takes the per-track path;
+    ///     the reply also synchronizes with every read request queued before it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStats(): CacheReadStats { return this.actor.readStats(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn read_stats(&self) -> service::CacheReadStats {
+        // What:     Create the one-shot channel that carries the stats back.
+        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     `if !self.read_tx.send(Read::Stats { reply: reply_tx }) { return Default::default(); }` queues the
+        //           request and returns zero counters when the actor has stopped.
+        // Why:      A closed actor yields a stable zero snapshot instead of blocking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.readTx.send({ kind: "stats", reply: replyTx })) return defaultStats;
+        // ```
+        if !self.read_tx.send(Read::Stats {
+            reply: reply_tx,
+        }) {
+            return service::CacheReadStats::default();
+        }
+        // What:     `return reply_rx.recv().unwrap_or_default();` waits for the actor's snapshot, or zeros when the
+        //           reply channel closed.
+        // Why:      The caller reads the counters after the actor handled all earlier reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return replyRx.receive() ?? defaultStats;
+        // ```
+        reply_rx.recv().unwrap_or_default()
+    }
+
     /// Flush all queued and unsaved writes to disk before returning.
     #[cfg(test)]
     pub(crate) fn flush(&self) {

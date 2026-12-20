@@ -192,3 +192,8 @@ pub(crate) fn cleanup_legacy_plain_caches(config_dir: &Path) {
 #[cfg(test)]
 #[path = "peakcache_tests.rs"]
 mod tests;
+
+/// Page-at-a-time read-path tests for the desktop cache path.
+#[cfg(test)]
+#[path = "peakcache_page_tests.rs"]
+mod page_tests;

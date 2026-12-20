@@ -75,6 +75,12 @@ pub(super) fn run(
                     let _ = reply.send(actor.known_paths(&paths));
                 }
                 #[cfg(test)]
+                Read::Stats {
+                    reply,
+                } => {
+                    let _ = reply.send(actor.read_stats());
+                }
+                #[cfg(test)]
                 Read::Flush {
                     reply,
                 } => {

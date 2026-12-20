@@ -60,6 +60,12 @@ pub(super) enum Read {
         /// One-shot channel carrying the exact cached paths.
         reply: SyncSender<HashSet<PathBuf>>,
     },
+    /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
+    #[cfg(test)]
+    Stats {
+        /// One-shot channel carrying the cumulative counters.
+        reply: SyncSender<CacheReadStats>,
+    },
     /// Force an immediate flush of all unsaved writes and reply once persisted.
     #[cfg(test)]
     Flush {
@@ -87,6 +93,25 @@ pub(super) enum Read {
         /// One-shot channel carrying the keyed reference.
         reply: SyncSender<Option<[u8; 16]>>,
     },
+}
+
+/// What:
+///     `pub(super) struct CacheReadStats { store_reads, path_lookups }` is a snapshot of the actor's read counters.
+/// Why:
+///     A page read test subtracts two snapshots to prove a page costs one store read and no per-track lookup;
+///     keeping both counters together makes the proof one round trip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CacheReadStats = { storeReads: [number, number, number]; pathLookups: number };
+/// ```
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CacheReadStats {
+    /// Cumulative `(read calls, bytes read, seeks)` of the record stores.
+    pub(crate) store_reads: (u64, u64, u64),
+    /// Count of single-path `get_path` lookups served.
+    pub(crate) path_lookups: u64,
 }
 
 /// Fire-and-forget write request storing one track's decision.
