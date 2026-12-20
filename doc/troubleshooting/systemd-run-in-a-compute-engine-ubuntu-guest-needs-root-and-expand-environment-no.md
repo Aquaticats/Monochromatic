@@ -7,7 +7,9 @@ the owner declares completion.
 ## Symptom
 
 In a fresh Compute Engine `ubuntu-2404-lts-amd64` guest
-(Ubuntu 24.04.5 LTS, kernel `7.0.0-1021-gcp`, systemd 255 (255.4-1ubuntu8.19)),
+(Ubuntu 24.04.5 LTS,
+kernel `7.0.0-1021-gcp`,
+systemd 255 (255.4-1ubuntu8.19)),
 run through `gcloud compute ssh --plain --tunnel-through-iap` without a tty,
 the probe's exact scope command fails as the `ubuntu` account:
 
@@ -36,7 +38,8 @@ default 100
 
 Two rules combine:
 
-- Without `--user`, `systemd-run` asks the system manager over D-Bus
+- Without `--user`,
+  `systemd-run` asks the system manager over D-Bus
   to start a transient scope.
   PolicyKit requires an active login session or interactive authentication
   for a non-root account over a non-interactive SSH command,
@@ -74,9 +77,14 @@ What works:
 
 - `sudo --non-interactive -- systemd-run --scope --expand-environment=no`
   with `--slice=workload.slice --property=IOWeight=100`:
-  exit 0, cgroup path printed, `io.weight` reads `default 100`.
+  exit 0,
+  cgroup path printed,
+  `io.weight` reads `default 100`.
 - An in-scope shell check of `/sys/fs/cgroup$cg/io.weight` lists
-  `io.max`, `io.pressure`, `io.prio.class`, `io.stat` and `io.weight`,
+  `io.max`,
+  `io.pressure`,
+  `io.prio.class`,
+  `io.stat` and `io.weight`,
   with `io.weight` present and reading `default 100`.
 
 The full readings are in the probe record
@@ -86,20 +94,26 @@ The full readings are in the probe record
 
 - Prefix the scope with `sudo --non-interactive --`
   and pass `--expand-environment=no`.
-  Tradeoff: the scope and its command run as root in the guest.
-- With `--expand-environment=no`, variables in the command line stay
+  Tradeoff:
+  the scope and its command run as root in the guest.
+- With `--expand-environment=no`,
+  variables in the command line stay
   for the inner `sh -c` to expand.
-  Tradeoff: a command that expected systemd to expand a variable must
+  Tradeoff:
+  a command that expected systemd to expand a variable must
   export it or expand it in the inner shell instead.
 
 ## What does not work
 
 - `systemd-run --scope` as `ubuntu` without `sudo` when no login session
-  exists: refused with `Interactive authentication required.`.
+  exists:
+  refused with `Interactive authentication required.`.
 - `systemd-run` on a command line holding `$` without specifying
-  `--expand-environment=no` or `yes`: systemd warns about the future default,
+  `--expand-environment=no` or `yes`:
+  systemd warns about the future default,
   and the command's `$` stays unexpanded by systemd.
-- `--user` was not tried; the probe needs the system `workload.slice`
+- `--user` was not tried;
+  the probe needs the system `workload.slice`
   slice named in the design's scope command.
 
 ## Upstream filing decision

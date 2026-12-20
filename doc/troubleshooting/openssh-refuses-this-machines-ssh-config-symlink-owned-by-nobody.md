@@ -20,7 +20,8 @@ $ echo $?
 ```
 
 `gcloud compute ssh` calls the same client and reports the same line
-inside its own error, so every SSH command failed during the first probe
+inside its own error,
+so every SSH command failed during the first probe
 attempt until the client was told to ignore the system config.
 
 The file and its parents are:
@@ -74,14 +75,19 @@ The readings are summarized in the probe record
 ## Verified workarounds
 
 - Pass `-F /dev/null` to OpenSSH.
-  Through `gcloud compute ssh`, pass `--plain --ssh-flag=-F /dev/null`
-  together with the explicit `-i`, `UserKnownHostsFile`,
+  Through `gcloud compute ssh`,
+  pass `--plain --ssh-flag=-F /dev/null`
+  together with the explicit `-i`,
+  `UserKnownHostsFile`,
   `StrictHostKeyChecking` and `IdentitiesOnly` options.
-  Tradeoff: both `/etc/ssh/ssh_config` and the account's `~/.ssh/config`
-  are ignored, so every option the backend needs must be passed explicitly.
+  Tradeoff:
+  both `/etc/ssh/ssh_config` and the account's `~/.ssh/config`
+  are ignored,
+  so every option the backend needs must be passed explicitly.
 - Fix the ownership of `/etc/ssh` and its symlink to root
   as a workstation change.
-  Tradeoff: this is a host change;
+  Tradeoff:
+  this is a host change;
   an agent run must name it for the coordinating session and must not
   make it itself.
 
@@ -89,10 +95,12 @@ The readings are summarized in the probe record
 
 - Any `ssh` or `gcloud compute ssh` invocation without `-F /dev/null`
   while the ownership stands;
-  `--strict-host-key-checking`, `--ssh-key-file` and tunnel flags
+  `--strict-host-key-checking`,
+  `--ssh-key-file` and tunnel flags
   do not help because the config is refused before option handling.
 - Editing or deleting the symlink from a run:
-  the file belongs to the host's systemd package, not to the run.
+  the file belongs to the host's systemd package,
+  not to the run.
 
 ## Upstream filing decision
 

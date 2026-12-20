@@ -70,7 +70,9 @@ Google Cloud SDK 596.0.1
 core 2026.12.17
 ```
 
-The owner's region answer is "global, everywhere, auto fallback.".
+The owner's region answer is "global,
+everywhere,
+auto fallback.".
 The probe chose zone `northamerica-northeast1-a` in region `northamerica-northeast1`,
 the design's default region and its measured cheapest spot zone on 2026-12-19.
 No default region was set in `gcloud` or the project.
@@ -125,27 +127,40 @@ records that refusal.
 
 The `gcloud compute instances describe` fields read while the machine ran:
 
-- machine type: `n4-highcpu-4`;
-- provisioning model: `SPOT`;
-- termination action: `DELETE`;
-- boot disk size: `20` GB;
-- boot disk type from `gcloud compute disks list`: `hyperdisk-balanced`
-  (the instance describe reports disk mode `PERSISTENT`);
-- boot disk auto-delete: `true`;
-- network interfaces: `nic0`, with no `accessConfigs`;
-- labels: `mvm=true`;
-- service accounts: none attached
-  (`--no-service-account --no-scopes`;
+- machine type:
+  `n4-highcpu-4`;
+- provisioning model:
+  `SPOT`;
+- termination action:
+  `DELETE`;
+- boot disk size:
+  `20` GB;
+- boot disk type from `gcloud compute disks list`:
+  `hyperdisk-balanced` (the instance describe reports disk mode `PERSISTENT`);
+- boot disk auto-delete:
+  `true`;
+- network interfaces:
+  `nic0`,
+  with no `accessConfigs`;
+- labels:
+  `mvm=true`;
+- service accounts:
+  none attached (`--no-service-account --no-scopes`;
   the metadata token endpoint returned HTTP 404 in section `3. Disk weight`).
 
 The machine was created and destroyed three times in total across the probe
-attempts, and every one was deleted before that attempt ended:
+attempts,
+and every one was deleted before that attempt ended:
 
-- attempt 1: startup could not be reached because the workstation's OpenSSH
+- attempt 1:
+  startup could not be reached because the workstation's OpenSSH
   refused `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf` with
   `Bad owner or permissions`;
-- attempt 2: startup succeeded, and the guest scope command failed;
-- attempt 3: the complete set of readings on this page.
+- attempt 2:
+  startup succeeded,
+  and the guest scope command failed;
+- attempt 3:
+  the complete set of readings on this page.
 
 The OpenSSH refusal and its `-F /dev/null` workaround are recorded in
 [`openssh-refuses-this-machines-ssh-config-symlink-owned-by-nobody.md`](../../../../doc/troubleshooting/openssh-refuses-this-machines-ssh-config-symlink-owned-by-nobody.md).
@@ -155,27 +170,40 @@ The OpenSSH refusal and its `-F /dev/null` workaround are recorded in
 Timestamps are ISO 8601 with `-05:00` offset;
 monotonic values are seconds from the host's monotonic clock.
 
-- `t0`, just before the successful create starts:
-  `2026-12-19T19:01:27.386-05:00`, monotonic `388802.145988901`;
-- `t1`, when the create returned successfully with status `RUNNING`:
-  `2026-12-19T19:01:37.278-05:00`, monotonic `388812.038535459`;
-- `t2`, when the first `gcloud compute ssh ... --command true`
+- `t0`,
+  just before the successful create starts:
+  `2026-12-19T19:01:27.386-05:00`,
+  monotonic `388802.145988901`;
+- `t1`,
+  when the create returned successfully with status `RUNNING`:
+  `2026-12-19T19:01:37.278-05:00`,
+  monotonic `388812.038535459`;
+- `t2`,
+  when the first `gcloud compute ssh ... --command true`
   answered successfully through the IAP tunnel:
-  `2026-12-19T19:02:08.613-05:00`, monotonic `388843.373474174`;
-- `t3`, when `cloud-init status --wait` inside the guest exited 0:
-  `2026-12-19T19:02:12.983-05:00`, monotonic `388847.74302681`.
+  `2026-12-19T19:02:08.613-05:00`,
+  monotonic `388843.373474174`;
+- `t3`,
+  when `cloud-init status --wait` inside the guest exited 0:
+  `2026-12-19T19:02:12.983-05:00`,
+  monotonic `388847.74302681`.
 
 The reported figures:
 
-- `t1 - t0`: 9.892 s;
-- `t2 - t1`: 31.335 s;
-- `t3 - t0`: 45.597 s;
-- `t3 - t2`: 4.370 s.
+- `t1 - t0`:
+  9.892 s;
+- `t2 - t1`:
+  31.335 s;
+- `t3 - t0`:
+  45.597 s;
+- `t3 - t2`:
+  4.370 s.
 
 The guest's `uname -r` was `7.0.0-1021-gcp`,
 and `/etc/os-release` `PRETTY_NAME` was `"Ubuntu 24.04.5 LTS"`.
 
-Attempt 2, which failed later at the guest scope command,
+Attempt 2,
+which failed later at the guest scope command,
 read the startup figures too:
 `t1 - t0` 9.333 s,
 `t2 - t1` 31.649 s and
@@ -187,21 +215,31 @@ That was a failed run of the same probe rather than a second deliberate boot.
 
 Inside the guest the run recorded these command answers and exit statuses:
 
-- `uname -r`: exit 0, `7.0.0-1021-gcp`;
+- `uname -r`:
+  exit 0,
+  `7.0.0-1021-gcp`;
 - `grep -E '^PRETTY_NAME=' /etc/os-release`:
-  exit 0, `PRETTY_NAME="Ubuntu 24.04.5 LTS"`;
-- `grep -w io /proc/cgroups`: exit 1, no output;
-- `cat /proc/cgroups`: exit 0,
+  exit 0,
+  `PRETTY_NAME="Ubuntu 24.04.5 LTS"`;
+- `grep -w io /proc/cgroups`:
+  exit 1,
+  no output;
+- `cat /proc/cgroups`:
+  exit 0,
   it lists `blkio` with enabled column `1`
   and has no line whose name is `io`;
-- `cat /sys/fs/cgroup/cgroup.controllers`: exit 0,
+- `cat /sys/fs/cgroup/cgroup.controllers`:
+  exit 0,
   `cpuset cpu io memory hugetlb pids rdma misc dmem`;
-- `cat /sys/fs/cgroup/cgroup.subtree_control`: exit 0,
+- `cat /sys/fs/cgroup/cgroup.subtree_control`:
+  exit 0,
   `cpu memory pids`;
-- `cat /proc/mounts | grep cgroup2`: exit 0,
+- `cat /proc/mounts | grep cgroup2`:
+  exit 0,
   `cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot 0 0`;
 - `systemd-run --scope --slice=workload.slice --property=IOWeight=100 -- sh -c 'cat /proc/self/cgroup; cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/io.weight'`
-  as `ubuntu` with no `sudo`: exit 1,
+  as `ubuntu` with no `sudo`:
+  exit 1,
   stderr:
   `Scope command line contains environment variable, which is not expanded by default for now, but will be expanded by default in the future. Use --expand-environment=yes/no to explicitly control it as needed.`
   followed by
@@ -210,23 +248,33 @@ Inside the guest the run recorded these command answers and exit statuses:
   exit 1 with
   `Failed to start transient scope unit: Interactive authentication required.`;
 - the same command prefixed by `sudo --non-interactive --`
-  with `--expand-environment=no`: exit 0,
+  with `--expand-environment=no`:
+  exit 0,
   stdout:
   `0::/workload.slice/run-<id>.scope`
   and `default 100`;
-- an in-scope presence check under the same root scope: exit 0,
+- an in-scope presence check under the same root scope:
+  exit 0,
   cgroup `/workload.slice/run-<id>.scope`,
   `controllers=io memory pids`,
-  files `io.max`, `io.pressure`, `io.prio.class`, `io.stat` and `io.weight`,
+  files `io.max`,
+  `io.pressure`,
+  `io.prio.class`,
+  `io.stat` and `io.weight`,
   `io.weight` present and reading `default 100`;
 - `cat /sys/fs/cgroup/workload.slice/cgroup.subtree_control` after the scope ended:
-  exit 0, empty;
+  exit 0,
+  empty;
 - `cat /sys/fs/cgroup/workload.slice/cgroup.controllers` after the scope ended:
-  exit 0, `cpu memory pids`;
+  exit 0,
+  `cpu memory pids`;
 - `systemctl --version | head -n 1`:
-  exit 0, `systemd 255 (255.4-1ubuntu8.19)`;
-- a `/proc/config.gz` read: exit 0,
-  `no-proc-config-gz`, so the guest's kernel configuration options
+  exit 0,
+  `systemd 255 (255.4-1ubuntu8.19)`;
+- a `/proc/config.gz` read:
+  exit 0,
+  `no-proc-config-gz`,
+  so the guest's kernel configuration options
   were not read.
 
 `io.weight` exists in a fresh Compute Engine Ubuntu 24.04.5 guest inside a
@@ -244,11 +292,16 @@ The guest's credential checks:
   HTTP 200 with an empty body;
 - `curl` to the metadata default token path:
   HTTP 404;
-- `/root/.config/gcloud`: absent;
-- `/home/ubuntu/.config/gcloud`: absent;
-- files named `*.json`, `*.pem` or `*gcloud*` under `/root` and `/home/ubuntu`
-  to depth 3: none found;
-- `gcloud` binary: `/snap/bin/gcloud`,
+- `/root/.config/gcloud`:
+  absent;
+- `/home/ubuntu/.config/gcloud`:
+  absent;
+- files named `*.json`,
+  `*.pem` or `*gcloud*` under `/root` and `/home/ubuntu`
+  to depth 3:
+  none found;
+- `gcloud` binary:
+  `/snap/bin/gcloud`,
   present in the Ubuntu image with no configuration or credential.
 
 ## 4. Price
@@ -259,7 +312,8 @@ The probe machine was:
   region `northamerica-northeast1`,
   zone `northamerica-northeast1-a`;
 - provisioning model `SPOT`;
-- boot disk `hyperdisk-balanced`, 20 GB;
+- boot disk `hyperdisk-balanced`,
+  20 GB;
 - network route IAP tunnel with no external address.
 
 Published prices read on 2026-12-19:
@@ -267,19 +321,23 @@ Published prices read on 2026-12-19:
 - spot rate for `n4-highcpu-4` in `northamerica-northeast1`:
   `$0.02964` per hour,
   quoted from `https://cloud.google.com/spot-vms/pricing?hl=en`
-  (N4 high-CPU machine types, Montreal row:
+  (N4 high-CPU machine types,
+  Montreal row:
   `n4-highcpu-4 | 4 | 8 GiB | $0.02964 / 1 hour`);
 - standard on-demand rate for the same type and region:
   `$0.168556392` per hour,
   quoted from `https://cloud.google.com/products/compute/pricing/general-purpose?hl=en`
-  (N4 high-CPU machine types, Montreal row:
+  (N4 high-CPU machine types,
+  Montreal row:
   `Default* (USD) $0.168556392 / 1 hour`);
 - Hyperdisk Balanced provisioned space:
   `$0.088` per gibibyte month,
   `$0.000120548` per gibibyte hour,
   quoted from `https://cloud.google.com/compute/disks-image-pricing?hl=en`
-  (Montreal row: `$0.088 / 1 gibibyte month`);
-- `pd-balanced` provisioned space, the design's requested type and refused by N4:
+  (Montreal row:
+  `$0.088 / 1 gibibyte month`);
+- `pd-balanced` provisioned space,
+  the design's requested type and refused by N4:
   `$0.11` per gibibyte month,
   `$0.000150685` per gibibyte hour,
   from the same Disks and images pricing page for Montreal;
@@ -288,20 +346,26 @@ Published prices read on 2026-12-19:
   `$0.045` per GiB processed,
   and `$0.005` per hour for a static or ephemeral external IP used by a NAT gateway;
 - the billing model from `https://cloud.google.com/compute/vm-instance-pricing?hl=en`:
-  a minimum of 1 minute, then 1-second increments;
+  a minimum of 1 minute,
+  then 1-second increments;
 - the disk pricing basis from `https://cloud.google.com/compute/disks-image-pricing?hl=en`:
   `All disk-related charges in this section are prorated based on a granularity of seconds.`.
 
 Billed life:
 
-- `t_start`: `2026-12-19T19:01:27.386-05:00`;
-- `t_end`: `2026-12-19T19:04:01.110-05:00`,
+- `t_start`:
+  `2026-12-19T19:01:27.386-05:00`;
+- `t_end`:
+  `2026-12-19T19:04:01.110-05:00`,
   when `gcloud compute instances delete` returned 0;
-- elapsed: 153.724 s (2 min 33.724 s);
+- elapsed:
+  153.724 s (2 min 33.724 s);
 - the destroy command itself took 52.171 s;
-- billed seconds at the 1-minute minimum then 1-second increments: 154 s rounded up.
+- billed seconds at the 1-minute minimum then 1-second increments:
+  154 s rounded up.
 
-Computed published-price estimate, excluding tax:
+Computed published-price estimate,
+excluding tax:
 
 - machine-hour charge at the spot rate:
   `$0.00126566` for 153.724 s
@@ -320,7 +384,8 @@ The standard rate was read and is now measured for the pinned table:
 `$0.168556392` per hour for `n4-highcpu-4` in `northamerica-northeast1` on 2026-12-19.
 No standard machine was billed.
 
-The router, NAT gateway and firewall rule stay in the project by the owner's choice.
+The router,
+NAT gateway and firewall rule stay in the project by the owner's choice.
 The Cloud NAT pricing page prices the gateway per VM assigned at `$0.0014` per hour
 and each external IP used by it at `$0.005` per hour,
 so its standing cost continues while a machine uses it.
@@ -336,23 +401,32 @@ at `2026-12-19T19:04:01.111-05:00` and `2026-12-19T19:04:07.643-05:00`.
 `gcloud compute disks list` returned `[]` after the destroy.
 The final inventory at `2026-12-19T19:04:30-05:00` was:
 
-- instances: `[]`;
-- disks: `[]`;
-- snapshots: `[]`;
-- addresses: `[]`;
-- routers: `mvm-probe-router`;
-- Cloud NAT: `mvm-probe-nat`;
-- firewall rules: the four default rules and `mvm-iap-ssh`.
+- instances:
+  `[]`;
+- disks:
+  `[]`;
+- snapshots:
+  `[]`;
+- addresses:
+  `[]`;
+- routers:
+  `mvm-probe-router`;
+- Cloud NAT:
+  `mvm-probe-nat`;
+- firewall rules:
+  the four default rules and `mvm-iap-ssh`.
 
 The machine count is three created and three destroyed across the three probe
-attempts, with the reasons given under section `1. Machine and request`.
+attempts,
+with the reasons given under section `1. Machine and request`.
 Each attempt confirmed the machine gone and the disks listing empty.
 No machine label was written into this record or the branch;
 the live-label class of the branch is unverified here,
 and the merge-time scan before merging is the step that decides it.
 
 The exit statuses of every recorded command were collected in the run's log;
-the full attempt logs, the failed attempts' outputs and the final inventory
+the full attempt logs,
+the failed attempts' outputs and the final inventory
 are named in the run's report.
 
 `pants --no-pantsd export-codegen //:check.files` passed before the last push

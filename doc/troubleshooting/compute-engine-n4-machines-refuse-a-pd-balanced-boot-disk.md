@@ -28,7 +28,8 @@ so the client passes the flag and the Compute Engine API refuses it.
 ## Root cause
 
 The refusal is a Compute Engine machine-series compatibility rule:
-the N4 machine series supports Hyperdisk volumes, not Persistent Disk volumes,
+the N4 machine series supports Hyperdisk volumes,
+not Persistent Disk volumes,
 and its default boot disk type is `hyperdisk-balanced`.
 The gcloud 596.0.1 client does not check the machine series against
 `--boot-disk-type` before sending the insert request,
@@ -66,14 +67,16 @@ The full readings are in the probe record
 ## Verified workarounds
 
 - Use `--boot-disk-type=hyperdisk-balanced` for an N4 machine.
-  Tradeoff: the disk price is the Hyperdisk Balanced rate
+  Tradeoff:
+  the disk price is the Hyperdisk Balanced rate
   (`$0.088` per gibibyte month in Montreal on 2026-12-19,
   from the Disks and images pricing page),
   not the `$0.11` per gibibyte month of `pd-balanced`;
   anything that assumes `pd-balanced` must name Hyperdisk instead.
 - Or choose a machine series that supports Persistent Disk
   when a `pd-balanced` boot disk is required.
-  Tradeoff: the measured spot price and quota family change with the series.
+  Tradeoff:
+  the measured spot price and quota family change with the series.
 
 ## What does not work
 

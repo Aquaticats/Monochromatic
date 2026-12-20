@@ -19,7 +19,8 @@ $ echo $?
 1
 ```
 
-The account owns the folder, its mode is 0700,
+The account owns the folder,
+its mode is 0700,
 and `touch` and `install -m 600` in the same folder succeed.
 
 ## Root cause
@@ -29,9 +30,18 @@ The `ssh-keygen` AppArmor profile allows writes only to named places:
 - `/etc/apparmor.d/ssh-keygen` lines 24 and 25:
   `owner @{user_ssh_dirs}/ rw,` and
   `owner @{user_ssh_dirs}/* rwl -> @{user_ssh_dirs}/*,`
-- `/etc/apparmor.d/local/ssh-keygen` lines 2, 4, 6, 7, 9, 10, 14, 15 and 17:
-  named signing buffers, fixture paths, `/work/**`, `~/.cargo/build/**`
-  and the mvm OVH keypair folder.
+- `/etc/apparmor.d/local/ssh-keygen` lines 2,
+  4,
+  6,
+  7,
+  9,
+  10,
+  14,
+  15 and 17:
+  named signing buffers,
+  fixture paths,
+  `/work/**`,
+  `~/.cargo/build/**` and the mvm OVH keypair folder.
 
 The run's scratch path matches none of those rules.
 `strace` shows the refused open:
@@ -69,12 +79,15 @@ The readings are summarized in the probe record
 
 - Use an existing host keypair whose private half stays on the host
   and whose public half goes into the instance metadata.
-  Tradeoff: the machine trusts a key shared with other machines,
+  Tradeoff:
+  the machine trusts a key shared with other machines,
   so the key is not dedicated to one probe.
 - Widen `/etc/apparmor.d/local/ssh-keygen` for the run's scratch key path
   and reload the profile.
-  Tradeoff: this is a host change that only the coordinating session may
-  make; the run did not widen it and did not move key generation elsewhere.
+  Tradeoff:
+  this is a host change that only the coordinating session may
+  make;
+  the run did not widen it and did not move key generation elsewhere.
 
 ## What does not work
 
