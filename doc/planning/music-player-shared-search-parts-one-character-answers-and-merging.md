@@ -525,9 +525,11 @@ Merging by size tier as parts arrive:
 - the one-character addition at 100 batches is +0.157 ms against never merge's +1.018 ms,
   and the longer-query additions are about 2 ms to 3 ms against never merge's 6.7 ms to 7.3 ms.
 
-Another round is making searches of two characters and more scan the parts in parallel.
-The two-character and longer figures in this section use `main`'s sequential scan across parts;
-that round will move those absolute additions down for both never-merge and the remaining multi-part size-tier states.
+Another round makes searches of two characters and more scan the parts in parallel.
+It landed on `origin/main` in this branch's merge commit after these raw logs were taken.
+The two-character and longer figures in this section use the prototype's sequential scan across parts,
+which the prototype keeps for its merging arms because the parts search is the prototype's own snapshot loop;
+those absolute additions will move down for both never-merge and the remaining multi-part size-tier states when the prototype uses the parallel parts scan.
 Merging still changes them because part count controls how many part scans are made and how the result merge is bounded.
 
 ### Merge time and peak memory at a million names
@@ -695,8 +697,8 @@ Reasons between adjacent pairs:
   that retry was not built or run.
   Merging was not combined with the cached one-character holder in one measurement;
   the merging runs used the part-carried answers baseline.
-- The 2+ character part scans are still sequential across parts on `main`;
-  another round parallelizes them across parts and will change those absolute additions.
+- The two-character and longer part scans were sequential across parts when the raw logs were written;
+  the parallel-parts round landed on `origin/main` in this branch's merge commit afterwards and will change those absolute additions.
 - The host was shared with other rounds,
   so some control spreads are inflated by outliers.
   Where a median difference was positive in every pair but smaller than the pooled spread,
