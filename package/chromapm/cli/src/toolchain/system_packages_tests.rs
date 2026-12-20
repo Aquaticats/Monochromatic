@@ -1263,3 +1263,107 @@ fn macos_keeps_the_locked_node_archive() {
         machine.rig.runner.lines()
     );
 }
+
+#[test]
+fn a_distribution_tool_gets_no_exposure_link_and_an_older_one_is_removed() {
+    let machine = Machine::new();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    fs::create_dir_all(&machine.rig.scope.exposure_dir).expect("make the farm");
+    let system = machine.root.join("usr/bin");
+    std::os::unix::fs::symlink(system.join("uv"), machine.rig.scope.exposure_dir.join("uv"))
+        .expect("leave an old uv link");
+    std::os::unix::fs::symlink(system.join("uvx"), machine.rig.scope.exposure_dir.join("uvx"))
+        .expect("leave an old uvx link");
+    let report = machine.install();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        fs::symlink_metadata(machine.rig.scope.exposure_dir.join("uv")).is_err(),
+        "the distribution supplies uv, so no exposure link stands for it: {report:?}"
+    );
+    assert!(
+        fs::symlink_metadata(machine.rig.scope.exposure_dir.join("uvx")).is_err(),
+        "the distribution supplies uvx, so no exposure link stands for it: {report:?}"
+    );
+    assert!(report.missing_bins.is_empty(), "{report:?}");
+    assert!(
+        report
+            .removed_exposure_links
+            .iter()
+            .any(|line| return line.contains("uv") && line.contains("distribution supplies uv")),
+        "the report names the removed link and why: {report:?}"
+    );
+}
+
+#[test]
+fn unresolvable_bins_ignores_a_tool_the_distribution_supplies() {
+    let machine = Machine::new();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    let ctx = Context {
+        runner: &machine,
+        ..machine.rig.context()
+    };
+    let selected = super::system_packages::for_install_or_list(&ctx);
+    let tools: Vec<&super::model::LockedTool> = ctx.tools.iter().collect();
+    assert_eq!(
+        super::exposure::unresolvable_bins(&selected, &tools),
+        Vec::<String>::new(),
+        "a tool the distribution supplies needs no exposure link, so its bins are not unresolved"
+    );
+}
+
+#[test]
+fn inventory_accepts_a_system_tool_with_no_exposure_link() {
+    let machine = Machine::new();
+    machine.system_package("uv", "1.2.3-1", &["uv", "uvx"]);
+    let installed = machine.install_with_cleanup();
+    assert!(installed.failed.is_empty(), "{installed:?}");
+    for name in ["uv", "uvx"] {
+        let path = machine.rig.scope.exposure_dir.join(name);
+        if path.symlink_metadata().is_ok() {
+            fs::remove_file(&path).expect("take the old link away");
+        }
+    }
+    let status = super::status_cmd::run_status(
+        &machine.rig.scope,
+        &machine.rig.env,
+        &machine,
+        &machine.rig.host,
+    )
+    .expect("inventory");
+    assert!(!status.drifted, "{}", status.text);
+    assert!(status.text.contains("ok      uv  1.2.3"), "{}", status.text);
+}
+
+#[test]
+fn a_managed_copy_link_is_removed_rather_than_pointed_at_the_distribution_package() {
+    let machine = node_machine(Some("nodejs"), "26.15.1");
+    machine.system_package("nodejs", "26.15.1-2", &["node"]);
+    let root = machine.rig.scope.toolchain_root.clone();
+    let old_dir = tool_directory(&root, "node").expect("a plain node directory");
+    let old_node = old_dir
+        .join("26.13.0")
+        .join("node-v26.13.0-linux-x64")
+        .join("bin")
+        .join("node");
+    write_executable(&old_node);
+    fs::create_dir_all(&machine.rig.scope.exposure_dir).expect("make the farm");
+    let exposure_link = machine.rig.scope.exposure_dir.join("node");
+    std::os::unix::fs::symlink(&old_node, &exposure_link).expect("leave an exposure link");
+    let legacy_link = machine.rig.scope.home.join(".local/bin/node");
+    fs::create_dir_all(legacy_link.parent().expect("a parent")).expect("make the folder");
+    std::os::unix::fs::symlink(&old_node, &legacy_link).expect("leave another link");
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        fs::symlink_metadata(&exposure_link).is_err(),
+        "the exposure link is removed, not pointed at the distribution binary: {report:?}"
+    );
+    assert!(
+        fs::symlink_metadata(&legacy_link).is_err(),
+        "a link to the managed copy is removed before the copy goes: {report:?}"
+    );
+    assert!(
+        !old_dir.exists(),
+        "the managed copy goes once its links are removed: {report:?}"
+    );
+}
