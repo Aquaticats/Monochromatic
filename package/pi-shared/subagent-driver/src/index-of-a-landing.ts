@@ -18,3 +18,7 @@ export {
   recordInFileOf,
 } from './a-record-of-a-checks-worktree-left.ts';
 export { removeChecksWorktreesOfEndedLandings, } from './the-checks-worktrees-a-failed-removal-left.ts';
+export {
+  ensurePackageLinksOfChecksWorktree,
+  PackageLinksNotRelinkedError,
+} from './the-package-links-of-a-checks-worktree.ts';

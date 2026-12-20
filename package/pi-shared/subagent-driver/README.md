@@ -8300,9 +8300,11 @@ A landing:
 4. Removes the branch's worktree with plain `git worktree remove` and never `--force`,
    reporting `worktree gone` or `WORKTREE KEPT: ...`.
 5. Makes a fresh detached worktree of the merged commit under `<checkout>/.claude/worktrees/landing-checks-...`,
-   waits for the relink record the Git wrapper handed to the commit service to settle there,
-   or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
-   `node_modules` and no relink record,
+   waits for the relink record the Git wrapper handed to the commit service to settle there when its report names one,
+   lets the checks run when that report says pnpm relinked the worktree itself even if Cargo's queued hand-over makes the
+   report line say `has work queued`,
+   or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add or a failed inline pnpm relink
+   left it with a lockfile and `node_modules` and no relink record,
    and runs each check the settings name there,
    adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
    its target for the check does not already depend on `build`,
@@ -8400,6 +8402,10 @@ The checks-worktree record and the removal of earlier landings' checks worktrees
 which reads the root `BUILD` file-enforcer targets' forwarded variable,
 writes and reads back records,
 and shows an ended landing's worktree removed unforced while a live landing's worktree stays.
+The checks worktree's package-link state is tested in `src/the-package-links-of-a-checks-worktree.unit.test.ts`:
+the report line `0.6.1-alpha.119` printed when pnpm relinked inline while Cargo stayed queued lets the checks run,
+a relink line promising the commit service runs it without a readable record id is refused,
+and a queued relink record waits until the service settles it.
 
 The lock's arrival order and a dead waiter's ticket are tested in `src/lock-of-a-landing.unit.test.ts`:
 it starts waiter processes against a throwaway lock folder and the built package,
