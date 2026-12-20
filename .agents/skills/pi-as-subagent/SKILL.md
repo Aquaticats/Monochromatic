@@ -96,6 +96,12 @@ Building code,
 vetting a dependency and writing a record are separate tasks,
 even when one waits on another.
 
+SWK:
+Work beside the owner's question that another agent can do alone (a record,
+a prototype,
+a vetting step) goes to a Pi run the turn it appears;
+the main session stays on the question.
+
 1FA:
 A different task goes to a fresh agent,
 never a running or resumed one.

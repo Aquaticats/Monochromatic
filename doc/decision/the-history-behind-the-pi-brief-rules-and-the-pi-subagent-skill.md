@@ -312,6 +312,18 @@ the owner declares completion.
   That day the owner found the 860 nearly full with 460 worktrees in place,
   and one finished worktree measured 26.5 GiB,
   48.7 MiB of it its own and 14.35 GiB shared with other subvolumes.
+- The owner on 2026-12-20,
+  when a main session built Starship itself for an upstream prototype:
+  "Hey why are you building starship,
+  parallelizable work,
+  and soon to be deprecated by us,
+  yourself?"
+  Asked which rules to change,
+  the owner answered:
+  "Side work goes to Pi,
+  but add that in the skill instead of AGENTS.md.
+  Upstream work on dropped tools is still expected."
+  Rule `SWK` in the skill is that answer.
 
 ## Writers, reviewers and pools
 
