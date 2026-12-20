@@ -29,6 +29,7 @@ paired-text = { path = "../../paired-text", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
 tracing = { workspace = true }
+
 # Shared true-peak core: the Catmull-Rom meter and whole-buffer helper (src/truepeak.rs),
 # plus, behind the `service` feature, the persistent encrypted peak cache, the
 # policy resolvers (`resolve_decision`, `resolve_full_scan`), and the decision types that
