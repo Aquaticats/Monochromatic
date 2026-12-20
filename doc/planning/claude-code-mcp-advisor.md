@@ -5,10 +5,11 @@ Written 2026-12-20 by a Pi run from the design interview record
 [`doc/handover/claude-code-mcp-advisor-grilling.md`](../handover/claude-code-mcp-advisor-grilling.md) and its
 [probe record][probe-record],
 then revised 2026-12-20T09:56:34-05:00 for the sixth interview round,
-probe four and the other facts the record now holds.
+probe four and the other facts the record now holds,
+and revised 2026-12-20T10:29:01-05:00 to answer the independent review of Qwen 4 Max.
 Status:
 this is a proposal.
-It waits for the design review that Q17 decided and for the owner's confirmation.
+It waits for the owner's confirmation.
 Nothing in it is authorized to be built.
 
 The owner's request,
@@ -59,10 +60,13 @@ No package is moved,
 no product code is written,
 no settings file is changed,
 and no Claude Code configuration is edited by this page or by the run that wrote it.
-The owner's confirmation comes after a review by another vendor through Pi,
-as Q17 settled:
-
-> Another vendor through Pi (Recommended)
+The independent review Q17 asked for ran on Qwen 4 Max
+([the review](claude-code-mcp-advisor-independent-review.md));
+the interviewing session weighed its findings in the interview record,
+and this revision answers each finding under "Review findings and how this revision answers them".
+The owner's confirmation is still to come;
+no one has checked the review,
+and nothing is authorized to be built until the owner confirms.
 
 Rule `EPR` was tightened on 2026-12-20 with the text the owner accepted as Q19;
 the owner's answer to Q18 was "Prefer tightening existing rules.",
@@ -89,16 +93,20 @@ New packages:
   Q15).
 - `package/advisor/reviewer-prompt`,
   name `@monochromatic-dev/advisor-reviewer-prompt`.
-  Holds the reviewer system prompt and the calling model's guidance text split out of the advisor core (settled,
+  Holds the reviewer system prompt split out of the advisor core (settled,
   Q15;
   split reason settled,
-  Q2).
+  Q2);
+  the guidance text written for Pi belongs to the Pi adapter and moves there (proposal),
+  and the Claude Code tool description and MCP instructions are their own text (proposal,
+  answering review finding 14).
 - `package/advisor/evidence-size`,
   name `@monochromatic-dev/advisor-evidence-size`.
-  Holds the evidence-size code split out of the advisor core
+  Holds the unchanged evidence-size functions split out of the advisor core
   (settled,
   Q15;
-  its relation to Q26 is under "When the text is too large").
+  its relation to Q26 and the Pi core's unchanged behaviour are under
+  "When the text is too large").
 - `package/claude-code-plugin/session-transcript`,
   name `@monochromatic-dev/claude-code-plugin-session-transcript`.
   This is the parser of Claude Code session files (settled,
@@ -184,18 +192,60 @@ Q29,
 "Each call gets its own review (Recommended)").
 `@monochromatic-dev/mcp-stdio` runs tool handlers one at a time in arrival order,
 as its README states,
-so the server cannot meet Q29 through the framework as it stands;
-either that package gains concurrent dispatch or the server starts reviewer runs outside the serial
-handler path (proposal,
-open for the design review).
+so the server cannot meet Q29 through the framework as it stands
+(recorded from `package/mcp/stdio/README.md` and `src/transport-queue.ts`).
+The library extensions this design asks for are opt-in per server or tool,
+and every existing server keeps what it has today (proposal,
+answering review finding 4):
+
+- the optional tool `_meta` field on a `tools/list` entry is additive;
+- request `_meta` reaches a handler only for a server that asks for it;
+- concurrent dispatch is opt-in for this server,
+  while the default stays the serial queue
+  that protects the bounded `response-store` of `package/search-fetch/mcp`;
+- abort-on-cancel is opt-in for this reviewer,
+  while the default stays finish-on-cancel,
+  because killing an `mvm` VM creation mid-flight is worse than completing it
+  (`src/transport-queue.ts`).
+
+The step that extends the library runs the suites of the servers that already use it:
+`package/mcp/stdio`,
+`package/mcp/mvm` and `package/search-fetch/mcp`
+(proposal,
+answering review finding 4).
 
 A cancelled call ends its reviewer's process (proposal,
 record).
 `@monochromatic-dev/mcp-stdio` today lets an already-running call finish and withholds its reply,
 and passes no cancellation signal to a tool handler
-(recorded from `package/mcp/stdio/README.md` and `src/server-tool-call.ts`).
-This proposal therefore also needs an extension of that package,
-or its rejection with a stated reason.
+(recorded from `package/mcp/stdio/README.md` and `src/server-tool-call.ts`);
+the opt-in abort is the extension this proposal asks for.
+
+### How the server connects to Claude Code
+
+`package/mcp/stdio/README.md` records two different Claude Code paths
+(record fact,
+"Clients this serves"):
+in-session connection asks `server/discover` first and falls back to `initialize` only when that
+probe returns a non-modern error,
+so the in-session connection stays on this package's modern path;
+the CLI health check (`claude mcp get` and `claude mcp list`) does not probe at all and sends
+`initialize` as its only message,
+so a modern-only server never passes those commands.
+The interview's own session had `package/mcp/mvm` and `package/search-fetch/mcp` connected
+through this library (record fact,
+"The independent review and how it was weighed").
+The [protocol negotiation record][protocol-negotiation]
+documents the remote gate `tengu_mcp_protocol_negotiation_stdio` that defaults to off and can flip,
+and states the two workarounds under "Verified workarounds":
+accept the red `claude mcp get` line and verify elsewhere,
+or serve both eras by answering `initialize` as well as `server/discover`
+(reversing the modern-only scope decision and maintaining a legacy handshake and older result shapes).
+The design gains a check in a real session right after the server is built (proposal,
+answering review finding 2);
+if that check fails,
+the choice between staying modern-only and serving both eras is the owner's,
+not this document's.
 
 ## One call from the tool call to the answer
 
@@ -204,8 +254,12 @@ The source labels say which steps are fixed decisions and which are proposals.
 
 1.  Claude Code starts the stdio server as a child process.
     Its environment holds `CLAUDE_CODE_SESSION_ID`,
-    `CLAUDE_PROJECT_DIR` and `CLAUDECODE` in both headless and interactive sessions (record fact,
-    probe one and the interactive-session probe).
+    `CLAUDE_PROJECT_DIR` and `CLAUDECODE` in a headless session (record fact,
+    probe one) and in an interactive session
+    (record fact,
+    the names read from the environment of the interview session's own servers on 2026-12-20,
+    recorded under "The independent review and how it was weighed",
+    and the names in `probe-four-what-the-server-recorded.txt`).
 2.  Claude Code sends `tools/call` for `advisor`.
     For a direct tool call the request carries `_meta` with `claudecode/toolUseId`
     and a `progressToken` (record fact,
@@ -231,8 +285,9 @@ The source labels say which steps are fixed decisions and which are proposals.
 4.  The server finds the calling conversation (settled method,
     Q1;
     details under "Finding the calling conversation").
-    For a direct tool call it confirms that the call's `claudecode/toolUseId` appears in the file
-    and waits for the record of the call when it does not yet.
+    For a direct tool call it confirms that a complete,
+    parseable `assistant` record holding the call's `claudecode/toolUseId` appears in the file,
+    and waits for that record when it does not yet.
     For a call made from a script in Code Mode the record lands after the call is over,
     so the server cannot wait for it;
     that path is unverified and its probe comes first under "Order of work".
@@ -260,8 +315,9 @@ The source labels say which steps are fixed decisions and which are proposals.
     with the serialized text on standard input (proposal,
     following probes three and four).
     It sets the recursion marker variable (adopted) and
-    `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the child environment only (record fact:
-    a reviewer run without the second variable has the built-in advisor attached).
+    `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the child environment only (proposal;
+    the evidence that a reviewer run without it has the built-in advisor attached is weighed under
+    "Starting the reviewer").
 9.  On a refusal or failure,
     the server tries the next model in the ordered setting list
     (settled,
@@ -302,11 +358,18 @@ Q1).
 ### A direct tool call, which was measured
 
 The server's environment holds `CLAUDE_CODE_SESSION_ID` (record fact,
-probe one and the interactive-session probe).
+probe one;
+and the interactive measurement under "The independent review and how it was weighed").
 The probe found the session file by looking across the Claude Code projects folder for a `.jsonl`
 named after the session id (record fact,
 `probe-two-server-source.txt`).
-The server confirms the file by finding the call's `claudecode/toolUseId` in it (proposal).
+The server confirms the file by parsing complete lines and finding an `assistant` record that
+holds the call's `claudecode/toolUseId` (proposal,
+answering review finding 10);
+a substring match on raw lines is not enough,
+because a partially written trailing line can contain both substrings before it parses.
+A trailing partial line is ignored until it parses as a complete record,
+and a parser fixture covers that partial trailing line.
 When the id is not in that file,
 it searches the project's other session files and subagent files for that id (proposal).
 
@@ -419,14 +482,28 @@ Q26,
 That code lives in `package/advisor/evidence-size` (settled,
 Q15).
 
-The core's existing code is only a starting point:
-`evidence-shrink.ts` reads the sizes a provider refusal states through `size-refusal-numbers.ts`
-and shrinks the evidence with a character-level head-and-tail slice around
-`CONTEXT_TRUNCATION_MARKER` (recorded from those source files,
-`context.ts` and the core README).
-Q26 asks for whole messages and a marker that states how much was omitted,
-so `evidence-size` needs a message-level cutter and marker beside or in place of the character slice (proposal).
-The Pi core keeps working through whatever it imports from the split package (proposal).
+The split moves these functions unchanged from the Pi core into `evidence-size`
+(proposal,
+answering review finding 11):
+`sizeRefusalNumbers` and `readCount` from `size-refusal-numbers.ts`;
+`shrinkAdvisorEvidence`,
+`EVIDENCE_CANNOT_BE_SHORTER`,
+`roomAfterRemoving`,
+`budgetFromStatedSizes`,
+`tokenAllowance`,
+`statedAllowance`,
+`removablePartChars` and `cutTo` from `evidence-shrink.ts`;
+and `truncateContext` from `context.ts` with `CONTEXT_TRUNCATION_MARKER` from `constants.ts`.
+The Pi core imports them back from `evidence-size`,
+so the Pi advisor's character-level shrink and its whole-part removal behave exactly as they do today;
+a characterization test pins the Pi core's current output before and after the split (proposal).
+`evidence-shrink.ts` already removes one whole middle part per size-less refusal through
+`removablePartChars` (source read),
+and Q26's whole-message cutter builds on that part-removal rather than starting from nothing
+(proposal).
+The whole-message cutter and its omission-count marker are new code in `evidence-size` that only
+the MCP server calls (proposal);
+Pi core behavior is not changed by it.
 
 Probe four measured one refusal shape from `claude -p`:
 nine megabytes on standard input returned `result` "Prompt is too long",
@@ -442,10 +519,13 @@ and the Q26 rule of sending again after each refusal is what moves the next atte
 cut more whole messages,
 not a typed character number).
 
-The reviewer's context window is read from what `claude -p --output-format json` reports under `modelUsage`,
+The reviewer's context window is read from what `claude -p --output-format json` reports,
 never typed as a number (proposal;
 rule `OLR`).
 Probe four names the answering model under `modelUsage` (record fact);
+`long-conversation-review-by-fable-result.txt` records `contextWindow` and `maxOutputTokens` for
+its model (record fact,
+`doc/handover/claude-code-mcp-advisor-grilling-evidence/long-conversation-review-by-fable-result.txt`);
 whether a refused run reports a context window there is a probe.
 Before any run reports it,
 the server has no typed window and learns from refusals (proposal).
@@ -508,10 +588,22 @@ Every flag and what it is for:
   Passing the flag is a proposal for meeting Q20.
 - `--output-format json`:
   proposal;
-  the probes used it and the result carries the answer,
+  the probes used it and the result carries the answer and `modelUsage` (record fact,
+  probe four);
+  `probe-two-server-source.txt` captured `usage`,
   `modelUsage`,
-  timing and token figures (record fact,
-  probe four and `probe-two-server-source.txt`).
+  `total_cost_usd` and `num_turns`
+  but no JSON timing field,
+  and its `ms` was wall time the server measured itself (source read,
+  answering review finding 12);
+  `long-conversation-review-by-fable-result.txt` holds the JSON timing fields `duration_ms`,
+  `duration_api_ms` and `ttft_ms` and the token fields
+  (record fact,
+  `doc/handover/claude-code-mcp-advisor-grilling-evidence/long-conversation-review-by-fable-result.txt`).
+- `--effort <level>`:
+  the long-conversation run passed `--effort xhigh` (record fact,
+  `long-conversation-review-by-fable-result.txt`);
+  the level itself is measurement pending and the option is a proposal.
 
 Not flags of the design:
 
@@ -529,7 +621,11 @@ Not flags of the design:
 
 The reviewer runs in the caller's project folder (proposal),
 which the server takes from `CLAUDE_PROJECT_DIR` with the server's working directory as fallback
-(the environment variable is a record fact from probe one).
+(the environment variable is a record fact from probe one and the interactive measurement).
+No probe has yet run the reviewer in a non-empty caller project folder;
+probes three and four and the long run used empty folders (record fact,
+`long-conversation-review-by-fable-result.txt`),
+so a probe under "Unknowns and their probes" covers it.
 The serialized text goes on standard input,
 as probes three and four passed it (record fact,
 proposal for keeping that form).
@@ -537,28 +633,52 @@ The reviewer answers with its own working folder named in its reply,
 so Claude Code tells it where it runs even under `--system-prompt` (record fact,
 probe three).
 
-The reviewer's environment must carry `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (record fact).
-A reviewer run without it has the built-in advisor attached,
-since the owner's `advisorModel` setting reaches it (record fact,
-probe four and the interview record);
-probe four's shell run printed "Advisor disabled" when the variable was present.
-Q7 puts that variable in the owner's user settings for the calling session;
-the reviewer process also needs it in its own environment so its prompt and tool surface do not
-carry the built-in advisor (record fact,
-proposal for setting it on the child only).
+The reviewer's environment is proposed to carry `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`
+(proposal,
+answering review finding 7);
+Q7 puts that variable in the owner's user settings for the calling session,
+and the reviewer process also needs it in its own environment so its prompt and tool surface do
+not carry the built-in advisor.
+The evidence that a reviewer run without it has the built-in advisor attached is three pieces of
+different strength (record fact,
+answering review finding 7):
 
-What the reviewer reported about the owner's settings reaching its prompt is open and not yet
-checked against a recorded request (record fact,
+- a reviewer's own report:
+  the long-conversation reviewer wrote that its prompt carried the built-in advisor's tool and
+  guidance although it ran with `--tools ''` and `--safe-mode`;
+  the interview record labels this a report by a model about its prompt,
+  not checked against a recorded request;
+- a line on standard error from a run shaped like a reviewer's:
+  probe four's shell run printed "Advisor disabled" when the variable was set,
+  which is direct evidence of the disabled side but not a tool list of a reviewer run;
+- probe four's first run:
+  with the owner's settings as they are,
+  the calling session chose the built-in advisor and the probe server recorded no call,
+  which shows the built-in advisor active in the calling session with the owner's settings,
+  not a reviewer run's tool list.
+
+So the attached side is proposed and unverified until a probe reads the tool list of a reviewer run
+with and without the variable
+(proposal,
+answering review finding 7;
+probe under "Unknowns and their probes").
+What the long-conversation reviewer reported about the owner's settings reaching its prompt is
+also open and not yet checked against a recorded request (record fact,
 "What that reviewer reported from its own seat"):
 its prompt held the built-in advisor's tool and guidance although it ran with `--tools ''` and `--safe-mode`,
 the owner's auto-mode deny rules,
 the owner's email address,
 an additional working folder,
-an environment block and a line naming the Claude Agent SDK.
+an environment block and a line naming the Claude Agent SDK,
+and it inherited the caller's `CLAUDE_CODE_SESSION_ID`,
+messaging socket and token and child-session variables.
 So `--system-prompt` with `--safe-mode` does not make the prompt the server's alone.
 Which flags or variables keep the owner's settings out is unknown (record fact,
-"What is not known") and is a probe under "Unknowns and their probes";
-the design makes no claim that it is solved today.
+"What is not known");
+the probe tries `--setting-sources`,
+`--exclude-dynamic-system-prompt-sections` and an environment allowlist among its candidates (proposal,
+from the reviewer's report).
+The design makes no claim that it is solved today.
 
 Reviewer effort is decided by measurement,
 not yet measured (measurement pending):
@@ -673,12 +793,40 @@ Q11,
 No Claude Code hook is used (accepted:
 not used,
 any Claude Code hook),
-so the server cannot append to the system prompt the way the Pi adapter appends `MAIN_MODEL_GUIDANCE_PREFIX`.
+so the server cannot append to the system prompt the way the Pi adapter appends `MAIN_MODEL_GUIDANCE_PREFIX`;
+that prefix is Pi-specific and stays with the Pi adapter,
+and the Claude Code tool description and MCP `instructions` are their own text
+(proposal,
+answering review finding 14).
 The three points go into the tool description and the server's MCP `instructions`
 (the proposal for where;
 `@monochromatic-dev/mcp-stdio` supports `instructions` in its server config,
 recorded from its README).
 The proposal that the tool asks to be loaded upfront (`"anthropic/alwaysLoad": true`) is under "The tool contract".
+
+### A review in the background against the three decision points
+
+Q11's three decision points and Q28's one-minute threshold pull against each other:
+with `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` at one minute,
+a main-conversation call that runs past a minute moves to a background task and the model carries
+on without the advice,
+so the decision point is not gated;
+real reviews routinely exceed one minute
+(the long run took 5 min 22 s,
+record fact).
+The owner was told this consequence and the Code Mode caveat with Q30,
+and chose that the guidance says nothing about waiting
+(settled,
+Q30,
+"One minute,
+no waiting sentence").
+The design therefore proposes no wording telling the model to wait with a decision while a review
+runs in the background;
+the tension is a known consequence the owner accepted (settled,
+Q30).
+A verification case in an interactive session observes the backgrounded call and the model's continuation (record fact:
+headless sessions never background,
+so a headless check cannot show it).
 
 ## Settings
 
@@ -707,7 +855,7 @@ Q12;
 rules `LQM` and `OLR`).
 Whether the settings carry a deadline at all,
 or the server computes one from the measured value,
-is a design-review question (open).
+is an open design question.
 Settings validation uses `valibot`,
 as the core's config schemas do (proposal,
 following the accepted dependency list's `valibot`).
@@ -730,7 +878,7 @@ record).
 
 ### Owner user settings that affect calls
 
-Two owner decisions change Claude Code's own user settings:
+These owner decisions change Claude Code's own user settings:
 
 - Q28:
   `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` is set to one minute
@@ -741,8 +889,20 @@ Two owner decisions change Claude Code's own user settings:
   The session had recommended leaving the threshold alone (record fact).
   Claude Code's MCP page says calls from code in Code Mode still wait up to ten minutes,
   and the owner's sessions use Code Mode;
-  the owner has not been told this yet (record fact,
-  Q28 and "Still to do before the design is confirmed").
+  the owner was told with Q30 and chose "One minute,
+  no waiting sentence" (settled,
+  Q30).
+  The tension with Q11 and the absence of waiting guidance are under "A review in the background
+  against the three decision points".
+- Q31:
+  the Q27 exception stands beside the record as one sentence in `autoMode.allow` of the owner's user settings (settled,
+  Q31,
+  "An allow sentence in autoMode"),
+  and the sentence the owner saw is:
+
+  > Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
+  > or a measurement of it that the owner asked for.
+
 - The permission rule that lets headless sessions call the tool (settled,
   Q25).
 
@@ -797,18 +957,24 @@ Q15):
 
 - `package/advisor/reviewer-prompt`,
   `@monochromatic-dev/advisor-reviewer-prompt`:
-  holds the reviewer system prompt and the calling model guidance text from `constants.ts`
+  holds the reviewer system prompt `ADVISOR_SYSTEM_PROMPT` from `constants.ts`
   (proposal for the exact split).
+  The calling-model guidance text `MAIN_MODEL_GUIDANCE_PREFIX` is Pi-specific,
+  because it tells the caller to use `advisor({})` and a `model` argument and names an eligible scoped-model set;
+  it belongs to the Pi adapter and moves there from the shared core (proposal),
+  and the Claude Code tool description and MCP instructions are their own text
+  (proposal,
+  answering review finding 14).
   Imported afterwards by `package/advisor/core` and by `package/advisor/claude-code-mcp`
   (proposal,
   from Q2's both-sides rule).
 - `package/advisor/evidence-size`,
   `@monochromatic-dev/advisor-evidence-size`:
-  holds `evidence-shrink`,
-  `size-refusal-numbers`,
-  the truncation marker and the truncation helpers taken out of `context.ts`,
-  plus the whole-message cutter Q26 needs
-  (proposal for the exact split).
+  holds the unchanged functions listed under "When the text is too large",
+  the truncation marker and `truncateContext`,
+  plus the new whole-message cutter Q26 needs that only the MCP server calls
+  (proposal,
+  answering review finding 11).
   Imported afterwards by `package/advisor/core` and `package/advisor/claude-code-mcp`
   (proposal).
 
@@ -821,18 +987,21 @@ The imports were followed to the end in the working tree on 2026-12-20.
 
 `package/advisor/reviewer-prompt`:
 
-- The two prompt strings (`ADVISOR_SYSTEM_PROMPT` and `MAIN_MODEL_GUIDANCE_PREFIX`) have no
-  imports if they move as constants into a new file,
-  so no path from them reaches a Pi type.
+- `ADVISOR_SYSTEM_PROMPT` is a string constant with no imports when it moves into a new file,
+  so no path from it reaches a Pi type.
 - The existing `constants.ts` does reach a Pi type through a type-only edge:
   `constants.ts` imports `AdvisorRequestRecovery` from `operation-types.ts`,
   and `operation-types.ts` imports `Usage` from `@earendil-works/pi-ai`.
-  Moving only the prompt strings leaves that type edge behind in the core.
+  Moving only the reviewer prompt leaves that type edge behind in the core.
   If the marker moves too (see below),
   the core's remaining constants keep their own type import or change it,
   and the new package still has no Pi path.
 - Taking the whole `constants.ts` into the new package would carry that Pi type path with it,
-  so the split has to take the two prompt strings alone (proposal).
+  so the split takes the reviewer prompt alone (proposal).
+- `MAIN_MODEL_GUIDANCE_PREFIX` is not part of this package:
+  it belongs to the Pi adapter and moves there from the shared core (proposal,
+  answering review finding 14),
+  so its Pi wording never becomes Claude Code guidance.
 
 `package/advisor/evidence-size`:
 
@@ -868,12 +1037,14 @@ The imports were followed to the end in the working tree on 2026-12-20.
   `truncateContext` itself uses only the string argument,
   `Math` and the marker,
   so its new home reaches no Pi type.
-- The whole-message cutter Q26 requires is new code over message strings or message records;
-  as proposed it imports nothing from the core and reaches no Pi type (proposal).
+- The whole-message cutter Q26 requires is new code over message strings or message records
+  that only the MCP server calls;
+  as proposed it imports nothing from the core and reaches no Pi type (proposal,
+  answering review finding 11).
 
-So neither proposed package needs a Pi type path once the prompt strings move alone,
+So neither proposed package needs a Pi type path once the reviewer prompt moves alone,
 the marker and `truncateContext` leave `context.ts`,
-and the whole-message cutter stays core-free (proposal).
+and the whole-message cutter stays core-free and MCP-only (proposal).
 
 The Pi and DSH adapters then import `@monochromatic-dev/advisor-core/ts` and the two split
 packages only where they need them (proposal).
@@ -1114,10 +1285,13 @@ Q15):
 The tree was searched on 2026-12-20 for the three package names and the three folder paths with:
 
 ```sh
-rg -l 'agent-harness-shared-advisor|pi-plugin-advisor|dsh-plugin-advisor' .
-rg -l 'agent-harness-shared/advisor|pi-plugin/advisor|dsh-plugin/advisor' .
+rg --hidden -l 'agent-harness-shared-advisor|pi-plugin-advisor|dsh-plugin-advisor' --glob '!.git/**' .
+rg --hidden -l 'agent-harness-shared/advisor|pi-plugin/advisor|dsh-plugin/advisor' --glob '!.git/**' .
 ```
 
+`--hidden` is needed because plain `rg` skips hidden folders such as `.github`,
+and the move precedent requires a hidden-aware search (proposal,
+answering review finding 9).
 It finds the following places outside `doc/`,
 each of which changes in the move:
 
@@ -1217,8 +1391,39 @@ as the move precedent in `doc/planning/search-fetch-cli.md` records;
 JSON and JSONL evidence files stay byte-stable.
 The interview record and probe record are historical records for path text;
 the planning document itself names the new paths.
-After the move the same `rg` command must find no old path or name outside those noted records,
-which is the check for this step.
+### Places outside the repository that name the old paths
+
+The move also breaks the owner's live Pi and DSH advisors unless those host settings move with it
+(record fact,
+review finding 1 and the interviewing session's confirmation under "The independent review and how it was weighed"):
+
+- `~/.pi/agent/settings.json` registers the extension by the `/home/user/Monochromatic/package/pi-plugin/advisor` path
+  (line 8 at the review's read on 2026-12-20);
+- `~/.dsh/profiles/advisor-fixture-minimal/package.json` links `@monochromatic-dev/dsh-plugin-advisor` to
+  `link:/home/user/Monochromatic/package/dsh-plugin/advisor`,
+  and its bundle patch list names the old package;
+- `~/.dsh/profiles/web/pnpm-lock.yaml` and `~/.dsh/profiles/web/compatibility.json` carry the
+  same old name and link path.
+
+The move's ledger therefore carries a coordinated host-config step:
+the owner approves the edits to those Pi and DSH settings,
+and the same landed change points them at the new paths and names
+(proposal,
+answering review finding 1).
+The host-config edit is the owner's to approve,
+not an implicit cleanup;
+until it lands,
+the Pi and DSH advisors stop loading after the move.
+The move's check shows both hosts loading the advisor from the new paths:
+a Pi session loads the extension and a DSH session mounts a profile after the move,
+in throwaway copies by default or on the owner-approved live settings (proposal,
+rule `THR`).
+
+History and current docs update as before.
+After the move the same `rg --hidden` command must find no old path or name outside those noted histories and records,
+and the Pi and DSH loading check must pass,
+which is the check for this step (proposal,
+answering review findings 1 and 9).
 
 ## The session file parser and the cost-dismissal reader
 
@@ -1292,14 +1497,17 @@ from rule `RG2` for unbounded input).
 ### The cost-dismissal reader moving onto it
 
 `package/claude-code-plugin/source/src/handler/cost-dismissal/transcript-read.ts`
-reads Claude Code session files today,
-but only the last 262,144 bytes (`TAIL_BYTES` in that file) and only the assistant's text
-and thinking units (record fact,
-interview record and the file).
-It supports two dialects:
-Claude Code message rows and Codex response-item rollouts,
-and returns assistant text units plus the rows examined (`readTextUnits`,
-`TextScan`).
+reads the last 262,144 bytes (`TAIL_BYTES` in that file) of a Claude Code session file
+(source read,
+answering review finding 8).
+For every row whose `message.content` is an array,
+`claudeUnitsOf` collects each block's string `.thinking` and `.text` with no record type or role filter,
+so rows other than `assistant` rows,
+user rows included,
+contribute their text too;
+for Codex `response_item` rows it collects reasoning summary and content texts and assistant message texts,
+and `readTextUnits` returns those units with the rows examined.
+The interview record's description of it as assistant-only is narrower than the source.
 Under the adopted parser decision,
 that reader moves onto `@monochromatic-dev/claude-code-plugin-session-transcript/ts`
 where the two overlap:
@@ -1307,20 +1515,56 @@ the JSONL row split,
 the tail window drop of a partial leading row,
 the non-JSON skip,
 and Claude Code message text and thinking extraction (proposal).
+Before the move,
+tests pin the reader's present output with user-row and non-assistant fixtures
+as well as the existing assistant thinking and malformed rows
+(proposal,
+answering review finding 8;
+`transcript-read.unit.test.ts` today has no user-row fixture).
+The move keeps that current output for the fixtures;
+whether the role-less collection is intended or a defect to fix separately is its own decision,
+not folded into the move (proposal).
 The Codex dialect stays in the cost-dismissal reader or moves behind the parser's own dialect boundary;
-that choice is a design-review item (proposal,
-open).
+that choice is an open design item (proposal).
 The cost-dismissal hook's current tests for tail reading and both dialects must keep passing
 after the move (proposal;
 rule `PKG`).
 
-A second existing Claude Code transcript reader was found while searching the tree:
-`package/pi-shared/subagent-driver/src/a-claude-transcript-read-as-the-answers-it-holds.ts`
-reads only assistant usage fields from a transcript and deliberately reads no message text.
-It is not named in the interview record,
-which says no search for an existing reader was run.
-Whether it also moves onto the parser's row model is a design-review item (proposal,
-open).
+### Inventory of Claude Code session-file readers
+
+The parser package's consolidation decision covers every reader the reviewers and source name
+(proposal,
+answering review finding 13):
+
+- `package/claude-code-plugin/source/src/handler/cost-dismissal/transcript-read.ts`:
+  tail windows,
+  Claude Code rows without role filter,
+  and Codex response items,
+  as above;
+  moves onto the parser where the two overlap.
+- `package/pi-shared/subagent-driver/src/a-claude-transcript-read-as-the-answers-it-holds.ts`:
+  reads `assistant` rows with `message.usage`,
+  one per `message.id`,
+  and deliberately no message text;
+  its module doc names two more readers below.
+  Whether it moves onto the parser's row model is open.
+- `package/claude-code-plugin/source/src/handler/stop-reminder/continuation-depth.ts` with `transcript-batches.ts`:
+  reads transcript tail batches for continuation depth,
+  feedback rows and human-turn records,
+  using a parsed hook transcript type;
+  it must either use the parser's row/record layer or be scoped out with its reason.
+- `package/claude-code-plugin/statusline/src/types.ts` and
+  `package/claude-code-plugin/statusline/src/context-window.ts`:
+  the usage-field readers named by the subagent-driver module doc;
+  they consume Claude Code's usage payload and do not open the transcript file themselves.
+- `package/claude-code-plugin/statusline/src/activity.ts` and
+  `package/claude-code-plugin/statusline/src/activity-memory.ts`:
+  read transcript tails in complete JSONL lines to extract an activity word;
+  they either use the parser's complete-line layer or are scoped out with their reason.
+
+The consolidation decision is a proposal:
+the parser becomes the shared complete-line and record layer,
+and each reader either moves onto it or is explicitly scoped out with its reason (proposal).
 
 ## Replacing the built-in advisor
 
@@ -1347,9 +1591,9 @@ the session's first record was a call to `mcp__advisor__advisor` with a `questio
 with no `ToolSearch` before it,
 and the `claude -p` reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`;
 the caller took some advice and declined some with reasons.
-A reviewer run without that variable has the built-in advisor attached,
-since the owner's `advisorModel` setting reaches it (record fact,
-probe four and the interview record).
+The attached side of that variable is unverified through a reviewer's tool list;
+the three pieces of evidence are weighed under "Starting the reviewer" (proposal,
+answering review finding 7).
 
 Two dated facts from Claude Code's [advisor page][built-in-advisor-ends] (record fact,
 quoted in the interview record):
@@ -1365,9 +1609,12 @@ Replacement is verified at the user boundary in a throwaway profile,
 not by editing the owner's settings first (proposal,
 rule `THR`):
 with the disable variable set in both the calling session and the reviewer's environment,
-the built-in advisor is absent and `mcp__advisor__advisor` answers.
+the built-in advisor is absent from the MCP call path and `mcp__advisor__advisor` answers;
+a probe reads a reviewer run's tool list with and without the variable (proposal,
+answering review finding 7).
 Q25 adds the user-scope registration and permission rule,
-and Q28 adds `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` to the owner's user settings;
+Q28 adds `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` to the owner's user settings,
+and Q31 adds the quoted allow sentence to `autoMode.allow`;
 their Code Mode limit is under "Settings".
 
 ## The deadline
@@ -1382,12 +1629,15 @@ Q12).
 Reviewer effort is measured with the deadline on the same recorded sessions (measurement pending).
 
 What one long run cost (record fact,
-"What a long conversation costs"):
+"What a long conversation costs",
+and `doc/handover/claude-code-mcp-advisor-grilling-evidence/long-conversation-review-by-fable-result.txt`):
 the interview session written as text by probe three's `jq` program came to 834,817 bytes;
-a Fable reviewer at effort `xhigh` read it in 5 min 22 s,
-with 347,991 input tokens and 29,945 output tokens of which 27,206 were thinking,
-4 min 58 s before the first word,
-priced at 6.77 USD at list price.
+a Fable reviewer at effort `xhigh` (the command passed `--effort xhigh`) read it in 5 min 22 s,
+with `duration_ms` 322201,
+`duration_api_ms` 321895,
+`ttft_ms` 297634,
+347,991 input tokens and 29,945 output tokens of which 27,206 were thinking,
+and 6.765672 USD in `total_cost_usd`.
 That is one run on text from a program that drops much of the conversation,
 so no limit is set from it (record fact).
 
@@ -1434,7 +1684,7 @@ argument validation for the optional `question`,
 settings parsing,
 recursion refusal,
 handle-not-received,
-the direct-call toolUseId wait,
+the direct-call toolUseId wait and its partial trailing-line fixture,
 the Code Mode path,
 parent-ordered conversation reconstruction,
 `queue-operation` and `api-request` records,
@@ -1451,7 +1701,9 @@ and a session file that cannot be read.
 A test suite for the parser covers both dialects,
 tail edge cases,
 partial first row,
-unknown kinds and the cost-dismissal reader.
+unknown kinds and the cost-dismissal reader,
+including characterization fixtures for user rows and non-assistant rows (proposal,
+answering review finding 8).
 Tool results longer than 2,000 characters keep their tails (proposal,
 from the truncation precedent).
 `pants` tasks run each package's tests and lint;
@@ -1478,10 +1730,21 @@ and a review cut by Q26 whose last line says so.
 Also check a call made under the recursion marker is refused,
 a call with the tool disabled is refused,
 and two calls at once each start their own reviewer run (Q29).
-Run a reviewer with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` to check that the reviewer's
-own environment excludes the built-in advisor.
+Run a reviewer with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` and read its tool list to see
+whether the built-in advisor is present (proposal,
+answering review finding 7).
 Probe what the reviewer's prompt actually holds,
 since the reviewer reported owner settings reaching it.
+In an interactive session,
+run a main-conversation call past one minute under Q28's threshold and observe it move to a
+background task while the model carries on without a waiting sentence (settled,
+Q30;
+record fact:
+headless sessions never background,
+so this case needs an interactive session).
+The first real-session check comes right after the server is built (see the tool contract's
+"How the server connects to Claude Code");
+a failure there goes to the owner's choice between staying modern-only and serving both eras.
 Trigger the real host connection rather than only importing the handler;
 check responses,
 not server startup,
@@ -1503,22 +1766,30 @@ a call that cannot be traced to a file,
 and the recursion marker.
 Only after those checks pass does the owner's user settings get `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
 plus the Q25 permission rule,
-the Q27 model-rule sentence as the record asks,
+the Q31 allow sentence in `autoMode.allow`,
 and Q28's `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` setting;
 that replacement is then rechecked in the same throwaway way if possible (proposal).
 
-The record says two actions still remain on the owner's side before confirmation:
-telling the owner what Q28's variable does not do in Code Mode,
-and asking whether the deny rules' own text in the owner's settings also carries the Q27 exception (record fact,
-"Still to do before the design is confirmed").
 Q27 allowed the Fable reviewer on Fable and its Opus fallback,
 beside the rules against Opus and Fable subagents (settled,
 Q27,
 "Allowed,
 and name the exception (Recommended)"),
-with the exception named where the rule lives;
-`doc/planning/claude-subagent-model-restrictions.md` carries the sentence (settled,
+and `doc/planning/claude-subagent-model-restrictions.md` carries the sentence (settled,
 Q27).
+Q31 settled what the owner's user settings carry (settled,
+Q31,
+"An allow sentence in autoMode"):
+one sentence in `autoMode.allow`,
+the sentence the owner saw:
+
+> Starting claude -p on Fable or Opus is allowed when the run is the advisor MCP server's reviewer,
+> or a measurement of it that the owner asked for.
+
+The record's still-to-do item is putting that Q31 sentence into the owner's user settings before
+confirmation (record fact,
+"Still to do before the design is confirmed").
+Q28's Code Mode limit and the background consequence were told to the owner with Q30 (record fact).
 
 ## Unknowns and their probes
 
@@ -1573,10 +1844,26 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   an additional working folder,
   an environment block,
   a Claude Agent SDK line and the built-in advisor's tool and guidance in its prompt,
-  despite `--tools ''` and `--safe-mode`.
+  despite `--tools ''` and `--safe-mode`,
+  and inherited `CLAUDE_CODE` variables.
   Probe:
   capture the reviewer's actual request or prompt in a throwaway profile with a marker for each reported item,
-  then test candidate flags and variables one at a time to see which removes each item.
+  then test candidate flags and variables,
+  including `--setting-sources`,
+  `--exclude-dynamic-system-prompt-sections` and an environment allowlist,
+  one at a time to see which removes each item (proposal,
+  from the reviewer's report).
+- A reviewer run's tool list with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`:
+  the attached side of the built-in-advisor claim is a reviewer's self-report and a calling-session observation,
+  not a direct tool-list read of a reviewer run (proposal,
+  answering review finding 7).
+  Probe:
+  read the tool list and prompt of a throwaway reviewer run in both states.
+- The reviewer's working folder:
+  probes so far ran it in empty folders,
+  not in a non-empty caller project folder.
+  Probe:
+  run it in a throwaway project folder with `CLAUDE.md` and compare its stated folder and context.
 - The remaining items the reviewer reported about the serialized text:
   a missing mid-turn owner message,
   a missing answer to a question,
@@ -1623,9 +1910,17 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   such a session calls the tool;
   the design then chooses a clear diagnostic or refusal instead of silently reading nothing.
 - The MCP protocol connection:
-  whether Claude Code's in-session connection reaches this revision 2026-07-28 server through `server/discover`.
+  `package/mcp/stdio/README.md` records that Claude Code's in-session connection probes
+  `server/discover` first and that `claude mcp get` and `claude mcp list` send `initialize` only,
+  while the troubleshooting record documents the remote gate and its default-off legacy path
+  (record fact).
   Probe:
-  register the built server in a throwaway profile and run a real session.
+  right after the server is built,
+  register it in a throwaway profile and run a real session calling the tool;
+  if that check fails,
+  the owner chooses between staying modern-only and serving both eras
+  (`doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
+  "Verified workarounds").
 - Request `_meta` and cancellation delivery:
   `package/mcp/stdio` passes neither today.
   Probe:
@@ -1639,10 +1934,11 @@ All probes run in throwaway profiles and with sessions created for the purpose (
   its exact Claude Code settings syntax.
   Probe:
   a throwaway settings file and a headless session that is allowed to call the tool and one that is not.
-- The built-in advisor disable switch:
+- The built-in advisor disable switch in the calling session:
   probe four measured that `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session and
-  reviewer made the MCP tool answer and hid the built-in advisor (record fact);
-  the throwaway user settings check remains for the owner's settings replacement.
+  reviewer made the MCP tool answer and the calling session reach it (record fact);
+  the reviewer tool-list probe above covers the reviewer side,
+  and the throwaway user settings check remains for the owner's settings replacement.
   Probe:
   compare a throwaway session's tool list and advisor answers with and without the variable.
 - The deadline and reviewer effort:
@@ -1660,46 +1956,75 @@ All probes run in throwaway profiles and with sessions created for the purpose (
 ## Order of work
 
 This order is a proposal.
-Each step has one check that shows it done (rule `TKP`).
+Each step has one check that shows it done (rule `TKP`),
+and the probes that do not need the built server come before the parser and server whose shapes they decide (proposal,
+answering review finding 5).
 
 1.  Probe a call made from a script in an interactive Code Mode session:
-    what `_meta` it carries,
+    what `_meta` carries,
     which records hold it,
     when its record lands,
     and whether the call can be traced to a file.
     Check:
     the probe record answers those questions for a script call,
-    and the finding design under "Finding the calling conversation" is updated before building.
-2.  Move the three advisor packages into `package/advisor` and split `reviewer-prompt` and
+    and the design under "Finding the calling conversation" is updated before building.
+2.  Run the environment and record-shape probes that do not need the built server:
+    compacted and near-limit sessions,
+    parent-order and attachment / `queue-operation` / `api-request` / `api-request-blob` records,
+    subagent and `tool-results` folder layouts,
+    project instructions,
+    plan-limit refusal and output-limit cut,
+    reviewer prompt leak and reviewer tool list with and without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
+    Fable caller,
+    stale session id,
+    `--no-session-persistence`,
+    permission rule,
+    reviewer working folder,
+    and the repeat runs.
+    Check:
+    each probe has a recorded answer that supplies the fixtures for the parser and the shapes for the server.
+3.  Add characterization tests that pin the cost-dismissal reader's present output,
+    including user-row and non-assistant fixtures (proposal,
+    answering review finding 8).
+    Check:
+    the new tests pass against the current reader before any move.
+4.  Move the three advisor packages into `package/advisor` and split `reviewer-prompt` and
     `evidence-size` out of the core,
-    updating every place in the move ledger together.
+    updating every place in the move ledger together,
+    including the owner-approved Pi and DSH host settings,
+    and keeping the Pi core's evidence-size behavior unchanged with its characterization test.
     Check:
     the family's and consumers' build,
     type and unit tests pass,
     the new packages' import paths reach no Pi type as listed under "Pieces split out of the advisor core",
+    the hidden-aware search finds no old path or name outside noted records,
     `pnpm install --lockfile-only` has run,
     generated files are regenerated,
-    and the ledger's `rg` finds no old path or name outside noted records.
-3.  Build `package/claude-code-plugin/session-transcript` with the named record kinds,
+    and a Pi session and a DSH session load the advisor from the new paths.
+5.  Build `package/claude-code-plugin/session-transcript` from the fixtures of steps 1 and 2,
+    with the named record kinds,
     parent-ordered conversation,
     `subagents` and `tool-results` folders,
     and `queue-operation`,
-    and study whether `api-request` and `api-request-blob` rebuild the worker's last context.
+    study whether `api-request` and `api-request-blob` rebuild the worker's last context,
+    and move the cost-dismissal reader's overlapping code onto it while keeping its pinned output.
     Check:
-    the parser's and cost-dismissal's tests pass over both dialects,
+    the parser's,
+    cost-dismissal reader's and other inventory readers' tests pass over both dialects,
     tail edge cases,
     compaction,
     thinking,
+    user-row and non-assistant fixtures,
     unknown kinds and a partial first row.
-4.  Extend `@monochromatic-dev/mcp-stdio` so a tool handler receives request `_meta` and cancellation,
-    a tool definition can carry its `_meta`,
-    and concurrent calls run without one waiting behind another (Q29);
+6.  Extend `@monochromatic-dev/mcp-stdio` with opt-in request `_meta` delivery and cancellation,
+    an opt-in tool `_meta` field,
+    and opt-in concurrent dispatch for this server (Q29),
+    while the defaults keep the serial queue and finish-on-cancel for existing servers;
     or record why the design does without any of these.
     Check:
-    its own tests drive a call whose `_meta` reaches the handler,
-    a cancelled call that stops work,
-    and two concurrent calls whose handlers overlap.
-5.  Build `package/advisor/claude-code-mcp`:
+    the library's own tests drive the opt-in cases,
+    and the suites of `package/mcp/mvm` and `package/search-fetch/mcp` still pass with the defaults.
+7.  Build `package/advisor/claude-code-mcp`:
     settings reader,
     conversation finder for both the measured direct path and the probed Code Mode path,
     parser composition and data-format serialization,
@@ -1711,27 +2036,22 @@ Each step has one check that shows it done (rule `TKP`).
     and recursion guard.
     Check:
     its built-artifact tests cover every branch and pass.
-6.  Run the remaining environment probes under "Unknowns and their probes" that do not need the built server first:
-    compacted and near-limit sessions,
-    plan-limit refusal,
-    output exhaustion,
-    reviewer prompt leak and candidate flags,
-    session record shapes,
-    project instructions,
-    Fable caller,
-    stale session id,
-    subagent,
-    `--no-session-persistence`,
-    permission rule,
-    alwaysLoad and protocol negotiation.
+8.  Run the real-session connection check right after the server is built:
+    register the built modern-only server in a throwaway profile and call its tool from a real
+    Claude Code session (proposal,
+    answering review finding 2).
     Check:
-    each probe has a recorded answer and the parser's fixtures and server code reflect it.
-7.  Measure the deadline and reviewer effort over recorded long sessions.
+    the session connects and the tool answers;
+    if it fails,
+    stop and put the owner's choice between staying modern-only and serving both eras
+    (`doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
+    "Verified workarounds") to the owner before continuing.
+9.  Measure the deadline and reviewer effort over recorded long sessions.
     Check:
     the measurement record states the spread,
     the chosen deadline with its margin and the effort level,
     or the values stay unset and the open owner question is recorded.
-8.  Verify the built server at the user boundary in a throwaway profile,
+10. Verify the built server at the user boundary in a throwaway profile,
     registered at user scope with the permission rule,
     through real sessions:
     three decision points,
@@ -1742,25 +2062,103 @@ Each step has one check that shows it done (rule `TKP`).
     concurrency,
     recursion refusal,
     disabled refusal,
-    and unreadable session.
+    unreadable session,
+    and an interactive main-conversation call past one minute under Q28's threshold
+    (observing Q30's no waiting sentence).
     Check:
     each case's recorded output and last line match the design,
     the Q20 ledger lines match the calls,
     and `claude mcp get` is not used as the pass criterion.
-9.  Apply replacement:
-    on the owner's confirmation after step 8 passes,
+11. Apply replacement and the owner's settings:
+    on the owner's confirmation after step 10 passes,
     add `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
-    the Q25 permission rule and Q28's `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` setting to the owner's
-    user settings (proposal that the session edits and shows them),
-    after telling the owner Q28's Code Mode limit;
+    the Q25 permission rule,
+    Q31's allow sentence in `autoMode.allow`,
+    and Q28's `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` setting to the owner's user settings
+    (proposal that the session edits and shows them);
     recheck that the built-in advisor is gone and the new tool answers.
     Check:
     a real session lists no built-in advisor and a call to the new tool returns its advice with the last line.
-10. Finish package documentation and the repository checks.
+12. Finish package documentation and the repository checks.
     Check:
     each new or moved package has its README,
     `//:check.files` passes,
     and the affected docs name the new paths.
+
+## Review findings and how this revision answers them
+
+This section lists the independent review's findings in its order and
+says what changed in this document for each (the review is
+[`doc/planning/claude-code-mcp-advisor-independent-review.md`](claude-code-mcp-advisor-independent-review.md)).
+
+1.  The package move breaks the live Pi and DSH advisors:
+    the move ledger now names the owner's Pi and DSH host settings and their old paths and names,
+    the coordinated owner-approved host-config step,
+    the hidden-aware search,
+    and the check that a Pi session and a DSH session load the advisor from the new paths
+    (under "The move of the advisor packages" and step 4 under "Order of work").
+2.  The server is modern-only while probes used legacy-handshake servers:
+    "How the server connects to Claude Code" states what `package/mcp/stdio/README.md` records for
+    the in-session path and `claude mcp get`,
+    states the remote gate and the two workarounds,
+    adds a real-session check right after the server is built,
+    and leaves a failed check as the owner's choice.
+3.  Q28 backgrounding defeats Q11 decision-point gating:
+    "A review in the background against the three decision points" states the tension as the owner
+    accepted it (settled,
+    Q30,
+    "One minute,
+    no waiting sentence"),
+    proposes no waiting wording,
+    and adds an interactive verification case (headless cannot show it).
+4.  `mcp-stdio` extensions risk existing servers:
+    "The tool contract" makes every library extension opt-in and preserves serial and finish-on-cancel defaults,
+    and the order step runs the suites of the servers that already use the library.
+5.  Parser and finder built before shape probes:
+    "Order of work" now runs the probes that do not need the built server before the parser and server,
+    with their fixtures required by the parser step's check.
+6.  Interactive-session environment claim:
+    step 1 under "One call" and the starting-reviewer section now cite the interactive session's measured `CLAUDECODE`,
+    `CLAUDE_CODE_SESSION_ID` and `CLAUDE_PROJECT_DIR` names
+    from the record's weighed section and `probe-four-what-the-server-recorded.txt`.
+7.  Built-in-advisor attachment rests on a self-report:
+    "Starting the reviewer" separates the reviewer's own report,
+    the stderr line from a run shaped like a reviewer's,
+    and probe four's first run,
+    marks the attached side unverified,
+    proposes the environment variable,
+    and a probe now reads a reviewer run's tool list with and without the variable.
+8.  Cost-dismissal reader is not assistant-only:
+    the parser section now describes the source's role-less `.thinking` and `.text` collection,
+    user rows included,
+    puts user-row and non-assistant characterization tests before the move,
+    and leaves role-less collection as its own decision.
+9.  Move check skips hidden directories:
+    the search commands now pass `--hidden` with `.git` excluded,
+    and the check uses them.
+10. toolUseId confirmation can match a partial record:
+    the confirmation now needs a complete,
+    parseable `assistant` record holding the toolUseId,
+    ignores a partial trailing line,
+    and a parser fixture covers it.
+11. Evidence-size split and Pi core behavior:
+    the list of functions moving unchanged is in "When the text is too large";
+    the Pi core's character-level behavior is preserved with a characterization test;
+    Q26's whole-message cutter is new code only the MCP server calls and builds on the existing whole-part removal.
+12. JSON timing claim cites a source without timing fields:
+    the JSON flag bullet now states that `probe-two-server-source.txt` captured no JSON timing and
+    measured wall time itself,
+    and cites `long-conversation-review-by-fable-result.txt` for `duration_ms`,
+    `duration_api_ms` and `ttft_ms`;
+    the deadline section cites the same file.
+13. Reader inventory misses stop-reminder and statusline readers:
+    the parser section now carries an inventory of Claude Code session-file readers including
+    `continuation-depth.ts` with `transcript-batches.ts` and the statusline usage and activity modules,
+    and puts each move or scope-out in the consolidation decision.
+14. Pi guidance text must not become Claude Code guidance:
+    `MAIN_MODEL_GUIDANCE_PREFIX` belongs to the Pi adapter and moves there (proposal),
+    while the Claude Code tool description and MCP instructions are their own text;
+    the split section states it.
 
 ## Who did what and what remains open
 
@@ -1768,33 +2166,43 @@ The interview and its probes were done by the Claude Code session that held the 
 (Fable 5.2) on 2026-12-20.
 No one has checked them,
 as both records state.
-The owner's answers are quoted in the interview record;
-the design review by another vendor through Pi (settled,
-Q17) has not run.
+The owner's answers are quoted in the interview record.
+A Qwen 4 Max reviewer read the design through Pi as Q17 decided
+([the review](claude-code-mcp-advisor-independent-review.md));
+the interviewing session weighed its findings in the interview record,
+and no one has checked the review.
 No package has been built or moved and no settings were changed.
 
-This planning document was written by a Pi run on 2026-12-20 from those records and revised for the sixth round,
+This planning document was written by a Pi run on 2026-12-20 from those records,
+revised for the sixth round,
 probe four and the other facts the record now holds,
+and revised again to answer the review,
 with the tree searches and source reads listed in its steps.
-It has not been reviewed by anyone.
+
+The folder named `~` in the repository root stays (settled,
+Q32,
+"This is one of Claude Code's auto created sentinel files.
+We have no choice but to deal with it.");
+no cleanup removes it.
 
 What remains open before the owner confirms:
 
-- the design review Q17 decided,
-  of this document,
-  the interview record and the probe record;
-- telling the owner what Q28's variable does not do in Code Mode,
-  and asking whether the deny rules' own text in the owner's settings also carries the Q27 exception;
 - every probe listed under "Unknowns and their probes",
   starting with the Code Mode script call,
-  including the protocol-negotiation and `mcp/stdio` request-context findings;
+  including the real-session connection check,
+  the reviewer tool-list probe and the `mcp/stdio` request-context findings;
+- the Q31 allow sentence going into the owner's user settings
+  (record fact,
+  "Still to do before the design is confirmed");
+- the owner's confirmation of the design;
 - the measurement Q12 requires before a deadline or effort number ships;
 - the owner's choices on open design items named above:
   the settings key names and file name,
   a cost cap,
   the Q26 message-cut algorithm details,
-  whether the Codex dialect or the subagent-driver reader also moves onto the parser,
+  whether the Codex dialect or the reader inventory's modules move onto the parser,
   and every proposal of the session that the owner has not decided.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [probe-record]: ../handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
+[protocol-negotiation]: ../troubleshooting/claude-code-mcp-protocol-negotiation.md
