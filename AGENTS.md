@@ -397,6 +397,14 @@ test setup and assertions,
 and what inputs the generator reaches.
 List what the run missed.
 
+QPJ:
+A probe that ran shows the mechanism works,
+not that it does the job.
+Before ranking on it,
+read its output for the job (role,
+accuracy,
+what the user sees) and quote the deciding lines.
+
 QNB:
 Comparing noisy measurements (timings,
 benchmarks,
@@ -1067,6 +1075,11 @@ before writing a helper.
 LCR:
 Use a library already in the relevant catalog whenever that leaves fewer project-owned lines of code,
 counting integration code but not comments or tests on either side.
+
+XPK:
+When a package needs a constant or helper from a package whose dependencies it should not take,
+split that piece into its own package and move every consumer onto it;
+never copy it or do without it.
 
 XNC:
 Name an extracted piece of code for its role and how it behaves at its edges,
