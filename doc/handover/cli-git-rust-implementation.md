@@ -75,32 +75,22 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the after-reboot page's checks are done but for the ones it still lists
   ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
-- **Three branches wait to land behind the daily update (at 2026-12-20T09:03:06-05:00)**:
-  no agent runs.
-  The daily update of 2026-12-20 was started again by hand at 08:40:19 on Pants 2.34.0 and holds its run lock,
-  under which the wrapper installs no merge.
-  When it has ended,
-  land these in this order with the landing tool,
-  each from its spec in the state folder:
-  `land-round-7.json` (mvm round 7,
-  a local `run-commit` on libvirt;
-  put `mvm/cli:build` and `mcp/mvm:build` before its checks,
-  since a test task builds nothing),
-  `land-plugin-refresh.json`,
-  and `land-round-6-live-fixes.json`
-  (what round 6's one live Google Cloud run met;
-  the rented machines' names are masked on the branch).
-  Rounds 7 and 6 merge without conflict (`git merge-tree`).
-  The first try at round 7,
-  at 08:44:27,
-  was saved by the wrapper on a ref under `refs/cli-git/kept/` and can no longer land:
-  a plain commit moved `main` at 08:59:14,
-  and the wrapper never makes a signed saved merge again (issue 7116).
-  Delete that one ref,
-  the one of 2026-12-20 that `git for-each-ref refs/cli-git/kept` lists,
-  once round 7 is on `main`,
-  then remove the two rounds' worktrees.
-  Issue 7054 (a merge landing under the run lock) is met by that save and is closed on it.
+- **A merge saved under the daily update's run lock does not land by itself (issue 7116,
+  at 2026-12-20T09:33:09-05:00)**:
+  the wrapper saves such a merge on a ref under `refs/cli-git/kept/`,
+  and once a plain commit moves `main` it never lands,
+  because the wrapper does not make a signed saved merge again and this repository signs.
+  Until that is mended,
+  land the branch again with the landing tool after the update has ended and delete that one ref.
+  Round 7 of mvm met it on 2026-12-20;
+  its ref is deleted.
+- **mvm's Google Cloud rounds are all on `main`**:
+  round 7 landed at 09:26:15 and the fixes of round 6's live run at 09:29:51 on 2026-12-20,
+  each with its build,
+  type check and unit tests green.
+  Left:
+  issue 7038 closes after the next ZFS run at Beam from `main`,
+  and issue 7115 asks for the `mvm` command that removes a kept template.
 - **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
   `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
   the owner's "Ignore Win and mac until I say so."
@@ -126,35 +116,17 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   run it at the end of any round that rents.
 - **Pants' store after the damage of 2026-12-20**
   ([the record](../troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md)):
-  the repository runs Pants 2.34.0 since the merge of 08:37:49,
-  which opens a shard once in a process.
+  the repository runs Pants 2.34.0,
+  and the unit that held shared locks was stopped at 09:31:12 on 2026-12-20,
+  with the store walked whole right after.
   What is shown is the mechanism,
-  a trace with one open of a lock file,
-  and not load:
-  every 2.34.0 result so far was taken while the user unit `pants-store-shared-lock-holder.service` ran
-  (script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder).
-  That unit's stop condition is met,
-  since no round on 2.33.2 runs.
-  Stop it when the daily update has ended and the two rounds' worktrees are removed,
-  whose own `pants` links still name 2.33.2;
-  then trace one run and walk the store with the record's walker.
-  The daily update of 2026-12-21 00:49 is the first heavy run without the unit:
+  one open of a lock file for a run;
+  a heavy load without that unit is not.
+  The daily update of 2026-12-21 00:49 is the first:
   before trusting an issue it files,
-  walk the store and count the `MDB_` lines in its journal.
-  No branch lands on a check result produced between 08:10:25 and 08:26:05 of 2026-12-20.
-  The rerun of 08:40:19 had one failed check by 08:45,
-  `package/logger/core.fuzz` `lint:types` with `TS2307`.
-  The same check failed once and passed once on 2026-12-18 (`TS2305`) and passed on the other days of that week,
-  and its target lists no build of `package/logger/core` among its dependencies:
-  read it as an ordering fault of that target until a run alone after that build says otherwise.
-- **The Pi plugin refresh cannot find `pants`:**
-  `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`.
-  The fix is on its branch,
-  among the branches that wait;
-  after it lands,
-  start the real unit by hand and see it pass.
-  The three plugins' built files were built by hand at 08:08 on 2026-12-20,
-  so Pi loads current files meanwhile.
+  walk the store with the record's walker and count the `MDB_` lines in its journal.
+  If damage returns,
+  the record keeps the unit's script.
 - **Google Cloud after round 6's live run:**
   no instance,
   disk,
@@ -165,17 +137,22 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the firewall rule `mvm-iap-ssh`,
   the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
-  The live run's kept template disk had no `mvm` command that removes it and was deleted with `gcloud`;
-  issue 7115 asks for that command.
-- **A daily update takes over an hour,
-  and the owner expects about a minute (at 2026-12-20T09:18:32-05:00)**:
+- **A daily update takes too long,
+  and the owner expects about a minute (at 2026-12-20T09:33:09-05:00)**:
   the decision record of 2026-12-19 has the owner's words and answer in its section
   "A daily update finishes within a minute",
   and issue 7117 has the measurements.
-  A run type-checks or lints every package twice,
-  and its unit was capped at two CPU threads,
-  under which it stood throttled in 98% of its periods while the host was 90% idle.
-  Two rounds were queued at 09:18 on 2026-12-20:
+  The run of 2026-12-20 08:40:19 took 43 min 46 s:
+  32 min 19 s for the pass before the update under a CPU cap of two threads,
+  2 min 25 s for its three update groups,
+  and 8 min 23 s for the second pass once the cap was lifted.
+  That last figure is no measure of an unthrottled pass yet:
+  Pants answers a type check from its cache when the package's own files are unchanged,
+  and the inputs it counts hold no lock and nothing of `node_modules`
+  (`pants --no-pantsd dependencies --transitive` on one such target),
+  so the pass after an update may not see what an npm bump breaks.
+  The proposal round and the tsrs round both have a note on it.
+  Three rounds run since 09:18 and 09:24:
   `proposal-for-a-daily-update-that-finishes-within-a-minute` writes
   `doc/planning/a-daily-update-that-finishes-within-a-minute.md` and builds nothing;
   when it ends,
@@ -183,18 +160,64 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   have another vendor's reviewer read the design,
   land the page and put its questions to the owner,
   whose yes comes before anything of it is built.
-  `daily-update-cpu-cap-follows-the-machines-threads` makes the cap follow the machine in the source.
-  Installing the rendered unit needs a reload of the service manager,
-  which the coordinating session does not run:
-  ask the owner when that round has landed.
-  Until then a setting made by hand covers runs up to the next reboot:
-  `systemctl --user set-property --runtime toolchain-daily-update.service CPUQuota=2600%`,
-  made at 09:12:16 on 2026-12-20,
-  the machine's threads less four;
-  it is in no source file,
-  and `systemctl --user show --property=CPUQuotaPerSecUSec toolchain-daily-update.service` reads it.
+  The round `daily-update-cpu-cap-follows-the-machines-threads` landed at 09:35:42:
+  the cap is rendered from the machine's threads less four,
+  2800% on this workstation.
+  The owner chose "Install now",
+  and `pants --no-pantsd run //:chromapm.timer.install` installed it at 09:41:34:
+  the installed unit says `CPUQuota=2800%` and the timer is enabled.
+  A runtime setting of the same value,
+  made by hand with `systemctl --user set-property --runtime` at 09:41:43,
+  stands until the next reboot and changes nothing.
+  What that run also showed:
+  its pnpm lock update has failed since 2026-12-19 on an unused patch for weval 0.5.1,
+  so no npm dependency moves (issue 7118,
+  which the tsrs round mends first);
+  `package/logger/core.fuzz` `lint:types` failed with `TS2307` in both of its passes and passes when run alone,
+  in the main checkout and in a worktree,
+  and its cause is not shown
+  (setting the build output of `package/logger/core` aside did not reproduce it;
+  issue 7119);
+  and `package/git-policy/cli` `lint:clippy` failed on a test that imported two names the repair library dropped on 2026-12-19,
+  which is fixed on `main` since 09:31:04.
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
   for twelve hours from 09:18.
+- **The rest of the tsrs move (issue 6965,
+  at 2026-12-20T09:33:09-05:00)**:
+  the decision record of 2026-12-19 has the order in its section "The rest of the tsrs move starts,
+  stable release first".
+  The first step runs as the round `tsrs-7-1-0-stable-and-why-the-daily-update-kept-the-release-candidate`:
+  it mends the weval patch pair of issue 7118,
+  moves the repository to `tsrs` 7.1.0 and runs the type-check comparison again.
+  When it has landed,
+  brief the second step,
+  the two Oxlint plugin packages onto the tsrs API
+  (`doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`,
+  "What I would do");
+  then type-aware lint from `oxlint-tsgolint` to `tsrs-lint`;
+  then the watch task,
+  the IDE path and the mutation-test container.
+  Each step lands on its own.
+- **New Pi starts fail,
+  and another session mends it (at 2026-12-20T09:53:12-05:00)**:
+  eight starts of the session "shared-search-bundle.zip" ended `prompt-rejected` between 09:43 and 09:47 on 2026-12-20,
+  Pi never answering `get_state`,
+  each with "logger notice:
+  file sink (entry 3) verification had not answered within 5000ms" in its `stderr.log`.
+  The cause is not shown.
+  Two events stand before them:
+  the Pi plugin refresh fix on `main` at 09:26:16,
+  after which `package/pi-plugin/neuralwatt` was rebuilt at 09:31:32,
+  and two reloads of the user's service manager at 09:41:33 and 09:41:34 from the daily update's timer install.
+  A transient unit started at 09:52 ran and wrote a file in 41 ms,
+  and the rounds that were already running went on writing their feeds.
+  That session takes the fix.
+  Until it says the fix has landed,
+  the coordinating session edits nothing under `package/pi-shared/subagent-driver`,
+  `package/pi-plugin` or `package/logger`,
+  starts no new round without first trying one start,
+  and messages that session before landing the tsrs round,
+  whose change of the pnpm lock makes every plugin owe a rebuild.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,

@@ -34,14 +34,19 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { availableParallelism, } from 'node:os';
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 
 import {
+  CPU_QUOTA_PERCENT_PER_THREAD,
+  CPU_QUOTA_SPARE_THREADS,
+  cpuQuota,
   type InstallCommandRunner,
   type InstallReport,
   installFailureReport,
   main,
+  MINIMUM_CPU_QUOTA_THREADS,
   SERVICE_UNIT_NAME,
   TIMER_ENABLE_COMMAND,
   TIMER_UNIT_NAME,
@@ -228,6 +233,52 @@ await describe({
 
     //endregion
 
+    //region The CPU quota follows the machine
+
+    describe({
+      name: cpuQuota.name,
+      children: [
+        it({
+          name: 'renders one hundred percent for each thread above the spare count',
+          fn: async () => {
+            /**
+             Threads above the spare count the quota must grant.
+             */
+            const grantedThreads = 3;
+            /**
+             Threads the machine offers.
+             */
+            const threads = CPU_QUOTA_SPARE_THREADS + grantedThreads;
+            expect(cpuQuota({ threads, },),)
+              .toBe(`${String(grantedThreads * CPU_QUOTA_PERCENT_PER_THREAD,)}%`,);
+          },
+        },),
+        it({
+          name: 'never drops below the minimum threads a CPU quota can grant',
+          fn: async () => {
+            expect(cpuQuota({ threads: CPU_QUOTA_SPARE_THREADS, },),)
+              .toBe(`${String(MINIMUM_CPU_QUOTA_THREADS * CPU_QUOTA_PERCENT_PER_THREAD,)}%`,);
+          },
+        },),
+        it({
+          name: 'uses the machine thread count by default',
+          fn: async () => {
+            /**
+             Threads the quota grants on this machine.
+             */
+            const grantedThreads = Math.max(
+              MINIMUM_CPU_QUOTA_THREADS,
+              availableParallelism() - CPU_QUOTA_SPARE_THREADS,
+            );
+            expect(cpuQuota(),)
+              .toBe(`${String(grantedThreads * CPU_QUOTA_PERCENT_PER_THREAD,)}%`,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion
+
     //region What main leaves behind
 
     describe({
@@ -306,6 +357,14 @@ await describe({
              */
             const reports: string[] = [];
             /**
+             Threads the install is told the machine has, above the spare count so the quota grants a known number.
+             */
+            const grantedThreads = 5;
+            /**
+             The machine's thread count the install is given.
+             */
+            const machineThreads = CPU_QUOTA_SPARE_THREADS + grantedThreads;
+            /**
              The process exit code the install answered with.
              */
             const code = await main({
@@ -320,6 +379,7 @@ await describe({
                 ran,
               },),
               report: collectingReport(reports,),
+              threads: machineThreads,
             },);
             expect(code,)
               .toBe(0,);
@@ -341,6 +401,9 @@ await describe({
             expect(service,).not.toContain('@',);
             expect(service,).toContain('/package/environment/launcher/src/bin/launcher.ts exec -- node',);
             expect(service,).toContain('/package/monorepo-task/core-exec/src/daily-update.ts',);
+            expect(service,).toContain(
+              `\nCPUQuota=${String(grantedThreads * CPU_QUOTA_PERCENT_PER_THREAD,)}%\n`,
+            );
           },
         },),
         it({

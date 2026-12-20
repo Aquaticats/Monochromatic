@@ -989,8 +989,51 @@ how "what the update moved" is found and where "already failing" is recorded wer
 so each is explained in that write-up and needs its own yes.
 The measurements are in issue 7117.
 
+The first cause measured was the unit's CPU cap of two threads.
+Its fix renders the cap from the machine's threads less four,
+and installing it reloads the user's service manager,
+so the owner was asked on 2026-12-20 and chose "Install now (Recommended)";
+it was installed at 2026-12-20T09:41:34-05:00.
+
 The two options not chosen were "Both" (the run in about a minute and no single check over a minute)
 and "Each single check" (each check within a minute while the run may take longer).
+
+## The rest of the tsrs move starts, stable release first
+
+Recorded at 2026-12-20T09:24:16-05:00.
+On 2026-12-20 the owner asked "How are we doing on tsrs?".
+The answer given was measured that morning:
+every package type check runs on `tsrs` `7.1.0-rc.5` since 2026-12-17
+(213 `BUILD` files call it and none calls `tsc`),
+type-aware lint still runs on `oxlint-tsgolint`,
+two Oxlint plugin packages (142 files) still use the `typescript` API,
+stable `7.1.0` was released on 2026-12-18,
+and that day's daily update left the release candidate in place.
+
+Asked whether the rest of issue 6965 starts now,
+given the word of 2026-12-19 to start no new initiative,
+the owner chose "Stable first,
+then move (Recommended)".
+That option's text was:
+"Agents first find why the daily update kept rc.5 and move the repository to tsrs 7.1.0,
+re-running the type-check comparison;
+then,
+in the plan's order,
+move the two plugin packages to the tsrs API,
+switch type-aware lint from oxlint-tsgolint to tsrs-lint (with crash detection for Rust panics),
+and last the watch task,
+IDE path and mutation-test container.
+Each step lands on its own with its checks.
+Changes permanently:
+the lint backend and the plugins' compiler dependency.
+Gives up:
+nothing measured so far;
+five upstream bugs the plan lists stay open risks."
+
+So the order is settled and each step is its own landing.
+The plan pages are `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
+and `doc/planning/type-aware-lint-backends-and-tsrs-api-on-this-repository.md`.
+The two options not chosen were "Move now on rc.5" and "Hold".
 
 ## Two held issues fixed by mistake stay fixed
 

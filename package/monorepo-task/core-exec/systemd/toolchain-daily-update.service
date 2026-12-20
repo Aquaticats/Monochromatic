@@ -1,5 +1,5 @@
 # Source of the user service that updates every lock and commits what moved.
-# `pants --no-pantsd export-codegen //:chromapm.timer.install` renders the at-sign placeholders and copies it to
+# `pants --no-pantsd run //:chromapm.timer.install` renders the at-sign placeholders and copies it to
 # ~/.config/systemd/user.
 # There is deliberately no [Install] section: only toolchain-daily-update.timer starts this service,
 # never a login or a boot.
@@ -16,7 +16,8 @@ Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=@NODE@ @REPOSITORY@/package/environment/launcher/src/bin/launcher.ts exec -- node @REPOSITORY@/package/monorepo-task/core-exec/src/daily-update.ts
 # Nothing here may wait forever: each command in the run has its own bound and this bounds the whole run.
 TimeoutStartSec=@TIMEOUT_START@
-# Caps sized from the measured run in doc/planning/toolchain-always-latest.md ("Measured run").
+# Memory, task and timeout caps come from the measured runs in doc/planning/toolchain-always-latest.md.
+# CPUQuota is rendered from the installing machine's thread count less four (issue 7117), so it follows the machine.
 CPUQuota=@CPU_QUOTA@
 MemoryMax=@MEMORY_MAX@
 TasksMax=@TASKS_MAX@

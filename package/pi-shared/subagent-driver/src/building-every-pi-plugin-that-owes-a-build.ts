@@ -144,6 +144,7 @@ export async function buildOne({
    Why a step the package declares before it bundles did not end at 0, which is empty when every one of them ran.
    */
   const stepProblem = await runTheStepsDeclaredBeforeTheBundle({
+    mainCheckout,
     run,
     plugin,
   },);

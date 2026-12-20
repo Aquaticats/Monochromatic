@@ -1,18 +1,39 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T09:15:00-05:00.
+State on 2026-12-20T09:49:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
 ## A run still going
 
-- Pi unit `pi-vet-bash-line-editors-for-independent-prompt-segments-1` vets Flyline,
-  ble.sh and readline kept with a repaint of our own,
-  through targeted source evidence and no further.
-  Its run folder is `~/temp/agent/pi-runs/vet-bash-line-editors-for-independent-prompt-segments-1`.
-  When it ends:
-  read `summary.json` there and the report it committed under `doc/audit/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+When one ends,
+read `summary.json` in its run folder and what it committed.
+
+- `pi-vet-readline-kept-for-independent-prompt-segments-1` vets readline kept with a repaint of our own into
+  `doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`.
+
+## The Flyline vet is in
+
+[The vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) took Flyline out at one hard constraint:
+its right-aligned prompt part is cut or wrapped by character when it does not fit,
+never moved as a whole.
+On independent segments it passed with caveats the report lists.
+Whether that constraint binds the line editor,
+or the prompt as a whole,
+is the owner's to say.
+The scratch folder of that run is kept until the other two vet runs end,
+because they may read its notes.
+
+## The ble.sh vet is in
+
+[Its evidence file](../audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md) takes ble.sh out at screening.
+It has prompt regions and no segments:
+an update traces the whole `PS1` again and redraws the whole text area,
+and its idle tasks run inside the shell,
+where one can hold up another and the input.
+A right prompt that does not fit is hidden whole.
 
 ## Next
 

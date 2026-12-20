@@ -54,8 +54,6 @@ use std::time::Duration;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
-    LEGACY_LAUNCHERS,
-    LEGACY_TOOLCHAIN_BIN,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
@@ -247,59 +245,6 @@ fn launcher(
         b"#!/bin/sh\nexit 0\n",
     )
     .expect("launcher");
-}
-
-/// What:
-///  A worktree made from an older commit carries only the older `.cache/toolchain-*` folders,
-///  and its stale launcher record is still read and repaired there.
-/// Why:
-///  Older chromapm keeps working beside the new release,
-///  and the repair reads both layouts without needing the new folders to exist.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// recordIn(LEGACY_LAUNCHERS, 'foreign', source); writeStandIn(LEGACY_TOOLCHAIN_BIN + '/chromapm');
-/// const finding = repairToolchain(destination, environment); expect(finding.outcome.kind).toBe('repaired');
-/// ```
-#[test]
-fn a_worktree_of_an_older_commit_with_only_the_older_folders_is_repaired() {
-    let (root, destination, _bin, environment) = scene("toolchain-older-layout");
-    lock(&destination, &["foreign"]);
-    let launchers: PathBuf = destination.join(LEGACY_LAUNCHERS);
-    std::fs::create_dir_all(launchers.as_path()).expect("older launchers");
-    std::fs::write(
-        launchers.join("foreign.launch"),
-        format!(
-            "{{\"toolId\":\"foreign\",\"lockFile\":\"{}\",\"real\":\"/tools/real\",\"scope\":\"repo\"}}",
-            root.join("source/chromapm.lock.json").display()
-        ),
-    )
-    .expect("stale record");
-    let old_bin: PathBuf = destination.join(LEGACY_TOOLCHAIN_BIN);
-    std::fs::create_dir_all(old_bin.as_path()).expect("older exposure folder");
-    let script: String = format!(
-        "#!/bin/sh\necho '{SUMMARY}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{}' > '{}'\nexit 0\n",
-        destination.join(CHROMAPM_LOCK_FILE).display(),
-        launchers.join("foreign.launch").display(),
-    );
-    executable(old_bin.join(CHROMAPM_PROGRAM).as_path(), script.as_bytes());
-    let finding: Finding =
-        repair_toolchain(destination.as_path(), &environment, &the_program()).expect("a finding");
-    assert!(
-        matches!(finding.outcome, Outcome::Repaired { .. }),
-        "the older layout's stale record was repaired: {finding:?}"
-    );
-    let rewritten: String =
-        std::fs::read_to_string(launchers.join("foreign.launch")).expect("record");
-    assert!(
-        rewritten.contains(destination.join(CHROMAPM_LOCK_FILE).to_str().expect("utf8")),
-        "the record names this worktree's lock: {rewritten}"
-    );
-    assert!(
-        !destination.join(LAUNCHERS).exists(),
-        "the repair did not make the new folder in a worktree that carries only the older one"
-    );
-    remove(&root);
 }
 
 /// The install runs once,

@@ -6,6 +6,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+YSC:
+An owner's yes covers only what the option's text stated.
+Anything it named by label alone ("encrypted",
+"cached") is undecided:
+say how it works,
+then get a yes before building it.
+
 VR2:
 A request or answer with one clear reading:
 act.
@@ -90,6 +97,11 @@ before writing a helper.
 LCR:
 Use a library already in the relevant catalog whenever that leaves fewer project-owned lines of code,
 counting integration code but not comments or tests on either side.
+
+XPK:
+When a package needs a constant or helper from a package whose dependencies it should not take,
+split that piece into its own package and move every consumer onto it;
+never copy it or do without it.
 
 XNC:
 Name an extracted piece of code for its role and how it behaves at its edges,

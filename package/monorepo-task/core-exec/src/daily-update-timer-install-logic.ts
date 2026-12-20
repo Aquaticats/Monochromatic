@@ -19,9 +19,14 @@ import {
   realpath,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
+import {
+  availableParallelism,
+  homedir,
+} from 'node:os';
 import { join, } from 'node:path';
 import { parseArgs, } from 'node:util';
+
+import { cpuQuota, } from './daily-update-cpu-quota.ts';
 
 /**
  Directory of the unit sources, relative to the repository.
@@ -45,12 +50,13 @@ export const TIMER_ENABLE_COMMAND: string = `systemctl --user enable --now ${TIM
 
 /**
  Resource caps and time bound of the service, sized from the measured runs in `doc/planning/toolchain-always-latest.md`
- ("Measured run" and "Checking every package after the update").
+ ("Measured run" and "Checking every package after the update") and issue 7117.
+ `CPU_QUOTA` is rendered at install time by `cpuQuota` from the installing machine's threads less
+ `CPU_QUOTA_SPARE_THREADS` (`src/daily-update-cpu-quota.ts`).
  The start timeout covers the update (about 21 minutes in the rehearsal), the baseline pass and the second pass, each
  bounded at 90 minutes by `CHECK_PASS_DEADLINE_MS`: 3.4 hours at most, so four hours.
  */
 export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
-  CPU_QUOTA: '200%',
   MEMORY_MAX: '8G',
   TASKS_MAX: '2048',
   TIMEOUT_START: '4h',
@@ -399,6 +405,8 @@ async function runOrExplain({
 
  @param report - the sink every report reaches; a control collects its own
 
+ @param threads - threads of the machine the CPU quota follows; a control scripts its own
+
  @returns the process exit code
 
  @throws Error when the directory is a linked worktree, a template cannot be rendered, or systemd rejects a unit
@@ -412,6 +420,7 @@ export async function main({
   argv,
   run = runInheriting,
   report = writeToStandardError,
+  threads = availableParallelism(),
 }: {
   /**
    Command-line arguments after the program name.
@@ -425,6 +434,10 @@ export async function main({
    The sink every report reaches; a control collects its own.
    */
   readonly report?: InstallReport;
+  /**
+   Threads of the machine the CPU quota follows; a control scripts its own.
+   */
+  readonly threads?: number;
 },): Promise<number> {
   /**
    Options of the command line.
@@ -464,6 +477,7 @@ export async function main({
     REPOSITORY: repository,
     HOME: homedir(),
     NODE: await findOnPath('node',),
+    CPU_QUOTA: cpuQuota({ threads, },),
     ...SERVICE_LIMITS,
   };
 

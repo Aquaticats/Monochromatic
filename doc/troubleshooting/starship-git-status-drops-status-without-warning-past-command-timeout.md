@@ -47,7 +47,7 @@ The trigger is the default in-process gitoxide status path
 (`use_git_executable = false`) on a working tree whose status scan outlasts `command_timeout`.
 A fixture of 40,000 tracked files with one modified and one deleted file shows the cutoff:
 the module prints `[✘!]` at 5000 and 500 ms,
-and prints nothing at 20 ms or below.
+and prints nothing at 20 ms or less.
 The cutoff depends on how long the scan takes on that host at that moment.
 
 ## Root cause
@@ -178,7 +178,7 @@ The cutoff depends on how long the scan takes on that host at that moment.
 The investigation notes said the harness wrote nothing on stderr at `STARSHIP_LOG=trace`.
 Trace logging does write trace lines to stderr;
 what is absent is a timeout warning.
-The harness below records trace lines and zero `[WARN]` lines.
+The harness in section `Harness` records trace lines and zero `[WARN]` lines.
 
 ## Verification
 
@@ -198,10 +198,10 @@ The source links in section `Root cause` pin release tag `v1.28.0`
 at commit `ba231256ab937d08262f9081103eae88081d343f`.
 The GitHub releases list read on 2026-12-20 names `v1.28.1` as the latest release,
 published 2026-12-19T17:42:17Z,
-and `v1.28.0` as the previous one,
+and `v1.28.0` as the release before it,
 published 2026-12-06T14:16:52Z.
 Tag `v1.28.1` is commit `0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b`.
-Earlier 1.x releases were not run.
+Releases older than 1.28.0 were not run.
 
 ### Harness
 
@@ -296,7 +296,7 @@ It is not Starship output.
 
 ### Failing catalog: in-process scan with no warning
 
-- `command_timeout` 20 ms and below:
+- `command_timeout` of 20 ms or less:
   the module prints nothing,
   with zero stderr lines on every run.
 - `command_timeout = 1` with `STARSHIP_LOG=trace`:
@@ -320,7 +320,7 @@ and patched at `command_timeout = 1` prints nothing with the two warning lines.
 
 ## Verified workarounds
 
-### Raise `command_timeout` above the scan's duration
+### Raise `command_timeout` past the scan's duration
 
 ```toml
 # ~/.config/starship.toml
@@ -465,7 +465,7 @@ The pull request was still open on 2026-12-20.
 
 Because issue `#6840` is a duplicate and pull request `#7796` is an in-progress fix,
 a new issue is not warranted.
-An additive comment draft for the pull request is kept below.
+An additive comment draft for the pull request is kept in section `Additive comment draft, do not file as-is`.
 
 ### The six constraints
 
@@ -479,7 +479,7 @@ An additive comment draft for the pull request is kept below.
 2.  **Can upstream fix it?**
     Yes.
     The warning fits inside the existing reset block,
-    as the prototype below and pull request #7796 show.
+    as the prototype in section `Prototype at v1.28.1` and pull request #7796 show.
 3.  **Are they supporting this use case?**
     Yes.
     `git_status` is on by default with `use_git_executable = false`,
@@ -513,7 +513,7 @@ An additive comment draft for the pull request is kept below.
     (commit `0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b`,
     push URL disabled),
     built the unpatched binary,
-    added the four lines below inside the existing reset block,
+    added four lines inside the existing reset block,
     rebuilt and ran both binaries against the 40,000-file fixture.
     The diff is one hunk in `src/modules/git_status.rs` based on tag `v1.28.1`:
 
@@ -544,7 +544,7 @@ An additive comment draft for the pull request is kept below.
     cd /work/build/starship
     cargo build --locked
     cp target/debug/starship /work/out/starship-unpatched
-    # apply the diff above, then:
+    # apply the diff of section `Prototype at v1.28.1`, then:
     cargo build --locked
     cp target/debug/starship /work/out/starship-patched
     # run each binary against the fixture at command_timeout 5000 and 1
@@ -592,7 +592,7 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     names `v1.28.1` as the latest release and `v1.28.0` as the prior one.
     The harness reproduced the failure on 1.28.0;
     the unpatched container build reproduced it on 1.28.1.
-    Earlier 1.x releases were not run.
+    Releases older than 1.28.0 were not run.
 2.  **Read prior art in the code the bug touches.**
     Read pull request #6476 and its task list,
     issue #6840 with both 2026-10-12 comments,
@@ -633,17 +633,67 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     The harness in section `Harness` was run as written,
     and its output is recorded there.
 7.  **Make the reproduction runnable by others.**
-    Not run.
-    Blocker:
-    creating a reproduction repository in the poster's account,
-    with its CI workflow and two runs,
-    needs the owner's permission,
-    which has not been given;
-    this run also posts nothing to GitHub.
+    Run on 2026-12-20.
+    The reproduction repository:
+    [`starship-git-status-drops-status-without-warning-past-command-timeout-reproduction`][repro-repo]
+    was created private in the poster's account on 2026-12-20T14:28:51Z,
+    was made public once on 2026-12-20T09:35:22-05:00
+    (API `updated_at` 2026-12-20T14:35:23Z),
+    and remains public.
+    It holds `README.md`,
+    which names the report,
+    and `.github/workflows/reproduce.yml`.
+    The workflow pins Starship `v1.28.0`
+    (`starship-x86_64-unknown-linux-gnu.tar.gz`),
+    verifies the release archive's SHA-256:
+    `354eb37cf2e7ccbaead900d07e7b2f20e3e981ad0b2e6ea1390572fc5cb1d136`,
+    creates the 40,000-file fixture repository,
+    checks the status at `command_timeout = 5000`,
+    runs `starship module git_status` at `command_timeout = 1`,
+    and fails on step `Assert timeout warning is printed`
+    when stdout is empty but stderr carries no timeout warning.
+    The cutoff at `command_timeout = 1` is certain on the runner:
+    the fixture has 40,000 tracked files,
+    the record's harness printed nothing at 20 ms or less,
+    and every run that reached that step printed nothing at 1 ms.
+    Two runs,
+    [50638065083][repro-run-1] (`push`),
+    and [50638138624][repro-run-2] (`workflow_dispatch`),
+    both at commit `494894936c8befd82ee9a9aaa181bd165c5ebc1f`,
+    failed on step `Assert timeout warning is printed`.
+    In both runs,
+    steps `Set up job`,
+    `Install Starship v1.28.0 and verify checksum`,
+    `Create 40,000-file fixture repository`,
+    `Show status with a generous command_timeout`,
+    `Run with command_timeout = 1`,
+    and `Complete job` concluded `success`.
+    Both runs logged these lines:
+    `porcelain:  M d200/f199; D d200/f200;`,
+    `command_timeout=5000 status=[✘!]`,
+    `exit code: 0`,
+    an empty stdout and stderr at `command_timeout = 1`,
+    and this line on stderr:
+    `Starship dropped the status at command_timeout = 1 and printed no timeout warning (stderr bytes: 0).`
+    This run read both files as served by GitHub,
+    every commit message,
+    and every commit's author and committer name and email before the visibility change:
+    the commits are `6b1045ff2e0d0ddcfbf7ab2a22614acbd8212170`,
+    `dc7f9619c728fa0f9e3adf505cae2b55b5a98253`,
+    `58147513d41f7486076d922ba26032450ccd0bcb`,
+    and `494894936c8befd82ee9a9aaa181bd165c5ebc1f`,
+    each authored and committed as:
+    `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
+    and they hold only the reproduction.
+    Nothing was posted to `starship/starship`.
 8.  **State the verdict with its evidence.**
-    Not ready to file.
-    Item 7 is not run,
-    constraint 4 fails for a filing by this run,
+    The verdict is not ready to file by this run.
+    Item 7 is run:
+    the public reproduction repository exists,
+    its two runs fail on the asserting step,
+    and its files,
+    commits and author lines were read before the visibility change.
+    Constraint 4 still fails for a filing by this run,
     pull request #7796 already contains a warning fix,
     and the owner did not ask for a filing.
     No filing is recommended;
@@ -653,7 +703,6 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
 
 Drafted for pull request #7796.
 Do not file as-is:
-item 7 is unrun,
 constraint 4 bars this run from posting,
 and the owner did not ask for a filing.
 
@@ -720,7 +769,7 @@ The warning added in this pull request in that block addresses the silent clean 
 The test at `command_timeout = 0` asserts `None` but does not assert the warning output;
 a test with a timeout that expires after the walk starts could cover that.
 
-Disclosure: AI-assisted investigation; every command and output above was run and checked.
+Disclosure: AI-assisted investigation; every command and output in this comment was run and checked.
 ~~~
 
 ## What stays open
@@ -730,8 +779,11 @@ Disclosure: AI-assisted investigation; every command and output above was run an
 - The harness reproduces the mechanism and cutoff,
   not the incident's exact timing;
   the cutoff depends on the host and repository.
-- Readiness item 7 was not run because the owner's permission for a reproduction repository was not given,
-  and nothing was posted.
+- Readiness item 7 is run:
+  the public reproduction repository and its two red runs exist,
+  and nothing was posted to `starship/starship`.
+  Whether the poster files the comment draft stays open;
+  constraint 4 bars this run from posting.
 - The prototype was built only at tag `v1.28.1`;
   no Starship source or installed binary was changed on this machine.
 - Pull request #7796 was open on 2026-12-20;
@@ -764,3 +816,6 @@ Disclosure: AI-assisted investigation; every command and output above was run an
 [issue-template-config]: https://github.com/starship/starship/blob/0b9c6b0643738603475aed2a887e0be8e620d217/.github/ISSUE_TEMPLATE/config.yml#L1-L5
 [pr-template-ai]: https://github.com/starship/starship/blob/0b9c6b0643738603475aed2a887e0be8e620d217/.github/PULL_REQUEST_TEMPLATE.md?plain=1#L24-L35
 [workflows-tree]: https://github.com/starship/starship/tree/0b9c6b0643738603475aed2a887e0be8e620d217/.github/workflows
+[repro-repo]: https://github.com/Aquaticat/starship-git-status-drops-status-without-warning-past-command-timeout-reproduction
+[repro-run-1]: https://github.com/Aquaticat/starship-git-status-drops-status-without-warning-past-command-timeout-reproduction/actions/runs/50638065083
+[repro-run-2]: https://github.com/Aquaticat/starship-git-status-drops-status-without-warning-past-command-timeout-reproduction/actions/runs/50638138624

@@ -5,9 +5,10 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-Two rounds were answered on 2026-12-20,
-and every dependency is chosen.
-A third round waits for answers.
+Six rounds were answered on 2026-12-20.
+The planning document is written and waits for the later answers to be worked in,
+then for a design review,
+then the owner is asked to confirm.
 Nothing is authorized to be built.
 
 ## Request
@@ -68,13 +69,188 @@ after the session first read `claude -p` as the session that hosts the server:
   the owner chose "QPJ (Recommended), XPK (Recommended)" and left the draft named RBH out.
   QPJ tells a session to read a probe's output for the job before ranking on it.
   XPK tells a session to split a piece it can use out of a package whose dependencies it should not take.
-  A Pi run adds both on branch `docs/agents-md-rules-on-reading-probe-output-and-splitting-entangled-pieces`,
-  as user unit `pi-agents-md-rules-qpj-xpk`.
+  Both are in `AGENTS.md`,
+  with their reasons in `doc/philosophy/agents.md`
+  (`git log --grep=QPJ -- AGENTS.md` finds the commit).
 - Q6,
   pace:
   the interview goes on.
   The owner's answer:
   "Continue while it runs (Recommended)".
+- Q7,
+  the tool beside the built-in advisor:
+  it replaces it.
+  Once the tool has passed its checks in a real session,
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` goes into the owner's user settings.
+  The owner's answer:
+  "Replace the built-in one (Recommended)".
+- Q8,
+  the reviewer's model:
+  one setting,
+  `fable` unless the owner changes it,
+  and no model parameter on the tool.
+  The owner's answer:
+  "Setting only, default fable (Recommended)".
+- Q9,
+  a reviewer model that refuses or fails:
+  the setting is an ordered list,
+  `fable` then `opus` unless the owner changes it,
+  and the result names the model that answered and why the first did not.
+  The owner's answer:
+  "Fall back, and say who answered (Recommended)".
+- Q10,
+  reviewer tools:
+  none.
+  The owner's answer:
+  "No tools (Recommended)".
+- Q11,
+  when the calling model is told to call the tool:
+  before committing to an approach,
+  when an error keeps recurring,
+  and before declaring the task done.
+  The owner's answer:
+  "At three decision points (Recommended)".
+- Q12,
+  the deadline for one call:
+  no number ships until the reviewer has been run over recorded long sessions and the limit is set from those runs.
+  The owner's answer:
+  "Measure first",
+  against the session's recommendation of ten minutes.
+- Q13,
+  the items carried over from the Pi advisor and the existing MCP servers:
+  the owner answered only
+
+  > Settings obviously shouldn't live in pi?
+
+  So the settings do not live in the Pi folders,
+  and where they live was asked again as Q14.
+  The other items of Q13 were not answered by that,
+  and each was asked again by itself as Q20 to Q26.
+- Q14,
+  where the server's settings live:
+  one global file under `~/.config/monochromatic-dev`,
+  and no project file.
+  The owner's answer:
+
+  > ~/.config/monochromatic-dev, no project file support.
+
+- Q15,
+  where the advisor packages go:
+  a `package/advisor` family now.
+  The MCP server is `package/advisor/claude-code-mcp`,
+  the split pieces are `package/advisor/reviewer-prompt` and `package/advisor/evidence-size`,
+  and in the same series the core becomes `package/advisor/core`,
+  the Pi adapter `package/advisor/pi-plugin` and the DSH adapter `package/advisor/dsh-plugin`,
+  folder,
+  name and consumers together.
+  The owner's answer:
+  "Whole family now",
+  against the session's recommendation to move the existing three later.
+- Q16,
+  where the parser of Claude Code session files goes:
+  `package/claude-code-plugin/session-transcript`.
+  The owner's answer:
+  "package/claude-code-plugin (Recommended)".
+- Q17,
+  who reviews the design before the owner confirms it:
+  a reviewer from another vendor,
+  run through Pi on the review pool the `pi-as-subagent` skill names.
+  The owner's answer:
+  "Another vendor through Pi (Recommended)".
+- Q18,
+  a rule about carrying a precedent to a new case:
+  no new rule;
+  rule `EPR` is tightened to say it.
+  The owner's answer:
+
+  > Prefer tightening existing rules.
+
+  The owner then accepted this text for `EPR`,
+  as Q19:
+
+  > Research precedent before offering options;
+  > if the repo runs one,
+  > read its full docs and config;
+  > adopt unasked answers whose reason holds.
+  > "Think in X":
+  > list all of X's features and ask which to omit.
+
+  A Pi run applies it as user unit `pi-agents-md-epr-tightened`.
+- Q20,
+  a record of each review:
+  one ledger line per call under `~/.local/state/monochromatic-dev/advisor`,
+  holding the time,
+  the calling session's id and the tool call's id,
+  the model that answered and any fallback reason,
+  the size of the serialized text,
+  tokens,
+  seconds and how the call ended.
+  It holds neither the conversation nor the advice,
+  and the reviewer's own run is not kept.
+  The owner's answer:
+  "One ledger line per call (Recommended)".
+- Q21,
+  what the reviewer reads after a compaction:
+  the latest compaction summary and everything after it.
+  The owner's answer:
+  "What the worker sees now (Recommended)".
+- Q22,
+  the worker's thinking:
+  included in the serialized text.
+  The owner's answer:
+  "Include it (Recommended)".
+- Q23,
+  a subagent caller:
+  its own conversation is reviewed,
+  and the tool refuses with the reason when the call cannot be traced to a file.
+  The owner's answer:
+  "Its own conversation (Recommended)".
+- Q24,
+  the tool's parameters:
+  one optional `question`.
+  The owner's answer:
+  "An optional question (Recommended)".
+- Q25,
+  registration:
+  user scope,
+  with a permission rule in the owner's user settings that lets headless sessions call the tool.
+  The owner's answer:
+  "User scope, every session (Recommended)".
+- Q26,
+  a conversation too large for the reviewer:
+  whole messages are cut from the middle around a marker that says how much was left out,
+  the server sends again after each refusal,
+  and the result's last line says the review saw a cut conversation.
+  The owner's answer:
+  "Keep the head and the tail (Recommended)".
+- Q27,
+  the Fable reviewer beside the rules against Opus and Fable subagents:
+  allowed,
+  on Fable and on its Opus fallback,
+  and the exception is named where the rule lives.
+  The owner's answer:
+  "Allowed, and name the exception (Recommended)".
+  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence.
+  Whether the deny rules' own text in the owner's settings also carries it is still to ask.
+- Q28,
+  a review that takes minutes:
+  the owner's user settings get `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute,
+  so a tool call of any MCP server that runs past a minute moves to a background task and the model carries on.
+  The owner's answer:
+
+  > Set CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS to 1min.
+
+  The session had recommended leaving the threshold alone.
+  Claude Code's MCP page says of a lowered threshold that
+  "calls from code in Code Mode still wait up to ten minutes",
+  and the owner's sessions use Code Mode;
+  the owner has not been told this yet.
+- Q29,
+  several callers at once:
+  each call gets its own reviewer run,
+  with no queue and no limit of the server's own.
+  The owner's answer:
+  "Each call gets its own review (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -131,8 +307,18 @@ That ranking is withdrawn.
   It starts with `--strict-mcp-config` and no built-in tools,
   and the server refuses a call made under a marker variable it sets for its reviewer.
 - The parser of session files is a package of its own,
-  and `package/claude-code-plugin/source/src/handler/cost-dismissal/transcript-read.ts` moves onto it where the two overlap.
+  and the reader in `package/claude-code-plugin/source`,
+  `src/handler/cost-dismissal/transcript-read.ts`,
+  moves onto it where the two overlap.
   This follows the owner's answer to Q2.
+
+## Decided by measurement, not yet measured
+
+- Reviewer effort.
+  The Pi advisor uses the highest level below `max` because `max` calls time out there;
+  whether that holds for `claude -p` is measured with the deadline,
+  on the same recorded sessions.
+- The deadline for one call (Q12).
 
 ## Facts the recommendations rest on
 
@@ -197,11 +383,107 @@ commands and results are in
   so Claude Code tells the reviewer where it runs even under `--system-prompt`.
 - `/export` answers "isn't available in this environment" in a headless run,
   so Claude Code's own export cannot write the text.
-- The calling model reached the tool through `ToolSearch`.
-  Claude Code's MCP page names an `alwaysLoad` field for a server entry;
-  the passage that defines it has not been read yet.
+- With the owner's settings as they are,
+  a session asked to consult the advisor called the built-in advisor and never the MCP tool of the same name.
+  With `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in that session's environment it called the MCP tool.
+- A tool whose `tools/list` entry carries `"anthropic/alwaysLoad": true` in `_meta` was called directly,
+  with no `ToolSearch` before it.
+  Claude Code's MCP page documents the field under "Mark a tool to load upfront or stay deferred".
+- The whole path ran once from inside a live session:
+  the server,
+  holding the caller's `CLAUDE_CODE` variables,
+  waited for the call's record,
+  serialized the conversation,
+  and started `claude -p --model fable --fallback-model opus`;
+  Fable answered as a reviewer in 37 s,
+  and the caller took some of the advice and declined some with reasons.
+- A reviewer run without `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` has the built-in advisor attached,
+  since the owner's `advisorModel` setting reaches it;
+  the reviewer's environment has to carry that variable.
+- A model name Claude Code does not know,
+  with `--fallback-model`,
+  was answered by the fallback model.
+  The JSON names the model that answered under `modelUsage`,
+  and standard error carried a line tagged `claude-code:unrecognized_model`.
+  What a refusal for a plan limit prints has not been seen.
+- Nine megabytes on standard input were refused in half a second at no cost:
+  `result` "Prompt is too long",
+  `terminal_reason` `blocking_limit`,
+  exit status 1,
+  and no sizes.
+- Claude Code's MCP page,
+  "Automatic backgrounding of long tool calls":
+  a call in the main conversation that runs past two minutes moves to a background task,
+  ten minutes when the call comes from code in Code Mode,
+  and never in a headless session or from a subagent.
+  `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` changes the threshold for every server.
+- Claude Code's headless page says `--bare` "will become the default for `-p` in a future release",
+  and `--bare` never reads OAuth.
+  The page names no flag that turns it off.
+- In a session file,
+  user and assistant records each name a parent record,
+  and some records share one parent,
+  so file order is not the conversation's order.
+  A subagent's records sit in their own file under the session's `subagents` folder,
+  and large tool outputs sit in its `tool-results` folder.
 - Claude Code's [MCP page][mcp-idle-limit] gives a stdio call with no progress thirty minutes,
   and a per-server `timeout` field caps a whole call.
+
+### What a long conversation costs
+
+- The session of this interview,
+  written as text by probe three's `jq` program,
+  came to 834,817 bytes.
+  A Fable reviewer at effort `xhigh` read it in 5 min 22 s:
+  347,991 input tokens,
+  29,945 output tokens of which 27,206 were thinking,
+  and 4 min 58 s before the first word.
+  Claude Code priced the run at 6.77 USD at list price.
+- That is one run,
+  on text from a program that drops much of the conversation,
+  so no limit is set from it.
+
+### What that reviewer reported from its own seat
+
+The reviewer was asked whether the design was ready,
+and its answer described its own context.
+Each item is a report by a model about its prompt,
+not yet checked against a recorded request.
+
+- The built-in advisor's tool and guidance were in its prompt,
+  although it ran with `--tools ''` and `--safe-mode`.
+- The owner's auto-mode deny rules,
+  the owner's email address,
+  an additional working folder,
+  an environment block and a line naming the Claude Agent SDK were in its prompt,
+  so `--system-prompt` with `--safe-mode` does not make the prompt the server's alone.
+- The serialized text held no message the owner sent in the middle of a turn and no answer to a question,
+  held every tool call made from a script a second time with an empty result,
+  held `[thinking]` where the thinking text should be,
+  and held skill bodies and system reminders as if the owner had typed them.
+- The headings `## Serialized conversation` and `## Focus question` occurred in the conversation itself,
+  so a heading cannot mark where the conversation ends.
+
+### What the session file holds in Code Mode
+
+Read from this interview's own session file,
+which ran in Code Mode,
+on 2026-12-20.
+
+- A `call-started` record exists for each script the model ran,
+  and none for a tool call made inside a script.
+- A tool call made inside a script is an `assistant` record marked `madeBy` `other`,
+  with an id that starts `repl_`,
+  and its timestamp is the moment the script ended.
+  So the record of a call made from a script lands after the call is over,
+  and a server cannot wait for it.
+- Messages the owner sends in the middle of a turn are `queue-operation` records,
+  not `user` records.
+- `api-request` records name a base request,
+  a count of its messages to keep,
+  and hashes of the messages added,
+  and `api-request-blob` records hold a message for a hash.
+  Whether the worker's last request can be rebuilt from them has not been tried.
 
 ### What can read a session file
 
@@ -215,11 +497,29 @@ commands and results are in
 ### What is not known
 
 The probe record lists what the probes did not cover.
-The cases that bear on design are a compacted session,
-a session near the reviewer's context limit,
-a Fable caller with a Fable reviewer,
-a session id made stale by `/clear` or a resume,
-and a subagent caller.
+The cases that bear on design:
+
+- a call made from a script in an interactive Code Mode session,
+  where the record of the call cannot be waited for;
+- what the server's `_meta` holds for such a call;
+- a compacted session,
+  and a session near the reviewer's context limit;
+- a session id made stale by `/clear` or a resume;
+- a subagent caller,
+  and whether its call can be traced to its file;
+- what `claude -p` prints when a plan limit refuses the first model,
+  and whether `--fallback-model` acts on it;
+- which flags or variables keep the owner's settings out of the reviewer's prompt;
+- whether the pieces to split out of the advisor core import Pi types through other files;
+- what the parser must read beside `user` and `assistant` records to hold what the worker's context holds.
+
+Records of the Pi advisor that the tightened rule `EPR` asks to be weighed,
+and that nobody has read for this design:
+`doc/handover/pi-advisor-answer-substitution.md`,
+`doc/planning/pi-advisor-prior-review-context.md`,
+`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+`doc/troubleshooting/pi-advisor-tool-result-truncation.md`
+and `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`.
 
 ## Who did what
 
@@ -229,53 +529,50 @@ No one has checked them.
 A reviewer from another model vendor reads the design before the owner is asked to confirm shared understanding.
 The owner's answers so far are quoted under Settled decisions.
 
-## Questions asked and waiting
+## Proposals of the session that the owner has not decided
 
-Third round,
-asked 2026-12-20:
+The planning document labels each a proposal,
+and the confirmation puts them to the owner.
 
-- Q7,
-  what the tool is for beside the built-in advisor:
-  replace it,
-  run both until it turns off,
-  or keep both.
-- Q8,
-  the reviewer's model and who may change it for one call.
-- Q9,
-  what happens when the reviewer's model refuses or fails.
-- Q10,
-  whether the reviewer gets read-only tools or none.
-- Q11,
-  when the calling model is told to call the tool.
-- Q12,
-  the deadline for one call.
-- Q13,
-  where the server's settings live.
+- The server is named `advisor`,
+  so the tool is `mcp__advisor__advisor`,
+  and the tool asks to be loaded upfront.
+- A record kind the parser does not know is skipped,
+  counted,
+  logged,
+  and named in the result's last line.
+- A cancelled call ends its reviewer's process.
+- The settings file is `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
+  with keys for on or off and the ordered reviewer model list.
+- An empty answer counts as a failure of that model,
+  and the next model in the list is asked.
+- The server drives the fallback itself,
+  one model after another,
+  so it can say why the first did not answer.
+- The session,
+  not the owner,
+  makes the edits to the owner's `~/.claude.json` and user settings and shows them.
+- The serialized text is written in a data format,
+  in which conversation content cannot pass for the server's own headings.
 
-## Questions held for later rounds
+## Still to do before the design is confirmed
 
-- the reviewer's effort;
-- which isolation flags the reviewer starts with,
-  and which folder it runs in;
-- what the serialized text holds:
-  thinking,
-  tool results in full or cut,
-  what came before a compaction;
-- what happens when the text is larger than the reviewer's context;
-- which pieces are split out of `package/agent-harness-shared/advisor`,
-  and the name and path of the package that receives them;
-- what a subagent caller gets;
-- the names and paths of the server package and the parser package,
-  how the server is registered,
-  and which permission rule lets headless sessions call it;
-- how the finished server is verified.
+- The planning document `doc/planning/claude-code-mcp-advisor.md` takes in Q20 to Q29,
+  probe four,
+  the long-conversation run and what its reviewer reported.
+  Its writer's Pi session is resumed for that as user unit `pi-planning-doc-claude-code-mcp-advisor-revised`.
+- The design review Q17 decided,
+  of that document,
+  this record and the probe record.
+- Telling the owner what Q28's variable does not do in Code Mode,
+  and asking whether the deny rules' own text names the Q27 exception.
 
 ## Next step
 
-Take the owner's answers to the third round.
-When unit `pi-agents-md-rules-qpj-xpk` ends,
-read its report in its run folder's `summary.json`,
-merge its branch into `main` and remove its worktree.
+Read the revised planning document when its unit ends,
+start the design review,
+take its findings in,
+then ask the owner to confirm shared understanding.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

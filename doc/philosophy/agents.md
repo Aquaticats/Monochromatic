@@ -1524,3 +1524,53 @@ So the rule says what to do with anything a change leaves behind:
 move it onto the change.
 A restored,
 kept or imitated old state is the backwards move it replaces.
+
+#### Measure-vs-ask: why a probe is read for the job before it ranks an option (QPJ)
+
+On 2026-12-20 a session ranked a design first because a probe of it ran.
+The probe's own replies showed the reviewer answering as the worker:
+"The only sentence I wrote was",
+and "I couldn't repeat the probe result word for word as the original task asked".
+The session had those replies before it ranked,
+and read them as a wording problem the reviewer's prompt could fix.
+Running the mechanism proved only that the probe could run,
+not that the option did the job it was ranked for.
+So before ranking an option on a probe,
+its output is read for the job (role,
+accuracy,
+what the user sees),
+and the deciding lines are quoted so the ranking rests on them.
+
+#### Simplification: why an entangled constant or helper is split into its own package (XPK)
+
+On 2026-12-20 a session offered two bad choices for one constant:
+write the reviewer prompt a second time,
+or take a whole core with its `@earendil-works/pi-ai` peer dependency to reach the constant.
+The owner answered:
+
+> You're supposed to split up even existing packages when you see a const could be useful but is entangled.
+
+Copying the piece leaves two sources that drift,
+and doing without it loses a piece that already exists.
+Splitting it into a package of its own gives every consumer the piece
+without the dependencies that made it untouchable,
+and moves every consumer onto that one source.
+
+#### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
+
+On 2026-12-20 a session carried a precedent to a case its reason did not cover.
+The Pi and DSH advisors keep their settings in the Pi settings folder,
+and the session proposed that same folder for a Claude Code tool.
+The owner answered:
+
+> Settings obviously shouldn't live in pi?
+
+The session proposed a new rule.
+The owner answered:
+
+> Prefer tightening existing rules.
+
+A precedent's answer was right for the reason its maker had.
+It is carried to a new case only where that reason holds.
+Where it does not,
+the answer is open again and is asked.
