@@ -122,8 +122,21 @@ task 1126 then starts the held issues.
   A maintainer's reply is the owner's to answer.
 - **Two worktrees with stale locks:**
   chromapm's install of 19:08 named `.claude/worktrees/ban-intel-mac-lock` and `.claude/worktrees/pi-the-last-patterns-that-need-none-are-gone` as worktrees whose lock is behind,
-  which keeps two old Rust nightlies installed;
-  find whose they are before touching them.
+  which keeps two old Rust nightlies installed.
+  Read at 19:28:
+  `ban-intel-mac-lock` is a ZFS clone on a detached commit already in `main` (2026-12-17),
+  still registered by the wrapper,
+  where Git sees 40,699 changed files,
+  which looks like a clone whose index is gone;
+  `pi-the-last-patterns-that-need-none-are-gone` is a mounted ZFS dataset with no `.git`,
+  left by an unfinished removal,
+  whose branch is merged,
+  holding a few ignored files including `resharp-merged-issue.local.md`,
+  whose content is not known to live elsewhere.
+  Neither is removed by hand:
+  remove both through the wrapper after its next release,
+  which carries `ca707552658` (a worktree whose index is gone can be removed),
+  after reading that file.
 - **Unchanged from earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
