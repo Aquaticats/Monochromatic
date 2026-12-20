@@ -189,7 +189,7 @@ fn the_name_holds_the_plans_guid(
                 said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"),
             });
         }
-        Err(failure) => Err(OwedDestruction::Refused {
+        Err(failure) => return Err(OwedDestruction::Refused {
             said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved", failure.message()),
         }),
     }
@@ -274,10 +274,10 @@ pub(super) fn destroy_a_visible_owed_clone_with(
     ) {
         Ok(CloneAbsence::Gone) => the_parent_answers(probe, plan)?,
         Ok(CloneAbsence::There {
-            name,
+            name: found_name,
             ..
         }) => {
-            let clone_name: String = name;
+            let clone_name: String = found_name;
             let pool: &str = the_owed_clone_pool(plan)?;
             the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
             let listed: Vec<(String, u64)> = match device
