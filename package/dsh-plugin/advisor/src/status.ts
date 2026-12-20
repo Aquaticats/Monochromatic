@@ -4,6 +4,7 @@
 
 import {
   buildAdvisorSystemPrompt,
+  isConfiguredReviewerArray,
   maxContextCharsForAdvisorModel,
   selectAdvisorModel,
   type AdvisorConfig,
@@ -170,32 +171,58 @@ export async function buildDshAdvisorStatus(
   /**
    Configured `defaultReviewerModel` value, or the unset sentinel.
    */
-  const reviewerModel = options.config
-    .defaultReviewerModel
-    ?? 'unset';
+  const configuredReviewer = options.config
+    .defaultReviewerModel;
   /**
-   Whether the configured reviewer resolves inside the effective scope.
+   Configured reviewer value rendered for status display.
    */
-  const reviewerResolved = (options.config
-    .defaultReviewerModel
-    !== undefined)
-    && scope
-      .entries
+  const reviewerModel = configuredReviewer === undefined
+    ? 'unset'
+    : isConfiguredReviewerArray(configuredReviewer,)
+      ? JSON.stringify(configuredReviewer,)
+      : configuredReviewer;
+  /**
+   Check one configured reviewer key against the effective scope.
+   
+   @param key - configured reviewer key
+   
+   @returns whether a scoped entry matches by slug, id, or name
+   */
+  function reviewerKeyInScope(key: string,): boolean {
+    return scope.entries
       .some(function matchesReviewer(
         entry: ForeignBorrowed<ScopedAdvisorModel>,
       ) {
         return (entry.canonicalSlug
-          === options.config
-            .defaultReviewerModel)
+          === key)
           || (entry.model
             .id
-            === options.config
-              .defaultReviewerModel)
+            === key)
           || (entry.model
             .name
-            === options.config
-              .defaultReviewerModel);
+            === key);
       },);
+  }
+  /**
+   Number of configured array entries whose key matches the effective scope.
+   */
+  const reviewerInScopeCount = isConfiguredReviewerArray(configuredReviewer,)
+    ? configuredReviewer
+      .filter(function keyResolves(key,): boolean {
+        return reviewerKeyInScope(key,);
+      },)
+      .length
+    : 0;
+  /**
+   Resolution state text for the configured reviewer value.
+   */
+  const reviewerResolutionText = configuredReviewer === undefined
+    ? ''
+    : isConfiguredReviewerArray(configuredReviewer,)
+      ? ` (${String(reviewerInScopeCount,)} of ${String(configuredReviewer.length,)} entries in scope)`
+      : reviewerKeyInScope(configuredReviewer,)
+        ? ' (resolved in scope)'
+        : ' (absent from scope)';
   /**
    Scoped slugs whose output capacity is unknown; requests to them carry the
    configured budget unclamped.
@@ -256,13 +283,7 @@ export async function buildDshAdvisorStatus(
       ?? 'none'}`,
     `Default ranking: ${defaultSelection?.reason
       ?? 'none'}`,
-    `Default reviewer model: ${reviewerModel}${options.config
-      .defaultReviewerModel
-      === undefined
-      ? ''
-      : reviewerResolved
-        ? ' (resolved in scope)'
-        : ' (absent from scope)'}`,
+    `Default reviewer model: ${reviewerModel}${reviewerResolutionText}`,
     `Config: global=${
       options.config
         .source

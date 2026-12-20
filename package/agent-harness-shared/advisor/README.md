@@ -475,8 +475,37 @@ It never becomes a schema default:
 shipped defaults must not pick a reviewer model on the user's behalf,
 and the field is optional with no default in `AdvisorConfigFileSchema` (`src/config-schemas.ts`) and `AdvisorConfig`
 (`src/types.ts`).
-A non-string value fails schema validation;
-an empty or blank value clears the key even when another scope sets one.
+The value is either one key string or an ordered array of key strings;
+any other shape fails schema validation.
+An empty or blank string clears the key even when another scope sets one.
+A project value replaces the global value whole,
+whether either side is a string or an array.
+An empty array is not a clear:
+it refuses default calls,
+because an array permits asking only its entries and it names none.
+
+With a string,
+selection stays as it was:
+the key picks the initial reviewer when it resolves inside the output-eligible scope,
+and an absent,
+blank,
+unresolvable,
+or capacity-ineligible key falls through to the default ranking.
+With an array,
+the initial reviewer and every serial fallback and overlap come only from its entries,
+in array order,
+each resolved by the same accepted explicit forms.
+An entry that is blank,
+does not resolve,
+resolves to an already accepted entry,
+or is not capacity-eligible is skipped and named with its reason in the selection reason.
+The array order replaces both current-main avoidance and default ranking:
+current main models stay in the array order,
+and the ranking policy is not consulted.
+When no entry can answer,
+the call fails with a message naming each entry and why it was passed over.
+An explicit `model` tool argument or `/advisor <slug>` still wins over the array,
+exactly as it wins over a string.
 
 ## Model selection order
 
@@ -487,27 +516,40 @@ an empty or blank value clears the key even when another scope sets one.
    exact request,
    no cross-model fallback,
    no overlap.
-2. `defaultReviewerModel`,
-   when it resolves inside the output-eligible scope under the accepted explicit forms (canonical `provider/modelId`,
+2. `defaultReviewerModel`.
+   With a string,
+   it resolves inside the output-eligible scope under the accepted explicit forms (canonical `provider/modelId`,
    unique bare `model.id`,
-   unique `model.name`).
-   It selects the initial reviewer of a default call and leads the fallback candidate order;
+   unique `model.name`),
+   selects the initial reviewer of a default call,
+   and leads the fallback candidate order;
    the configured pick is exact only in position,
    so serial fallback and overlap recovery still cover it.
    It wins even when it is the current main model that default ranking would avoid.
    An absent,
    blank,
    unresolvable,
-   or capacity-ineligible key falls through to the default ranking without error,
+   or capacity-ineligible string key falls through to the default ranking without error,
    and the selection reason records the fall-through.
-3. Variant fallback ranking:
+   With an array,
+   every usable entry resolves in array order and becomes the only candidate list,
+   so the first usable entry is the initial reviewer and later entries are the only fallbacks or overlaps.
+   Skipped entries are named with their reasons in the selection reason,
+   and no candidate outside the array is ever asked.
+   When no entry can answer,
+   including an empty array,
+   selection fails with a message naming each entry and why it was passed over.
+3. Variant fallback ranking,
+   only when `defaultReviewerModel` is absent or a string:
    expected call cost (pi behavior,
    unchanged and bit-identical when the key is unset),
    or the external ranking policy a harness adapter supplies.
 
-`resolveConfiguredDefaultReviewer` reports the lookup as a
+`resolveConfiguredDefaultReviewer` reports the scalar lookup as a
 `ConfiguredReviewerResolution` (`keyText` with optional `entry`),
 so callers can print resolution state without treating a miss as an error.
+`resolveConfiguredReviewerArray` (`src/configured-reviewer-array.ts`)
+reports every array entry with its resolved model or skip reason and the usable candidate list.
 
 ## Ranking seam
 
@@ -526,6 +568,8 @@ keeping full cost scores in `AdvisorDefaultSelection.ranking` and the details `c
 With a policy,
 ranking entries carry canonical slugs and the policy's reason replaces the cost reason,
 so serial fallback and `defaultReviewerModel` composition keep working on either ranking.
+Neither ranking runs when `defaultReviewerModel` is an array:
+the array fixes the candidate order and the ranking policy is not consulted.
 
 ## Behavior picks (Q5 and Q6)
 

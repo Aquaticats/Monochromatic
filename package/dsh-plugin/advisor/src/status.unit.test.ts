@@ -165,6 +165,7 @@ async function createTempDirectory(): Promise<TempDirectory> {
  */
 async function statusFor(
   models: readonly FixtureRoute[],
+  config: Parameters<typeof buildDshAdvisorStatus>[0]['config'] = advisorConfig,
 ): Promise<string> {
   await using tempDirectory = await createTempDirectory();
   return await buildDshAdvisorStatus({
@@ -175,7 +176,7 @@ async function statusFor(
     },),
     providerIds: ['fake',],
     cwd: tempDirectory.path,
-    config: advisorConfig,
+    config,
     enabled: true,
     transcriptDegradationReason: '',
     home: tempDirectory.path,
@@ -212,6 +213,30 @@ await describe({
       fn: async () => {
         const text = await statusFor([],);
         expect(text,).toContain('Scoped models: none',);
+      },
+    },),
+    it({
+      name: 'reports an ordered reviewer array and how many entries are in scope',
+      fn: async () => {
+        const text = await statusFor(
+          [
+            {
+              provider: 'fake',
+              id: 'reviewer',
+              name: 'Reviewer',
+            },
+          ],
+          {
+            ...advisorConfig,
+            defaultReviewerModel: [
+              'fake/reviewer',
+              'missing/reviewer',
+            ],
+          } as Parameters<typeof buildDshAdvisorStatus>[0]['config'],
+        );
+        expect(text,).toContain(
+          'Default reviewer model: ["fake/reviewer","missing/reviewer"] (1 of 2 entries in scope)',
+        );
       },
     },),
   ],
