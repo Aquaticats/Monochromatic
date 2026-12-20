@@ -165,7 +165,7 @@ export async function runOneShard(options: {
       baseline: {
         green: true,
         testsMs: 0,
-        tsgoMs: 0,
+        tsrsMs: 0,
         detail: '',
       },
       results: [],
