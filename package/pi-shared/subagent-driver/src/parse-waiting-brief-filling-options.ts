@@ -72,7 +72,7 @@ function waitingBriefFillerOptionsErrorOf(message: string,): Error {
  */
 export type WaitingBriefFillingOptions = {
   /**
-   The folder holding `queue.txt`, `started.txt`, `level.txt` and the starts' logs.
+   The folder holding `queue.txt`, `started.txt` and the starts' logs.
    */
   readonly folder: string;
 
@@ -123,7 +123,7 @@ export type WaitingBriefFillingOptions = {
  */
 export function parseWaitingBriefFillingOptions(commandLine: readonly string[],): WaitingBriefFillingOptions {
   /**
-   The folder holding the queue, started and level files.
+   The folder holding the queue and started files.
    */
   const folder = requiredText({
     value: optionIn({

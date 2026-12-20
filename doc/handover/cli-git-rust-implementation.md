@@ -54,9 +54,10 @@ move its durable facts to their canonical doc and delete it from this page.
 This section supersedes the open-work sections written at 15:58:27,
 16:35:52,
 18:24:28 and 18:48:58.
-The state folder is `~/temp/agent/small-code-repairs-2026-12-15`,
-and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs;
-its `level.txt` count is being removed by the owner's word (agent `starter-keeps-no-agent-count`).
+The state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
+its `level.txt` is ignored,
+since there is no agent count and where work runs follows `AGENTS.md` rule `LXO`,
+and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs as soon as they are queued.
 The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
 #### The old-issue hold

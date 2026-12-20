@@ -1,6 +1,6 @@
 /**
- Starts a waiting brief's launcher without waiting for it, and reads the machine's agents, file cache target and queue, for the
- command that fills places under a level.
+ Starts a waiting brief's launcher without waiting for it, and reads the file cache target and queue, for the command that
+ starts each waiting brief as soon as it is queued.
 
  @module
  */
@@ -9,7 +9,6 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { roundsNamedInUnitListingOf, } from './a-batch-started-in-turn.ts';
 import {
   LAUNCHER_SECONDS,
   startOneHeldBatch,
@@ -24,19 +23,6 @@ import {
   type CommandOutput,
   runCommandWithChildProcess,
 } from './run-command.ts';
-
-/**
- The words `systemctl` is given for the agents running now.
- */
-const AGENT_UNITS_WORDS: readonly string[] = [
-  '--user',
-  '--no-ask-password',
-  'list-units',
-  '--no-legend',
-  '--plain',
-  '--state=active,activating',
-  'pi-*.service',
-];
 
 /**
  One start going now, and how the loop learns that it has ended.
@@ -93,27 +79,6 @@ export function logFileOf({
     folder,
     `start-of-${name}.log`,
   );
-}
-
-/**
- Reads the agents running now from systemd's unit listing.
-
- @returns the names of the `pi-*` units that are active or activating
-
- @example
- ```ts
- const agents = await agentsNow();
- ```
- */
-export async function agentsNow(): Promise<ReadonlySet<string>> {
-  /**
-   What `systemctl` printed.
-   */
-  const listed = await runCommandWithChildProcess({
-    command: 'systemctl',
-    words: AGENT_UNITS_WORDS,
-  },);
-  return new Set(roundsNamedInUnitListingOf({ listing: listed.stdout, },),);
 }
 
 /**

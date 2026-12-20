@@ -1,18 +1,36 @@
 # Agents at once on this machine
 
 Every session on this machine reads this before it starts a Pi run or a subagent.
-It holds the number that is allowed now,
-how to count,
-and the search for the number the drives carry.
+It says that there is no agent count and that where work runs follows `AGENTS.md` rule `LXO`,
+and holds the record of the drive searches and the owner's answers behind them.
 
 ## The cap now
 
-**On the new drive 20 is not a cap.
-It is the first level of the search under "What counts as the ceiling",
+**There is no agent count.**
+The waiting-brief starter reads no level and starts each waiting brief as soon as it is queued.
+Where work runs follows `AGENTS.md` rule `LXO`:
+use local resources first;
+once 60% or more of any one is in use,
+or when work cannot run locally,
+prefer external ones,
+because work never waits for room.
+The owner,
+2026-12-19 at about 18:55,
+on the level of 24 in the state folder:
+"And level of \"24\" is arbritrary and probably shouldn't be there."
+A `level.txt` left in a state folder is ignored and the command does not delete it.
+Each provider pool's measured limit still bounds its own runs
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`).
+The levels and the searches below are the record of past measurements,
+not caps;
+none gates a run now.
+
+**On the new drive 20 was not a cap.
+It was the first level of the search under "What counts as the ceiling",
 which doubles from there until a level fails.
-Until that search has found the drive's ceiling,
-no run waits for a disk cap:
-each provider pool's measured limit bounds its own runs.**
+Until that search found the drive's ceiling,
+no run waited for a disk cap:
+each provider pool's measured limit bounded its own runs.**
 The owner on 2026-11-19,
 after a session wrote that ZFS runs still count against "the cap" here:
 "The real limit is the agent cap?
@@ -21,7 +39,7 @@ We talked about this at least 3 times."
 The search waited for the wrapper's ZFS route from 2026-11-18,
 and the owner lifted that on 2026-12-02 ("Hold is over (Recommended)",
 issue 6377).
-It runs since 2026-12-15T22:50:09-05:00,
+It ran since 2026-12-15T22:50:09-05:00,
 at the level the newest heading under "Readings on the new drive" names.
 Every number below this paragraph was measured on the old drives (the SATA 860 EVO and the old NVMe),
 whose stalls set it,
@@ -36,18 +54,18 @@ when a session read that as no cap at all,
 "I didn't tell you to outright remove the cap.
 You're meant to bisect for it."
 The owner then wrote "Start from 20 instead.",
-so the search starts at twenty and doubles until a level fails,
-then halves the gap between the last level that held and the one that failed,
+so the search started at twenty and doubled until a level failed,
+then halved the gap between the last level that held and the one that failed,
 with the same failing criteria and the same hour per level.
 Should twenty itself fail,
-the levels halve downward until one holds and the gap is then halved the same way
+the levels halved downward until one held and the gap was then halved the same way
 (this session's reading of the method for that case,
 open to the owner's veto).
-Its readings go under `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/keep/`,
-and each level gets its own heading under "Readings on the new drive".
+Its readings went under `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026-11-17/keep/`,
+and each level got its own heading under "Readings on the new drive".
 Each provider's own measured refusal limits its pool
 (`package/pi-shared/subagent-driver/src/pool-limits.ts` and the skill `pi-as-subagent`),
-and that is the bound on runs until the search finds the drive's.
+and that is the bound on runs.
 What follows is the old drives' record,
 kept as it was written.
 
@@ -265,32 +283,35 @@ with the time,
 beside those readings:
 a pair of readings that brackets the freeze is what the first one lacked.
 
-## How to count before a start
+## No agent count before a start
 
-1.  Count the Pi runs going,
-    whoever started them:
+No agent count is read or held before a start.
+The waiting-brief starter `start-each-waiting-brief-the-moment-a-place-frees` starts each waiting brief as soon as it is queued,
+and a `level.txt` left in its state folder is ignored.
+Where work runs follows `AGENTS.md` rule `LXO`:
+use local resources first;
+once 60% or more of any one is in use,
+or when work cannot run locally,
+prefer external ones,
+because work never waits for room.
+Each provider pool's own measured limit still bounds its runs
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+and the skill `pi-as-subagent`).
+The `pi-*.service` listing is a way to see what runs,
+never a gate.
 
-    ```sh
-    # prints one line for each agent unit that is going
-    systemctl --user list-units --no-legend --plain --state=active 'pi-*.service'
-    ```
+```sh
+# prints one line for each agent unit that is going
+systemctl --user list-units --no-legend --plain --state=active 'pi-*.service'
+```
 
-    The pattern ends in `.service` because a run's own build scope may carry a name that starts with `pi-`
-    (`pi-review-build-cli.scope` was counted as an agent on 2026-11-13 until 13:12).
-
-2.  Add the subagents your own session has going that are no Pi run.
-3.  Start one only when the sum is under the cap.
-
-A batch list handed to `start-pi-runs-from-a-batch-list` starts every entry the provider pools have room for,
-and the pools together take far more than the cap,
-so hand it no more entries than there are free places.
-The change that makes the launcher's start gate hold the cap itself is in work
-(branch `feat/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive`);
-when it is on `main`,
-step 1 and step 3 are the gate's and this section says so.
+The pattern ends in `.service` because a run's own build scope may carry a name that starts with `pi-`
+(`pi-review-build-cli.scope` was counted as an agent on 2026-11-13 until 13:12).
 
 ## What counts as the ceiling
 
+This section records how the past drive searches judged a level;
+no level gates a run now.
 The owner's answer of 2026-11-13:
 "Measured symptoms,
 but \"a commit through the wrapper takes longer than your rule\" is obviously a bad \"symptom\"
@@ -1809,8 +1830,10 @@ a feed that has been silent for twenty minutes.
 
 At the same look the queue held two briefs,
 50 of 61 GiB of memory were in use and ZFS wanted a file cache of 6 to 8 GiB.
-So the level stayed at 24,
+So the level then stayed at 24,
 and the queue was filled again.
+No level is read now;
+this is a record of that moment.
 
 ### What a session that coordinates agents starts first (recorded 2026-12-16T17:26:29-05:00)
 
