@@ -72,12 +72,12 @@ export const OPENZFS_PREFIX = '/opt/openzfs-2.4.4';
  which is a folder of its own: the pool's image lies beside it and must never be
  under a path a dataset is mounted at.
  */
-export const CHECKOUT = '/home/shutdown-unmount/checkout';
+export const CHECKOUT = '/var/lib/shutdown-unmount/checkout';
 
 /**
  The folder the pool's image lies in, beside the checkout and never below it.
  */
-export const POOL_IMAGE_FOLDER = '/home/shutdown-unmount';
+export const POOL_IMAGE_FOLDER = '/var/lib/shutdown-unmount';
 
 /**
  The `PATH` the guest's OpenZFS userspace needs.

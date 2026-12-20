@@ -5,6 +5,7 @@
 //! that nothing is changed while an earlier helper may run or start,
 //! and that what is settled is the finish-only recovery of the adoption.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::adoption_tests::{
     LISTENING_FLAGS,
     empty_proc,
@@ -76,14 +77,14 @@ fn settle(
 /// The earlier journals of an instance are named from the state folder alone.
 #[test]
 fn the_earlier_journals_are_named_from_the_state_folder() {
-    let found = earlier_journals_in_state(Path::new("/home/u/.local/state"), "abc");
+    let found = earlier_journals_in_state(Path::new(control_home("u", ".local/state")), "abc");
     assert_eq!(
         found.per_instance,
-        PathBuf::from("/home/u/.local/state/cli-git/service/abc")
+        PathBuf::from(control_home("u", ".local/state/cli-git/service/abc"))
     );
     assert_eq!(
         found.shared,
-        PathBuf::from("/home/u/.local/state/cli-git/service")
+        PathBuf::from(control_home("u", ".local/state/cli-git/service"))
     );
 }
 
@@ -100,11 +101,11 @@ fn the_earlier_journals_are_named_from_the_state_folder() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(earlierJournalsFolder('/home/u/.local/state')).toBe(earlierJournalsInState('/home/u/.local/state', 'abc').shared);
+/// expect(earlierJournalsFolder('~/.local/state')).toBe(earlierJournalsInState('~/.local/state', 'abc').shared);
 /// ```
 #[test]
 fn the_folder_the_fold_names_is_the_shared_earlier_journal_the_landing_file_names() {
-    let state: &Path = Path::new("/home/u/.local/state");
+    let state: &Path = Path::new(control_home("u", ".local/state"));
     assert_eq!(
         earlier_journals_folder(state),
         earlier_journals_in_state(state, "abc").shared,

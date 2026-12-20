@@ -116,7 +116,7 @@ impl SocketFolders {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// socketFolders.folder('rt', 27) // '/home/tester/temp/agent/rt3f9a1c'
+    /// socketFolders.folder('rt', 27) // '~/temp/agent/rt3f9a1c'
     /// ```
     pub fn folder(
         &mut self,

@@ -190,7 +190,7 @@ the IDE-authenticated status command reached repository discovery and failed wit
 mpm-shadow: warning: cargo:monochromatic-git-policy-cli is locked at 0.4.6 in this machine's global lock
 but 0.5.19 runs, because older repository tools are never kept once a newer one is installed;
 upgrade the global lock with `mise run toolchain:update:global`
-/var/home/user/Monochromatic: File name too long
+~/Monochromatic: File name too long
 ```
 
 The message is wrapped here;

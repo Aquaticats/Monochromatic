@@ -1,7 +1,8 @@
 /**
- One landing: find the branch whose name holds `find`, merge it into `main` in the main checkout with the settings' subject
- and body, leave main untouched on a conflict, remove the branch's worktree with the unforced `git worktree remove`, run the
- checks, settle the issues only when every check is green, and print `LANDED` or `RED`.
+ One landing: find the branch whose name equals `find` or is the one whose name holds it, merge it into `main` in the
+ main checkout with the settings' subject and body, leave main untouched on a conflict, remove the branch's worktree
+ with the unforced `git worktree remove`, run the checks, settle the issues only when every check is green, and print
+ `LANDED` or `RED`.
 
  @module
  */

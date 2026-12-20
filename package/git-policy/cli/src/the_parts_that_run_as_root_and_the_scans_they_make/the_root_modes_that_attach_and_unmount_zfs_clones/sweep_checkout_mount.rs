@@ -22,7 +22,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const mount = liveCheckoutMounts.mountHolding('/home/user/Monochromatic'); // { source, filesystemType, shared }
+//! const mount = liveCheckoutMounts.mountHolding('~/Monochromatic'); // { source, filesystemType, shared }
 //! ```
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{

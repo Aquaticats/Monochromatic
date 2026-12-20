@@ -458,6 +458,46 @@ Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
 local resources first,
 external ones once 60% or more of any one resource is in use or the work cannot run locally.
 
+### The design's questions, answered at about 18:40
+
+The design page `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md` put five questions.
+Question 5,
+whether local `run-commit` is built,
+is settled by the owner's own order "local -> Beam -> gcloud",
+so it is built and was not asked.
+Asked in the question tool:
+
+- Network:
+  "IAP and Cloud NAT (Recommended)":
+  no external address,
+  SSH and file transfer through an IAP tunnel,
+  outbound traffic through Cloud NAT;
+  the option named the IAP firewall rule,
+  the IAP tunnel role and the Cloud Router and Cloud NAT it needs.
+- Identity:
+  "Your gcloud login (Recommended)";
+  the machines themselves get no Google credential.
+- Region:
+  "global,
+  everywhere,
+  auto fallback."
+  in place of the three offered:
+  no default region;
+  `mvm` tries regions and zones itself and moves on when one refuses.
+- `run-commit` templates:
+  "A kept disk (Recommended)".
+  A persistent disk lives in one zone,
+  so a `run-commit` run for a worktree tries its kept disk's zone first
+  and,
+  when that zone refuses,
+  falls back to another zone and prepares there from the start.
+  An earlier wording of this record,
+  committed at 18:42,
+  made the kept template a global snapshot per worktree;
+  that was the coordinating session's idea,
+  not the owner's answer,
+  and whether to keep a snapshot as well is open.
+
 ## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
 
 At about 18:04 the owner wrote:
@@ -511,6 +551,128 @@ the writer's router asks Neuralwatt first while the day's free energy lasts,
 read from Neuralwatt's quota API,
 then falls back to its order;
 whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
+
+## The virtual model spends the allowance that expires first
+
+At about 18:40 the owner asked "My synthetic has no burn recently.
+Why?".
+The writer and reviewer ask their members in a fixed order,
+Qwen's token plan,
+Synthetic,
+OpenCode Go,
+Neuralwatt flex,
+and move on only when one refuses.
+The Pi session files showed Qwen answering ten writer calls from 2026-12-07 to 2026-12-17 while Synthetic carried the work,
+then answering every call from 11:00 on 2026-12-18 with no refusal,
+so Synthetic had one call on 2026-12-19.
+Synthetic's `GET /v2/quotas` answered at 18:41 with `planWeeklyLimit.percentRemaining` 99.98 and `nextRegenPercent` 2,
+and its pricing page says its credits "regenerate over the week",
+so each regeneration tick while the balance is full is lost,
+about USD 10 a day of the USD 300 plan.
+
+Asked how the virtual model should order its members,
+the owner answered "Spend what expires first (Recommended)",
+whose option read:
+"The router reads each plan's quota API (Neuralwatt's daily free energy,
+Synthetic's regenerating credits,
+Qwen's
+monthly credits,
+OpenCode Go's usage) and asks first the member whose unused allowance is lost soonest,
+then the rest
+in today's order."
+The owner added:
+"Make the virtual model prefer Synthetic while its quota is sitting at full,
+because it uses continuous refill model."
+and "And if only changing the virtual model isn't enough,
+then we have bigger problems.":
+the change is made in the virtual model alone,
+and a need to change anything else is reported as a problem of its own.
+This takes in the Neuralwatt free-energy answer recorded under "What a run costs,
+and Neuralwatt's free daily energy
+first",
+and the agent building that answer carries both.
+
+Asked whether Synthetic's Infinite mode (`infinite:small:vision`,
+DeepSeek V4.1 Flash 1214,
+never counted against the plan's limits,
+"much slower") should become the writer's member before Neuralwatt's paid energy,
+the owner answered "Don't add".
+
+## Ember takes the overflow, and the starter keeps no agent count
+
+At about 18:55,
+after the per-run comparison showed Ember dearer than DeepSeek on the Qwen and OpenCode Go plans,
+about equal on Synthetic and cheaper than DeepSeek bought outright or on Neuralwatt past its allowance,
+the owner wrote "Ember for overflow.".
+The coordinating session first read it as Ember taking requests once the plans' allowances were spent,
+before Neuralwatt's paid overage,
+and sent that to the agent building the expiry order.
+The owner corrected it at about 18:58:
+"\"Once the plan allowances are spent,
+a request goes to Ember instead of Neuralwatt's paid overage.
+\" - that's not
+it.
+I'm only talking about parallelizm limits from the providers."
+The session then read it as Ember answering only concurrency refusals,
+and the owner corrected that too at about 19:00:
+"Still wrong.
+I meant put Ember as the last member in the pool so we never run out of concurrency."
+So Ember is the last member of the virtual model's member list,
+which the writer and the reviewer share,
+asked after every other member has refused for any reason,
+with the other members in the expiry order;
+both earlier readings were withdrawn from that agent's task through its `inbox/`.
+The route is Vercel AI Gateway (`vercel-ai-gateway`,
+`meta/muse-ember-1.1`),
+chosen because it was cheaper and faster than Vertex in both trial pairs and met no rate limit where Vertex met 72;
+a veto of that route is the owner's.
+Until the change lands,
+overflow writers stay where the Pi skill sends them.
+
+The owner also wrote "And level of \"24\" is arbritrary and probably shouldn't be there.":
+the waiting-brief starter's `level.txt` count goes,
+and every queued brief starts as soon as it is queued.
+Where the work then runs follows `AGENTS.md` rule `LXO`,
+local first and elsewhere once a local resource passes 60%,
+so no other number takes the count's place.
+Agent `starter-keeps-no-agent-count` makes that change.
+
+## The advisor's reviewer list, and Pi rebuilds its plugins before loading them
+
+Asked whether Pi's advisor supports an ordered fallback in its config,
+the session found it does not:
+`~/.pi/agent/extensions/pi-advisor.json` takes one `defaultReviewerModel`,
+and fallback after it follows a ranking that tries the highest expected cost first,
+which is how a trial run's advisor call fell from `neuralwatt/mimo-v2.6-pro` to `openai/gpt-6-astra` at USD 0.99.
+Offered an ordered list,
+the owner answered in place of the options:
+"If defaultReviewerModel is an array,
+we use only that array,
+in order;
+else as it is now."
+Agent `advisor-default-reviewer-model-may-be-an-ordered-list` builds it,
+and the owner asked to be notified when it is done.
+
+The owner asked why every Pi start showed "Reloaded keybindings,
+extensions,
+skills,
+prompts,
+themes,
+and context files" and interrupted them.
+18 of the 19 Pi plugins load from a build,
+175 commits touched Pi plugin sources on 2026-12-19,
+and `refresh-before-load` rebuilt a changed plugin after the start and then reloaded Pi,
+whose reload prints that line.
+Offered loading from source (recommended),
+rebuilding before load,
+rebuilding for the next start only,
+or no change,
+the owner chose "Rebuild before load":
+changed plugins are rebuilt before Pi loads extensions,
+holding the start only when something changed,
+and Pi is never reloaded.
+Agent `refresh-before-load-rebuilds-before-pi-loads` builds it,
+first checking from Pi's source that a rebuild in the plugin's factory reaches the later plugins' imports.
 
 ## Two held issues fixed by mistake stay fixed
 

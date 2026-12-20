@@ -58,6 +58,14 @@ use super::layout::{
 };
 /// Imports `LockedTool` from `super::model`.
 use super::model::LockedTool;
+/// Imports the running processes of this account that execute or map a copy,
+/// the words for how many still use it,
+/// and the line naming a process whose record could not be read.
+use super::the_processes_using_a_copy::{
+    ProcessesUsingCopies,
+    processes_still_using_it,
+    the_line_about_processes_this_run_cannot_read,
+};
 /// Imports the question whether a finished copy lost a program its own record names.
 use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 /// Imports `file_name_text` from `super::util`.
@@ -331,7 +339,9 @@ pub fn remove_downloads(
 /// with the archives downloaded for them,
 /// and returns the version directories deleted.
 /// Why:
-/// A repository-published tool is never kept in an older version once a newer one is installed.
+/// A repository-published tool is never kept in an older version once a newer one is installed,
+/// except one a running process still executes or maps,
+/// which a later install removes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,15 +352,56 @@ pub fn remove_older_archives(
     id: &str,
     first_bin: &str,
 ) -> Result<Vec<PathBuf>, ToolchainError> {
+    let (removed, _kept) = remove_older_archives_with_kept(toolchain_root, id, first_bin)?;
+    return Ok(removed);
+}
+
+/// What:
+/// Deletes every version directory of the tool older than the newest finished one that no running process still
+/// executes or maps,
+/// with the archives downloaded for the deleted ones,
+/// and returns the paths deleted and the lines naming the copies a process kept.
+/// Why:
+/// Removing a copy a process executes or maps unlinks the file under that process,
+/// while the owner wants the older copies removed,
+/// so the keep only postpones the removal to a later install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function removeOlderArchivesWithKept(root: string, id: string, firstBin: string): [string[], string[]]
+/// ```
+pub fn remove_older_archives_with_kept(
+    toolchain_root: &Path,
+    id: &str,
+    first_bin: &str,
+) -> Result<(Vec<PathBuf>, Vec<String>), ToolchainError> {
     let Some(newest) = newest_installed_archive(toolchain_root, id, first_bin) else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     };
-    let mut removed: Vec<PathBuf> = Vec::new();
+    let mut candidates: Vec<(String, PathBuf)> = Vec::new();
     for name in version_names(toolchain_root, id) {
         if compare_versions(&name, &newest) != Ordering::Less {
             continue;
         }
         let directory: PathBuf = tool_install_dir(toolchain_root, id, &name)?;
+        candidates.push((name, directory));
+    }
+    if candidates.is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let processes = ProcessesUsingCopies::read();
+    let mut removed: Vec<PathBuf> = Vec::new();
+    let mut kept: Vec<String> = Vec::new();
+    for (name, directory) in candidates {
+        let held_by: usize = processes.count_holding(&directory);
+        if held_by > 0 {
+            kept.push(format!(
+                "older managed copy {} of {id} is kept: {}; a later install removes it once none does",
+                shown_in_a_sentence(&directory),
+                processes_still_using_it(held_by)
+            ));
+            continue;
+        }
         if let Err(error) = fs::remove_dir_all(&directory) {
             return Err(ToolchainError::failure(format!(
                 "cannot remove the superseded {}: {error}",
@@ -360,5 +411,8 @@ pub fn remove_older_archives(
         remove_downloads(toolchain_root, id, &name)?;
         removed.push(directory);
     }
-    return Ok(removed);
+    if let Some(line) = the_line_about_processes_this_run_cannot_read(&processes) {
+        kept.push(line);
+    }
+    return Ok((removed, kept));
 }

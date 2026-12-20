@@ -51,7 +51,7 @@ Three sockets on one port,
 held by three processes from three worktrees:
 this round's `caddy run --config Caddyfile` in the site package,
 and two `caddy run --config <test-scratch>/served.json` started by another worktree's `test:caddy-block` runs
-(`/home/user/.cache/monochromatic-dev/test-scratch/caddy-site-block-*`).
+(`~/.cache/monochromatic-dev/test-scratch/caddy-site-block-*`).
 
 `package/ssg/aquati.cat/Caddyfile` opens with `:4321`,
 so every worktree's `dev:serve`,

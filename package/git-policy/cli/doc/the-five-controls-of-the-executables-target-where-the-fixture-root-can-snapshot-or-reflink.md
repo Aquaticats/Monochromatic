@@ -319,7 +319,7 @@ and holds.
 ### Arm two, after the mends: a root that can neither snapshot nor reflink
 
 `final-arm-ext4-log.log`,
-on a loop-backed ext4 image mounted at `/home/ubuntu/git-policy-cli-rented/ext4-fixture` (`ext4 /dev/loop1`,
+on a loop-backed ext4 image mounted at `~/git-policy-cli-rented/ext4-fixture` (`ext4 /dev/loop1`,
 `final-arm-ext4-mount.log`):
 
 ```text
@@ -332,7 +332,7 @@ CLONE CONTROL NOT RUN: a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limi
 ### Arm two, the other root: one that can reflink and cannot make a subvolume
 
 `final-arm-xfs-log.log`,
-on a loop-backed XFS image mounted at `/home/ubuntu/git-policy-cli-rented/xfs-fixture` (`xfs /dev/loop1`,
+on a loop-backed XFS image mounted at `~/git-policy-cli-rented/xfs-fixture` (`xfs /dev/loop1`,
 `final-arm-xfs-mount.log`):
 
 ```text

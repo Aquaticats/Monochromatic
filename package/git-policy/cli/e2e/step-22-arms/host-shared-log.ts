@@ -41,7 +41,7 @@ import { join, } from 'node:path';
 
  @example
  ```ts
- sharedFile({ home: '/home/somebody', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
+ sharedFile({ home: '~', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
  ```
  */
 export function sharedFile({
@@ -82,7 +82,7 @@ export function sharedFile({
 
  @example
  ```ts
- await discardSharedLog({ home: '/home/somebody', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
+ await discardSharedLog({ home: '~', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
  ```
  */
 export async function discardSharedLog({
@@ -118,7 +118,7 @@ export async function discardSharedLog({
 
  @example
  ```ts
- await lastLineWithText({ path: sharedFile({ home: '/home/somebody', name: 'guest-one', file: 'arm.log' }) });
+ await lastLineWithText({ path: sharedFile({ home: '~', name: 'guest-one', file: 'arm.log' }) });
  ```
  */
 export async function lastLineWithText({
@@ -172,7 +172,7 @@ export async function lastLineWithText({
 
  @example
  ```ts
- const pulled = await pullSharedLog({ home: '/home/somebody', name: 'guest-one', file: 'arm.log', logDir: 'target/logs' });
+ const pulled = await pullSharedLog({ home: '~', name: 'guest-one', file: 'arm.log', logDir: 'target/logs' });
  ```
  */
 export async function pullSharedLog({
@@ -223,7 +223,7 @@ export async function pullSharedLog({
 
  @example
  ```ts
- await readIfThere({ path: '/home/somebody/.local/share/mvm/vms/guest-one/shared/arm.log' });
+ await readIfThere({ path: '~/.local/share/mvm/vms/guest-one/shared/arm.log' });
  ```
  */
 async function readIfThere({

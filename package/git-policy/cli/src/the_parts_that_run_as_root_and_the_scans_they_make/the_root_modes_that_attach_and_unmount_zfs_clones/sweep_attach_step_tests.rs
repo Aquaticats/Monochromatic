@@ -12,6 +12,7 @@
 //! expect(step.attach(request)).toEqual({ kind: 'attached', mount });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::RealAttachStep;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
@@ -71,12 +72,12 @@ fn mounted() -> MountIdentity {
     return MountIdentity {
         mount_id: 41,
         parent_mount_id: 40,
-        mount_point: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one"),
+        mount_point: PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one")),
         source: String::from("zpcachyos/nosnap/clones/one"),
         file_system_type: String::from("zfs"),
         device: 57,
         inode: 1_337,
-        observed_path: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one"),
+        observed_path: PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one")),
     };
 }
 
@@ -148,7 +149,7 @@ fn the_step_is_handed_the_four_names_of_one_clone() {
         asked: RefCell::new(Vec::new()),
     };
     let request: AttachRequest<'_> = AttachRequest {
-        checkout: Path::new("/home/user/Monochromatic"),
+        checkout: Path::new(control_home("user", "Monochromatic")),
         slot: "one",
         clone: "zpcachyos/nosnap/clones/one",
         store: Path::new(
@@ -165,7 +166,7 @@ fn the_step_is_handed_the_four_names_of_one_clone() {
     let asked = step.asked.borrow();
     assert_eq!(asked.len(), 1);
     let (checkout, slot, clone, store) = &asked[0];
-    assert_eq!(checkout, Path::new("/home/user/Monochromatic"));
+    assert_eq!(checkout, Path::new(control_home("user", "Monochromatic")));
     assert_eq!(slot, "one");
     assert_eq!(clone, "zpcachyos/nosnap/clones/one");
     assert_eq!(

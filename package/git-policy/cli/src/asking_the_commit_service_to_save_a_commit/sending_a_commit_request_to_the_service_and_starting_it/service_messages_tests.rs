@@ -3,6 +3,7 @@
 //! an action to take,
 //! and text that derives from the named constants.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::STARTING_NOTICE;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::UPDATING_NOTICE;
@@ -203,7 +204,7 @@ fn samples() -> Vec<ClientFailure> {
             cause: Some(
                 crate::the_background_commit_helper::landing_commits::service_busy::the_record_that_could_not_be_written(
                     std::path::Path::new(
-                        "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy",
+                        control_home("a", ".local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy"),
                     ),
                     &std::io::Error::from_raw_os_error(libc::ENOSPC),
                 ),
@@ -215,7 +216,7 @@ fn samples() -> Vec<ClientFailure> {
         ClientFailure::CouldNotStart(String::from("the runtime directory has no space left")),
         ClientFailure::SocketPathTooLong {
             path: String::from(
-                "/home/a/temp/agent/a-long-folder/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+                control_home("a", "temp/agent/a-long-folder/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock"),
             ),
             length: 113,
             longest: 107,
@@ -226,12 +227,12 @@ fn samples() -> Vec<ClientFailure> {
                 "/run/user/1000/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
             ),
             looked_for: String::from(
-                "/home/a/temp/agent/rt/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+                control_home("a", "temp/agent/rt/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock"),
             ),
             manager_runtime: String::from("/run/user/1000"),
-            client_runtime: String::from("/home/a/temp/agent/rt"),
+            client_runtime: String::from(control_home("a", "temp/agent/rt")),
         },
-        ClientFailure::UnitInTheWay(String::from("/home/a/.config/systemd/user/cli-git.socket")),
+        ClientFailure::UnitInTheWay(String::from(control_home("a", ".config/systemd/user/cli-git.socket"))),
         ClientFailure::WorkNotHandedOver(String::from("the work directory cannot be written")),
         ClientFailure::ContentPruned,
         ClientFailure::ManagerDidNotAnswer {
@@ -578,10 +579,11 @@ fn every_message_gives_an_action() {
 #[test]
 fn messages_quote_their_constants_and_facts() {
     assert!(
-        render(&ClientFailure::UnitInTheWay(String::from(
-            "/home/a/.config/systemd/user/cli-git.socket"
-        )))
-        .contains("/home/a/.config/systemd/user/cli-git.socket")
+        render(&ClientFailure::UnitInTheWay(String::from(control_home(
+            "a",
+            ".config/systemd/user/cli-git.socket"
+        ))))
+        .contains(control_home("a", ".config/systemd/user/cli-git.socket"))
     );
     assert!(
         render(&ClientFailure::DidNotStart {

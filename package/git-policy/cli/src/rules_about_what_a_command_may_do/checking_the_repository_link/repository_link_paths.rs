@@ -168,7 +168,7 @@ pub fn named_paths(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// resolveAsFarAsItExists('/home/u/link/sub') // '/var/home/u/link/sub'
+/// resolveAsFarAsItExists('~/link/sub') // '~/link/sub'
 /// ```
 pub(crate) fn resolve_as_far_as_it_exists(path: &Path) -> PathBuf {
     for candidate in path.ancestors() {

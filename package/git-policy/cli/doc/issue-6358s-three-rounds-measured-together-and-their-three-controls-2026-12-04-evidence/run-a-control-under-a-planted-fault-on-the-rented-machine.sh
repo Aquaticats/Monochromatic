@@ -6,21 +6,21 @@
 #   `/mnt/shared/run-a-control-under-a-planted-fault.sh <path below src/native> <fault file> <control> <log name>`
 # Every deletion takes a path written out, never a variable; the script deletes nothing.
 
-REPOSITORY=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli
+REPOSITORY=~/git-policy-cli-rented/repository/package/git-policy/cli
 # The account's own toolchain, as the measurement script names it: `mvm exec` hands the guest's shell no login PATH.
-export HOME=/home/ubuntu
-export CARGO_HOME=/home/ubuntu/.cargo
-export RUSTUP_HOME=/home/ubuntu/.rustup
-export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+export HOME=~
+export CARGO_HOME=~/.cargo
+export RUSTUP_HOME=~/.rustup
+export PATH=/opt/git/bin:~/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ulimit -n "$(ulimit -Hn)"
 # The target file this fault stands in for, named from the crate's own source root.
 TARGET_FILE="$REPOSITORY/src/native/$1"
 FAULT_FILE="/mnt/shared/faults/$2"
 CONTROL="$3"
 LOG="/mnt/shared/$4"
-BACKUP="/home/ubuntu/faults-backup/$2.original"
+BACKUP="~/faults-backup/$2.original"
 
-mkdir --parents /home/ubuntu/faults-backup
+mkdir --parents ~/faults-backup
 exec >>"$LOG" 2>&1
 
 echo "FAULT: $(date --iso-8601=seconds) the control is $CONTROL"
@@ -38,7 +38,7 @@ echo "FAULT: the diff of the fault, so the change run is named in the log:"
 diff --unified "$BACKUP" "$TARGET_FILE"
 
 cd "$REPOSITORY"
-CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target cargo nextest run \
+CARGO_TARGET_DIR=~/git-policy-cli-rented/target cargo nextest run \
   --locked \
   --offline \
   --lib \

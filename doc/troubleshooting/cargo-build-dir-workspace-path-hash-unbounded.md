@@ -7,12 +7,12 @@ The breakdown:
 
 ```text
 # du -x -h -d1 ~/.cargo | sort -h | tail
-4.0K	/home/user/.cargo/binstall
-38M	/home/user/.cargo/bin
-806M	/home/user/.cargo/git
-4.4G	/home/user/.cargo/registry
-438G	/home/user/.cargo/build
-443G	/home/user/.cargo
+4.0K	~/.cargo/binstall
+38M	~/.cargo/bin
+806M	~/.cargo/git
+4.4G	~/.cargo/registry
+438G	~/.cargo/build
+443G	~/.cargo
 ```
 
 `build` was 98.9 percent of the directory.
@@ -31,13 +31,13 @@ Each tree is a complete set of intermediate build artifacts:
 
 ```text
 # find ~/.cargo/build/2b -maxdepth 3
-/home/user/.cargo/build/2b/58e0ca74603674/CACHEDIR.TAG
-/home/user/.cargo/build/2b/58e0ca74603674/debug/.cargo-build-lock
-/home/user/.cargo/build/2b/58e0ca74603674/debug/incremental
-/home/user/.cargo/build/2b/58e0ca74603674/debug/build
-/home/user/.cargo/build/2b/58e0ca74603674/.rustc_info.json
-/home/user/.cargo/build/2b/d013d29125122f/release/incremental
-/home/user/.cargo/build/2b/d013d29125122f/release/build
+~/.cargo/build/2b/58e0ca74603674/CACHEDIR.TAG
+~/.cargo/build/2b/58e0ca74603674/debug/.cargo-build-lock
+~/.cargo/build/2b/58e0ca74603674/debug/incremental
+~/.cargo/build/2b/58e0ca74603674/debug/build
+~/.cargo/build/2b/58e0ca74603674/.rustc_info.json
+~/.cargo/build/2b/d013d29125122f/release/incremental
+~/.cargo/build/2b/d013d29125122f/release/build
 ```
 
 The growth was recent and fast.

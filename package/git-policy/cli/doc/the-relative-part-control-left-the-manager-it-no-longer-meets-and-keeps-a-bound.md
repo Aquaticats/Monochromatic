@@ -70,7 +70,7 @@ and it is the kernel's own name for what the thread waits in.
 Three facts come out of those files.
 
 **The command asked no manager.**
-The stand-in bus is a listening unix socket at `/home/ubuntu/temp/agent/<the fixture's folder>/rt-0/bus`,
+The stand-in bus is a listening unix socket at `~/temp/agent/<the fixture's folder>/rt-0/bus`,
 held by the test binary on descriptor 3 (`ss --unix --listening --processes`,
 and the `/proc/net/unix` rows).
 No row of `/proc/net/unix` names a second end of it,

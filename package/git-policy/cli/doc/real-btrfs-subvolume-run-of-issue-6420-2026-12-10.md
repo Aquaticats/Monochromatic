@@ -64,10 +64,10 @@ Measured on the machine at 2026-12-10T19:21:19-05:00:
 - `btrfs-progs v6.6.3` (`mkfs.btrfs, part of btrfs-progs v6.6.3`);
 - `cargo 1.102.0-nightly (17f7fa48a 2026-12-05)` and `cargo-nextest 0.9.152 (26ebeda79 2026-11-13)`;
 - the filesystem:
-  a sparse file `/home/ubuntu/bt-btrfs-loop/bt-btrfs.img`,
+  a sparse file `~/bt-btrfs-loop/bt-btrfs.img`,
   `truncate`d to 8 GiB,
   formatted once with `mkfs.btrfs --label bt-btrfs-6420`,
-  and mounted with `mount --options=loop,user_subvol_rm_allowed` at `/home/ubuntu/bt-btrfs-loop/mount`;
+  and mounted with `mount --options=loop,user_subvol_rm_allowed` at `~/bt-btrfs-loop/mount`;
 - `findmnt` answered
   `/dev/loop1 btrfs rw,relatime,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=5,subvol=/`;
 - `stat --file-system --format=%T` answered `btrfs`,
@@ -77,7 +77,7 @@ Measured on the machine at 2026-12-10T19:21:19-05:00:
 
 The mount point and the image are the run's own throwaway:
 the preparation's btrfs root was left alone,
-(`/home/ubuntu/git-policy-cli-rented/btrfs-fixture`),
+(`~/git-policy-cli-rented/btrfs-fixture`),
 and this round's arm names the throwaway one through `CLI_GIT_REAL_BTRFS_ROOT`.
 
 ## The red run, and the defect it found
@@ -190,7 +190,7 @@ test result: ok. 1 passed; 0 failed; ... finished in 0.01s
 ## The green run
 
 At 2026-12-10T19:40:07-05:00,
-with `CLI_GIT_REAL_BTRFS_ROOT=/home/ubuntu/bt-btrfs-loop/mount`,
+with `CLI_GIT_REAL_BTRFS_ROOT=~/bt-btrfs-loop/mount`,
 `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast subvolume_no_data_is_lost`
 printed an empty failure list:
 
@@ -273,7 +273,7 @@ and their logs are kept:
   which `rename_one_entry` now answers.
 
 The repository linter
-(`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --max-warnings 0`)
+(`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --max-warnings 0`)
 reports no finding on the three Rust files this round touched,
 and none on this report.
 The guide `doc/how-to-write-this-packages-code-and-tests.md` still carries the findings it had before the round

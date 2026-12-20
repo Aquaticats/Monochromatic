@@ -21,6 +21,9 @@ function unitName(): string {
   return 'gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500';
 }
 
+/** The log path the recorded unit wrote, named as the gate image's own log folder. */
+const recordedLog = `/gate-logs/${unitName()}.log`;
+
 /**
  The argument array the scratch launcher this command replaced passed to `systemd-run`, which the promoted command has to
  keep passing.
@@ -38,7 +41,7 @@ function recordedArguments(): readonly string[] {
     '--property=MemoryMax=20G',
     '--property=TasksMax=4000',
     '--property=IOWeight=10',
-    '--property=StandardOutput=truncate:/home/a/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500.log',
+    `--property=StandardOutput=truncate:${recordedLog}`,
     '--property=StandardError=inherit',
     '--',
     'sh',
@@ -90,7 +93,7 @@ await describe({
         expect(gateUnitArguments({
           name: unitName(),
           worktree: '/repo/.claude/worktrees/gate-wrapper-next-alpha',
-          log: '/home/a/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500.log',
+          log: recordedLog,
           caps: defaultGateCaps,
         }),).toEqual([
           ...recorded.slice(0, collectAt + 1,),

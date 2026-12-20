@@ -1,5 +1,5 @@
-binary (main's tip): /home/ubuntu/bins/main-tip
-binary (tree before the three merges): /home/ubuntu/bins/tree-before-the-three-merges
+binary (main's tip): ~/bins/main-tip
+binary (tree before the three merges): ~/bins/tree-before-the-three-merges
 spread rounds: 4 paired rounds: 6 planted: 0.0 ms
 
 === edits-20000 (the issue's 20,000 changed files, named in the commit (the issue's own shape))

@@ -57,7 +57,7 @@ while the live `web` profile wires all three:
 `cordis-host-runner`,
 `cordis-inspect-providers` (`@deepseek-ai/dsh-tool-cordis/host`),
 and `tool-cordis` nested in its `preset-cordis` plugins list
-(`/home/user/.dsh/profiles/web/cordis.patch.yml`).
+(`~/.dsh/profiles/web/cordis.patch.yml`).
 
 ### Route credentials resolve per composition, not per machine
 
@@ -76,7 +76,7 @@ Measured facts behind the failures:
 - A fixture does not resolve the live profile's route keys.
   The fixture mounts the identical `dsh-credentials-local` row
   and still reports `MISSING_CREDENTIAL` for `opencode-go`.
-- `OPENCODE_GO_API_KEY` is named only in `/home/user/.dsh/profiles/web/cordis.patch.yml`.
+- `OPENCODE_GO_API_KEY` is named only in `~/.dsh/profiles/web/cordis.patch.yml`.
   Its value is absent from the harness process environment,
   and no on-disk store under `~/.dsh` names it,
   so the exact store the live profile uses stays unknown.

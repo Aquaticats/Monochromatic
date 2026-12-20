@@ -20,7 +20,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const line = recordCheckout({ checkout: '/home/user/Monochromatic' }); // the recorded line, or a refusal
+//! const line = recordCheckout({ checkout: '~/Monochromatic' }); // the recorded line, or a refusal
 //! ```
 
 use super::record_checkout_mode_paths_and_datasets::{
@@ -64,7 +64,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = run({ checkout: '/home/user/Monochromatic', replace: undefined });
+/// const line = run({ checkout: '~/Monochromatic', replace: undefined });
 /// ```
 ///
 /// # Errors

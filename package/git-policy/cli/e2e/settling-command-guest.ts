@@ -114,7 +114,7 @@ const POOL = 'zfsstep16settling';
 /**
  The folder the pool's image and the fixture repository live under.
  */
-const FIXTURE_ROOT = '/home/zfs-step-16-settling-fixture';
+const FIXTURE_ROOT = '/var/lib/zfs-step-16-settling-fixture';
 
 /**
  The OpenZFS 2.4.4 prefix the guest's recipe installs.

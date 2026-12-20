@@ -40,7 +40,7 @@ which writes them into the evidence log on the host.
 libFuzzer compares that bound against wall-clock time,
 not against the unit's own work:
 `FuzzerLoop.cpp:288` to `:294` of libfuzzer-sys 0.4.13
-(`/home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libfuzzer-sys-0.4.13/libfuzzer/FuzzerLoop.cpp`,
+(`~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libfuzzer-sys-0.4.13/libfuzzer/FuzzerLoop.cpp`,
 the same file the vendored copy builds):
 
 ```cpp

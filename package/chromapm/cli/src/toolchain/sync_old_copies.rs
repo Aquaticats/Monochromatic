@@ -16,10 +16,16 @@
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports `retire_old_copies` from `super::old_copy_apply`.
-use super::old_copy_apply::retire_old_copies;
+/// Imports `retire_old_copies_with_processes` from `super::old_copy_apply`.
+use super::old_copy_apply::retire_old_copies_with_processes;
 /// Imports `SyncReport` from `super::sync`.
 use super::sync::SyncReport;
+/// Imports the running processes of this account that execute or map a copy,
+/// and the line naming a process whose record this run could not read.
+use super::the_processes_using_a_copy::{
+    ProcessesUsingCopies,
+    the_line_about_processes_this_run_cannot_read,
+};
 
 /// What:
 /// Runs the cleanup of old copies and folds its result into the report:
@@ -38,11 +44,16 @@ pub fn retire_after_install(
     ctx: &Context,
     report: &mut SyncReport,
 ) {
-    let retired = retire_old_copies(ctx, &report.failed);
+    let processes: ProcessesUsingCopies = ProcessesUsingCopies::read();
+    if let Some(line) = the_line_about_processes_this_run_cannot_read(&processes) {
+        report.warnings.push(line);
+    }
+    let retired = retire_old_copies_with_processes(ctx, &report.failed, &processes);
     report.old_copies = retired.lines;
     report.warnings.extend(retired.warnings);
     report.failed.extend(retired.failed);
-    let system_managed = super::system_packages::retire_system_managed_copies(ctx, &report.failed);
+    let system_managed =
+        super::system_packages::retire_system_managed_copies(ctx, &report.failed, &processes);
     report.old_copies.extend(system_managed.lines);
     report.warnings.extend(system_managed.warnings);
     report.failed.extend(system_managed.failed);

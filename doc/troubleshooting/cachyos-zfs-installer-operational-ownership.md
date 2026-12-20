@@ -66,7 +66,7 @@ both processes exited,
 the evidence disk unmounted cleanly,
 and the VM powered off.
 
-The measured full Calamares log was `/home/liveuser/.cache/calamares/session.log`,
+The measured full Calamares log was `~/.cache/calamares/session.log`,
 not `/var/log/Calamares.log`.
 Evidence procedures must copy that file before closing the live environment,
 select **Done**,
@@ -253,10 +253,10 @@ recovery media must contain compatible ZFS tooling and modules.
 - Third-party installer:
   commit `9d587de2d34a35ea33094735002d8599afed7eac`,
   version 0.5.1,
-  clone `/var/home/user/temp/agent/cachyos-zfs-installer-20260829`.
+  clone `~/temp/agent/cachyos-zfs-installer-20260829`.
 - CachyOS ZFSBootMenu packaging:
   commit `e5dffe949a0071432afc849abe328d5cfde5743f`,
-  clone `/var/home/user/temp/agent/cachyos-aur-derived-20260829`.
+  clone `~/temp/agent/cachyos-aur-derived-20260829`.
 - ZFSBootMenu package:
   version 3.1.0-1,
   SHA-256 `314e1086e369d778842e8bf93442c840b8f7778fc649dfc48059ed4e97271a3e`.
@@ -274,7 +274,7 @@ The following read-only harness checks the integration boundaries:
 ```python
 from pathlib import Path
 
-root = Path("/var/home/user/temp/agent/cachyos-zfs-installer-20260829")
+root = Path("~/temp/agent/cachyos-zfs-installer-20260829")
 pre_hook = (
     root / "src/pacman-zfs/etc/pacman.d/hooks/zfs-pre-upgrade.hook"
 ).read_text()
@@ -291,7 +291,7 @@ baseline = (
     root / "src/calamares/etc/calamares/scripts/create-baseline-boot-env.sh"
 ).read_text()
 pkgroot = Path(
-    "/var/home/user/temp/agent/cachyos-aur-derived-20260829/zfsbootmenu"
+    "~/temp/agent/cachyos-aur-derived-20260829/zfsbootmenu"
 )
 pkgbuild = (pkgroot / "PKGBUILD").read_text()
 sample_hook = (pkgroot / "99-zfsbootmenu.hook").read_text()

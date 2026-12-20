@@ -3,7 +3,7 @@
 Unapproved and non-final:
 the owner declares completion.
 
-Measured 2026-12-15T19:02:18-05:00 in the main checkout `/home/user/Monochromatic`
+Measured 2026-12-15T19:02:18-05:00 in the main checkout `~/Monochromatic`
 with the installed release `monochromatic-git-policy-cli 0.6.1-alpha.107`,
 before the optional-index-lock change of this branch.
 
@@ -12,7 +12,7 @@ before the optional-index-lock change of this branch.
 One `git describe --always` was traced with:
 
 ```sh
-# in /home/user/Monochromatic, under a user scope with CPU quota, memory cap, task cap and IO weight
+# in ~/Monochromatic, under a user scope with CPU quota, memory cap, task cap and IO weight
 strace -f -tt -T -s 4096 --decode-fds=path \
   -e abbrev=execve \
   -e trace=execve,getdents64,openat,openat2,read,close,unlinkat,newfstatat,statx,fstat,flock \

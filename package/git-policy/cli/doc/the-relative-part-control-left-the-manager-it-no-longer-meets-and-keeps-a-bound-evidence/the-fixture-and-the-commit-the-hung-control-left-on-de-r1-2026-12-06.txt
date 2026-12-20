@@ -31,8 +31,8 @@ drwxr-xr-x 3 ubuntu ubuntu 4096 Dec  6 14:26 ..
 drwx------ 2 ubuntu ubuntu 4096 Dec  6 14:26 missing
 drwx------ 3 ubuntu ubuntu 4096 Dec  6 14:26 run
 -- the place the spelling names:
-/home/ubuntu/temp/agent/relative-part-22936/name/run
-ls: cannot access '/home/ubuntu/temp/agent/relative-part-22936/run': No such file or directory
+~/temp/agent/relative-part-22936/name/run
+ls: cannot access '~/temp/agent/relative-part-22936/run': No such file or directory
 
 ===== what the command's own service wrote where it serves
 total 0
@@ -46,13 +46,13 @@ drwxr-xr-x 1 ubuntu ubuntu 104 Dec  6 14:26 <masked 32-hex>
 
 ===== the stand-in bus, and whether a client ever queued on it
 u_dgr UNCONN 0      0                                                                                                             * 36919            * 0    users:(("monochromatic-g",pid=22957,fd=3))
-u_str LISTEN 0      4096                                                                  /home/ubuntu/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:(("native_binary-c",pid=22936,fd=3))
-u_str LISTEN 0      4096   /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock 36922            * 0    users:(("monochromatic-g",pid=22957,fd=6))
+u_str LISTEN 0      4096                                                                  ~/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:(("native_binary-c",pid=22936,fd=3))
+u_str LISTEN 0      4096   ~/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock 36922            * 0    users:(("monochromatic-g",pid=22957,fd=6))
 u_dgr UNCONN 0      0                                                                                                             * 37966            * 0    users:(("monochromatic-g",pid=22983,fd=3))
 u_str LISTEN 0      4096                       @monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex> 37969            * 0    users:(("monochromatic-g",pid=22983,fd=6))
 -- /proc/net/unix rows for this fixture's directories and names:
-0000000000000000: 00000002 00000000 00010000 0001 01 35568 /home/ubuntu/temp/agent/rtd4317e/rt-0/bus
-0000000000000000: 00000002 00000000 00010000 0001 01 36922 /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock
+0000000000000000: 00000002 00000000 00010000 0001 01 35568 ~/temp/agent/rtd4317e/rt-0/bus
+0000000000000000: 00000002 00000000 00010000 0001 01 36922 ~/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock
 0000000000000000: 00000002 00000000 00010000 0001 01 37969 @monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex>
 
 ===== the threads of the test binary again, one line each

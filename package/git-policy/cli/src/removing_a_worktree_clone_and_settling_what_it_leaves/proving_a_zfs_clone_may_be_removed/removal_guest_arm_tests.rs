@@ -80,7 +80,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_LINEAGE_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_LINEAGE_ROOT";
 
 /// The guest directory the fixture lives in when the recipe names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-14-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-14-fixture";
 /// The pool the arm builds when the recipe names none.
 const DEFAULT_POOL: &str = "zfsstep14";
 /// The clone's own snapshot.

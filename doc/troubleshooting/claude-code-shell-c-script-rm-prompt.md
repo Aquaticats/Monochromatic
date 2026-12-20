@@ -180,8 +180,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = '/home/user/temp/agent/claude-code-shell-c-rm-prompt-2026-11-28';
-const claudeBinary = '/home/user/.local/share/claude/versions/2.1.332';
+const root = '~/temp/agent/claude-code-shell-c-rm-prompt-2026-11-28';
+const claudeBinary = '~/.local/share/claude/versions/2.1.332';
 const keep = join(root, 'keep');
 mkdirSync(keep, { recursive: true });
 const testKey = process.env.CLAUDE_CODE_TEST_CLAUDE_API_KEY;
@@ -306,7 +306,7 @@ On 2026-11-28 this file was written:
 # Claude Code reads this variable only from the environment it is started with:
 # it ignores a copy in a settings file's env block.
 # Claude Code's other dangerous-rm checks keep running.
-# Record: /home/user/Monochromatic/doc/troubleshooting/claude-code-shell-c-script-rm-prompt.md
+# Record: ~/Monochromatic/doc/troubleshooting/claude-code-shell-c-script-rm-prompt.md
 # Takes effect for processes started after the next login.
 CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT=1
 ```
@@ -337,7 +337,7 @@ also got:
 # Claude Code reads CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT only from the environment it starts with.
 # ~/.config/environment.d/60-claude-code-inline-shell-rm-prompt.conf sets it for everything started after a login;
 # this export also reaches new OdyTTY tabs whose OdyTTY process started before that file existed.
-# Record: /home/user/Monochromatic/doc/troubleshooting/claude-code-shell-c-script-rm-prompt.md
+# Record: ~/Monochromatic/doc/troubleshooting/claude-code-shell-c-script-rm-prompt.md
 export CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT=1
 ```
 

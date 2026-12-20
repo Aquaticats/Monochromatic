@@ -90,7 +90,7 @@ fn a_table_without_the_checkout_row_is_a_finding() {
         panic!("a table without the checkout row is a finding");
     };
     assert_eq!(field, "checkout-mount");
-    assert!(detail.contains(CHECKOUT), "{detail}");
+    assert!(detail.contains(CHECKOUT.text()), "{detail}");
 }
 
 /// A row of a subtree under the checkout's name is a finding naming the root.

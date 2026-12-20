@@ -502,7 +502,7 @@ because the first constraint fails.
 A service push or LFS upload to an `ssh://` endpoint still asked the desktop's password program,
 while the decision in section `Symptom` said the service never asks anyone for a login.
 The audit's reproduction
-(`/home/user/temp/agent/lfs-path-of-main-audit-on-sonnet-2026-11-19/reproductions/F-ssh-askpass-still-opens-for-a-command-without-a-terminal/`)
+(`~/temp/agent/lfs-path-of-main-audit-on-sonnet-2026-11-19/reproductions/F-ssh-askpass-still-opens-for-a-command-without-a-terminal/`)
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here)

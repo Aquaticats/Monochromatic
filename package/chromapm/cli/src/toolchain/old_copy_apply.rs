@@ -30,6 +30,7 @@ use super::install_support::atomic_symlink;
 use super::layout::is_executable;
 /// Imports what this module uses from `super::managed_losers`.
 use super::managed_losers::{
+    LoserCopy,
     LoserPlan,
     emptied_by,
 };
@@ -48,6 +49,14 @@ use super::old_copy_remove::{
     remove_version,
 };
 
+/// Imports the running processes of this account that execute or map a copy,
+/// the words for how many still use it,
+/// and the line naming a process whose record could not be read.
+use super::the_processes_using_a_copy::{
+    ProcessesUsingCopies,
+    processes_still_using_it,
+    the_line_about_processes_this_run_cannot_read,
+};
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -129,6 +138,7 @@ fn apply_plan(
     ctx: &Context,
     plans: &OldCopyPlans,
     plan: &OldCopyPlan,
+    processes: &ProcessesUsingCopies,
     outcome: &mut OldCopyOutcome,
 ) {
     for link in &plan.repoints {
@@ -159,6 +169,17 @@ fn apply_plan(
         outcome.warnings.push(kept_warning(
             plan,
             "a link to it still resolves to it, so removing it would leave that link dangling",
+        ));
+        return;
+    }
+    let held_by: usize = processes.count_holding(&plan.path);
+    if held_by > 0 {
+        outcome.warnings.push(kept_warning(
+            plan,
+            &format!(
+                "{}; a later install removes it once none does",
+                processes_still_using_it(held_by)
+            ),
         ));
         return;
     }
@@ -196,22 +217,51 @@ fn loser_kept_warning(
     );
 }
 
-/// What:
-/// Applies the plan for the older managed copies of one tool in one root:
-/// moves the links that resolve to them,
-/// removes the versions when nothing that could be seen still resolves to one,
-/// and leaves the emptied root's `current` forwarding to the winner's.
+/// The warning for one older managed version that stays because a process still executes or maps it.
 /// Why:
-/// The forwarding link is why a launcher record or a link that names the emptied root's `current` keeps running the winner.
+/// The line names the version's directory and how many processes hold it,
+/// so a person can see which copy stayed and when a later install removes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function applyLoser(plans: OldCopyPlans, plan: LoserPlan, outcome: OldCopyOutcome): void
+/// function loser_copy_kept_by_processes(plan: LoserPlan, copy: LoserCopy, count: number): string
+/// ```
+fn loser_copy_kept_by_processes(
+    plan: &LoserPlan,
+    copy: &LoserCopy,
+    count: usize,
+) -> String {
+    return format!(
+        "older managed copy {} of {} in {} is kept ({} in {} runs): {}; a later install removes it once none does",
+        shown_in_a_sentence(&copy.directory),
+        plan.tool_id,
+        shown_in_a_sentence(&plan.root),
+        plan.winner_version,
+        shown_in_a_sentence(&plan.winner_root),
+        processes_still_using_it(count)
+    );
+}
+
+/// What:
+/// Applies the plan for the older managed copies of one tool in one root:
+/// moves the links that resolve to them,
+/// removes the versions when nothing that could be seen still resolves to one and no process uses it,
+/// and leaves the emptied root's `current` forwarding to the winner's.
+/// Why:
+/// The forwarding link is why a launcher record or a link that names the emptied root's `current` keeps running the winner.
+/// A version a running process executes or maps stays,
+/// and the root is then not emptied,
+/// so its `current` is left where it is for a later install to judge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyLoser(plans: OldCopyPlans, plan: LoserPlan, processes: ProcessesUsingCopies, outcome: OldCopyOutcome): void
 /// ```
 fn apply_loser(
     ctx: &Context,
     plans: &OldCopyPlans,
     plan: &LoserPlan,
+    processes: &ProcessesUsingCopies,
     outcome: &mut OldCopyOutcome,
 ) {
     for link in &plan.repoints {
@@ -230,10 +280,24 @@ fn apply_loser(
             }
         }
     }
+    // What: the copies this run keeps because a process still executes or maps them.
+    // Why: a kept copy is still a finished version in the root, so the root is not emptied and no forward may overwrite
+    //  its link, while the other older copies still go.
+    let mut kept_by_processes: Vec<&LoserCopy> = Vec::new();
+    for copy in &plan.copies {
+        let held_by: usize = processes.count_holding(&copy.directory);
+        if held_by > 0 {
+            kept_by_processes.push(copy);
+            outcome
+                .warnings
+                .push(loser_copy_kept_by_processes(plan, copy, held_by));
+        }
+    }
     // The forward comes first, so no launcher or link that names this root's `current` ever sees it dangle,
     // and only while every finished version left in the root is one that goes: a newer version another tree just
     // installed here owns its `current`.
-    if let Some((link, target)) = &plan.forward
+    if kept_by_processes.is_empty()
+        && let Some((link, target)) = &plan.forward
         && emptied_by(ctx, plan)
     {
         match atomic_symlink(link, target) {
@@ -249,6 +313,12 @@ fn apply_loser(
         }
     }
     for copy in &plan.copies {
+        if kept_by_processes
+            .iter()
+            .any(|kept| return kept.version == copy.version)
+        {
+            continue;
+        }
         match remove_version(plan, &copy.directory, &copy.version) {
             Ok(()) => outcome.lines.push(format!(
                 "removed {} (older managed copy of {}; {} in {} runs)",
@@ -275,12 +345,35 @@ pub fn apply_old_copies(
     ctx: &Context,
     plans: &OldCopyPlans,
 ) -> OldCopyOutcome {
+    let processes: ProcessesUsingCopies = ProcessesUsingCopies::read();
+    let mut outcome: OldCopyOutcome = apply_old_copies_with_processes(ctx, plans, &processes);
+    if let Some(line) = the_line_about_processes_this_run_cannot_read(&processes) {
+        outcome.warnings.push(line);
+    }
+    return outcome;
+}
+
+/// What:
+/// Carries out every plan in order with the process table this install run already read.
+/// Why:
+/// One read of the process table answers both the old copies and the managed copies of a system-supplied row,
+/// so a run that names an unreadable process says it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function applyOldCopiesWithProcesses(ctx: Context, plans: OldCopyPlans, processes: ProcessesUsingCopies): OldCopyOutcome
+/// ```
+pub(super) fn apply_old_copies_with_processes(
+    ctx: &Context,
+    plans: &OldCopyPlans,
+    processes: &ProcessesUsingCopies,
+) -> OldCopyOutcome {
     let mut outcome: OldCopyOutcome = OldCopyOutcome::default();
     for plan in &plans.plans {
-        apply_plan(ctx, plans, plan, &mut outcome);
+        apply_plan(ctx, plans, plan, processes, &mut outcome);
     }
     for loser in &plans.losers {
-        apply_loser(ctx, plans, loser, &mut outcome);
+        apply_loser(ctx, plans, loser, processes, &mut outcome);
     }
     return outcome;
 }
@@ -301,6 +394,24 @@ pub fn retire_old_copies(
     failed: &[(String, String)],
 ) -> OldCopyOutcome {
     return apply_old_copies(ctx, &plan_old_copies(ctx, failed));
+}
+
+/// What:
+/// Plans and carries out the cleanup of the old copies with the process table this install run already read.
+/// Why:
+/// `install` reads the process table once for the old copies and the managed copies of a system-supplied row,
+/// so both are judged by the same state and an unreadable process is named once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function retireOldCopiesWithProcesses(ctx: Context, failed: [string, string][], processes: ProcessesUsingCopies): OldCopyOutcome
+/// ```
+pub(super) fn retire_old_copies_with_processes(
+    ctx: &Context,
+    failed: &[(String, String)],
+    processes: &ProcessesUsingCopies,
+) -> OldCopyOutcome {
+    return apply_old_copies_with_processes(ctx, &plan_old_copies(ctx, failed), processes);
 }
 
 /// What:

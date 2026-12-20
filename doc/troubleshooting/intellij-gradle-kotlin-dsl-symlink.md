@@ -6,7 +6,8 @@
 
 IntelliJ IDEA 2026.2 EAP Build `IU-262.8117.19` can keep Gradle Kotlin DSL script
 classpath state on a different filesystem spelling from the editor file when this repo is opened through
-`/home/user/Monochromatic` while Gradle and VCS state canonicalize to `/var/home/user/Monochromatic`.
+the `/home` symlink spelling `~/Monochromatic`
+while Gradle and VCS state canonicalize to the `/var/home` spelling `~/Monochromatic`.
 In that split state,
 `package/linter/kotlin/build.gradle.kts` can show red imports even though Gradle CLI compilation succeeds.
 
@@ -28,7 +29,7 @@ The command-line build was not broken.
 This command passed before and after the IDE recovery:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/linter/kotlin:lint
 ```
 
@@ -65,36 +66,41 @@ The official Bazzite page used for that check is:
 https://docs.bazzite.gg/General/Installation_Guide/manual_partitioning/
 ```
 
-That means these platform-normal path strings name the same files on this host but are not the same string:
+That means these platform-normal path strings
+(the `/home` symlink spelling and the `/var/home` canonical spelling,
+each shortened to `~` here)
+name the same files on this host but are not the same string:
 
 ```text
-/home/user/Monochromatic
-/var/home/user/Monochromatic
+~/Monochromatic
+~/Monochromatic
 ```
 
 IDEA exposed that split in its own log.
 Before the final fix,
-the editor was opened on the symlink spelling while Gradle and VCS state used the canonical spelling:
+the editor was opened on the `/home` symlink spelling
+while Gradle and VCS state used the `/var/home` canonical spelling
+(each shortened to `~` in the log below):
 
 ```text
 InlinePromptListener is installed to editor=EditorImpl[
-  file:///home/user/Monochromatic/package/linter/kotlin/build.gradle.kts
+  file:///~/Monochromatic/package/linter/kotlin/build.gradle.kts
 ]
 Symlink mapping for VCS is used,
-  original file: file:///home/user/Monochromatic/...
-  canonical file: file:///var/home/user/Monochromatic/...
+  original file: file:///~/Monochromatic/...
+  canonical file: file:///~/Monochromatic/...
 ```
 
 After reopening the root project with the canonical spelling,
 the editor and Gradle sync used the same path:
 
 ```text
-Opening existing project with .idea at /var/home/user/Monochromatic
+Opening existing project with .idea at ~/Monochromatic
 Gradle project sync
   phase = SCRIPT_MODEL_PHASE
-  projectPath = /var/home/user/Monochromatic/package/linter/kotlin
+  projectPath = ~/Monochromatic/package/linter/kotlin
 InlinePromptListener is installed to editor=EditorImpl[
-  file:///var/home/user/Monochromatic/package/linter/kotlin/build.gradle.kts
+  file:///~/Monochromatic/package/linter/kotlin/build.gradle.kts
 ]
 ```
 
@@ -197,13 +203,13 @@ script classpath resolution could stay stale for the editor even while Gradle it
 
 ## What fixed it
 
-Use the canonical `/var/home/user/Monochromatic` spelling everywhere IDEA opens this repo.
+Use the canonical `/var/home` spelling `~/Monochromatic` everywhere IDEA opens this repo.
 The successful recovery sequence was:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 rm --recursive --force package/linter/kotlin/.idea
-idea /var/home/user/Monochromatic
+idea ~/Monochromatic
 ```
 
 Then reload the Gradle project from IDEA.
@@ -222,7 +228,7 @@ which is the path spelling IDEA used after recovery:
 
 ```xml
 <!-- .idea/vcs.xml -->
-<mapping directory="/var/home/user/Monochromatic" vcs="Git" />
+<mapping directory="~/Monochromatic" vcs="Git" />
 ```
 
 The user confirmed the `org.jetbrains.kotlin` import was no longer red after the canonical reopen.
@@ -255,13 +261,13 @@ not as a Kotlin or Gradle problem.
 The active plugin directory for this install was:
 
 ```text
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2
+~/.local/share/JetBrains/IntelliJIdea2026.2
 ```
 
 The configuration backup lived at:
 
 ```text
-/var/home/user/.config/JetBrains/IntelliJIdea2026.2-backup/2026-06-18-14-44
+~/.config/JetBrains/IntelliJIdea2026.2-backup/2026-06-18-14-44
 ```
 
 Copying configuration files alone did not restore plugins,
@@ -271,13 +277,13 @@ After recovery,
 this check found 56 plugin directories and confirmed the expected plugins existed:
 
 ```shell
-# /var/home/user/Monochromatic
-find /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2 -mindepth 1 -maxdepth 1 -type d | wc --lines
-find /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2 -maxdepth 1 \
+# ~/Monochromatic
+find ~/.local/share/JetBrains/IntelliJIdea2026.2 -mindepth 1 -maxdepth 1 -type d | wc --lines
+find ~/.local/share/JetBrains/IntelliJIdea2026.2 -maxdepth 1 \
   \( -name intellij-rust -o -name pkl-intellij -o -name lsp4ij \) -print
 ```
 
-Do not touch `/var/home/user/.config/JetBrains` or `/var/home/user/.cache/JetBrains` again without explicit approval.
+Do not touch `~/.config/JetBrains` or `~/.cache/JetBrains` again without explicit approval.
 Snapshot first if recovery is approved.
 
 ## Verification checklist
@@ -286,7 +292,7 @@ After recovering IDEA,
 verify the repo and the nested Gradle build from the command line:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 xmllint --noout .idea/vcs.xml .idea/gradle.xml
 mise run //package/linter/kotlin:lint
 git status --short --untracked-files=all
@@ -300,8 +306,8 @@ Expected results:
 
 Also verify the user boundary in IDEA:
 
-- Open `/var/home/user/Monochromatic`,
-   not `/home/user/Monochromatic`.
+- Open the canonical `/var/home` spelling `~/Monochromatic`,
+   not the `/home` symlink spelling `~/Monochromatic`.
 - Open `package/linter/kotlin/build.gradle.kts`.
 - Confirm `org.gradle.process.CommandLineArgumentProvider` and `org.jetbrains.kotlin.gradle.dsl.JvmTarget` are not red.
 - Confirm the Gradle tool window shows the linked package build once.
@@ -311,9 +317,10 @@ Also verify the user boundary in IDEA:
 The corrected decision is:
 this is upstream-worthy behavior,
 not merely local path hygiene.
-The user-facing workaround is still to open the project through `/var/home/user/Monochromatic`,
+The user-facing workaround is still to open the project through the canonical `/var/home` spelling
+`~/Monochromatic`,
 but Bazzite provides `/home -> /var/home`,
-so opening the repo through `/home/user/Monochromatic` is a normal platform path.
+so opening the repo through the `/home` symlink spelling `~/Monochromatic` is a normal platform path.
 It is surprising for that normal path spelling to make Gradle Kotlin DSL imports red while the Gradle CLI build
 succeeds.
 
@@ -514,7 +521,7 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
      and asserts the editor-visible script classpath uses the same root identity as the imported Gradle model.
     That verification would require running IDEA or an IntelliJ integration test harness against IDE config and
     cache state.
-    This session must not touch `/var/home/user/.config/JetBrains` or `/var/home/user/.cache/JetBrains` again
+    This session must not touch `~/.config/JetBrains` or `~/.cache/JetBrains` again
     without explicit approval,
      so the prototype was abandoned before writing an unverified patch.
 
@@ -538,7 +545,7 @@ readlink /home -> var/home
 stat /home -> '/home' -> 'var/home'
 ```
 
-Opening a Gradle Kotlin DSL project through `/home/user/Monochromatic` caused valid imports in
+Opening a Gradle Kotlin DSL project through the `/home` symlink spelling `~/Monochromatic` caused valid imports in
 `package/linter/kotlin/build.gradle.kts` to be marked unresolved in the editor, even though the Gradle CLI build
 succeeded.
 
@@ -564,24 +571,24 @@ Relevant IDEA log evidence before recovery showed the editor using `/home` while
 
 ```text
 InlinePromptListener is installed to editor=EditorImpl[
-  file:///home/user/Monochromatic/package/linter/kotlin/build.gradle.kts
+  file:///~/Monochromatic/package/linter/kotlin/build.gradle.kts
 ]
 Symlink mapping for VCS is used,
-  original file: file:///home/user/Monochromatic/...
-  canonical file: file:///var/home/user/Monochromatic/...
+  original file: file:///~/Monochromatic/...
+  canonical file: file:///~/Monochromatic/...
 ```
 
 After closing the nested package project, deleting `package/linter/kotlin/.idea`, and reopening the root project
-as `/var/home/user/Monochromatic`, the same file no longer showed the Kotlin import as red.
+as the canonical `/var/home` spelling `~/Monochromatic`, the same file no longer showed the Kotlin import as red.
 The log then showed the project and editor using the canonical root:
 
 ```text
-Opening existing project with .idea at /var/home/user/Monochromatic
+Opening existing project with .idea at ~/Monochromatic
 Gradle project sync
   phase = SCRIPT_MODEL_PHASE
-  projectPath = /var/home/user/Monochromatic/package/linter/kotlin
+  projectPath = ~/Monochromatic/package/linter/kotlin
 InlinePromptListener is installed to editor=EditorImpl[
-  file:///var/home/user/Monochromatic/package/linter/kotlin/build.gradle.kts
+  file:///~/Monochromatic/package/linter/kotlin/build.gradle.kts
 ]
 ```
 
@@ -601,15 +608,15 @@ Source trace:
   definition classpaths.
 
 Expected result:
-Opening through `/home/user/...` or `/var/home/user/...` should not change Gradle Kotlin DSL code insight for the
-same physical project on Bazzite.
+Opening through the `/home` symlink spelling `~/...` or the `/var/home` spelling `~/...`
+should not change Gradle Kotlin DSL code insight for the same physical project on Bazzite.
 
 Actual result:
-Opening through `/home/user/...` could leave Gradle Kotlin DSL imports unresolved in the editor while the CLI build
+Opening through the `/home` symlink spelling `~/...` could leave Gradle Kotlin DSL imports unresolved in the editor while the CLI build
 succeeded.
 
 Workaround:
-Open the project through the canonical `/var/home/user/...` path and let IDEA regenerate the Gradle link metadata.
+Open the project through the canonical `/var/home` spelling `~/...` path and let IDEA regenerate the Gradle link metadata.
 For this repo, also remove an accidentally created nested `package/linter/kotlin/.idea` before reloading Gradle.
 
 Suggested fix direction:

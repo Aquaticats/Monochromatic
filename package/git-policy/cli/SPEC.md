@@ -7190,6 +7190,9 @@ and `cancel-worktree-removal` says plainly that this removal cannot be cancelled
 A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
 and whose destruction waits for the last copy of its mount.
 The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+It destroys the clone's live snapshots newer than its own creation transaction group,
+not the snapshot names the plan recorded,
+because hourly snapshots can rotate while the clone waits.
 It learns that a holder ended from a pidfd of the processes the scan saw,
 waiting on those descriptors in a thread of its own that does not keep the service alive and asks nothing on a timer;
 it does not stay alive waiting for the holder.
@@ -17426,7 +17429,7 @@ Before this rule such a server held a push for ever:
 the audit of `0.6.1-alpha.12` recorded it as F14 for a server that drips its answer,
 and the audit of `0.6.1-alpha.14` recorded it as F3 for a server whose `pre-receive` hook never
 returns while its keepalive moves five bytes every five seconds
-(`/home/user/temp/agent/sonnet-audits/alpha-14-commit-landing-service-push-and-changeover/report.md`,
+(`~/temp/agent/sonnet-audits/alpha-14-commit-landing-service-push-and-changeover/report.md`,
 `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/push_minimum_rate.rs`).
 
 What is counted:

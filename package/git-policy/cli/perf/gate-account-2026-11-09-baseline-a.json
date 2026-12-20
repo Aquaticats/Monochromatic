@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "date": "2026-11-09T20:38:34.410Z",
   "label": "baseline-a",
-  "binary": "/home/user/temp/agent/gitp-bin/baseline-77d79100fd",
+  "binary": "~/temp/agent/gitp-bin/baseline-77d79100fd",
   "binaryBuild": "f437c61804e777ec4261f460e4dfc37f024dfd14cc053835e54af556c99b2e64",
   "repository": "/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-commit-post-commit-gate-cost",
   "agents": 8,

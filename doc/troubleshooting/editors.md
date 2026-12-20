@@ -130,14 +130,14 @@ the `add-apt-repository ppa:...` invocation raises the AttributeError verbatim.
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-echo 'export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"' >> ~/.profile
+echo 'export PATH="~/.linuxbrew/bin:$PATH"' >> ~/.profile
 source ~/.profile
 brew install helix
 ```
 
 Tradeoff:
 introduces a second package manager.
-Homebrew on Linux is self-contained under `/home/linuxbrew`,
+Homebrew on Linux is self-contained under `~`,
 so it does not collide with APT,
 but every developer must bootstrap it once.
 
@@ -213,7 +213,7 @@ common commands stop working:
 ```bash
 $ ls
 bash: ls: command not found
-$ cd /home/user
+$ cd ~
 bash: cd: command not found
 ```
 
@@ -223,10 +223,10 @@ The bad form **overwrites** the entire PATH instead of prepending:
 
 ```bash
 # BAD: this is now PATH, system bins are gone
-export PATH="/home/linuxbrew/.linuxbrew/bin"
+export PATH="~/.linuxbrew/bin"
 ```
 
-The shell's PATH now contains only `/home/linuxbrew/.linuxbrew/bin`;
+The shell's PATH now contains only `~/.linuxbrew/bin`;
 `/usr/bin`,
 `/bin`,
 and `/usr/local/bin` are not searched,
@@ -246,7 +246,7 @@ Run the corrected form (below) and the commands resolve again.
 Always **prepend** to the existing PATH:
 
 ```bash
-export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+export PATH="~/.linuxbrew/bin:$PATH"
 ```
 
 The trailing `:$PATH` preserves the prior search path so system binaries continue to resolve.
@@ -302,7 +302,7 @@ Warning: The post-install step did not complete successfully
 ```
 
 Helix runs,
-but it links against Homebrew's libc and libgcc copies under `/home/linuxbrew/.linuxbrew/...`,
+but it links against Homebrew's libc and libgcc copies under `~/.linuxbrew/...`,
 doubling disk usage and making the editor sensitive to Homebrew library updates.
 
 ### Root cause
@@ -317,7 +317,7 @@ The result is a working binary linked to Homebrew's runtime instead of the syste
 # Check what gcc/glibc the Homebrew binary links against
 ldd "$(which hx)" | grep -E '(gcc|libc)'
 
-# Homebrew-linked output: /home/linuxbrew/.linuxbrew/...
+# Homebrew-linked output: ~/.linuxbrew/...
 # System-linked output:   /lib/x86_64-linux-gnu/...
 ```
 

@@ -54,7 +54,7 @@ The process is named after the Claude Code version,
 not after the tool:
 
 ```text
-3876865 2.1.332         bfs -S dfs -regextype findutils-default /home/user/temp/agent/.../fixture-tree -maxdepth 1 -ok true {} ;
+3876865 2.1.332         bfs -S dfs -regextype findutils-default ~/temp/agent/.../fixture-tree -maxdepth 1 -ok true {} ;
 ```
 
 Read with `ps -o pid=,comm=,args=` on a bundled `bfs` held open on its `-ok` prompt
@@ -84,7 +84,7 @@ and the two open-source programs that text runs.
 
 ### The shell snapshot replaces both commands with functions
 
-`/home/user/.claude/shell-snapshots/snapshot-bash-1795947620042-oohpu2.sh`
+`~/.claude/shell-snapshots/snapshot-bash-1795947620042-oohpu2.sh`
 (last written 2026-11-29T05:20:20-05:00) holds the functions at lines 104 to 150;
 the Linux branch,
 shortened at the `…` marks,
@@ -93,14 +93,14 @@ is:
 ```sh
 # snapshot-bash-1795947620042-oohpu2.sh, lines 107-125
 function find {
-  if [[ -x /home/user/.local/share/claude/versions/2.1.332 ]]; then
+  if [[ -x ~/.local/share/claude/versions/2.1.332 ]]; then
   if [[ -n ${ZSH_VERSION:-} ]]; then
-    ARGV0=bfs /home/user/.local/share/claude/versions/2.1.332 -S dfs -regextype findutils-default ${1+"$@"}
+    ARGV0=bfs ~/.local/share/claude/versions/2.1.332 -S dfs -regextype findutils-default ${1+"$@"}
   …
   else
-    (exec -a bfs /home/user/.local/share/claude/versions/2.1.332 -S dfs -regextype findutils-default ${1+"$@"})
+    (exec -a bfs ~/.local/share/claude/versions/2.1.332 -S dfs -regextype findutils-default ${1+"$@"})
   fi
-  elif [[ -x /home/user/.local/bin/claude ]]; then
+  elif [[ -x ~/.local/bin/claude ]]; then
   …
   else command find ${1+"$@"}; fi
 }
@@ -116,7 +116,7 @@ function grep {
     case "$_cc_a" in -*-filter*|…|-[Zz]*|-[!-]*[Zz]*|--null|--null-data) command grep ${1+"$@"}; return ;; esac
   done
   …
-    (exec -a ugrep /home/user/.local/share/claude/versions/2.1.332 -G --ignore-files --hidden -I --encoding=UTF-8 --exclude-dir=.git --exclude-dir=.svn --exclude-dir=.hg --exclude-dir=.bzr --exclude-dir=.jj --exclude-dir=.sl ${1+"$@"})
+    (exec -a ugrep ~/.local/share/claude/versions/2.1.332 -G --ignore-files --hidden -I --encoding=UTF-8 --exclude-dir=.git --exclude-dir=.svn --exclude-dir=.hg --exclude-dir=.bzr --exclude-dir=.jj --exclude-dir=.sl ${1+"$@"})
 ```
 
 So the two commands gain a fixed argument prefix,
@@ -389,7 +389,7 @@ the snapshot file is the thing to read.
 
 ```sh
 # run in any bash; prints what the Bash tool's `find` and `grep` are
-SNAP=/home/user/.claude/shell-snapshots/snapshot-bash-1795947620042-oohpu2.sh
+SNAP=~/.claude/shell-snapshots/snapshot-bash-1795947620042-oohpu2.sh
 bash --noprofile --norc -c "
   source $SNAP > /dev/null 2>&1
   type find; type grep; type rg
@@ -406,7 +406,7 @@ Printed on 2026-11-29:
 ```text
 find is a function
 grep is a function
-rg is /home/user/Monochromatic/.cache/search-shadow-bin/rg
+rg is ~/Monochromatic/.cache/search-shadow-bin/rg
 bfs 4.1.1
 ugrep 7.8.4 x86_64-pc-linux-gnu +sse2; -P:pcre2jit; -z:zlib,bzip2,zstd,brotli,7z,tar/pax/cpio/zip
 find (GNU findutils) 4.11.0-modified

@@ -473,7 +473,7 @@ function placeOf({
 
  @example
  ```ts
- asWrittenInTheStepFile({ line: "cd '/home/ubuntu/x'" }); // "cd '\\''/home/ubuntu/x'\\''"
+ asWrittenInTheStepFile({ line: "cd '~/x'" }); // "cd '\\''~/x'\\''"
  ```
  */
 function asWrittenInTheStepFile({ line }: { readonly line: string; }): string {

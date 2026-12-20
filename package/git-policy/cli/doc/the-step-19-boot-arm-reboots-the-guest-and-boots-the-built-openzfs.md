@@ -82,7 +82,7 @@ STEP19-BOOT installed files=6
 STEP19-BOOT read expect=healthy gate=active Result=success nested-unit=ActiveState=active nested-mounted=true underlay-folder=false
 STEP19-BOOT clone-made slot=one clone=zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/one origin=zfsstep19/ROOT/home/monochromatic-git-checkout@git-worktree-clone-origin-one
 STEP19-BOOT read expect=healthy gate=active Result=success nested-unit=ActiveState=active nested-mounted=true underlay-folder=false
-STEP19-BOOT clone-attached=/home/zfs-step19-fixture/home/monochromatic-git-checkout/.claude/worktrees/one
+STEP19-BOOT clone-attached=~/home/monochromatic-git-checkout/.claude/worktrees/one
 STEP19-BOOT healthy-boot read
 STEP19-BOOT read expect=failed gate=failed Result=exit-code nested-unit=ActiveState=inactive nested-mounted=false underlay-folder=false
 STEP19-BOOT no-readiness-record=true
@@ -136,7 +136,7 @@ a direct child of the checkout,
 and the unit the plan writes for it refused:
 
 ```text
-monochromatic-git-policy-cli zfs-root: mountpoint-unusable: the walk to /home/zfs-step19-fixture/home/monochromatic-git-checkout/nested-output refused for `zfsstep19/ROOT/home/vm-builder-output`: the walk held no descriptor. Nothing was mounted.
+monochromatic-git-policy-cli zfs-root: mountpoint-unusable: the walk to ~/home/monochromatic-git-checkout/nested-output refused for `zfsstep19/ROOT/home/vm-builder-output`: the walk held no descriptor. Nothing was mounted.
 ```
 
 That refusal is release code and this round changed none of it:

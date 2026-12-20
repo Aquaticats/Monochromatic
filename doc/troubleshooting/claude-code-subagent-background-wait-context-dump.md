@@ -25,7 +25,7 @@ as quoted in [anthropics/claude-code#105928](https://github.com/anthropics/claud
 
 Traced in the installed executable,
 `2.1.316 (Claude Code)`
-(`/var/home/user/.local/share/claude/versions/2.1.316`,
+(`~/.local/share/claude/versions/2.1.316`,
 a native ELF with its JavaScript bundled).
 The excerpts in section `Root cause` were extracted with `rg --text --only-matching` from that file;
 names are minified.
@@ -97,7 +97,7 @@ it is not the Claude Code cap above.
 
 - Version:
   `2.1.316 (Claude Code)`;
-  the bundle excerpts in section `Verification` come from `/var/home/user/.local/share/claude/versions/2.1.316`.
+  the bundle excerpts in section `Verification` come from `~/.local/share/claude/versions/2.1.316`.
 - Setting in force:
   `~/.claude/settings.json:13` sets `"BASH_MAX_TIMEOUT_MS": "86400000"`;
   `printenv` in the session shows `BASH_MAX_TIMEOUT_MS=86400000` and no `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS`.

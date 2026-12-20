@@ -133,7 +133,7 @@ They do **not** show that ImageMagick promises an all-warnings-fatal switch.
   fc-match 'sans-serif' --format '%{file}\n'
   magick -size 64x64 xc:white \
     -font /usr/share/fonts/google-noto/NotoSans-Regular.ttf \
-    -pointsize 12 -annotate +1+15 test /home/user/temp/agent/font-ok.png
+    -pointsize 12 -annotate +1+15 test ~/temp/agent/font-ok.png
   ```
 
   The sanitizer uses the installed font resolved by `fc-match` and completed
@@ -143,7 +143,7 @@ They do **not** show that ImageMagick promises an all-warnings-fatal switch.
   ```sh
   magick -size 64x64 xc:white -font DejaVu-Sans \
     -pointsize 12 -annotate +1+15 test -regard-warnings \
-    /home/user/temp/agent/font-warning.png
+    ~/temp/agent/font-warning.png
   ```
 
   On this host the quoted `UnableToReadFont` warning appeared while the command returned status 0.

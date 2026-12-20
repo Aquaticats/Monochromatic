@@ -71,7 +71,7 @@ stand-in's search path as the stand-in's own folder,
 then `/usr/bin:/bin`.
 Here `/usr/bin/node` answers,
 so `env node` starts the image's own Node and the suites pass.
-A rented machine keeps the pinned release under `/home/ubuntu/git-policy-cli-rented/node`
+A rented machine keeps the pinned release under `~/git-policy-cli-rented/node`
 (`RENTED_NODE_PREFIX`) with a link at `/usr/local/bin/node`,
 and neither folder was on that path,
 so `env node` found nothing at all and the stand-in never ran.
@@ -103,7 +103,7 @@ With the component installed the fixture still could not find it:
 the move fixtures handed their command a search path of the stand-in folder,
 the test's Node folder and `/usr/bin:/bin`.
 Here `/usr/bin/rustfmt` is a rustup proxy that answers;
-a rented machine keeps the program at `/home/ubuntu/.cargo/bin/rustfmt` and nothing at `/usr/bin`.
+a rented machine keeps the program at `~/.cargo/bin/rustfmt` and nothing at `/usr/bin`.
 
 Each failure is the same class as the root-owned folder of
 `doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`:
@@ -153,7 +153,7 @@ The round's report records that log beside this doc's commit.
 
 ## What does not work
 
-- **Adding `/home/ubuntu/git-policy-cli-rented/node/bin` to the fixtures' paths by hand.**
+- **Adding `~/git-policy-cli-rented/node/bin` to the fixtures' paths by hand.**
   It names one machine's folder in a test,
   and the test would then fail on any other machine.
   `dirname(process.execPath)` is the runtime the test itself runs under,

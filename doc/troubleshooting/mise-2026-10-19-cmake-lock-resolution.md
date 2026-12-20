@@ -29,7 +29,7 @@ mise plugin:cmake    uninstall
 mise plugin:cmake    remove ~/.local/share/mise/plugins/cmake
 mise WARN  failed to load vfox plugin metadata deps for cmake: runtime error: .../hooks/available.lua:1: module ...
         no field package.preload['util']
-        no file '/home/runner/.local/share/mise/plugins/cmake/util.lua'
+        no file '~/.local/share/mise/plugins/cmake/util.lua'
 mise ERROR failed to resolve cmake for linux-arm64: error converting Lua table to PreInstall (no version returned from vfox plugin)
 mise ERROR Version: 2026.10.19 linux-x64 (2026-10-24)
 ```

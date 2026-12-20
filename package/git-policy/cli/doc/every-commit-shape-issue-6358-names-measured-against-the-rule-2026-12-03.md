@@ -145,7 +145,7 @@ with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
   section 9.
 
 The measured binary is one release build of the branch's tree inside the machine,
-kept as `/home/ubuntu/bins/measured` and named by its own digest in the kept log,
+kept as `~/bins/measured` and named by its own digest in the kept log,
 `b355f6d419377d2f3d66a161063fad44ae4244c9f3759551e16ec7ce76f36000`,
 whose `--version` line reads `monochromatic-git-policy-cli 0.6.1-alpha.60, shadowing git at /usr/bin/git`.
 The tree it was built from is commit `c9bf81662c` of this branch,
@@ -744,7 +744,7 @@ One machine rented on OVHcloud,
 flavour `c3-16-flex`,
 made and destroyed by this round.
 The measured binary is one release build of this branch's tree inside the machine,
-kept as `/home/ubuntu/bins/mended`,
+kept as `~/bins/mended`,
 digest `ddd8dafd0ebea9f12f086f8ec667edbce169d639c33d08b6c3bf1e392db52f4d`,
 whose `--version` line reads
 `monochromatic-git-policy-cli 0.6.1-alpha.60, shadowing git at /usr/bin/git` at `git version 2.56.1`.
@@ -1180,7 +1180,7 @@ One machine rented on OVHcloud,
 flavour `c3-16-flex`,
 made and destroyed by this round.
 The measured binary is one release build of this branch's tree inside the machine,
-kept as `/home/ubuntu/bins/read-ahead`,
+kept as `~/bins/read-ahead`,
 digest `edb0ed328e5534b744c2fa43eec01d5a3d8648b0293977fcb112a3cd4f94659e`,
 whose `--version` line reads
 `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git` at `git version 2.56.1`.
@@ -1749,7 +1749,7 @@ One machine rented on OVHcloud,
 flavour `c3-16-flex`,
 made and destroyed by the round.
 The measured binary is one release build of that tree inside the machine,
-kept as `/home/ubuntu/bins/corrected-bytes`,
+kept as `~/bins/corrected-bytes`,
 digest `257fbe151863c023ae32cd08619eda4e92bb663720484eaddccae0cebde5b720`,
 whose `--version` line reads
 `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git` at `git version 2.56.1`.
@@ -1915,7 +1915,7 @@ both files byte for byte main's,
 and the same call on main's own tree at `7ebbcd4efe` exits 101 with the same two errors.
 
 The measured binary is one release build of the branch's tree inside the machine,
-kept as `/home/ubuntu/bins/one-listing`,
+kept as `~/bins/one-listing`,
 digest `5b6ab1e3c991e6bc5b4569896c6ab1b0ba57e9e84f5c5a4e888c42e39246c605`,
 whose `--version` line reads `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git`.
 The tree it was built from is the branch's merge of `origin/main` `1fc710612a`.

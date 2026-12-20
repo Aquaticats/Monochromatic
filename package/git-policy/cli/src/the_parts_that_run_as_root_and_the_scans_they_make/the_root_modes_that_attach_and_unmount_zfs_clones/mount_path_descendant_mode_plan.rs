@@ -305,7 +305,7 @@ pub fn plan_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const inside = isStrictlyUnder('/home/user/Monochromatic/package/output', '/home/user/Monochromatic');
+/// const inside = isStrictlyUnder('~/Monochromatic/package/output', '~/Monochromatic');
 /// ```
 fn is_strictly_under(
     inner: &Path,

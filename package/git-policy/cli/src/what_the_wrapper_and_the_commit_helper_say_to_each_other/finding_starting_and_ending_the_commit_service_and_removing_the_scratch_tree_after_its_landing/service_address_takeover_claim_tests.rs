@@ -31,7 +31,7 @@ const ANSWERED_AT_ONCE: Duration = Duration::from_secs(2);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const root = aFolderOfThisThreadsOwn('claim-held'); // /home/tester/temp/agent/claim-held3f9a1c
+/// const root = aFolderOfThisThreadsOwn('claim-held'); // ~/temp/agent/claim-held3f9a1c
 /// ```
 fn folder(name: &str) -> PathBuf {
     // What: The thread's own runtime directory, named for this control and handed to the thread's cleanup.

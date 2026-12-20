@@ -13,7 +13,7 @@ The first shape is a shell diagnostic printed by the npm shim `bin/agent-browser
 at 22:39:35 local (02:39:35 UTC):
 
 ```text
-/home/user/.local/share/mise/installs/npm-agent-browser/latest/bin/agent-browser: fork: retry: Resource temporarily unavailable
+~/.local/share/mise/installs/npm-agent-browser/latest/bin/agent-browser: fork: retry: Resource temporarily unavailable
 ```
 
 A second agent run printed the same line plus `/bin/sh: fork: retry: Resource temporarily unavailable`

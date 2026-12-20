@@ -2,6 +2,7 @@
 //! which pairs of paths share data blocks,
 //! and the refusal each pair that does not is given.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::may_clone;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -80,12 +81,12 @@ fn zfs_side(
 #[test]
 fn zfs_two_paths_in_one_dataset_are_one_clone_domain() {
     let checkout: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
     let slot: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
+        control_home("user", "Monochromatic/.claude/worktrees/topic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
@@ -98,12 +99,12 @@ fn zfs_two_paths_in_one_dataset_are_one_clone_domain() {
 #[test]
 fn zfs_a_clone_mounted_at_the_destination_is_refused() {
     let checkout: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
     let mounted_clone: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
+        control_home("user", "Monochromatic/.claude/worktrees/topic"),
         CLONE_DATASET,
         CLONE_DEVICE,
     );
@@ -124,12 +125,12 @@ fn zfs_a_clone_mounted_at_the_destination_is_refused() {
 #[test]
 fn zfs_a_clone_source_for_a_checkout_slot_is_refused() {
     let mounted_clone: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
+        control_home("user", "Monochromatic/.claude/worktrees/topic"),
         CLONE_DATASET,
         CLONE_DEVICE,
     );
     let slot: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/next",
+        control_home("user", "Monochromatic/.claude/worktrees/next"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
@@ -155,12 +156,12 @@ fn zfs_a_clone_source_for_a_checkout_slot_is_refused() {
 #[test]
 fn zfs_one_dataset_name_on_two_devices_is_refused() {
     let first: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
     let second: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
+        control_home("user", "Monochromatic/.claude/worktrees/topic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE + 1,
     );
@@ -180,14 +181,14 @@ fn zfs_one_dataset_name_on_two_devices_is_refused() {
 #[test]
 fn zfs_a_side_that_cannot_be_proven_is_refused() {
     let checkout: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
     let unnamed: CloneSide = CloneSide {
         mount_source: None,
         ..zfs_side(
-            "/home/user/Monochromatic/.claude/worktrees/topic",
+            control_home("user", "Monochromatic/.claude/worktrees/topic"),
             CHECKOUT_DATASET,
             CHECKOUT_DEVICE,
         )
@@ -195,7 +196,7 @@ fn zfs_a_side_that_cannot_be_proven_is_refused() {
     let unread: CloneSide = CloneSide {
         device: None,
         ..zfs_side(
-            "/home/user/Monochromatic/.claude/worktrees/other",
+            control_home("user", "Monochromatic/.claude/worktrees/other"),
             CHECKOUT_DATASET,
             CHECKOUT_DEVICE,
         )
@@ -217,7 +218,7 @@ fn zfs_a_side_that_cannot_be_proven_is_refused() {
 #[test]
 fn zfs_and_another_filesystem_are_different_filesystems() {
     let checkout: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
@@ -230,7 +231,8 @@ fn zfs_and_another_filesystem_are_different_filesystems() {
     let reason: String = clone_domain_refusal(&checkout, &overlay)
         .expect("a ZFS path and an overlay path are no one domain");
     assert!(
-        reason.contains("/home/user/Monochromatic") && reason.contains("/fixtures/topic"),
+        reason.contains(control_home("user", "Monochromatic"))
+            && reason.contains("/fixtures/topic"),
         "{reason}"
     );
     assert!(
@@ -453,12 +455,12 @@ fn the_read_facts_make_one_filesystem_one_clone_domain_and_two_filesystems_two()
 #[test]
 fn zfs_two_dataset_names_on_one_device_are_refused() {
     let first: CloneSide = zfs_side(
-        "/home/user/Monochromatic",
+        control_home("user", "Monochromatic"),
         CHECKOUT_DATASET,
         CHECKOUT_DEVICE,
     );
     let second: CloneSide = zfs_side(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
+        control_home("user", "Monochromatic/.claude/worktrees/topic"),
         CLONE_DATASET,
         CHECKOUT_DEVICE,
     );

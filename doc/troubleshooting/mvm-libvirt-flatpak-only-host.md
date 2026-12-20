@@ -48,9 +48,9 @@ verbatim:
 
 ```text
 SubprocessError: Command failed: virsh --connect 'qemu:///session' list --all
-    at getErrorInstance (file:///var/home/user/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:3:15068)
-    at getResultError (file:///var/home/user/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:3:14881)
-    at spawnSubprocess (file:///var/home/user/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:4:704)
+    at getErrorInstance (file:///~/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:3:15068)
+    at getResultError (file:///~/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:3:14881)
+    at spawnSubprocess (file:///~/Monochromatic/package/mvm/cli/dist/final/node/ephemeral-run-B0EZr1RU.mjs:4:704)
 ```
 
 Before those lines Node printed one minified line of the bundled source,
@@ -119,7 +119,7 @@ This host provides neither executable outside a Flatpak sandbox.
 Probes run on 2026-10-05:
 
 - `command -v virsh virtiofsd` finds neither.
-- `command -v qemu-img` finds `/home/user/.local/share/mise/shims/qemu-img`,
+- `command -v qemu-img` finds `~/.local/share/mise/shims/qemu-img`,
   but running it fails:
   `mise ERROR No version is set for shim: qemu-img`.
   The shim belongs to an Android SDK tool that is not active in this repository.
@@ -455,11 +455,11 @@ Kept because the two scanner runs used them and their evidence refers to them.
 ### Bridge `virsh` and `qemu-img` into the Flatpak with shims
 
 The Windows-native scanner run on 2026-10-05 used these scratch shims,
-retained at `/home/user/temp/agent/scanner-windows-native-20261005/shim/`,
+retained at `~/temp/agent/scanner-windows-native-20261005/shim/`,
 with that directory first on `PATH` for the `mvm` CLI:
 
 ```js
-// /home/user/temp/agent/scanner-windows-native-20261005/shim/virsh
+// ~/temp/agent/scanner-windows-native-20261005/shim/virsh
 #!/usr/bin/env node
 // Scratch bridge: this host's only libvirt client lives in the virt-manager Flatpak, while mvm spawns bare `virsh`.
 const { spawnSync } = require('node:child_process');

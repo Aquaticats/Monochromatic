@@ -63,7 +63,7 @@ it does not establish which layout this Fold emulator should choose.
 
 Android's public framework does establish why a replacement IME is a valid occlusion probe.
 The local SDK source,
-`/home/user/Android/Sdk/sources/android-37.0/android/inputmethodservice/InputMethodService.java:2389-2400`,
+`~/Android/Sdk/sources/android-37.0/android/inputmethodservice/InputMethodService.java:2389-2400`,
 checks whether an IME should show its input view:
 
 ```java
@@ -111,7 +111,7 @@ The floating Gboard also explains why the selected deck did not lift in that pro
 `adb -s emulator-5554 shell dumpsys window` reported a visible IME
 `InsetsSource` frame `[0,2152][2076,2152]` and an IME bottom-inset hint of `0`,
 despite its separately reported keyboard touchable region.
-`/home/user/Android/Sdk/sources/android-37.0/android/view/InsetsSource.java:441-457`
+`~/Android/Sdk/sources/android-37.0/android/view/InsetsSource.java:441-457`
 returns no inset without an intersection,
 and otherwise maps IME intersection height to a bottom inset:
 
@@ -402,7 +402,7 @@ app-observable keyboard API lacks geometry or that all overlay approaches fail.
 - Check the installed emulator and Gboard versions:
 
   ```sh
-  /home/user/Android/Sdk/emulator/emulator -version
+  ~/Android/Sdk/emulator/emulator -version
   adb -s emulator-5554 shell dumpsys package com.google.android.inputmethod.latin
   ```
 
@@ -449,7 +449,7 @@ app-observable keyboard API lacks geometry or that all overlay approaches fail.
   shorter probe was a positive control for occlusion;
   it was not a valid measurement of a 300dp keyboard.
 - With the selected Search study focused on the 2076 × 2152px inner panel,
-  the repeatable scratch harness `/home/user/temp/agent/probe-fold-gboard.mjs` verified a focused
+  the repeatable scratch harness `~/temp/agent/probe-fold-gboard.mjs` verified a focused
   `EditText` and reported Gboard touchable regions `[19,790,157,1436]` and `[0,2074,2076,2152]`,
   without a key-sized region.
   Opening the side toolbar menu at `(90,1360)` and tapping
@@ -489,7 +489,7 @@ app-observable keyboard API lacks geometry or that all overlay approaches fail.
 ### Disposable keyboard-free Fold attempt
 
 A separate Pixel 9 Pro Fold API 37 AVD was created under
-`/home/user/temp/agent/fold-no-hardware-avd/` without copying the active user AVD.
+`~/temp/agent/fold-no-hardware-avd/` without copying the active user AVD.
 Its generated `config.ini` says `hw.keyboard=no`,
 `hw.ramSize=2G`,
 and `hw.lcd.density=390`.

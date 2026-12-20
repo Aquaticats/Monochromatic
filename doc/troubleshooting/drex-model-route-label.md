@@ -312,10 +312,10 @@ Raw result:
 The historical invocation was:
 
 ```bash
-# Run from /var/home/user/Monochromatic; historical invocation, not a command to repeat over retained evidence.
+# Run from ~/Monochromatic; historical invocation, not a command to repeat over retained evidence.
 MISE_AUTO_INSTALL=false mise --no-hooks exec --no-deps --fresh-env \
   --allow-env AUTO_MODE_NACE_DREX_API_KEY -- \
-  node /home/user/temp/agent/nace-drex-auto-mode-eval-2026-09-28/run.mjs
+  node ~/temp/agent/nace-drex-auto-mode-eval-2026-09-28/run.mjs
 ```
 
 The harness uses create-new result files.

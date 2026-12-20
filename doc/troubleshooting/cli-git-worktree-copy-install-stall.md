@@ -43,17 +43,17 @@ from a linked worktree of this repository,
 the wrapped command
 
 ```sh
-git worktree add --detach /var/home/user/worktrees/ccc-premerge 5f513eb64
+git worktree add --detach ~/worktrees/ccc-premerge 5f513eb64
 ```
 
 staged about 2 GB of ignored files beside the destination
-(`/var/home/user/worktrees/.cli-git-worktree-copy-EwlgHt`) and then made no visible progress and did not exit.
+(`~/worktrees/.cli-git-worktree-copy-EwlgHt`) and then made no visible progress and did not exit.
 
 While it ran,
 wrapped Git commands in other linked worktrees failed with exit `2` and:
 
 ```text
-cli-git: timed out waiting for active worktree-copy settlement under "/var/home/user/Monochromatic/.git".
+cli-git: timed out waiting for active worktree-copy settlement under "~/Monochromatic/.git".
 ```
 
 The contention record in `doc/troubleshooting/cli-git-linked-worktree-settlement-contention.md` (on `main`)
@@ -258,9 +258,9 @@ invoking directory
 which is inside the ignored tree the copy selects.
 Measured on 2026-09-26 with `du --summarize --bytes` and `find -type f | wc --lines`:
 
-- `/var/home/user/Monochromatic/node_modules/.monochromatic`:
+- `~/Monochromatic/node_modules/.monochromatic`:
   8,800,332,401 bytes in 499,257 files;
-- `/var/home/user/worktrees/translation-repair/node_modules/.monochromatic`:
+- `~/worktrees/translation-repair/node_modules/.monochromatic`:
   713,625,306 bytes in 34,399 files.
 
 A freshly installed linked worktree

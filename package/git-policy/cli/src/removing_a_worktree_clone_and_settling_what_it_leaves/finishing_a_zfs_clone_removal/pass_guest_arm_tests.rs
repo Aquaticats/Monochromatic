@@ -85,7 +85,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_FINISH_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_FINISH_ROOT";
 
 /// The guest directory the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-16-finish-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-16-finish-fixture";
 /// The pool the arm builds when the driver names none.
 const DEFAULT_POOL: &str = "zfsstep16finish";
 /// The clone's own first snapshot.

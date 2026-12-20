@@ -2512,7 +2512,7 @@ in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax
   each `--all-targets -- -D warnings`,
   and each finishing with no finding;
 - the repository's linter from the worktree's root,
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli`:
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli`:
   no `markdown/semantic-line-breaks` finding,
   no `rust/file-order-in-folder` finding,
   no `rust/max-lines` finding on a file this round created,
@@ -4587,7 +4587,7 @@ in the commits `5cba92ab2a`,
 
 What it covers:
 
-the F3 finding of the second-pass read of `0.6.1-alpha.58` (`/home/user/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`,
+the F3 finding of the second-pass read of `0.6.1-alpha.58` (`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`,
 which expires a day after its last change),
 the rule that decides whether an ignored entry stands on another file system,
 the states that rule answers for,

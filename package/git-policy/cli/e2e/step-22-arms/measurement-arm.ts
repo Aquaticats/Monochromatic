@@ -11,7 +11,7 @@
 
  @example
  ```ts
- const pulled = await measureStep22({ chosen, home: '/home/somebody' });
+ const pulled = await measureStep22({ chosen, home: '~' });
  ```
  */
 
@@ -73,7 +73,7 @@ const armStepLog = 'guest-arm.log';
 
  @example
  ```ts
- await layThePools({ chosen, home: '/home/somebody' });
+ await layThePools({ chosen, home: '~' });
  ```
  */
 export async function layThePools({
@@ -123,7 +123,7 @@ export async function layThePools({
 
  @example
  ```ts
- const pulled = await measureStep22({ chosen, home: '/home/somebody' });
+ const pulled = await measureStep22({ chosen, home: '~' });
  ```
  */
 export async function measureStep22({

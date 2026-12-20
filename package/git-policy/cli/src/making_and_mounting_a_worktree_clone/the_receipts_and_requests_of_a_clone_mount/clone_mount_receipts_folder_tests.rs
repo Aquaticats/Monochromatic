@@ -20,6 +20,7 @@
 //! const folder = ReceiptsFolder.at(fixture('receipts'), process.getuid()); folder.publish(receipt);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     DIRECTORY_MODE,
     RECEIPT_MODE,
@@ -64,7 +65,7 @@ fn receipt() -> CloneMountReceipt {
             device: 2049,
             inode: 3,
             source: String::from("zpcachyos/nosnap/clones/one"),
-            canonical_path: String::from("/home/user/repo/.claude/worktrees/one"),
+            canonical_path: String::from(control_home("user", "repo/.claude/worktrees/one")),
         }),
         failed_step: None,
         errno: None,
@@ -487,7 +488,7 @@ fn a_receipt_no_reader_accepts_is_not_written() {
         device: 2049,
         inode: 3,
         source: String::from("a source with a space"),
-        canonical_path: String::from("/home/user/repo/.claude/worktrees/one"),
+        canonical_path: String::from(control_home("user", "repo/.claude/worktrees/one")),
     });
     let refusal: ReceiptsRefusal = folder
         .publish(&receipt)

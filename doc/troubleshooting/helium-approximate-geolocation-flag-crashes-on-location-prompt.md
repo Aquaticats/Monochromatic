@@ -362,7 +362,7 @@ zstdcat /var/lib/systemd/coredump/core.helium.<...>.zst \
 
 The earlier record's AppArmor additions in `/etc/apparmor.d/local/coredumpctl`
 and `/etc/apparmor.d/local/coredumpctl_gdb` still name the deleted 2026-11-27 incident folder
-under `/home/user/temp/agent/`.
+under `~/temp/agent/`.
 They now match nothing.
 
 ## Upstream filing decision

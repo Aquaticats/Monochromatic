@@ -62,8 +62,9 @@ pub(super) fn install_missing_distribution_packages(ctx: &Context) -> Vec<(Strin
 pub(super) fn retire_system_managed_copies(
     ctx: &Context,
     failed: &[(String, String)],
+    processes: &super::the_processes_using_a_copy::ProcessesUsingCopies,
 ) -> super::old_copy_apply::OldCopyOutcome {
-    return managed_copies::retire_managed_copies(ctx, failed);
+    return managed_copies::retire_managed_copies(ctx, failed, processes);
 }
 
 /// A tool with aliases must use the same primary executable for both verification and linking.

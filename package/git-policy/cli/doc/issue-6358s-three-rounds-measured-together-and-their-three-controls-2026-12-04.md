@@ -85,14 +85,14 @@ each from a clean tree of its own:
   from the tree the round's `native:rented:check` pushed,
   `git rev-parse HEAD` = `5dde2ed84e` (the commit named in section 2 of the round's report),
   built with `cargo build --locked --offline --release --bin monochromatic-git-policy-cli` in
-  `/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli`;
+  `~/git-policy-cli-rented/repository/package/git-policy/cli`;
   the log line is ``Finished `release` profile [optimized] target(s) in 2m 23s``;
   the executable is 33,864,320 bytes and its sha-256 is
   `b548f35827396482692696eb6075d5fa13de16888fdad2560dfe60c030adc299`;
   `--version` reads `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git`.
 - **the tree before the issue's three merges**,
   `e63e25e6cc`,
-  unpacked from an archive of that commit into `/home/ubuntu/trees/tree-before-the-three-merges`
+  unpacked from an archive of that commit into `~/trees/tree-before-the-three-merges`
   and built in that folder with the same `cargo` line and a build folder of its own;
   the log line is ``Finished `release` profile [optimized] target(s) in 2m 23s``;
   the executable is 33,773,840 bytes and its sha-256 is
@@ -102,7 +102,7 @@ each from a clean tree of its own:
 Each build was made once:
 the harness runs the two binaries it is given and builds nothing.
 Its own first line names both,
-`MEASURE binary=/home/ubuntu/bins/main-tip binary_before=/home/ubuntu/bins/tree-before-the-three-merges`,
+`MEASURE binary=~/bins/main-tip binary_before=~/bins/tree-before-the-three-merges`,
 and the two paths hold the two executables the digests above name.
 
 The machine's own clock dated the builds

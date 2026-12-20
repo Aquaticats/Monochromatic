@@ -45,7 +45,7 @@ so this removes the same mapping without a measured freeze reduction here.
   and `helium-browser` typed in a terminal.
 - `${HOME}/.local/share/applications/helium.desktop` is a copy of the package's
   `/usr/share/applications/helium.desktop` with only its three `Exec=` lines changed to
-  `/usr/bin/node /home/user/.local/lib/helium/launcher.ts`,
+  `/usr/bin/node ~/.local/lib/helium/launcher.ts`,
   keeping `%U` and `--incognito`.
   `/usr/bin/node` comes from the Arch `nodejs` package (`26.13.1`);
   the old exposure path `${HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/node` does not exist here.

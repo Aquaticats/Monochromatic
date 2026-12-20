@@ -48,7 +48,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const held = { namespace: 'mnt:[4026532001]', task: 4242, mountPoint: '/home/user/.cache/cli-git/staged-7' };
+/// const held = { namespace: 'mnt:[4026532001]', task: 4242, mountPoint: '~/.cache/cli-git/staged-7' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AProvenHolder {

@@ -25,7 +25,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Adoption = { checkout: '/home/user/Monochromatic', device: 66306, inode: 1234567 };
+/// type Adoption = { checkout: '~/Monochromatic', device: 66306, inode: 1234567 };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdoptRequest {
@@ -72,7 +72,7 @@ pub struct HolderScanInvocation {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RecordCheckout = { checkout: '/home/user/Monochromatic', replace: '9876543210987654321' | undefined };
+/// type RecordCheckout = { checkout: '~/Monochromatic', replace: '9876543210987654321' | undefined };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RecordCheckoutRequest {
@@ -95,7 +95,7 @@ pub struct RecordCheckoutRequest {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WriteBootUnits = { checkout: '/home/user/Monochromatic', print: false, replace: false };
+/// type WriteBootUnits = { checkout: '~/Monochromatic', print: false, replace: false };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WriteBootUnitsRequest {

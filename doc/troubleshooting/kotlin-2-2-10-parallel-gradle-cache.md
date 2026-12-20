@@ -113,12 +113,12 @@ Versions and source:
   tag `v2.2.10`,
   commit `c448af19ded1b1a4e96e9af6412cd9acb100ce1a`.
 - Source clone:
-  `/home/user/temp/agent/kotlin-2026-09-08`.
+  `~/temp/agent/kotlin-2026-09-08`.
 
 The triggering harness started these two commands in parallel from the same worktree:
 
 ```text
-cd /var/home/user/temp/agent/music-player-theme-compose-prototype
+cd ~/temp/agent/music-player-theme-compose-prototype
 mise run //package/music-player/android-app:prototype:build
 mise run //package/music-player/android-app:lint
 ```

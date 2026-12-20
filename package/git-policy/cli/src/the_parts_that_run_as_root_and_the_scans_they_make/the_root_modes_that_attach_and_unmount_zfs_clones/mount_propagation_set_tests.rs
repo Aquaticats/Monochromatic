@@ -20,6 +20,7 @@
 
 use super::*;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::PathBuf;
 
 /// What:
@@ -45,7 +46,7 @@ fn row(
             .iter()
             .map(|field| return String::from(*field))
             .collect(),
-        mount_point: PathBuf::from("/home/user/Monochromatic"),
+        mount_point: PathBuf::from(control_home("user", "Monochromatic")),
         filesystem_type: String::from("zfs"),
         source: String::from("pool/home/monochromatic-git-checkout"),
         mount_options: mount_options

@@ -224,7 +224,7 @@ so the only supported divergence point is an inclusive fork
 
 - `dsh --version` prints `0.2.1-alpha.4`.
 - Install root:
-  `/var/home/user/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0`,
+  `~/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0`,
   npm package `@deepseek-ai/dsh@0.2.1-alpha.4`
   (`repository` field:
   [deepseek-ai/deepseek-harness][upstream],
@@ -247,7 +247,7 @@ prints the capability catalogs below.
 
 ```bash
 # harness: enumerate the edit capability surface of the installed dsh dist
-D=/var/home/user/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0/node_modules/.pnpm
+D=~/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0/node_modules/.pnpm
 S=$(ls -d "$D"/@deepseek-ai+dsh-api-session-controller@*/node_modules/@deepseek-ai/dsh-api-session-controller/lib/types)
 echo '--- A: outward session verbs (session.d.ts) ---'
 grep --only-matching --extended-regexp '^    [a-zA-Z]+\(' "$S/client/contract/session.d.ts"

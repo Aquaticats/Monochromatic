@@ -58,7 +58,7 @@ The script writes the run's end mark into the gate's own log as its second to la
 in `gateScriptOf` at `bin/native-rented-gate-script.ts:416`:
 
 ```sh
-printf '%s %s%s\n' "$(date +%s)" 'GATE-END=' "$gate_status" | tee --append /home/ubuntu/git-policy-cli-rented/rented-gate.log
+printf '%s %s%s\n' "$(date +%s)" 'GATE-END=' "$gate_status" | tee --append ~/git-policy-cli-rented/rented-gate.log
 ```
 
 It then exits with that same status,

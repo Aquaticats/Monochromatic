@@ -244,7 +244,7 @@ impl TheRoutePlaces {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const cache = places.theCacheOrWhy(); // '/home/someone/.cache' | throws
+    /// const cache = places.theCacheOrWhy(); // '~/.cache' | throws
     /// ```
     pub(crate) fn the_cache_or_why(&self) -> Result<PathBuf, String> {
         let Some(home) = self.home.as_ref() else {

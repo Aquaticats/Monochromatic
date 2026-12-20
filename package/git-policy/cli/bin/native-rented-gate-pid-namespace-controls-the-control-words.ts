@@ -201,7 +201,7 @@ export function controlsRanCountOf({ text }: { readonly text: string; }): Stated
 
  @example
  ```ts
- stepEnvironmentWords(); // ['HOME=/home/ubuntu', 'CARGO_HOME=/home/ubuntu/.cargo', ...]
+ stepEnvironmentWords(); // ['HOME=~', 'CARGO_HOME=~/.cargo', ...]
  ```
  */
 export function stepEnvironmentWords(): readonly string[] {

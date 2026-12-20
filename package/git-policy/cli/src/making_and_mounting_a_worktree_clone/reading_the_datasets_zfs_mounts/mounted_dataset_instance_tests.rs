@@ -16,6 +16,8 @@
 //! expect(datasetMountsOf(table).map((row) => row.dataset)).toEqual(['pool/a', 'pool/b']);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     MountedDatasetInstance,
     dataset_mounts_of,
@@ -40,7 +42,7 @@ use std::path::{
 const CHECKOUT_DATASET: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-checkout";
 
 /// The checkout the controls name.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// Only a `zfs` row is a dataset mount,
 /// and the tmpfs and root rows beside it are left out.
@@ -75,7 +77,7 @@ fn a_bind_mount_of_a_subtree_shows_a_deeper_root() {
         41,
         1,
         "/.claude",
-        "/home/user/Monochromatic-subtree",
+        control_home("user", "Monochromatic-subtree"),
         "zfs",
         CHECKOUT_DATASET,
     );
@@ -121,7 +123,7 @@ fn a_row_in_words_names_what_a_person_goes_to_look_at() {
     );
     let subtree: MountedDatasetInstance = MountedDatasetInstance {
         dataset: String::from(CHECKOUT_DATASET),
-        mount_point: PathBuf::from("/home/user/bound"),
+        mount_point: PathBuf::from(control_home("user", "bound")),
         root: PathBuf::from("/sub"),
     };
     assert!(

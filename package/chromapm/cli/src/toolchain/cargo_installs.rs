@@ -72,6 +72,14 @@ use super::published_archive::{
 };
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
+/// Imports the running processes of this account that execute or map a copy,
+/// the words for how many still use it,
+/// and the line naming a process whose record could not be read.
+use super::the_processes_using_a_copy::{
+    ProcessesUsingCopies,
+    processes_still_using_it,
+    the_line_about_processes_this_run_cannot_read,
+};
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -292,7 +300,9 @@ pub fn finished_versions_of(
 /// Deletes every version directory of the crate that is older than the newest finished one,
 /// and returns the paths deleted.
 /// Why:
-/// A repository-published tool is never kept in an older version once a newer one is installed.
+/// A repository-published tool is never kept in an older version once a newer one is installed,
+/// except one a running process still executes or maps,
+/// which a later install removes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,15 +312,54 @@ pub fn remove_older_than_newest(
     toolchain_root: &Path,
     crate_name: &str,
 ) -> Result<Vec<PathBuf>, ToolchainError> {
+    let (removed, _kept) = remove_older_than_newest_with_kept(toolchain_root, crate_name)?;
+    return Ok(removed);
+}
+
+/// What:
+/// Deletes every version directory of the crate older than the newest finished one that no running process still
+/// executes or maps,
+/// and returns the paths deleted and the lines naming the copies a process kept.
+/// Why:
+/// Removing a copy a process executes or maps unlinks the file under that process,
+/// while the owner wants the older copies removed,
+/// so the keep only postpones the removal to a later install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function removeOlderThanNewestWithKept(root: string, crate: string): [string[], string[]]
+/// ```
+pub fn remove_older_than_newest_with_kept(
+    toolchain_root: &Path,
+    crate_name: &str,
+) -> Result<(Vec<PathBuf>, Vec<String>), ToolchainError> {
     let Some(newest) = newest_installed(toolchain_root, crate_name) else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     };
+    let candidates: Vec<(String, PathBuf)> = version_names(toolchain_root, crate_name)
+        .into_iter()
+        .filter(|name| return compare_versions(name, &newest) == Ordering::Less)
+        .map(|name| {
+            let directory: PathBuf = version_directory(toolchain_root, crate_name, &name);
+            return (name, directory);
+        })
+        .collect();
+    if candidates.is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let processes = ProcessesUsingCopies::read();
     let mut removed: Vec<PathBuf> = Vec::new();
-    for name in version_names(toolchain_root, crate_name) {
-        if compare_versions(&name, &newest) != Ordering::Less {
+    let mut kept: Vec<String> = Vec::new();
+    for (_, directory) in candidates {
+        let held_by: usize = processes.count_holding(&directory);
+        if held_by > 0 {
+            kept.push(format!(
+                "older managed copy {} of {crate_name} is kept: {}; a later install removes it once none does",
+                shown_in_a_sentence(&directory),
+                processes_still_using_it(held_by)
+            ));
             continue;
         }
-        let directory: PathBuf = version_directory(toolchain_root, crate_name, &name);
         if let Err(error) = fs::remove_dir_all(&directory) {
             return Err(ToolchainError::failure(format!(
                 "cannot remove the superseded {}: {error}",
@@ -319,7 +368,10 @@ pub fn remove_older_than_newest(
         }
         removed.push(directory);
     }
-    return Ok(removed);
+    if let Some(line) = the_line_about_processes_this_run_cannot_read(&processes) {
+        kept.push(line);
+    }
+    return Ok((removed, kept));
 }
 
 /// What:

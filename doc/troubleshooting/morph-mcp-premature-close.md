@@ -27,7 +27,7 @@ https://api.morphllm.com/v1/chat/completions: Premature close
 ```
 
 This is not the local missing-key or bad-key-format symptom.
-The same key from `/home/user/.pi/agent/mcp.json` works with native `fetch`,
+The same key from `~/.pi/agent/mcp.json` works with native `fetch`,
 and both `morph-v3-fast` and `morph-v3-large` return `HTTP 200` when called outside MCP.
 
 ## Root cause
@@ -157,7 +157,7 @@ Versions and package artifacts checked:
 - `openai` 4.104.0,
    npm integrity `sha512-p99EFNsA/yX6UhVO93f5kJsDRLAg+CTA2RBqdHK4RtK8u5IJw32Hyb2dTGKbnnFmnuoBv5r7Z2CURI9sGZpSuA==`.
 
-The configured Pi MCP key lives in `/home/user/.pi/agent/mcp.json` under server `morph`.
+The configured Pi MCP key lives in `~/.pi/agent/mcp.json` under server `morph`.
 The raw test printed only a SHA-256 fingerprint prefix,
 not the key value.
 
@@ -190,7 +190,7 @@ The API host is reachable from this machine.
 An unauthenticated models request returned a structured Morph 401 JSON error through Cloudflare:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 curl --silent --show-error --include --max-time 20 https://api.morphllm.com/v1/models
 ```
 
@@ -209,7 +209,7 @@ A chat-completions request with an invalid test key also returns a structured 40
 not `Premature close`:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 curl --silent --show-error --include --max-time 20 --request POST \
   --url https://api.morphllm.com/v1/chat/completions \
   --header 'Authorization: Bearer invalid-test-key' \
@@ -230,11 +230,11 @@ Dashboard: https://morphllm.com/dashboard
 
 ### Rotated-key raw API requests
 
-A raw native `fetch` request using the key from `/home/user/.pi/agent/mcp.json` succeeds for both Morph Apply models:
+A raw native `fetch` request using the key from `~/.pi/agent/mcp.json` succeeds for both Morph Apply models:
 
 ```text
 # node script output, key not printed
-Config path: /home/user/.pi/agent/mcp.json
+Config path: ~/.pi/agent/mcp.json
 Morph-keyed server count: 1
 
 Server: morph
@@ -268,7 +268,7 @@ The OpenAI SDK fails when it uses its default Node transport:
 ```text
 # node script output, key not printed
 Imported OpenAI from:
-/home/user/.local/share/mise/installs/npm-morphllm-morphmcp/latest/lib/node_modules/
+~/.local/share/mise/installs/npm-morphllm-morphmcp/latest/lib/node_modules/
 @morphllm/morphmcp/node_modules/openai/index.mjs
 OpenAI SDK morph-v3-fast: error elapsed_ms=311
 Error name: FetchError
@@ -295,7 +295,7 @@ TLS verification failed because the wildcard certificate expired on 2025-11-05,
 and an insecure fetch returned Vercel `DEPLOYMENT_NOT_FOUND`:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 openssl s_client -servername status.morphllm.com -connect status.morphllm.com:443 </dev/null 2>/dev/null \
   | openssl x509 -noout -dates -subject
 curl --silent --show-error --include --insecure --max-time 20 https://status.morphllm.com/
@@ -369,7 +369,7 @@ It avoids blocking work on a remote body-read failure.
 
 ## What does not work
 
-- Rotating the key in `/home/user/.pi/agent/mcp.json` did not fix MCP tool calls.
+- Rotating the key in `~/.pi/agent/mcp.json` did not fix MCP tool calls.
 - Reconnecting Morph MCP metadata did not fix MCP tool calls.
 - Changing the lazy edit snippet from a full replacement to `// ... existing code ...` markers did not change the
   failure.
@@ -393,7 +393,7 @@ or `node-fetch`.
 The following searches returned no matching open or closed issues or pull requests:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 gh search issues --owner morphllm --state open --limit 20 \
   '"Premature close" "Invalid response body" "chat/completions" morphmcp'
 gh search issues --owner morphllm --state closed --limit 20 \
@@ -457,7 +457,7 @@ Invalid response body while trying to fetch https://api.morphllm.com/v1/chat/com
 
 ## Evidence gathered
 
-- The configured key from `/home/user/.pi/agent/mcp.json` works with native `fetch` against
+- The configured key from `~/.pi/agent/mcp.json` works with native `fetch` against
   `https://api.morphllm.com/v1/chat/completions`.
 - `morph-v3-fast` and `morph-v3-large` both return `HTTP 200` with native `fetch`.
 - OpenAI 4.104.0 fails with `ERR_STREAM_PREMATURE_CLOSE` when it uses its default Node `node-fetch` transport.

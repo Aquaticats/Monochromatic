@@ -106,7 +106,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_DESTRUCTION_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_DESTRUCTION_ROOT";
 
 /// The guest directory the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-15-destruction-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-15-destruction-fixture";
 /// The pool the arm builds when the driver names none.
 const DEFAULT_POOL: &str = "zfsstep15destruction";
 /// The clone's own first snapshot.

@@ -64,7 +64,7 @@ const FIELD_OWNER: &str = "owner";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = { entry: readOf('/home/user/Monochromatic'), wantedOwner: 1000 };
+/// const facts = { entry: readOf('~/Monochromatic'), wantedOwner: 1000 };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BootProtectionFacts {

@@ -48,7 +48,7 @@ The installed binary is byte-identical to Anthropic's published release,
 so no local tool (tweakcc or otherwise) contributed the text or the check.
 
 ```bash
-sha256sum /home/user/.local/share/claude/versions/2.1.274
+sha256sum ~/.local/share/claude/versions/2.1.274
 # 15e2d05148f801b5774032faad87e624ecd172e9903288bda448b892eb58fa07
 
 dist=https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819
@@ -75,8 +75,8 @@ Each excerpt in section `Source trace` is the literal output of the command show
 Detector and threshold:
 
 ```bash
-rg -a -U -o -m2 '(?s).{300}standalone sleep .{300}' /home/user/.local/share/claude/versions/2.1.274 | tr -d '\000'
-rg -a -U -o -m3 '(?s)Wsn=.{0,120}' /home/user/.local/share/claude/versions/2.1.274 | tr -d '\000'
+rg -a -U -o -m2 '(?s).{300}standalone sleep .{300}' ~/.local/share/claude/versions/2.1.274 | tr -d '\000'
+rg -a -U -o -m3 '(?s)Wsn=.{0,120}' ~/.local/share/claude/versions/2.1.274 | tr -d '\000'
 ```
 
 ```js
@@ -111,9 +111,9 @@ and both sit in the Bash tool's `validateInput`:
 
 ```bash
 rg -a -U -o -m1 '(?s).{230}let h=Ops\(n\.command\).{60}' \
-  /home/user/.local/share/claude/versions/2.1.274 | tr -d '\000'
+  ~/.local/share/claude/versions/2.1.274 | tr -d '\000'
 rg -a -U -o -m2 '(?s).{320}Do not chain shorter sleeps to work around this block\..{40}' \
-  /home/user/.local/share/claude/versions/2.1.274 | tr -d '\000'
+  ~/.local/share/claude/versions/2.1.274 | tr -d '\000'
 ```
 
 Site one,

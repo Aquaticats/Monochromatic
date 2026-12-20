@@ -31,7 +31,7 @@ worktree `.claude/worktrees/mutation-controls-0528`.
   4720/4720,
   exit status 0,
   Clippy finished.
-  Log `/var/home/user/temp/agent/gate/gpc-gate-planted-control-and-durable-survivors-20261104T070548-0500.log`,
+  Log `~/temp/agent/gate/gpc-gate-planted-control-and-durable-survivors-20261104T070548-0500.log`,
   image tag `gpc-gate-planted-control-and-durable-survivors-20261104T070548-0500` (the unit has ended).
 - `lint:types` and `lint:oxlint:paths` on the two edited `bin/` files are clean.
 
@@ -43,7 +43,7 @@ worktree `.claude/worktrees/mutation-controls-0528`.
   `mise run //package/git-policy/cli:native:mutation:planted` with `GIT_POLICY_NATIVE_IMAGE_TAG` set to the image tag above,
   as its own capped systemd unit.
   It was started once as unit `mutctl-planted-0528` and stopped at the owner's request after
-  its first control (log `/var/home/user/temp/agent/mutation-controls-0528/planted.log`,
+  its first control (log `~/temp/agent/mutation-controls-0528/planted.log`,
   no result recorded).
   No unit is running.
   The two controls to watch are "self-exclusion by identity and content" and "worktree copy recovery leaves a live owner's journal".

@@ -105,7 +105,7 @@ pub const DIGEST_DIGITS_IN_AN_ABSTRACT_NAME: usize = 16;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// thePlaceADirectoryNames('/home/u/missing/../run') // '/var/home/u/run'
+/// thePlaceADirectoryNames('~/missing/../run') // '~/run'
 /// ```
 fn the_place_a_directory_names(directory: &Path) -> PathBuf {
     // The whole spelling resolving is the ordinary case, and the file system itself decides it.
@@ -163,7 +163,7 @@ fn the_place_a_directory_names(directory: &Path) -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// abstractNameOf('/home/u/temp/agent/some-long-scratch-folder/run', '3f9a…') // 'monochromatic-git-policy-cli/1000/0123456789abcdef/3f9a…'
+/// abstractNameOf('~/temp/agent/some-long-scratch-folder/run', '3f9a…') // 'monochromatic-git-policy-cli/1000/0123456789abcdef/3f9a…'
 /// ```
 pub fn abstract_name_of(
     runtime_dir: &Path,
@@ -315,7 +315,7 @@ pub fn abstract_name_column(name: &str) -> Vec<u8> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// listeningNamesOf('/home/u/run') // ['monochromatic-git-policy-cli/1000/0123456789abcdef/3f9a…']
+/// listeningNamesOf('~/run') // ['monochromatic-git-policy-cli/1000/0123456789abcdef/3f9a…']
 /// ```
 pub fn listening_names_of(
     runtime_dir: &Path,

@@ -33,7 +33,7 @@ The next reader needs to plant none of them again.
 
 Every fault was a copy of the pristine file,
 planted as an **uncommitted edit in the rented machine's own checkout**,
-`/home/ubuntu/git-policy-cli-rented/repository`:
+`~/git-policy-cli-rented/repository`:
 the faulted copy was pushed to that machine's `/mnt/shared`,
 a runner copied the tree's own bytes aside,
 put the faulted copy in place,
@@ -296,7 +296,7 @@ That log's panic line is:
 
 and the message its control printed begins:
 
-`the refusal says what it cost, and this one is the clone-mount configuration /home/ubunt…`
+`the refusal says what it cost, and this one is the clone-mount configuration ~…`
 
 The log holds the whole sentence.
 
@@ -397,7 +397,7 @@ That log's panic line is:
 
 and the message its control printed begins:
 
-`the refusal is the record's own: checkout propagation: already-private for /home/ubuntu/…`
+`the refusal is the record's own: checkout propagation: already-private for ~/…`
 
 The log holds the whole sentence.
 
@@ -424,7 +424,7 @@ That log's panic line is:
 
 and the message its control printed begins:
 
-`the refusal is the record's own: checkout propagation: already-private for /home/ubuntu/…`
+`the refusal is the record's own: checkout propagation: already-private for ~/…`
 
 The log holds the whole sentence.
 

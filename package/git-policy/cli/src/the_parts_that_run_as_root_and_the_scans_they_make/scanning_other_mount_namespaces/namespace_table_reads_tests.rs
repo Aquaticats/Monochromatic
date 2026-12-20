@@ -17,6 +17,7 @@
 //! expect(readOneNamespace(group, readersRoot).attempts.map((a) => a.kind)).toEqual(['ended', 'read']);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     MOUNT_TABLE_LIMIT,
     NamespaceTableRead,
@@ -37,8 +38,12 @@ use std::path::{
 
 /// The mount line one fixture table holds,
 /// which is a mount of the dataset the controls scan for.
-pub const ONE_MOUNT: &str =
-    "41 30 0:32 / /home/user/Monochromatic ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n";
+fn one_mount() -> String {
+    return format!(
+        "41 30 0:32 / {} ro,nosuid,nodev - zfs zpcachyos/nosnap/clones/one ro\n",
+        control_home("user", "Monochromatic")
+    );
+}
 
 /// The mount line a chrooted thread renders when the clone is above its root,
 /// which is no mount of the dataset at all.
@@ -91,8 +96,8 @@ fn root_at(path: &Path) -> RootIdentity {
 #[test]
 fn the_first_thread_that_answers_is_the_namespace_s_table() {
     let root: PathBuf = fixture("namespace-table-first");
-    let first: PathBuf = thread_with_table(root.as_path(), "11", "11", Some(ONE_MOUNT));
-    let second: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(ONE_MOUNT));
+    let first: PathBuf = thread_with_table(root.as_path(), "11", "11", Some(one_mount().as_str()));
+    let second: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(one_mount().as_str()));
     let readers: RootIdentity = root_at(root.as_path());
     let group: MountNamespaceTasks = group_of(
         "mnt:[7]",
@@ -119,7 +124,7 @@ fn the_first_thread_that_answers_is_the_namespace_s_table() {
 fn a_thread_that_ended_is_an_attempt_and_the_next_thread_answers() {
     let root: PathBuf = fixture("namespace-table-ended");
     let gone: PathBuf = thread_with_table(root.as_path(), "11", "11", None);
-    let here: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(ONE_MOUNT));
+    let here: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(one_mount().as_str()));
     let readers: RootIdentity = root_at(root.as_path());
     let group: MountNamespaceTasks = group_of(
         "mnt:[7]",
@@ -201,7 +206,7 @@ fn a_thread_at_the_namespaces_root_is_read_before_a_chrooted_one() {
     let chroot_folder: PathBuf = root.join("chroot");
     std::fs::create_dir_all(chroot_folder.as_path()).expect("the chroot target is made");
     let chrooted: PathBuf = thread_with_table(root.as_path(), "11", "11", Some(NO_MOUNT));
-    let plain: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(ONE_MOUNT));
+    let plain: PathBuf = thread_with_table(root.as_path(), "11", "12", Some(one_mount().as_str()));
     let readers: RootIdentity = root_at(root.as_path());
     let chroot_root: RootIdentity = root_at(chroot_folder.as_path());
     let group: MountNamespaceTasks = group_of(

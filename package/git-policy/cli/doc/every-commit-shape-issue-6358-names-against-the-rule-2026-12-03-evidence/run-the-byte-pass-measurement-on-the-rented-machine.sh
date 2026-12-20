@@ -11,25 +11,25 @@ set -eu
 LOG=/mnt/shared/measured-2026-12-04-the-byte-pass.out
 exec >>"$LOG" 2>&1
 
-export HOME=/home/ubuntu
-export CARGO_HOME=/home/ubuntu/.cargo
-export RUSTUP_HOME=/home/ubuntu/.rustup
-export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-export CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target
+export HOME=~
+export CARGO_HOME=~/.cargo
+export RUSTUP_HOME=~/.rustup
+export PATH=/opt/git/bin:~/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+export CARGO_TARGET_DIR=~/git-policy-cli-rented/target
 ulimit -n "$(ulimit -Hn)"
 
 # The socket of a worktree's commit service lives under this directory, and a `sun_path` holds only about a hundred
 # bytes, so this path is short on purpose.
-RUNTIME=/home/ubuntu/rt
-REPOSITORY=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli
-BINARY=/home/ubuntu/git-policy-cli-rented/target/release/monochromatic-git-policy-cli
+RUNTIME=~/rt
+REPOSITORY=~/git-policy-cli-rented/repository/package/git-policy/cli
+BINARY=~/git-policy-cli-rented/target/release/monochromatic-git-policy-cli
 MEASURE=/mnt/shared/measure-every-shape-against-real-git.py
 SUMMARIZE=/mnt/shared/summarize-the-four-shapes.py
-ROOT=/home/ubuntu/git-policy-cli-rented/read-ahead
+ROOT=~/git-policy-cli-rented/read-ahead
 
 mkdir --parents "$RUNTIME"
 mkdir --parents "$RUNTIME/monochromatic-git-policy-cli"
-mkdir --parents /home/ubuntu/bins
+mkdir --parents ~/bins
 
 echo "MEASURE: $(date --iso-8601=seconds) the measurement starts the release build of the branch's mended tree"
 # The pushed tree keeps the worktree's own file times, and a tree pushed after this machine's last build is older than
@@ -40,15 +40,15 @@ touch "$REPOSITORY/Cargo.toml"
 if [ -f "$REPOSITORY/build.rs" ]; then touch "$REPOSITORY/build.rs"; fi
 cd "$REPOSITORY"
 cargo build --locked --offline --release --bin monochromatic-git-policy-cli
-cp "$BINARY" /home/ubuntu/bins/read-ahead
+cp "$BINARY" ~/bins/read-ahead
 # The one build this round measures, named by the digest and the release line its own binary prints.
-sha256sum /home/ubuntu/bins/read-ahead
-/home/ubuntu/bins/read-ahead --version
+sha256sum ~/bins/read-ahead
+~/bins/read-ahead --version
 echo "MEASURE: $(date --iso-8601=seconds) kept the measured binary"
 
 echo "MEASURE: $(date --iso-8601=seconds) starts the measurement of the issue's four shapes"
 python3 "$MEASURE" \
-  --binary /home/ubuntu/bins/read-ahead \
+  --binary ~/bins/read-ahead \
   --root "$ROOT" \
   --runtime "$RUNTIME" \
   --spread-rounds 4 \
@@ -62,7 +62,7 @@ echo "MEASURE: $(date --iso-8601=seconds) ends the measurement of the issue's fo
 # could not report any round outside it, so this is what shows the judge path works when a round is over.
 echo "MEASURE: $(date --iso-8601=seconds) starts the planted control"
 python3 "$MEASURE" \
-  --binary /home/ubuntu/bins/read-ahead \
+  --binary ~/bins/read-ahead \
   --root "$ROOT-planted" \
   --runtime "$RUNTIME" \
   --tracked 200 \
