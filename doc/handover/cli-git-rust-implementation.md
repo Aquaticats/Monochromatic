@@ -75,38 +75,32 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the after-reboot page's checks are done but for the ones it still lists
   ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
-- **Agents running at 21:49**:
-  `zfs-guest-recipe-prepares-on-beams-kernel-issue-7038` (the first held issue,
-  ZFS on Beam);
-  `mvm-google-cloud-round-4a-cheapest-machine-across-providers-and-regions`
-  and `mvm-google-cloud-round-5-wrapper-gate-and-guest-drivers-under-the-virtual-provider`
-  (rounds of `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md`;
-  round 4 landed at 21:39:44,
-  its checks run by hand on `main` afterwards,
-  205 and 16 tests passing);
-  `landing-reads-the-relink-record-of-wrapper-alpha-119`
-  (since `0.6.1-alpha.119`,
-  a landing reads no relink record from the worktree add and lands unchecked);
-  `landing-checks-worktree-goes-when-its-file-enforcer-server-idles`
-  (a landing's checks worktree stood whenever its file-enforcer server outlived a 30-second wait,
-  though the server's idle time is 120 seconds by default);
-  `wrapper-removes-an-indexless-worktree-whose-files-match-a-commit-on-a-branch`;
-  issues 7025 and 1109;
-  and `settle-five-branches-of-2026-12-15-to-17-left-off-main`.
-  The relink round landed at 22:09:41,
-  the test tasks' build-first removal at 22:49:11,
-  the indexless-worktree removal at 22:55:44
-  and issue 7025's step two at 22:58:25.
-  The wrapper lint round landed at 23:04:24 and round 5 at 23:16:40.
-  Round 4b landed at 23:23:36:
-  container routes on this workstation (Podman),
-  Beam (its plain sandbox) and Google Cloud (Cloud Run jobs),
-  and a job runs in a virtual machine only when it declares a need for one.
-  Round 6 runs
-  (started at 23:18 from the queue);
-  round 7 follows it.
-  and issue 1109 waits on its branch (see its item).
-  Rounds 6 and 7 follow round 5.
+- **Three branches wait to land behind the daily update (at 2026-12-20T09:03:06-05:00)**:
+  no agent runs.
+  The daily update of 2026-12-20 was started again by hand at 08:40:19 on Pants 2.34.0 and holds its run lock,
+  under which the wrapper installs no merge.
+  When it has ended,
+  land these in this order with the landing tool,
+  each from its spec in the state folder:
+  `land-round-7.json` (mvm round 7,
+  a local `run-commit` on libvirt;
+  put `mvm/cli:build` and `mcp/mvm:build` before its checks,
+  since a test task builds nothing),
+  `land-plugin-refresh.json`,
+  and `land-round-6-live-fixes.json`
+  (what round 6's one live Google Cloud run met;
+  the rented machines' names are masked on the branch).
+  Rounds 7 and 6 merge without conflict (`git merge-tree`).
+  The first try at round 7,
+  at 08:44:27,
+  was saved by the wrapper on a ref under `refs/cli-git/kept/` and can no longer land:
+  a plain commit moved `main` at 08:59:14,
+  and the wrapper never makes a signed saved merge again (issue 7116).
+  Delete that one ref,
+  the one of 2026-12-20 that `git for-each-ref refs/cli-git/kept` lists,
+  once round 7 is on `main`,
+  then remove the two rounds' worktrees.
+  Issue 7054 (a merge landing under the run lock) is met by that save and is closed on it.
 - **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
   `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
   the owner's "Ignore Win and mac until I say so."
@@ -115,47 +109,64 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and the round was started without checking it.
   The issue carries a comment and stays open until the owner lifts the word.
 - **A rented machine outlived its round:**
-  Beam machine `fg-r1` (8 vCPUs,
-  16 GiB) stood paused from a Pants move round that ended on 2026-12-18,
-  and was destroyed at 23:13:02.
-  Which round made it,
-  and why the end-of-round deletion missed it,
-  is not yet traced;
-  that trace comes before the next Pants move round.
-- **Pants damages its own store while release 2.33.2 runs**
-  ([the record](../troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md)).
-  The daily update of 2026-12-20 01:29 failed on a damaged shard and landed nothing;
-  two reruns that morning failed the same way,
-  the second with Pants processes crashing inside LMDB.
-  The store read whole at 08:26:05 (48 shards),
-  after the third run was stopped at 08:24:36 and five damaged shards were moved to
-  `~/.cache/pants/lmdb_store-shards-moved-aside-2026-12-20`;
-  that run's 56 false issues (7059 to 7114) are closed,
-  and it wrote no hold.
-  Pants 2.34.0,
-  which holds Pants' own fix,
-  is on `main` since 08:37:49 (merge `ec7734ffa60`) and installed in the main checkout;
-  `//:check.files` and core-exec's `build`,
-  `lint.types` and `test.unit` pass under it,
-  and a trace shows one open of a lock file for a run.
-  Open at 08:39:58:
-  the user unit `pants-store-shared-lock-holder.service` (started 08:19:30,
-  script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder) still holds a shared lock on
-  every shard's lock file;
-  stop it once the rounds that started on 2.33.2 have merged `main` or ended
-  (rounds 6 and 7 of mvm and the Pi plugin refresh round);
-  if a shard answers `MDB_READERS_FULL` before that,
-  stop the unit;
-  a worktree made before 08:38 fails its Pants commands with `Version mismatch` until it merges `main`;
-  no branch lands on a check result produced between 08:10:25 and 08:26:05;
-  and the daily update of 2026-12-20 is run again by hand on the mended base.
+  a Beam machine whose name began `fg-` (8 vCPUs,
+  16 GiB) stood paused from 2026-12-18 at the latest,
+  when a round that ended at 21:10 listed it,
+  until it was destroyed on 2026-12-19 at 23:13:02.
+  No record that is left names its maker.
+  Its name and size are not what `run-commit` makes,
+  so a direct `mvm create` made it,
+  and a round's end deletes only the machines under the round's own prefix,
+  which is why it stood.
+  One feed line of the round `move-the-fork-site-and-gallery-packages-to-pants` pairs a create with that name:
+  a hint,
+  no proof.
+  The driver's `list-rented-machines-by-prefix-against-running-rounds` names a prefix that stands
+  while no running round names it;
+  run it at the end of any round that rents.
+- **Pants' store after the damage of 2026-12-20**
+  ([the record](../troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md)):
+  the repository runs Pants 2.34.0 since the merge of 08:37:49,
+  which opens a shard once in a process.
+  What is shown is the mechanism,
+  a trace with one open of a lock file,
+  and not load:
+  every 2.34.0 result so far was taken while the user unit `pants-store-shared-lock-holder.service` ran
+  (script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder).
+  That unit's stop condition is met,
+  since no round on 2.33.2 runs.
+  Stop it when the daily update has ended and the two rounds' worktrees are removed,
+  whose own `pants` links still name 2.33.2;
+  then trace one run and walk the store with the record's walker.
+  The daily update of 2026-12-21 00:49 is the first heavy run without the unit:
+  before trusting an issue it files,
+  walk the store and count the `MDB_` lines in its journal.
+  No branch lands on a check result produced between 08:10:25 and 08:26:05 of 2026-12-20.
+  The rerun of 08:40:19 had one failed check by 08:45,
+  `package/logger/core.fuzz` `lint:types` with `TS2307`.
+  The same check failed once and passed once on 2026-12-18 (`TS2305`) and passed on the other days of that week,
+  and its target lists no build of `package/logger/core` among its dependencies:
+  read it as an ordering fault of that target until a run alone after that build says otherwise.
 - **The Pi plugin refresh cannot find `pants`:**
-  `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`,
-  because its unit's `PATH` holds no `pants` since Mise went;
-  the round `pi-plugins-refresh-finds-pants-under-its-units-own-path` mends it,
-  and the real unit is started by hand after that round lands.
-  The three plugins' built files were built by hand at 08:08,
+  `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`.
+  The fix is on its branch,
+  among the branches that wait;
+  after it lands,
+  start the real unit by hand and see it pass.
+  The three plugins' built files were built by hand at 08:08 on 2026-12-20,
   so Pi loads current files meanwhile.
+- **Google Cloud after round 6's live run:**
+  no instance,
+  disk,
+  address,
+  snapshot,
+  image or Cloud Run job stands (listed at 08:49:58 and 08:57:59 on 2026-12-20).
+  What stays is what the probe set up and every run uses:
+  the firewall rule `mvm-iap-ssh`,
+  the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
+  (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
+  The live run's kept template disk had no `mvm` command that removes it and was deleted with `gcloud`;
+  issue 7115 asks for that command.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
