@@ -888,3 +888,380 @@ fn one_character_answers_measurement_against_no_answers_and_whole_index() {
         &owner_expected,
     );
 }
+
+// What: The three generated library sizes the app batch-size measurement uses.
+// Why:  The note names 4,100, 100,000 and 1,000,000 names.
+const APP_BATCH_SCALES: [(&str, usize); 3] = [("4100", 4_100), ("100000", 100_000), ("1000000", 1_000_000)];
+// What: The two app append batch sizes the measurement uses.
+// Why:  Android appends 128 tracks at a time and the desktop scan stream appends 5,000 at a time.
+const APP_BATCH_SIZES: [usize; 2] = [128, 5_000];
+
+// What: Generates the library of `scale` names.
+// Why:  Every measured name comes from the scale library generator, never a real library.
+fn app_batch_names(scale: usize) -> Vec<String> {
+    return match scale {
+        4_100 => scale_library_tests::build_library(41, 100).names,
+        100_000 => scale_library_tests::build_library(100, 1000).names,
+        1_000_000 => scale_library_tests::build_library(1000, 1000).names,
+        other => panic!("unknown generated scale {other}"),
+    };
+}
+
+// What: Generates one extra append batch of `batch` names, distinct from the library names.
+// Why:  One append cost and the next search need a generated batch of the app's own batch size.
+fn app_batch_extra(batch: usize) -> Vec<String> {
+    let base: Vec<String> = scale_library_tests::build_library(1, batch).names;
+    assert_eq!(base.len(), batch, "the generated extra batch has {batch} names");
+    let mut extra: Vec<String> = Vec::with_capacity(batch);
+    for (index, name) in base.iter().enumerate() {
+        extra.push(format!("ExtraBatch{batch}/{index:05}/{name}"));
+    }
+    return extra;
+}
+
+// What: Times one whole load of `names` in appends of `batch` names and keeps the loaded index.
+// Why:  The batch-size measurement uses the load arm's snapshot as its baseline for append and search.
+fn timed_load_batched(
+    names: &[String],
+    batch: usize,
+    with_answers: bool,
+) -> (f64, SearchIndexParts) {
+    let started: Instant = Instant::now();
+    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let mut position: usize = 0;
+    for chunk in names.chunks(batch) {
+        let prepared = prepare_batch(chunk);
+        let accepted: bool = if with_answers {
+            index.append(1, position, prepared)
+        } else {
+            index.append_without_answers(1, position, prepared)
+        };
+        assert!(accepted, "the batched load append at {position} is accepted");
+        position += chunk.len();
+    }
+    let elapsed: f64 = elapsed_ms(started);
+    assert_eq!(index.track_count(), names.len(), "the batched load holds every name");
+    return (elapsed, index);
+}
+
+// What: Measures one scale and one append batch size with and without held answers.
+// Why:  Each scale and batch shape gets its load, append, one-character searches and heap by the round's paired method.
+fn measure_app_batch_layout(
+    run: usize,
+    layout_index: usize,
+    scale_label: &str,
+    names: &[String],
+    batch: usize,
+    extra: &[String],
+    whole: &mut SearchIndex,
+    queries: &[String],
+    expected: &HashMap<String, SearchState>,
+) {
+    let batch_text: String = batch.to_string();
+    let mut with_baseline: Option<SearchIndexParts> = None;
+    let mut without_baseline: Option<SearchIndexParts> = None;
+    for repeat in 0..REPEATS_LOAD {
+        let control_first: bool = (repeat + run + layout_index) % 2 == 0;
+        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let (ctrl_ms, ctrl_index, arm_ms, arm_index) = if control_first {
+            let (ctrl_ms, ctrl_index) = timed_load_batched(names, batch, false);
+            let (arm_ms, arm_index) = timed_load_batched(names, batch, true);
+            (ctrl_ms, ctrl_index, arm_ms, arm_index)
+        } else {
+            let (arm_ms, arm_index) = timed_load_batched(names, batch, true);
+            let (ctrl_ms, ctrl_index) = timed_load_batched(names, batch, false);
+            (ctrl_ms, ctrl_index, arm_ms, arm_index)
+        };
+        emit(
+            "PAIR",
+            &[
+                ("scale", scale_label.to_string()),
+                ("batch", batch_text.clone()),
+                ("kind", "load".to_string()),
+                ("arm", "with_answers".to_string()),
+                ("ctrl_arm", "without_answers".to_string()),
+                ("order", order.to_string()),
+                ("sample", repeat.to_string()),
+                ("ctrl_ms", fmt_ms(ctrl_ms)),
+                ("arm_ms", fmt_ms(arm_ms)),
+            ],
+        );
+        with_baseline = Some(arm_index);
+        without_baseline = Some(ctrl_index);
+    }
+    let with_parts: SearchIndexParts = with_baseline.expect("the with-answers baseline load ran");
+    let without_parts: SearchIndexParts = without_baseline.expect("the without-answers baseline load ran");
+    let with_snapshot: Arc<IndexSnapshot> = Arc::clone(&*with_parts.snapshot.load());
+    let without_snapshot: Arc<IndexSnapshot> = Arc::clone(&*without_parts.snapshot.load());
+    let with_heap: usize = with_parts.heap_bytes();
+    let without_heap: usize = without_parts.heap_bytes();
+    emit(
+        "HEAP",
+        &[
+            ("scale", scale_label.to_string()),
+            ("batch", batch_text.clone()),
+            ("label", "baseline".to_string()),
+            ("with_answers", with_heap.to_string()),
+            ("without_answers", without_heap.to_string()),
+            ("answers_added", (with_heap - without_heap).to_string()),
+            ("whole_index", whole.heap_bytes().to_string()),
+        ],
+    );
+    let expected_k: SearchState = expected[TIMED_CHARACTER].clone();
+
+    // The first one-character search after the batched load, paired with the cold whole index.
+    for sample in 0..COLD_SAMPLES {
+        for (arm_index, arm) in ["parts_without_answers", "parts_with_answers", "whole_cold"]
+            .iter()
+            .enumerate()
+        {
+            let control_first: bool = (sample + arm_index + run + layout_index) % 2 == 0;
+            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
+                let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
+                let (arm_ms, arm_state) = timed_search_arm(
+                    arm,
+                    &with_parts,
+                    &without_parts,
+                    &with_parts,
+                    &without_parts,
+                    whole,
+                    TIMED_CHARACTER,
+                );
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            } else {
+                let (arm_ms, arm_state) = timed_search_arm(
+                    arm,
+                    &with_parts,
+                    &without_parts,
+                    &with_parts,
+                    &without_parts,
+                    whole,
+                    TIMED_CHARACTER,
+                );
+                let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, true);
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            };
+            assert_eq!(ctrl_state, expected_k, "the batched cold whole control matches");
+            assert_eq!(arm_state, expected_k, "the batched cold {arm} answer matches the whole index");
+            emit(
+                "PAIR",
+                &[
+                    ("scale", scale_label.to_string()),
+                    ("batch", batch_text.clone()),
+                    ("kind", "cold".to_string()),
+                    ("arm", arm.to_string()),
+                    ("ctrl_arm", "whole_index_cold".to_string()),
+                    ("order", order.to_string()),
+                    ("sample", sample.to_string()),
+                    ("ctrl_ms", fmt_ms(ctrl_ms)),
+                    ("arm_ms", fmt_ms(arm_ms)),
+                ],
+            );
+        }
+    }
+
+    // A repeated one-character search after the batched load, paired with the warm whole index.
+    let (_warm_ms, warm_state) = timed_whole(whole, TIMED_CHARACTER, false);
+    assert_eq!(warm_state, expected_k, "the batched warm whole index matches");
+    for (arm_index, arm) in ["parts_without_answers", "parts_with_answers", "whole_warm"]
+        .iter()
+        .enumerate()
+    {
+        for repeat in 0..REPEATS_SEARCH {
+            let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
+            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
+                let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
+                let (arm_ms, arm_state) = timed_search_arm(
+                    arm,
+                    &with_parts,
+                    &without_parts,
+                    &with_parts,
+                    &without_parts,
+                    whole,
+                    TIMED_CHARACTER,
+                );
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            } else {
+                let (arm_ms, arm_state) = timed_search_arm(
+                    arm,
+                    &with_parts,
+                    &without_parts,
+                    &with_parts,
+                    &without_parts,
+                    whole,
+                    TIMED_CHARACTER,
+                );
+                let (ctrl_ms, ctrl_state) = timed_whole(whole, TIMED_CHARACTER, false);
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            };
+            assert_eq!(ctrl_state, expected_k, "the batched repeated whole control matches");
+            assert_eq!(arm_state, expected_k, "the batched repeated {arm} answer matches");
+            emit(
+                "PAIR",
+                &[
+                    ("scale", scale_label.to_string()),
+                    ("batch", batch_text.clone()),
+                    ("kind", "repeated".to_string()),
+                    ("arm", arm.to_string()),
+                    ("ctrl_arm", "whole_index_warm".to_string()),
+                    ("order", order.to_string()),
+                    ("sample", repeat.to_string()),
+                    ("ctrl_ms", fmt_ms(ctrl_ms)),
+                    ("arm_ms", fmt_ms(arm_ms)),
+                ],
+            );
+        }
+    }
+
+    // Every equality query matches the whole index with and without held answers.
+    for (arm, without_answers) in [("parts_with_answers", false), ("parts_without_answers", true)] {
+        for query in queries {
+            let state: SearchState = if without_answers {
+                without_parts.search_without_answers(query)
+            } else {
+                with_parts.search(query)
+            };
+            assert_eq!(
+                &state, &expected[query],
+                "the batched {arm} answer differs from the whole index for {query:?}"
+            );
+        }
+        emit(
+            "EQUALITY",
+            &[
+                ("scale", scale_label.to_string()),
+                ("batch", batch_text.clone()),
+                ("arm", arm.to_string()),
+                ("queries", queries.join(",")),
+                ("ok", "true".to_string()),
+            ],
+        );
+    }
+
+    // Appending one more batch of the app's own size, paired against the no-answers append control.
+    for repeat in 0..REPEATS_WRITE {
+        let control_first: bool = (repeat + run + layout_index) % 2 == 0;
+        let order: &str = if control_first { "control-first" } else { "arm-first" };
+        let (ctrl_ms, arm_ms) = if control_first {
+            let ctrl_ms: f64 = timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
+            let arm_ms: f64 = timed_append_from_snapshot(&with_snapshot, names.len(), extra, true);
+            (ctrl_ms, arm_ms)
+        } else {
+            let arm_ms: f64 = timed_append_from_snapshot(&with_snapshot, names.len(), extra, true);
+            let ctrl_ms: f64 = timed_append_from_snapshot(&without_snapshot, names.len(), extra, false);
+            (ctrl_ms, arm_ms)
+        };
+        emit(
+            "PAIR",
+            &[
+                ("scale", scale_label.to_string()),
+                ("batch", batch_text.clone()),
+                ("kind", "append".to_string()),
+                ("arm", "with_answers".to_string()),
+                ("ctrl_arm", "without_answers".to_string()),
+                ("order", order.to_string()),
+                ("sample", repeat.to_string()),
+                ("ctrl_ms", fmt_ms(ctrl_ms)),
+                ("arm_ms", fmt_ms(arm_ms)),
+            ],
+        );
+    }
+
+    // Snapshots after that one extra batch, then the first one-character search afterwards.
+    let whole_with_extra: SearchIndex = whole_index_with_extra(names, extra);
+    let expected_extra_k: SearchState = whole_with_extra.search(TIMED_CHARACTER);
+    let post_with: SearchIndexParts = SearchIndexParts::from_snapshot_for_test(Arc::clone(&with_snapshot));
+    assert!(
+        post_with.append(1, names.len(), prepare_batch(extra)),
+        "the batched with-answers extra append publishes"
+    );
+    let post_without: SearchIndexParts =
+        SearchIndexParts::from_snapshot_for_test(Arc::clone(&without_snapshot));
+    assert!(
+        post_without.append_without_answers(1, names.len(), prepare_batch(extra)),
+        "the batched without-answers extra append publishes"
+    );
+    let post_with_heap: usize = post_with.heap_bytes();
+    let post_without_heap: usize = post_without.heap_bytes();
+    emit(
+        "HEAP",
+        &[
+            ("scale", scale_label.to_string()),
+            ("batch", batch_text.clone()),
+            ("label", "appended".to_string()),
+            ("with_answers", post_with_heap.to_string()),
+            ("without_answers", post_without_heap.to_string()),
+            ("answers_added", (post_with_heap - post_without_heap).to_string()),
+            ("whole_index", whole_with_extra.heap_bytes().to_string()),
+        ],
+    );
+    for (arm_index, arm) in ["post_append_without_answers", "post_append_with_answers"]
+        .iter()
+        .enumerate()
+    {
+        for repeat in 0..REPEATS_WRITE {
+            let control_first: bool = (repeat + arm_index + run + layout_index) % 2 == 0;
+            let order: &str = if control_first { "control-first" } else { "arm-first" };
+            let (ctrl_ms, ctrl_state, arm_ms, arm_state) = if control_first {
+                let (ctrl_ms, ctrl_state) = timed_whole_warm(&whole_with_extra, TIMED_CHARACTER);
+                let (arm_ms, arm_state) =
+                    timed_post_append_arm(arm, &post_with, &post_without, TIMED_CHARACTER);
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            } else {
+                let (arm_ms, arm_state) =
+                    timed_post_append_arm(arm, &post_with, &post_without, TIMED_CHARACTER);
+                let (ctrl_ms, ctrl_state) = timed_whole_warm(&whole_with_extra, TIMED_CHARACTER);
+                (ctrl_ms, ctrl_state, arm_ms, arm_state)
+            };
+            assert_eq!(ctrl_state, expected_extra_k, "the batched after-append whole control matches");
+            assert_eq!(arm_state, expected_extra_k, "the batched after-append {arm} answer matches");
+            emit(
+                "PAIR",
+                &[
+                    ("scale", scale_label.to_string()),
+                    ("batch", batch_text.clone()),
+                    ("kind", "after_append_search".to_string()),
+                    ("arm", arm.to_string()),
+                    ("ctrl_arm", "whole_index_with_extra_warm".to_string()),
+                    ("order", order.to_string()),
+                    ("sample", repeat.to_string()),
+                    ("ctrl_ms", fmt_ms(ctrl_ms)),
+                    ("arm_ms", fmt_ms(arm_ms)),
+                ],
+            );
+        }
+    }
+}
+
+// What: Measures small app batches with and without held one-character answers.
+// Why:  The desktop scan stream appends 5,000 names and Android appends 128 names;
+//       this ignored measurement reports whole loads, one append, the searches after and the heap at both batch sizes.
+#[test]
+#[ignore = "builds up to a million generated names in small app batches; run alone in release under a 400% CPU scope"]
+fn app_batch_sizes_measurement_with_and_without_answers() {
+    let mut layout_index: usize = 0;
+    for (scale_label, scale) in APP_BATCH_SCALES {
+        let names: Vec<String> = app_batch_names(scale);
+        assert_eq!(names.len(), scale, "the generated library has {scale} names");
+        let mut whole: SearchIndex = whole_index_with_extra(&names, &[]);
+        let queries: Vec<String> = equality_queries(&names);
+        let expected: HashMap<String, SearchState> = expected_states(&whole, &queries);
+        for batch in APP_BATCH_SIZES {
+            let extra: Vec<String> = app_batch_extra(batch);
+            measure_app_batch_layout(
+                1,
+                layout_index,
+                scale_label,
+                &names,
+                batch,
+                &extra,
+                &mut whole,
+                &queries,
+                &expected,
+            );
+            layout_index += 1;
+        }
+    }
+}

@@ -226,6 +226,34 @@ fn single_character_answers_are_held_for_every_writer_and_match_recomputed_answe
     let replaced_tracks: Vec<Track> = tracks_of(&replaced);
     assert_answers_match_parts(&parts, "after replace_library");
     assert_one_character_equal(&parts, &replaced_whole, &replaced_tracks, "after replace_library");
+    // Installing a library built on the side recomputes its answers from the shared parts.
+    let installed: Vec<String> = generated_names(150)
+        .iter()
+        .enumerate()
+        .map(|(index, name)| return format!("Installed{:02}/{name}", index % 3))
+        .collect();
+    let built: SearchIndexParts = SearchIndexParts::new(3);
+    let mut built_position: usize = 0;
+    for chunk in installed.chunks(19) {
+        assert!(
+            built.append(3, built_position, prepare_batch(chunk)),
+            "the side-built library appends at {built_position}"
+        );
+        built_position += chunk.len();
+    }
+    assert!(
+        parts.replace_library_from_parts(11, &built),
+        "the side-built library is installed"
+    );
+    let installed_whole: SearchIndex = whole_index_of(&installed);
+    let installed_tracks: Vec<Track> = tracks_of(&installed);
+    assert_answers_match_parts(&parts, "after replace_library_from_parts");
+    assert_one_character_equal(
+        &parts,
+        &installed_whole,
+        &installed_tracks,
+        "after replace_library_from_parts",
+    );
     // A clear publishes an empty answer map beside no parts.
     assert!(parts.clear(12), "the clear publishes");
     let cleared_snapshot: Arc<IndexSnapshot> = loaded_snapshot(&parts);
@@ -360,6 +388,7 @@ enum WriteOp {
     Append(Vec<String>),
     ReplacePaths(Vec<String>),
     ReplaceLibrary(u64, Vec<String>),
+    ReplaceLibraryFromParts(u64, Vec<String>),
     Clear(u64),
 }
 
@@ -423,6 +452,15 @@ fn concurrent_versions(
         for query in queries {
             allowed.entry(query.to_string()).or_default().push(replaced_whole.search(query));
         }
+        // Install a library built on the side under another generation.
+        let side_built: Vec<String> = fresh_library_names(100 + round, 70);
+        let installed_generation: u64 = 300 + round as u64;
+        ops.push(WriteOp::ReplaceLibraryFromParts(installed_generation, side_built.clone()));
+        current = side_built;
+        let installed_whole: SearchIndex = whole_index_of(&current);
+        for query in queries {
+            allowed.entry(query.to_string()).or_default().push(installed_whole.search(query));
+        }
         // Clear the library under another generation.
         let cleared_generation: u64 = 100 + round as u64;
         ops.push(WriteOp::Clear(cleared_generation));
@@ -467,6 +505,23 @@ fn apply_write_op(
             }
             accepted
         }
+        WriteOp::ReplaceLibraryFromParts(new_generation, names) => {
+            let built: SearchIndexParts = SearchIndexParts::new(1);
+            let mut position: usize = 0;
+            for chunk in names.chunks(11) {
+                assert!(
+                    built.append(1, position, prepare_batch(chunk)),
+                    "the side-built library appends at {position}"
+                );
+                position += chunk.len();
+            }
+            let accepted: bool = parts.replace_library_from_parts(new_generation, &built);
+            if accepted {
+                *generation = new_generation;
+                *track_count = names.len();
+            }
+            accepted
+        }
         WriteOp::Clear(new_generation) => {
             let accepted: bool = parts.clear(new_generation);
             if accepted {
@@ -505,6 +560,7 @@ fn concurrent_searches_see_only_snapshots_whose_answers_match_their_parts() {
                 WriteOp::Append(extra) => current.extend(extra.iter().cloned()),
                 WriteOp::ReplacePaths(names) => current = names.clone(),
                 WriteOp::ReplaceLibrary(_generation, names) => current = names.clone(),
+                WriteOp::ReplaceLibraryFromParts(_generation, names) => current = names.clone(),
                 WriteOp::Clear(_generation) => current.clear(),
             }
             let whole: SearchIndex = whole_index_of(&current);
