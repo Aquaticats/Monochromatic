@@ -34,8 +34,11 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 Since 2026-12-19 the committed `BUILD` files are the task source and the task generator retired
 ([owner answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md)).
 The unit tests in `src/build-cache-scope.unit.test.ts` guard the committed targets:
-every checkout-writing build, Cargo, generator and build-chain target must not use a
-cross-checkout `cache_scope="success"`, and a stand-in package in two checkouts must write its
+every checkout-writing build,
+Cargo,
+generator and build-chain target must not use a
+cross-checkout `cache_scope="success"`,
+and a stand-in package in two checkouts must write its
 built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 

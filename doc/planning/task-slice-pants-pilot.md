@@ -1107,7 +1107,8 @@ the pair ratio is candidate over control in the same round.
 - `package/parallel-work-within-a-budget/core-rust:build` unchanged repeat:
   control 1.50 (1.34 to 1.90),
   session 1.48 (1.31 to 1.62),
-  ratio 0.98 (0.85 to 1.08); Cargo's own record keeps the run current.
+  ratio 0.98 (0.85 to 1.08);
+  Cargo's own record keeps the run current.
 
 The fixture guard in
 `package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`

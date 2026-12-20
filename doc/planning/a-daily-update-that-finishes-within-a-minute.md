@@ -648,7 +648,10 @@ including created and modified times,
 so a `touch` or a rewrite with equal content invalidates the key too.
 The same help says environment variables are part of a process's cache key.
 Installed source `pants/backend/adhoc/target_types.py:364-401` lists the cache scopes
-(`from_environment`, `success`, `success_per_pantsd_restart`, `session`),
+(`from_environment`,
+`success`,
+`success_per_pantsd_restart`,
+`session`),
 and `pants/core/environments/target_types.py:409-414` gives workspace environments default `session`.
 A workspace cache hit does not restore or rewrite outputs in the checkout;
 `pants/core/environments/target_types.py:416-420` turns off
@@ -671,7 +674,8 @@ after it was added the check started and failed,
 and rebuilding the package made it pass.
 
 Read from the same BUILD files:
-201 `lint.types`, 202 `lint.oxlint` and 185 `test.unit` targets carry `cache_scope="success"`;
+201 `lint.types`,
+202 `lint.oxlint` and 185 `test.unit` targets carry `cache_scope="success"`;
 187 combined `buildAndLint.types` chains keep success on their type-check step
 while the chain wrapper and build targets run every time;
 all 44 `lint.clippy` targets are `cache_scope="session"` through the Cargo rule.

@@ -4,7 +4,8 @@ Status:
 unapproved and non-final.
 The source trace and the two-checkout control were checked on 2026-12-20.
 The repository applies the consumer-side workaround to its committed `BUILD` files.
-Open work: none in this repository;
+Open work:
+none in this repository;
 the upstream filing decision is below.
 
 ## Symptom
@@ -60,7 +61,8 @@ A workspace environment defaults to `session` at
 `pants/engine/process.py:33-50`
 ([source][process-cache-scope])
 as "neither memoized in memory nor cached to disk",
-while `SUCCESSFUL` is "Cached in all locations, but only if the process exits successfully".
+while `SUCCESSFUL` is "Cached in all locations,
+but only if the process exits successfully".
 Setting `cache_scope="success"` on a workspace target overrides the workspace default.
 
 `run_in_sandbox_request` passes the target's cache scope and workspace invalidation globs
@@ -101,7 +103,8 @@ and the unchanged repeat still missed.
 
 ## Verification
 
-Version under test: Pants 2.34.0,
+Version under test:
+Pants 2.34.0,
 pinned at `pants.toml:4` and installed from release tag `release_2.34.0`
 (commit `a174b8e950d2ca828c353f5353a6dd75129815de`).
 `pants --version` printed `2.34.0`.
@@ -161,7 +164,8 @@ section "Checkout-writing targets after the cache-scope change".
 
 - Give every target whose effect is writing into the checkout `cache_scope="session"`:
   the write runs in every invocation and the checkout receives the build of its sources.
-  Tradeoff: an unchanged repeat runs the build again;
+  Tradeoff:
+  an unchanged repeat runs the build again;
   measured paired ratios were 2.78 for `package/mvm/cli:build`,
   4.21 for `package/ssg/aquati.cat:build` and 0.98 for
   `package/parallel-work-within-a-budget/core-rust:build`,
@@ -169,8 +173,10 @@ section "Checkout-writing targets after the cache-scope change".
 - Keep `cache_scope="success"` only for read-only workspace targets,
   and put their built inputs (`:build_outputs` and
   `//:workspace_sources_<package>`) in `execution_dependencies`.
-  Tradeoff: a built file change invalidates the cached check,
-  which is the wanted behavior, and the dependency adds a digest of the workspace files.
+  Tradeoff:
+  a built file change invalidates the cached check,
+  which is the wanted behavior,
+  and the dependency adds a digest of the workspace files.
 - A sandboxed task with declared outputs can be reused across checkouts,
   but its outputs land in the sandbox or the codegen export,
   not in the checkout where people and later tasks read them.
@@ -207,7 +213,8 @@ The six constraints:
 2. Can upstream fix it:
    yes,
    Pants could refuse or warn on `cache_scope="success"` for a workspace target
-   whose outputs are not declared, or restore declared outputs on a cache hit.
+   whose outputs are not declared,
+   or restore declared outputs on a cache hit.
 3. Are they supporting this use case:
    the workspace environment is experimental and its help says users must keep processes
    reproducible from declared inputs.
