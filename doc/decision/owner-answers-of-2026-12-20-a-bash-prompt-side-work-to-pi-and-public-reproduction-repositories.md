@@ -104,6 +104,12 @@ Cons:
 depends on upstream accepting it or on carrying a patch to code that runs inside your shell;
 nothing is built yet."
 
+Asked next which features of flexbox the layout should leave out,
+the owner wrote:
+"I was saying flexbox only as an inspiration..."
+So flexbox is not the model to copy,
+and no list of its features was settled.
+
 ## Whether `before-enter` must keep working under a replaced readline
 
 The owner chose "In full (Recommended)".
