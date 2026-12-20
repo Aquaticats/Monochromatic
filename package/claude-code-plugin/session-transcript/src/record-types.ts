@@ -11,6 +11,7 @@
  */
 
 import type {
+  AgentNameRecord,
   AiTitleRecord,
   ApiRequestRouteRecord,
   ApiRequestShapeRecord,
@@ -22,13 +23,16 @@ import type {
   DerivedFromSession,
   FileHistoryDeltaRecord,
   FileHistorySnapshotRecord,
+  FrameLinkRecord,
   LastPromptRecord,
   ModeRecord,
   PermissionModeRecord,
   QueueOperationRecord,
+  RelocatedRecord,
   ReplModeRecord,
   SessionOwnerRecord,
   ToolsUsedRecord,
+  WorktreeStateRecord,
 } from './bookkeeping-record-types.ts';
 
 /**
@@ -58,6 +62,10 @@ const KNOWN_SESSION_RECORD_TYPES = [
   'ai-title',
   'file-history-snapshot',
   'file-history-delta',
+  'frame-link',
+  'agent-name',
+  'worktree-state',
+  'relocated',
 ] as const;
 
 /**
@@ -686,6 +694,10 @@ type KnownSessionRecord = Readonly<Record<string, unknown>> & (
     | AiTitleRecord
     | FileHistorySnapshotRecord
     | FileHistoryDeltaRecord
+    | FrameLinkRecord
+    | AgentNameRecord
+    | WorktreeStateRecord
+    | RelocatedRecord
 );
 
 export type {

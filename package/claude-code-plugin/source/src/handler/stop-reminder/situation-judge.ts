@@ -39,11 +39,13 @@ import {
 } from './situation-judge-contract.ts';
 import {
   parseSituationResponse,
+  parseSituationResponseFor,
   type SituationVerdict,
 } from './situation-verdict-reader.ts';
 
 export {
   parseSituationResponse,
+  parseSituationResponseFor,
   type SituationVerdict,
 } from './situation-verdict-reader.ts';
 
@@ -159,6 +161,8 @@ async function exchange(
 
  @param earlierStops - assistant text of the turn's earlier stops, oldest first; sent on repeated stops only
 
+ @param runningJob - whether the host reports a running job, adding the step-dependency question
+
  @returns validated verdict
 
  @throws GatewayKeyMissingError when `key` is empty
@@ -179,12 +183,14 @@ export async function judgeSituation(
     fetchImpl,
     deadlineMs = JUDGE_DEADLINE_MS,
     earlierStops = [],
+    runningJob = false,
   }: {
     readonly message: string;
     readonly key: string;
     readonly fetchImpl: typeof fetch;
     readonly deadlineMs?: number;
     readonly earlierStops?: readonly string[];
+    readonly runningJob?: boolean;
   },
 ): Promise<SituationVerdict> {
   /**
@@ -203,17 +209,21 @@ export async function judgeSituation(
   const body = situationRequestBodyWithHistory({
     message,
     earlierStops,
+    runningJob,
   },);
   if (body.includes(key,)) {
     throw new JudgeRequestError('Jev request contains its Gateway credential and was withheld',);
   }
   l.debug('asking Jev for a situation verdict',);
-  return parseSituationResponse(await exchange({
-    body,
-    key,
-    fetchImpl,
-    deadlineMs,
-  },),);
+  return parseSituationResponseFor({
+    raw: await exchange({
+      body,
+      key,
+      fetchImpl,
+      deadlineMs,
+    },),
+    stepDependencyAsked: runningJob,
+  },);
 }
 
 //endregion Sender

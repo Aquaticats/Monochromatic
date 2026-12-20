@@ -68,6 +68,10 @@ type VerdictRecord = {
    Retain the chosen labels and scores for both evidence pairs, omitting refused answers.
    */
   readonly evidence?: SituationVerdict['evidence'];
+  /**
+   Whether the next step depends on a running job; absent when the question was not asked or refused.
+   */
+  readonly stepDependency?: SituationVerdict['stepDependency'];
   readonly probabilities?: Readonly<Record<string, number>>;
   readonly backgroundTasks: readonly {
     readonly type: string;

@@ -72,17 +72,6 @@ export {
   withHolds,
 } from './daily-update-hold-record.ts';
 export {
-  type PatchedPackage,
-  patchEntriesOf,
-} from './daily-update-patch-entries.ts';
-export {
-  type PatchHoldPlan,
-  type PatchOverridePin,
-  pinPatchOverrides,
-  unpinPatchOverrides,
-} from './daily-update-patch-overrides.ts';
-export { patchHoldSentence, } from './daily-update-patch-hold-words.ts';
-export {
   installedPackages,
   NO_PEER_CONFLICT,
   NO_SECTION,
@@ -178,17 +167,12 @@ export {
 } from './daily-update-check-phase.ts';
 export {
   issueMarker,
+  landedCommitsText,
   MAXIMUM_MOVE_LINES,
   renderIssue,
 } from './daily-update-issue-text.ts';
 export { publishIssues, } from './daily-update-issue-publish.ts';
 export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
-export {
-  failedStepEnding,
-  failedStepMarker,
-  renderFailedStepIssue,
-  reportFailedSteps,
-} from './daily-update-failed-step-issue.ts';
 export {
   firstWord,
   heldToolOf,
@@ -266,6 +250,7 @@ export {
   NOTIFIER_VARIABLE,
   notifierEnvironment,
   notifierProgram,
+  realEffects,
 } from './daily-update-effects.ts';
 export {
   calendarSpecsOf,

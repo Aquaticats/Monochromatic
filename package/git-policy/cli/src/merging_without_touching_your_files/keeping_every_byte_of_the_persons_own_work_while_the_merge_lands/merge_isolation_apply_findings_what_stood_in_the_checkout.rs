@@ -2,12 +2,10 @@
 //!  What stood in this checkout against a merge's write,
 //!  and the lines for a merge whose save could not be kept or recorded:
 //!  another program's index lock,
-//!  the daily update's run lock,
 //!  or a merge another command left open.
 //! Why:
 //!   A line naming what held the checkout must name the right file and the right way to end it;
-//!  the index lock's removal is not the daily update's,
-//!  and an open merge is neither lock.
+//!  an open merge is no lock.
 //!  The saved-merge lines these lines serve are in `merge_isolation_apply_findings.rs`,
 //!  which holds the bytes and the reasons a merge is saved.
 //!
@@ -31,28 +29,18 @@ use std::path::Path;
 /// What:
 ///  What stood in this checkout against a merge's write:
 ///  another program's index lock,
-///  the daily update's run lock,
 ///  or a merge another command left open.
 /// Why:
 ///  A line naming what held the checkout must name the right file and the right way to end it;
-///  the index lock's removal is not the daily update's,
-///  and an open merge is neither lock.
+///  an open merge is no lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhatStoodInTheCheckout = { kind: 'index-lock'; lock: string } | { kind: 'daily-update-run-lock'; lock: string; pid: number } | { kind: 'open-merge'; open: AnOpenMerge };
+/// type WhatStoodInTheCheckout = { kind: 'index-lock'; lock: string } | { kind: 'open-merge'; open: AnOpenMerge };
 /// ```
 pub(crate) enum WhatStoodInTheCheckout<'a> {
     /// Another program holds Git's index lock at this path.
     TheIndexLock(&'a Path),
-    /// The daily update holds its run lock at this path,
-    /// naming this live process number.
-    TheDailyUpdateRunLock {
-        /// The path of the daily update's run lock.
-        lock: &'a Path,
-        /// The live process number the lock names.
-        pid: u64,
-    },
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
 }
@@ -61,24 +49,17 @@ pub(crate) enum WhatStoodInTheCheckout<'a> {
 ///  The clause a line opens with,
 ///  naming what stood in this checkout.
 /// Why:
-///  The three are different things to end,
+///  The two are different things to end,
 ///  and a line that named the index lock for each sent a person to remove a lock that is not there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whatStoodInTheWay = (held) => held.kind === 'open-merge' ? `${theMergeThatIsOpen(held.open)} has not concluded` : held.kind === 'daily-update-run-lock' ? `the daily update holds this repository's run lock (${held.lock}, process ${held.pid})` : `another program holds this repository's index (${held.lock})`;
+/// const whatStoodInTheWay = (held) => held.kind === 'open-merge' ? `${theMergeThatIsOpen(held.open)} has not concluded` : `another program holds this repository's index (${held.lock})`;
 /// ```
 fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
     return match held {
         WhatStoodInTheCheckout::TheIndexLock(lock) => format!(
             "another program holds this repository's index ({})",
-            lock.display()
-        ),
-        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
-            lock,
-            pid,
-        } => format!(
-            "the daily update holds this repository's run lock ({}, process {pid})",
             lock.display()
         ),
         WhatStoodInTheCheckout::AnOpenMerge(merge) => {
@@ -92,19 +73,15 @@ fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
 /// Why:
 ///  The bytes wait for whatever stood in the checkout:
 ///  the lock's release,
-///  the daily update's lock release,
 ///  or the open merge's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whenTheBytesComeBack = (held) => held.kind === 'open-merge' ? 'once that merge has ended' : held.kind === 'daily-update-run-lock' ? 'once the daily update releases its lock' : 'once that lock is free';
+/// const whenTheBytesComeBack = (held) => held.kind === 'open-merge' ? 'once that merge has ended' : 'once that lock is free';
 /// ```
 fn when_the_bytes_come_back(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
     return match held {
         WhatStoodInTheCheckout::TheIndexLock(_) => "once that lock is free",
-        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
-            ..
-        } => "once the daily update releases its lock",
         WhatStoodInTheCheckout::AnOpenMerge(_) => "once that merge has ended",
     };
 }
@@ -117,17 +94,12 @@ fn when_the_bytes_come_back(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const howAPersonEndsIt = (held) => held.kind === 'open-merge' ? 'Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.' : held.kind === 'daily-update-run-lock' ? 'The daily update removes its lock when its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run.' : 'If no program is using this repository, removing that lock lets a command run.';
+/// const howAPersonEndsIt = (held) => held.kind === 'open-merge' ? 'Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.' : 'If no program is using this repository, removing that lock lets a command run.';
 /// ```
 fn how_a_person_ends_it(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
     return match held {
         WhatStoodInTheCheckout::TheIndexLock(_) => {
             "If no program is using this repository, removing that lock lets a command run."
-        }
-        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
-            ..
-        } => {
-            "The daily update removes its lock when its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run."
         }
         WhatStoodInTheCheckout::AnOpenMerge(_) => {
             "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`."

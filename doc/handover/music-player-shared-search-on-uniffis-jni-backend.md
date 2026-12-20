@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T14:45:01-05:00)
+## State (2026-12-20T17:13:24-05:00)
 
 Steps 1 to 4 of the shared Search plan are on `main`.
 Step 2 is the UniFFI surface over the parts,
@@ -75,117 +75,57 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- [The measurements of one-character answers and of merging][parts-rules] hold a reviewer's findings
-   and what three runs on the crate measured afterwards.
-   Neither rule has gone to the owner.
-   Holding one-character answers on the snapshot is built and measured on an unmerged branch:
-   the first such search takes about 1 ms at any number of parts where it takes 8 to 16 ms without,
-   and writers pay;
-   how much is being lowered and measured again.
-   The rule for merging is not ready:
-   the apps append 5,000 names at a time on the desktop and 128 tracks at a time on Android,
-   so never merging would hold thousands of parts,
-   which nobody had measured.
-- `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
-   (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`),
-   resumed a second time,
-   to answer a review of the candidate itself.
-   Its second run measured the sizes the apps append with:
-   an append cost 4 to 8 ms more with the answers whatever its size,
-   so a million names in Android's appends of 128 took 35 to 53 s where they took about 1 s.
-   The reviewer read that cost as belonging to how the map is made,
-   not to holding one,
-   and named a small change that should remove most of it;
-   the run makes it and measures again.
-   It also carries the answers over where the desktop replaces a library,
-   which recomputed them.
-   A candidate:
-   its branch is merged only if the owner chooses it.
-- Small appends are measured
-   (the run `music-player-search-core-parts-fed-by-small-appends`).
-   Never merging costs nothing a search can show at 4,100 names,
-   nor up to 200 parts at a million.
-   At Android's 128 tracks an append it costs about a millisecond a search at 100,000 names,
-   and 4 to 16 ms at a million.
-   The rule built to compare,
-   a last part that grows,
-   holds more memory than never merging and loads more slowly;
-   its branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append` stays unmerged,
-   kept until the owner has decided on merging.
-- When the candidate's run has ended and the record holds its figures,
-   the two rules go to the owner through the question tool,
-   one question a rule.
+- The owner settled the parts shape's two open rules on 2026-12-20
+   (`doc/decision/owner-answers-of-2026-12-20-the-shared-search-indexs-one-character-answers-and-merging.md`):
+   one-character answers are kept on each snapshot,
+   which is on `main`;
+   and the small parts at the end are merged by a rule built in the crate,
+   against the session's recommendation of never merging.
+- Tail merging is on `main`:
+   the small parts at the end of the index merge once they hold 10,000 names,
+   the size the session chose from the run's figures,
+   which the owner may veto.
+   At a million names in Android's appends it holds 169 parts and 134.6 MB where never merging held 7,813 and 180.1 MB.
+- The owner settled the order of names,
+   Android's rail,
+   matching text and the account of the UniFFI fork the same day
+   (`doc/decision/owner-answers-of-2026-12-20-the-order-of-names-the-rail-matching-text-and-the-uniffi-fork.md`):
+   ICU4X's root order with its data in the crate;
+   Android's folder rail and folder index move onto it after step 7;
+   Android matches with the crate's tables;
+   the fork is `Aquaticat/uniffi-rs`,
+   which the session made.
+- `music-player-search-core-orders-names-by-icu4x-root-order`
+   (branch `feat/music-player-search-core-orders-names-by-icu4x-root-order`):
+   the crate orders names by the root order.
+   The measuring branch `test/music-player-icu4x-collator-priced-in-the-real-builds` holds the module it starts from,
+   and is deleted once this lands.
 - `music-player-android-app-generates-the-shared-search-kotlin-in-gradle`
-   (branch `feat/music-player-android-app-generates-the-shared-search-kotlin-in-gradle`):
-   step 5 of the plan,
-   the Gradle task that generates the Kotlin.
-   Its first job is an answer:
-   whether the host tests load the generated Kotlin as it comes,
-   or its load of the library by name breaks them.
-   If it breaks,
-   the run stops and reports,
-   because the fix the owner chose is a commit on a fork of UniFFI,
-   and which account holds that fork is the owner's to say.
-   Step 6,
-   the keep rules,
-   follows it.
-- [The proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
-   is revised,
-   and its last section holds what a second reviewer found in the revision.
-   The largest:
-   its ranking cannot carry the choice;
-   the smaller build with the root order's data alone was never tried in an app's build;
-   both apps already build ICU4X crates,
-   so the measured sizes are not what an app would grow by;
-   and "locale-aware",
-   the gain the option the owner chose had named,
-   is in no option,
-   because every candidate is the root order and so is Android's collator today.
-   That wording was the session's own.
-- `icu4x-collator-priced-in-the-real-builds-of-both-music-player-apps`
-   (branch `test/music-player-icu4x-collator-priced-in-the-real-builds`,
-   never merged):
-   the release builds of both apps as they are,
-   with the collator and all its data,
-   and with the root order's data alone.
-   After it the owner is asked,
-   in one sitting,
-   how both apps order names and whether Android matches with Rust's Unicode tables.
-   The question leads with the retraction of "locale-aware" and offers measured options only.
+   (branch `feat/music-player-android-app-generates-the-shared-search-kotlin-in-gradle`),
+   resumed:
+   step 5 confirmed that the generated Kotlin's load of the library by name breaks the host tests.
+   The run now makes the one commit on the fork,
+   pins the catalog's three UniFFI entries to it,
+   and makes the test pass;
+   it drafts the pull request to `mozilla/uniffi-rs`,
+   which the owner reads before anything is opened.
 
 The peak cache:
 
-- The desktop retries an unreachable keystore quietly for five seconds before it starts a new store
-   (the design's section 8a,
-   step 4);
-   that is on `main`.
-- `music-player-android-app-retries-an-unreachable-keystore-quietly`
-   (branch `feat/music-player-android-app-retries-an-unreachable-keystore-quietly`):
-   the same on Android,
-   where the platform's errors for a keystore that is away are read as a lost key today,
-   so the settings line can never show on a device and a new store starts at once.
-   It moves the schedule of the retries into `truepeak-core` for both apps,
-   and shows the settings line on the emulator.
-- The desktop's notices were used in the running app,
-   in a nested compositor with a session bus of the run's own and a stand-in for the keyring,
-   and the session looked at the captures:
-   all four show whole in light and dark,
-   and the Unlock button answers hover,
-   press and the keyboard.
-   Of the two defects it found,
-   one is fixed and one is being fixed:
-   - The line "The last track couldn't be reopened" never showed when the walk of the reopened folder ended
-      before the keystore answered.
-      That is fixed on `main`:
-      the notice no longer depends on which of the two arrives first.
-      The same race made a restore test fail once in a full run of the suite.
-   - `music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`
-      (branch `fix/music-player-desktop-app-no-keystore-call-on-the-cache-actors-thread`):
-      a lookup after a listing can still read the keystore on the cache's own thread.
-   What else it showed is written into the design's notice table
-   (`doc/planning/music-player-peak-cache-privacy-design.md`,
-   "Where the build filled this table in"):
-   nothing asks a keystore again in a running launch unless a folder is opened.
+- The owner's five named parts are on `main` on both apps,
+   and so are the fixes that followed:
+   an unreachable keystore is retried quietly for five seconds on both apps,
+   with one schedule in `truepeak-core`;
+   Android tells a keystore that is away from a key that is gone,
+   and its settings line was seen on the emulator in light and dark;
+   the desktop's last-track notice no longer depends on which answer comes first;
+   and no keystore call runs on the desktop cache's own thread.
+- What is open there:
+   on Android a first launch with no sealed secret is read as a lost key before the keystore is asked,
+   so the settings line cannot show then;
+   and nothing asks a keystore again in a running launch unless a folder is opened,
+   which the design's notice table now says.
+   The owner has named neither.
 
 ## What a brief for these rounds says that the frame does not
 
@@ -197,12 +137,11 @@ The peak cache:
 - The tests of `package/monorepo-task/core-exec` read the package's built files:
    on `main` after a merge,
    `:build` runs before `:test`.
-- A Pants build can exit 0 and write nothing,
-   answered from the cache of another checkout that built the same sources
-   (issue 7129,
-   found 2026-12-20).
-   A build whose files a test or a program is about to read takes `--no-local-cache`,
-   and what it built is checked by what the built program does.
+- A plain Pants build writes its files on `main`,
+   so a build needs no `--no-local-cache`
+   (issue 7129).
+   A build that exits 0 within a second or two and writes nothing is a regression,
+   reported on that issue.
 - A page under `doc/troubleshooting/` or `doc/handover/` points at another place by its heading or its path.
    The test `repository-document-claims.unit.test.ts` of `core-exec` refuses a pointer by position there,
    and the repository linter does not catch one.
@@ -215,25 +154,18 @@ The peak cache:
    and a batch list says `cpuPercent`.
 - A start can fail when another command holds the main checkout's `index.lock` (issue 7120);
    the same batch list is started again.
+- This machine's firewall,
+   OpenSnitch,
+   asks the person at the desk before a program it has no rule for connects,
+   and an unanswered prompt becomes a deny that leaves the connection waiting.
+   A round that builds a tool and runs it against the network needs an allow rule first;
+   `icu4x-datagen` has one
+   (`doc/troubleshooting/opensnitch-holds-icu4x-datagens-cldr-download-from-github-until-someone-answers.md`).
 - A raw output kept in the repository is a `.txt` file,
    because `.gitignore` ignores `*.log`.
 
 ## What waits, and for what
 
-- The rules of the parts shape that the owner's answer named without a how
-   ([the answers on the shape][shape-answers]):
-   merging parts and bounding their number,
-   and holding one-character answers without the cache's mutex.
-   They wait for the candidate's run named under State.
-   The owner is told with them what a swap of display paths costs:
-   it makes new parts that share the titles and buckets of the old ones,
-   and at a million generated names it took about as long as on the whole index
-   and held less memory while old and new both existed.
-   The type orders its writers itself:
-   each write names the generation and the track count it expects,
-   and one compare-and-swap publishes it or refuses it.
-   The owner accepted a slower first keystroke as the shape's cost,
-   and that cost is to be lowered.
 - Step 6:
    step 5 merged.
    Step 5's fix for library loading waits for its own run of the host tests on the unmodified generated Kotlin.
@@ -243,16 +175,10 @@ The peak cache:
    so a confirmed break means a commit of ours on the fork,
    and the owner is asked which account holds it.
 - Step 7:
-   the owner's decisions on the order of names and on Rust's Unicode tables on Android,
-   asked together once the collator is priced in the real builds.
-   The record of what differs between Kotlin's matching text and the crate's is on `main`
-   (`doc/planning/music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md`):
-   the generated names and both hard-case lists come out alike on both sides,
-   and what differs is characters newer than a device's Unicode tables,
-   which are older the older the Android release.
-   Reading the collator of a phone and of an emulator at the lowest supported release
-   would show how far a device's order is from ICU4X's;
-   nobody has done it.
+   step 5 and step 6 merged.
+   The owner's answers on the order of names and on matching text are in,
+   so step 7 also deletes Android's Kotlin text normalization,
+   and a round after it moves Android's folder rail and folder index onto the shared order.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.
@@ -280,4 +206,3 @@ The peak cache:
 [shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
 [cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md
 [shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
-[parts-rules]: ../planning/music-player-shared-search-parts-one-character-answers-and-merging.md
