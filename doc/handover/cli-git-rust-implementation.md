@@ -140,6 +140,9 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   left by `ban-intel-mac-lock`'s removal for the commit service to destroy,
   so read `zfs list` for it on the next pass.
   Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  Close issue 7038 (ZFS on Beam,
+  landed `f0f3c934599`) after the next real-ZFS guest run at Beam from `main` passes;
+  no Beam run is started only to close it.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
