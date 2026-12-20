@@ -172,7 +172,8 @@ with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session's environment a
 - The session's first record was a call to `mcp__advisor__advisor` with a `question`,
   with no `ToolSearch` before it.
 - The reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`.
-- Its reply opened "**Verdict:** commit to the single `find … -delete`; your plan is sound, with three fixes to make first."
+- Its reply opened
+  "**Verdict:** commit to the single `find … -delete`; your plan is sound, with three fixes to make first."
 - The calling session then wrote "I added `-H`",
   and "I left out the suggested `-xdev` (stay on one filesystem) and the rejection of `/`, to keep the change small".
 - A small run with the server's environment handed on got a session id different from the caller's,

@@ -5,7 +5,7 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-Five rounds were answered on 2026-12-20.
+Six rounds were answered on 2026-12-20.
 The planning document is written and waits for the later answers to be worked in,
 then for a design review,
 then the owner is asked to confirm.
@@ -223,6 +223,34 @@ after the session first read `claude -p` as the session that hosts the server:
   and the result's last line says the review saw a cut conversation.
   The owner's answer:
   "Keep the head and the tail (Recommended)".
+- Q27,
+  the Fable reviewer beside the rules against Opus and Fable subagents:
+  allowed,
+  on Fable and on its Opus fallback,
+  and the exception is named where the rule lives.
+  The owner's answer:
+  "Allowed, and name the exception (Recommended)".
+  `doc/planning/claude-subagent-model-restrictions.md` carries the sentence.
+  Whether the deny rules' own text in the owner's settings also carries it is still to ask.
+- Q28,
+  a review that takes minutes:
+  the owner's user settings get `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` set to one minute,
+  so a tool call of any MCP server that runs past a minute moves to a background task and the model carries on.
+  The owner's answer:
+
+  > Set CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS to 1min.
+
+  The session had recommended leaving the threshold alone.
+  Claude Code's MCP page says of a lowered threshold that
+  "calls from code in Code Mode still wait up to ten minutes",
+  and the owner's sessions use Code Mode;
+  the owner has not been told this yet.
+- Q29,
+  several callers at once:
+  each call gets its own reviewer run,
+  with no queue and no limit of the server's own.
+  The owner's answer:
+  "Each call gets its own review (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -358,7 +386,8 @@ commands and results are in
 - With the owner's settings as they are,
   a session asked to consult the advisor called the built-in advisor and never the MCP tool of the same name.
   With `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in that session's environment it called the MCP tool.
-- A tool whose `tools/list` entry carries `"anthropic/alwaysLoad": true` in `_meta` was called with no `ToolSearch` before it.
+- A tool whose `tools/list` entry carries `"anthropic/alwaysLoad": true` in `_meta` was called directly,
+  with no `ToolSearch` before it.
   Claude Code's MCP page documents the field under "Mark a tool to load upfront or stay deferred".
 - The whole path ran once from inside a live session:
   the server,
@@ -400,6 +429,62 @@ commands and results are in
 - Claude Code's [MCP page][mcp-idle-limit] gives a stdio call with no progress thirty minutes,
   and a per-server `timeout` field caps a whole call.
 
+### What a long conversation costs
+
+- The session of this interview,
+  written as text by probe three's `jq` program,
+  came to 834,817 bytes.
+  A Fable reviewer at effort `xhigh` read it in 5 min 22 s:
+  347,991 input tokens,
+  29,945 output tokens of which 27,206 were thinking,
+  and 4 min 58 s before the first word.
+  Claude Code priced the run at 6.77 USD at list price.
+- That is one run,
+  on text from a program that drops much of the conversation,
+  so no limit is set from it.
+
+### What that reviewer reported from its own seat
+
+The reviewer was asked whether the design was ready,
+and its answer described its own context.
+Each item is a report by a model about its prompt,
+not yet checked against a recorded request.
+
+- The built-in advisor's tool and guidance were in its prompt,
+  although it ran with `--tools ''` and `--safe-mode`.
+- The owner's auto-mode deny rules,
+  the owner's email address,
+  an additional working folder,
+  an environment block and a line naming the Claude Agent SDK were in its prompt,
+  so `--system-prompt` with `--safe-mode` does not make the prompt the server's alone.
+- The serialized text held no message the owner sent in the middle of a turn and no answer to a question,
+  held every tool call made from a script a second time with an empty result,
+  held `[thinking]` where the thinking text should be,
+  and held skill bodies and system reminders as if the owner had typed them.
+- The headings `## Serialized conversation` and `## Focus question` occurred in the conversation itself,
+  so a heading cannot mark where the conversation ends.
+
+### What the session file holds in Code Mode
+
+Read from this interview's own session file,
+which ran in Code Mode,
+on 2026-12-20.
+
+- A `call-started` record exists for each script the model ran,
+  and none for a tool call made inside a script.
+- A tool call made inside a script is an `assistant` record marked `madeBy` `other`,
+  with an id that starts `repl_`,
+  and its timestamp is the moment the script ended.
+  So the record of a call made from a script lands after the call is over,
+  and a server cannot wait for it.
+- Messages the owner sends in the middle of a turn are `queue-operation` records,
+  not `user` records.
+- `api-request` records name a base request,
+  a count of its messages to keep,
+  and hashes of the messages added,
+  and `api-request-blob` records hold a message for a hash.
+  Whether the worker's last request can be rebuilt from them has not been tried.
+
 ### What can read a session file
 
 - The Agent SDK's TypeScript reference documents `getSessionMessages(sessionId, options)`,
@@ -412,11 +497,29 @@ commands and results are in
 ### What is not known
 
 The probe record lists what the probes did not cover.
-The cases that bear on design are a compacted session,
-a session near the reviewer's context limit,
-a Fable caller with a Fable reviewer,
-a session id made stale by `/clear` or a resume,
-and a subagent caller.
+The cases that bear on design:
+
+- a call made from a script in an interactive Code Mode session,
+  where the record of the call cannot be waited for;
+- what the server's `_meta` holds for such a call;
+- a compacted session,
+  and a session near the reviewer's context limit;
+- a session id made stale by `/clear` or a resume;
+- a subagent caller,
+  and whether its call can be traced to its file;
+- what `claude -p` prints when a plan limit refuses the first model,
+  and whether `--fallback-model` acts on it;
+- which flags or variables keep the owner's settings out of the reviewer's prompt;
+- whether the pieces to split out of the advisor core import Pi types through other files;
+- what the parser must read beside `user` and `assistant` records to hold what the worker's context holds.
+
+Records of the Pi advisor that the tightened rule `EPR` asks to be weighed,
+and that nobody has read for this design:
+`doc/handover/pi-advisor-answer-substitution.md`,
+`doc/planning/pi-advisor-prior-review-context.md`,
+`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`,
+`doc/troubleshooting/pi-advisor-tool-result-truncation.md`
+and `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`.
 
 ## Who did what
 
@@ -426,23 +529,49 @@ No one has checked them.
 A reviewer from another model vendor reads the design before the owner is asked to confirm shared understanding.
 The owner's answers so far are quoted under Settled decisions.
 
+## Proposals of the session that the owner has not decided
+
+The planning document labels each a proposal,
+and the confirmation puts them to the owner.
+
+- The server is named `advisor`,
+  so the tool is `mcp__advisor__advisor`,
+  and the tool asks to be loaded upfront.
+- A record kind the parser does not know is skipped,
+  counted,
+  logged,
+  and named in the result's last line.
+- A cancelled call ends its reviewer's process.
+- The settings file is `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
+  with keys for on or off and the ordered reviewer model list.
+- An empty answer counts as a failure of that model,
+  and the next model in the list is asked.
+- The server drives the fallback itself,
+  one model after another,
+  so it can say why the first did not answer.
+- The session,
+  not the owner,
+  makes the edits to the owner's `~/.claude.json` and user settings and shows them.
+- The serialized text is written in a data format,
+  in which conversation content cannot pass for the server's own headings.
+
 ## Still to do before the design is confirmed
 
-- One question to the owner about calls that Claude Code moves to the background,
-  once the measurement of a long conversation has ended.
-- The planning document `doc/planning/claude-code-mcp-advisor.md` takes in Q20 to Q26 and the facts of probe four.
-  Its writer's Pi session is resumed for that.
+- The planning document `doc/planning/claude-code-mcp-advisor.md` takes in Q20 to Q29,
+  probe four,
+  the long-conversation run and what its reviewer reported.
+  Its writer's Pi session is resumed for that as user unit `pi-planning-doc-claude-code-mcp-advisor-revised`.
 - The design review Q17 decided,
   of that document,
   this record and the probe record.
-- The probes of the cases listed under "What is not known",
-  which run when the parser exists.
+- Telling the owner what Q28's variable does not do in Code Mode,
+  and asking whether the deny rules' own text names the Q27 exception.
 
 ## Next step
 
-Read the long-conversation measurement,
-ask the owner about background calls,
-have the planning document revised and reviewed,
+Read the revised planning document when its unit ends,
+start the design review,
+take its findings in,
 then ask the owner to confirm shared understanding.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
