@@ -973,17 +973,15 @@ those are not part of this work.
    Opus is decoded by the `opus` crate (opusic-sys/libopus),
   the one codec symphonia's meta-crate does not wire in.
 - FFI binding (full-Rust variant):
-   raw JNI,
-   not UniFFI (revises the ADR's UniFFI note).
-   The `AudioEngine` seam is 11 methods;
-   raw JNI is already proven on GrapheneOS (the smoke test),
-   while UniFFI drags in JNA whose GrapheneOS behavior is the exact unknown to avoid.
-   Callbacks are kept pull-based (the UI already polls position) so no
-  native->JVM callback machinery (`AttachCurrentThread`,
-   global refs,
-   cached method ids) is needed.
-   Decided 2026-06-12 (advisor-endorsed);
-   settle the final shape when building the engine surface (Task #12).
+   UniFFI's JNI backend for new and shared surfaces,
+   starting with Search;
+   the hand-written `Java_` exports stay,
+   each until the code behind it moves to the shared core.
+   Decided 2026-12-20.
+   The decision,
+   its reasons and the raw-JNI choice of 2026-06-12 that it replaces are in
+   `doc/decision/music-player-android-port.md`,
+   section "The Kotlin to Rust binding is UniFFI's JNI backend".
 - Audio output (full-Rust variant):
    raw `ndk::audio` (the `ndk` 0.9 crate,
    `audio` feature),
@@ -1425,10 +1423,9 @@ deferred deliberately (not blockers for this milestone):
      and implement the Kotlin `AudioEngine` seam over JNI;
      (c) feed `content://` fds via
     `ContentResolver.openFileDescriptor` (the first real end-to-end decode of a device file).
-     The bridge is raw JNI today (smoke test);
-     raw JNI vs UniFFI for the real engine interface is an OPEN decision (the ADR's UniFFI predates
-    knowing whether UniFFI's JNA dependency behaves on GrapheneOS),
-     to settle when building the real surface.
+     The bridge's existing exports are raw JNI;
+     new and shared surfaces use UniFFI's JNI backend,
+     decided 2026-12-20 (`doc/decision/music-player-android-port.md`).
 3.  Verify each variant on device;
      Maestro for E2E;
      `androidx.test` pinned `>= 3.7.0`.

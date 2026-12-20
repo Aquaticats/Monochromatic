@@ -30,6 +30,7 @@ import {
 } from './exec.ts';
 import { beamClone, } from './clone.ts';
 import { beamCreate, } from './create.ts';
+import { beamRemoveCommitTemplate, } from './remove-template.ts';
 import { beamRunCommit, } from './run-commit.ts';
 import { beamSizes, } from './sizes.ts';
 import { beamUpdate, } from './update.ts';
@@ -52,6 +53,7 @@ export const beamBackend: Backend = {
   leftovers: beamLeftovers,
   list: beamList,
   pullFile: beamPull,
+  removeTemplate: beamRemoveCommitTemplate,
   runCommit: beamRunCommit,
   pushFile: beamPush,
   run: beamRun,

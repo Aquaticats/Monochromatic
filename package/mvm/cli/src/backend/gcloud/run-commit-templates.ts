@@ -206,6 +206,58 @@ export async function gcloudRunCommitTemplateLines({
   },);
 }
 
+/**
+ Refuses a destroy whose word names a kept run-commit template disk, naming the
+ command that removes it instead.
+
+ @param project - project the commands run in
+
+ @param zones - zones searched
+
+ @param word - word the destroy was given
+
+ @throws Error when a kept template disk carries the word or its full disk name
+
+ @example
+ ```ts
+ await refuseGcloudTemplateNameAsMachine({ project, word: 'wt-a', zones });
+ ```
+ */
+export async function refuseGcloudTemplateNameAsMachine({
+  project,
+  word,
+  zones,
+}: {
+  readonly project: GcloudProject;
+  readonly word: string;
+  readonly zones: readonly string[];
+},): Promise<void> {
+  /**
+   Candidate template label values the typed word may mean.
+   */
+  const candidates = [word,];
+  if (word.startsWith(VM_PREFIX,))
+    candidates.push(word.slice(VM_PREFIX.length,),);
+  /**
+   Template disk carrying the typed name, when one does.
+   */
+  const templateDisk = (await listRunCommitTemplateDisks({
+    project,
+    zones,
+  },)).find(function sameTemplate(disk,) {
+    return candidates.includes(disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '',);
+  },);
+  if (templateDisk === undefined)
+    return;
+  /**
+   Template label name the remove-template command takes.
+   */
+  const templateName = templateDisk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? word;
+  throw new Error(
+    `the name ${word} is a kept Google Cloud run-commit template disk (${templateDisk.name} in ${templateDisk.zone}), not a machine: remove it with \`mvm --backend gcloud remove-template ${templateName}\``,
+  );
+}
+
 //endregion Listing
 
 //region Writing

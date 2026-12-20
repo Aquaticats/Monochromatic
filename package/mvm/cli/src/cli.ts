@@ -23,6 +23,7 @@ import {
 } from './backend/size-request.ts';
 import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
+import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
   refuseNetworkNoneOnAClone,
@@ -31,7 +32,6 @@ import {
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
-import { machineFolder, } from './vm-folder.ts';
 
 
 
@@ -285,31 +285,26 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'leftovers') {
     /**
-     Folders under the vms directory that no machine of this backend is behind,
-     which nothing here removes.
+     Folders and kept run-commit templates this backend names, which nothing
+     here removes.
      */
-    const folders = await backend.leftovers();
-    if (folders.length
+    const leftovers = await backend.leftovers();
+    if (leftovers.length
       === 0)
       console.log('no folder stands under the vms directory without a machine behind it',);
     else {
-      for (const folder of folders) {
-        // A kept run-commit template is a file under the data folder, not a
-        // folder under the vms directory, so its own line already names its path.
-        if (folder.startsWith('run-commit template ',)) {
-          console.log(folder,);
-          continue;
-        }
-        /**
-         Absolute path of the folder, which a person needs to look inside it.
-         */
-        const path = machineFolder({ name: folder, },);
-        console.log(`${folder}  ${path}`,);
-      }
-      console.log(
-        'nothing here was removed; `mvm destroy <name>` ends the remains of that name, or `ls` the folder first for a file you want to keep',
+      for (const leftover of leftovers)
+        console.log(leftoverLine(leftover,),);
+      console.log('nothing here was removed',);
+    }
+  }
+  else if (args.cmd === 'removeTemplate') {
+    if (backend.removeTemplate === undefined) {
+      throw new Error(
+        `the ${kind} backend keeps no run-commit template of its own, so there is nothing to remove; a kept template lives on gcloud, libvirt or beam, which each leftovers line names`,
       );
     }
+    await backend.removeTemplate({ name: args.name, },);
   }
   else if (args.cmd
     === 'update')
