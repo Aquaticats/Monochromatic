@@ -7,6 +7,7 @@
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { compareChecks, } from './daily-update-check-comparison.ts';
+import { errorOf, } from './daily-update-first-error.ts';
 import { readExternal, } from './daily-update-check-before-update.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { runChecks, } from './daily-update-check-run.ts';
@@ -135,28 +136,6 @@ export async function movesFor({
       .length
       > 0;
   },);
-}
-
-/**
- First error to show for a check that did not pass, with a stand-in when it printed no error line.
-
- @param result - the failed or stopped result
-
- @returns the error
-
- @example
- ```ts
- const error = errorOf(result,);
- ```
- */
-export function errorOf(result: CheckResult,): FirstError {
-  if (result.firstError !== undefined)
-    return result.firstError;
-  return {
-    code: '',
-    message: 'the check failed without printing a line that starts with error',
-    excerpt: 'the check failed without printing a line that starts with error; run the command below for its output',
-  };
 }
 
 /**

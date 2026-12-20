@@ -707,6 +707,10 @@ the update tells the owner what the update broke:
   a package that declares no combined task gets a build of its own package only,
   so a check that reads another package's stale built file stays red on that file,
   and that other package's own check is where its build runs.
+  A failed check's journal line is followed by its own error text,
+  bounded to the first error's excerpt or to the output tail's bound when no line starts a recognised error;
+  the check result keeps that bounded tail and the issue names it under "First error".
+  A package declaration that does not parse names its `package.json` path in the line it prints.
   What this cost,
   measured on 2026-12-04,
   is in `doc/planning/toolchain-always-latest.md`,

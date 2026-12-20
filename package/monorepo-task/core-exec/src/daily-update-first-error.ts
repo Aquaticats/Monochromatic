@@ -10,7 +10,10 @@
 import { createHash, } from 'node:crypto';
 
 import { stripAnsi, } from './oxlint-augment.ts';
-import type { FirstError, } from './daily-update-package-check-types.ts';
+import type {
+  CheckResult,
+  FirstError,
+} from './daily-update-package-check-types.ts';
 
 /**
  Answer of {@link firstErrorOf} for output with no line that starts an error.
@@ -435,4 +438,37 @@ export function causeOf(error: FirstError,): string {
         CAUSE_DIGEST_LENGTH,
       )
   }`;
+}
+
+/**
+ First error to show for a check that did not pass, with a stand-in when it printed no error line.
+
+ @param result - the failed or stopped result
+
+ @returns the error
+
+ @example
+ ```ts
+ const error = errorOf(result,);
+ ```
+ */
+export function errorOf(result: CheckResult,): FirstError {
+  if (result.firstError !== undefined)
+    return result.firstError;
+  /**
+   The bounded tail of the check's own output, empty when none was kept.
+   */
+  const outputTail = result.outputTail ?? '';
+  if (outputTail !== '') {
+    return {
+      code: '',
+      message: 'the check failed without printing a line that starts with error',
+      excerpt: outputTail,
+    };
+  }
+  return {
+    code: '',
+    message: 'the check failed without printing a line that starts with error',
+    excerpt: 'the check failed without printing a line that starts with error; run the command below for its output',
+  };
 }

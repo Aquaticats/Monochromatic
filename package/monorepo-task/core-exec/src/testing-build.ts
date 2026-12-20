@@ -29,10 +29,8 @@ export {
 export { reproduceCombinedCommand, } from './daily-update-package-check-discovery.ts';
 export { runOneCheck, } from './daily-update-check-run.ts';
 export { compareChecks, } from './daily-update-check-comparison.ts';
-export {
-  errorOf,
-  LISTED_ISSUE_LINES,
-} from './daily-update-check-after-update.ts';
+export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
+export { errorOf, } from './daily-update-first-error.ts';
 export { renderIssue, } from './daily-update-issue-text.ts';
 export { TYPESCRIPT_CHECK_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
 export {

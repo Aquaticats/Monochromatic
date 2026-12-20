@@ -155,6 +155,10 @@ export type CheckResult = {
    */
   readonly firstError?: FirstError;
   /**
+   The bounded last lines of the check's own output, absent when the command was given no output tail.
+   */
+  readonly outputTail?: string;
+  /**
    The build that ran before this check, absent when the check reads no file its package builds.
    */
   readonly build?: CheckBuild;
@@ -180,6 +184,11 @@ export type CheckOutcome = {
    The first error the check printed, absent when no line of its output starts one.
    */
   readonly firstError?: FirstError;
+  /**
+   The bounded last lines of the command's own output, kept so a failure without a recognised error line still names
+   what it printed.
+   */
+  readonly outputTail?: string;
   /**
    The build that ran before this command, absent when the command is no check of a package that needs one.
    */
@@ -329,6 +338,10 @@ export type PackageSources = {
    Text of the package's `package.json`, empty when it holds none.
    */
   readonly declaration: string;
+  /**
+   Repository-relative path of the package's declaration, present when it was read from a package folder.
+   */
+  readonly declarationPath?: string;
   /**
    Each of the package's own TypeScript files.
    */

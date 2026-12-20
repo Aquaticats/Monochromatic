@@ -103,6 +103,7 @@ export {
   takeRunLock,
 } from './daily-update-lock.ts';
 export {
+  OUTPUT_TAIL_CHARACTERS,
   pantsLoggedStandardOutputOf,
   runCommandBounded,
 } from './daily-update-command.ts';
