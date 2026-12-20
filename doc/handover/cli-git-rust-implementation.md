@@ -102,6 +102,21 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   issue 1109,
   and `wrapper-lint-green-again-merge-isolation-files-over-300-lines`.
   Rounds 6 and 7 follow round 5.
+- **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
+  `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
+  the owner's "Ignore Win and mac until I say so."
+  covers mvm's Windows guests
+  (decision record of 2026-11-29),
+  and the round was started without checking it.
+  The issue carries a comment and stays open until the owner lifts the word.
+- **A rented machine outlived its round:**
+  Beam machine `fg-r1` (8 vCPUs,
+  16 GiB) stood paused from a Pants move round that ended on 2026-12-18,
+  and was destroyed at 23:13:02.
+  Which round made it,
+  and why the end-of-round deletion missed it,
+  is not yet traced;
+  that trace comes before the next Pants move round.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
