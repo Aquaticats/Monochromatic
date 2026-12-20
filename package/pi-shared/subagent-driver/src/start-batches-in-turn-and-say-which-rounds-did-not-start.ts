@@ -33,6 +33,7 @@ import {
 import { batchUnitServiceNameOf, } from './batch-run-as-a-unit.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   batchFileOf,
   batchTurnOptionsErrorOf,
@@ -146,6 +147,23 @@ if (usageWasAsked({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    batch: {
+      type: 'string',
+      multiple: true,
+    },
+    'runs-folder': { type: 'string', },
+    'most-rounds-at-once': { type: 'string', },
+    'wait-deadline-seconds': { type: 'string', },
+    'period-seconds': { type: 'string', },
+    'start-deadline-seconds': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: batchTurnOptionsErrorOf,
+},);
 
 /**
  The batches to start, in the order the caller gave them.

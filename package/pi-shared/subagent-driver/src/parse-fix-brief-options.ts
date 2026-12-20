@@ -10,6 +10,7 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { FIX_BRIEF_WALL_SECONDS, } from './fix-brief.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredPositiveNumber,
   requiredText,
@@ -170,6 +171,27 @@ export function parseFixBriefOptions({
   readonly commandLine: readonly string[];
   readonly checkoutFolder: string;
 }): FixBriefOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      review: {
+        type: 'string',
+        multiple: true,
+      },
+      name: {
+        type: 'string',
+        multiple: true,
+      },
+      'branch-prefix': { type: 'string', },
+      package: { type: 'string', },
+      'reviews-folder': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'batch-file': { type: 'string', },
+      'wall-seconds': { type: 'string', },
+    },
+    usage: FIX_BRIEFS_USAGE,
+    errorOf: fixBriefOptionsErrorOf,
+  },);
   /**
    The reviews whose defects the fixes answer.
    */

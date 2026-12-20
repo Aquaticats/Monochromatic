@@ -15,6 +15,7 @@ import {
   stdout,
 } from 'node:process';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   COMMAND_LINE_CHARACTERS,
   matchLineOf,
@@ -85,6 +86,16 @@ function processListOptionsErrorOf(message: string,): Error {
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    text: { type: 'string', },
+    'command-characters': { type: 'string', },
+  },
+  usage: PROCESS_LIST_USAGE,
+  errorOf: processListOptionsErrorOf,
+},);
 
 /**
  The option that names how much of each command line to print, as it was written.

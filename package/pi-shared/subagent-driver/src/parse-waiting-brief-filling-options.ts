@@ -10,6 +10,7 @@ import {
   FILLING_PERIOD_SECONDS,
 } from './filling-each-place-of-a-waiting-queue.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredSeconds,
   requiredText,
@@ -122,6 +123,18 @@ export type WaitingBriefFillingOptions = {
  ```
  */
 export function parseWaitingBriefFillingOptions(commandLine: readonly string[],): WaitingBriefFillingOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      folder: { type: 'string', },
+      launcher: { type: 'string', },
+      'deadline-seconds': { type: 'string', },
+      'period-seconds': { type: 'string', },
+      'arcstats-file': { type: 'string', },
+    },
+    usage: WAITING_BRIEF_FILLER_USAGE,
+    errorOf: waitingBriefFillerOptionsErrorOf,
+  },);
   /**
    The folder holding the queue and started files.
    */

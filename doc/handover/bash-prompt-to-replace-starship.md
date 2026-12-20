@@ -1,6 +1,6 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:27:00-05:00.
+State on 2026-12-20T12:29:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
@@ -112,9 +112,9 @@ not in OdyTTY.
 
 ## Next
 
-- Run the survey of which Starship modules show in the owner's projects,
-  which decides the built-in tool versions,
-  and bring the list to the owner.
+- The survey of Starship modules in the owner's projects is in the planning record,
+  section `Which Starship modules show in the owner's projects`;
+  how a built-in is made is still to choose.
 - With the PowerShell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
