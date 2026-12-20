@@ -1227,31 +1227,117 @@ fn tasks_this_machine_may_hold() -> u64 {
 }
 
 /// What:
-///  The tasks this process's own control group holds,
-///  and the most it may hold or nothing where the group has no limit,
-///  each from the kernel's own answer.
+///  The folder, task count and limit of the nearest control group above this process that enables the kernel's pids controller,
+///  or nothing where no group above this process enables it.
 /// Why:
+///  The pids controller counts every task of a group's subtree at the nearest ancestor where the controller is enabled,
+///  so a group that does not enable it has no `pids.current` of its own.
+///  A rented Beam machine's `workload.slice/cgroup.subtree_control` enables only `memory`,
+///  so its `exec` group has no `pids.current` while `workload.slice` holds the `pids.max` that applies to this process.
 ///  The sentence a refused thread gives a person names the control group's `pids.max`,
-/// so the control reads it in the group where the refusal stood.
-fn processes_of_this_control_group() -> (u64, Option<u64>) {
+///  so the control reads the limit that applied in the group where the refusal stood.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function processesOfThisControlGroup(): { directory: string; current: number; most: number | null } | undefined {
+///   let directory = `/sys/fs/cgroup${ownCgroupPath()}`;
+///   while (true) {
+///     if (exists(`${directory}/pids.current`)) return { directory, current: readNumber(`${directory}/pids.current`), most: readNumberOrNull(`${directory}/pids.max`) };
+///     if (directory === '/sys/fs/cgroup') return undefined;
+///     directory = parentOf(directory);
+///   }
+/// }
+/// ```
+fn processes_of_this_control_group() -> Option<(PathBuf, u64, Option<u64>)> {
     let groups: String = std::fs::read_to_string("/proc/self/cgroup")
         .expect("the kernel answers this process's control group");
     let path: &str = groups
         .lines()
         .find_map(|line| return line.strip_prefix("0::"))
         .expect("this process is in a cgroup v2 group of its own");
-    let directory: std::path::PathBuf = std::path::PathBuf::from(format!("/sys/fs/cgroup{path}"));
-    let current: u64 = std::fs::read_to_string(directory.join("pids.current"))
-        .expect("the kernel answers the tasks this control group holds")
-        .trim()
-        .parse()
-        .expect("the tasks this control group holds are a number");
-    let most: Option<u64> = std::fs::read_to_string(directory.join("pids.max"))
-        .expect("the kernel answers the most tasks this control group may hold")
-        .trim()
-        .parse()
-        .ok();
-    return (current, most);
+    // What: the cgroup v2 mount's root, which ends the walk upward through this process's ancestors.
+    // Why:  a control group whose ancestors enable no pids controller has no pids limit to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = '/sys/fs/cgroup';
+    // ```
+    let root: &std::path::Path = std::path::Path::new("/sys/fs/cgroup");
+    // What: the directory of this process's own control group, which the walk moves upward from.
+    // Why:  the first directory up this chain that holds `pids.current` is the group whose counter and limit apply.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let directory = path.join(root, ownCgroupPath);
+    // ```
+    let mut directory: PathBuf = root.join(path.trim_start_matches('/'));
+    loop {
+        // What: the kernel's file for the task count of this group, absent where this group does not enable pids.
+        // Why:  whether the file is there is how the walk tells a group with the pids controller from one without it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const currentPath = path.join(directory, 'pids.current');
+        // ```
+        let current_path: PathBuf = directory.join("pids.current");
+        match std::fs::read_to_string(current_path.as_path()) {
+            Ok(current_text) => {
+                // What: the task count the kernel gives this group, read as a whole number.
+                // Why:  the assertion compares it with the limit the kernel gives the same group.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const current = Number(readFileSync(currentPath, 'utf8').trim());
+                // ```
+                let current: u64 = current_text
+                    .trim()
+                    .parse()
+                    .expect("the tasks this control group holds are a number");
+                // What: the group's task limit, or nothing when the kernel writes `max` there.
+                // Why:  `max` parses to no number, which this control reads as no limit.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const most: number | undefined = parseNumberOrUndefined(readFileSync(path.join(directory, 'pids.max'), 'utf8').trim());
+                // ```
+                let most: Option<u64> = std::fs::read_to_string(directory.join("pids.max"))
+                    .expect("the kernel answers the most tasks this control group may hold")
+                    .trim()
+                    .parse()
+                    .ok();
+                // What: the group's folder, its task count and its limit, wrapped as the found answer.
+                // Why:  the assertion's failure sentence names the folder and both kernel figures.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return [directory, current, most];
+                // ```
+                return Some((directory, current, most));
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => panic!("the kernel answers the tasks a control group holds: {error}"),
+        }
+        if directory.as_path() == root {
+            // What: no group up to the mount root enables the pids controller, which this control answers as no limit.
+            // Why:  a subtree with no pids controller anywhere above it has no `pids.max` that could refuse a thread.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return undefined;
+            // ```
+            return None;
+        }
+        // What: move the walk one group upward toward `/sys/fs/cgroup`.
+        // Why:  the pids controller's counter belongs to the nearest ancestor that enables it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!directory.pop() || !directory.startsWith(root)) return undefined;
+        // ```
+        if !directory.pop() || !directory.starts_with(root) {
+            return None;
+        }
+    }
 }
 
 /// What:
@@ -1299,7 +1385,7 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
                 tasks_of_this_account_and_this_machine();
             let max_processes: Option<u64> = soft_limit_of("Max processes");
             let threads_max: u64 = tasks_this_machine_may_hold();
-            let (in_this_group, most_in_this_group): (u64, Option<u64>) =
+            let group_limit: Option<(PathBuf, u64, Option<u64>)> =
                 processes_of_this_control_group();
             drop(refused);
             assert!(
@@ -1319,9 +1405,11 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
                  of them while the stand-in refused the thread"
             );
             assert!(
-                most_in_this_group.is_none_or(|most| return in_this_group < most),
-                "the control group's own limit refused the thread: this group held {in_this_group} processes against \
-                 its `pids.max`, {most_in_this_group:?}, while this account held {of_this_account} tasks of the \
+                group_limit.as_ref().is_none_or(|(_, in_this_group, most_in_this_group)| {
+                    return most_in_this_group.is_none_or(|most| return *in_this_group < most);
+                }),
+                "the control group's own limit refused the thread: {group_limit:?} was the nearest group above \
+                 this process with a pids limit, while this account held {of_this_account} tasks of the \
                  {of_this_machine} this machine held"
             );
         },
