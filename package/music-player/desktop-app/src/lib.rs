@@ -820,6 +820,13 @@ mod scale_library_tests;
 #[path = "search_scale_tests.rs"]
 mod search_scale_tests;
 
+/// Search service scale measurements (`src/search_service_scale_tests.rs`):
+/// answers during and after a large generated feed,
+/// and a folder change during that feed.
+#[cfg(test)]
+#[path = "search_service_scale_tests.rs"]
+mod search_service_scale_tests;
+
 /// What:
 ///      `pub mod search_page_model;` the search page's view model (`src/search_page_model.rs`).
 /// Why:
