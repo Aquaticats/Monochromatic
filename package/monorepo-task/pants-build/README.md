@@ -42,6 +42,15 @@ and a stand-in package in two checkouts must write its
 built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
+The root `//:check.files` target runs `file-enforcer check --outputs committed`,
+so its gate judges only tracked generated outputs and ignores gitignored local outputs.
+The gitignored files (`.cache/package-bin-dirs.json`, `.cache/path.bash`, `.cache/path.fish` and the skill mirrors)
+are per-checkout state,
+written by `//:sync.files`,
+the login watch and the session-start hooks.
+A merge in a linked worktree therefore leaves the gate green without writing them,
+while a drifted tracked generated file still fails the gate.
+
 ## The manifest
 
 `sandbox-deps.json` records each lockfile importer's direct dependencies:
