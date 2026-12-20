@@ -480,7 +480,8 @@ and a new machine's host key is recorded on first connection
 
 Every machine is made with `--no-service-account --no-scopes`,
 no project credential in the guest,
-labels `mvm=true` and, for a round-shaped name of two lowercase letters and a hyphen,
+labels `mvm=true` and,
+for a round-shaped name of two lowercase letters and a hyphen,
 `mvm-round=<first three characters>`,
 and the created line names Google Cloud,
 the machine type,
@@ -492,7 +493,8 @@ a capacity refusal tries standard in the same zone,
 a standard capacity refusal moves to the next zone,
 and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
 reading the quota through `gcloud quotas info describe` and counting running machines.
-A failed, interrupted or unreadable create removes its instance and any labelled disk it left;
+A failed,
+interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 20 GiB boot disk whose type follows the machine family:
@@ -538,13 +540,15 @@ because no IAP transfer bound has been measured yet.
 `mvm --backend gcloud clone` snapshots the source disk with
 `gcloud compute snapshots create`,
 creates the destination in the source's zone,
-and deletes the temporary snapshot on the way out, including on failure;
+and deletes the temporary snapshot on the way out,
+including on failure;
 it refuses `--server-type` and honours the source's size and zone.
 `mvm --backend gcloud update` checks the login and project by a read-only listing
 and reports the current default image and the pinned rate table's read date.
 `mvm --backend gcloud run` uses the shared ephemeral teardown.
 
-A live, billed integration test lives at
+A live,
+billed integration test lives at
 `src/backend/gcloud/provision.expensive.unit.test.ts`.
 It is excluded from `test:unit` (the `.expensive.` marker)
 and runs only with `MVM_GCLOUD_LIVE_TEST=1`,

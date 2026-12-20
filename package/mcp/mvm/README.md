@@ -141,7 +141,18 @@ It mirrors the CLI's `--backend` selection,
 which also has no default.
 Since nothing records which backend a VM lives on,
 pass the same `backend` to follow-up tool calls that you used in `create_vm`.
-Under `gcloud` the server carries the full backend: list, create, clone, destroy, exec, run, push, pull, update, sizes and folder leftovers, all with the same `backend` argument on every follow-up call.
+Under `gcloud` the server carries the full backend:
+list,
+create,
+clone,
+destroy,
+exec,
+run,
+push,
+pull,
+update,
+sizes and folder leftovers,
+all with the same `backend` argument on every follow-up call.
 
 ## Backends
 

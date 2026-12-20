@@ -53,7 +53,9 @@ left,
 while a name-conflict refusal leaves another caller's machine alone.
 Every create passes `--no-service-account --no-scopes`,
 places only the host public key in metadata for `ubuntu`,
-and carries `mvm=true` and, for a round-shaped name, `mvm-round=<prefix>`.
+and carries `mvm=true` and,
+for a round-shaped name,
+`mvm-round=<prefix>`.
 
 `exec` and `shell` run through `gcloud compute ssh` as `ubuntu`,
 and `push` and `pull` move one file through `gcloud compute scp --compress`.
