@@ -35,7 +35,8 @@ Running the locked `pants` from a checkout fails in three states met while measu
 
 The locked row is Linux glibc and macOS arm64.
 The `pants` row of `chromapm.plan.jsonc` pins `github:pantsbuild/pants@2.34.0`,
-and `chromapm.lock.json` records `linux-x64`, `linux-arm64` and `macos-arm64`.
+and `chromapm.lock.json` records `linux-x64`,
+`linux-arm64` and `macos-arm64`.
 The release has no Windows or Linux musl asset,
 and issue 1797 closed macOS provisioning rows as not planned
 under the owner's standing instruction to ignore Windows and macOS.

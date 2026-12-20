@@ -15,7 +15,8 @@ with the `release_` tag prefix and the asset glob `pants.*-cp314t-*_*64`.
 Since release 2.34 names each asset with its full ABI tag and Pants runs on free-threaded CPython by default,
 the glob picks the free-threaded `cp314t` asset on purpose and leaves out the GIL `cp314` asset and the `.pex`
 siblings.
-The lock records version `2.34.0` and one asset for each of `linux-x64`, `linux-arm64` and `macos-arm64`;
+The lock records version `2.34.0` and one asset for each of `linux-x64`,
+`linux-arm64` and `macos-arm64`;
 the two Linux assets are built for glibc Linux.
 No Windows or musl row is recorded;
 issue 1797 closed macOS provisioning rows as not planned under the owner's standing instruction to ignore Windows and
