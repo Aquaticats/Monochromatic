@@ -137,68 +137,69 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the firewall rule `mvm-iap-ssh`,
   the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
-- **A daily update takes too long;
-  the owner expects about a minute (at 2026-12-20T10:49:50-05:00)**:
-  the decision record of 2026-12-19 has the owner's words and answer in its section
-  "A daily update finishes within a minute",
-  and issue 7117 has the measurements.
-  The run of 2026-12-20 08:40:19 took 43 min 46 s:
-  32 min 19 s for the pass before the update under a CPU cap of two threads,
-  2 min 25 s for its three update groups,
-  and 8 min 23 s for the second pass once the cap was lifted,
-  in which every check ran again,
-  because each check's cache key holds both root locks and the run had just moved one.
-  The cap is mended and installed (`CPUQuota=2800%` since 09:41:34).
-  The proposal is on `main` as `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
-  and its questions do not go to the owner as it has them:
-  a gate read by a Claude Sonnet subagent found that its recommended option moves the checks out of the run,
-  which the owner's chosen option keeps in it,
-  that no measured path reaches a minute,
-  that several figures differ from the journal,
-  and that options are missing.
-  The read is `gate-read-of-the-daily-update-proposal-2026-12-20.md` in the state folder,
-  which scratch keeps for a day.
-  The proposal's author was sent back at 10:35 as run 2 of `proposal-for-a-daily-update-that-finishes-within-a-minute`,
-  to correct the page and to put the read into `doc/planning/`.
+- **The daily update checks only what it moved (issue 7117,
+  at 2026-12-20T11:10:29-05:00)**:
+  the decision record of 2026-12-19 has the owner's three answers of 2026-12-20 in its section
+  "The daily update checks only what it moved,
+  and the design is to be built":
+  "2min 25s is fine."
+  for the update's own steps,
+  a weekly full Rust check with only moved crates on other nights,
+  and a yes to build four points.
+  The design is `doc/planning/a-daily-update-that-finishes-within-a-minute.md`,
+  with its gate read beside it.
+  The round `daily-update-checks-only-what-it-moved-and-keeps-a-list-of-failed-packages` builds it since 11:09.
   When it ends:
   read,
   land,
-  and put the questions that stay to the owner in the question tool;
-  nothing of it is built before the owner's yes.
-  The daily update of 2026-12-21 at 00:14 is the first whole run under the mended cap,
+  read the first night's run under it and tell the owner its real length,
+  then close issue 7117.
+  Not decided:
+  what a move of the TypeScript compiler or of a linter selects.
+  The daily update of 2026-12-21 at 00:14 is the first whole run under the mended CPU cap,
   and the first under a heavy load without the Pants store's lock holder:
   walk the store and count `MDB_` lines before trusting its issues.
+- **Rounds that harden the daily update and its neighbours (issues 7118 and 7119,
+  at 2026-12-20T11:10:29-05:00)**:
+  the round `daily-update-and-pants-goals-end-a-misuse-deterministically` built a guard test for Pants goal and target pairs
+  (it corrected 76 live lines),
+  failed-step issues with exit status 1 after the other steps (the owner's answer of 10:39),
+  a hold for an exactly patched package,
+  and the file name in the parse line.
+  It changed message strings in source of eight other packages without running their checks,
+  so it was sent back at 11:01 as run 2 to run them.
+  When it ends:
+  read,
+  land with `core-exec`'s build,
+  lint and unit tests,
+  and comment on both issues;
+  they close after a later night shows a failed step as an issue with a failing status.
 - **The rest of the tsrs move (issue 6965,
-  at 2026-12-20T10:49:50-05:00)**:
+  at 2026-12-20T11:10:29-05:00)**:
   the decision record of 2026-12-19 has the order in its section "The rest of the tsrs move starts,
   stable release first".
-  Step one is on `main` since 10:04:22 on 2026-12-20:
-  the repository runs `tsrs` 7.1.0.
-  Step two moves both Oxlint plugin packages onto the tsrs API and the `typescript` pin to 7.1.2;
-  it is on `main` since 10:47:36,
-  landed with the builds and type checks of both packages,
-  and both packages' unit tests then passed on `main` (2 of two runs at exit 0,
-  run with `--no-watch-filesystem`).
-  Next:
-  brief step three,
-  type-aware lint from `oxlint-tsgolint` to `tsrs-lint`;
-  then the watch task,
-  the IDE path and the mutation-test container.
+  Steps one and two are on `main`:
+  `tsrs` 7.1.0,
+  both Oxlint plugin packages on its API,
+  and the `typescript` pin at 7.1.2.
+  Step three,
+  type-aware lint to `tsrs-lint`,
+  runs as `tsrs-step-three-type-aware-lint-moves-to-tsrs-lint` since 10:50.
+  The last step's three pieces are built beside it and land after it,
+  each on its own:
+  `tsrs-last-step-the-watch-task-and-direct-compiler-tasks-move-to-tsrs`,
+  `tsrs-last-step-the-mutation-test-container-checks-types-with-tsrs`
+  and `tsrs-last-step-the-ide-starts-the-tsrs-language-server`,
+  all since 10:55.
+  After them:
+  one sweep of the manifests that still name `typescript`.
   The first plugin package's unit tests write folders into its fixture tree,
   and a Pants that watches the workspace starts them again:
   run them with `--no-watch-filesystem` until that is mended.
 - **A worktree add goes through while another command holds the index lock (issue 7120,
-  at 2026-12-20T10:49:50-05:00)**:
+  at 2026-12-20T11:10:29-05:00)**:
   the decision record of 2026-12-19 has the owner's words in its section of that name.
-  The refusal is made in `preflight_the_add` of the wrapper's ZFS add,
-  which ends the add with a failure for every source refusal but an unfinished merge.
   The round `wrapper-worktree-add-goes-through-while-another-command-holds-the-index-lock-issue-7120` runs since 10:32.
-  It first answers,
-  with a run,
-  what the route does when a command takes `index.lock` just after the preflight;
-  then it serves such a source with no lock and no wait where that is sound,
-  else with the wait the package already has,
-  and the ladder's own checkout is the floor.
   When it ends:
   read,
   land with `Refs #7120`,
@@ -212,8 +213,8 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   holds a shared file lock so that no merge of this session lands between an add's record and its snapshot (issue 6974);
   weigh it against the repository's rule on locks once the fix is released.
 - **Merges land while the daily update runs (issue 7116,
-  at 2026-12-20T10:49:50-05:00)**:
-  the owner chose it through the question tool at 10:39,
+  at 2026-12-20T11:10:29-05:00)**:
+  the owner chose it at 10:39,
   and the decision record of 2026-12-19 has the option's text in its section of that name.
   The round `merges-land-while-the-daily-update-runs-issue-7116` runs since 10:45.
   It proves first that the update can guard its own writes,
@@ -221,56 +222,58 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and only then takes the parking of merges under the update's run lock out of the wrapper.
   When it ends:
   read its proof first.
-  A guard that cannot be made sound goes back to the owner,
-  as the option's text says;
+  A guard that cannot be made sound goes back to the owner;
   otherwise land,
   release a wrapper alpha with it,
   and close issue 7116 after a merge has landed during a daily update.
-  A merge saved for another cause is not decided by the answer.
+- **New worktrees whose package links were not made (issue 7122,
+  at 2026-12-20T11:10:29-05:00)**:
+  from 10:16 to 10:42 on 2026-12-20 the wrapper's offline relink of a new worktree failed twelve times,
+  because pnpm's metadata folder lacked three mirrors the lock names;
+  one online install at 10:44 mended the cache.
+  The owner allowed the wrapper one install with the network in that case
+  (decision record of 2026-12-19,
+  section "The wrapper may use the network once when a new worktree's offline relink lacks metadata").
+  The round `wrapper-relink-fetches-once-when-offline-metadata-is-missing-issue-7122` builds it since 11:01,
+  and the landing tool's part is in the round on the landing tool.
+  Until both have landed:
+  after a landing that changes `pnpm-lock.yaml`,
+  run `pnpm install --offline --frozen-lockfile` in a fresh worktree and the same without `--offline` when it fails.
+  Three wrapper rounds run at once (issues 7120,
+  7116 and 7122):
+  one alpha can carry all three.
 - **Misuse is met in what we ship,
-  by a program (at 2026-12-20T10:49:50-05:00)**:
+  by a program (at 2026-12-20T11:10:29-05:00)**:
   the decision record of 2026-12-19 has the owner's words in its section
   "What we ship is hardened against misuse deterministically,
-  before and after".
-  No rule for agents answers a misuse.
-  The survey is on `main` as `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
-  The round `daily-update-and-pants-goals-end-a-misuse-deterministically` runs since 10:05
-  (a test that fails when a text pairs a Pants goal with a target that does not take it;
-  a failed step of the daily update opens an issue,
-  and since the owner's answer of 10:39 the run then exits 1;
-  a patch keyed to an exact version holds its package;
-  issues 7118 and 7119).
-  `mvm remove-template` is on `main` since 10:34:11 (issue 7115):
-  its landing ran no check (the next item says why),
-  and the six checks of both `mvm` packages then passed on `main` by hand,
-  the new suites among them.
-  Issue 7115 closes after one real removal of a kept template with it.
-  `mvm --memory` keeps its name,
-  by the owner's answer of 10:39,
-  so nothing is built there.
+  before and after",
+  and the survey is `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
+  `mvm remove-template` is on `main` (issue 7115),
+  its checks passed on `main` by hand,
+  and the round `mvm-remove-template-removes-a-real-kept-template-issue-7115` shows it on a real kept template,
+  on this machine and on Google Cloud under the owner's bounded standing yes,
+  since 10:55;
+  read its evidence,
+  list Google Cloud once more,
+  and close the issue.
+  `mvm --memory` keeps its name by the owner's answer.
   The round `landing-tool-and-driver-commands-refuse-what-they-cannot-do-and-exit-non-zero` runs since 10:47:
-  the landing tool's `--line` exits non-zero when a specification did not land,
-  which this session adopted without asking and recorded as open to the owner's veto;
-  the driver's commands refuse an option they do not know;
-  a note whose rename failed leaves nothing behind;
-  and a landing whose checks worktree could not be relinked fetches what is missing and runs its checks.
+  the landing tool exits non-zero when a specification did not land
+  (adopted by this session,
+  open to the owner's veto),
+  holds its turn only for the merge so that the checks of several landings run side by side,
+  and fetches missing metadata for its checks worktree;
+  the driver's commands refuse an option they do not know.
   The launcher's `--cpu` becomes `--cpu-percent` in a round of the session "shared-search-bundle.zip";
   this session's launcher takes the option's name from the source that will run.
-- **New worktrees whose package links were not made (issue 7122,
-  at 2026-12-20T10:49:50-05:00)**:
-  from 10:16 to 10:42 on 2026-12-20 the wrapper's offline relink of a new worktree failed twelve times,
-  nine of them with pnpm's `ERR_PNPM_NO_OFFLINE_META`,
-  because pnpm's metadata folder held thirteen of the sixteen `@napi-rs/tar` mirrors the lock names.
-  One landing merged its branch and ran no check for it.
-  One online `pnpm install --frozen-lockfile` in a fresh worktree at 10:44 fetched the three,
-  and the same offline command then passed.
-  What wrote the partial set at 10:10 is not established.
-  Left:
-  the worktrees whose relink failed still hold the main checkout's copied links
-  (their names are in the records under `.git/monochromatic-git-policy-cli/work/failed`),
-  and after any landing that changes `pnpm-lock.yaml`,
-  run the offline command in a fresh worktree and the online one when it fails,
-  until the round on the landing tool has landed.
+- **No old issue is started for now (at 2026-12-20T11:10:29-05:00)**:
+  asked "Can we parallelize better?",
+  this session measured that every round on the day's work ran,
+  that the day's 48 finished runs met no rate-limit refusal,
+  and that 246 issues marked ready for an agent were idle;
+  the owner chose to start none of them
+  (decision record of 2026-12-19,
+  section "No old issue is started for now").
   The starter that launches queued briefs runs as the user unit named in `the-starter-unit-now.txt` of the state folder,
   for twelve hours from 09:18.
 - **Queueing a brief**:
