@@ -27,6 +27,7 @@ import {
 
 import {
   CLAIM_WAIT_SECONDS,
+  PANTS_PROGRAM,
   REFRESH_FOLDER_NAME,
   STAMP_FILE_NAME,
   type PiPluginsRefresh,
@@ -305,6 +306,81 @@ async function writeBuildFileOf({ fixture, }: { readonly fixture: Fixture },): P
 }
 
 /**
+ The folders below a checkout that hold the tools its chromapm install made.
+ */
+const CHECKOUT_TOOLCHAIN_FOLDER_PARTS: readonly string[] = [
+  '.cache',
+  'chromapm-bin',
+];
+
+/**
+ The Pants path a fixture checkout holds when it has its own, the way this repository's `.cache/chromapm-bin` holds one.
+
+ @param fixture - the fixture checkout
+
+ @returns the path the checkout's Pants stands at
+
+ @example
+ ```ts
+ const pants = pantsInCheckoutOf({ fixture });
+ ```
+ */
+function pantsInCheckoutOf({ fixture, }: { readonly fixture: Fixture },): string {
+  return join(
+    fixture.mainCheckout,
+    ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,
+    PANTS_PROGRAM,
+  );
+}
+
+/**
+ Gives a fixture checkout its own executable Pants, the way this repository's `.cache/chromapm-bin` holds one.
+
+ @param fixture - the fixture checkout
+
+ @example
+ ```ts
+ await giveFixtureItsPants({ fixture });
+ ```
+ */
+async function giveFixtureItsPants({ fixture, }: { readonly fixture: Fixture },): Promise<void> {
+  await mkdir(
+    join(
+      fixture.mainCheckout,
+      ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,
+    ),
+    { recursive: true, },
+  );
+  /**
+   The path the checkout's Pants stands at.
+   */
+  const pants = pantsInCheckoutOf({ fixture, },);
+  await writeFile(pants, '#!/bin/sh\nexit 0\n', 'utf8',);
+  await chmod(pants, 0o755,);
+}
+
+/**
+ Whether a command is Pants, whether named on PATH or found in the fixture checkout's own `.cache/chromapm-bin`.
+
+ @param fixture - the fixture checkout
+
+ @param command - the program the runner was asked for
+
+ @returns whether the command is Pants
+
+ @example
+ ```ts
+ const isPants = isPantsIn({ fixture, command: 'pants', });
+ ```
+ */
+function isPantsIn({ fixture, command, }: {
+  readonly fixture: Fixture;
+  readonly command: string;
+},): boolean {
+  return (command === PANTS_PROGRAM) || (command === pantsInCheckoutOf({ fixture, },));
+}
+
+/**
  The command runner a case gives the refresh, which answers git's questions from the fixture, answers Pants's step commands from
  the steps a package declares, and makes the build's file itself.
 
@@ -351,7 +427,7 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
         stderr: '',
       };
     }
-    if ((request.command === 'pants') && (request.words.at(1,) === 'export-codegen')) {
+    if (isPantsIn({ fixture, command: request.command, }) && (request.words.at(1,) === 'export-codegen')) {
       /**
        The step Pants was asked to run, which is the last word.
        */
@@ -535,6 +611,26 @@ await describe({
               .toBeLessThan(fixture.commands.findIndex(function isTheBundler(command: string,): boolean {
                 return command.startsWith(`${process.execPath} `,);
               },),);
+            expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
+            expect(refresh.current,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'runs a declared step through the checkout\'s own Pants when PATH names none',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            fixture.stepsBeforeTheBundle = [STEP_THAT_WRITES_THE_MODULE,];
+            await writeBuildFileOf({ fixture, });
+            await giveFixtureItsPants({ fixture, },);
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(fixture.commands,).toContain(
+              `${pantsInCheckoutOf({ fixture, },)} --no-pantsd export-codegen //${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}`,
+            );
             expect(refresh.rebuilt,).toStrictEqual([PLUGIN_NAME,],);
             expect(refresh.current,).toBe(true,);
           },

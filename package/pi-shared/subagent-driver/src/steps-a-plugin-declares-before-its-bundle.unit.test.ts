@@ -7,12 +7,16 @@
  */
 
 import {
+  chmod,
   mkdir,
   mkdtemp,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -60,6 +64,11 @@ type APluginFolder = {
   readonly plugin: PiPluginBuiltFile;
 
   /**
+   The checkout the package lies in, which is where the refresh finds Pants.
+   */
+  readonly mainCheckout: string;
+
+  /**
    The package's folder.
    */
   readonly folder: string;
@@ -88,9 +97,19 @@ async function makePluginFolder({
   readonly buildText?: string;
 } = {},): Promise<APluginFolder> {
   /**
+   The checkout this test's package lies in.
+   */
+  const mainCheckout = await mkdtemp(join(scratchRoot(), 'steps-a-plugin-declares-',),);
+  /**
    The folder of this test's package.
    */
-  const folder = await mkdtemp(join(scratchRoot(), 'steps-a-plugin-declares-',),);
+  const folder = join(
+    mainCheckout,
+    'package',
+    'pi-plugin',
+    'stand-in-plugin',
+  );
+  await mkdir(folder, { recursive: true, },);
   if (buildText !== undefined) {
     await writeFile(
       join(folder, 'BUILD',),
@@ -104,11 +123,73 @@ async function makePluginFolder({
       folder,
       builtFile: join(folder, 'dist/final/node/index.mjs',),
     },
+    mainCheckout,
     folder,
     async [Symbol.asyncDispose]() {
-      await rm(folder, { recursive: true, force: true, },);
+      await rm(mainCheckout, { recursive: true, force: true, },);
     },
   };
+}
+
+/**
+ The folders below a checkout that hold the tools its chromapm install made.
+ */
+const CHECKOUT_TOOLCHAIN_FOLDER_PARTS: readonly string[] = [
+  '.cache',
+  'chromapm-bin',
+];
+
+/**
+ Gives a fixture checkout its own executable Pants, the way this repository's `.cache/chromapm-bin` holds one.
+
+ @param mainCheckout - the fixture checkout
+
+ @returns the path the checkout's Pants is written at
+
+ @example
+ ```ts
+ const pants = await giveCheckoutItsPants({ mainCheckout: '/repo', });
+ ```
+ */
+async function giveCheckoutItsPants({ mainCheckout, }: { readonly mainCheckout: string },): Promise<string> {
+  /**
+   The folder of the checkout's installed tools.
+   */
+  const toolchainFolder = join(mainCheckout, ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,);
+  await mkdir(toolchainFolder, { recursive: true, },);
+  /**
+   The path the checkout's Pants stands at.
+   */
+  const pants = join(toolchainFolder, PANTS_PROGRAM,);
+  await writeFile(pants, '#!/bin/sh\nexit 0\n', 'utf8',);
+  await chmod(pants, 0o755,);
+  return pants;
+}
+
+/**
+ The search path a step of a fixture checkout is given: its own toolchain folder first, then the inherited path.
+
+ @param mainCheckout - the fixture checkout
+
+ @returns the search path
+
+ @example
+ ```ts
+ const path = stepSearchPathOf({ mainCheckout: '/repo', });
+ ```
+ */
+function stepSearchPathOf({ mainCheckout, }: { readonly mainCheckout: string },): string {
+  /**
+   The folder of the checkout's installed tools.
+   */
+  const toolchainFolder = join(mainCheckout, ...CHECKOUT_TOOLCHAIN_FOLDER_PARTS,);
+  /**
+   The path this process inherits.
+   */
+  const inherited = process.env.PATH;
+  return ((inherited === undefined) || (inherited.length === 0))
+    ? toolchainFolder
+    : `${toolchainFolder}${delimiter}${inherited}`;
 }
 
 /**
@@ -191,9 +272,9 @@ type Asked = {
   readonly folder?: string;
 
   /**
-   How long it was given, which a case may read but does not compare.
+   Variables the runner was given to add to its environment, absent when it was given none.
    */
-  readonly timeoutMilliseconds?: number;
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -250,11 +331,12 @@ function runnerOf({
   return {
     asked,
     run: async function answer(request: Asked,): Promise<Answer> {
-      // Only the words, the program and the folder are kept: a bound is the refresh's own, and a case says nothing about it.
+      // Only the words, the program, the folder and the environment are kept: a bound is the refresh's own, and a case says nothing about it.
       asked.push({
         command: request.command,
         words: request.words,
         ...(request.folder === undefined ? {} : { folder: request.folder, }),
+        ...(request.environment === undefined ? {} : { environment: request.environment, }),
       },);
       return stepAnswer;
     },
@@ -353,7 +435,7 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
 
             expect(reason,).toBe('',);
             expect(asked,).toStrictEqual([
@@ -361,13 +443,61 @@ await describe({
                 command: PANTS_PROGRAM,
                 words: ['--no-pantsd', 'export-codegen', `//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}`,],
                 folder: made.folder,
+                environment: { PATH: stepSearchPathOf({ mainCheckout: made.mainCheckout, }), },
               },
               {
                 command: PANTS_PROGRAM,
                 words: ['--no-pantsd', 'export-codegen', STEP_OF_ANOTHER_PACKAGE,],
                 folder: made.folder,
+                environment: { PATH: stepSearchPathOf({ mainCheckout: made.mainCheckout, }), },
               },
             ],);
+          },
+        },),
+        it({
+          name: 'runs Pants from the checkout\'s own .cache/chromapm-bin when PATH names no Pants',
+          fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({ dependencies: [`:${STEP_THAT_WRITES_THE_MODULE}`,], },),
+            },);
+            /**
+             The Pants the fixture checkout installed for itself.
+             */
+            const pants = await giveCheckoutItsPants({ mainCheckout: made.mainCheckout, },);
+            /** The runner and the commands it was asked for. */
+            const { run, asked, } = runnerOf({
+              stepAnswer: {
+                status: 0,
+                stdout: '',
+                stderr: '',
+              },
+            },);
+
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
+
+            expect(reason,).toBe('',);
+            expect(asked[0]?.command,).toBe(pants,);
+          },
+        },),
+        it({
+          name: 'gives Pants a search path whose first folder is the checkout\'s own toolchain',
+          fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({ dependencies: [`:${STEP_THAT_WRITES_THE_MODULE}`,], },),
+            },);
+            await giveCheckoutItsPants({ mainCheckout: made.mainCheckout, },);
+            /** The runner and the commands it was asked for. */
+            const { run, asked, } = runnerOf({
+              stepAnswer: {
+                status: 0,
+                stdout: '',
+                stderr: '',
+              },
+            },);
+
+            await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
+
+            expect(asked[0]?.environment?.PATH,).toBe(stepSearchPathOf({ mainCheckout: made.mainCheckout, }),);
           },
         },),
         it({
@@ -390,7 +520,7 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
 
             expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} failed: 1: ${STEP_COMPLAINT.trim()}`,);
             // A later step reads what an earlier one wrote, so a step that failed stops the ones after it rather than running them
@@ -414,7 +544,7 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
 
             expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} did not end within 120 s, so it was stopped`,);
           },
@@ -434,7 +564,7 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
 
             expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} could not be run: spawn ${PANTS_PROGRAM} ENOENT`,);
           },
@@ -453,7 +583,7 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ mainCheckout: made.mainCheckout, run, plugin: made.plugin, },);
 
             expect(reason,).toContain('could not read the Pants targets',);
             expect(asked,).toHaveLength(0,);

@@ -265,6 +265,10 @@ because a merge can land while the worktree is made.
   so Pants still owns that target's own dependencies,
   its shell and its environment,
   and a target another package declares is run by the address this package declared.
+  The refresh finds Pants in `.cache/chromapm-bin` of the checkout it was given,
+  so no step asks for Pants on the service's own `PATH`,
+  and it gives Pants and the steps Pants starts a `PATH` whose first folder is that same `.cache/chromapm-bin`,
+  so those steps still find the checkout's own tools.
   A package whose bundle is the whole of its build declares nothing there and pays nothing.
   Three packages do it today,
   each writing a module its bundle imports and Git ignores:
@@ -523,6 +527,10 @@ and this package ships it as two systemd user units beside the code they run:
   Its source rather than a built copy,
   so a stale build can never be what runs there,
   which is the shape the daily update's service has.
+  The service's `PATH` deliberately leaves `~/.local/bin` out,
+  so the rebuild does not wait behind this repository's Git wrapper;
+  the program finds Pants in `.cache/chromapm-bin` of the checkout it was given
+  and puts that folder first on the `PATH` of Pants and the steps Pants starts.
 
   It has no start limit (`StartLimitIntervalSec=0`):
   on 2026-12-15 at 11:15:24-05:00 several commits to `main` within ten seconds passed systemd's default of five starts,
