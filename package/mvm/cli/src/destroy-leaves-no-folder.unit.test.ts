@@ -322,6 +322,7 @@ await describe({
             expect(listed.exitCode,).toBe(0,);
             expect(listed.stdout,).toContain('run-commit template wt-0123456789ab',);
             expect(listed.stdout,).toContain(templateFile,);
+            expect(listed.stdout,).not.toContain(`vms/run-commit template`,);
             const swept = await runCli({
               args: [ 'destroy', '--all', ],
               env: fakeVirshEnv(sandbox,),

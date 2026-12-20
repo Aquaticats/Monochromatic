@@ -18,10 +18,15 @@ the stand-in controls in
 `src/run-commit.unit.test.ts`,
 the `leftovers` and `destroy --all` cases in
 `src/destroy-leaves-no-folder.unit.test.ts`,
-and the package's build,
-`lint.types` and `lint`.
+the package's build,
+`lint.types` and `lint`,
+and the real local runs of a small command in a local guest recorded in the
+round's report,
+the first from the base template and the second from the prepared worktree
+template,
+each pulling a named result,
+replacing its template and destroying its ephemeral machine.
 What is open:
-the real local run of this round is recorded in the run's report;
 no other host's local guest is measured;
 the template grows with whatever ignored files a run leaves in the checkout,
 and a person removes one by the file path the `leftovers` line names.
