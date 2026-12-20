@@ -42,8 +42,7 @@ pub mod folder_index;
 pub mod folder_rail;
 
 /// What:
-///      `mod root_order_collator_data;` holds the baked collation root-order data and its
-///           provider.
+///      `mod root_order_collator_data;` holds the baked collation root-order data and its provider.
 /// Why:
 ///       The root-only collator build turns off `icu_collator`'s compiled data and serves the
 ///  root order from this crate's own generated data module instead.

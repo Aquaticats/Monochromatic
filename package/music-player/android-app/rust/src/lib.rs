@@ -109,11 +109,10 @@ mod engine_jni;
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;
 /// What:
-///      `mod search_collation_probe;` declares the exported probe that keeps the shared
-///           Search collation key linked.
+///      `mod search_collation_probe;` declares the exported probe that keeps the shared Search collation key linked.
 /// Why:
-///       The Android release builds must carry the ICU4X collator the shared Search uses, and
-///  this module's exported function references that key without adding Kotlin behavior yet.
+///       The Android release builds must carry the ICU4X collator the shared Search uses,
+///      and this module's exported function references that key without adding Kotlin behavior yet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

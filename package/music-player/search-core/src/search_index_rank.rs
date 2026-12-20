@@ -139,7 +139,9 @@ fn name_and_sort_path<'view, V: ResultView + ?Sized>(
 ///      `fn ordering_key(name: &str) -> String`.
 ///  The ICU4X root-order collation key of a displayed name.
 /// Why:
-///       Every name, ASCII or not, uses the same ICU4X root primary order;
+///       Every name,
+///      ASCII or not,
+///      uses the same ICU4X root primary order;
 /// a plain ASCII shortcut would bypass that order for ASCII names.
 fn ordering_key(name: &str) -> String {
     // What:     `return collation_key(name);`. Delegates to the shared ICU4X root-order key,

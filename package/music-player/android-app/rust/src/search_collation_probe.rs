@@ -1,14 +1,13 @@
-//! A small exported bridge that keeps the shared Search collation key linked into the Android
-//! native library.
+//! A small exported bridge that keeps the shared Search collation key linked into the Android native library.
 //!
 //! What:
-//! `musicplayer_native_collation_key_length` takes one Unicode code point, builds its displayed
-//! name string, asks the shared `search_core` crate for that name's ICU4X root-order key and
-//! returns the key's length.
+//! `musicplayer_native_collation_key_length` takes one Unicode code point,
+//! builds its displayed name string,
+//! asks the shared `search_core` crate for that name's ICU4X root-order key and returns the key's length.
 //! Why:
-//! This round prices the ICU4X collator inside the Android release build; the Kotlin Search
-//! still uses its platform collator until step 7 calls the shared key, so this exported entry
-//! gives the linker a real reference to `search_core::folder_rail::collation_key`.
+//! This round prices the ICU4X collator inside the Android release build;
+//! the Kotlin Search still uses its platform collator until step 7 calls the shared key,
+//! so this exported entry gives the linker a real reference to `search_core::folder_rail::collation_key`.
 
 /// What:
 ///     `use search_core::folder_rail::collation_key;` brings the shared ICU4X root-order
@@ -34,12 +33,13 @@ use search_core::folder_rail::collation_key;
 #[unsafe(no_mangle)]
 /// What:
 ///      `pub extern "C" fn musicplayer_native_collation_key_length(codepoint: u32) -> usize`.
-///  Takes one Unicode code point as a number, turns the invalid case into the replacement
-///  character, builds a one-character displayed name and returns the length of the ICU4X
+///  Takes one Unicode code point as a number,
+///      turns the invalid case into the replacement character,
+///      builds a one-character displayed name and returns the length of the ICU4X
 ///  root-order key for that generated name.
 /// Why:
-///       The Android release build links the shared collation key through this export, and a
-///  caller supplies its own generated code point so no real library name is stored here.
+///       The Android release build links the shared collation key through this export,
+///      and a caller supplies its own generated code point so no real library name is stored here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
