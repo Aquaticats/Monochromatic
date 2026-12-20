@@ -194,13 +194,13 @@ fn clear_what_is_left(
             ));
         }
     };
-    if entries.is_empty() {
-        if let Err(error) = remove_at(&slot_parent, slot_name, true) {
-            return Err(format!(
-                "the empty underlay folder {} cannot be removed ({error})",
-                slot_path.display()
-            ));
-        }
+    if entries.is_empty()
+        && let Err(error) = remove_at(&slot_parent, slot_name, true)
+    {
+        return Err(format!(
+            "the empty underlay folder {} cannot be removed ({error})",
+            slot_path.display()
+        ));
     }
     return Ok(());
 }

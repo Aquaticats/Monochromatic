@@ -124,10 +124,7 @@ impl OpenedDevice {
         origin_snapshot: &str,
     ) -> Result<Option<DatasetGuid>, String> {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
-            return Ok(match recorded {
-                Some((guid, _txg)) => Some(guid),
-                None => None,
-            });
+            return Ok(recorded.map(|(guid, _txg)| return guid));
         };
         let guid: DatasetGuid = match recorded {
             Some((recorded_guid, recorded_createtxg)) => {
