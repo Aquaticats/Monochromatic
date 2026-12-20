@@ -149,7 +149,7 @@ function checksWorktreeRecordFileOf({
 //region Writing and reading a record
 
 /**
- Writes the record of a checks worktree a landing could not remove, under the landing lock.
+ Writes the record of a checks worktree a landing could not remove, under its own name so no lock is shared with another landing.
 
  @param checkoutFolder - the checkout the worktree belongs to
  

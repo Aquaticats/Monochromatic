@@ -13,6 +13,7 @@ import {
   stdout,
 } from 'node:process';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   rewriteBatchListAt,
   rewriteBatchListsInFolder,
@@ -80,6 +81,16 @@ if (usageWasAsked({
  */
 const words = argv.slice(2,);
 
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'batch-file': { type: 'string', },
+    'runs-folder': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: rewriteBatchListsOptionsErrorOf,
+},);
+
 /**
  The one batch list the caller named, or empty text when it named none.
  */
@@ -96,16 +107,6 @@ const runsFolder = optionIn({
   option: RUNS_FOLDER_OPTION,
 },);
 
-/**
- Every option word the caller gave that this command does not read.
- */
-const foreign = words.filter(function isForeign(word,) {
-  return (!word.startsWith(BATCH_FILE_OPTION,)) && (!word.startsWith(RUNS_FOLDER_OPTION,));
-},);
-
-if (foreign.length > 0) {
-  throw rewriteBatchListsOptionsErrorOf(`${COMMAND} reads --batch-file and --runs-folder and nothing else, and it was given ${foreign.join(' ',)}.\nUsage: ${USAGE}`);
-}
 if ((batchFile === '') === (runsFolder === '')) {
   throw rewriteBatchListsOptionsErrorOf(`name one batch list with --batch-file or one folder of them with --runs-folder.\nUsage: ${USAGE}`);
 }

@@ -7,6 +7,7 @@
  @module
  */
 
+import { performance, } from 'node:perf_hooks';
 import {
   describe,
   expect,
@@ -31,6 +32,11 @@ const A_FLEX_MODEL = 'deepseek-v4.1-flash-flex';
  The stand-in key a read is made with, which no real account holds and which nothing may print.
  */
 const A_STAND_IN_KEY = 'sk-stand-in-for-a-test';
+
+/**
+ One tick of Node's millisecond timer: the floor's timer may settle this much before the continuous clock reaches the bound.
+ */
+const TIMER_TICK_MILLISECONDS = 1;
 
 /**
  Answers one read with a body of the test's own, saying whether the request carried the key in its authorization header.
@@ -272,9 +278,9 @@ await describe({
              */
             const boundMilliseconds = 20;
             /**
-             What the read answered, and how long it took.
+             What the read answered, and how long it took on the same monotonic clock the bound's timer runs on.
              */
-            const started = Date.now();
+            const started = performance.now();
             /**
              The transport that holds the request open past the bound.
              */
@@ -290,7 +296,8 @@ await describe({
               },
             },);
             expect(read,).toEqual({ failed: `the read did not answer within ${String(boundMilliseconds,)} ms`, },);
-            expect(Date.now() - started,).toBeGreaterThanOrEqual(boundMilliseconds,);
+            // Both ends use the monotonic clock, and the floor allows the one timer tick that Node's millisecond timer may settle early.
+            expect(performance.now() - started,).toBeGreaterThanOrEqual(boundMilliseconds - TIMER_TICK_MILLISECONDS,);
           },
         },),
         it({

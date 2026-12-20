@@ -18,6 +18,7 @@ import {
 import { errorCodeOf, } from './error-code-of.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import {
@@ -122,6 +123,16 @@ function runningUnitsOptionsErrorOf(message: string,): Error {
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'checkout-folder': { type: 'string', },
+    'unit-pattern': { type: 'string', },
+  },
+  usage: RUNNING_UNITS_USAGE,
+  errorOf: runningUnitsOptionsErrorOf,
+},);
 
 /**
  The checkout folder the caller named.

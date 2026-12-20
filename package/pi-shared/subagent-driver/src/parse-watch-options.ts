@@ -5,7 +5,10 @@
  @module
  */
 
-import { parseArgs, } from 'node:util';
+import {
+  flagOfOption,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   LOOK_INTERVAL_MILLISECONDS,
@@ -151,10 +154,8 @@ export function parseWatchOptions(commandLine: readonly string[],): WatchOptions
     /**
      The options as written.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         'runs-folder': { type: 'string', },
         'deadline-seconds': { type: 'string', },
@@ -164,6 +165,8 @@ export function parseWatchOptions(commandLine: readonly string[],): WatchOptions
         'state-file': { type: 'string', },
         once: { type: 'boolean', },
       },
+      usage: WATCH_USAGE,
+      errorOf: watchOptionsErrorOf,
     },);
     return {
       runsFolder: requiredText(optionOf({
@@ -194,7 +197,10 @@ export function parseWatchOptions(commandLine: readonly string[],): WatchOptions
         value: values['state-file'],
         name: 'state-file',
       },),), }),
-      once: values.once ?? false,
+      once: flagOfOption({
+        values,
+        name: 'once',
+      },),
     };
   }
   catch (error) {

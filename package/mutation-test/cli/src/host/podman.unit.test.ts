@@ -55,7 +55,7 @@ await describe({
           baseline: {
             green: true,
             testsMs: 1,
-            tsgoMs: 1,
+            tsrsMs: 1,
             detail: '',
           },
           results: [],

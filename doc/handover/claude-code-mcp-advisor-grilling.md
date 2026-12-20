@@ -885,7 +885,10 @@ pass `--no-local-cache` to a build whose files a check or a program reads next.
   and the tool itself with its recursion guard.
 - Steps eight to twelve.
 - Probes still owed:
-  a session id made stale by `/clear` or a resume,
+  a session id made stale by a resume or a second `/clear`
+  (probe seven in the probe record measured one `/clear`:
+  the id in the server's environment then names the cleared conversation,
+  and the new session file names the old id),
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
 
