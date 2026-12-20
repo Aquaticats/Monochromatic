@@ -106,29 +106,6 @@ parseCommandLine({
 },);
 
 /**
- The options this command reads, each with its equals sign.
- */
-const READ_OPTIONS: readonly string[] = [
-  RUNS_FOLDER_OPTION,
-  CHECKOUT_FOLDER_OPTION,
-];
-
-/**
- The words that begin with dashes and name no option this command reads.
- */
-const foreignOptions = words.filter(function isForeign(word,) {
-  return word.startsWith('--',) && (!READ_OPTIONS.some(function startsWithIt(option,) {
-    return word.startsWith(option,);
-  },));
-},);
-if (foreignOptions.length > 0) {
-  throw new UnmergedListingOptionsError(
-    `${COMMAND} reads --runs-folder and --checkout-folder and nothing else, and it was given ${foreignOptions.join(' ',)}.\n`
-      + `Usage: ${USAGE}`,
-  );
-}
-
-/**
  The folder the runs live in, which is the coordinator's own under the home directory unless the caller names one.
  */
 const runsFolder = optionIn({

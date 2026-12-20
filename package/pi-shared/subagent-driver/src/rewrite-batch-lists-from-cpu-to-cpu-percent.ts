@@ -107,16 +107,6 @@ const runsFolder = optionIn({
   option: RUNS_FOLDER_OPTION,
 },);
 
-/**
- Every option word the caller gave that this command does not read.
- */
-const foreign = words.filter(function isForeign(word,) {
-  return (!word.startsWith(BATCH_FILE_OPTION,)) && (!word.startsWith(RUNS_FOLDER_OPTION,));
-},);
-
-if (foreign.length > 0) {
-  throw rewriteBatchListsOptionsErrorOf(`${COMMAND} reads --batch-file and --runs-folder and nothing else, and it was given ${foreign.join(' ',)}.\nUsage: ${USAGE}`);
-}
 if ((batchFile === '') === (runsFolder === '')) {
   throw rewriteBatchListsOptionsErrorOf(`name one batch list with --batch-file or one folder of them with --runs-folder.\nUsage: ${USAGE}`);
 }

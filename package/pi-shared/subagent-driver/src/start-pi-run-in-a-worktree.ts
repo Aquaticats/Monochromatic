@@ -21,7 +21,7 @@ import {
   argv,
   env,
 } from 'node:process';
-import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+
 import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 import { refreshLinesOfAStart, } from './saying-what-the-refresh-owed-a-start.ts';
 import {
@@ -46,7 +46,7 @@ import {
   WORKTREE_LAUNCHER_USAGE,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
-import { worktreeLauncherOptionsIn, } from './reading-the-worktree-launchers-options.ts';
+import { worktreeLauncherOptionsInTheCheckout, } from './reading-the-worktree-launchers-options.ts';
 import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -93,9 +93,8 @@ const git = gitRunnerOf({
 /**
  What reading the launcher's options came to: its options and words, or the sentence refusing them.
  */
-const read = await worktreeLauncherOptionsIn({
+const read = await worktreeLauncherOptionsInTheCheckout({
   words: argv.slice(2,),
-  checkoutFolder: '',
 },);
 if ('refusal' in read) {
   console.error(read.refusal,);
@@ -103,27 +102,12 @@ if ('refusal' in read) {
 }
 
 /**
- The top of the checkout this command runs in, which is where a run's worktree is made unless the caller names another checkout.
- */
-const checkoutFolder = (read.options.checkoutFolder === '')
-  ? await checkoutFolderOf({ from: process.cwd(), },)
-  : read.options.checkoutFolder;
-
-/**
  The launcher's words and what this run of the command was asked for.
  */
 const {
   commandLine,
-  options: parsedOptions,
+  options,
 } = read;
-
-/**
- What this run of the command was asked for, with the resolved checkout folder.
- */
-const options = {
-  ...parsedOptions,
-  checkoutFolder,
-};
 
 /**
  The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the

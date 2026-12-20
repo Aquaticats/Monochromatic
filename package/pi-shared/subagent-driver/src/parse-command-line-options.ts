@@ -25,6 +25,11 @@ export type OptionSpec = {
    Whether the option may be given more than once, collecting its values in order.
    */
   readonly multiple?: boolean;
+
+  /**
+   Whether an empty value is read by the command itself, which refuses it in its own words.
+   */
+  readonly allowEmpty?: boolean;
 };
 
 /**
@@ -89,6 +94,90 @@ function optionFormsOf(options: OptionSpecs,): readonly string[] {
         .type
         === 'boolean') ? `--${entry[0]}` : `--${entry[0]}=<value>`;
     },);
+}
+
+/**
+ Names the command's options in a refusal, joined as a reader says them.
+
+ @param options - the command's closed option set
+
+ @returns each option's name, with the last joined by "and"
+
+ @example
+ ```ts
+ const names = optionNamesOf({ options: { name: { type: 'string' }, model: { type: 'string' }, }, });
+ ```
+ */
+function optionNamesOf(options: OptionSpecs,): string {
+  /**
+   Every option name with its leading dashes.
+   */
+  const names = Object.keys(options,)
+    .map(function nameOf(name,) {
+      return `--${name}`;
+    },);
+  if (names.length <= 1) {
+    return names.join('',);
+  }
+  /**
+   Every option name but the last, joined by commas.
+   */
+  /**
+   Every option name but the last.
+   */
+  const allButLastNames = names.slice(
+    0,
+    -1,
+  );
+  /**
+   Those names joined by commas.
+   */
+  const allButLast = allButLastNames.join(
+    ', ',
+  );
+  return `${allButLast} and ${names.at(-1) ?? ''}`;
+}
+
+/**
+ Builds the sentence an unknown option is refused with, naming the command, the options it reads and the word it was given.
+
+ @param usage - the command's usage line, whose first word is the command's name
+
+ @param options - the command's closed option set
+
+ @param word - the word the command does not read
+
+ @returns the refusal
+
+ @example
+ ```ts
+ const sentence = unknownOptionSentenceOf({ usage: 'cmd --name=<value>', options: { name: { type: 'string' }, }, word: '--other=1', });
+ ```
+ */
+function unknownOptionSentenceOf({
+  usage,
+  options,
+  word,
+}: {
+  readonly usage: string;
+  readonly options: OptionSpecs;
+  readonly word: string;
+},): string {
+  /**
+   The command's own name, which is the first word of its usage line.
+   */
+  /**
+   The first word of the usage line.
+   */
+  const usageWords = usage.split(
+    ' ',
+    1,
+  );
+  /**
+   The command's name.
+   */
+  const command = usageWords.at(0,) ?? '';
+  return `${command} reads ${optionNamesOf(options,)} and nothing else, and it was given ${word}.\nUsage: ${usage}`;
 }
 
 /**
@@ -167,10 +256,11 @@ function refusedForeignWordsOf({
      */
     const spec = options[name];
     if (spec === undefined) {
-      throw errorOf(`${word.slice(
-        0,
-        (equalsAt === (-1)) ? word.length : equalsAt,
-      )} is not an option this command takes; valid forms are ${forms.join(', ')}.\nUsage: ${usage}`);
+      throw errorOf(unknownOptionSentenceOf({
+        usage,
+        options,
+        word,
+      },),);
     }
     if (spec.type === 'boolean') {
       if (equalsAt !== (-1)) {
@@ -179,7 +269,7 @@ function refusedForeignWordsOf({
       continue;
     }
     if (equalsAt !== (-1)) {
-      if (word.slice(equalsAt + 1,) === '') {
+      if ((word.slice(equalsAt + 1,) === '') && (spec.allowEmpty !== true)) {
         throw errorOf(`--${name} needs a value, because --${name} is required; write --${name}=<value>.\nUsage: ${usage}`);
       }
       continue;

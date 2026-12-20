@@ -217,7 +217,10 @@ export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateO
       'runs-folder': { type: 'string', },
       'checkout-folder': { type: 'string', },
       'wait-for-the-git-wrapper': { type: 'boolean', },
-      'session-of': { type: 'string', },
+      'session-of': {
+        type: 'string',
+        allowEmpty: true,
+      },
       'counts-only': { type: 'boolean', },
     },
     usage: POOL_GATE_USAGE,

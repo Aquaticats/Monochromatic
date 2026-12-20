@@ -48,14 +48,6 @@ const RUNS_FOLDER_OPTION = '--runs-folder=';
 const CHECKOUT_FOLDER_OPTION = '--checkout-folder=';
 
 /**
- The options this command reads, which are the two a caller may name.
- */
-const OPTIONS: readonly string[] = [
-  RUNS_FOLDER_OPTION,
-  CHECKOUT_FOLDER_OPTION,
-];
-
-/**
  A command line this command cannot use.
  */
 class ProviderErrorResumeOptionsError extends Error {
@@ -101,23 +93,6 @@ parseCommandLine({
   usage: USAGE,
   errorOf: providerErrorResumeOptionsErrorOf,
 },);
-
-/**
- The words that name no option this command reads, which are refused rather than dropped: a misspelt folder would answer for the
- session's own runs folder instead.
- */
-const foreign = words.filter(function namesNoOption(word,) {
-  return !OPTIONS.some(function isRead(option,) {
-    return word.startsWith(option,);
-  },);
-},);
-
-if (foreign.length > 0) {
-  console.error(
-    `${COMMAND} reads --runs-folder and --checkout-folder and nothing else, and it was given ${foreign.join(' ',)}.\nUsage: ${USAGE}`,
-  );
-  process.exit(1,);
-}
 
 /**
  The folder the runs live in, which is the coordinator's own under the home folder unless the caller names one.
