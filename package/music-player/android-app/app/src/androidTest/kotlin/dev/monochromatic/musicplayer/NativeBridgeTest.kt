@@ -763,10 +763,10 @@ class NativeBridgeTest {
         /** The content resolver used to query MediaStore and open track descriptors. */
         val resolver = context.contentResolver
         /** A throwaway decision database in the app cache dir (never the real decisions.db). */
-        val dbFile = File(context.cacheDir, "test-decisions-${System.nanoTime()}.db")
-        dbFile.delete()
-        /** The opened native service handle; 0 means Turso failed to open on device. */
-        val service = NativeBridge.nativeTruePeakServiceCreate(dbFile.absolutePath)
+        val cacheRoot = File(context.cacheDir, "test-peak-cache-${System.nanoTime()}")
+        cacheRoot.deleteRecursively()
+        /** The opened native service handle; 0 means the encrypted cache failed to open on device. */
+        val service = NativeBridge.nativeTruePeakServiceCreate(cacheRoot.absolutePath, 3, null)
         assertTrue("true-peak service failed to open Turso on device", service != 0L)
         try {
             /** The audio table on the external volume. */
@@ -787,22 +787,52 @@ class NativeBridgeTest {
             )
             /** One indexed track whose gain the decision service resolves. */
             val selectedUri: Uri = trackUri ?: error("the required indexed track is missing")
-            /** A stable per-track cache key for this test (any unique Long works). */
-            val fingerprint = selectedUri.toString().hashCode().toLong()
+            /** Display name, size in bytes, and modified time of the indexed track. */
+            val metadata: Triple<String, Long, Long> = resolver.query(
+                selectedUri,
+                arrayOf(
+                    MediaStore.Audio.Media.DISPLAY_NAME,
+                    MediaStore.Audio.Media.SIZE,
+                    MediaStore.Audio.Media.DATE_MODIFIED,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    Triple(cursor.getString(0), cursor.getLong(1), cursor.getLong(2) * 1_000_000L)
+                } else {
+                    Triple(selectedUri.lastPathSegment ?: "track.bin", 0L, 0L)
+                }
+            } ?: Triple(selectedUri.lastPathSegment ?: "track.bin", 0L, 0L)
             /** First resolve: a cache miss decodes, caches, and returns the gain. */
             val firstGain = resolver.openFileDescriptor(selectedUri, "r")?.use { pfd ->
-                NativeBridge.nativeResolveGain(service, pfd.fd, fingerprint)
+                NativeBridge.nativeResolveGain(
+                    service,
+                    pfd.fd,
+                    selectedUri.authority ?: "",
+                    metadata.first,
+                    metadata.second,
+                    metadata.third,
+                )
             } ?: -100.0f
             Log.i("NativeBench", "service resolve (${selectedUri.lastPathSegment}) -> gain=$firstGain")
             assertTrue("resolved gain out of (0, 1]: $firstGain", firstGain > 0.0f && firstGain <= 1.0001f)
-            /** Second resolve, same fingerprint: a cache hit must return the stored gain. */
+            /** Second resolve, same track metadata: a cache hit must return the stored gain. */
             val cachedGain = resolver.openFileDescriptor(selectedUri, "r")?.use { pfd ->
-                NativeBridge.nativeResolveGain(service, pfd.fd, fingerprint)
+                NativeBridge.nativeResolveGain(
+                    service,
+                    pfd.fd,
+                    selectedUri.authority ?: "",
+                    metadata.first,
+                    metadata.second,
+                    metadata.third,
+                )
             } ?: -100.0f
             assertEquals("cache round-trip changed the gain", firstGain, cachedGain, 0.0f)
         } finally {
             NativeBridge.nativeTruePeakServiceRelease(service)
-            dbFile.delete()
+            cacheRoot.deleteRecursively()
         }
     }
 
