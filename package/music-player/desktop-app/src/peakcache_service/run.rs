@@ -219,8 +219,14 @@ pub(super) fn run(
                 if !pending_writes.is_empty() {
                     actor.put_batch(pending_writes);
                 }
-                actor.flush();
-                let _ = reply.send(());
+                // What:     Flush now, or hold the test's reply until an in-flight unlock answer replays and saves.
+                // Why:      writes that started a quiet ask are held until the worker answer opens the store.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // actor.flushOrDefer(reply);
+                // ```
+                actor.flush_or_defer(reply);
             }
             NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
             NextWork::SaveTick => actor.flush(),
