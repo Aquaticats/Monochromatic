@@ -64,11 +64,11 @@ pub(crate) struct PageListingChunk {
 }
 
 /// What:
-///     `fn relative_folder_parts(root: &Path, folder: &Path) -> Vec<String>` returns the named path components
-///     of `folder` below `root`.
+///     `pub(crate) fn relative_folder_parts(root: &Path, folder: &Path) -> Vec<String>` returns the named path
+///     components of `folder` below `root`.
 /// Why:
 ///     The cache listing's `folder` field is the folder path relative to the opened root,
-///     used only in memory to group a page's files into folder clusters.
+///     used only in memory to group a page's files into folder clusters and to name a finished folder for locks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +77,7 @@ pub(crate) struct PageListingChunk {
 ///   return relative.split("/").filter(Boolean);
 /// };
 /// ```
-fn relative_folder_parts(
+pub(crate) fn relative_folder_parts(
     root: &Path,
     folder: &Path,
 ) -> Vec<String> {

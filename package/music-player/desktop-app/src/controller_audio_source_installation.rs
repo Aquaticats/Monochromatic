@@ -239,18 +239,20 @@ impl Controller {
         //           queue position, because the queue is exactly this list.
         let tracks: Vec<PathBuf> = if root.is_dir() {
             let pause: std::time::Duration = crate::scan_stream::pause_from_environment();
+            self.peaks.begin_listing();
             let mut announcer = ScanBatchAnnouncer {
                 controller: &*self,
                 root: &root,
                 next_index: 0,
                 pause,
-                scan_started: false,
             };
-            crate::scan_stream::scan_streaming(
+            let walked: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &root,
                 crate::scan_stream::STREAM_BATCH,
                 &mut announcer,
-            )
+            );
+            self.peaks.finish_listing();
+            walked
         } else {
             expand_paths(vec![root])
         };

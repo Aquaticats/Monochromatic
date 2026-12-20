@@ -673,3 +673,230 @@ fn folders_report_own_files_before_subfolders_and_group_into_pages() {
     // Why:      The test leaves no scratch files behind.
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// What:
+///     A walk reports each finished folder for a time-lock attempt,
+///     except a folder holding no own files and only one subfolder.
+/// Why:
+///     The design skips pass-through folders because their subtree locks equal the child's records,
+///     and the walk must count only the folders whose locks it really tries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("the walk skips a single-subfolder folder's locks", () => { ... });
+/// ```
+#[test]
+fn the_walk_skips_a_folder_that_holds_only_one_subfolder_when_trying_locks() {
+    // What:     Build a throwaway root and cache folder under the test scratch area.
+    // Why:      The fixture writes tracks and a cache store that must not touch real state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("skip-locks"); const cacheDir = root.join("cache");
+    // ```
+    let root: PathBuf = unique_root("skip-locks");
+    let cache_dir: PathBuf = root.join("cache");
+    // What:     Put nine tracks under root/Artist/Album so Album has a lock and Artist is a pass-through folder.
+    // Why:      Nine is enough for a subfolder lock (the minimum is eight),
+    //           while Artist holds no own files and only the Album child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const album = root.join("Artist/Album"); mkdirSync(album, { recursive: true });
+    // for (let i = 0; i < 9; i++) writeFileSync(album.join(`track_${i}.flac`), Buffer.from([i]));
+    // ```
+    let album: PathBuf = root.join("Artist").join("Album");
+    std::fs::create_dir_all(&album).expect("the album folder is created");
+    for index in 0..9_usize {
+        std::fs::write(album.join(format!("track_{index}.flac")), vec![index as u8])
+            .expect("the fixture track is written");
+    }
+    // What:     Scan the tree through a controller and wait for the actor's listing messages.
+    // Why:      The walk queues one lock attempt per finished folder that is not skipped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [, cache] = scanWithCache(root, cacheDir);
+    // ```
+    let (_controller, cache) = scan_with_cache(&root, &cache_dir);
+    // What:     Read the actor's lock-attempt counter after the scan barrier.
+    // Why:      Only the root and Album should be tried; Artist must be skipped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stats = cache.readStats();
+    // ```
+    let stats = cache.read_stats();
+    // What:     Print the measured count so the test log carries the evidence.
+    // Why:      The report quotes the walk's measured attempts and the skipped folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log({ attempts: stats.folderLockAttempts });
+    // ```
+    println!(
+        "lock attempt test: folder_lock_attempts={}",
+        stats.folder_lock_attempts
+    );
+    // What:     Assert the root and Album were tried and the pass-through Artist was not.
+    // Why:      Three finished folders exist; without the skip the count would be three.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(stats.folderLockAttempts, 2);
+    // ```
+    assert_eq!(
+        stats.folder_lock_attempts, 2,
+        "expected the root and Album lock attempts, skipping the pass-through Artist folder"
+    );
+    // What:     Remove the fixture root with its files and cache store.
+    // Why:      The test leaves no scratch files behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(root, { recursive: true, force: true });
+    // ```
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// What:
+///     `fn generation_dir_count(dir: &Path) -> usize` counts the `gen-` folders under one cache root.
+/// Why:
+///     The test checks that no second generation starts while the listing still reports folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const generationDirCount = (dir: string): number => readdirSync(dir).filter((n) => n.startsWith("gen-")).length;
+/// ```
+fn generation_dir_count(dir: &Path) -> usize {
+    let mut count: usize = 0;
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy().starts_with("gen-") {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+/// What:
+///     A lookup during listing does not start a new generation,
+///     while the listing's finished fallback starts one when no lock or keystore opens the old store.
+/// Why:
+///     The design forbids a new generation before the listing has tried every folder's locks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("a listing starts no new generation before its locks are tried", () => { ... });
+/// ```
+#[test]
+fn a_listing_starts_no_new_generation_before_its_locks_were_tried() {
+    // What:     Create a throwaway root with one album track and a cache folder.
+    // Why:      The test seeds a store under a secret the test keystore does not hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = uniqueRoot("listing-generation"); const cacheDir = root.join("cache");
+    // ```
+    let root: PathBuf = unique_root("listing-generation");
+    let cache_dir: PathBuf = root.join("cache");
+    let album: PathBuf = root.join("Album");
+    std::fs::create_dir_all(&album).expect("the album folder is created");
+    let track: PathBuf = album.join("one.flac");
+    std::fs::write(&track, b"data").expect("the fixture track is written");
+    // What:     Build the one listing row the catalog will hold for this track.
+    // Why:      The actor's fallback view uses the same row to decide whether a new generation starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = { folder: ["Album"], name: "one.flac", size: 4, mtimeNs, btimeNs };
+    // ```
+    let meta = std::fs::metadata(&track).expect("the fixture metadata is readable");
+    let modified = meta.modified().expect("the fixture has a modified time");
+    let listed = truepeak_core::PrivacyCacheListed {
+        folder: vec!["Album".to_string()],
+        name: "one.flac".to_string(),
+        size: meta.len(),
+        mtime_ns: crate::peakcache::system_time_ns(modified),
+        btime_ns: meta.created().ok().map(crate::peakcache::system_time_ns),
+    };
+    // What:     Seed generation one with a secret different from the handle's test keystore secret.
+    // Why:      The keystore then cannot open the store, so only the listing fallback could start generation two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lib = PrivacyCacheLibrary.open(cacheDir, identity, 16 << 20, 4 << 20);
+    // lib.unlock([listed], KeystoreAnswer.Opened([0x33; 32]), () => null);
+    // ```
+    let mut seeded = truepeak_core::PrivacyCacheLibrary::open(
+        &cache_dir,
+        crate::peakcache::cache_identity(),
+        16 << 20,
+        4 << 20,
+    )
+    .expect("the seeded store opens");
+    let opened = seeded
+        .unlock(
+            std::slice::from_ref(&listed),
+            truepeak_core::KeystoreAnswer::Opened([0x33_u8; 32]),
+            &mut |_| return None,
+        )
+        .expect("the seeded generation opens");
+    assert_eq!(opened.opened, truepeak_core::PrivacyCacheOpened::Keystore);
+    drop(seeded);
+    assert_eq!(generation_dir_count(&cache_dir), 1, "one seeded generation exists");
+    // What:     Open the actor and report one finished folder in an active listing.
+    // Why:      The lookup below happens while the listing is still open.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cache = CacheHandle.openAt(cacheDir); cache.beginListing(); cache.addPageListing([chunk]);
+    // ```
+    let cache: CacheHandle = CacheHandle::open_at(cache_dir.clone());
+    cache.begin_listing();
+    cache.add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
+        identity: "folder:Album".to_string(),
+        rows: vec![crate::peakcache::pages::PageListingRow {
+            path: track.clone(),
+            listed,
+        }],
+    }]);
+    // What:     Look the row up during listing and check no second generation appeared.
+    // Why:      A lookup must return no decision and must not open a new store before the listing ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lookup = cache.lookupPageWithFit([track]);
+    // assert(lookup.decisions[0] === null); assert(generationDirCount(cacheDir) === 1);
+    // ```
+    let lookup = cache.lookup_page_with_fit(std::slice::from_ref(&track));
+    assert!(lookup.decisions.first().is_some_and(Option::is_none));
+    assert_eq!(
+        generation_dir_count(&cache_dir),
+        1,
+        "a lookup during listing started a new generation"
+    );
+    // What:     Close the listing and check the fallback starts the second generation only now.
+    // Why:      All folder locks were tried before this point, so a new store is allowed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // cache.finishListing(); assert(generationDirCount(cacheDir) === 2);
+    // ```
+    cache.finish_listing();
+    assert_eq!(
+        generation_dir_count(&cache_dir),
+        2,
+        "the finished listing's fallback started a new generation beside the old store"
+    );
+    // What:     Remove the fixture root with its files and cache store.
+    // Why:      The test leaves no scratch files behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(root, { recursive: true, force: true });
+    // ```
+    let _ = std::fs::remove_dir_all(&root);
+}

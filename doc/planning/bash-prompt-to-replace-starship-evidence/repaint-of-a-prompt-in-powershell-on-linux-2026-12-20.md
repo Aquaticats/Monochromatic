@@ -1,6 +1,6 @@
 # Repaint of a prompt's segments in PowerShell on Linux (2026-12-20)
 
-State on 2026-12-20T12:30:00-05:00:
+State on 2026-12-20T12:38:31-05:00:
 unapproved and non-final.
 This file records one throwaway prototype's answer to one design question;
 it makes no recommendation and changes no configuration.
@@ -38,13 +38,34 @@ no Windows machine was used in this run.
   `--memory=1g` and `--pids-limit=256`,
   a throwaway `HOME` under `/work`,
   and a new `tmux` server and pane for that case.
-- Recorded inside the container:
+- Recorded inside the first container:
   `pwsh 7.4.7` (`GitCommitId 7.4.7`),
   `.NET 8.0.12`,
   `PSReadLine 2.3.6`,
   `tmux 3.3a` (`tmux 3.3a-3`),
   Debian GNU/Linux 12 (bookworm),
   and `TERM=screen-256color`.
+- Ran again on 2026-12-20 on the current stable releases:
+  installed `pwsh 7.7.1` from Microsoft's release archive
+  `https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-x64.tar.gz`
+  in a derived image from the locally cached `docker.io/library/ubuntu:24.04`
+  (image ID `2b147973fd863c93ced60f325461fe0e262b91317b008e6a2d961f13e81af0e4`,
+  used with `--pull=never`),
+  and verified the archive's SHA-256 `a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb`
+  from the release asset `hashes.sha256` inside the build.
+  The derived image ID was `8e9c6d041e0cfc1d4855394ae611d117161c84b1e5b0960021c6f36df0334ee9`.
+  Inside it:
+  `pwsh 7.7.1` (`GitCommitId 7.7.1`),
+  `.NET 11.0.1`,
+  `PSReadLine 2.4.5`
+  (the newest stable `PSReadLine` release on 2026-12-20 and the version `pwsh 7.7.1` ships),
+  `tmux 3.4` (`tmux 3.4-1ubuntu0.3`),
+  Ubuntu 24.04.5 LTS.
+  Because `pwsh 7.7.1` already ships `PSReadLine 2.4.5`,
+  there was no different newest stable `PSReadLine` to install for a second pass.
+  On that release I ran again the blocking experiment,
+  the six cases recorded as wrong or wrong and staying,
+  and the control case `Segments finishing at different times while typing`.
 - Drove each pane with `tmux send-keys` and read it with `tmux capture-pane -p`,
   plus the pane cursor from `tmux display-message`.
   Capture times are offsets from the prototype's `timers-started` log line.
@@ -63,17 +84,30 @@ no Windows machine was used in this run.
   and `echo ok!`.
 - Read the upstream `PSReadLine` source at tag `v2.3.6`
   and the .NET runtime source at tag `v8.0.7`
-  (the container reports .NET 8.0.12),
+  (the older container reports .NET 8.0.12),
   and checked the source readings against the captures:
   event actions ran while `PSReadLine` waited for a key,
   `InvokePrompt()` redrew the prompt function's current text,
   normal typing preserved the current input,
-  and `InvokePrompt()` called from an event action blocked at the end of `Render()` until a key arrived.
+  and on 7.4.7 `InvokePrompt()` called from an event action blocked at the end of `Render()` until a key arrived.
+- Read the `PSReadLine` source at tag `v2.4.5` as well:
+  `InvokePrompt` is `PSReadLine/ReadLine.cs` lines 1066 to 1111,
+  its end-of-`Render` update is `PSReadLine/Render.cs` line 1113,
+  and the idle wait loop reads `_console.CursorTop` at `PSReadLine/ReadLine.cs` lines 263 and 283.
+  The current container's `.NET 11.0.1` console behavior was checked by invocation,
+  not by reading a matching runtime source tag.
+- The first run's captures remain under each section as the `pwsh 7.4.7` result;
+  the second run's captures are under `On pwsh 7.7.1 with PSReadLine 2.4.5`
+  in the experiment and in each case that was run again.
 - Touched no host shell file,
   installed nothing on the host,
   ran no interactive shell in the owner's session,
   and used no `git` inside the container.
-- Removed the derived image and the pulled base image after the runs.
+- Removed the first run's derived image and the pulled base image after its runs,
+  and removed the second run's derived image `localhost/pwsh-repaint-prototype-current:2026-12-20` before finishing.
+  The second run's `ubuntu:24.04` base image was already in local storage
+  and was used with `--pull=never`,
+  so that run pulled no base image.
   Each container removed itself with `--rm`;
   no prototype process or `tmux` session was left running.
 - Who wrote and checked:
@@ -82,18 +116,40 @@ no Windows machine was used in this run.
 
 ## Limits
 
-- `tmux` capture shows what tmux 3.3a held in its screen buffer,
+- `tmux` capture shows what tmux held in its screen buffer,
   not what the terminal OdyTTY draws.
   OdyTTY was not probed.
+  The older run used tmux 3.3a and the current run used tmux 3.4.
+  Both blanked the pane after an `InvokePrompt` repaint on resize,
+  while the plain and no-repaint controls kept the pane on both.
   tmux answers the terminal cursor position report used by .NET's console reader.
   Another terminal may differ on that report,
   on autowrap,
   on reflow,
   and on resize;
-  the resize result in section `Change of window size` is especially tied to tmux 3.3a.
-- Only `pwsh 7.4.7`,
-  `PSReadLine 2.3.6` and `.NET 8.0.12` were run.
+  the resize result in section `Change of window size` is tied to these two tmux versions.
+- Two releases were run:
+  `pwsh 7.4.7` with `PSReadLine 2.3.6`,
+  `.NET 8.0.12`,
+  tmux 3.3a and Debian 12;
+  and `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+  `.NET 11.0.1`,
+  tmux 3.4 and Ubuntu 24.04.5.
+  `PSReadLine 2.4.5` was both the newest stable release on 2026-12-20
+  and the version `pwsh 7.7.1` ships,
+  so no other `PSReadLine` release was installed.
   Other PowerShell or PSReadLine releases and a bundled or modified build were not run.
+- Only the blocking experiment
+  (with its cursor-read check and the two resize controls),
+  the six cases recorded as wrong or wrong and staying
+  (`A segment finishing while a command prints output`,
+  `Change of window size`,
+  `Prompt at the bottom row`,
+  `First line wider than the window, whole-segment wrap with one reserved row`,
+  `First line wider than the window, raw single layout`,
+  and `A single segment wider than the window`),
+  and the control `Segments finishing at different times while typing` were run again on `pwsh 7.7.1`.
+  The other cases and the `before-enter` hook stand at the `pwsh 7.4.7` result.
 - Width was counted with `[Console]::WindowWidth` and `.Length` in characters.
   Every fixture is ASCII;
   wide characters,
@@ -110,7 +166,7 @@ no Windows machine was used in this run.
   Nothing in this prototype implements the adopted rule that what a prompt starts ends with that prompt.
 - The prototype calls the public `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()` with no arguments.
   Its reflection signature is `InvokePrompt(ConsoleKeyInfo? key = null, object arg = null)`;
-  the zero-argument call worked in PowerShell 7.4.7 and is the only form used here.
+  the zero-argument call worked in PowerShell 7.4.7 and 7.7.1 and is the only form used here.
 - The `before-enter` hook was not run,
   and overriding Enter was not run.
   No direct raw writer was tried beside `InvokePrompt`.
@@ -122,7 +178,7 @@ no Windows machine was used in this run.
 ## What PowerShell offers and what it does
 
 PowerShell draws its prompt by calling the function `prompt`.
-PSReadLine 2.3.6 offers two relevant pieces for repainting:
+Both `PSReadLine 2.3.6` and `PSReadLine 2.4.5` offer two relevant pieces for repainting:
 
 - `Set-PSReadLineOption -ExtraPromptLineCount N`
   tells PSReadLine how many rows sit over the row that carries the cursor.
@@ -181,8 +237,9 @@ and `A typed line long enough to wrap` show timer actions redrawing while text w
 
 ### InvokePrompt from an event action blocks at the end of Render until a key
 
-Calling `InvokePrompt()` from a timer event action redraws the screen,
-then does not return until the next key arrives.
+On `pwsh 7.4.7` with `PSReadLine 2.3.6`,
+calling `InvokePrompt()` from a timer event action redrew the screen,
+then did not return until the next key arrived.
 A log of one timer action with no key sent until a later time:
 
 ```text
@@ -273,7 +330,7 @@ first PS>
 first PS> x
 ```
 
-Consequences seen in the cases:
+Consequences seen in the cases on `pwsh 7.4.7`:
 
 - While the user is idle,
   the first arriving result redraws the prompt immediately,
@@ -296,6 +353,104 @@ Consequences seen in the cases:
   case 09's segment due at 1.9 s started at 2.616 s.
   Some waits were longer than the poll interval because another action was blocked
   or because an idle cursor-position read was waiting for a key.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+On the current release the short-prompt experiment no longer blocked at the end of `Render()`.
+The first timer action returned 10 ms after it started with no key sent,
+and the screen held `first PS>`.
+The second timer action,
+due at 2.5 s,
+did not start after 3.0 s with no keys,
+nor after one key `x`;
+it started at 46.504 right after the second key `y` at 46.500:
+
+```text
+# experiment: InvokePrompt in a timer action on pwsh 7.7.1
+shell start 17:34:39.461
+prompt drawn at 17:34:42.459
+=== 17:34:45.465 after 3.0s, no keys ===
+17:34:42.213 profile loaded thread=12
+17:34:42.349 timers started thread=12
+17:34:42.352 prompt called foo=initial thread=12
+17:34:43.612 t1 action start thread=12
+17:34:43.616 prompt called foo=first thread=12
+17:34:43.622 t1 after invoke thread=12
+first PS>
+=== send key x at 17:34:45.484 ===
+=== 17:34:46.493 after key x ===
+17:34:42.213 profile loaded thread=12
+17:34:42.349 timers started thread=12
+17:34:42.352 prompt called foo=initial thread=12
+17:34:43.612 t1 action start thread=12
+17:34:43.616 prompt called foo=first thread=12
+17:34:43.622 t1 after invoke thread=12
+first PS> x
+=== send key y at 17:34:46.500 ===
+=== 17:34:47.509 after key y ===
+17:34:42.213 profile loaded thread=12
+17:34:42.349 timers started thread=12
+17:34:42.352 prompt called foo=initial thread=12
+17:34:43.612 t1 action start thread=12
+17:34:43.616 prompt called foo=first thread=12
+17:34:43.622 t1 after invoke thread=12
+17:34:46.504 t2 action start thread=12
+first PS> xy
+```
+
+A direct `[Console]::CursorLeft` read from the timer action still blocked until a key:
+
+```text
+# experiment: console cursor read from a timer action on pwsh 7.7.1
+=== 17:31:57.107 after 2s, no keys ===
+17:31:55.077 timer started
+17:31:56.329 step 1 start
+17:31:56.330 step 2 set CursorVisible false returned
+17:31:56.331 step 3 got WindowWidth=80 WindowHeight=24
+PS>
+=== send key x at 17:31:57.117 ===
+=== 17:31:57.925 after key ===
+17:31:55.077 timer started
+17:31:56.329 step 1 start
+17:31:56.330 step 2 set CursorVisible false returned
+17:31:56.331 step 3 got WindowWidth=80 WindowHeight=24
+17:31:57.121 step 4 got CursorLeft=4
+17:31:57.121 step 5 got CursorTop=0
+17:31:57.124 step 6 SetCursorPosition returned
+17:31:57.126 step 7 Write returned
+17:31:57.126 step 8 set CursorVisible true returned
+17:31:57.131 step 9 InvokePrompt returned
+PS> x
+```
+
+In `PSReadLine 2.4.5`,
+`Render()` now ends with `_previousRender.UpdateConsoleInfo(bufferWidth, bufferHeight, point.X, point.Y)`
+(`PSReadLine/Render.cs` line 1113) instead of reading `console.CursorLeft` and `console.CursorTop` at the end
+(`v2.3.6` `PSReadLine/Render.cs` lines 928 to 938),
+so the short-prompt `InvokePrompt()` returned without a key.
+`InvokePrompt` still reads `console.CursorLeft` and `console.CursorTop`
+after writing the prompt text
+(`PSReadLine/ReadLine.cs` lines 1107 and 1108).
+When the prompt write leaves .NET's cached cursor position valid,
+those reads return without a terminal query;
+when the prompt wraps and invalidates the cache,
+they send a cursor position report and wait for a key.
+The current log in section `Prompt at the bottom row` shows that block:
+the second timer action had `before-invoke` at t+1821 ms and `after-invoke` at t+2157 ms,
+right after the Right key at 2150 ms,
+and the third had `before-invoke` at t+2461 ms and `after-invoke` at t+2907 ms,
+right after typing `ok` at 2900 ms.
+
+`PSReadLine 2.4.5`'s idle wait loop also reads `_console.CursorTop`
+before and after the event-processing pipeline
+(`PSReadLine/ReadLine.cs` lines 263 and 283).
+After a repaint's `CursorVisible = true` write invalidates the cached cursor position,
+those reads wait on the standard input reader lock until keys arrive.
+That matches the two-key log:
+the first key `x` did not let the queued second timer action run,
+and the second key `y` did.
+The manual `InvokePrompt` steps and private `Render` experiments in this section remain `pwsh 7.4.7` results;
+I did not obtain a 7.7.1 result for those two shapes.
 
 ### Clear screen redraws the prompt through the prompt function
 
@@ -539,6 +694,39 @@ finish_case() {
 }
 ```
 
+The current-release container image used this Containerfile,
+which installed `pwsh 7.7.1` from the release archive and verified its SHA-256:
+
+```dockerfile
+# prototype-current/Containerfile
+FROM docker.io/library/ubuntu:24.04
+ARG PWSH_VERSION=7.7.1
+ARG PWSH_SHA256=a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb
+RUN apt-get update \
+ && apt-get install --yes --no-install-recommends \
+      ca-certificates \
+      curl \
+      tmux \
+      libicu74 \
+      libssl3t64 \
+      zlib1g \
+      libgcc-s1 \
+      libstdc++6 \
+ && curl --fail --silent --show-error --location \
+      --output /tmp/pwsh.tar.gz \
+      "https://github.com/PowerShell/PowerShell/releases/download/v${PWSH_VERSION}/powershell-${PWSH_VERSION}-linux-x64.tar.gz" \
+ && echo "${PWSH_SHA256}  /tmp/pwsh.tar.gz" | sha256sum --check - \
+ && mkdir --parents /opt/microsoft/powershell/7 \
+ && tar --extract --gzip --file /tmp/pwsh.tar.gz --directory /opt/microsoft/powershell/7 \
+ && chmod +x /opt/microsoft/powershell/7/pwsh \
+ && ln --symbolic /opt/microsoft/powershell/7/pwsh /usr/bin/pwsh \
+ && rm --recursive --force /tmp/pwsh.tar.gz /var/lib/apt/lists/*
+```
+
+For the current run,
+`lib.sh` used `PATH=/opt/microsoft/powershell/7:/usr/bin:/bin`
+instead of the older path `/opt/microsoft/powershell/7-lts`;
+the profile and case configuration were unchanged.
 The configuration and timeline for section `Segments finishing at different times while typing`:
 
 ```powershell
@@ -645,7 +833,7 @@ after Enter, t+2898:
  6|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 right for display and typing.
 Each segment appeared in its own reserved row position when its timer action ran,
 the typed text and cursor stayed intact,
@@ -653,6 +841,55 @@ and typing continued.
 The third segment's action started at 2.108 s rather than at its 1.6 s due time,
 drawn before its action returned and completed when the next key arrived.
 The new prompt kept the previous segment values because the prototype never clears its result files.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The segment actions started at t+863,
+t+1276 and t+1807 ms,
+returned in 2 to 5 ms each,
+and painted the same final screens:
+
+```text
+# screen capture: segments-typing on pwsh 7.7.1, 80x24
+initial, t+51:
+ 2|PS>
+after s1 scheduled at 600 ms, t+757:
+ 2|PS> echo
+after s2 scheduled at 1100 ms, t+1258:
+ 1|CLOCK 12:00
+ 2|PS> echo hel
+after s3 scheduled at 1600 ms, t+1727:
+ 1|CLOCK 12:00 | GIT main
+ 2|PS> echo hello
+after all segments and typing, t+2007:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world
+after a later key, t+2356:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+after Enter, t+2856:
+ 1|CLOCK 12:00 | GIT main | USER me
+ 2|PS> echo hello world!
+ 3|hello
+ 4|world!
+ 5|CLOCK 12:00 | GIT main | USER me
+ 6|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+right for display and typing.
+The final segment row,
+typed text,
+cursor and command output matched the older result.
+The timing differed:
+at t+757 the first segment had not painted yet
+because its action started at t+863,
+right after the key `hel` at 850 ms;
+the second and third actions likewise started right after keys at 1250 and 1800 ms,
+and each action returned in 2 to 5 ms instead of blocking inside `InvokePrompt`.
+The new prompt kept the previous segment values.
 
 ### A segment finishing after Enter
 
@@ -762,7 +999,7 @@ next prompt, t+3408:
 10|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong,
 and mending at the next prompt for the prompt layout while the damaged output stayed.
 `InvokePrompt` drew the prompt rows over the command's output
@@ -772,6 +1009,61 @@ while the command was printing:
 and `out-3` and `out-4` were lost from the output.
 The new prompt on rows 6 and 7 had the correct layout.
 The next prompt on rows 9 and 10 had the correct layout.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The s1 action started at t+862 ms,
+right after Enter at 850 ms,
+and s2 started at t+1143 ms and returned in 1 ms while the command printed output:
+
+```text
+# screen capture: segment-during-command-output on pwsh 7.7.1, 80x24
+before Enter, t+769:
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }
+during output after s2, t+1458:
+ 1|BEFORE | DURING-OUTPUT
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }out-3
+ 3|out-1
+ 4|out-2
+still printing, t+1908:
+ 1|BEFORE | DURING-OUTPUT
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }out-3
+ 3|out-4
+ 4|out-5
+after command returned, t+2714:
+ 1|BEFORE | DURING-OUTPUT
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }out-3
+ 3|out-4
+ 4|out-5
+ 5|out-6
+ 6|BEFORE | DURING-OUTPUT
+ 7|PS>
+next prompt, t+3408:
+ 1|BEFORE | DURING-OUTPUT
+ 2|PS> 1..6 | ForEach-Object { "out-$_"; Start-Sleep -Milliseconds 250 }out-3
+ 3|out-4
+ 4|out-5
+ 5|out-6
+ 6|BEFORE | DURING-OUTPUT
+ 7|PS> 1
+ 8|1
+ 9|BEFORE | DURING-OUTPUT
+10|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong,
+and mending at the next prompt for the prompt layout while the damaged output stayed.
+The damaged output matched the older result:
+`out-3` was glued to the command line on row 2,
+`out-4` and `out-5` overwrote `out-1` and `out-2` on rows 3 and 4,
+and `out-3` and `out-4` were lost.
+The new prompt on rows 6 and 7 and the next prompt on rows 9 and 10 had the correct layout.
+The visible difference was before Enter:
+`BEFORE` had not painted at t+769 `before Enter`
+because its action started after Enter during command startup.
 
 ### Clear screen (Ctrl+L)
 
@@ -1119,7 +1411,7 @@ next prompt, t+3829:
  6|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong and staying for a repaint after a resize in this terminal.
 The resize blanked the pane until the next key.
 Two control runs in the same container and tmux kept the pane through the same 80 to 30 column resize:
@@ -1133,6 +1425,53 @@ and `PS> typed!` moved to row 3.
 The next prompt reproduced the same wrapped layout on rows 4 to 6.
 `ExtraPromptLineCount` stayed at 1 while the row occupied two physical rows,
 so another repaint at 30 columns would clear the wrong rows.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The s1 action started at t+963 ms,
+after the Right key at 950 ms,
+so the t+808 capture still showed only `PS> typed`;
+s2 started at t+2611 ms after the `!` key at 2600 ms.
+The screen went blank on resize and matched the older result after the key:
+
+```text
+# screen capture: window-resize on pwsh 7.7.1, 80x24 then 30x24
+after s1 at 80 columns, t+808:
+ 2|PS> typed
+before resize, t+1158:
+ 1|ALPHA-123456789
+ 2|PS> typed
+after resize to 30 columns, before s2, t+1570:
+ (no non-blank row; cursor 0,0)
+after s2 was due, no key, t+2425:
+ (no non-blank row; cursor 0,0)
+after key !, t+2873:
+ 1|ALPHA-123456789 | BETA-1234567
+ 2|89
+ 3|PS> typed!
+next prompt, t+3563:
+ 1|ALPHA-123456789 | BETA-1234567
+ 2|89
+ 3|PS>
+ 4|ALPHA-123456789 | BETA-1234567
+ 5|89
+ 6|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong and staying for a repaint after a resize in this terminal.
+The resize blanked the pane on tmux 3.4 as it had on tmux 3.3a.
+The controls on tmux 3.4 and `pwsh 7.7.1` kept the pane through the same resize:
+plain `pwsh` kept `PS /work/exp15/work> typed` on row 1 after resize to 30
+and `PS /work/exp15/work> typed!` after the key;
+the two-line no-repaint variants kept `ALPHA-123456789` on row 1 and `PS>` on row 2
+after resize and `PS> x` after the key.
+After the `!` key the screen held the same wrapped rows as on 7.4.7,
+with `89` on row 2 and `PS> typed!` on row 3,
+and the next prompt repeated the same wrapped layout on rows 4 to 6.
+`ExtraPromptLineCount` stayed at 1 while the row occupied two physical rows.
 
 ### Prompt at the bottom row
 
@@ -1208,7 +1547,7 @@ next prompt, t+4028:
  8|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong and staying.
 The short segment painted on row 7 over the prompt row without scrolling,
 which looked right.
@@ -1221,6 +1560,85 @@ the prompt still worked for typing `ok` on row 8,
 but the rows over it held stale duplicated segment text.
 Ctrl+C and Enter drew another prompt with the same overlong rows over row 8,
 so the damaged rows stayed.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The s1 action returned in 6 ms at t+945 ms;
+the s2 action had `before-invoke` at t+1821 ms and `after-invoke` at t+2157 ms,
+right after the Right key at 2150 ms;
+the s3 action had `before-invoke` at t+2461 ms and `after-invoke` at t+2907 ms,
+right after typing `ok` at 2900 ms.
+The captures matched the older result row for row:
+
+```text
+# screen capture: bottom-row-scroll on pwsh 7.7.1, 80x8
+prompt at bottom before s1, t+819:
+ 1|15
+ 2|16
+ 3|17
+ 4|18
+ 5|19
+ 6|20
+ 8|PS>
+after short s1, t+1415:
+ 7|SHORT
+ 8|PS>
+after wide s2, t+2064:
+ 1|16
+ 2|17
+ 3|18
+ 4|19
+ 5|20
+ 6|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 7|xxxxxxxxxxxxxxxxxxxxxxx
+ 8|PS>
+after huge s3, t+2796:
+ 1|19
+ 2|20
+ 3|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS>
+after typing ok, t+3163:
+ 1|19
+ 2|20
+ 3|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS> ok
+after Ctrl+C, t+3511:
+ 1|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 2|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 3|PS> ok^C
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS>
+next prompt, t+4009:
+ 1|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 2|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 3|PS>
+ 4|SHORT | WIDE-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 5|xxxxxxxxxxxxxxxxxxxxxxx | HUGE-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 6|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 7|yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+ 8|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong and staying.
+Every captured row matched the older result:
+the wide and huge rows wrapped and scrolled,
+the old `SHORT | WIDE` row appeared twice on rows 3 and 4,
+and `PS>` stayed usable on row 8 while Ctrl+C and Enter drew the same overlong rows over it.
+The s2 and s3 actions blocked inside `InvokePrompt` until keys because writing the wrapped prompt invalidated the cursor cache before the `CursorLeft` read at `PSReadLine/ReadLine.cs` lines 1107 and 1108.
 
 ### First line wider than the window, whole-segment wrap with two reserved rows
 
@@ -1338,7 +1756,7 @@ next prompt, t+5307:
 11|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong,
 and mending only for a freshly drawn prompt.
 The first paint with three prompt rows looked right on rows 1 to 3
@@ -1352,6 +1770,82 @@ duplicating the first line on row 6,
 and moving the prompt down to row 8.
 A fresh prompt from Enter drew rows 9 to 11 correctly,
 but a later repaint would again start one row too low.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The segment actions started at t+1062,
+t+1932,
+t+1954 and t+3585 ms and returned in 3 to 40 ms;
+the `LATER` action returned at t+3588 ms without waiting for the `z` key.
+The captures showed the same duplicate first line and shifted prompt:
+
+```text
+# screen capture: wide-whole-wrap-one-reserved on pwsh 7.7.1, 60x12
+after s1, t+856:
+ 2|PS> echo
+after s2, t+1664:
+ 1|USER masked-***
+ 2|PS> echo o
+after s3, t+2521:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok
+after the later key, t+2829:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok!
+after the new prompt and s4, t+3619:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok!
+ 4|ok!
+ 5|USER masked-*** | GIT branch main
+ 6|USER masked-*** | GIT branch main
+ 7|CLOCK 2026-12-20 12:34:56 | LATER
+ 8|PS>
+after s4 was due, no key, t+4357:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok!
+ 4|ok!
+ 5|USER masked-*** | GIT branch main
+ 6|USER masked-*** | GIT branch main
+ 7|CLOCK 2026-12-20 12:34:56 | LATER
+ 8|PS>
+after typing z, t+4909:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok!
+ 4|ok!
+ 5|USER masked-*** | GIT branch main
+ 6|USER masked-*** | GIT branch main
+ 7|CLOCK 2026-12-20 12:34:56 | LATER
+ 8|PS> z
+next prompt, t+5367:
+ 1|USER masked-*** | GIT branch main
+ 2|CLOCK 2026-12-20 12:34:56
+ 3|PS> echo ok!
+ 4|ok!
+ 5|USER masked-*** | GIT branch main
+ 6|USER masked-*** | GIT branch main
+ 7|CLOCK 2026-12-20 12:34:56 | LATER
+ 8|PS>
+ 9|USER masked-*** | GIT branch main
+10|CLOCK 2026-12-20 12:34:56 | LATER
+11|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong,
+and mending only for a freshly drawn prompt.
+The `LATER` repaint left the stale first line on row 5,
+duplicated it on row 6,
+put `CLOCK | LATER` on row 7,
+and moved the prompt to row 8;
+the fresh prompt from Enter drew rows 9 to 11 correctly.
+The damaged rows matched the older result.
 
 ### First line wider than the window, raw single layout
 
@@ -1403,7 +1897,7 @@ next prompt, t+3756:
 10|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong and staying.
 The screen held the first physical line twice on rows 1 and 2,
 the rest of the wrapped row on row 3,
@@ -1413,6 +1907,63 @@ but the layout carried a duplicate line and the prompt height no longer matched 
 Fresh prompts from Ctrl+C and Enter showed the 66-character joined line wrapped over two rows
 and `PS>` on the row under them,
 yet another repaint would again clear too few rows.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The segment actions started at t+623,
+t+2491 and t+2500 ms and returned in 4 to 14 ms.
+The captures matched the older broken rows:
+
+```text
+# screen capture: wide-raw-one-row on pwsh 7.7.1, 40x12
+after s1, t+962:
+ 1|SEG1-aaaaaaaaaaaaaaa
+ 2|PS>
+after s2, t+1844:
+ 1|SEG1-aaaaaaaaaaaaaaa
+ 2|PS> c
+after s3, t+2597:
+ 1|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 2|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 3|bbb | SEG3-ccccccccccccccc
+ 4|PS> cm
+after typing cmd, t+3564:
+ 1|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 2|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 3|bbb | SEG3-ccccccccccccccc
+ 4|PS> cmd
+after Ctrl+C, t+4239:
+ 1|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 2|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 3|bbb | SEG3-ccccccccccccccc
+ 4|PS> cmd^C
+ 5|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 6|bbb | SEG3-ccccccccccccccc
+ 7|PS>
+next prompt, t+4495:
+ 1|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 2|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 3|bbb | SEG3-ccccccccccccccc
+ 4|PS> cmd^C
+ 5|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 6|bbb | SEG3-ccccccccccccccc
+ 7|PS>
+ 8|SEG1-aaaaaaaaaaaaaaa | SEG2-bbbbbbbbbbbb
+ 9|bbb | SEG3-ccccccccccccccc
+10|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong and staying.
+The screen held the first physical line twice on rows 1 and 2,
+the wrapped rest on row 3,
+and `PS>` on row 4;
+the prompt row still accepted `cmd`,
+and the fresh prompts from Ctrl+C and Enter showed the 66-character line wrapped over two rows with `PS>` under it.
+The wrapped layout still did not match `ExtraPromptLineCount = 1`,
+so another repaint would clear too few rows.
 
 ### A single segment wider than the window
 
@@ -1443,7 +1994,7 @@ next prompt, t+2007:
  7|PS>
 ```
 
-Outcome:
+Outcome on pwsh 7.4.7 and PSReadLine 2.3.6:
 wrong and staying.
 The prototype truncated the row to width minus one,
 39 characters,
@@ -1451,6 +2002,39 @@ so the last 19 `z` characters were lost from the screen.
 A whole-segment layout cannot fit a segment wider than a row;
 without truncation it wraps and breaks rows as in section `First line wider than the window, raw single layout`.
 The next prompt kept the same truncated row and kept `PS>` on the third row.
+
+#### On pwsh 7.7.1 with PSReadLine 2.4.5
+
+Same pane,
+configuration and timeline.
+The s1 action started at t+490 ms,
+had `before-invoke` at t+494 ms and `after-invoke` at t+651 ms,
+returning 157 ms later before the Right key at 1000 ms.
+The captures matched the older result:
+
+```text
+# screen capture: segment-wider-than-window on pwsh 7.7.1, 40x12
+after the 58-character segment, t+900:
+ 1|LONG-SEGMENT-zzzzzzzzzzzzzzzzzzzzzzzzzz
+ 3|PS>
+after key Right, t+1531:
+ 1|LONG-SEGMENT-zzzzzzzzzzzzzzzzzzzzzzzzzz
+ 3|PS>
+next prompt, t+2046:
+ 1|LONG-SEGMENT-zzzzzzzzzzzzzzzzzzzzzzzzzz
+ 3|PS> 1
+ 4|1
+ 5|LONG-SEGMENT-zzzzzzzzzzzzzzzzzzzzzzzzzz
+ 7|PS>
+```
+
+Outcome on pwsh 7.7.1 and PSReadLine 2.4.5:
+wrong and staying.
+The segment was truncated to width minus one,
+39 characters,
+so the last 19 `z` characters were lost from the screen;
+the next prompt kept the same truncated row and kept `PS>` on the third row.
+This matched the older result.
 
 ### Late result arriving at the Enter transition
 
@@ -1515,7 +2099,7 @@ PowerShell on Linux can show its prompt at once and repaint segments while the u
 using a `prompt` function that reads each result
 and the PSReadLine public method `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`
 with `Set-PSReadLineOption -ExtraPromptLineCount` set to the number of segment rows over the prompt row.
-In the recorded runs:
+In the recorded runs on `pwsh 7.4.7` with `PSReadLine 2.3.6`:
 the prompt appeared at once,
 each arriving result called `prompt` again and painted its segment into the reserved row area
 while the user typed,
@@ -1525,34 +2109,75 @@ completion listings stayed attached to the updated prompt,
 Ctrl+L redrew the whole prompt with segment rows,
 and whole-segment wrapping to a second reserved row moved the clock segment as a whole.
 
+The current stable releases on 2026-12-20 were `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+and `PSReadLine 2.4.5` was also the newest stable `PSReadLine` release,
+so both current requirements were met by that one run.
+Its results against the older run:
+
+- The short-prompt blocking experiment changed:
+  `InvokePrompt()` from the timer action returned in 10 ms without a key,
+  instead of waiting until the next key.
+  The screen still showed the new prompt `first PS>`.
+- A direct `[Console]::CursorLeft` read from the timer action still blocked until a key,
+  and `PSReadLine 2.4.5`'s idle wait loop still blocked on `_console.CursorTop` reads
+  before and after event processing;
+  in the two-key experiment the queued second timer action did not run after one key `x`
+  and ran right after the second key `y`.
+- All six cases recorded as wrong or wrong and staying still produced the same wrong screens:
+  command output was still overwritten and glued to the command line,
+  resize after a repaint still blanked the pane on tmux 3.4 until a key,
+  bottom-row wrapping still duplicated stale rows and scrolled,
+  one reserved row for a three-row wrap still duplicated the first line and shifted the prompt,
+  raw single layout still duplicated the first line and pushed `PS>` down,
+  and a single segment wider than a row was still truncated with its tail lost.
+- The control `Segments finishing at different times while typing` still showed the correct final prompt rows,
+  typed text,
+  cursor and command output,
+  though the first segment painted at t+863 ms just after the `hel` key instead of before it,
+  and each event action returned in 2 to 5 ms.
+- When a wrapped prompt invalidated the cursor cache,
+  `InvokePrompt` still blocked inside itself until a key:
+  the bottom-row case's second and third actions had `after-invoke` right after the Right key and the typed `ok`.
+
 What breaks it:
 
 - Event actions do run while PSReadLine waits for a key,
-  through PSReadLine's 300 ms idle wait loop.
-  But after an event action paints with `InvokePrompt()`,
-  `Render()` ends by reading `[Console]::CursorLeft` and `[Console]::CursorTop`;
-  on Linux that cursor report blocks on the syntax input reader lock held by PSReadLine's waiting `ReadKey` thread until the next key.
+  through PSReadLine's 300 ms idle wait loop in both releases.
+  On `pwsh 7.4.7` with `PSReadLine 2.3.6`,
+  after an event action painted with `InvokePrompt()`,
+  `Render()` ended by reading `[Console]::CursorLeft` and `[Console]::CursorTop`;
+  on Linux that cursor report blocked on the standard input reader lock held by PSReadLine's waiting `ReadKey` thread until the next key.
+  On `pwsh 7.7.1` with `PSReadLine 2.4.5`,
+  the end of `Render()` no longer reads the cursor (`Render.cs` line 1113),
+  so a short plain prompt returned without a key;
+  the block moved to the idle loop's `_console.CursorTop` reads (`ReadLine.cs` lines 263 and 283) and to `InvokePrompt`'s own `CursorLeft`/`CursorTop` reads after writing the prompt (`ReadLine.cs` lines 1107 and 1108) when the prompt write invalidates the cursor cache.
   So while the user is idle,
-  the first arriving result paints immediately and later results queue until a key;
-  one key releases the queued actions together.
+  the first arriving result paints immediately and later results wait for keys;
+  on `7.4.7` one key released the queued actions together,
+  while on `7.7.1` the two-key experiment needed two keys for the next queued action.
   When the user keeps typing,
-  keys release each repaint.
+  keys release each repaint in both releases.
 - A timer action started at the next 300 ms poll,
-  so displayed arrival lagged the scheduled due time by up to about 0.7 s in these runs,
-  and could lag longer behind a blocked action or after Ctrl+L.
+  so displayed arrival lagged the scheduled due time by up to about 0.7 s in the older runs,
+  and could lag longer behind a blocked action or after Ctrl+L;
+  on `7.7.1` a due action waited with idle event processing for keys,
+  and case 12's second segment due at 0.9 s started at 2.491 s.
 - An event action that runs while a command prints output calls `InvokePrompt()` with the prompt row in the wrong place,
-  overwriting output lines and gluing output to the command line.
+  overwriting output lines and gluing output to the command line;
+  this was the same on `7.7.1`.
 - `InvokePrompt()` clears and redraws only `ExtraPromptLineCount + 1` rows from `_initialY - ExtraPromptLineCount`.
   Any wrapped row beyond the reserved count duplicates lines and shifts rows on a later repaint.
   Whole-segment wrapping works when the configured reserved rows cover the layout rows;
   a single segment wider than a row cannot move whole to any row,
   and truncating it loses text.
+  These failures were the same on `7.7.1`.
 - At the bottom row,
   overlong rows wrap and scroll,
-  leaving stale duplicated segment rows while `PS>` stays usable on the bottom row.
+  leaving stale duplicated segment rows while `PS>` stays usable on the bottom row;
+  the same on `7.7.1`.
 - After an `InvokePrompt` repaint,
-  resizing the tmux 3.3a pane blanked the screen until the next key;
-  a plain PowerShell prompt and a multiline prompt without a repaint kept their content through the same resize.
+  resizing the tmux pane blanked the screen until the next key on both tmux 3.3a and tmux 3.4;
+  a plain PowerShell prompt and a multiline prompt without a repaint kept their content through the same resize on both.
 - Segment state persisted across prompts,
   so old values appeared as placeholders,
   a late result painted on a later prompt,
@@ -1565,6 +2190,9 @@ truncation,
 bottom-row wrapping,
 one reserved row for a wrapped layout) or mended at a fresh prompt while the damaged rows stayed in scrollback.
 The command-output case damaged output permanently.
+The current release reproduced all of those wrong screens in the cases run again;
+the change from `PSReadLine 2.3.6` to `2.4.5` moved which cursor read blocks,
+not the visible failures.
 
 ## What differs from bash
 
@@ -1603,31 +2231,37 @@ Compared with [the bash repaint record][bash-repaint]:
   adding an unpredicted wrapped row breaks the same way in both.
 - PowerShell ties the repaint to the event loop and the standard input reader lock,
   adding the key-dependent blocking and the 300 ms idle quantization that bash's separate writer did not have.
+  On `pwsh 7.7.1` with `PSReadLine 2.4.5` the six cases run again showed the same wrong screens as on `pwsh 7.4.7`;
+  the release changed which cursor read blocks,
+  not the visible failures.
 
 ## What rests on Linux and would have to be shown again on Windows
 
 These parts of the result are from Linux and would need their own Windows run:
 
 - The terminal protocol:
-  tmux 3.3a screen capture,
-  its handling of cursor position reports and reflow,
-  and the fact that the resize blanking appeared after `InvokePrompt`.
+  tmux 3.3a screen capture on the older run and tmux 3.4 on the current run,
+  their handling of cursor position reports and reflow,
+  and the fact that the resize blanking appeared after `InvokePrompt` on both.
   OdyTTY was not probed even on Linux.
 - How a process is started and ended:
   the prototype ran one `pwsh` process per container with `podman run`,
   a throwaway `HOME`,
   and `tmux` panes.
-- The .NET cursor-position read and the standard input reader lock that make `InvokePrompt()` block until a key:
+- The .NET cursor-position read and the standard input reader lock that make a cursor read block until a key:
   `TryGetCursorPosition` and `SyncTextReader` are Unix implementations.
+  Both releases showed the block on Linux,
+  and `PSReadLine 2.4.5`'s `InvokePrompt` and idle loop still read `console.CursorLeft` and `console.CursorTop`.
   The Windows console has its own cursor API and input path,
-  so whether `InvokePrompt()` from an event action blocks there,
-  and whether it blocks differently,
+  so whether those reads block there,
+  and whether they block differently,
   was not measured.
 - Signals and terminal-size changes:
   the SIGWINCH behavior behind the resize case and the container's process start and stop are Linux behavior.
 - The shell startup path:
   `$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1`,
-  `TERM=screen-256color` and `/opt/microsoft/powershell/7-lts` are Linux paths and settings.
+  `TERM=screen-256color`,
+  `/opt/microsoft/powershell/7-lts` on the older run and `/opt/microsoft/powershell/7` on the current run are Linux paths and settings.
 
 [planning]: ../bash-prompt-to-replace-starship.md
 [bash-repaint]: repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md

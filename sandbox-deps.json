@@ -166,6 +166,52 @@
         "version": "3.0.0-2"
       }
     },
+    "package/advisor/claude-code-mcp": {
+      "@monochromatic-dev/advisor-reviewer-prompt": {
+        "kind": "workspace",
+        "path": "package/advisor/reviewer-prompt"
+      },
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/or-throw-core": {
+        "kind": "workspace",
+        "path": "package/or-throw/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/type-guard-core": {
+        "kind": "workspace",
+        "path": "package/type-guard/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.2"
+      }
+    },
     "package/advisor/core": {
       "@earendil-works/pi-ai": {
         "kind": "store",
@@ -1168,6 +1214,10 @@
       "@monochromatic-dev/claude-code-plugin-hook-type": {
         "kind": "workspace",
         "path": "package/claude-code-plugin/hook-type"
+      },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
       },
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
