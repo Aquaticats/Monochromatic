@@ -609,29 +609,29 @@
       "artifacts": {}
     },
     "pants": {
-      "request": "github:pantsbuild/pants@2.33.2",
-      "version": "2.33.2",
+      "request": "github:pantsbuild/pants@2.34.0",
+      "version": "2.34.0",
       "route": "archive",
       "bins": [
         "pants"
       ],
       "env": {},
       "options": {
-        "asset": "pants.*-*_*64",
+        "asset": "pants.*-cp314t-*_*64",
         "tagPrefix": "release_"
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_aarch64",
-          "sha256": "7fffe08a7215b65da5fa858ed1139f4b7d7d93b9d7a67963fd67f7445db3d197"
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.34.0/pants.2.34.0-cp314t-linux_aarch64",
+          "sha256": "27e382f311c2e1958e2ada9d80303a7cbae5b45947e032a5fbe6bf91e96fde53"
         },
         "linux-x64": {
-          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64",
-          "sha256": "07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112"
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.34.0/pants.2.34.0-cp314t-linux_x86_64",
+          "sha256": "32c085bfdf3e35ea2bb604fb13561368eb3e6dce82846ca177cf88a33e11590d"
         },
         "macos-arm64": {
-          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-darwin_arm64",
-          "sha256": "1a3a41ff2a68bfecf182518af3baa613ddabdb22d51122243cdc2191df82cd5d"
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.34.0/pants.2.34.0-cp314t-darwin_arm64",
+          "sha256": "70d55cbb5d90acd3cbda561d6308ccf40cee569108583308c3d72a648861d8a9"
         }
       }
     },
@@ -1693,5 +1693,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:ca004e6888c6ec899cfde2522674b369520eaa36bd2324c705ff48dc50566307"
+  "digest": "sha256:01947d7ff362a3cad6ba04277962cd67c13b4e9e9704348311557d3df19ffb6c"
 }

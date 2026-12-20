@@ -1,5 +1,5 @@
 // Finds Pants daemons that have no client connected and no child process, and ends them after ten idle minutes.
-// Pants 2.33.2 has no idle exit: its daemon ends only when its pidfile changes, its memory bound passes, or it is
+// Pants 2.34.0 has no idle exit: its daemon ends only when its pidfile changes, its memory bound passes, or it is
 // killed. The pilot measured about 140 to 160 MiB PSS per idle daemon and 33 CPU-seconds per idle hour extending
 // leases (doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md, "The move begins"), and
 // twenty idle checkouts
