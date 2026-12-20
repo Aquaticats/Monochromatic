@@ -229,7 +229,7 @@ No open or closed issue or pull request offers a loader function for the JNI bac
   appends generated display paths and searches a generated name.
   Running it with
   `./gradlew :app:testDebugUnitTest --tests "dev.monochromatic.musicplayer.search.SharedSearchBindingsHostTest" --no-daemon --console=plain`
-  from `package/music-player/android-app` failed at line 132 with the `UnsatisfiedLinkError` quoted under Symptom.
+  from `package/music-player/android-app` failed at line 136 with the `UnsatisfiedLinkError` quoted under Symptom.
   The test stays enabled so the suite names that failure until the fork setting exists.
 
 ### Working patterns
