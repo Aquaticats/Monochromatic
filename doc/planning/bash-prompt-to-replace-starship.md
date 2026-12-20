@@ -88,6 +88,22 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - The built-in tool versions are the ones Starship shows in the owner's projects:
   the owner chose "What Starship detects".
 - The program and its package are called `async-prompt`.
+- It shows,
+  each under its condition as Starship does:
+  the user name when root or not the usual user and the host name over SSH,
+  the number of background jobs,
+  and a marker inside a container or a network namespace.
+  The owner chose all three offered.
+- The configuration names each line's segments in a `start` list and an `end` list:
+  the owner chose "Lines with start and end",
+  "As drafted".
+- A built-in tool version ships as an entry of the declared kind that the owner can read and override,
+  with code only where one command cannot give what Starship shows:
+  the owner chose "Entries,
+  code where needed".
+- bash and PowerShell reserve the rows the last prompt in the same folder at the same window width needed,
+  kept in a state file:
+  the owner chose "Remember per folder".
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -468,11 +484,14 @@ Each record's section `Case results` holds the screens these lines are read from
   it is cut,
   or wrapped inside the segment.
 
-## A draft of the configuration, not agreed
+## A draft of the configuration
 
 Status:
-a draft by the session on 2026-12-20 for the owner to react to.
-Nothing in it is chosen beyond what section `What the owner requires` holds,
+a draft by the session on 2026-12-20.
+The owner chose its shape "As drafted" the same day
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section `Conditional segments, the configuration's shape, how a built-in is made, and reserved rows`).
+What it leaves out is not chosen,
 and no code reads it.
 
 ```jsonc
@@ -517,7 +536,8 @@ which end of an over-wide segment is cut,
 and a declared segment that names its files,
 its command and a regular expression for the output.
 
-What the draft adds that nobody chose:
+What the draft added beyond earlier decisions,
+which the owner saw in it when choosing the shape:
 
 - The names `lines`,
   `start`,
@@ -544,8 +564,8 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- How a built-in tool version is made.
-  The survey names them,
+- Which built-in tool versions need code beside their entry.
+  The survey names the tools,
   in section `Which Starship modules show in the owner's projects`:
   `bun`,
   `nodejs`,
@@ -562,11 +582,10 @@ and the candidates named are unvetted:
   `cmake` showed only in a clone of someone else's repository and is left to the declared kind.
   Starship does more for some of them than run one command:
   `terraform` printed a workspace name and `kotlin` a symbol alone.
-- In bash and PowerShell,
-  how many rows the prompt reserves before results arrive,
-  since flowing segments onto more rows changes the prompt's height,
-  bash cannot move its own prompt row,
-  and PowerShell redraws only the rows it was told of.
+- Colours,
+  symbols,
+  the text between a segment's values and the gap between segments,
+  which the draft of the configuration leaves out.
 - What Windows changes beside the repaint,
   which is shown:
   the build,
@@ -598,11 +617,6 @@ and the candidates named are unvetted:
   and `package/before-enter/cli/src/applying_rules_to_a_line/applying_one_rule.rs` walks `captures_iter`.
   The pattern itself was run with ripgrep,
   not with `before-enter`.
-- Which of the segments Starship shows only under a condition the first version shows:
-  background jobs,
-  the user and host,
-  a container or network namespace.
-  None was offered to the owner before 2026-12-20.
 - How it hooks into each shell beside `before-enter`,
   whose variables,
   bindings,
@@ -615,7 +629,8 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Put what is still to choose to the owner,
-one question each.
-The questions asked and not yet answered are in [the handover](../handover/bash-prompt-to-replace-starship.md).
+Write the design of `async-prompt` from what is chosen,
+have it reviewed,
+and put it to the owner for acceptance before anything is built.
+Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
