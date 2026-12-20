@@ -30,3 +30,15 @@ export type {
   ReviewerRunResult,
   ReviewerUsage,
 } from './reviewer-types.ts';
+export { serializeConversation, } from './serialized-conversation.ts';
+export { joinSerializedConversation, } from './serialized-conversation-join.ts';
+export { AdvisorSerializedConversationError, } from './serialized-conversation-error.ts';
+export type {
+  AdvisorSerializedConversationErrorKind,
+} from './serialized-conversation-error.ts';
+export type {
+  JoinSerializedConversationOptions,
+  SerializeConversationOptions,
+  SerializedConversation,
+  SerializedConversationItem,
+} from './serialized-conversation-types.ts';

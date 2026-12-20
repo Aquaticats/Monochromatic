@@ -615,12 +615,18 @@ importers:
 
   package/advisor/claude-code-mcp:
     dependencies:
+      '@monochromatic-dev/advisor-evidence-size':
+        specifier: workspace:*
+        version: link:../evidence-size
       '@monochromatic-dev/advisor-reviewer-prompt':
         specifier: workspace:*
         version: link:../reviewer-prompt
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/claude-code-plugin-session-transcript':
+        specifier: workspace:*
+        version: link:../../claude-code-plugin/session-transcript
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core

@@ -23,8 +23,10 @@
   ],
   "sideEffects": false,
   "dependencies": {
+    "@monochromatic-dev/advisor-evidence-size": "workspace:*",
     "@monochromatic-dev/advisor-reviewer-prompt": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/claude-code-plugin-session-transcript": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*"

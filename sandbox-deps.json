@@ -167,6 +167,10 @@
       }
     },
     "package/advisor/claude-code-mcp": {
+      "@monochromatic-dev/advisor-evidence-size": {
+        "kind": "workspace",
+        "path": "package/advisor/evidence-size"
+      },
       "@monochromatic-dev/advisor-reviewer-prompt": {
         "kind": "workspace",
         "path": "package/advisor/reviewer-prompt"
@@ -178,6 +182,10 @@
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/claude-code-plugin-session-transcript": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/session-transcript"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
