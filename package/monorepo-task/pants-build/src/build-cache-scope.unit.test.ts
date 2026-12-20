@@ -42,8 +42,8 @@ type ParsedTarget = {
   readonly file: string;
   readonly task: string;
   readonly name: string;
-  readonly cacheScope: string | undefined;
-  readonly reason: string | undefined;
+  readonly cacheScope?: string;
+  readonly reason?: string;
 };
 
 /**
@@ -72,20 +72,66 @@ function findMonorepoRoot(start: string,): string {
 }
 
 /**
- Read one field from a target block.
+ Whether a line starts a target declaration.
 
- @param block - target declaration text
+ @param line - line without its line ending
+
+ @returns true for a lowercase identifier followed by `(`
+ */
+function isTargetDeclaration(line: string,): boolean {
+  if (!line.endsWith('(',)) {
+    return false;
+  }
+  /**
+   Identifier before the opening parenthesis.
+   */
+  const name = line.slice(0, -1,);
+  if (name === '') {
+    return false;
+  }
+  for (const character of name) {
+    if (!(((character >= 'a') && (character <= 'z')) || (character === '_'))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Read one quoted string field from a target block.
+
+ @param blockLines - lines inside the target declaration
 
  @param field - field name to read
 
- @returns quoted field value, or undefined when the field is absent
+ @returns one-item list holding the quoted field value, or empty when absent
  */
-function fieldOf(block: string, field: string,): string | undefined {
+function fieldOf(blockLines: readonly string[], field: string,): readonly string[] {
   /**
-   Pattern matching one assignment line.
+   Prefix a field assignment line starts with.
    */
-  const pattern = new RegExp(`^\\s*${field}="([^"]+)"`, 'mu',);
-  return pattern.exec(block,)?.[1];
+  const prefix = `${field}="`;
+  for (const rawLine of blockLines) {
+    /**
+     Line without leading indentation.
+     */
+    const line = rawLine.trimStart();
+    if (!line.startsWith(prefix,)) {
+      continue;
+    }
+    /**
+     Text after the opening quote.
+     */
+    const rest = line.slice(prefix.length,);
+    /**
+     Closing quote position.
+     */
+    const end = rest.indexOf('"',);
+    if (end !== (-1)) {
+      return [rest.slice(0, end,),];
+    }
+  }
+  return [];
 }
 
 /**
@@ -110,10 +156,6 @@ function parseBuildTargets(file: string, text: string,): ParsedTarget[] {
    Current task address from the latest `# task` comment.
    */
   let task = '';
-  /**
-   Workspace reason waiting for the next target.
-   */
-  let pendingReason: string | undefined;
   for (let index = 0; index < lines.length; index += 1) {
     /**
      Current line.
@@ -122,42 +164,53 @@ function parseBuildTargets(file: string, text: string,): ParsedTarget[] {
     if (line.startsWith('# task ',)) {
       task = line.slice('# task '.length,)
         .trim();
-      pendingReason = undefined;
       continue;
     }
     if (line.startsWith('# Workspace: ',)) {
-      pendingReason = line.slice('# Workspace: '.length,)
-        .trim();
       continue;
     }
-    if (!/^[a-z_]+\($/u.test(line,)) {
+    if (!isTargetDeclaration(line,)) {
       continue;
     }
     /**
-     Target kind name, unused beyond closing the declaration.
+     Target declaration lines without their opening and closing lines.
      */
     const blockLines: string[] = [];
     index += 1;
-    while (index < lines.length && lines[index] !== ')') {
+    while ((index < lines.length) && (lines[index] !== ')')) {
       blockLines.push(lines[index] ?? '',);
       index += 1;
     }
     /**
-     Declaration text without its opening and closing lines.
-     */
-    const block = blockLines.join('\n',);
-    /**
      Target name.
      */
-    const name = fieldOf(block, 'name',) ?? '';
+    const [nameValue,] = fieldOf(blockLines, 'name',);
+    /**
+     Target name with fallback for a declaration without one.
+     */
+    const name = nameValue ?? '';
+    /**
+     Target cache scope when present.
+     */
+    const [cacheScope,] = fieldOf(blockLines, 'cache_scope',);
+    /**
+     Workspace reason comment immediately before this target, when present.
+     */
+    const previousLine = lines[index - blockLines.length - 2] ?? '';
+    /**
+     Workspace reason of this target, when its own comment is present.
+     */
+    const reason = previousLine.startsWith('# Workspace: ',)
+      ? previousLine.slice('# Workspace: '.length,)
+        .trim()
+      : undefined;
     targets.push({
       file,
       task,
       name,
-      cacheScope: fieldOf(block, 'cache_scope',),
-      reason: pendingReason,
+      ...(cacheScope === undefined ? {} : { cacheScope, }),
+      ...(reason === undefined ? {} : { reason, }),
     },);
-    pendingReason = undefined;
   }
   return targets;
 }
@@ -175,11 +228,25 @@ function taskNameOf(task: string,): string {
      Colon separating address and task name.
      */
     const colon = task.indexOf(':', 2,);
-    if (colon !== -1) {
+    if (colon !== (-1)) {
       return task.slice(colon + 1,);
     }
   }
   return task;
+}
+
+/**
+ Whether a name starts with the build word followed by an end or separator.
+
+ @param name - task or target name
+
+ @returns true for a build-producing name
+ */
+function startsWithBuildWord(name: string,): boolean {
+  return (name === 'build')
+    || name.startsWith('build:',)
+    || name.startsWith('build.',)
+    || name.startsWith('build-',);
 }
 
 /**
@@ -192,9 +259,18 @@ function taskNameOf(task: string,): string {
  @returns true for build-producing tasks
  */
 function isBuildTask(taskName: string, targetName: string,): boolean {
-  return /^build(?:$|:|\.|-)/u.test(taskName,)
-    || /^watch:build(?:$|:)/u.test(taskName,)
-    || /^(?:build(?:$|:|\.|-)|watch\.build)/u.test(targetName,);
+  /**
+   Whether the task name itself is a build or watch-build task.
+   */
+  const taskIsBuild = startsWithBuildWord(taskName,)
+    || (taskName === 'watch:build')
+    || taskName.startsWith('watch:build:',);
+  /**
+   Whether the Pants target name is a build or watch-build target.
+   */
+  const targetIsBuild = startsWithBuildWord(targetName,)
+    || targetName.startsWith('watch.build',);
+  return (taskIsBuild) || targetIsBuild;
 }
 
 /**
@@ -220,16 +296,13 @@ const CHAIN_REASONS = [
 /**
  Whether text starts with one of a set of reason prefixes.
 
- @param text - workspace reason or undefined
+ @param text - workspace reason
 
  @param prefixes - reason prefixes
 
  @returns true when a prefix matches
  */
-function startsWithAny(text: string | undefined, prefixes: readonly string[],): boolean {
-  if (text === undefined) {
-    return false;
-  }
+function startsWithAny(text: string, prefixes: readonly string[],): boolean {
   return prefixes.some(function matchesPrefix(prefix: string,) {
     return text.startsWith(prefix,);
   },);
@@ -283,7 +356,11 @@ function checkoutWritingSuccessTargets(repoRoot: string,): ParsedTarget[] {
      */
     const blockWriteTasks = new Set<string>();
     for (const target of targets) {
-      if (startsWithAny(target.reason, BLOCK_WRITE_REASONS,)) {
+      /**
+       Explicit workspace reason of this target.
+       */
+      const { reason, } = target;
+      if ((reason !== undefined) && startsWithAny(reason, BLOCK_WRITE_REASONS,)) {
         blockWriteTasks.add(`${target.task}\0${target.file}`,);
       }
     }
@@ -297,12 +374,21 @@ function checkoutWritingSuccessTargets(repoRoot: string,): ParsedTarget[] {
        */
       const blockWrites = blockWriteTasks.has(`${target.task}\0${target.file}`,);
       /**
+       Explicit reason of this target, when it has one.
+       */
+      const { reason, } = target;
+      /**
+       Whether a target-level reason is a build chain.
+       */
+      const chainReason = (reason !== undefined)
+        && startsWithAny(reason, CHAIN_REASONS,);
+      /**
        Whether this target writes checkout files or replays in a build chain.
        */
-      const writes = blockWrites
+      const writes = (blockWrites)
         || isBuildTask(taskName, target.name,)
-        || startsWithAny(target.reason, CHAIN_REASONS,);
-      if (writes && target.cacheScope === 'success') {
+        || (chainReason);
+      if ((writes) && (target.cacheScope === 'success')) {
         violations.push(target,);
       }
     }
@@ -413,7 +499,8 @@ await describe({
              */
             const realBuildTarget = parseBuildTargets('package/async-time/core/BUILD', realBuild,)
               .find(function isRealBuild(target: ParsedTarget,) {
-                return target.task === '//package/async-time/core:build' && target.name === 'build';
+                return (target.task === '//package/async-time/core:build')
+                  && (target.name === 'build');
               },);
             /**
              Cache scope the stand-in target copies from the committed BUILD.
@@ -424,12 +511,30 @@ await describe({
              */
             const pantsConfig = await readFile(join(repoRoot, 'pants.toml',), 'utf8',);
             /**
-             Locked Pants version.
+             Line holding the locked Pants version.
              */
-            const version = /^pants_version = "([^"]+)"/mu.exec(pantsConfig,)?.[1];
-            if (version === undefined) {
+            const versionLine = pantsConfig.split('\n',)
+              .find(function isVersionLine(line: string,) {
+                return line.startsWith('pants_version = "',);
+              },);
+            if (versionLine === undefined) {
               throw new Error('pants.toml has no pants_version',);
             }
+            /**
+             Of the version assignment line, the opening quote position.
+             */
+            const versionStart = 'pants_version = "'.length;
+            /**
+             Closing quote position on the version line.
+             */
+            const versionEnd = versionLine.indexOf('"', versionStart,);
+            if ((versionEnd === (-1)) || (versionEnd === versionStart)) {
+              throw new Error('pants.toml has an empty pants_version',);
+            }
+            /**
+             Locked Pants version string.
+             */
+            const version = versionLine.slice(versionStart, versionEnd,);
             await using directory = await mkdtempDisposable(join(scratchRoot(), 'pants-build-cache-scope-',),);
             /**
              Shared fixture root.
@@ -460,7 +565,7 @@ adhoc_tool(
              The two checkout roots.
              */
             const checkouts = [join(root, 'first',), join(root, 'second',),] as const;
-            for (const checkout of checkouts) {
+            await Promise.all(checkouts.map(async function writeCheckout(checkout: string,) {
               await writeFixtureFile(
                 checkout,
                 'pants.toml',
@@ -481,7 +586,7 @@ workspace = "//:workspace"
                 'experimental_workspace_environment(name="workspace")\n\nsystem_binary(name="node", binary_name="node", fingerprint_args=["--version"])\n',
               );
               await writeFixtureFile(checkout, 'package/demo/BUILD', targetText,);
-            }
+            },),);
             /**
              First checkout's source file, written first so both can share it.
              */
@@ -493,17 +598,23 @@ workspace = "//:workspace"
              First checkout's build result.
              */
             const first = runFixtureBuild(checkouts[0], store,);
-            expect(first.status, `${first.stdout}\n${first.stderr}`,).toBe(0,);
-            expect(existsSync(join(checkouts[0], 'package/demo/dist/out.txt',),),).toBe(true,);
+            expect(first.status,).toBe(0,);
+            /**
+             First checkout's built output path.
+             */
+            const firstOutput = join(checkouts[0], 'package/demo/dist/out.txt',);
+            expect(existsSync(firstOutput,),).toBe(true,);
             /**
              Second checkout's build result.
              */
             const second = runFixtureBuild(checkouts[1], store,);
-            expect(second.status, `${second.stdout}\n${second.stderr}`,).toBe(0,);
-            expect(existsSync(join(checkouts[1], 'package/demo/dist/out.txt',),),).toBe(true,);
-            expect(
-              await readFile(join(checkouts[1], 'package/demo/dist/out.txt',), 'utf8',),
-            ).toBe('built:hello\n',);
+            expect(second.status,).toBe(0,);
+            /**
+             Second checkout's built output path.
+             */
+            const secondOutput = join(checkouts[1], 'package/demo/dist/out.txt',);
+            expect(existsSync(secondOutput,),).toBe(true,);
+            expect(await readFile(secondOutput, 'utf8',),).toBe('built:hello\n',);
           },
           timeout: 180_000,
         },),
