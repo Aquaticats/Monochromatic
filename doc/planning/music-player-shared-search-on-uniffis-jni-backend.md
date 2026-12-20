@@ -3,7 +3,8 @@
 Status:
 proposal,
 unapproved and non-final.
-No step is implemented.
+Step 3 is on `main`;
+no other step is implemented.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),
 the state in [the shared Search handover](../handover/music-player-shared-search-on-uniffis-jni-backend.md),
@@ -193,6 +194,12 @@ Repository wiring for the second shared crate:
 - Add `../search-core` to the container sibling mounts in `package/music-player/desktop-app/BUILD`,
   and add the `../search-core` entries to its `workspace_invalidation_sources` wherever `../truepeak-core` appears.
 - Add `package/music-player/search-core/**` to `workspace_sources_package_music-player_desktop-app` in the root `BUILD`.
+- Add the crate's `build`,
+  `test` and `lint` targets to the root `BUILD`'s `build`,
+  `test.packages` and `_lint_step_0` lists,
+  which name every package's targets by hand:
+  a crate missing from them is passed by when `//:build`,
+  `//:test` and `//:lint` run.
 - Add `package/music-player/search-core/` to `PLAYER_LIBRARIES` in
   `package/monorepo-task/core-exec/src/music-player-release-selection.ts`.
 - Add `search_core*`,
@@ -329,6 +336,14 @@ one `main` that calls `uniffi_bindgen_kotlin_jni::main()`,
 a `README.md`,
 `LICENSES`,
 a `license` field and a `BUILD` like `truepeak-core`'s.
+
+This step landed on `main` on 2026-12-20 as the crate `musicplayer-kotlin-bindgen`,
+with its `build` and `lint` targets in the root `BUILD`'s lists.
+The catalog's release-age and trust checks accepted `uniffi-bindgen-kotlin-jni` 0.33.0 and every crate it pulls in;
+only that entry is in the catalog so far,
+and the runtime's and `uniffi`'s entries come with the steps that use them.
+The crate has no test of its own,
+so step 5's generation is its first check inside the repository.
 
 Catalog changes:
 
