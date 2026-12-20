@@ -104,6 +104,11 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
 - bash and PowerShell reserve the rows the last prompt in the same folder at the same window width needed,
   kept in a state file:
   the owner chose "Remember per folder".
+- Until a slow segment's fresh result arrives,
+  it shows its value from the last prompt in the same folder,
+  dimmed and with a mark:
+  the owner chose "Last value,
+  marked old".
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 

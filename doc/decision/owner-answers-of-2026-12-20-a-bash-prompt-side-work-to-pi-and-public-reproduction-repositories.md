@@ -379,6 +379,34 @@ the first prompt in a new folder can be a row short,
 and what does not fit is cut until the next prompt;
 one more file to keep."
 
+## Folder names in a pushed commit, and what a segment shows until its fresh result
+
+Told that a commit pushed to this public repository on 2026-12-20 named two folders under the owner's home directory in the planning record,
+that the next commit to that record replaced the names with descriptions,
+and that the names stay readable in the first commit's history,
+the owner chose "Leave it (Recommended)".
+The option's text:
+"Change nothing more.
+Pros:
+no risk to the work of the other sessions committing to main right now.
+Cons:
+the two folder names stay findable in that commit by anyone who looks."
+The other option was a rewrite of the history with a forced push.
+
+Asked what a slow segment shows on a new prompt until its fresh result arrives,
+the owner chose "Last value,
+marked old (Recommended)".
+The option's text:
+"Show the value from the last prompt in the same folder,
+dimmed and with a mark,
+until the fresh one replaces it.
+Pros:
+useful at once;
+an old value cannot pass for a current one.
+Cons:
+last values are kept in the state file;
+one more mark on the line to learn."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,
