@@ -110,6 +110,30 @@ pub mod search_index_parts;
 pub(crate) mod search_index_parts_replacement;
 
 /// What:
+/// `pub(crate) mod search_index_parts_installation;` installs a library built on the side into another parts index.
+/// Why:
+/// the desktop service builds a replaced library beside the live one
+/// and publishes its finished parts in one snapshot swap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_installation;
+
+/// What:
+/// `pub(crate) mod search_index_parts_snapshot_reads;` reads one snapshot's generation and matching display paths.
+/// Why:
+/// a writer names the generation and track count it expects from one snapshot
+/// and the desktop service adopts a streamed library only when every path equals its final list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_snapshot_reads;
+
+/// What:
 /// `pub(crate) mod scale_library_tests;` shares the deterministic scale library generator between test modules.
 /// Why:
 /// the search and path-swap measurements must build the same million generated names from one module.
