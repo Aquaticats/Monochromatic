@@ -534,6 +534,37 @@ with one compaction.
 The comparison is a script in the session's scratch,
 not yet a command of the package.
 
+## The sizes of real session files, and what reading them whole costs, 2026-12-20T13:04:30-05:00
+
+The finder of the calling conversation passed its tests on session folders built by hand.
+Run against the session folder of this repository on the owner's machine,
+with the id of the interview's live session,
+it ran out of memory on a 4 GB heap after 24 seconds and found nothing.
+
+- That folder held 170 session files,
+  17,927,777,321 bytes together;
+  the largest was 6,748,290,863 bytes.
+- The interview's own session file was 29,817,118 bytes.
+- Two of the 170 files had changed in the two minutes before the count.
+- A program that only splits the largest file into lines read it in 9.9 s.
+- In the largest file,
+  records of the conversation itself
+  (`assistant`,
+  `user` and `attachment` records,
+  whose first key is `parentUuid`)
+  were about two thirds of the bytes and numbered about 760,000;
+  `api-request-blob` records were a tenth of the bytes,
+  `data-flow-records` nine in a hundred and `api-request` four in a hundred.
+
+So neither choosing among session files nor reading one conversation may read a file whole:
+what the worker's context holds is at the end of its file,
+and a file not written in the moments before a call is not the caller's.
+The serialized text of the interview's own conversation,
+read after its compaction,
+was 736 items and 1,691,617 characters,
+the largest item 103,388 characters;
+reading took 269 ms and writing the text 5 ms.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:

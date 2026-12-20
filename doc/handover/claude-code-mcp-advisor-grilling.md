@@ -857,45 +857,72 @@ Started 2026-12-20.
   every session file of that process carries that id as `session_id` on its records,
   and a `derived-from` record names only the file before it.
   The running finder was told of the second measurement through its inbox.
+- The rest of step seven's pieces,
+  each merged after a collision in the package README,
+  manifest and lockfile was settled in its own worktree:
+  the settings reader and the ledger
+  (`git log --grep="read settings and append call ledger"`),
+  the finder of the calling conversation
+  (`git log --grep="find the calling conversation file and end record"`),
+  and the writer of the text the reviewer reads
+  (`git log --grep="serialize the conversation text the reviewer reads"`).
+  The settings keys are `enabled` and `reviewerModels` and the ledger file is `calls.jsonl`,
+  names the run chose.
+  On the interview's own session the writer produced 736 items and about 1.7 million characters.
+- The finder is wrong on the owner's machine as merged:
+  it reads session files whole,
+  and on this repository's session folder it ran out of memory.
+  The probe record's section "The sizes of real session files, and what reading them whole costs" holds the figures,
+  and "Running" names the two runs that mend it and the parser.
+- Step five's last parts:
+  the cost-dismissal reader reads through the parser,
+  its pinned tests unchanged
+  (`git log --grep="read cost-dismissal transcripts through the session parser"`);
+  on its usual path it now leaves a last line that is still being written unread,
+  as the parser does.
+  And the comparison with the request log is a command of the parser's package,
+  `session-transcript-check-against-request-log`
+  (`git log --grep="check the conversation layer against a session"`),
+  not yet run on a real file by the session.
 ### Running
 
-Five Pi runs,
-each a user unit with its own branch and worktree,
-started 2026-12-20T12:44:05-05:00:
+Three Pi runs,
+each a user unit with its own branch and worktree:
 
-- `pi-advisor-claude-code-mcp-settings-file-and-call-ledger`,
-  on branch `feat/advisor-claude-code-mcp-settings-file-and-call-ledger`:
-  the settings file reader and the ledger writer.
-- `pi-advisor-claude-code-mcp-finds-the-calling-conversation`,
-  on branch `feat/advisor-claude-code-mcp-find-the-calling-conversation`:
-  which session file holds the calling conversation and where it ends,
-  for a direct call,
-  a script's call,
-  a subagent's call and a conversation after `/clear`.
-- `pi-advisor-claude-code-mcp-writes-the-text-the-reviewer-reads`,
-  on branch `feat/advisor-claude-code-mcp-write-the-text-the-reviewer-reads`:
-  the serialized text,
-  as items the cutter can leave out whole.
-- `pi-session-transcript-checks-the-layer-against-the-request-log`,
-  on branch `feat/claude-code-plugin-session-transcript-check-the-layer-against-the-request-log`:
-  the comparison the mend was accepted on,
-  as a command of the parser's package.
-- `pi-cost-dismissal-reader-moves-onto-the-session-file-parser`,
-  on branch `refactor/claude-code-plugin-source-cost-dismissal-reader-onto-the-session-file-parser`:
-  the rest of step five.
-
-The three runs in `package/advisor/claude-code-mcp` each add files of their own and one export;
-their branches will collide in `src/index.ts`,
-the package manifest and the lockfile,
-which the session settles at each merge and regenerates the lockfile with `pnpm`.
+- `pi-session-transcript-conversation-layer-reads-from-the-end`,
+  on branch `fix/claude-code-plugin-session-transcript-read-from-the-end-of-a-file`:
+  the conversation layer reads from the end of a file only as far back as the conversation needs.
+- `pi-advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`,
+  on branch `fix/advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`:
+  the finder opens only files changed in the moments before the call,
+  and reads their ends.
+- `pi-advisor-claude-code-mcp-the-server-and-its-tool`,
+  on branch `feat/advisor-claude-code-mcp-the-server-and-its-tool`:
+  the last piece of step seven,
+  the MCP server with its one tool,
+  which joins the pieces,
+  sends again after a refusal for size,
+  writes the result with its last line and refuses a call from a reviewer.
 
 Each run's report is `summary.json` in its run folder under the owner's scratch.
 When a unit ends:
 read its report and its diff,
 merge its branch into `main`,
 and remove its worktree and branch.
+When a merge collides,
+the Git wrapper parks it and leaves `main` as it was:
+merge `main` into the branch in the branch's own worktree,
+settle it there,
+regenerate the lockfile with `pnpm install --lockfile-only --offline`,
+commit,
+and merge again from the main checkout.
+
 A run is accepted on what its piece does when called,
 not on its tests alone.
+The two mends are accepted on the owner's real session folder:
+the finder on its time and memory there and on choosing this session's file;
+the conversation layer on its time and memory for the largest file,
+and on the request-log command still agreeing for a real session.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:
@@ -903,26 +930,14 @@ pass `--no-local-cache` to a build whose files a check or a program reads next.
 
 ### Not started
 
-- The last piece of step seven,
-  after the three pieces land:
-  the tool itself.
-  It joins the settings,
-  the finder,
-  the parser,
-  the serialized text,
-  the cutter,
-  the reviewer and the ledger;
-  sends again after a refusal for size;
-  writes the result with its last line;
-  and refuses a call made from a reviewer.
 - Steps eight to twelve.
+  Step eight is the first call of the built server from a real session in a throwaway profile.
 - Probes still owed:
   a session id made stale by a resume inside one process
   (it needs a profile of its own,
   because the session picker could open one of the owner's real sessions),
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
-
 ### Waiting for the owner
 
 None of these holds work up.
