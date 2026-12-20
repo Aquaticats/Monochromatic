@@ -183,12 +183,11 @@ fn with_the_repository(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function objectsNoSurvivingNameReaches(context, commonDir, root, candidates): string[]; // throws the reason
+/// function objectsNoSurvivingNameReaches(context, commonDir, candidates): string[]; // throws the reason
 /// ```
 pub(super) fn objects_no_surviving_name_reaches(
     context: &GitContext,
     common_dir: &Path,
-    root: &Path,
     candidates: &[Held],
 ) -> Result<Vec<String>, String> {
     let mut input: String = String::new();
@@ -202,7 +201,7 @@ pub(super) fn objects_no_surviving_name_reaches(
         input.push('\n');
         tips += 1;
     }
-    let surviving: Vec<String> = surviving_names(context, common_dir, root)?;
+    let surviving: Vec<String> = surviving_names(context, common_dir)?;
     for name in surviving {
         input.push('^');
         input.push_str(name.as_str());
@@ -211,6 +210,8 @@ pub(super) fn objects_no_surviving_name_reaches(
     let mut reached: Vec<String> = Vec::new();
     if tips > 0 {
         let arguments: Vec<OsString> = [
+            OsString::from("--git-dir"),
+            common_dir.as_os_str().to_os_string(),
             OsString::from("rev-list"),
             OsString::from("--objects"),
             OsString::from("--no-object-names"),
@@ -218,7 +219,7 @@ pub(super) fn objects_no_surviving_name_reaches(
         ]
         .to_vec();
         let request: GitRequest = GitRequest {
-            cwd: root.to_path_buf(),
+            cwd: common_dir.to_path_buf(),
             arguments,
             without_prefix: true,
             input: Some(input.into_bytes()),

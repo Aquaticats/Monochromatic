@@ -205,6 +205,11 @@ pub fn registered_worktree(
     ) {
         Ok(bytes) => bytes,
         Err(refusal) => {
+            if let Some(found) =
+                registration_whose_back_link_names(common_dir, pointer_path.as_path())?
+            {
+                return Ok(found);
+            }
             return Err(format!(
                 "{}, so this is no linked worktree",
                 refusal.into_words()
@@ -287,6 +292,108 @@ pub fn registered_worktree(
         worktrees,
         gitdir_text,
     });
+}
+
+/// What:
+///  The registration whose back-link names a worktree's `.git` folder that is a whole repository directory,
+///  such as a clone taken before its pointer was exchanged left it,
+///  or nothing when the `.git` entry is no directory.
+/// Why:
+///  An add cut off before it replaced the copied `.git` folder leaves a registered worktree whose `.git` is no
+///  pointer file,
+///  and the registration's own `gitdir` still names it,
+///  so the removal finds the registration the way Git's list does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function registrationWhoseBackLinkNames(commonDir: Path, pointerPath: Path): Registration | undefined;
+/// ```
+fn registration_whose_back_link_names(
+    common_dir: &Path,
+    pointer_path: &Path,
+) -> Result<Option<Registration>, String> {
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(pointer_path) {
+        Ok(found) => found,
+        Err(_) => return Ok(None),
+    };
+    if !metadata.is_dir() {
+        return Ok(None);
+    }
+    let worktrees: PathBuf = match std::fs::canonicalize(common_dir.join("worktrees").as_path()) {
+        Ok(resolved) => resolved,
+        Err(error) => {
+            return Err(format!(
+                "{} cannot be resolved ({error}), so this repository has no linked worktree",
+                common_dir.join("worktrees").display()
+            ));
+        }
+    };
+    let listing: std::fs::ReadDir = match std::fs::read_dir(worktrees.as_path()) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "the registrations in {} cannot be listed ({error})",
+                worktrees.display()
+            ));
+        }
+    };
+    let mut found: Option<Registration> = None;
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
+                    "the registrations in {} cannot be listed ({error})",
+                    worktrees.display()
+                ));
+            }
+        };
+        let admin: PathBuf = match std::fs::canonicalize(entry.path().as_path()) {
+            Ok(resolved) => resolved,
+            Err(_) => continue,
+        };
+        if admin.parent() != Some(worktrees.as_path()) {
+            continue;
+        }
+        let gitdir_text: Vec<u8> = match crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here(
+            admin.join("gitdir").as_path(),
+            "the registration's back-link",
+        ) {
+            Ok(bytes) => bytes,
+            Err(_) => continue,
+        };
+        let recorded: PathBuf = PathBuf::from(OsStr::from_bytes(
+            crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::without_the_line_ends(
+                gitdir_text.as_slice(),
+            ),
+        ));
+        let recorded_pointer: PathBuf = if recorded.is_absolute() {
+            recorded
+        } else {
+            admin.join(recorded.as_path())
+        };
+        if !crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(
+            recorded_pointer.as_path(),
+            pointer_path,
+        ) {
+            continue;
+        }
+        if found.is_some() {
+            return Err(format!(
+                "more than one registration in {} names {}",
+                worktrees.display(),
+                pointer_path.display()
+            ));
+        }
+        found = Some(Registration {
+            id: entry.file_name(),
+            admin,
+            worktrees: worktrees.clone(),
+            gitdir_text,
+        });
+    }
+    return Ok(found);
 }
 
 /// What:

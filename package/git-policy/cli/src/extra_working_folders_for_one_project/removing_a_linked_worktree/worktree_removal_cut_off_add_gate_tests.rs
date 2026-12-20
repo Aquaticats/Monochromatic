@@ -333,6 +333,89 @@ fn a_checked_out_cut_off_add_whose_files_match_a_later_commit_on_main_is_removed
 }
 
 /// What:
+///  An indexless worktree whose `.git` is a whole repository copied from the main checkout,
+///  as a clone taken before its pointer was exchanged leaves it,
+///  is removed when its files match a later commit on `main`.
+/// Why:
+///  The real worktree of issue 7002 held a copied `.git` directory,
+///  and the proof names the registration and worktree explicitly,
+///  so the copied directory must not change its answer.
+#[test]
+fn a_checked_out_cut_off_add_whose_git_folder_is_a_copy_is_removed() {
+    let fixture_path: PathBuf = fixture("cut-off-files-match-copied-git-folder");
+    let repo: PathBuf = repository(fixture_path.as_path(), "repo");
+    std::fs::write(repo.join("tracked.txt").as_path(), b"first\n")
+        .expect("the tracked file writes");
+    git(repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "side",
+            "../slot",
+        ],
+    );
+    let slot: PathBuf = fixture_path.join("slot");
+    let common: PathBuf =
+        std::fs::canonicalize(repo.join(".git")).expect("the common Git directory");
+    let admin: PathBuf = common.join("worktrees").join("slot");
+    std::fs::remove_file(slot.join(".git").as_path())
+        .expect("the pointer is taken out before the exchange");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
+        common.as_path(),
+        slot.join(".git").as_path(),
+        None,
+    );
+    std::fs::write(repo.join("tracked.txt").as_path(), b"later\n")
+        .expect("the tracked file changes");
+    git(repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=later"]);
+    std::fs::write(slot.join("tracked.txt").as_path(), b"later\n")
+        .expect("the later commit's file is written");
+    assert!(
+        !admin.join("index").exists(),
+        "the cut-off registration holds no index"
+    );
+    assert_eq!(
+        the_worktree_is_an_add_cut_off_before_its_index(
+            &git_context(),
+            slot.as_path(),
+            admin.as_path(),
+            common.as_path(),
+        ),
+        Ok(true),
+        "a copied .git folder does not keep a matching worktree from removal"
+    );
+    let plan: RemovePlan = RemovePlan {
+        target: slot.clone(),
+        operand: OsString::from("../slot"),
+        force: false,
+    };
+    let outcome: RemoveOutcome = remove_with(
+        &LinuxOperations,
+        &RemoveRequest {
+            context: &git_context(),
+            plan: &plan,
+            common_dir: common.as_path(),
+            last_look: None,
+        },
+    );
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "the cut-off folder and its registration are removed"
+    );
+    assert!(!slot.exists(), "the worktree folder is gone");
+    assert!(!admin.exists(), "its registration is gone");
+    remove(fixture_path.as_path());
+}
+
+/// What:
 ///  An indexless worktree whose files match no commit a branch reaches is refused,
 ///  the refusal names the changed file,
 ///  and the folder and its registration stay.
