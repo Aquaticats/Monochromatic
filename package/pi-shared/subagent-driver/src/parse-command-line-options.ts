@@ -158,10 +158,12 @@ function unknownOptionSentenceOf({
   usage,
   options,
   word,
+  name,
 }: {
   readonly usage: string;
   readonly options: OptionSpecs;
   readonly word: string;
+  readonly name: string;
 },): string {
   /**
    The command's own name, which is the first word of its usage line.
@@ -177,7 +179,7 @@ function unknownOptionSentenceOf({
    The command's name.
    */
   const command = usageWords.at(0,) ?? '';
-  return `${command} reads ${optionNamesOf(options,)} and nothing else, and it was given ${word}.\nUsage: ${usage}`;
+  return `${command} reads ${optionNamesOf(options,)} and nothing else, and it was given ${word}; --${name} is not an option this command takes.\nUsage: ${usage}`;
 }
 
 /**
@@ -260,6 +262,7 @@ function refusedForeignWordsOf({
         usage,
         options,
         word,
+        name,
       },),);
     }
     if (spec.type === 'boolean') {
