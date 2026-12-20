@@ -3,8 +3,7 @@
 Status:
 proposal,
 unapproved and non-final.
-Steps 1,
-2 and 3 are on `main`;
+Steps 1 to 4 are on `main`;
 no other step is implemented.
 This document records the order of work and the owner decisions of
 [owner answers of 2026-12-20](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md),

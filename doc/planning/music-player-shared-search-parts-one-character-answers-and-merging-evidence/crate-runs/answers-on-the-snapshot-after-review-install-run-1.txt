@@ -1,0 +1,22 @@
+    Finished `release` profile [optimized] target(s) in 0.02s
+────────────
+ Nextest run ID 86a259af-85e2-4f8c-9343-e70353d1502e with nextest profile: default
+    Starting 1 test across 1 binary (175 tests skipped)
+       START [         ] (1/1) search-core search_index_parts_answers::measurement_tests::library_install_measurement_with_and_without_answers
+
+running 1 test
+EQUALITY	scale=4100	parts=1	arm=after_install	queries=3,た,a,2,5,q,7,k,b,m,r,z,4,1,s,な,ア,f,v,o,あ,タ,8,9,t,さ,y,い,き,し,l,d,か,サ,カ,6,0	ok=true
+PAIR	scale=4100	parts=1	kind=install	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=0	ctrl_ms=0.005470	arm_ms=0.006350
+PAIR	scale=4100	parts=1	kind=install	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=1	ctrl_ms=0.002180	arm_ms=0.002650
+PAIR	scale=4100	parts=1	kind=install	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=2	ctrl_ms=0.002280	arm_ms=0.002410
+EQUALITY	scale=1000000	parts=100	arm=after_install	queries=1,k,カ,か,4,タ,し,q,2,b,0,s,y,ア,6,あ,t,d,さ,き,た,z,7,9,サ,f,5,8,l,3,a,r,い,な,o,m,v	ok=true
+PAIR	scale=1000000	parts=100	kind=install	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=0	ctrl_ms=0.410759	arm_ms=0.486468
+PAIR	scale=1000000	parts=100	kind=install	arm=with_answers	ctrl_arm=without_answers	order=control-first	sample=1	ctrl_ms=0.112049	arm_ms=0.288389
+PAIR	scale=1000000	parts=100	kind=install	arm=with_answers	ctrl_arm=without_answers	order=arm-first	sample=2	ctrl_ms=0.099810	arm_ms=0.101649
+test search_index_parts_answers::measurement_tests::library_install_measurement_with_and_without_answers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 175 filtered out; finished in 3.09s
+
+        PASS [   3.097s] (1/1) search-core search_index_parts_answers::measurement_tests::library_install_measurement_with_and_without_answers
+────────────
+     Summary [   3.097s] 1 test run: 1 passed, 175 skipped
