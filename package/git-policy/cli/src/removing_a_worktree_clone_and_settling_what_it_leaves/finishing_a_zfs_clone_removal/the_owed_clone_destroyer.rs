@@ -198,7 +198,8 @@ fn the_name_holds_the_plans_guid(
     }
 }
 
-/// Why one submitted snapshot did not answer destroyed, as words for the refusal.
+/// Why one submitted snapshot did not answer destroyed,
+/// as words for the refusal.
 fn an_undestroyed_snapshot_answer(submitted: &SubmittedName) -> Option<String> {
     return match &submitted.outcome {
         NameOutcome::Destroyed => None,
