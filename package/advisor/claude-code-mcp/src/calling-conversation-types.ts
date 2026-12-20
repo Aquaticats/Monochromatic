@@ -41,6 +41,7 @@ type CallingConversationFinderErrorKind =
     | 'session-folder-not-found'
     | 'session-folder-unreadable'
     | 'session-file-not-found'
+    | 'session-file-search-bound-reached'
     | 'call-record-not-found'
     | 'started-call-not-found'
     | 'started-call-record-not-found';

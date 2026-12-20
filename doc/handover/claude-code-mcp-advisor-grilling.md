@@ -884,14 +884,23 @@ Started 2026-12-20.
   `session-transcript-check-against-request-log`
   (`git log --grep="check the conversation layer against a session"`),
   not yet run on a real file by the session.
+- The conversation layer reads from the end of a file
+  (`git log --grep="read conversation context backwards from the file end"` finds the commit),
+  accepted on the owner's real files:
+  the newest conversation of a 6.7 GB session file is read in 123 ms from its last 21 MB,
+  and the request-log command agrees for the interview's session at all three requests.
+  The probe record's section "The conversation layer reading from the end of real files" holds the figures.
+  With it step five is done.
+- The request-log command compared events with their delivery `nonce` and so reported every `Poll` result with events
+  as different on a real session;
+  the session mended that itself,
+  with a test that failed before the change
+  (`git log --grep="compares events without their delivery nonce"` finds the commit).
 ### Running
 
-Three Pi runs,
+Two Pi runs,
 each a user unit with its own branch and worktree:
 
-- `pi-session-transcript-conversation-layer-reads-from-the-end`,
-  on branch `fix/claude-code-plugin-session-transcript-read-from-the-end-of-a-file`:
-  the conversation layer reads from the end of a file only as far back as the conversation needs.
 - `pi-advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`,
   on branch `fix/advisor-claude-code-mcp-finder-reads-only-the-end-of-recent-files`:
   the finder opens only files changed in the moments before the call,
@@ -919,10 +928,9 @@ and merge again from the main checkout.
 
 A run is accepted on what its piece does when called,
 not on its tests alone.
-The two mends are accepted on the owner's real session folder:
-the finder on its time and memory there and on choosing this session's file;
-the conversation layer on its time and memory for the largest file,
-and on the request-log command still agreeing for a real session.
+The finder's mend is accepted on the owner's real session folder:
+on its time and memory there,
+and on choosing this session's file and the right end record.
 
 Until the defect of `gh issue view 7129` is mended,
 a Pants build can exit zero and write no files when another checkout built the same sources:

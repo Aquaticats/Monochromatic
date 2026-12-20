@@ -47,6 +47,21 @@ const CLI_PATH = fileURLToPath(new URL('../dist/final/node/cli.mjs', import.meta
 const SECRET_MARKER = 'SESSION-SECRET';
 
 /**
+ Nonce on an event as a session record holds it.
+ */
+const RECORD_NONCE = 'recorded-delivery';
+
+/**
+ Nonce the same event carries in a request, which differs from the recorded one.
+ */
+const REQUEST_NONCE = 'request-delivery';
+
+/**
+ Time attribute shared by the recorded and the requested event.
+ */
+const EVENT_TIME = '2026-01-01T00:00:00.000Z';
+
+/**
  Recording logger that captures warnings and discards other levels.
  
  @returns recording logger and its warning list
@@ -687,6 +702,18 @@ await describe({
          */
         const eventLine = `${SECRET_MARKER} event line long enough to be held beside the result`;
         /**
+         Event as a session record holds it, framed with the nonce of the delivery that recorded it.
+         */
+        const recordedEvent = `<event nonce="${RECORD_NONCE}" kind="repl-eval" at="${EVENT_TIME}">\n<result>${eventLine}</result>\n</event>`;
+        /**
+         The same event as a request sends it, framed with another delivery's nonce under a generated system line.
+         */
+        const requestedEvent = `<system>event nonces for this delivery: ${REQUEST_NONCE}</system>\n<event nonce="${REQUEST_NONCE}" kind="repl-eval" at="${EVENT_TIME}">\n<result>${eventLine}</result>\n</event>`;
+        /**
+         A queued notice as a request sends it inside a Poll result, its first line sharing the event's opening tag.
+         */
+        const requestedNotice = `<system>event nonces for this delivery: ${REQUEST_NONCE}</system>\n<event nonce="${REQUEST_NONCE}" kind="task-notification" at="${EVENT_TIME}">${eventLine}\n</event>`;
+        /**
          Poll fixture with events in an attachment whose parent is the result record.
          */
         const pollPath = await writeFixture({
@@ -727,7 +754,7 @@ await describe({
               parentUuid: 'poll-result',
               attachment: {
                 type: 'poll_events',
-                envelopes: [eventLine,],
+                envelopes: [recordedEvent,],
                 kinds: ['repl-eval',],
                 endsRequest: true,
               },
@@ -745,7 +772,7 @@ await describe({
               content: [{
                 type: 'tool_result',
                 tool_use_id: 'toolu_poll',
-                content: eventLine,
+                content: requestedEvent,
               },],
             },),
             request(0, ['poll-u-blob', 'poll-a-blob', 'poll-r-blob',],),
@@ -797,7 +824,7 @@ await describe({
               content: [{
                 type: 'tool_result',
                 tool_use_id: 'poll_harness',
-                content: eventLine,
+                content: requestedNotice,
               },],
             },),
             request(0, ['harness-u-blob', 'harness-a-blob', 'harness-r-blob',],),

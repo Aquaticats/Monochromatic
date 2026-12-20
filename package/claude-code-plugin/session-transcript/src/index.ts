@@ -25,6 +25,15 @@ export {
   readCompleteTranscriptLines,
 } from './read-complete-lines.ts';
 export type { ReadCompleteTranscriptLinesOptions, } from './read-complete-lines.ts';
+export {
+  FIRST_END_READ_BYTES,
+  MAX_END_READ_BYTES,
+  readCompleteTranscriptLinesFromEnd,
+} from './read-complete-lines-from-end.ts';
+export type {
+  ReadCompleteTranscriptLinesFromEndOptions,
+  TranscriptLineFromEnd,
+} from './read-complete-lines-from-end.ts';
 export { readSessionTranscript, } from './read-session-transcript.ts';
 export type {
   ReadSessionTranscriptOptions,
@@ -103,6 +112,7 @@ export type {
   AttachmentMessage,
   CompactionSummaryMessage,
   ConversationMessage,
+  ConversationReadByteRange,
   ConversationReadResult,
   ConversationSkip,
   EncryptedToolResult,

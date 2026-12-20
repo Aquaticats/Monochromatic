@@ -345,5 +345,48 @@ await describe({
         },),).toBe(firstSubagentPath,);
       },
     },),
+    it({
+      name: 'looks from the end of the file and stops before reading earlier records',
+      fn: async () => {
+        /**
+         Fixture whose matching call sits on the last line after earlier records that would warn if read.
+         */
+        const rootPath = join(
+          SCRATCH,
+          'from-end-session.jsonl',
+        );
+        await writeFile(
+          rootPath,
+          `${[
+            JSON.stringify({ type: 'find-early-unknown-kind', value: 1, },),
+            'not json find early fixture',
+            JSON.stringify({
+              type: 'assistant',
+              uuid: 'from-end-a-1',
+              parentUuid: null,
+              message: {
+                content: [{
+                  type: 'tool_use',
+                  id: 'toolu_from_end_fixture',
+                  name: 'mcp__fixture__probe',
+                  input: {},
+                },],
+              },
+            },),
+          ].join('\n',)}\n`,
+          'utf8',
+        );
+        /**
+         Recording logger capturing warnings.
+         */
+        const { logger, warnings, } = makeRecordingLogger();
+        expect(await findSessionTranscriptFileWithToolCall({
+          sessionTranscriptPath: rootPath,
+          toolUseId: 'toolu_from_end_fixture',
+          logger,
+        },),).toBe(rootPath,);
+        expect(warnings,).toEqual([],);
+      },
+    },),
   ],
 },);
