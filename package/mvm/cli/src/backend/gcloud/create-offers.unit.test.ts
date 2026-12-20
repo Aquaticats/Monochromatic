@@ -97,6 +97,53 @@ await describe({
       },
     },),
     it({
+      name: 'leaves an ARM64 machine type out of a plan for the default amd64 image and takes it for an arm64 image',
+      fn: async () => {
+        const mixedTypes: readonly GcloudMachineType[] = [
+          {
+            architecture: 'ARM64',
+            memoryGiB: 8,
+            name: 'n4-highcpu-4',
+            region: 'us-central1',
+            vcpus: 4,
+            zone: 'us-central1-a',
+          },
+          {
+            memoryGiB: 8,
+            name: 'n4-highcpu-4',
+            region: 'northamerica-northeast1',
+            vcpus: 4,
+            zone: 'northamerica-northeast1-a',
+          },
+        ];
+        const amd64Plan = await chooseGcloudCreatePlan({
+          named: '',
+          overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE',
+          prices: fixtureGcloudPriceListRead(),
+          project: PROJECT,
+          request: {},
+          types: mixedTypes,
+          zones: ['us-central1-a', 'northamerica-northeast1-a',],
+        },);
+        expect(amd64Plan.options.every(function amd64Only(option,) {
+          return option.attempt.zone === 'northamerica-northeast1-a';
+        },),).toBe(true,);
+        const armPlan = await chooseGcloudCreatePlan({
+          architecture: 'ARM64',
+          named: '',
+          overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE',
+          prices: fixtureGcloudPriceListRead(),
+          project: PROJECT,
+          request: {},
+          types: mixedTypes,
+          zones: ['us-central1-a', 'northamerica-northeast1-a',],
+        },);
+        expect(armPlan.options.every(function armOnly(option,) {
+          return option.attempt.zone === 'us-central1-a';
+        },),).toBe(true,);
+      },
+    },),
+    it({
       name: 'pins standard only when the virtual provider asks for standard and carries a stale list date and reason',
       fn: async () => {
         /**

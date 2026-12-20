@@ -216,6 +216,7 @@ export function gcloudOptionsOfAttempts({
  ```
  */
 export async function chooseGcloudCreatePlan({
+  architecture,
   model,
   named,
   overrideOptions,
@@ -225,6 +226,7 @@ export async function chooseGcloudCreatePlan({
   types,
   zones,
 }: {
+  readonly architecture?: string;
   readonly named: string;
   readonly overrideOptions: string;
   readonly prices: GcloudPriceListRead;
@@ -285,6 +287,7 @@ export async function chooseGcloudCreatePlan({
     named: false,
     options: gcloudOptionsOfAttempts({
       attempts: floorAttempts({
+        ...(architecture === undefined ? {} : { architecture, }),
         floors,
         grouped,
         prices,

@@ -56,6 +56,7 @@ export type WorldMachineType = {
   readonly zone: string;
   readonly guestCpus: number;
   readonly memoryMb: number;
+  readonly architecture?: string;
 };
 
 /**
@@ -108,6 +109,7 @@ export type GcloudWorld = {
   readonly sshExitCode?: number;
   readonly sshFails?: string;
   readonly sshDelayMs?: number;
+  readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };

@@ -299,11 +299,13 @@ export function namedTypeAttempts({
  ```
  */
 export function floorAttempts({
+  architecture = 'X86_64',
   floors,
   grouped,
   prices,
   zones,
 }: {
+  readonly architecture?: string;
   readonly floors: SizeFloors;
   readonly grouped: ReadonlyMap<string, readonly GcloudMachineType[]>;
   readonly prices: GcloudPriceListRead;
@@ -315,10 +317,11 @@ export function floorAttempts({
   const fitting: GcloudCreateAttempt[] = [];
   for (const zone of zones) {
     for (const type of grouped.get(zone,) ?? []) {
-      if (meetsGcloudFloors({
-        request: floors.request,
-        type,
-      },)) {
+      if (((type.architecture ?? 'X86_64').toUpperCase() === architecture.toUpperCase())
+        && meetsGcloudFloors({
+          request: floors.request,
+          type,
+        },)) {
         fitting.push(predefinedAttempt({
           prices,
           type,

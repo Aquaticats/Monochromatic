@@ -1,0 +1,201 @@
+/**
+ Waiting until a fresh Google Cloud `run-commit` machine answers a trivial
+ `gcloud compute ssh` command through IAP before the run streams its guest
+ script.
+
+ A fresh Compute Engine machine takes a while to boot and for IAP to register
+ it: the probe measured the first successful `gcloud compute ssh --command true`
+ 31.335 s after the create returned
+ (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`, section `2.
+ Startup`, 2026-12-19). Until then IAP answers `4047: 'Failed to lookup
+ instance'` or `4003: 'failed to connect to backend'`.
+*/
+
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import { GCLOUD_GUEST_ACCOUNT, } from './config.ts';
+import { maskGcloudText, } from './masking.ts';
+import { runGcloud, } from './runner.ts';
+import {
+  resolveGcloudTarget,
+  targetSshArgs,
+} from './target.ts';
+
+//region Constants
+
+/**
+ Longest this wait polls for the machine's first SSH answer: four times the
+ probe's measured 31.335 s, rounded to two minutes.
+ */
+export const GCLOUD_SSH_READY_TIMEOUT_MS = 120_000;
+
+/**
+ Delay between readiness polls.
+ */
+export const GCLOUD_SSH_READY_POLL_MS = 2_000;
+
+/**
+ Longest one readiness `gcloud compute ssh` call may run.
+ */
+const READY_PROBE_TIMEOUT_MS = 60_000;
+
+/**
+ Lower-cased substrings that mean IAP or the guest is not ready yet and the
+ probe may be retried.
+ */
+const TRANSIENT_SSH_ERRORS: readonly string[] = [
+  'failed to lookup instance',
+  'failed to connect to backend',
+  'connection refused',
+  'connection timed out',
+  'connection reset',
+  'connection closed by unknown',
+  'ssh: connect to host',
+];
+
+//endregion Constants
+
+//region Waiting
+
+/**
+ Whether one abort signal has fired.
+
+ @param signal - signal to inspect, or absent
+
+ @returns whether it is aborted
+ */
+function wasAborted(signal?: AbortSignal,): boolean {
+  return signal?.aborted === true;
+}
+
+/**
+ Whether one failed readiness probe is a transient boot or IAP error worth
+ retrying.
+
+ @param said - lower-cased masked command words
+
+ @returns whether the failure is transient
+
+ @example
+ ```ts
+ isTransientSshFailure("error while connecting [4047: 'failed to lookup instance']"); // true
+ ```
+ */
+export function isTransientSshFailure(said: string,): boolean {
+  return TRANSIENT_SSH_ERRORS.some(function mentions(marker,) {
+    return said.includes(marker,);
+  },);
+}
+
+/**
+ Waits until one fresh Google Cloud machine answers `true` through
+ `gcloud compute ssh`, retrying transient boot and IAP errors until the
+ deadline.
+
+ @param name - machine name without mvm's prefix
+
+ @param rl - logger the wait reports through
+
+ @param timeoutMs - longest the wait may last
+
+ @param pollMs - delay between probes
+
+ @throws Error when the machine cannot be reached for a non-transient reason or the deadline passes
+
+ @example
+ ```ts
+ await waitForGcloudRunCommitSsh({ name: 'wt-e1a2b3c4', rl });
+ ```
+ */
+export async function waitForGcloudRunCommitSsh({
+  name,
+  pollMs = GCLOUD_SSH_READY_POLL_MS,
+  rl,
+  signal,
+  timeoutMs = GCLOUD_SSH_READY_TIMEOUT_MS,
+}: {
+  readonly name: string;
+  readonly pollMs?: number;
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
+},): Promise<void> {
+  /**
+   Machine and connection facts resolved once for every probe.
+   */
+  const target = await resolveGcloudTarget({ name, },);
+  /**
+   When this wait gives up.
+   */
+  const deadline = Date.now() + timeoutMs;
+  /**
+   Last transient failure's masked words.
+   */
+  const state: {
+    last: string;
+    attempts: number
+  } = {
+    attempts: 0,
+    last: '',
+  };
+  for (;;) {
+    state.attempts += 1;
+    /**
+     What one `gcloud compute ssh --command=true` answered.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
+    const answer = await runGcloud({
+      args: [
+        'compute',
+        'ssh',
+        `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}`,
+        ...targetSshArgs(target,),
+        '--command=true',
+      ],
+      deadlineMs: READY_PROBE_TIMEOUT_MS,
+      formatJson: false,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if (wasAborted(signal,)) {
+      throw new Error(`the SSH readiness wait for ${VM_PREFIX}${name} was interrupted`,);
+    }
+    if ((!answer.timedOut) && (answer.status === 0))
+      return;
+    /**
+     The probe's own words, masked before they reach a message.
+     */
+    const said = maskGcloudText({
+      project: target.project
+        .id,
+      text: `${answer.stderr}${answer.stdout}`.trim(),
+    },);
+    if ((!answer.timedOut) && (said !== '')
+      && isTransientSshFailure(said.toLowerCase(),)) {
+      state.last = said;
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `Google Cloud machine ${VM_PREFIX}${name} did not answer SSH within ${String(timeoutMs,)}ms after ${String(state.attempts,)} probes; the last answer was: ${state.last}`,
+        );
+      }
+      if (state.attempts === 1) {
+        rl.info(
+          `waiting for Google Cloud machine ${VM_PREFIX}${name} to register for IAP SSH before running the command`,
+        );
+      }
+      // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between readiness probes
+      await wait(pollMs,);
+      if (wasAborted(signal,)) {
+        throw new Error(`the SSH readiness wait for ${VM_PREFIX}${name} was interrupted`,);
+      }
+      continue;
+    }
+    throw new Error(
+      `Google Cloud machine ${VM_PREFIX}${name} refused the SSH readiness probe: ${
+        said === '' ? `exit status ${String(answer.status ?? 'none',)}` : said
+      }`,
+    );
+  }
+}
+
+//endregion Waiting

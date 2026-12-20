@@ -87,6 +87,7 @@ type StandInMachineType = {
   readonly zone: string;
   readonly guestCpus: number;
   readonly memoryMb: number;
+  readonly architecture?: string;
 };
 
 /**
@@ -139,6 +140,7 @@ type StandInWorld = {
   readonly sshExitCode?: number;
   readonly sshFails?: string;
   readonly sshDelayMs?: number;
+  readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };
@@ -455,6 +457,7 @@ function listMachineTypes({
     },)
     .map(function oneType(type,) {
       return {
+        ...((type.architecture === undefined) ? {} : { architecture: type.architecture, }),
         guestCpus: type.guestCpus,
         kind: 'compute#machineType',
         memoryMb: type.memoryMb,
@@ -1114,15 +1117,39 @@ function imageDescribe(world: StandInWorld,): void {
 
  @param world - the scenario's world
  */
-async function computeSsh(world: StandInWorld,): Promise<void> {
+async function computeSsh({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
   if ((world.sshDelayMs ?? 0) > 0)
     await delay(world.sshDelayMs,);
+  if ((world.sshTransientFailures ?? 0) > 0) {
+    await writeWorld({
+      ...world,
+      sshTransientFailures: (world.sshTransientFailures ?? 0) - 1,
+    },);
+    process.stderr
+      .write("ERROR: [0] Error during local connection to [stdin]: Error while connecting [4047: 'Failed to lookup instance'].\nERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [255].\n",);
+    process.exitCode = 255;
+    return;
+  }
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
     process.exitCode = 1;
     return;
   }
+  /**
+   Whether this invocation is the readiness probe rather than the guest command.
+   */
+  const readinessProbe = argv.some(function isTrueCommand(arg,) {
+    return arg === '--command=true';
+  },);
+  if (readinessProbe)
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -1298,7 +1325,10 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'ssh')) {
-  await computeSsh(world,);
+  await computeSsh({
+    argv,
+    world,
+  },);
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'scp')) {

@@ -72,6 +72,11 @@ export type GcloudMachineType = {
    */
   readonly name: string;
   /**
+   Architecture Compute Engine reports for the type, such as `ARM64`, or absent
+   when gcloud omits the field (an X86_64 type).
+   */
+  readonly architecture?: string;
+  /**
    Virtual CPUs the type has.
    */
   readonly vcpus: number;

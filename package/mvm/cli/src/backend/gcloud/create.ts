@@ -30,6 +30,7 @@ import {
 import type { CreatedMachine, } from '../types.ts';
 import {
   GCLOUD_MACHINE_TYPE_ENV,
+  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
   validateGcloudName,
@@ -183,6 +184,7 @@ export async function gcloudCreate({
    Ordered priced options and their floors.
    */
   const plan = await chooseGcloudCreatePlan({
+    architecture: gcloudImageArchitectureOf(image,),
     named,
     ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
     overrideOptions,
