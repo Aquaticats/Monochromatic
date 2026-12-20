@@ -18,6 +18,7 @@ import {
 } from '../../config.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
+  attachedDiskNamesOf,
   basenameOf,
   isRecord,
   labelsOf,
@@ -143,6 +144,7 @@ export function machineOfRecord({
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
   return {
+    attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),
     machineType: ((typeof machineType) === 'string') ? basenameOf(machineType,) : '',

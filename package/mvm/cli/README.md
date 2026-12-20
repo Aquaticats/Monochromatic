@@ -418,6 +418,11 @@ returns only after two reads an interval apart find it gone from Beam's listing;
 a destroy that cannot confirm it gone says so,
 leaves the machine's host folder
 alone and names the commands to check and end it.
+A destroy given the name of a kept run-commit template says it is a template and
+names `mvm --backend beam remove-template <name>` instead;
+that command removes a Beam template no machine still uses,
+says what it removed,
+and exits nonzero when it removed nothing.
 `--by id` is refused as on
 Hetzner:
 Beam machines are ended by name here.
@@ -644,6 +649,13 @@ the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
+`mvm --backend gcloud remove-template <template name>` removes a kept disk that
+carries the `mvm=true` and `mvm-template=<template name>` labels and that no
+running machine has attached;
+it refuses a disk without those labels or a name that is a machine,
+says what it removed,
+and exits nonzero when it removed nothing.
+A `destroy` given a template's name says it is a template and names that command.
 [What a Google Cloud run-commit keeps between runs](doc/what-a-google-cloud-run-commit-keeps-between-runs.md)
 records the template disk,
 lock and disk weight.
@@ -660,8 +672,15 @@ template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
 `mvm --backend libvirt leftovers` names kept local templates,
 and `mvm --backend libvirt destroy --all` reports them as kept templates
-rather than deleting a warm cache;
-a person removes one with `rm` on the file the line names.
+rather than deleting a warm cache.
+`mvm --backend libvirt remove-template <template name>` removes one kept local
+template from `~/.local/share/mvm/run-commit/`;
+it refuses a name that is not a file in that store or that names a machine,
+it refuses a template whose backing file or hidden backing links a machine still
+uses,
+says what it removed,
+and exits nonzero when it removed nothing.
+A `destroy` given a template's name says it is a template and names that command.
 [What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
 records the template file,
 the hidden backing link and the cleanup.
@@ -769,7 +788,10 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud destroy <name>`.
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
-and any kept `run-commit` template disk with its zone and label.
+and any kept `run-commit` template disk with its zone and label;
+each line ends with the command that really removes that kind of leftover
+(`mvm --backend gcloud destroy <name>` for a folder,
+`mvm --backend gcloud remove-template <template name>` for a template disk).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list
@@ -949,8 +971,11 @@ mvm --backend libvirt run --network none -- getent hosts example.com
 mvm --backend libvirt destroy dev-01
 
 # Name the folders under the vms directory that no machine of this backend is
-# behind any more, and remove nothing
+# behind any more, and kept run-commit templates, and remove nothing
 mvm --backend libvirt leftovers
+
+# Remove one kept run-commit template that no machine uses
+mvm --backend libvirt remove-template wt-0123456789ab
 ```
 
 Or with Pants:
@@ -993,7 +1018,10 @@ command),
 and `qemu-img` is never asked to recreate or convert over the existing
 disk.
 `mvm --backend libvirt leftovers` names folders with no domain behind them,
-which a destroy of their name removes.
+which a destroy of their name removes,
+and kept run-commit templates,
+which `mvm --backend libvirt remove-template <name>` removes,
+and each line names that command.
 
 ## Choosing a machine's size
 
@@ -2158,8 +2186,12 @@ So a folder that is still there names one of these:
 mvm --backend libvirt leftovers
 ```
 
-It prints one line per folder,
-the name and the absolute path,
+It prints one line per leftover,
+the name and the absolute path for a folder,
+or the kept run-commit template's place,
+and each line ends with the command that removes its kind
+(`destroy <name>` for a folder,
+`remove-template <name>` for a kept template),
 and says so when there is none.
 A name is accounted for when the backend's listing carries it,
 so a folder is named only where nothing of that backend is behind it:
@@ -2185,7 +2217,11 @@ mvm --backend ovh destroy fm-s1
 ```
 
 `mvm destroy [--by id|name] <word>` is the command that ends one name's remains,
-on the backend whose machine it was:
+on the backend whose machine it was;
+given the name of a kept run-commit template it refuses,
+says it is a template,
+and names `mvm --backend <backend> remove-template <name>`:
+
 
 - On `libvirt` a name libvirt no longer defines still has its folder removed,
   and a name neither defined nor on disk is refused,

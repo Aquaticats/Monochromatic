@@ -52,7 +52,16 @@ The local lock under `~/.local/share/mvm/run-commit-locks/` keeps two callers on
 one host apart before either asks a provider.
 
 `mvm --backend gcloud leftovers` names kept template disks with their zone and label,
+ending each line with `mvm --backend gcloud remove-template <template name>`,
 and `mvm --backend gcloud destroy --all` reports them as kept templates rather than deleting a warm cache.
+`mvm --backend gcloud remove-template <template name>` removes a disk carrying
+`mvm=true` and `mvm-template=<template name>` that no machine has attached,
+says what it removed,
+and exits nonzero when it removed nothing;
+it refuses a name that is a machine or a disk without those labels,
+and refuses a template disk a machine still attaches.
+`mvm --backend gcloud destroy <name>` given a template's name says it is a
+template and names that remove-template command.
 
 ## The guest command and disk weight
 

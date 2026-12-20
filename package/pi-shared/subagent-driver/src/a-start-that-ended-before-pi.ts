@@ -9,7 +9,10 @@
  @module
  */
 
-import { writeAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import {
+  startWithThrottlingOfItsUnit,
+  writeAStartThatEndedWithoutARun,
+} from './a-start-that-ended-without-a-run.ts';
 import { SOPS_TIMEOUT_MS, } from '@monochromatic-dev/env-local-json-core/ts/constants.ts';
 
 /**
@@ -32,11 +35,11 @@ async function leaveTheLine({
   readonly start: Parameters<typeof writeAStartThatEndedWithoutARun>[0]['start'];
 },): Promise<void> {
   /**
-   The line, as the run folder keeps it.
+   The line, as the run folder keeps it, with this start's unit's CPU throttling when the unit was throttled.
    */
   const line = await writeAStartThatEndedWithoutARun({
     runFolder,
-    start,
+    start: await startWithThrottlingOfItsUnit({ start, },),
   },);
   // The unit's own record carries the same line: a launcher reads the folder, and a reader of the journal reads this.
   console.error(line,);
