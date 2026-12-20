@@ -599,6 +599,13 @@ so both follow the system light and dark scheme and show each state through text
 and `KeystoreNoticeWiringTest` renders the pill and the Settings line in both schemes.
 The prompt-dismissed event has an entry point on `KeystoreNotices`,
 but Android never emits it because Android has no system keystore prompt.
+Both player notices show their whole wording at any overlay width:
+`feedbackTextMaxLines` and `feedbackTextOverflow` in [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+leave `KEYSTORE_NOTICE` and `KEYSTORE_LINE` without a line cap and without an ellipsis,
+while the other feedback kinds keep the two-line limit (D83).
+`KeystoreNoticeWiringTest` lays the measuring-again notice out at the narrowest two-pane overlay width
+and checks that its last line ends at the end of its text with no ellipsis.
+Unapproved and non-final: an agent round wrote this paragraph, and it stands open until the owner checks it.
 
 ## The feedback overlay
 
@@ -609,6 +616,10 @@ the `Move to trash` Undo,
 and the two-line errors) float over the list,
 not at the player's bottom edge (D29,
 D83).
+The two keystore notices are the exception to the two-line limit:
+they wrap to as many lines as their wording needs at the width the overlay has,
+without an ellipsis,
+so their whole text shows at every width.
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
