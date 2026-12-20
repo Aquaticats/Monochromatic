@@ -127,7 +127,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   The daily update of 2026-12-20 01:29 failed on a damaged shard and landed nothing;
   two reruns that morning failed the same way,
   the second with Pants processes crashing inside LMDB.
-  Open at 08:20:52:
+  The store read whole at 08:26:05 (48 shards),
+  after the third run was stopped at 08:24:36 and five damaged shards were moved to
+  `~/.cache/pants/lmdb_store-shards-moved-aside-2026-12-20`;
+  that run's 56 false issues (7059 to 7114) are closed,
+  and it wrote no hold.
+  Open at 08:27:07:
   the round `pants-2-34-0-which-opens-its-store-once-in-a-process` moves the repository to Pants 2.34.0,
   which holds Pants' own fix;
   the user unit `pants-store-shared-lock-holder.service` (started 08:19:30,
@@ -139,8 +144,8 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   let one Pants run pass,
   and start it again;
   a shard is moved aside only while that unit runs or no other Pants process does;
-  and the daily update is run again by hand only after Pants 2.34.0 is in the main checkout
-  (its third run of that morning is read for holds and markers it wrote from false failures).
+  no branch lands on a check result produced between 08:10:25 and 08:26:05;
+  and the daily update is run again by hand only after Pants 2.34.0 is in the main checkout.
 - **The Pi plugin refresh cannot find `pants`:**
   `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`,
   because its unit's `PATH` holds no `pants` since Mise went;

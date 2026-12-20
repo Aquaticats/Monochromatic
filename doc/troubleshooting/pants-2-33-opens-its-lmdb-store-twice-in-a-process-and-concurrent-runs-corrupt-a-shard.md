@@ -15,7 +15,7 @@ Pants fixed this in release 2.34.0
 ## Symptom
 
 A Pants run ends before any task starts,
-with one of two errors that name a shard folder of the store:
+with one of three errors that name a shard folder of the store:
 
 ```text
 IntrinsicError: Snapshot failed: Failed to digest inputs: Throw { val: Error making env for store at "~/.cache/pants/lmdb_store/files/f": MDB_INVALID: File is not an LMDB file
@@ -23,6 +23,10 @@ IntrinsicError: Snapshot failed: Failed to digest inputs: Throw { val: Error mak
 
 ```text
 IntrinsicError: Snapshot failed: Failed to digest inputs: Throw { val: Error creating/opening content database at "~/.cache/pants/lmdb_store/files/7": MDB_CORRUPTED: Located page was wrong type
+```
+
+```text
+IntrinsicError: Snapshot failed: Failed to digest inputs: Throw { val: Error creating/opening content database at "~/.cache/pants/lmdb_store/files/d": MDB_PAGE_NOTFOUND: Requested page not found
 ```
 
 The first appears when a shard's first page is no longer a meta page.
@@ -44,6 +48,12 @@ What failed on 2026-12-20:
   Its journal holds 80 stack lines naming `mdb_txn_renew0`,
   `mdb_freelist_save` or `mdb_cursor_del0` for that day and none for the three days before,
   and 682 lines of failed checks against two to ten on those days.
+  That run was stopped by hand at 08:24:36-05:00.
+  It had filed 56 issues in this repository from checks that failed without examining anything
+  (numbers 7059 to 7114,
+  each titled "fails after the daily update");
+  all were closed as not planned with the reason.
+- A check run by hand at 08:24:36-05:00 ended with the third error on `files/d`.
 
 ## Root cause
 
@@ -262,10 +272,21 @@ The damage found fits two writers sharing one free list:
   which is the meeting of writers this defect cannot bear.
   `files/f` and `files/7` were made again at 08:00 and 08:08 and were both damaged at 08:10:25-05:00,
   with `files/8` after them:
-  the walk of 08:16:41-05:00 found three damaged shards,
+  the walk of 08:16:41-05:00 found three damaged shards and the walk of 08:25:07-05:00 five
+  (`files/6`,
+  `files/7`,
+  `files/8`,
+  `files/d` and `files/f`),
   each grown to an apparent size no disk holds by a page written at a page number that reads as an address.
   A shard is moved aside only once a holder of shared locks runs (the second workaround under "Verified workarounds"),
   or once no other Pants process runs.
+
+- The holder of shared locks was first written into this record as in place and working while damaged shards still stood.
+  From its start at 08:19:30-05:00 until the daily update was stopped,
+  110 of its checks failed and two passed,
+  because the holder prevents new damage and repairs none.
+  Counting stack lines that name LMDB functions showed nothing either way:
+  a run that fails on a damaged shard prints an error and no stack.
 
 ## Verification
 
@@ -459,7 +480,11 @@ files/7: DAMAGED  1338753024 bytes, changed 2026-12-20T08:02:55, transaction 530
 
 Works:
 the other 47 shards of that walk read `whole`,
-and after `files/7` was moved aside at 08:07:47-05:00 all 48 did.
+and after `files/7` was moved aside at 08:07:47-05:00 all 48 did,
+until the damage of 08:10:25-05:00.
+After the five damaged shards of the 08:25:07-05:00 walk were moved aside,
+with the holder of shared locks running and the daily update stopped,
+the walk of 08:25:35-05:00 read 48 shards `whole`.
 
 ## Verified workarounds
 
@@ -468,14 +493,21 @@ and after `files/7` was moved aside at 08:07:47-05:00 all 48 did.
 ```sh
 # name the shard the error names; nothing may hold it (fuser prints nothing)
 fuser ~/.cache/pants/lmdb_store/files/f/data.mdb ~/.cache/pants/lmdb_store/files/f/lock.mdb
-mv ~/.cache/pants/lmdb_store/files/f ~/temp/agent/<a folder named for the day>/keep/files-f-corrupt
+mkdir --parents ~/.cache/pants/lmdb_store-shards-moved-aside
+mv --no-target-directory ~/.cache/pants/lmdb_store/files/f ~/.cache/pants/lmdb_store-shards-moved-aside/files-f
 ```
 
 The next Pants run makes the shard again and passes
 (`pants --no-pantsd export-codegen //:lint.chromapm-cache-folder-names` exited 0 at 08:00:38-05:00 with a new `files/f`).
+The shard goes to a sibling folder on the same file system,
+never to another one:
+a damaged `data.mdb` can report an apparent size of hundreds of petabytes,
+and a move across file systems copies.
 Tradeoff:
 the file contents cached in that shard are read and stored again,
-and the damage can return as long as release 2.33.2 runs.
+the damage can return as long as release 2.33.2 runs,
+and done while other Pants processes run without a holder of shared locks it brings the damage back within minutes
+("Readings that were wrong").
 Run the walk afterwards:
 a second shard was damaged here and only the walk showed it before a run met it.
 
@@ -498,7 +530,13 @@ and it is a stopgap for a tool's defect that the tool's own release removes.
 It was measured on one shard for one run,
 then started as the capped user unit `pants-store-shared-lock-holder.service`,
 which held 48 shared locks at its start
-(`lslocks --pid <its process>` listed 48 read locks).
+(`lslocks --pid <its process>` listed 48 read locks)
+and took the lock of each of the five shards that were made again at 08:25-05:00.
+What it has been seen to carry so far is small:
+one check passed at 08:25:35-05:00,
+then three plugin builds run at once passed at 08:26:04-05:00,
+and the walk after them read 48 shards `whole`.
+The daily update's load has not been run under it.
 Its script lives in the coordinating session's state folder and is not part of the repository,
 because it goes when the repository runs Pants 2.34.0.
 
