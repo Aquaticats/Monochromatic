@@ -28,10 +28,7 @@ use truepeak_core::{
 /// Imports the actor state these operations extend.
 use super::actor::ActorState;
 /// Imports the shared keystore notice event helpers.
-use super::keystore_events::{
-    report_answer,
-    report_opened,
-};
+use super::keystore_events::report_opened;
 
 /// What:
 ///     `fn wake_waiters(waiters: Vec<SyncSender<bool>>, opened: bool)` hands one answer to every waiting
@@ -80,6 +77,7 @@ impl ActorState {
         self.listing_active = true;
         self.opened_by_lock = false;
         self.pages.clear();
+        self.pending_listing_fallback = None;
         #[cfg(test)]
         {
             self.folder_lock_attempts = 0;
@@ -175,6 +173,7 @@ impl ActorState {
                 self.reseal_after_lock();
                 let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
                 wake_waiters(waiters, true);
+                self.cancel_keystore_retry_for_lock();
             }
             Ok(false) => {}
             Err(error) => {
@@ -220,49 +219,44 @@ impl ActorState {
     }
 
     /// What:
-    ///     `pub(super) fn finish_listing(&mut self)` runs the fallback unlock once the listing tried every folder.
+    ///     `pub(super) fn finish_listing(&mut self, reply: SyncSender<()>)` ends a listing
+    ///     and either replies at once while retries run or settles the unlock fallback.
     /// Why:
     ///     only after every folder's time locks missed may the keystore answer,
-    ///     Opus locks or a new generation open the store,
-    ///     so a new generation never starts before the listing tried its locks.
+    ///     Opus locks or a new generation open the store;
+    ///     an unreachable answer first runs its quiet retry window without blocking the actor.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// finishListing(): void {
+    /// finishListing(reply: () => void): void {
     ///   this.listingActive = false;
-    ///   if (this.unlocked || !this.library) { this.wakeWaiters(this.openedBySecret); return; }
-    ///   const rows = this.pages.allRows();
-    ///   const ...; const answer = ...; const outcome = library.unlockAfterListing(view, answer, opus);
-    ///   this.applyOutcome(outcome, false);
+    ///   if (this.unlocked || !this.library) { wakeWaiters(...); reply(); this.notifySettled(); return; }
+    ///   this.pendingListingFallback = { paths, view };
+    ///   const answer = this.keystoreAnswer;
+    ///   if (answer == null) { this.startInitialAsk(reply); return; }
+    ///   if (answer.kind === "unreachable" && !this.exhausted) { this.retry ??= KeystoreRetry.start(now); reply(); return; }
+    ///   this.runPendingFallback(answer.kind === "unreachable" ? "lost" : answer); reply();
     /// }
     /// ```
-    pub(super) fn finish_listing(&mut self) {
-        // What:     Mark the listing closed so later lookups may run the normal unlock flow.
-        // Why:      The fallback step is the only unlock allowed after the walk reports every folder.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.listingActive = false;
-        // ```
+    pub(super) fn finish_listing(
+        &mut self,
+        reply: SyncSender<()>,
+    ) {
         self.listing_active = false;
         if self.unlocked {
             let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
             wake_waiters(waiters, self.opened_by_lock);
+            let _ = reply.send(());
+            self.notify_unlock_settled();
             return;
         }
         if self.library.is_none() {
             let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
             wake_waiters(waiters, false);
+            let _ = reply.send(());
+            self.notify_unlock_settled();
             return;
         }
-        // What:     Copy every catalog row into one path list and one listed-file view.
-        // Why:      Opus-lock content lookups need each row's path at the same index as its listing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rows = this.pages.allRows();
-        // const paths = rows.map(([p]) => p); const view = rows.map(([, l]) => l);
-        // ```
         let rows: Vec<(PathBuf, PrivacyCacheListed)> = self.pages.all_rows();
         let mut paths: Vec<PathBuf> = Vec::with_capacity(rows.len());
         let mut view: Vec<PrivacyCacheListed> = Vec::with_capacity(rows.len());
@@ -270,29 +264,54 @@ impl ActorState {
             paths.push(path);
             view.push(listed);
         }
-        // What:     Use the launch keystore answer, asking the platform quietly once if none was stored yet.
-        // Why:      The design uses the quiet launch answer rather than prompting again at the walk's end.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answer = this.keystoreAnswer ?? this.askKeystoreQuietly();
-        // ```
-        let answer: KeystoreAnswer = match self.keystore_answer {
-            Some(answer) => answer,
+        self.pending_listing_fallback = Some(super::actor::PendingListingFallback {
+            paths,
+            view,
+        });
+        let answer: Option<KeystoreAnswer> = self.keystore_answer;
+        match answer {
             None => {
-                let quiet_answer: KeystoreAnswer = (self.keystore_source)();
-                report_answer(&self.events, quiet_answer);
-                self.keystore_answer = Some(quiet_answer);
-                quiet_answer
+                self.start_initial_keystore_ask(reply);
             }
-        };
-        // What:     Resolve an Opus file's content ID only when the fallback asks for that row.
-        // Why:      Opus locks read about ten files only when time locks and the keystore both failed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // lib.unlockAfterListing(view, answer, (idx) => { const r = FileReadAt.open(paths[idx]); ... });
-        // ```
+            Some(KeystoreAnswer::Unreachable) => {
+                if self.keystore_retry.is_some() {
+                    let _ = reply.send(());
+                    return;
+                }
+                if !self.keystore_unreachable_exhausted {
+                    self.start_keystore_retry();
+                    let _ = reply.send(());
+                    return;
+                }
+                self.run_pending_listing_fallback(KeystoreAnswer::Lost);
+                let _ = reply.send(());
+            }
+            Some(stored_answer) => {
+                self.run_pending_listing_fallback(stored_answer);
+                let _ = reply.send(());
+            }
+        }
+    }
+
+    /// What:
+    ///     `pub(super) fn run_unlock_fallback(&mut self, paths, view, answer)` runs the end-of-listing
+    ///     keystore/Opus-lock/generation fallback over one finished listing view.
+    /// Why:
+    ///     both an answer that arrives at once and one that arrives after quiet retries use this same fallback.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runUnlockFallback(paths: string[], view: Listed[], answer: Answer): void {
+    ///   const outcome = this.library.unlockAfterListing(view, answer, opusResolver(paths));
+    ///   this.applyOutcome(outcome); this.resolvePendingUnlockReplies(false);
+    /// }
+    /// ```
+    pub(super) fn run_unlock_fallback(
+        &mut self,
+        paths: Vec<PathBuf>,
+        view: Vec<PrivacyCacheListed>,
+        answer: KeystoreAnswer,
+    ) {
         #[cfg_attr(
             dylint_lib = "monochromatic_lint_closure",
             expect(
@@ -302,6 +321,7 @@ impl ActorState {
         )]
         let outcome = {
             let Some(lib) = self.library.as_mut() else {
+                self.resolve_pending_unlock_replies(false);
                 return;
             };
             lib.unlock_after_listing(&view, answer, &mut |idx: usize| -> Option<u128> {
@@ -352,6 +372,7 @@ impl ActorState {
                 wake_waiters(waiters, false);
             }
         }
+        self.resolve_pending_unlock_replies(false);
     }
 
     /// What:

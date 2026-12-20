@@ -23,11 +23,12 @@ use super::keystore_retry::{
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
-/// Import the queue types and dequeue helper from the service module.
+/// Import the queue types, wake sender and dequeue helper from the service module.
 use super::{
     NextWork,
     Read,
     SharedQueues,
+    WakeSender,
     next_work,
 };
 
@@ -77,16 +78,21 @@ pub(super) fn run(
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
+    let wake = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
         library,
         keystore_source,
         keystore_is_test,
         retry_clock,
         events,
+        wake,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
-        match next_work(&shared, actor.save_deadline()) {
+        actor.poll_keystore_retry();
+        let save_deadline = actor.save_deadline();
+        let retry_deadline = actor.next_retry_deadline();
+        match next_work(&shared, save_deadline, retry_deadline) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
@@ -106,10 +112,7 @@ pub(super) fn run(
                 } => actor.try_folder_locks(&folder),
                 Read::FinishListing {
                     reply,
-                } => {
-                    actor.finish_listing();
-                    let _ = reply.send(());
-                }
+                } => actor.finish_listing(reply),
                 Read::WaitUnlocked {
                     reply,
                 } => actor.wait_unlocked(reply),
@@ -154,11 +157,8 @@ pub(super) fn run(
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
                 Read::UnlockKeystore {
-                    answer,
                     reply,
-                } => {
-                    let _ = reply.send(actor.unlock_keystore(answer));
-                }
+                } => actor.unlock_keystore(reply),
                 Read::OpaqueRef {
                     path,
                     reply,
@@ -168,10 +168,19 @@ pub(super) fn run(
                 Read::RetryUnlock => {
                     actor.retry_unlock();
                 }
+                Read::KeystoreInitialAnswer {
+                    id,
+                    answer,
+                } => actor.receive_initial_keystore_answer(id, answer),
+                Read::KeystoreRetryAnswer {
+                    attempt,
+                    answer,
+                } => actor.receive_keystore_retry_answer(attempt, answer),
                 #[cfg(test)]
                 Read::KeystoreRetryTick {
                     reply,
                 } => {
+                    actor.poll_keystore_retry();
                     let _ = reply.send(());
                 }
             },
@@ -189,6 +198,7 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
             NextWork::SaveTick => actor.flush(),
+            NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
                 actor.flush();
                 break;

@@ -36,14 +36,10 @@ use std::time::{
 use truepeak_core::Decision;
 /// Import the keystore answer type passed by test-only actors.
 use truepeak_core::KeystoreAnswer;
-/// Re-export the quiet keystore source, retry clock, constants and source builders.
-pub(crate) use self::keystore_retry::{
-    KEYSTORE_RETRY_SPACING,
-    KEYSTORE_RETRY_WINDOW,
+/// Import the quiet keystore source and retry clock types used by the spawn functions.
+use self::keystore_retry::{
     KeystoreSource,
     RetryClock,
-    constant_keystore_source,
-    production_keystore_source,
 };
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
@@ -131,7 +127,7 @@ struct QueueState {
 }
 
 /// Lock-and-condvar pair shared between the actor thread and all senders.
-struct SharedQueues {
+pub(super) struct SharedQueues {
     /// Queue state behind the mutex.
     state: Mutex<QueueState>,
     /// Wakeup condition variable for the actor thread.
@@ -211,6 +207,64 @@ pub(super) struct WriteSender {
     lifetime: Arc<WriteLifetime>,
 }
 
+/// Cloneable sender that queues an internal read request without keeping the actor open.
+/// What:
+///     `WakeSender` pushes a request onto the actor's read queue and wakes it,
+///     holding only the shared queues.
+/// Why:
+///     a worker thread spawned by the actor sends its keystore answer back through the same queue
+///     and must not keep the actor alive after every handle has dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WakeSender { sendRead(request: Read): void { this.shared.reads.push(request); this.shared.wake.notifyOne(); } }
+/// ```
+#[derive(Clone)]
+pub(super) struct WakeSender {
+    /// Shared queues and wake condition variable.
+    shared: Arc<SharedQueues>,
+}
+
+/// Methods that queue an internal actor request.
+impl WakeSender {
+    /// What:
+    ///     `WakeSender::from_shared` builds a sender over the actor's shared queues.
+    /// Why:
+    ///     the actor loop creates it once from the queues it already owns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static fromShared(shared: SharedQueues): WakeSender { return { shared }; }
+    /// ```
+    pub(super) fn from_shared(shared: &Arc<SharedQueues>) -> Self {
+        return Self {
+            shared: Arc::clone(shared),
+        };
+    }
+
+    /// What:
+    ///     `send_read` appends one read request and wakes the actor thread.
+    /// Why:
+    ///     a worker's keystore answer reaches the single actor owner without a new lock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sendRead(request: Read): void { const guard = lock(this.shared.state); guard.reads.push(request); this.shared.wake.notifyOne(); }
+    /// ```
+    pub(super) fn send_read(
+        &self,
+        request: Read,
+    ) {
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.reads.push_back(request);
+        self.shared.wake.notify_one();
+    }
+}
+
 /// Queue one write request and wake the actor thread.
 impl WriteSender {
     /// Push one write request onto the queue.
@@ -257,6 +311,8 @@ enum NextWork {
     },
     /// Flush unsaved writes at the save deadline.
     SaveTick,
+    /// Ask the actor to poll a due keystore retry.
+    RetryTick,
     /// Flush and stop after both senders closed.
     Stop,
 }
@@ -349,11 +405,12 @@ pub(super) fn spawn_with_keystore_source(
 
 /// Wait for the next read,
 /// write batch,
-/// save deadline,
+/// save or retry deadline,
 /// or shutdown.
 fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
+    retry_deadline: Option<Instant>,
 ) -> NextWork {
     let mut guard = shared
         .state
@@ -404,13 +461,19 @@ fn next_work(
         if !guard.read_open && !guard.write_open {
             return NextWork::Stop;
         }
-        match save_deadline {
-            Some(deadline) => {
-                let now = Instant::now();
-                if now >= deadline {
-                    return NextWork::SaveTick;
+        let now = Instant::now();
+        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
+            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::RetryTick)),
+            (Some(save), _) => Some((save, NextWork::SaveTick)),
+            (None, Some(retry)) => Some((retry, NextWork::RetryTick)),
+            (None, None) => None,
+        };
+        match deadline {
+            Some((at, tick)) => {
+                if now >= at {
+                    return tick;
                 }
-                let wait_for = deadline.saturating_duration_since(now);
+                let wait_for = at.saturating_duration_since(now);
                 let (next_guard, _) = shared
                     .wake
                     .wait_timeout(guard, wait_for)
@@ -439,6 +502,9 @@ mod actor;
 /// Listing-time lock attempts and end-of-listing fallback.
 #[path = "peakcache_service/actor_listing.rs"]
 mod actor_listing;
+/// Quiet keystore retries and listing initial asks.
+#[path = "peakcache_service/actor_keystore_retry.rs"]
+mod actor_keystore_retry;
 /// Page listing,
 /// cluster,
 /// and lookup operations of the actor state.
@@ -452,7 +518,7 @@ mod actor_writes;
 mod keystore_events;
 /// Quiet keystore retry timing and its test clock.
 #[path = "peakcache_service/keystore_retry.rs"]
-mod keystore_retry;
+pub(crate) mod keystore_retry;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

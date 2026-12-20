@@ -108,12 +108,10 @@ pub(crate) enum Read {
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
     },
-    /// Try to unlock the library from the OS keystore answer alone.
+    /// Ask the actor to read the quiet keystore on a worker and try to open a retained generation.
     /// This does not create a generation,
-    /// and the platform call already ran off the actor thread.
+    /// and the retry window holds the reply when the answer is unreachable.
     UnlockKeystore {
-        /// Quiet keystore answer read on the caller thread.
-        answer: KeystoreAnswer,
         /// One-shot channel carrying whether a retained generation opened from the keystore.
         reply: SyncSender<bool>,
     },
@@ -126,6 +124,20 @@ pub(crate) enum Read {
     },
     /// Try the keystore again after a system unlock prompt finished.
     RetryUnlock,
+    /// A worker's quiet answer to the first keystore question asked at a listing's end.
+    KeystoreInitialAnswer {
+        /// Identifier of the initial quiet question this answer belongs to.
+        id: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
+    },
+    /// A worker's quiet answer to one scheduled keystore retry.
+    KeystoreRetryAnswer {
+        /// Attempt number the schedule assigned to this call.
+        attempt: u64,
+        /// Quiet keystore answer read on the worker thread.
+        answer: KeystoreAnswer,
+    },
     /// Let a test move the retry clock and ask the actor to poll its retry schedule.
     #[cfg(test)]
     KeystoreRetryTick {

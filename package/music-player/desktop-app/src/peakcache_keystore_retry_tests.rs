@@ -8,7 +8,7 @@
 //! design section 8a retries an unreachable keystore quietly before treating it as lost,
 //! and these tests prove the retry window, the lock override and lookups during retries without sleeping.
 
-use super::service::{
+use super::service::keystore_retry::{
     KEYSTORE_RETRY_SPACING,
     KEYSTORE_RETRY_WINDOW,
     KeystoreSource,
@@ -28,7 +28,6 @@ use std::sync::mpsc;
 use std::sync::Barrier;
 use std::time::{
     Duration,
-    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
@@ -250,15 +249,11 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_store_without_
     );
     let reported: Vec<_> = events_rx.try_iter().collect();
     assert!(
-        reported
-            .iter()
-            .any(|event| *event == truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Unreachable)),
+        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Unreachable)),
         "the first unreachable answer reached the notice decision through the shared helper"
     );
     assert!(
-        reported
-            .iter()
-            .any(|event| *event == truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened(SEED_SECRET))),
+        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened(SEED_SECRET))),
         "the retry answer reached the notice decision through the shared helper"
     );
     drop(cache);
