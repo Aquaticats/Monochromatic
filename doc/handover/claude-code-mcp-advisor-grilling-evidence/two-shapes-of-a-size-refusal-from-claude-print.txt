@@ -1,0 +1,36 @@
+Two shapes in which claude --print --output-format json refuses an input that is too large, captured 2026-12-20
+on Claude Code 2.1.353 with --model claude-haiku-4-5, whose context window the same program reports as 200000.
+Both runs cost nothing and exited with status 1. The fields are as the program printed them.
+
+Shape one: Claude Code refuses before it sends. Seen with 1.6 MB and 9 MB of made-up filler lines, and with the
+serialized text of a real conversation under a one-sentence system prompt.
+{
+ "is_error": true,
+ "subtype": "success",
+ "terminal_reason": "blocking_limit",
+ "api_error": "prompt_too_long",
+ "api_error_status": null,
+ "result": "Prompt is too long",
+ "total_cost_usd": 0
+}
+
+Shape two: the request is sent and the API refuses it. Seen with the reviewer's own arguments and the serialized
+text of a real conversation of 2,219,715 characters, alike in the repository folder and in an empty folder.
+The result names the size of the request and the limit, both as estimates.
+{
+ "is_error": true,
+ "subtype": "success",
+ "terminal_reason": "prompt_too_long",
+ "api_error_status": 400,
+ "api_error_type": "invalid_request_error",
+ "stop_reason": "stop_sequence",
+ "result": "Prompt is too long · the request is ~751246 tokens (limit 200000) but this conversation is only ~555416 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.",
+ "cost": 0
+}
+
+The reviewer's arguments in the second capture, with the system prompt shown by its length:
+["--print","--model","claude-haiku-4-5","--setting-sources","","--system-prompt","<531 characters>","--tools","","--safe-mode","--strict-mcp-config","--no-session-persistence","--output-format","json"]
+
+What the built server did with shape two before it was mended: it read it as a failure of the model, not as a
+text too large, asked no other model because the list held one, cut nothing, and answered that no reviewer model
+answered. Its ledger line said "reviewer-exhausted" after 1.1 s.

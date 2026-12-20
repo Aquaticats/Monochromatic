@@ -1890,6 +1890,97 @@ score-weights | doc/planning/music-player-shared-search-tie-order-collator-propo
 # figures:end
 ```
 
+## What a second reader found in the revision (gate review of 2026-12-20T13:41:20-05:00)
+
+A reviewer from another model vendor than this proposal's author read the revision against its sources,
+before the choice went to the owner.
+The session that asked for the review checked the lock files,
+`ordering_key` and `railCollator()` itself,
+and accepted these findings.
+Where one contradicts a section of this proposal,
+the finding holds.
+
+- The build with the root order's data only is not shown to work in either app.
+  `ICU4X_DATA_DIR` is read by the build script of every ICU4X data crate,
+  and both apps already build ICU4X data crates that the measured directory lacks:
+  the desktop's lock file names data crates for the segmenter,
+  decimal numbers,
+  plurals,
+  properties and the normalizer,
+  and Android's names the segmenter's and the locale fallback's.
+  The measurement built a library of one function.
+  Whether an app's build then fails or loses data is not known,
+  and the figures of 281,192 and 270,328 added bytes assume nothing else reads that variable.
+  How the generated data would enter the repository is not said,
+  and the provider route of ICU4X's own data page was not considered.
+  On what is known,
+  the root order's data alone does not rank over all the data.
+- Both apps already depend on ICU4X crates at 2.4.0.
+  The collator and its data would be new to both,
+  and the normalizer and the properties with their data new to Android.
+  The byte figures come from a library that held none of them,
+  so what an app would grow by is not measured.
+- The ranking cannot carry the choice.
+  The three ICU4X options share one collator and one unmeasured cost on a phone,
+  yet the sensitivity check moves them one at a time.
+  With the cost criterion one step lower for all three,
+  the key without a dependency,
+  which nobody measured,
+  comes first;
+  nothing anchors that step,
+  which rests on 936,200 bytes with no app size to set them against.
+  The rating for one shared order presumes that Android's rail and folder index move onto the shared key,
+  which no option costs.
+  The second and third places are options nobody measured,
+  and the ranking's list does not say so.
+- An order that follows a language,
+  the gain the option the owner chose named as "locale-aware",
+  is in no option.
+  Every option here is the root order,
+  which follows no language,
+  and Android's collator today is the root one as well (`Locale.ROOT`).
+  What the rest of ICU4X's data would buy,
+  an order tailored to a language,
+  is neither offered nor priced.
+- Changing `collation_key` alone does not change all three ordered things.
+  `ordering_key` returns a plain ASCII name lowercased without calling it,
+  so tied Search results of ASCII names,
+  this proposal's own `~Name` example among them,
+  keep the desktop's order until that shortcut changes too,
+  and the cost comparison kept the shortcut.
+  More callers:
+  the oracle in `search_results_oracle.rs`,
+  and on Android `ReferenceSearch.kt`,
+  `SearchIndexParityTest.kt` and `AsciiCollationTest.kt`.
+- Figures given another meaning than their source's.
+  The zeros on generated titles are ICU4X against the Android arm with its shortcut;
+  ICU4J itself ran on the two lists of hard cases only.
+  The run time of the root-only build was not measured.
+  "Faster than Android's sort" lies inside the Android arm's own spread,
+  and that arm is ICU4J on a JVM.
+  The generated library is mostly Latin,
+  and its share of ASCII names is not reported.
+- The mix of an ASCII table with ICU4X is not shown to be faster:
+  the Android arm is that pattern,
+  and it sorted more slowly than ICU4X alone.
+- The companion decision's summary matches its record.
+  One place where the two choices touch is missing:
+  ties form on tier and on the length of the normalised name,
+  so keeping Kotlin's text or Kotlin's index changes which rows tie.
+- Still words only:
+  Android's order on devices.
+  No device was read,
+  and that the order already differs by release is inferred from version numbers.
+
+Sound,
+by the same reading:
+the timing,
+size and pair figures against their records;
+the code references;
+the score arithmetic apart from the lines named here;
+and the table of Android releases.
+
+
 [against-what-ships]: ../audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20.md
 [shared-search-plan]: music-player-shared-search-on-uniffis-jni-backend.md
 [owner-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
