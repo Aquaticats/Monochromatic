@@ -73,7 +73,8 @@ treats the first digit as the whole negative PID:
             }
 ```
 
-For `-16698`, `optopt` is `'1'`,
+For `-16698`,
+`optopt` is `'1'`,
 so `'0' - optopt` is `-1`.
 `execute_kill` at [`src/kill.c:55-61`][kill-execute] then calls
 `kill(-1, signo)`.
@@ -141,7 +142,9 @@ KILL pid=-1 sig=9 path=- by=16711(kill) cmd=kill -KILL -16698  ppid=16692(cargo_
 ```
 
 The Beam guest journal from that run recorded
-`dbus.service`, `systemd-logind.service`, `beam-terminal.service`,
+`dbus.service`,
+`systemd-logind.service`,
+`beam-terminal.service`,
 `beam-guest.service` and `systemd-journald.service`
 all exiting with `code=killed, status=9/KILL`.
 
@@ -164,7 +167,8 @@ Command::new("kill")
 The tradeoff is that the wrapper now relies on the utility's end-of-options marker,
 which procps-ng and GNU coreutils support.
 A `kill` that did not accept `--` would need the signal sent directly.
-The process-group semantics do not change: the command still signals only group `16698`.
+The process-group semantics do not change:
+the command still signals only group `16698`.
 
 The direct alternative is `rustix::process::kill_process_group`
 or libc `kill(-group, SIGKILL)` without starting `/usr/bin/kill`.
@@ -175,11 +179,13 @@ and the code no longer exercises the same external utility path the tests used.
 ## What does not work
 
 - `kill -KILL -<group>` without `--` is the failing form.
-  On `procps-ng 4.0.4`, any digit-leading negative PID reaches the `'?'` branch and becomes `-1`.
+  On `procps-ng 4.0.4`,
+  any digit-leading negative PID reaches the `'?'` branch and becomes `-1`.
 - Treating the exit status as proof nothing was signalled is wrong.
   The broadcast form exits 1 after the signals were sent.
 - `kill -KILL -<group>` through the shell builtin is not a portable fix here:
-  the Rust tests use `Command::new("kill")`, which runs `/usr/bin/kill`,
+  the Rust tests use `Command::new("kill")`,
+  which runs `/usr/bin/kill`,
   and the shell grammar differs between shells.
 
 ## Upstream filing decision
@@ -194,20 +200,28 @@ returned no matching issue.
 
 The six constraints are:
 
-1.  Upstream fault: yes.
+1.  Upstream fault:
+    yes.
     `man/kill.1` documents negative PID process groups,
     while `src/kill.c` collapses any digit-leading negative PID to one digit and signals `-1`.
-2.  Upstream fixability: yes.
+2.  Upstream fixability:
+    yes.
     The option branch can stop treating a multi-character digit option as a PID
     or route negative operands through the ordinary operand parser.
-3.  Supported use case: yes.
+3.  Supported use case:
+    yes.
     `man/kill.1:29-31` documents negative PID values for process groups.
-4.  Welcome for our contribution: no policy against it found.
+4.  Welcome for our contribution:
+    no policy against it found.
     The clone has no `CONTRIBUTING` file;
-    `README.md`, `INSTALL.md`, `COPYING` and `COPYING.LIB` were checked.
-5.  Likely to fix it: unknown.
+    `README.md`,
+    `INSTALL.md`,
+    `COPYING` and `COPYING.LIB` were checked.
+5.  Likely to fix it:
+    unknown.
     No matching issue was found by those two searches.
-6.  Minimal prototype: not run.
+6.  Minimal prototype:
+    not run.
     This session's task authorized local tests and forbids GitHub posting,
     so no upstream patch or filing was attempted.
 
@@ -216,7 +230,7 @@ Posting would expose the poster's account to a public tracker;
 filing is the poster's decision.
 
 <!-- upstream issue draft, do not file as-is -->
-```markdown
+~~~~markdown
 # kill treats a negative process group without -- as -1 and signals every process
 
 ## What happens
@@ -247,4 +261,4 @@ Expected with the fix: both calls pass `-16698` to `kill(3)`.
 In `src/kill.c`, do not turn a digit option into `pid = '0' - optopt`.
 Route negative operands through the ordinary operand parser
 or reject multi-digit negative options before calling `execute_kill`.
-```
+~~~~
