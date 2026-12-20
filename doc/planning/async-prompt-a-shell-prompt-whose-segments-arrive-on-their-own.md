@@ -90,9 +90,8 @@ not chosen.
 
 The worker starts the work of every slow segment at the same moment,
 each as its own child process or file read:
-the `git status` call,
-the call that finds Git's folder,
-each tool's version command.
+the `git status` call
+and each tool's version command.
 As each result arrives,
 the worker lays the lines out again and hands the new text to the shell by that shell's own route,
 which section `Each shell` gives.
