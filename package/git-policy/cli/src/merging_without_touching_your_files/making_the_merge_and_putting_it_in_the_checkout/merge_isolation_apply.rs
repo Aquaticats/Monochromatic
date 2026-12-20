@@ -39,7 +39,6 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// and the marker phase a crash control arms.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::{
     TheRecordAndTheLockLook,
-    daily_update_lock_path,
     reach_phase,
     write_the_record_and_look_at_the_index,
 };
@@ -155,30 +154,14 @@ pub fn apply(
         // The owner's answer for a live foreign `index.lock` (`SPEC.md`, "Merges and commits never fail"): the merge saves its
         //  result on a side ref, exits 0, and the next command finishes the checkout when the lock is free.
         // Nothing of the clear has run at this instant, so the files hold the person's own bytes where they were.
-        // What: the daily update's run lock path, named only when that lock was the reason.
-        // Why:  the line names the lock that held the checkout and is no `index.lock`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const dailyUpdateLock = dailyUpdateLockPath(root);
-        // ```
-        let daily_update_lock: PathBuf = daily_update_lock_path(root);
         // What: what held the checkout, worded for the line the save prints.
-        // Why:  the daily update lock and an index lock are different files and different ways out.
+        // Why:  the save names the index lock as the thing that stood in its way.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const held = reason.kind === 'the-daily-update-holds-its-run-lock' ? { kind: 'the-daily-update-lock', lock: dailyUpdateLock, pid: reason.pid } : { kind: 'the-index-lock', why: reason };
+        // const held = { kind: 'the-index-lock', why: reason };
         // ```
-        let held: WhatHeldTheCheckout<'_> = match &reason {
-            WhyTheMergeIsSaved::TheDailyUpdateHoldsItsRunLock(pid) => {
-                WhatHeldTheCheckout::TheDailyUpdateLock {
-                    lock: daily_update_lock.as_path(),
-                    pid: *pid,
-                }
-            }
-            _ => WhatHeldTheCheckout::TheIndexLock(&reason),
-        };
+        let held: WhatHeldTheCheckout<'_> = WhatHeldTheCheckout::TheIndexLock(&reason);
         return save_for_a_later_finish(
             session,
             plan,
