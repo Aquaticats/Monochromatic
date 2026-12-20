@@ -5,21 +5,21 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  pinTsgolintBackend,
-  TSGOLINT_PATH_ENVIRONMENT_VARIABLE,
+  pinTypeAwareBackend,
+  TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE,
 } from '../dist/final/node/testing.mjs';
 
 await describe({
-  name: pinTsgolintBackend.name,
+  name: pinTypeAwareBackend.name,
   children: [
     it({
-      name: 'pins the repository tsgolint executable when the caller set no path',
+      name: 'pins the repository tsrs-lint executable when the caller set no path',
       fn: async () => {
         /**
          Environment with no backend override, so the helper chooses one.
          */
-        const pinned = await pinTsgolintBackend({ PATH: '/usr/bin', },);
-        expect(pinned[TSGOLINT_PATH_ENVIRONMENT_VARIABLE],).toContain('/node_modules/.bin/tsgolint',);
+        const pinned = await pinTypeAwareBackend({ PATH: '/usr/bin', },);
+        expect(pinned[TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE],).toContain('/node_modules/.bin/tsrs-lint',);
         expect(pinned.PATH,).toBe('/usr/bin',);
       },
     },),
@@ -29,10 +29,10 @@ await describe({
         /**
          Caller environment that already names the linter it wants.
          */
-        const pinned = await pinTsgolintBackend({
-          [TSGOLINT_PATH_ENVIRONMENT_VARIABLE]: '/custom/tsrs-lint',
+        const pinned = await pinTypeAwareBackend({
+          [TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE]: '/custom/tsrs-lint',
         },);
-        expect(pinned[TSGOLINT_PATH_ENVIRONMENT_VARIABLE],).toBe('/custom/tsrs-lint',);
+        expect(pinned[TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE],).toBe('/custom/tsrs-lint',);
       },
     },),
   ],

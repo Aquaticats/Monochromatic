@@ -179,11 +179,15 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   `tsrs-last-step-the-mutation-test-container-checks-types-with-tsrs`
   and `tsrs-last-step-the-ide-starts-the-tsrs-language-server`,
   all since 10:55.
-  After them:
+  The first of the three ended at 11:30 with its checks shown on its branch
+  (`refactor/tsrs-last-step-the-watch-task-and-direct-compiler-tasks-move-to-tsrs`;
+  its report is `report-tsrs-watch-task.txt` in the state folder),
+  and lands once step three is on `main`,
+  with the build and unit tests of `mvm/cli` and the build,
+  type check and unit tests of `config/typescript`,
+  the four `pnpm-override` packages and `upstream-fork/deepmerge-ts.fuzz`.
+  After all three:
   one sweep of the manifests that still name `typescript`.
-  The first plugin package's unit tests write folders into its fixture tree,
-  and a Pants that watches the workspace starts them again:
-  run them with `--no-watch-filesystem` until that is mended.
 - **A worktree add goes through while another command holds the index lock (issue 7120,
   at 2026-12-20T11:10:29-05:00)**:
   the decision record of 2026-12-19 has the owner's words in its section of that name.
@@ -243,14 +247,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   "What we ship is hardened against misuse deterministically,
   before and after",
   and the survey is `doc/planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md`.
-  `mvm remove-template` is on `main` (issue 7115),
-  its checks passed on `main` by hand,
-  and the round `mvm-remove-template-removes-a-real-kept-template-issue-7115` shows it on a real kept template,
-  on this machine and on Google Cloud under the owner's bounded standing yes,
-  since 10:55;
-  read its evidence,
-  list Google Cloud once more,
-  and close the issue.
+  Issue 7115 is closed:
+  `mvm remove-template` removed real kept templates on this machine and on Google Cloud,
+  and nothing but the kept firewall rule,
+  router and NAT stood there afterwards.
   `mvm --memory` keeps its name by the owner's answer.
   The round `landing-tool-and-driver-commands-refuse-what-they-cannot-do-and-exit-non-zero` runs since 10:47:
   the landing tool exits non-zero when a specification did not land
@@ -281,13 +281,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and the round `wrapper-refuses-a-commit-message-whose-closing-word-would-close-an-issue-7124` makes the wrapper refuse such a message (issue 7124).
   Until it is released,
   quote no sentence in a commit message in which such a word stands before an issue's number.
-  A unit test of `package/oxlint-plugin/prefer-readonly-parameter-type` makes folders in its fixture tree,
-  so a watching Pants starts the run again;
-  the round `plugin-unit-test-makes-its-folders-outside-the-watched-workspace-issue-7125` mends it (issue 7125).
-  When each ends:
+  Issue 7125,
+  a plugin unit test that made folders in the watched workspace,
+  is fixed on `main` and closed.
+  When the round on issue 7124 ends:
   read and land;
-  issue 7124 closes after a released wrapper refused such a message,
-  issue 7125 after the suite ran once to its end under Pants' default watching on `main`.
+  the issue closes after a released wrapper refused such a message.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
   three reminders the task list held are kept here instead.
@@ -308,6 +307,34 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   got both as a note,
   with the report that an agent's own offline install inside its run still failed for missing metadata after the account's cache was whole.
   Read what that round found of both when it ends.
+- **mvm makes the router and Cloud NAT a region lacks,
+  and keeps them (issue 7128,
+  at 2026-12-20T11:40:26-05:00)**:
+  the decision record of 2026-12-19 has the owner's choice in its section of that name,
+  with what was measured:
+  one pair stands in one region,
+  the project lists 43 regions,
+  its quota is 10 routers,
+  and an idle NAT held no address.
+  A first Google Cloud run now tries the cheapest priced zone first (on `main` since 11:36:13),
+  so a default run picks a region without a NAT and fails until this is built:
+  set `MVM_GCLOUD_ZONES` to the region that has the pair until then.
+  The mvm round builds it as its second run,
+  `mvm-remove-template-removes-a-real-kept-template-issue-7115`,
+  sent back at 11:38.
+  When it ends:
+  read,
+  list Google Cloud,
+  land with both `mvm` packages' checks,
+  and close the issue after a default run from `main` exits 0 in a region that had no NAT.
+- **A landing leaves its checks worktree standing (at 2026-12-20T11:40:26-05:00)**:
+  twice on 2026-12-20 (11:30:25 and 11:36:13) a landing printed that its checks worktree could not be removed,
+  `EBUSY` on `rmdir`,
+  and landed all the same;
+  a plain `git worktree remove` of that folder a minute later exited 0 each time.
+  The round on the landing tool has it as a note.
+  Until that round has landed,
+  list `landing-checks-` worktrees after a landing and remove what stands through the wrapper.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
@@ -345,9 +372,12 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   7122 and 7124);
   one alpha can carry what has landed of them,
   released and installed for both without a gate by the owner's word on alpha gates.
-  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`;
-  its worktree is gone,
-  and what `main` still lacks of it was not read again on 2026-12-20.
+  Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
+  merges that tried November's fix branches beside each other,
+  and fixes of November for old issues (the web demos' stylesheets,
+  raw console logging in two packages).
+  It stays as it is,
+  because the owner starts no old issue for now.
 - **Dependabot**:
   alerts 109 and 110 (`tokio` 0.2 in `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests,
