@@ -45,6 +45,10 @@ const PAGE_REPLY_SLOTS: usize = 2;
 const KIND_CODE_EXACT: f32 = 1.0;
 /// Float code for a sampled or estimated peak.
 const KIND_CODE_SAMPLED: f32 = 0.0;
+/// Float code for the trailing page-fit flag when the page fit one read.
+const PAGE_FIT_CODE_WHOLE: f32 = 1.0;
+/// Float code for the trailing page-fit flag when the page did not fit one read.
+const PAGE_FIT_CODE_PARTIAL: f32 = 0.0;
 
 /// One page request read out of the JNI arrays.
 struct PageRequest {
@@ -157,11 +161,33 @@ impl<'local> JniBody<'local, JFloatArray<'local>> for PageReplyBody<'_> {
     }
 }
 
-/// Read all cached true peaks for one page in one lookup.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePeekPeaks<'local>(
+/// Build the float reply slots from one page answer.
+fn reply_slots(answer: &crate::service::PageReply) -> Vec<f32> {
+    let mut slots: Vec<f32> = vec![f32::NAN; answer.decisions.len() * PAGE_REPLY_SLOTS + 1];
+    for (index, decision) in answer.decisions.iter().enumerate() {
+        let Some(cached) = decision else {
+            continue;
+        };
+        let base = index * PAGE_REPLY_SLOTS;
+        slots[base] = peak_dbtp(f64::from(cached.measured_peak)) as f32;
+        slots[base + 1] = match cached.peak_kind() {
+            PeakKind::Exact => KIND_CODE_EXACT,
+            PeakKind::Sampled => KIND_CODE_SAMPLED,
+        };
+    }
+    let flag_index = answer.decisions.len() * PAGE_REPLY_SLOTS;
+    slots[flag_index] = if answer.whole_page {
+        PAGE_FIT_CODE_WHOLE
+    } else {
+        PAGE_FIT_CODE_PARTIAL
+    };
+    return slots;
+}
+
+/// Read one page request and build its float reply.
+#[allow(clippy::too_many_arguments)]
+fn answer_page<'local>(
     mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
     handle: jlong,
     unit: JString<'local>,
     folders: JObjectArray<'local, JString<'local>>,
@@ -170,6 +196,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     mtimes: JLongArray<'local>,
     screen_start: jint,
     screen_count: jint,
+    ahead: bool,
 ) -> jfloatArray {
     let Some(service) = service_ref(handle) else {
         tracing::warn!("peek peaks: null service handle; no peaks");
@@ -187,19 +214,12 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     let Some(Some(request)) = run_with_env(&mut env, "nativePeekPeaks", body) else {
         return JFloatArray::default().into_raw();
     };
-    let decisions = service.get_page(request.unit, request.listed, request.screen);
-    let mut slots: Vec<f32> = vec![f32::NAN; decisions.len() * PAGE_REPLY_SLOTS];
-    for (index, decision) in decisions.into_iter().enumerate() {
-        let Some(cached) = decision else {
-            continue;
-        };
-        let base = index * PAGE_REPLY_SLOTS;
-        slots[base] = peak_dbtp(f64::from(cached.measured_peak)) as f32;
-        slots[base + 1] = match cached.peak_kind() {
-            PeakKind::Exact => KIND_CODE_EXACT,
-            PeakKind::Sampled => KIND_CODE_SAMPLED,
-        };
-    }
+    let answer = if ahead {
+        service.get_page_ahead(request.unit, request.listed, request.screen)
+    } else {
+        service.get_page_reply(request.unit, request.listed, request.screen)
+    };
+    let slots = reply_slots(&answer);
     let reply = run_with_env(
         &mut env,
         "nativePeekPeaks reply",
@@ -209,4 +229,60 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
     )
     .unwrap_or_default();
     return reply.into_raw();
+}
+
+/// Read all cached true peaks for one page in one lookup.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePeekPeaks<'local>(
+    env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    unit: JString<'local>,
+    folders: JObjectArray<'local, JString<'local>>,
+    names: JObjectArray<'local, JString<'local>>,
+    sizes: JLongArray<'local>,
+    mtimes: JLongArray<'local>,
+    screen_start: jint,
+    screen_count: jint,
+) -> jfloatArray {
+    return answer_page(
+        env,
+        handle,
+        unit,
+        folders,
+        names,
+        sizes,
+        mtimes,
+        screen_start,
+        screen_count,
+        false,
+    );
+}
+
+/// Read the cached true peaks of the rows around one screen for read ahead.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePeekPeaksAhead<'local>(
+    env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    unit: JString<'local>,
+    folders: JObjectArray<'local, JString<'local>>,
+    names: JObjectArray<'local, JString<'local>>,
+    sizes: JLongArray<'local>,
+    mtimes: JLongArray<'local>,
+    screen_start: jint,
+    screen_count: jint,
+) -> jfloatArray {
+    return answer_page(
+        env,
+        handle,
+        unit,
+        folders,
+        names,
+        sizes,
+        mtimes,
+        screen_start,
+        screen_count,
+        true,
+    );
 }
