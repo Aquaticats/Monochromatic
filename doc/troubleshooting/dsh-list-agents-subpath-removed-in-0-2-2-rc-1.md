@@ -204,12 +204,12 @@ recorded here because the failures were found together.
   Pinning `@deepseek-ai/cordis` to 4.1.0 cleared it.
   `npm view @deepseek-ai/cordis` shows 4.1.0 as the `latest` tag,
   so no newer line exists.
-- `package/dsh-plugin/advisor/package.json` and `package/dsh-plugin/neuralwatt/package.json`
+- `package/advisor/dsh-plugin/package.json` and `package/dsh-plugin/neuralwatt/package.json`
   declare `engines.dsh` as one exact version.
   `doc/troubleshooting/dsh-rc5-profile-startup.md` records why that makes DSH skip the bundle after any upgrade,
   so every DSH bump needs the field moved again.
   Both pins now read 0.2.2-rc.1.
-  `mise run //package/dsh-plugin/advisor:lint:types` and `:test:unit` passed with 35 passing test lines,
+  `mise run //package/advisor/dsh-plugin:lint:types` and `:test:unit` passed with 35 passing test lines,
   and the same pair for `neuralwatt` passed with 7.
 
 ## Upstream filing decision

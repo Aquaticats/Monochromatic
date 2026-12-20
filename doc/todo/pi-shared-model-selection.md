@@ -11,7 +11,7 @@ per Q9 in [the advisor DSH variant grilling](../handover/pi-advisor-dsh-variant-
 Identifiers in this document were updated in place to the current values;
 the original values are the ones named in this note.
 The advisor DSH variant series also extracts a harness-neutral advisor core
-(`package/agent-harness-shared/advisor`) that consumes this package,
+(`package/advisor/core`) that consumes this package,
 and moves the advisor-specific selection wrapper into that core.
 Planned moves below that are not part of that series stay open.
 
@@ -196,9 +196,9 @@ and none of them is an export subpath,
 so `@monochromatic-dev/agent-harness-shared-model-selection/core` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 
 Every workspace consumer imports the `/ts` entry (rule ST3):
-`package/agent-harness-shared/advisor`,
-`package/dsh-plugin/advisor`,
-`package/pi-plugin/advisor`,
+`package/advisor/core`,
+`package/advisor/dsh-plugin`,
+`package/advisor/pi-plugin`,
 `package/pi-plugin/goal`,
 and `package/pi-plugin/thinking-default`.
 Thinking-defaults imports only `getModelIdLeaf` from that entry.
@@ -238,9 +238,9 @@ Development dependencies:
 
 Consumer dependencies:
 
-- `@monochromatic-dev/agent-harness-shared-model-selection: workspace:*` in `package/agent-harness-shared/advisor`,
-   `package/dsh-plugin/advisor`,
-   `package/pi-plugin/advisor`,
+- `@monochromatic-dev/agent-harness-shared-model-selection: workspace:*` in `package/advisor/core`,
+   `package/advisor/dsh-plugin`,
+   `package/advisor/pi-plugin`,
    `package/pi-plugin/goal`,
    and `package/pi-plugin/thinking-default`.
 - Consumers declare `@earendil-works/pi-ai` or `@earendil-works/pi-coding-agent` only for their own Pi imports;
@@ -593,7 +593,7 @@ Add characterization tests before rewiring imports:
      update auto-mode to a thin registry-auth adapter.
 15. Move or rewrite unit tests for every shared module.
 16. Run `mise run //package/agent-harness-shared/model-selection:buildAndTest`.
-17. Run `mise run //package/agent-harness-shared/advisor:buildAndTest`.
+17. Run `mise run //package/advisor/core:buildAndTest`.
 18. Run `mise run //package/pi-plugin/auto-mode:build` and `mise run //package/pi-plugin/auto-mode:test:unit`.
 19. Run `mise run //package/pi-plugin/thinking-default:build` and
     `mise run //package/pi-plugin/thinking-default:test:unit`.

@@ -199,7 +199,7 @@ and the router's own part landed in `d4d72a0c5a`
 
 Versions:
 `@earendil-works/pi-coding-agent` and `@earendil-works/pi-ai` 1.7.0,
-as installed under `package/agent-harness-shared/advisor/node_modules`,
+as installed under `package/advisor/core/node_modules`,
 from tag `v1.7.0` = commit `fb0fe823539f6d04850f6e34748c01f01f212e1f` of `earendil-works/pi`.
 
 Harnesses:

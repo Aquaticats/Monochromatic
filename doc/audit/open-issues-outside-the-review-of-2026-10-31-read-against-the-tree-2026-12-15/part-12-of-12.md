@@ -1,5 +1,15 @@
 # The open issues outside the 2026-10-31 review, part 12 of 12, read against the tree
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 This file is a reading of the 89 open issues in part 12 of the 1,134 open issues the 2026-10-31 whole-repository review did not file.
 Each issue was read with `gh issue view`,
 and what it names was read at `origin/main` `e901d647c1` (`2026-12-15T12:50:37-05:00`).

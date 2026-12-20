@@ -39,7 +39,7 @@ Keep extensions loaded:
 some providers exist only because an extension registers them (see "Traps found").
 
 The `pi` on `PATH` through this repository's `mise` environment is the pnpm shim at
-`package/agent-harness-shared/advisor/node_modules/.bin/pi`.
+`package/advisor/core/node_modules/.bin/pi`.
 A shell that has not activated `mise` finds no `pi`,
 so run `mise exec -- pi` from the repository.
 The protocol reference is in the installed package,

@@ -9,7 +9,7 @@ moved 2026-12-14 in `a0f1e99ce6`.
 
 ## Symptom
 
-DSH `0.2.1-rc.5` cannot activate `@monochromatic-dev/dsh-plugin-advisor`:
+DSH `0.2.1-rc.5` cannot activate `@monochromatic-dev/advisor-dsh-plugin`:
 
 ```text
 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'proper-lockfile'
@@ -172,7 +172,7 @@ The consumer probe is runnable from this repository:
 
 ```sh
 # Repository root
-node --input-type=module -e 'const m = await import("./package/dsh-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js"); console.log("SettingsManager:", typeof m.SettingsManager);'
+node --input-type=module -e 'const m = await import("./package/advisor/dsh-plugin/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js"); console.log("SettingsManager:", typeof m.SettingsManager);'
 ```
 
 A disposable `DSH_HOME` copied the installed web profile and plugin files,
@@ -193,10 +193,10 @@ as recorded in the symptom section.
 
 ### Why Advisor reached the lockfile package
 
-`package/dsh-plugin/advisor/src/transcript.ts:91` supplies the shared estimator to its transcript port:
+`package/advisor/dsh-plugin/src/transcript.ts:91` supplies the shared estimator to its transcript port:
 
 ```ts
-// package/dsh-plugin/advisor/src/transcript.ts:91
+// package/advisor/dsh-plugin/src/transcript.ts:91
 estimateInputTokens: estimateAdvisorInputTokens,
 ```
 
@@ -291,11 +291,11 @@ or development dependencies.
 DSH Advisor no longer declares `@earendil-works/pi-coding-agent`.
 The package-manager-generated lockfile diff removes only the corresponding dependency rows.
 
-`package/agent-harness-shared/advisor/src/advisor-client.ts:17`
+`package/advisor/core/src/advisor-client.ts:17`
 retains narrower supported Pi AI imports for the existing provider protocol:
 
 ```ts
-// package/agent-harness-shared/advisor/src/advisor-client.ts:17
+// package/advisor/core/src/advisor-client.ts:17
 import { getSupportedThinkingLevels, } from '@earendil-works/pi-ai/models';
 import { normalizeContext, } from '@earendil-works/pi-ai/utils/transcript';
 ```
@@ -329,7 +329,7 @@ MONOCHROMATIC_VERBOSE=true \
   mise run //package/agent-harness-shared/model-selection:buildAndTest -- \
   src/runtime-dependencies.unit.test.ts
 MONOCHROMATIC_VERBOSE=true \
-  mise run //package/dsh-plugin/advisor:buildAndTest -- \
+  mise run //package/advisor/dsh-plugin:buildAndTest -- \
   src/runtime-dependencies.unit.test.ts
 ```
 
