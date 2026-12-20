@@ -28,6 +28,13 @@ import { sizeRefusalNumbers, } from '../dist/final/node/index.mjs';
 const RECORDED_SIZE_REFUSAL = '400 "Context limit exceeded"';
 
 /**
+ The Claude Code API refusal for an oversized request, verbatim from shape two of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`,
+ captured 2026-12-20 for 2,219,715 characters of serialized conversation.
+ */
+const RECORDED_API_SIZE_REFUSAL = 'Prompt is too long · the request is ~751246 tokens (limit 200000) but this conversation is only ~555416 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.';
+
+/**
  A 400 in the recorded refusal's quoted shape whose text names no size.
 
  Made up: no provider on this machine answers this text, and it stands for the boundary where a
@@ -180,6 +187,16 @@ await describe({
           },);
         },
       },);
+    },),
+
+    it({
+      name: 'reads the request size and limit from the recorded Claude Code API refusal',
+      fn: async () => {
+        expect(sizeRefusalNumbers(RECORDED_API_SIZE_REFUSAL,),).toStrictEqual({
+          sentTokens: 751_246,
+          limitTokens: 200_000,
+        },);
+      },
     },),
 
     //endregion Shapes that state sizes
