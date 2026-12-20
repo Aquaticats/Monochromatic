@@ -80,6 +80,7 @@ impl SearchIndexParts {
     ) -> SearchIndexParts {
         return SearchIndexParts {
             snapshot: arc_swap::ArcSwap::from(snapshot),
+            merge_set_size: None,
         };
     }
 

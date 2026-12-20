@@ -109,6 +109,18 @@ pub mod search_index_parts;
 pub(crate) mod search_index_parts_answers;
 
 /// What:
+/// `pub(crate) mod search_index_parts_merging;` merges the trailing small parts of a parts index when they reach a set size.
+/// Why:
+/// the owner chose tail merging so a large library in small appends keeps a few hundred parts
+/// while every search answer and library position stays unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implementation detail of searchIndexParts
+/// ```
+pub(crate) mod search_index_parts_merging;
+
+/// What:
 /// `pub(crate) mod search_index_parts_parallel_scan;` shares a multi-part query's candidate work among threads.
 /// Why:
 /// the parts scan lives apart from the parts type so both modules stay under the code-line limit.

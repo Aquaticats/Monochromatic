@@ -6,6 +6,7 @@
 //! the merged folder table of the snapshot,
 //! and the library number.
 //! Each append builds one part from a prepared batch,
+//! merges the trailing small parts into one exact-size part when they reach the index's merge set size,
 //! publishes a new list of parts that shares every older part atomically with `arc-swap`,
 //! and a search loads one snapshot and never waits for a writer.
 //! A query of two characters or more tiers the parts on several threads when the work of all parts together reaches the whole index's threshold,
@@ -63,6 +64,10 @@ use crate::search_index_parts_answers::{
 };
 /// Imports the immutable storage of one part.
 use crate::search_index_storage::PartStorage;
+/// Imports the set size every index made through `new` uses for tail merging.
+use crate::search_index_parts_merging::MERGE_SET_SIZE;
+/// Imports the append rule that merges trailing small parts once they reach the set size.
+use crate::search_index_parts_merging::append_next_merging;
 /// Imports the folder record type for the snapshot's merged folder table.
 use crate::search_index_records::FolderRecord;
 /// Imports the result view that ordering and row building read from a snapshot.
@@ -407,19 +412,45 @@ pub struct SearchIndexParts {
     /// The current snapshot pointer;
     /// a writer swaps it atomically and a search loads it once.
     pub(crate) snapshot: ArcSwap<IndexSnapshot>,
+    /// Number of names the trailing small parts must add up to before a write merges them;
+    /// `None` keeps the test-only never-merge control from merging any part.
+    pub(crate) merge_set_size: Option<usize>,
 }
 
 /// Methods of `SearchIndexParts`.
 impl SearchIndexParts {
     /// What:
-    /// `new` makes an empty shared index for library `generation`.
+    /// `new` makes an empty shared index for library `generation` whose appends merge trailing small parts
+    /// once they add up to `MERGE_SET_SIZE` names.
     /// Why:
-    /// an empty library has no parts and no tracks.
+    /// an empty library has no parts and no tracks,
+    /// and the owner's chosen rule is on for every index the apps make.
     #[must_use]
     pub fn new(generation: u64) -> SearchIndexParts {
-        // Wrap the empty snapshot in one atomic pointer.
+        // Wrap the empty snapshot in one atomic pointer and turn the measured merge rule on.
         return SearchIndexParts {
             snapshot: ArcSwap::from_pointee(IndexSnapshot::empty(generation)),
+            merge_set_size: Some(MERGE_SET_SIZE),
+        };
+    }
+
+    /// What:
+    /// `new_with_merge_set_size` makes an empty shared index for library `generation`
+    /// whose appends merge trailing small parts at `merge_set_size` names,
+    /// or never merge when it is `None`.
+    /// Why:
+    /// the merging tests and measurement choose small or measured set sizes and a never-merge control
+    /// without changing the rule every production index uses.
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn new_with_merge_set_size(
+        generation: u64,
+        merge_set_size: Option<usize>,
+    ) -> SearchIndexParts {
+        // Wrap the empty snapshot in one atomic pointer and keep the supplied merge rule.
+        return SearchIndexParts {
+            snapshot: ArcSwap::from_pointee(IndexSnapshot::empty(generation)),
+            merge_set_size,
         };
     }
 
@@ -462,10 +493,11 @@ impl SearchIndexParts {
     ) -> bool {
         // Read one snapshot and refuse before building a part when the generation or count differs.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
-        let prepared: Option<IndexSnapshot> = append_next(
+        let prepared: Option<IndexSnapshot> = append_next_merging(
             &read,
             expected_generation,
             expected_tracks,
+            self.merge_set_size,
             batch,
         );
         // A refused precondition publishes nothing and leaves the library exactly as it was.
