@@ -63,6 +63,8 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   "Also support fish,
   zsh,
   pwsh."
+  PowerShell means Windows as well as Linux:
+  the owner chose "Windows too".
 - A value is transformed with regular expressions:
   "Support `regex`,
   like before-enter does."
@@ -176,6 +178,16 @@ The claims about the others come from their documentation on 2026-12-20.
   [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
   and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
 
+- **Git status is read by running `git`.**
+  The program starts `git status --porcelain=v2 --branch --show-stash` as a child process,
+  with optional locks off,
+  and parses what it prints.
+  The owner chose it on 2026-12-20 over `gix` and `git2`
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `How the program reads Git status, and where PowerShell runs`).
+  The evidence behind it:
+  [the vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) with its two evidence files.
+
 ## What is adopted from precedent
 
 Rule `EPR` of `AGENTS.md` says to adopt the answers of a precedent this repository runs.
@@ -199,20 +211,60 @@ who may veto any of them:
   is built by Pants tasks like its sibling,
   and reaches `PATH` through the same launcher.
 
+## What each shell's prototype showed
+
+Each ran in a container under `tmux`,
+and none in OdyTTY.
+
+- bash with readline has no way to draw its prompt again,
+  so a process of our own paints rows the prompt reserves
+  ([the bash record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md)).
+  Segments arriving while the user typed and history search came out right.
+  Clear screen,
+  a completion listing,
+  a wrapped typed line and a command of several lines left the first line wrong until the next prompt.
+- zsh draws its whole prompt again with `zle reset-prompt`,
+  reached from a `zle -F` descriptor handler or a guarded signal trap
+  ([the zsh record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-zsh-2026-12-20.md)).
+  Clear screen,
+  a completion listing,
+  history search and a wrapped typed line came out right,
+  and a whole segment moved to a row of its own with no row reserved.
+  The first line was not drawn again while a command of several lines was being typed.
+  A trap without its guard printed an error into a command's output.
+- fish draws its prompt again with `commandline --function repaint`,
+  reached from a signal handler or a handler for a job's exit
+  ([the fish record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-fish-2026-12-20.md)).
+  The cases that came out right in zsh came out right,
+  and a command of several lines with them.
+  fish cuts a prompt line wider than the window from the left.
+- In every shell tried,
+  a result that arrives after Enter is painted into the next prompt unless the work a prompt started is ended at Enter,
+  and no shell ends that work unasked.
+  In fish a handler at `fish_preexec` that ended the jobs made it hold;
+  bash and zsh were not run with one.
+- In every shell tried,
+  a single segment wider than the window cannot be shown whole.
+
 ## What is still to choose
 
 None of these is chosen,
 and the candidates named are unvetted:
 
-- How a segment gets its value:
-  reading Git in process or through `git`,
+- How the segments beside Git status get their values:
   reading the Google Cloud configuration file,
-  asking a tool for its version.
+  asking a tool for its version,
+  noting when a command starts.
   `before-enter` has no answer here.
-- How each shell beside bash lets a prompt be repainted,
-  and whether PowerShell means Linux alone or Windows too.
-  zsh and fish redraw their own prompt on request,
-  which bash with readline does not.
+- How an operation in progress is found,
+  which the chosen `git status` call does not print.
+- How PowerShell lets a prompt be repainted,
+  on Linux and on Windows,
+  and what Windows changes:
+  the build,
+  starting and ending processes,
+  and the terminal.
+- What a segment wider than the window shows.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
@@ -233,8 +285,7 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Vet the ways a Rust program can read a Git working tree,
-one agent for each,
+Read the PowerShell prototype when it ends,
 and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

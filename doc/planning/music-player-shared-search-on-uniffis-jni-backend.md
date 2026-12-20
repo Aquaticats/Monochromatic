@@ -83,8 +83,6 @@ which a later round revises for this plan.
 ## What these answers leave open
 
 - Whether Android may match with Rust's Unicode tables instead of its ICU.
-- Whether Android's triple buckets go;
-  a measurement on the owner's real library comes first.
 - Which GitHub account holds the fork of `mozilla/uniffi-rs`.
 - The text of any pull request to `mozilla/uniffi-rs`,
   which the owner sees before it is opened.
@@ -227,12 +225,24 @@ Port the prototype's `ffi.rs` into the repository's style,
 behind `#[cfg(feature = "uniffi")]`,
 with `uniffi::setup_scaffolding!()` in `lib.rs` under the same feature.
 
-How the surface shares the index between Kotlin's threads is not settled.
-The outside prototype held the index behind a read-write lock and two mutexes.
-The project uses as few concurrency locks as possible,
+The surface shares the index between threads with no concurrency lock.
+The outside prototype held the index behind a read-write lock and two mutexes,
+and the project uses as few concurrency locks as possible,
 preferably none
-([owner answers of 2026-12-20, "Concurrency locks"](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#concurrency-locks)),
-so this step starts once the owner has seen a design of the surface without them.
+([owner answers of 2026-12-20, "Concurrency locks"](../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md#concurrency-locks)).
+The owner chose the shape on 2026-12-20:
+immutable parts,
+whose list is published atomically and read as a snapshot by a search
+([the answers on the shape][shape-answers]).
+The shape is built in `search-core` first,
+the desktop's service moves onto it in a round of its own,
+and only then does this step bind Android to it.
+The rule for merging parts,
+how one-character answers are held without the cache's mutex,
+the path swap across parts and what makes the writer one writer are not decided;
+each is shown to the owner with how it works before it is built.
+
+[shape-answers]: ../decision/owner-answers-of-2026-12-20-the-shared-search-indexs-shape-the-desktop-and-triple-buckets.md
 
 Exported surface:
 
@@ -522,12 +532,16 @@ Check step 6 is done:
 
 ## 7. Kotlin: Android switches to the shared index
 
-Step 7 waits for three owner decisions before it is built:
+Step 7 waits for two owner decisions before it is built:
 
-- the collator research the owner chose,
-  and the owner's decision on the order of tied Search results;
-- a measurement of triple buckets on the owner's real library;
+- the owner's decision on the order of tied Search results,
+  from the collator research the owner chose;
 - whether Android may match with Rust's Unicode tables instead of its ICU.
+
+Triple buckets are decided:
+the shared index keeps none,
+and Android's go with its Kotlin index in this step
+([the answers on the shape][shape-answers]).
 
 Changes:
 

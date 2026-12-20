@@ -289,7 +289,7 @@ That is the band the hold must cover.
 ### Version under test
 
 - `@earendil-works/pi-coding-agent` and `@earendil-works/pi-ai` 1.7.0,
-  read as installed under `package/agent-harness-shared/advisor/node_modules`,
+  read as installed under `package/advisor/core/node_modules`,
   and as the source of commit `fb0fe823539f6d04850f6e34748c01f01f212e1f`,
   which is v1.7.0,
   and is what the two Pi quotations in "Root cause" are pinned to.

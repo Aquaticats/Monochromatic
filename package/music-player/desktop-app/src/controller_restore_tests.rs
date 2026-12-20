@@ -16,6 +16,11 @@ use crate::controller::Controller;
 use crate::engine::Engine;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
+use truepeak_core::{
+    KeystoreAnswer,
+    KeystoreNoticeDecider,
+    KeystoreNoticeEvent,
+};
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{
@@ -270,6 +275,153 @@ fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Builds a controller whose updates and keystore events go to one receiver.
+/// What:
+///     `notice_controller` returns the controller and receiver sharing one `Update` channel,
+///     with `answer` as the cache's test keystore answer.
+/// Why:
+///     these tests check the order of the keystore answer and first-album events from the new restore path.
+fn notice_controller(
+    cache_path: PathBuf,
+    answer: KeystoreAnswer,
+) -> (Controller, mpsc::Receiver<Update>) {
+    let (updates_tx, updates_rx) = mpsc::channel::<Update>();
+    let event_updates = updates_tx.clone();
+    let events = crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
+        let _ = event_updates.send(Update::KeystoreEvent(event));
+    });
+    let cache = CacheHandle::open_at_with_answer(cache_path, answer, events);
+    let controller = Controller::new(
+        Box::new(move |update| {
+            let _ = updates_tx.send(update);
+        }),
+        None,
+        cache,
+    );
+    return (controller, updates_rx);
+}
+
+/// Collects the keystore answer and first-album event order and feeds the notice decider.
+/// What:
+///     `observe_notice_events` returns whether an Opened answer arrived,
+///     whether NeedsYou arrived,
+///     whether FirstAlbumListed arrived,
+///     whether the answer preceded the first album,
+///     and the decider after all events.
+/// Why:
+///     the last-track notice depends on FirstAlbumListed arriving after any keystore answer.
+fn observe_notice_events(
+    updates: mpsc::Receiver<Update>,
+) -> (bool, bool, bool, bool, KeystoreNoticeDecider) {
+    let mut decider = KeystoreNoticeDecider::new();
+    decider.observe(KeystoreNoticeEvent::LaunchFolderReopened, Duration::ZERO);
+    let mut opened = false;
+    let mut needs_you = false;
+    let mut first_album = false;
+    let mut answer_before_album = false;
+    let mut answer_seen = false;
+    for update in updates.try_iter() {
+        let Update::KeystoreEvent(event) = update else {
+            continue;
+        };
+        match event {
+            KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened(_)) => {
+                opened = true;
+                answer_seen = true;
+            }
+            KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou) => {
+                needs_you = true;
+                answer_seen = true;
+            }
+            KeystoreNoticeEvent::FirstAlbumListed => {
+                first_album = true;
+                if answer_seen {
+                    answer_before_album = true;
+                }
+            }
+            _ => {}
+        }
+        decider.observe(event, Duration::ZERO);
+    }
+    return (
+        opened,
+        needs_you,
+        first_album,
+        answer_before_album,
+        decider,
+    );
+}
+
+#[test]
+fn a_restore_whose_keystore_needs_the_person_lists_its_first_album_without_a_secret() {
+    let root = test_root("notice-needs-you");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-needs-you-cache");
+    let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+        observe_notice_events(updates);
+    assert!(needs_you, "the restore reported the NeedsYou answer");
+    assert!(!opened, "no Opened answer was reported for NeedsYou");
+    assert!(first_album, "the restore listed its first album");
+    assert!(
+        answer_before_album,
+        "the keystore answer arrived before the first album listing"
+    );
+    assert!(
+        decider
+            .decide(Duration::ZERO)
+            .last_track_not_reopened,
+        "the last-track notice shows when the keystore needs the person"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn a_restore_whose_keystore_opens_reports_the_answer_before_the_first_album() {
+    let root = test_root("notice-opens");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-opens-cache");
+    let (mut controller, updates) =
+        notice_controller(cache_path.clone(), KeystoreAnswer::Opened([0xA5_u8; 32]));
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.current_path(), Some(&saved));
+    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+        observe_notice_events(updates);
+    assert!(opened, "the restore reported the Opened answer");
+    assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
+    assert!(first_album, "the restore listed its first album");
+    assert!(
+        answer_before_album,
+        "the keystore answer arrived before the first album listing"
+    );
+    assert!(
+        !decider
+            .decide(Duration::ZERO)
+            .last_track_not_reopened,
+        "the last-track notice stays hidden when the keystore opened"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
 }
 
 /// Builds a tree with `rest_files` tracks beside the selected page's track.

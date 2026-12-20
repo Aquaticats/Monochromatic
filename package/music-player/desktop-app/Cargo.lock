@@ -4750,6 +4750,7 @@ dependencies = [
 name = "search-core"
 version = "0.1.0"
 dependencies = [
+ "arc-swap",
  "tracing",
  "unicode-normalization",
 ]

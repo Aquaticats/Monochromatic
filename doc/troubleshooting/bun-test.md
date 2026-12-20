@@ -124,7 +124,7 @@ Verify suspicious files by running them directly;
 this example runs an existing unit test file:
 
 ```bash
-mise run test -- package/agent-harness-shared/advisor/src/config.unit.test.ts
+mise run test -- package/advisor/core/src/config.unit.test.ts
 ```
 
 Use `test.only('case under investigation', () => { /* ... */ })` to isolate.
@@ -268,7 +268,7 @@ the "remove `expect.assertions(n)`" workaround is the working approach.
 - Run a single test file,
   replacing the example path with the file:
   ```bash
-  mise run test -- package/agent-harness-shared/advisor/src/config.unit.test.ts
+  mise run test -- package/advisor/core/src/config.unit.test.ts
   ```
 - Build and test together to avoid stale artifacts:
   ```bash

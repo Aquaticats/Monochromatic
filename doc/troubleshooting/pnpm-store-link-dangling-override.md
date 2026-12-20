@@ -86,7 +86,7 @@ Before the `--force` run,
 seventeen of the twenty-five `1.5.1/<hash>` link directories
 under the store carried a dangling `node_modules/proper-lockfile`,
 including `a0e03dcc9a3e104accb0b5668344df7db96167cc345e0684dff316a3ac16121a`,
-the one the worktree's `package/pi-plugin/advisor` resolves.
+the one the worktree's `package/advisor/pi-plugin` resolves.
 Its target climbed thirteen levels and then named `var/mnt/...`,
 so resolution from the real parent landed on `/var/var/mnt/...`:
 
@@ -106,7 +106,7 @@ which resolves through `/var` to the worktree's shim:
 
 Re-probed after the run,
 `os.path.exists()` through that link answered `true`,
-and the four unit suites of `package/pi-plugin/advisor` that load `@earendil-works/pi-coding-agent` at runtime
+and the four unit suites of `package/advisor/pi-plugin` that load `@earendil-works/pi-coding-agent` at runtime
 (`extension`,
 `operation-failure-accounting`,
 `rendering-error`,

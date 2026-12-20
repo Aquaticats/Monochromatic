@@ -1,5 +1,13 @@
 # Pi's virtual writer ends five runs on a member's `"Completion request failed. Please try again."`, because that answer names no status, so Pi's own retry reads nothing it may repeat and the pool ended the request at that member
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths in this record are updated to their current location,
+> and historical package names below keep their original text:
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 Unapproved and non-final.
 Written 2026-12-01T05:20:00-05:00 by the round that mended it,
 from the five run folders,

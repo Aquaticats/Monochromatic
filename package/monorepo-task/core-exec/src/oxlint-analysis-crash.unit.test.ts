@@ -10,28 +10,48 @@ import {
 } from '../dist/final/node/testing.mjs';
 
 /**
- Crash header of the TypeScript 7.1 API server panic this detector exists for.
+ Rust panic header the tsrs-lint 7.1.0 backend printed under Oxlint with
+ `TSRS_CHECKER_ASSIGNMENT=bogus`, quoted in
+ `doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md`.
  */
-const SEGFAULT_HEADER = 'panic: runtime error: invalid memory address or nil pointer dereference';
+const RUST_PANIC_HEADER
+  = "thread 'lint-program-0' (1705693) panicked at crates/tsrs_compiler/src/checkerpool.rs:2242:9:";
 /**
- Signal line the Go runtime prints below that header.
+ Panic message tsrs printed below that header.
  */
-const SEGFAULT_SIGNAL = '[signal SIGSEGV: segmentation violation code=0x1 addr=0x8 pc=0xbf31dc]';
+const RUST_PANIC_MESSAGE
+  = 'unknown checker assignment "bogus" (locality, go, file:<path>, random:<seed>)';
 /**
- Goroutine dump line that follows both crash shapes.
+ Backtrace note the Rust panic hook printed below that message.
  */
-const GOROUTINE_DUMP = 'goroutine 215 [running]:';
+const RUST_PANIC_NOTE
+  = 'note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace';
 /**
- Go runtime fatal error, which no recover intercepts.
+ Complete stderr capture of that Oxlint type-aware run, whose Oxlint process exited 1.
  */
-const FATAL_HEADER = 'fatal error: concurrent map writes';
-
+const RUST_PANIC_REPORT = `\n${RUST_PANIC_HEADER}\n${RUST_PANIC_MESSAGE}\n${RUST_PANIC_NOTE}\n`
+  + "\nthread 'tsrs-lint' (1705639) panicked at crates/tsrs_lint/src/engine.rs:472:5:\n"
+  + 'a scoped thread panicked\ntsrs-lint panicked\n';
 /**
- One captured crash report, spelled as the crashing child wrote it to the inherited stream.
+ Header of the backtrace-enabled tsrs 7.1.0 panic captured with `RUST_BACKTRACE=1` and
+ `TSRS_CHECKER_ASSIGNMENT=bogus`, quoted in the same troubleshooting page.
  */
-const SEGFAULT_REPORT = `${SEGFAULT_HEADER}\n${SEGFAULT_SIGNAL}\n\n${GOROUTINE_DUMP}\n`
-  + 'github.com/microsoft/TypeScript/tsc/internal/project/dirty.(*SyncMapEntry[...]).ChangeIf(...)\n'
-  + '\tgithub.com/microsoft/TypeScript/tsc/internal/project/dirty/syncmap.go:128 +0x3c\n';
+const RUST_BACKTRACE_HEADER
+  = "thread 'tsrs' (1996577) panicked at crates/tsrs_compiler/src/checkerpool.rs:2242:9:";
+/**
+ Stack backtrace marker the Rust panic hook printed in that capture.
+ */
+const RUST_BACKTRACE_STACK_LINE = 'stack backtrace:';
+/**
+ Omitted-details note the Rust panic hook printed in that capture.
+ */
+const RUST_BACKTRACE_OMITTED_NOTE
+  = 'note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.';
+/**
+ Complete stderr capture of that backtrace-enabled tsrs run, whose tsrs process exited 5.
+ */
+const RUST_BACKTRACE_REPORT = `\n${RUST_BACKTRACE_HEADER}\n${RUST_PANIC_MESSAGE}\n`
+  + `${RUST_BACKTRACE_STACK_LINE}\n${RUST_BACKTRACE_OMITTED_NOTE}\n`;
 
 /**
  Header the detection reported for one captured stream, or the empty string for the sentinel.
@@ -44,7 +64,7 @@ const SEGFAULT_REPORT = `${SEGFAULT_HEADER}\n${SEGFAULT_SIGNAL}\n\n${GOROUTINE_D
 
  @example
  ```ts
- expect(headerOf({ stderr: report, },),).toBe(SEGFAULT_HEADER,);
+ expect(headerOf({ stderr: report, },),).toBe(RUST_PANIC_HEADER,);
  ```
  */
 function headerOf({ stderr }: { readonly stderr: string },): string {
@@ -61,34 +81,39 @@ await describe({
     //region Reports that prove a crash
 
     it({
-      name: 'finds the header of a panic report carrying a goroutine dump',
+      name: 'finds the header of a Rust panic report carrying the backtrace note',
       fn: async () => {
-        expect(headerOf({ stderr: SEGFAULT_REPORT, },),).toBe(SEGFAULT_HEADER,);
+        expect(headerOf({ stderr: RUST_PANIC_REPORT, },),).toBe(RUST_PANIC_HEADER,);
       },
     },),
     it({
-      name: 'finds the header of a report carrying only the signal line',
+      name: 'finds the header of a Rust panic report carrying a stack backtrace marker',
       fn: async () => {
-        expect(headerOf({ stderr: `${SEGFAULT_HEADER}\n${SEGFAULT_SIGNAL}\n`, },),).toBe(SEGFAULT_HEADER,);
+        expect(headerOf({ stderr: RUST_BACKTRACE_REPORT, },),).toBe(RUST_BACKTRACE_HEADER,);
       },
     },),
     it({
-      name: 'finds a Go fatal error, which no recover intercepts',
+      name: 'finds the header of a Rust panic report carrying the omitted-details note',
       fn: async () => {
-        expect(headerOf({ stderr: `${FATAL_HEADER}\n\n${GOROUTINE_DUMP}\n`, },),).toBe(FATAL_HEADER,);
+        expect(
+          headerOf({
+            stderr: `${RUST_BACKTRACE_HEADER}\n${RUST_PANIC_MESSAGE}\n${RUST_BACKTRACE_OMITTED_NOTE}\n`,
+          },),
+        ).toBe(RUST_BACKTRACE_HEADER,);
       },
     },),
     it({
       name: 'finds a report that follows ordinary Oxlint output',
       fn: async () => {
-        expect(headerOf({ stderr: `Found 0 warnings and 2 errors.\n${SEGFAULT_REPORT}`, },),)
-          .toBe(SEGFAULT_HEADER,);
+        expect(headerOf({ stderr: `Found 0 warnings and 2 errors.\n${RUST_PANIC_REPORT}`, },),)
+          .toBe(RUST_PANIC_HEADER,);
       },
     },),
     it({
       name: 'finds a report whose last line carries no newline',
       fn: async () => {
-        expect(headerOf({ stderr: `${SEGFAULT_HEADER}\n${GOROUTINE_DUMP}`, },),).toBe(SEGFAULT_HEADER,);
+        expect(headerOf({ stderr: `${RUST_PANIC_HEADER}\n${RUST_PANIC_NOTE}`, },),)
+          .toBe(RUST_PANIC_HEADER,);
       },
     },),
 
@@ -105,16 +130,16 @@ await describe({
       },
     },),
     it({
-      name: 'ignores a crash header with no runtime report beside it',
+      name: 'ignores a panic header with no backtrace evidence beside it',
       fn: async () => {
-        expect(detectNativeAnalysisCrash({ stderr: `${SEGFAULT_HEADER}\n`, },),)
+        expect(detectNativeAnalysisCrash({ stderr: `${RUST_PANIC_HEADER}\n${RUST_PANIC_MESSAGE}\n`, },),)
           .toBe(NO_NATIVE_ANALYSIS_CRASH,);
       },
     },),
     it({
-      name: 'ignores a goroutine dump with no crash header above it',
+      name: 'ignores a backtrace note with no panic header above it',
       fn: async () => {
-        expect(detectNativeAnalysisCrash({ stderr: `${GOROUTINE_DUMP}\n`, },),)
+        expect(detectNativeAnalysisCrash({ stderr: `${RUST_PANIC_NOTE}\n`, },),)
           .toBe(NO_NATIVE_ANALYSIS_CRASH,);
       },
     },),
@@ -127,10 +152,27 @@ await describe({
       },
     },),
     it({
-      name: 'ignores a goroutine line whose number is not a number',
+      name: 'ignores a header line without its closing colon',
       fn: async () => {
         expect(
-          detectNativeAnalysisCrash({ stderr: `${SEGFAULT_HEADER}\ngoroutine many [running]:\n`, },),
+          detectNativeAnalysisCrash({
+            stderr: `${RUST_PANIC_HEADER.slice(0, -1)}\n${RUST_PANIC_NOTE}\n`,
+          },),
+        ).toBe(NO_NATIVE_ANALYSIS_CRASH,);
+      },
+    },),
+    it({
+      name: 'ignores a thread line without its closing quote or panic phrase',
+      fn: async () => {
+        expect(
+          detectNativeAnalysisCrash({
+            stderr: `thread 'unterminated panicked at a.ts:1:1:\n${RUST_PANIC_NOTE}\n`,
+          },),
+        ).toBe(NO_NATIVE_ANALYSIS_CRASH,);
+        expect(
+          detectNativeAnalysisCrash({
+            stderr: `thread 'main' finished at a.ts:1:1:\n${RUST_PANIC_NOTE}\n`,
+          },),
         ).toBe(NO_NATIVE_ANALYSIS_CRASH,);
       },
     },),

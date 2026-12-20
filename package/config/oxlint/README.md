@@ -78,7 +78,10 @@ Rule comments and migration pages must not describe `warn` as non-blocking.
 ## Type-aware options
 
 The shared config enables `options.typeAware` and `options.typeCheck`.
-Consumers inherit both through the root config import,
+The repository's `task-oxlint` wrapper sets `OXLINT_TSGOLINT_PATH` to `tsrs-lint`
+from the root `tsrs` dependency,
+so type-aware rules and type checks run on `tsrs-lint`.
+Consumers inherit both options through the root config import,
 so Pants targets do not need equivalent CLI flags.
 
 ## Related packages

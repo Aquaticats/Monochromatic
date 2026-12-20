@@ -1020,3 +1020,73 @@ Reasons between adjacent pairs:
 - The actor and thread-bound shapes need a search priority rule for queued appends and warm-up steps.
 - A phone measurement on the Pixel 6 is still unavailable;
   step 8 of the plan still waits for the device.
+
+## What a second reader found (gate review of 2026-12-20T11:27:30-05:00)
+
+A reviewer from another model vendor than this proposal's author read it against the measuring programs,
+their logs and the code,
+before the shapes went to the owner.
+The session that asked for the review accepted these findings.
+Where one contradicts a section of this proposal,
+the finding holds.
+
+- Writers.
+  In every shape two callers' appends can interleave batch by batch,
+  because a caller's append of many batches is not one step.
+  The planned `append(expected_generation, paths)` names no start position,
+  so an interleaving would shift every track's position in the library with no error.
+  An append that says how many tracks it expects to find,
+  and is refused on another count,
+  closes that.
+- The first keystroke.
+  The measured parts arm filled each part's one-character cache behind that cache's mutex,
+  which the parts shape as proposed forbids.
+  The one-character figures therefore understate what parts cost,
+  until a part carries its one-character answers when it is published;
+  no run measured that.
+  As measured,
+  a warm `k` took 3.231 ms against 1.664 ms at 16 parts and 3.781 ms against 1.475 ms at 100 parts.
+  A cold `k` took 13.9,
+  23.8 and 20.4 ms in the three runs at 16 parts,
+  against 10.2,
+  11.2 and 11.6 ms on the whole index;
+  at 100 parts it took 31.4,
+  42.3 and 46.5 ms against 11.1,
+  18.0 and 14.2 ms.
+- Searches of two characters and more.
+  The control that compared a merged index with a whole one moved `kal` by +0.355 ms and by -0.879 ms,
+  so what parts added to `kal`,
+  to `Beltekli` and to both at 100 parts is noise.
+  The +1.098 ms on `ka` is marginal:
+  12 of 15 pairs were positive,
+  and the pairs ranged from -10.6 ms to +3.9 ms.
+- The owner thread.
+  Its arm never ran with a writer.
+  The waits this proposal gives for it are the durations of a push and of a warm-up step,
+  each measured alone.
+- Today's lock.
+  Its median read wait of 0.000 ms is bought by a writer that waited 55.281 ms at the median.
+  In that arm 44 of 429 searches computed for over 25 ms with no lock wait,
+  and the cause is not established,
+  so a stall of that size is one no shape here is shown to remove.
+  The third reason of the ranking sets the lock's median against the owner thread's largest figures,
+  and does not follow from the logs.
+- Equal results.
+  Neither measuring program asserts that a search over parts returns what a search over the whole index returns.
+  The parts path is a second implementation of ranking and of the folder merge,
+  which tests would have to keep equal to the first.
+- The thread-bound object.
+  The generated Kotlin frees an object from its cleaner thread,
+  and that thread cannot free an index held in another thread's own storage.
+- Memory.
+  The measured parts held less than the whole index
+  (155,243,541 and 157,094,037 bytes against 161,843,413),
+  not more.
+  The copy figure is sixteen appends into an index reserved at its final size.
+- Shapes not considered here.
+  One writer thread that publishes snapshots,
+  which would settle writer order,
+  merging and the cache for the parts shape.
+  Parts merged by size tier,
+  which keeps their count small.
+  A part that carries its one-character answers when published.

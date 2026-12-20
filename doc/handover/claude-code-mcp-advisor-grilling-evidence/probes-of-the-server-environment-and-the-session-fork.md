@@ -1,5 +1,15 @@
 # Probes of what Claude Code gives a stdio MCP server and of forking the calling session
 
+> Moved 2026-12-20 by the advisor package move into `package/advisor`
+> (`doc/planning/claude-code-mcp-advisor.md`);
+> paths and names below this note are historical:
+> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
+> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
+> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
+> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
+> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
+> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+
 These records back the facts in [the interview record](../claude-code-mcp-advisor-grilling.md).
 Each probe registered a throwaway stdio MCP server with one tool,
 started a headless Claude Code session in an empty scratch folder,
@@ -278,6 +288,144 @@ So a server called from a script cannot find its own call in the file while it r
 but the script's call,
 with the model's message that holds the script,
 is in the file from the start.
+
+## The record shapes of an interactive Code Mode session, 2026-12-20T12:03:12-05:00
+
+The parser's first two layers were written from headless probe sessions.
+Run on the interview's own session file,
+an interactive Code Mode session,
+the conversation layer returned in 155 ms and held the owner's mid-turn messages and question answers,
+and it showed three things the headless shapes had not:
+
+- Record kinds the headless sessions never wrote:
+  `mode`,
+  `permission-mode`,
+  `repl-mode`,
+  `ai-title`,
+  `file-history-snapshot` and `file-history-delta`.
+  The parser warned once for every such record.
+- An `attachment` record carries `rendered` and `renderedRole` when it reached the model,
+  and carries neither when it did not.
+  The `hook_success` and `poll_events` attachments,
+  the most frequent ones,
+  carry neither.
+- One `user` record in the whole session has `origin` with `kind` `human`.
+  Everything else the owner sent arrived in the middle of a turn or as the answer to a question,
+  and the conversation layer labelled 285 messages as the owner's.
+
+`shapes-of-the-records-in-an-interactive-code-mode-session.txt` in this folder holds one example of each
+record shape that session file contains,
+with its count,
+its keys and its nesting,
+and with every string value replaced by its length.
+It holds no text of the conversation.
+
+## What a compaction leaves in an interactive session file, 2026-12-20T12:06:18-05:00
+
+The interview's session was compacted once by the harness while this work ran.
+`linkage-of-the-records-around-a-compaction-in-an-interactive-session.txt` in this folder maps the records
+around that compaction by line number,
+kind and what each parent link names,
+with no text of the conversation.
+What it shows:
+
+- The `system` record with subtype `compact_boundary` has a null `parentUuid`,
+  and its `logicalParentUuid` names the last record written before the compaction.
+- Its `compactMetadata` names the messages the worker keeps verbatim:
+  `preservedSegment` holds `headUuid`,
+  `tailUuid` and `anchorUuid`,
+  and `preservedMessages` holds the list `uuids`.
+  The anchor is the summary record.
+  The list held 527 ids,
+  every one a record of the file between the head and the tail,
+  and it is not in line order.
+- A walk of `parentUuid` from the newest record ends at the boundary and visits none of those 527 records.
+  The conversation layer returned 46 messages for that session:
+  the summary and what followed it,
+  without the kept messages the worker still sees.
+- The records between the head and the tail that the list leaves out are the tool calls a script made
+  (`assistant` records with `madeBy` `other`) and their results,
+  91 of each.
+  The harness's own list of what stays in the worker's context leaves a script's calls out.
+- The summary is a `user` record with `isCompactSummary` and `isVisibleInTranscriptOnly` both true.
+  What the second flag means for the request is not known.
+- Between the boundary and the summary the chain holds attachments written again for the new context:
+  `compact_file_reference`,
+  `instructions`,
+  `session_context` and `date`.
+  After the summary come `task_status`,
+  `invoked_skills` and the listings a session starts with.
+- Where the kept messages sit among the attachments that follow the summary is not settled by the file.
+  The anchor naming the summary supports placing them right after it.
+
+The same session shows what the queue records are.
+Of its `queue-operation` records with content,
+one enqueue is text the owner typed and one is a message from another session;
+the others are harness events and task notices.
+What reached the model from the queue is the `attachment` of type `queued_command`,
+which is in the parent chain and carries `origin` with a `kind`
+(`human`,
+`task-notification` or `peer`),
+`commandMode` and the rendered text.
+
+## What the session's own request log shows, 2026-12-20T12:13:55-05:00
+
+A session file logs each request to the model:
+an `api-request` record names how many earlier messages it keeps (`keep`) and the hashes of the ones it adds (`tail`),
+and an `api-request-blob` record holds one message under its hash.
+Replaying `keep` and `tail` in file order gives each request's message list.
+
+- The log is not complete.
+  Of 533 hashes the interview session's requests name,
+  64 have no blob record in the file,
+  each the user message of its request's tail;
+  239 of 248 replayed requests hold at least one.
+  So the log cannot be the parser's source.
+- The first request after the compaction starts a new thread,
+  keeps nothing,
+  and every one of its 158 messages has its blob.
+  It is the measured answer to what the worker's context holds after a compaction.
+  `the-first-request-after-a-compaction-mapped-to-the-session-records.txt` in this folder maps each of its blocks
+  to the session record that holds the same tool-call id or the same text,
+  by line number and kind.
+
+What that request holds,
+in order:
+
+1.  One `user` message:
+    the file references and the project instructions written again for the new context,
+    the session context,
+    and last the compaction summary.
+    The summary is sent,
+    whatever `isVisibleInTranscriptOnly` means.
+2.  The kept records the boundary's `preservedMessages` list names,
+    in rising line order,
+    grouped into `assistant` and `user` messages.
+    Between them sit messages with the role `system`,
+    21 in that request,
+    which are the attachments rendered as `system`.
+3.  One `system` message with the listings the chain holds after the summary.
+
+No block of that request is a tool call a script made:
+every `tool_use` block names an `assistant` record with `madeBy` `model`.
+A script's calls and their results never reach the model,
+which sees the script's own result instead.
+
+A `Poll` result is not always the text its record holds.
+For 70 `Poll` results the record says there were no events;
+the request sent some of them with event text,
+thousands of characters long.
+That text is in an `attachment` of type `poll_events` with no `pollCall` field and `endsRequest` true,
+whose `parentUuid` names the `Poll` result;
+its `envelopes` hold the events.
+The session has 41 such attachments,
+and 39 of them name a `Poll` result that says no events.
+`how-poll-events-reach-the-model-in-an-interactive-session.txt` in this folder shows three such places record by record.
+In Code Mode a script's result reaches the model this way,
+so a reader that takes only the record's text loses it.
+
+This session holds no tool result of a call the model made whose text was saved under `tool-results`:
+the two records with `toolUseResult.persistedOutputPath` are results of calls a script made.
 
 ## How the forks of probes one and two spoke
 

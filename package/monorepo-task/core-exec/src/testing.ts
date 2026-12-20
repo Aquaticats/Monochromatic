@@ -33,9 +33,9 @@ export {
 } from './oxlint-fix-loop.ts';
 export { RULE_GUIDANCE, } from './oxlint-guidance.ts';
 export {
-  pinTsgolintBackend,
-  TSGOLINT_PATH_ENVIRONMENT_VARIABLE,
-} from './oxlint-tsgolint-path.ts';
+  pinTypeAwareBackend,
+  TYPE_AWARE_BACKEND_ENVIRONMENT_VARIABLE,
+} from './oxlint-type-aware-backend-path.ts';
 export {
   ensurePlaywrightImage,
   PLAYWRIGHT_IMAGE_PLATFORM,

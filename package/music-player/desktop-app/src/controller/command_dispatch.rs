@@ -343,6 +343,9 @@ impl Controller {
             Command::SetPageScope(indices) => {
                 self.queue.set_page_scope(indices);
             }
+            Command::SetVisibleTracks(indices) => {
+                self.lookup_visible_tracks(&indices);
+            }
             // What:     `Command::Restore { root, selected, position, volume, playback_mode }`.
             //           Reinstate a saved session, loading the selected track PAUSED at the saved
             //           position, with the walk and keystore running on worker threads.
@@ -387,6 +390,7 @@ impl Controller {
             // What:     `Command::NoLibrary => self.emit_source_root()`. Say that no folder is open.
             // Why:      The launch found neither a saved folder nor a music folder; the window then offers to open one.
             Command::NoLibrary => self.emit_source_root(),
+            Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
         }
     }

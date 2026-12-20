@@ -945,7 +945,7 @@ the probe under "Unknowns and their probes" settles it.
 
 ## Pieces split out of the advisor core
 
-`package/agent-harness-shared/advisor` is the shared Advisor core;
+`package/advisor/core` is the shared Advisor core;
 its README names its ports (model resolution,
 transcript,
 theme),

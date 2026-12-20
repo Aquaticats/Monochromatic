@@ -103,6 +103,12 @@ export function registerTools(
           ...((entry.receivesRequestMeta === undefined)
             ? {}
             : { receivesRequestMeta: entry.receivesRequestMeta, }),
+          ...((entry.receivesAbortSignal === undefined)
+            ? {}
+            : { receivesAbortSignal: entry.receivesAbortSignal, }),
+          ...((entry.runsConcurrently === undefined)
+            ? {}
+            : { runsConcurrently: entry.runsConcurrently, }),
         },
       ] as const;
     },),

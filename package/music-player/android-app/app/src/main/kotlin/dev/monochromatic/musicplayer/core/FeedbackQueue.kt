@@ -49,18 +49,24 @@ internal const val FEEDBACK_NOTICE_DURATION_MS: Long = 4_000L
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const FEEDBACK_DISPLAY_ORDER: FeedbackKind[] = ["UNDO", "NOTICE", "ERROR"];
+// const FEEDBACK_DISPLAY_ORDER: FeedbackKind[] =
+//   ["UNDO", "NOTICE", "KEYSTORE_NOTICE", "KEYSTORE_LINE", "ERROR"];
 // ```
 /** Top-to-bottom display order of feedback kinds; it holds every kind of [FeedbackKind] exactly once. */
-internal val FEEDBACK_DISPLAY_ORDER: List<FeedbackKind> =
-    listOf(FeedbackKind.UNDO, FeedbackKind.NOTICE, FeedbackKind.ERROR)
+internal val FEEDBACK_DISPLAY_ORDER: List<FeedbackKind> = listOf(
+    FeedbackKind.UNDO,
+    FeedbackKind.NOTICE,
+    FeedbackKind.KEYSTORE_NOTICE,
+    FeedbackKind.KEYSTORE_LINE,
+    FeedbackKind.ERROR,
+)
 
-// What:     `enum class FeedbackKind` declares the three closed kinds of transient feedback.
+// What:     `enum class FeedbackKind` declares the five closed kinds of transient feedback.
 // Why:      Replacement, ordering and default duration depend only on which kind a message is.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FeedbackKind = "ERROR" | "UNDO" | "NOTICE";
+// type FeedbackKind = "ERROR" | "UNDO" | "NOTICE" | "KEYSTORE_NOTICE" | "KEYSTORE_LINE";
 // ```
 /** Kinds of transient feedback shown above the player content. */
 enum class FeedbackKind(
@@ -114,14 +120,38 @@ enum class FeedbackKind(
     // ```
     /** A neutral status message about an operation in progress, which offers no action. */
     NOTICE(FEEDBACK_NOTICE_DURATION_MS, isPill = true),
+
+    /** A keystore status notice whose own slot keeps it beside other notices. */
+    KEYSTORE_NOTICE(FEEDBACK_NOTICE_DURATION_MS, isPill = true),
+
+    /** A keystore line whose own slot keeps it beside a keystore status notice. */
+    KEYSTORE_LINE(FEEDBACK_NOTICE_DURATION_MS, isPill = true),
 }
 
-// What:     `data class FeedbackMessage` holds one message's stable id, text, kind and optional action label.
+// What:     `enum class FeedbackGlyph` names the optional leading symbol of a message.
+// Why:      A warning message shows a shape beside its text, so its state never rests on
+//           color alone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FeedbackGlyph = "NONE" | "WARNING";
+// ```
+/** Optional leading symbol drawn before a feedback message's text. */
+enum class FeedbackGlyph {
+    /** No leading symbol; the kind's own styling and text carry the message. */
+    NONE,
+    /** The warning triangle, used when a notice warns about a degraded state. */
+    WARNING,
+}
+
+// What:     `data class FeedbackMessage` holds one message's stable id, text, kind, optional action label and glyph.
 // Why:      The overlay and the queue both read the same immutable value, and invalid text is rejected at construction.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FeedbackMessage = { id: string; text: string; kind: FeedbackKind; actionLabel: string | null };
+// type FeedbackMessage = {
+//   id: string; text: string; kind: FeedbackKind; actionLabel: string | null; glyph: FeedbackGlyph;
+// };
 // ```
 /** One transient message, identified by a caller-owned id that dismissal and actions use. */
 data class FeedbackMessage(
@@ -161,6 +191,8 @@ data class FeedbackMessage(
     // ```
     /** Label of the action button, or null when the message offers no action; never blank when present. */
     val actionLabel: String?,
+    /** Optional leading symbol shown before the text, or [FeedbackGlyph.NONE] when none is drawn. */
+    val glyph: FeedbackGlyph = FeedbackGlyph.NONE,
 ) {
     // What:     `init` checks each field once when the message is constructed.
     // Why:      A blank id cannot be dismissed reliably and a blank text would show an empty message.
