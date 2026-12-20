@@ -5,7 +5,9 @@ unapproved and non-final.
 This crate holds the binary that generates the Kotlin side of the Android music player's UniFFI JNI binding.
 The crate was added and its own build,
 lint and clippy checks ran on the host;
-no Gradle task calls it yet and no generated Kotlin has been compiled in the Android app.
+the Gradle task `:app:generateUniffiKotlin` now calls it and the generated Kotlin compiles in the Android app.
+The Robolectric host test that loads the unmodified generated Kotlin fails at its by-name library load
+(`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`).
 
 ## What the binary is for
 
@@ -52,8 +54,11 @@ or from `bindings.kotlin.cdylib_name` in a `uniffi.toml`;
 when neither names one,
 the generator refuses with `Unknown cdylib name`
 (`src/pipeline/root.rs` there).
-A later round wires this call into Gradle;
-nothing in this repository calls the binary yet.
+The Gradle task `:app:generateUniffiKotlin` in `package/music-player/android-app/app/build.gradle.kts`
+runs this call from `package/music-player/android-app/rust` over the crate's Rust sources and `search-core`'s
+UniFFI surface,
+writes under `app/build/generated/uniffi/kotlin`,
+and registers that directory as a generated Kotlin source directory for every variant.
 
 ## What `main()` accepts
 

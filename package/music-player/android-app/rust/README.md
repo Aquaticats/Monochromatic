@@ -39,8 +39,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   every `Java_dev_monochromatic_..._native...` function is a method of the Kotlin `NativeBridge` class,
   found by its mangled name.
 
-The desktop app's library search uses the shared [`search-core`](../../search-core) crate;
-this crate does not depend on it yet.
+The desktop app's library search and this crate both use the shared [`search-core`](../../search-core) crate.
+This crate depends on its `uniffi` feature,
+and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface.
 
 ## Build
 
@@ -61,7 +62,8 @@ Run `prepare:android` once on a new machine to provision the NDK that `build:nat
   Gradle builds a host library containing the heading bridge and JNI support outside the APK.
   Each Robolectric class loader opens a private copy.
   On Android the app loads the bridge from its existing native library.
-- Its behavior is covered through the Kotlin side (`:test:unit`) and the instrumented tests (`:test:instrumented`).
+- Its behavior is covered through the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
+  and the instrumented tests (`:test:instrumented`).
   The decode loop's persistent I/O error exit and the worker's rejected-seek and failed-output state guards
   also have Rust unit tests beside their modules (`src/decode_tests.rs`,
   `src/engine_worker_tests.rs`).
