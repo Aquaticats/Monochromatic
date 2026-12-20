@@ -21,3 +21,6 @@ pub mod naming_the_program;
 /// Reads the command line of the program:
 /// describes it and turns the typed arguments into an exit code.
 pub mod reading_the_command_line;
+
+/// Reads the segments whose values are known when the prompt appears.
+pub mod reading_what_is_known_at_once;
