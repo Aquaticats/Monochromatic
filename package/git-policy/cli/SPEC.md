@@ -6138,8 +6138,7 @@ A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
-`cloned`,
-`mounted` and `settling` before any Git query starts:
+`cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes;
 when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
 or the slot's `.git` already is the saved pointer,

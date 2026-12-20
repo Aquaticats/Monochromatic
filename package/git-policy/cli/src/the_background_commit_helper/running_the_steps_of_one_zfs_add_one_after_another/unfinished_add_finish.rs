@@ -30,6 +30,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
     publish_the_private_index,
     published_stands,
+    the_publication_ran,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -70,17 +71,14 @@ pub(super) fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
         return false;
     }
     let git_entry: PathBuf = slot_path.join(".git");
-    if git_entry.is_file() {
-        return true;
-    }
-    if !git_entry.is_dir() {
+    if !git_entry.is_file() && !git_entry.is_dir() {
         return false;
     }
     let prepared: bool = match the_trash(slot_path.as_path()) {
         Ok(Some(manifest)) => manifest.copied_git.is_some(),
         _prepared_nothing => false,
     };
-    return prepared || published_stands(admin_path.as_path());
+    return prepared || the_publication_ran(admin_path.as_path());
 }
 
 /// Write the binding's filled phase,
@@ -106,12 +104,6 @@ fn remember_the_worktree(
         }
     };
     remove_capture(home_path, slot);
-    record.phase = Phase::Filled;
-    if let Err(error) = write_binding(&home, slot, record) {
-        return Err(format!(
-            "the finished add's record cannot be written ({error})"
-        ));
-    }
     if let Some(found) = manifest {
         let trash: PendingTrash = PendingTrash {
             destination: slot_path.to_path_buf(),
@@ -129,6 +121,12 @@ fn remember_the_worktree(
         };
         let mut ignored: Vec<u8> = Vec::new();
         let _handed: Result<(), String> = hand_over_to_the_service(&context, &trash, &mut ignored);
+    }
+    record.phase = Phase::Filled;
+    if let Err(error) = write_binding(&home, slot, record) {
+        return Err(format!(
+            "the finished add's record cannot be written ({error})"
+        ));
     }
     let _recorded: Result<(), String> =
         crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_clone(

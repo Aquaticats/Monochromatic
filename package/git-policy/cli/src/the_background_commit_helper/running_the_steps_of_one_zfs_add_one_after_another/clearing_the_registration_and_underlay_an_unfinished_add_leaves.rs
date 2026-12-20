@@ -48,7 +48,10 @@ pub(super) fn clear_what_is_left(
         return Ok(());
     };
     if registration.is_dir() {
-        return Ok(());
+        return Err(format!(
+            "the registration {} still stands and the clone GUID is not recorded, so nothing removes it",
+            registration.display()
+        ));
     }
     let slot_parent: std::fs::File = match std::fs::File::open(slot_parent_path) {
         Ok(opened) => opened,

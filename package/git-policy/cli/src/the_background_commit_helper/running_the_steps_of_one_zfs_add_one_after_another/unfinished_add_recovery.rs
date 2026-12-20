@@ -225,7 +225,7 @@ fn meetings_for(common_dirs: &[PathBuf]) -> Result<Vec<(PathBuf, String, Binding
             };
             if !matches!(
                 record.phase,
-                Phase::Snapshotted | Phase::Cloned | Phase::Mounted | Phase::Settling
+                Phase::Snapshotted | Phase::Cloned | Phase::Mounted
             ) {
                 continue;
             }
@@ -264,11 +264,15 @@ fn settle_one(
         // The removal route clears this slot and prints what it removed.
         return Ok(None);
     }
+    let inside_this_slot: bool = match inside_slot {
+        Some(path) => names_the_same_slot(path, slot_path.as_path()),
+        None => false,
+    };
     let home_path: PathBuf = home_folder(meeting.common_dir);
     let mut claim = match take_the_claim(home_path.as_path(), meeting.slot) {
         Ok(claim) => claim,
         Err(refusal) => {
-            if inside_slot == Some(slot_path.as_path()) {
+            if inside_this_slot {
                 return Err(format!(
                     "the slot `{}` is held by another running add ({}) and its folder may hold the clone's copied Git administration, so this command did not run there",
                     meeting.slot, refusal.message
@@ -307,7 +311,7 @@ fn settle_one(
             return Err(format!(
                 "the unfinished ZFS add at `{}` cannot be settled ({reason}), so this command did not run{}",
                 meeting.slot,
-                if inside_slot == Some(slot_path.as_path()) {
+                if inside_this_slot {
                     " against its folder"
                 } else {
                     ""
