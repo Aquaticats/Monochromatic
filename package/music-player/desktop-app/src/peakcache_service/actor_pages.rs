@@ -260,7 +260,8 @@ impl ActorState {
 impl ActorState {
     /// What:
     ///     `pub(super) fn lookup_page(&mut self, paths: &[PathBuf], screen: bool) -> PageLookup` looks up requested
-    ///     paths using each page's full-listing clusters, grouped and prefetched one page at a time in request order.
+    ///     paths using each page's full-listing clusters,
+    ///     grouped and prefetched one page at a time in request order.
     /// Why:
     ///     The rows on screen come from one page read and the rest of a fitting page stays cached;
     ///     a wide page prefetches only the folders of the rows asked for and plans two screens ahead and one behind
@@ -504,21 +505,21 @@ impl ActorState {
                             decisions[pending[position].request_index] = track.measured;
                         }
                     }
-                    if screen
-                        && let Some(page_slot) = group_keys[group_index]
-                        && let Some((screen_start, screen_end)) = screen_bounds(
-                            members.iter().map(|&position| pending[position].page_row),
-                            page_slot,
-                        )
-                    {
-                        let page_len: usize = self.pages.page(page_slot).rows.len();
-                        planned_steps.extend(self.read_ahead.plan_visible(
-                            page_slot,
-                            screen_start,
-                            screen_end,
-                            page_len,
-                            fit,
-                        ));
+                    if screen && let Some(page_slot) = group_keys[group_index] {
+                        let mut page_rows: Vec<Option<(usize, usize)>> = Vec::with_capacity(members.len());
+                        for &position in members {
+                            page_rows.push(pending[position].page_row);
+                        }
+                        if let Some((screen_start, screen_end)) = screen_bounds(&page_rows, page_slot) {
+                            let page_len: usize = self.pages.page(page_slot).rows.len();
+                            planned_steps.extend(self.read_ahead.plan_visible(
+                                page_slot,
+                                screen_start,
+                                screen_end,
+                                page_len,
+                                fit,
+                            ));
+                        }
                     }
                 }
                 Err(error) => {

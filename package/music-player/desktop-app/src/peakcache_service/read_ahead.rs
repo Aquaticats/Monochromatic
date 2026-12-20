@@ -15,7 +15,8 @@
 ///     Its siblings are `Vec` (whose front removal shifts every later element) and `BinaryHeap` (which orders by
 ///     priority rather than arrival).
 /// Why:
-///     The read-ahead plan is filled once and drained from the front in order, so a queue states that intent.
+///     The read-ahead plan is filled once and drained from the front in order;
+///     a queue states that intent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,7 +38,8 @@ use super::actor::ActorState;
 /// ```
 ///
 /// Gotcha:
-///     Rust enums have no `undefined` variant; every scroll direction is one of these two.
+///     Rust enums have no `undefined` variant;
+///     every scroll direction is one of these two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ScrollDirection {
     /// The visible window moved toward smaller page row indices.
@@ -63,8 +65,8 @@ pub(super) struct ReadAheadStep {
 }
 
 /// What:
-///     `pub(super) fn screen_bounds<I>(page_rows: I, page_slot: usize) -> Option<(usize, usize)>` returns the first
-///     row index and one-past-last row index that one screen lookup covers on a catalog page.
+///     `pub(super) fn screen_bounds(page_rows, page_slot) -> Option<(usize, usize)>` returns the first row index and
+///     one-past-last row index that one screen lookup covers on a catalog page.
 /// Why:
 ///     A screen lookup lists the visible rows;
 ///     their min and one-past-max row indices are that screen's span on the page.
@@ -75,15 +77,12 @@ pub(super) struct ReadAheadStep {
 /// ```
 ///
 /// Gotcha:
-///     The single type parameter `I` is any iterator of row positions; Rust resolves it at the call, unlike TS which
-///     erases the type at runtime.
-pub(super) fn screen_bounds<I>(
-    page_rows: I,
+///     The slice holds one optional catalog position per requested row,
+///     so rows from another page are skipped by the same filter.
+pub(super) fn screen_bounds(
+    page_rows: &[Option<(usize, usize)>],
     page_slot: usize,
-) -> Option<(usize, usize)>
-where
-    I: Iterator<Item = Option<(usize, usize)>>,
-{
+) -> Option<(usize, usize)> {
     // What:     Start with an empty inclusive range that no valid row can match.
     // Why:      `usize::MAX` is larger than every possible row index, so the first row always lowers it.
     //
@@ -108,7 +107,7 @@ where
     // for (const row of pageRows) { if (row && row[0] === pageSlot) { ... } }
     // ```
     for page_row in page_rows {
-        if let Some((row_page, row_index)) = page_row
+        if let Some((row_page, row_index)) = *page_row
             && row_page == page_slot
         {
             // What:     Lower the first bound to this row when it is earlier.
@@ -143,7 +142,8 @@ where
 }
 
 /// What:
-///     `pub(super) struct ReadAheadState` owns the pending row steps, the last visible window and the test hold flag.
+///     `pub(super) struct ReadAheadState` owns the pending row steps,
+///     the last visible window and the test hold flag.
 /// Why:
 ///     Only the peak-cache actor thread touches this state,
 ///     so scheduling read ahead needs no mutex or channel.
@@ -158,7 +158,8 @@ where
 /// };
 /// ```
 pub(super) struct ReadAheadState {
-    /// Row steps still waiting to be resolved, in the order they were planned.
+    /// Row steps still waiting to be resolved,
+    /// in the order they were planned.
     pending: VecDeque<ReadAheadStep>,
     /// Catalog page slot and first visible row of the last screen lookup.
     last_view: Option<(usize, usize)>,
@@ -168,7 +169,8 @@ pub(super) struct ReadAheadState {
     paused: bool,
 }
 
-/// Methods that schedule, replace and take pending read-ahead steps.
+/// Methods that schedule,
+/// replace and take pending read-ahead steps.
 impl ReadAheadState {
     /// What:
     ///     `pub(super) fn new() -> ReadAheadState` builds an empty unpaused read-ahead state.
@@ -196,9 +198,11 @@ impl ReadAheadState {
     }
 
     /// What:
-    ///     `pub(super) fn reset(&mut self)` forgets pending steps, the last visible window and the direction.
+    ///     `pub(super) fn reset(&mut self)` forgets pending steps,
+    ///     the last visible window and the direction.
     /// Why:
-    ///     A new folder scan clears the page catalog, so stored page slots and row indices no longer name its rows.
+    ///     A new folder scan clears the page catalog,
+    ///     so stored page slots and row indices no longer name its rows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -342,7 +346,8 @@ impl ReadAheadState {
     ///     `pub(super) fn plan_visible(...) -> Vec<ReadAheadStep>` records one screen window and plans the rows two
     ///     screens ahead in the scroll direction and one screen behind when the page did not fit one read.
     /// Why:
-    ///     The screen rows were answered first; the returned steps name the neighboring folders to read next.
+    ///     The screen rows were answered first;
+    ///     the returned steps name the neighboring folders to read next.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

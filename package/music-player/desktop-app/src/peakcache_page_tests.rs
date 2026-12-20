@@ -139,7 +139,9 @@ const WIDE_PAGE_AHEAD_ROWS: usize = WIDE_PAGE_SCREEN_ROWS * 2;
 ///     `const WIDE_PAGE_TOTAL_ROWS: usize = 12_040` is the row count of the reference wide page.
 /// Why:
 ///     Truepeak-core's wide-page test uses 20 screen rows and 12,020 off-screen rows so 47-byte stat records span more
-///     than the 512 KiB read size; this fixture uses the same total, split by screen and read-ahead folders.
+///     than the 512 KiB read size;
+///     this fixture uses the same total,
+///     split by screen and read-ahead folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,8 +173,8 @@ const WIDE_PAGE_NEWER_SCREEN_START: usize = WIDE_PAGE_SCREEN_ROWS * 150;
 /// What:
 ///     `const WIDE_PAGE_ORDERING_SIDE_ROWS: usize = 2_000` is the row count of the ordering test's middle folder.
 /// Why:
-///     Its folder fits one read length in stat records and is a whole folder away from the far folder, so an unrun
-///     read ahead into it still costs a read when looked up later.
+///     Its folder fits one read length in stat records and is a whole folder away from the far folder,
+///     so an unrun read ahead into it still costs a read when looked up later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +184,8 @@ const WIDE_PAGE_ORDERING_SIDE_ROWS: usize = 2_000;
 /// What:
 ///     `const WIDE_PAGE_ORDERING_FAR_ROWS: usize = 11_200` is the row count of the ordering test's far folder.
 /// Why:
-///     Its stat records span more than the 512 KiB page read, so row lookups read record chunks individually.
+///     Its stat records span more than the 512 KiB page read,
+///     so row lookups read record chunks individually.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,7 +304,7 @@ fn wide_page_fixture(
             // ```ts
             // file.write(Buffer.from(ordinal.toString()));
             // ```
-            file.write_all(&ordinal.to_le_bytes().to_vec())
+            file.write_all(&ordinal.to_le_bytes())
                 .expect("the wide-page track bytes are written");
             // What:     Set a modified time unique to this row, offset by one nanosecond so none is a whole second.
             // Why:      Stat record IDs come from size and modified time; unique values keep every row's stat ID distinct.
@@ -339,8 +342,8 @@ fn wide_page_fixture(
 ///     `fn scan_with_cache_recording(root, cache_dir)` scans the root through a controller whose cache updates are
 ///     recorded.
 /// Why:
-///     The ordering test checks the screen rows were answered before read ahead began, so it needs the emitted
-///     measures as well as the read counters.
+///     The ordering test checks the screen rows were answered before read ahead began,
+///     so it needs the emitted measures as well as the read counters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -758,8 +761,9 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
 }
 
 /// What:
-///     A page wider than one read looks up its screen rows, reads two screens ahead and one behind, and scrolling into
-///     the read-ahead rows reads nothing more while scrolling past it reads again.
+///     A page wider than one read looks up its screen rows,
+///     reads two screens ahead and one behind,
+///     and scrolling into the read-ahead rows reads nothing more while scrolling past it reads again.
 /// Why:
 ///     This is the desktop half of the design's read-ahead while scrolling on a wide page (DESIGN section 3 step 5).
 ///
@@ -989,11 +993,11 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
 }
 
 /// What:
-///     The screen's rows are answered before any read ahead begins, and a newer screen position replaces a read ahead
-///     that has not started.
+///     The screen's rows are answered before any read ahead begins,
+///     and a newer screen position replaces a read ahead that has not started.
 /// Why:
-///     The design keeps the on-screen rows first and lets a newer scroll position supersede pending read ahead; the
-///     test holds read ahead so both orders are observable.
+///     The design keeps the on-screen rows first and lets a newer scroll position supersede pending read ahead;
+///     the test holds read ahead so both orders are observable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
