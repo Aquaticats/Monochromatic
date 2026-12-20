@@ -88,6 +88,15 @@ fn accepts(
     .is_ok();
 }
 
+/// A claim and its record may carry different device numbers of one folder after a reboot.
+#[test]
+fn the_answer_accepts_a_device_number_that_moved_after_a_reboot() {
+    let (claim, record, receipt) = attempt();
+    let mut moved = claim.clone();
+    moved.identity.device = moved.identity.device.wrapping_add(1);
+    assert!(accepts(&moved, &record, &receipt));
+}
+
 #[test]
 fn the_answer_names_the_same_folder_and_attempt() {
     let (claim, record, receipt) = attempt();

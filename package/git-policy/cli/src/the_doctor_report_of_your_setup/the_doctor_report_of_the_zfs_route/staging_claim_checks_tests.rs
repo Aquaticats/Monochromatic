@@ -436,6 +436,29 @@ fn a_different_attempt_or_identity_is_not_a_matched_staging_record() {
     }
 }
 
+/// A claim and its record whose device numbers moved apart describe one folder after a reboot.
+#[test]
+fn a_claim_whose_device_moved_matches_its_record() {
+    let mut claim = a_claim();
+    claim.identity.device = claim.identity.device.wrapping_add(1);
+    let facts: StagingClaimFacts = the_facts(
+        vec![a_claim_entry(
+            ClaimReading::Claim(claim),
+            StagedRecordEvidence::Record(a_record(LIVE_BOOT)),
+        )],
+        Vec::new(),
+        CacheRecordNames::Listed {
+            orphans: Vec::new(),
+        },
+    );
+    let detail: String = a_pass_detail(check_staging_claims(
+        &facts,
+        &a_staging(vec![a_staged_folder()]),
+        LIVE_BOOT,
+    ));
+    assert!(detail.contains("1 staging claim(s)"), "{detail}");
+}
+
 /// A record from another boot passes and is reported unchanged,
 /// because the design keeps it and it proves no bind of this boot.
 #[test]

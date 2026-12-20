@@ -76,6 +76,16 @@ fn each_field_is_named_when_it_moves() {
     }
 }
 
+/// A device number that moved alone is the same folder after a reboot.
+#[test]
+fn a_moved_device_number_alone_is_no_difference() {
+    let moved = StagedFolderIdentity {
+        device: 43,
+        ..identity()
+    };
+    assert_eq!(identity().differences(&moved), Vec::new());
+}
+
 /// A folder's descriptor gives the identity its metadata holds.
 #[test]
 fn a_folder_descriptor_gives_its_identity() {
