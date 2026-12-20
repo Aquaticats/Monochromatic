@@ -1,6 +1,6 @@
 /**
  A line of landings: each settings file in the order the caller gave them, one after another, its output kept in a `.log` file
- beside the specification, its landing under the shared lock, and its `after` commands run in the main checkout once it landed.
+ beside the specification, its merge under the shared lock, and its `after` commands run in the main checkout once it landed.
  The summary lines keep the words the scratch script printed.
 
  @module
@@ -15,7 +15,6 @@ import {
   join,
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { withLandingLock, } from './lock-of-a-landing.ts';
 import {
   type LandingContext,
   type LandingOutcome,
@@ -111,15 +110,11 @@ async function specificationOrProblem(file: string,): Promise<{
 }
 
 /**
- Runs one specification's landing under the lock and answers what it ended with, naming a thrown refusal in the log.
+ Runs one specification's landing and answers what it ended with, naming a thrown refusal in the log.
 
  @param settings - the specification's settings
  
  @param context - the landing context
- 
- @param lockFolder - the lock directory
- 
- @param waitSeconds - how long the landing waits for the lock
  
  @param appendLog - where the landing's lines go
 
@@ -127,35 +122,25 @@ async function specificationOrProblem(file: string,): Promise<{
 
  @example
  ```ts
- const outcome = await outcomeOfLanding({ settings, context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, appendLog, });
+ const outcome = await outcomeOfLanding({ settings, context, appendLog, });
  ```
  */
 async function outcomeOfLanding({
   settings,
   context,
-  lockFolder,
-  waitSeconds,
   appendLog,
 }: {
   readonly settings: LandingSettings;
   readonly context: LandingContext;
-  readonly lockFolder: string;
-  readonly waitSeconds: number;
   readonly appendLog: (line: string) => void;
 },): Promise<LandingOutcome> {
   try {
-    return await withLandingLock({
-      lockFolder,
-      waitSeconds,
-      run: async function landUnderLock() {
-        return await landOneBranch({
-          settings,
-          context: {
-            ...context,
-            report: appendLog,
-            errorReport: appendLog,
-          },
-        },);
+    return await landOneBranch({
+      settings,
+      context: {
+        ...context,
+        report: appendLog,
+        errorReport: appendLog,
       },
     },);
   }
@@ -172,31 +157,23 @@ async function outcomeOfLanding({
 /**
  Lands one specification, keeping its log and answering whether it landed, whether a check was red, and its `after` commands.
 
- @param specification - the specification, the landing context and the lock
+ @param specification - the specification and the landing context
  
  @param context - one of the fields the request names.
- 
- @param lockFolder - one of the fields the request names.
- 
- @param waitSeconds - one of the fields the request names.
 
  @returns whether it landed, whether a check was red, its log and its `after` commands
 
  @example
  ```ts
- const done = await landOneSpecification({ specification: 'one.json', context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, });
+ const done = await landOneSpecification({ specification: 'one.json', context, });
  ```
  */
 async function landOneSpecification({
   specification,
   context,
-  lockFolder,
-  waitSeconds,
 }: {
   readonly specification: string;
   readonly context: LandingContext;
-  readonly lockFolder: string;
-  readonly waitSeconds: number;
 },): Promise<{
   readonly landed: boolean;
   readonly red: boolean;
@@ -250,8 +227,6 @@ async function landOneSpecification({
     : await outcomeOfLanding({
       settings,
       context,
-      lockFolder,
-      waitSeconds,
       appendLog,
     },);
   if (settings === undefined) {
@@ -282,31 +257,23 @@ async function landOneSpecification({
 /**
  Lands each settings file of a line in turn.
 
- @param specifications - the specification names, the landing context and the lock
+ @param specifications - the specification names and the landing context
  
  @param context - one of the fields the request names.
- 
- @param lockFolder - one of the fields the request names.
- 
- @param waitSeconds - one of the fields the request names.
 
- @returns the process status, zero once the line ends
+ @returns the process status, zero once the line ends, one when any specification did not land green
 
  @example
  ```ts
- const status = await landSpecificationsInLine({ specifications: ['one.json'], context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, });
+ const status = await landSpecificationsInLine({ specifications: ['one.json'], context, });
  ```
  */
 export async function landSpecificationsInLine({
   specifications,
   context,
-  lockFolder,
-  waitSeconds,
 }: {
   readonly specifications: readonly string[];
   readonly context: LandingContext;
-  readonly lockFolder: string;
-  readonly waitSeconds: number;
 },): Promise<number> {
   /**
    The specifications that did not land, in order.
@@ -334,8 +301,6 @@ export async function landSpecificationsInLine({
     const done = await landOneSpecification({
       specification,
       context,
-      lockFolder,
-      waitSeconds,
     },);
     /**
      The summary word for this specification, keeping `RED` as the verdict of a landed branch whose post-merge check failed.

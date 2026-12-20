@@ -299,9 +299,6 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE" ]; then',
       '  chmod 500 "$PWD"',
       'fi',
-      'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
-      String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
-      'fi',
       'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
       String.raw`  case "$*" in *"//:check.files"*)`,
       '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
@@ -309,6 +306,9 @@ async function makeFixture(): Promise<Fixture> {
       '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
       '    ;;',
       '  esac',
+      'fi',
+      'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
+      String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
       'fi',
       'if [ -n "$STAND_IN_RUN_NODE_SCRIPT" ]; then',
       String.raw`  node "$STAND_IN_RUN_NODE_SCRIPT" || exit 1`,
@@ -779,8 +779,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit //:check.files',);
         expect(logged,).toContain('gh issue close 101 --repo Aquaticats/Monochromatic --reason completed --comment Mended on main.',);
         expect(logged,).toContain('gh issue comment 102 --repo Aquaticats/Monochromatic --body Read on main.',);
         expect(await pathExists(worktree,),).toBe(false,);
@@ -1133,8 +1132,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit //:check.files',);
         expect(logged,).not.toContain('gh issue',);
       },
     },),
@@ -2223,7 +2221,7 @@ await describe({
       },
     },),
     it({
-      name: 'holds one lock so a commit on main waits until a landing that holds it ends',
+      name: 'holds the lock across the merge so a commit on main waits while that merge runs',
       fn: async () => {
         await using fixture = await makeFixture();
         /**
@@ -2236,37 +2234,49 @@ await describe({
           text: 'feature\n',
         },);
         /**
-         The file the slow stand-in check writes when it starts.
+         The file the slow stand-in merge writes when it starts.
          */
         const started = join(
           fixture.path,
-          'slow-check-started',
+          'merge-started',
         );
         /**
-         The file that releases the slow stand-in check.
+         The file that releases the slow stand-in merge.
          */
         const release = join(
           fixture.path,
-          'slow-check-release',
+          'merge-release',
         );
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "merge" ] && [ -n "$STAND_IN_WAIT_FOR_MERGE" ]; then',
+            '  : > "$STAND_IN_MERGE_STARTED"',
+            '  while [ ! -e "$STAND_IN_MERGE_RELEASE" ]; do sleep 0.1; done',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$@"',
+          ].join('\n',),
+        },);
         /**
-         The first landing, holding the lock while its check waits.
+         The first landing, holding the lock while its merge waits.
          */
         const first = runLanding({
           fixture,
           input: JSON.stringify({
             find: 'held-lock',
             subject: 'feat(example): merge the held branch',
-            body: 'The check waits until the test releases it.',
-            checks: ['slow:test',],
+            body: 'The merge waits until the test releases it.',
+            checks: [],
             close: {},
             note: {},
             leave: [],
           },),
           extra: {
-            STAND_IN_WAIT_FOR: '//package/slow:test',
-            STAND_IN_STARTED: started,
-            STAND_IN_RELEASE: release,
+            STAND_IN_REAL_GIT: standingGitProgram,
+            STAND_IN_WAIT_FOR_MERGE: '1',
+            STAND_IN_MERGE_STARTED: started,
+            STAND_IN_MERGE_RELEASE: release,
           },
         },);
         await waitForFile({
@@ -2286,6 +2296,7 @@ await describe({
         const second = runLanding({
           fixture,
           args: ['--commit-on-main', 'docs(example): commit after the lock', 'a-file.txt',],
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
         },);
         /**
          Which of the two happened first: the waiting commit ending, or the test's wait.
@@ -2331,6 +2342,193 @@ await describe({
           'land-a-finished-branch-onto-main-one-at-a-time.lock',
         ),);
         expect(lockLeft,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'lets a second landing merge while the first landing\'s checks wait on an event',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/overlap-first',
+          file: 'first.txt',
+          text: 'first\n',
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/overlap-second',
+          file: 'second.txt',
+          text: 'second\n',
+        },);
+        /**
+         The file the first landing's slow check writes when it starts.
+         */
+        const started = join(
+          fixture.path,
+          'first-check-started',
+        );
+        /**
+         The file that releases the first landing's slow check.
+         */
+        const release = join(
+          fixture.path,
+          'first-check-release',
+        );
+        /**
+         The first landing, whose checks wait on the release file.
+         */
+        const first = runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'overlap-first',
+            subject: 'feat(example): merge overlap first',
+            body: 'Its checks wait on an event.',
+            checks: ['slow:test',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_WAIT_FOR: '//package/slow:test',
+            STAND_IN_STARTED: started,
+            STAND_IN_RELEASE: release,
+          },
+        },);
+        await waitForFile({
+          file: started,
+          milliseconds: STARTED_MILLISECONDS,
+        },);
+        /**
+         The second landing, which must merge while the first landing's checks still wait.
+         */
+        const second = runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'overlap-second',
+            subject: 'feat(example): merge overlap second',
+            body: 'It merges while the first landing checks.',
+            checks: ['fast:test',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        /**
+         Whether the second landing ended while the first landing's check still waits.
+         */
+        const race = await Promise.race([
+          second.then(function ended(result,) {
+            return { ended: true, result, };
+          },),
+          wait(STARTED_MILLISECONDS,)
+            .then(function waited() {
+              return { ended: false, result: undefined, };
+            },),
+        ],);
+        await writeFile(
+          release,
+          'release\n',
+        );
+        const [firstRan, secondRan,] = await Promise.all([
+          first,
+          second,
+        ],);
+        expect(race.ended,).toBe(true,);
+        expect(secondRan.status,).toBe(0,);
+        expect(secondRan.stdout,).toContain('LANDED feat/overlap-second');
+        expect(firstRan.status,).toBe(0,);
+        expect(firstRan.stdout,).toContain('LANDED feat/overlap-first');
+        /**
+         Main's subjects, which hold both merged branches.
+         */
+        const subjects = await gitIn({
+          fixture,
+          words: ['log', '--format=%s', 'main',],
+          folder: fixture.repo,
+        },);
+        expect(subjects.stdout,).toContain('feat(example): merge overlap first');
+        expect(subjects.stdout,).toContain('feat(example): merge overlap second');
+      },
+    },),
+    it({
+      name: 'hands independent checks to one Pants call and runs a needed build before the checks that read it',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await Promise.all([
+          {
+            name: 'alpha',
+            build: '',
+            test: 'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", ""],\n    workdir=".",\n)\n',
+          },
+          {
+            name: 'beta',
+            build: 'adhoc_tool(\n    name="build",\n    execution_dependencies=[":sources"],\n)\n\n',
+            test: 'adhoc_tool(\n    name="test.unit",\n    execution_dependencies=[":sources"],\n)\n',
+          },
+        ].map(async function writePackage({ name, build, test, },) {
+          await mkdir(
+            join(
+              fixture.repo,
+              'package',
+              name,
+            ),
+            { recursive: true, },
+          );
+          await writeFile(
+            join(
+              fixture.repo,
+              'package',
+              name,
+              'BUILD',
+            ),
+            `${build}${test}`,
+          );
+        },),);
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add two packages for batched checks',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/batched-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the landing answered with two independent checks and one inserted build.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'batched-checks',
+            subject: 'feat(example): merge a branch with batched checks',
+            body: 'Independent checks share one Pants call; the build runs before them.',
+            checks: ['alpha:test:unit', 'beta:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/batched-checks');
+        /**
+         What the stand-ins logged, one line per Pants call.
+         */
+        const logged = await loggedBy({ fixture, },);
+        const pantsCalls = logged.split('\n',)
+          .filter(function isPants(line,) {
+            return line.startsWith('pants ',);
+          },);
+        expect(pantsCalls,).toEqual([
+          'pants --no-pantsd export-codegen //package/beta:build',
+          'pants --no-pantsd export-codegen //package/alpha:test.unit //package/beta:test.unit //:check.files',
+        ],);
       },
     },),
     it({

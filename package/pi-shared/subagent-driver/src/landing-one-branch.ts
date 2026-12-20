@@ -25,6 +25,7 @@ import {
   timedLineOf,
   withoutTerminalColors,
 } from './landing-report.ts';
+import { withLandingLock, } from './lock-of-a-landing.ts';
 import {
   conflictCheckOf,
   isAlreadyOnMain,
@@ -166,6 +167,16 @@ export type LandingContext = {
   readonly checkTimeoutMilliseconds: number;
 
   /**
+   The lock directory that serializes the merge onto main and the commit, not the checks.
+   */
+  readonly lockFolder: string;
+
+  /**
+   How long the landing waits for the lock before its merge.
+   */
+  readonly lockWaitSeconds: number;
+
+  /**
    How one git question is run.
    */
   readonly git: GitRunner;
@@ -272,135 +283,163 @@ export async function landOneBranch({
    */
   const conflictPart = (checked.status === 0) ? '' : ` ${bracketedListTextOf(shown,)}`;
   context.report(`${timedLineOf({ line: `${branch} | key ${key} | conflicts ${String(checked.status,)}${conflictPart}`, },)}\n`,);
-  /**
-   Whether main already holds the branch.
-   */
-  const alreadyLanded = await isAlreadyOnMain({
-    git: context.git,
-    checkoutFolder: context.checkoutFolder,
-    ancestor: branch,
-  },);
   // The check above only reports the conflicts on the branch line: the merge is asked anyway, because only the Git
   // wrapper's merge decides whether every conflict is a configured built file it rebuilds, and a real conflict is parked
   // or aborted and taken back there without moving main.
   /**
-   The commit main stood at before the merge.
+   What the locked merge step ended with, and the commit the checks read.
    */
-  const previous = await mainCommitOf({
-    git: context.git,
-    checkoutFolder: context.checkoutFolder,
-  },);
-  if (alreadyLanded) {
-    context.report(`${timedLineOf({ line: 'is on main already', },)}\n`,);
-  }
-  else {
-    /**
-     Whether main is on its own branch with no merge open.
-     */
-    const free = await mainIsFree({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-    },);
-    if (!free) {
-      context.errorReport('main is not free\n',);
-      return {
-        status: 1,
-        landed: false,
-        red: false,
-      };
-    }
-    /**
-     When the git merge command began, which its own timing line reports.
-     */
-    const mergeBegan = Date.now();
-    /**
-     What the merge answered.
-     */
-    const merged = await mergeBranchIntoMain({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-      branch,
-      subject: settings.subject,
-      body: settings.body,
-    },);
-    /**
-     How many seconds the git merge command alone took.
-     */
-    const mergeSeconds = secondsTextOf(Date.now() - mergeBegan,);
-    /**
-     The commit main stands at now.
-     */
-    const current = await mainCommitOf({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-    },);
-    if ((merged.status !== 0) || (current === previous)) {
-      await undoFailedMerge({
+  const locked = await withLandingLock({
+    lockFolder: context.lockFolder,
+    waitSeconds: context.lockWaitSeconds,
+    // Reason: only the merge onto main, its commit and the main checkout's package links must not interleave with another
+    // landing or commit; the checks worktree, its package links and the checks run beside those of another landing, so this
+    // lock is released before them.
+    run: async function mergeUnderLandingLock() {
+      /**
+       Whether main already holds the branch.
+       */
+      const alreadyLanded = await isAlreadyOnMain({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+        ancestor: branch,
+      },);
+      if (alreadyLanded) {
+        context.report(`${timedLineOf({ line: 'is on main already', },)}\n`,);
+        return {
+          failed: false as const,
+          mergedNow: false as const,
+          mergedCommit: await mainCommitOf({
+            git: context.git,
+            checkoutFolder: context.checkoutFolder,
+          },),
+        };
+      }
+      /**
+       Whether main is on its own branch with no merge open.
+       */
+      const free = await mainIsFree({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+      },);
+      if (!free) {
+        context.errorReport('main is not free\n',);
+        return { failed: true as const, };
+      }
+      /**
+       The commit main stood at before the merge.
+       */
+      const previous = await mainCommitOf({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+      },);
+      /**
+       When the git merge command began, which its own timing line reports.
+       */
+      const mergeBegan = Date.now();
+      /**
+       What the merge answered.
+       */
+      const merged = await mergeBranchIntoMain({
         git: context.git,
         checkoutFolder: context.checkoutFolder,
         branch,
+        subject: settings.subject,
+        body: settings.body,
       },);
       /**
-       What the merge printed, without colour codes.
+       How many seconds the git merge command alone took.
        */
-      const output = withoutTerminalColors(`${merged.stdout}${merged.stderr}`,);
-      if ((merged.status !== 0)
-        && output.toLowerCase()
-          .includes('conflict',)) {
-        context.errorReport('NOT merged: conflicts\n',);
+      const mergeSeconds = secondsTextOf(Date.now() - mergeBegan,);
+      /**
+       The commit main stands at now.
+       */
+      const current = await mainCommitOf({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+      },);
+      if ((merged.status !== 0) || (current === previous)) {
+        await undoFailedMerge({
+          git: context.git,
+          checkoutFolder: context.checkoutFolder,
+          branch,
+        },);
+        /**
+         What the merge printed, without colour codes.
+         */
+        const output = withoutTerminalColors(`${merged.stdout}${merged.stderr}`,);
+        if ((merged.status !== 0)
+          && output.toLowerCase()
+            .includes('conflict',)) {
+          context.errorReport('NOT merged: conflicts\n',);
+        }
+        else {
+          context.errorReport(`NOT merged\n${output.slice(-MERGE_FAILURE_CHARACTERS,)}\n`,);
+        }
+        return { failed: true as const, };
       }
-      else {
-        context.errorReport(`NOT merged\n${output.slice(-MERGE_FAILURE_CHARACTERS,)}\n`,);
+      /**
+       What the checkout's index and status say right after the merge.
+       */
+      const tree = await treeEqualsHeadOf({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+      },);
+      context.report(`${timedLineOf({
+        line: `merge exit ${String(merged.status,)} | moved | tree equals index: ${String(tree.treeEqualsIndex,)} | status lines ${String(tree.statusLines,)}`,
+      },)}\n`,);
+      /**
+       How many worktrees stand now, which the merge timing line reports for issue 7013.
+       */
+      const standing = await standingWorktreesOf({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+      },);
+      context.report(`git merge alone took ${mergeSeconds} s with ${String(standing,)} worktrees standing (issue 7013)\n`,);
+      /**
+       What the package-link install answered, when the lock moved.
+       */
+      const links = await installPackageLinksIfLockMoved({
+        git: context.git,
+        checkoutFolder: context.checkoutFolder,
+        previous,
+        current,
+        run: context.run,
+      },);
+      if (links.answered !== undefined) {
+        /**
+         The install's output, cut to its trailing characters when it failed.
+         */
+        const tail = (links.answered
+          .status
+          === 0)
+          ? ''
+          : ` ${withoutTerminalColors(`${links.answered
+            .stdout}${links.answered
+              .stderr}`,)
+            .slice(-LINKS_FAILURE_CHARACTERS,)}`;
+        context.report(`${timedLineOf({ line: `package links exit ${String(links.answered
+          .status,)}${tail}`, },)}\n`,);
       }
       return {
-        status: 1,
-        landed: false,
-        red: false,
+        failed: false as const,
+        mergedNow: true as const,
+        mergedCommit: current,
       };
-    }
-    /**
-     What the checkout's index and status say right after the merge.
-     */
-    const tree = await treeEqualsHeadOf({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-    },);
-    context.report(`${timedLineOf({
-      line: `merge exit ${String(merged.status,)} | moved | tree equals index: ${String(tree.treeEqualsIndex,)} | status lines ${String(tree.statusLines,)}`,
-    },)}\n`,);
-    /**
-     How many worktrees stand now, which the merge timing line reports for issue 7013.
-     */
-    const standing = await standingWorktreesOf({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-    },);
-    context.report(`git merge alone took ${mergeSeconds} s with ${String(standing,)} worktrees standing (issue 7013)\n`,);
-    /**
-     What the package-link install answered, when the lock moved.
-     */
-    const links = await installPackageLinksIfLockMoved({
-      git: context.git,
-      checkoutFolder: context.checkoutFolder,
-      previous,
-      current,
-      run: context.run,
-    },);
-    if (links.answered !== undefined) {
-      /**
-       The install's output, cut to its trailing characters when it failed.
-       */
-      const tail = (links.answered
-        .status
-        === 0)
-        ? ''
-        : ` ${withoutTerminalColors(`${links.answered
-          .stdout}${links.answered
-            .stderr}`,)
-          .slice(-LINKS_FAILURE_CHARACTERS,)}`;
-      context.report(`${timedLineOf({ line: `package links exit ${String(links.answered
-        .status,)}${tail}`, },)}\n`,);
-    }
+    },
+  },);
+  if (locked.failed) {
+    return {
+      status: 1,
+      landed: false,
+      red: false,
+    };
+  }
+  /**
+   The commit main stands at after the merge, which the checks read and no uncommitted file in the checkout touches.
+   */
+  const { mergedCommit, } = locked;
+  if (locked.mergedNow) {
     await appendHandledKey({
       stateFolder: context.stateFolder,
       key,
@@ -413,13 +452,6 @@ export async function landOneBranch({
       report: context.report,
     },);
   }
-  /**
-   The commit main stands at after the merge, which the checks read and no uncommitted file in the checkout touches.
-   */
-  const mergedCommit = await mainCommitOf({
-    git: context.git,
-    checkoutFolder: context.checkoutFolder,
-  },);
   /**
    What the checks after the merge ended with: the failing checks, or why they did not run.
    */

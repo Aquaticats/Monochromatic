@@ -8311,11 +8311,17 @@ keeping the settings file shape and the printed words so the session switches by
   `--line` with no specification is refused before any log is written;
 - `--commit-on-main <subject> <path>...` commits named paths in the main checkout.
 
-One lock covers every landing and every commit on main:
+One lock covers every landing's merge onto main and every commit on main:
 `<checkout>/.git/land-a-finished-branch-onto-main-one-at-a-time.lock`,
 a directory made with `mkdir`,
 whose owner file names the holding process
 so a later command can clear one a killed holder left.
+The lock is held only for the merge onto main,
+its commit and the main checkout's package links,
+with that reason written beside the lock call;
+it is released before the checks worktree,
+its package links and the checks,
+so one landing's checks run beside another landing's merge and checks.
 Each waiter makes a numbered ticket directory under `<lock>.tickets` beside the lock,
 also made with `mkdir`,
 and only the oldest live ticket may make the lock,
@@ -8393,6 +8399,10 @@ A landing:
    and a removal that still cannot happen keeps its record for the next landing.
    Package and root tasks run through `pants --no-pantsd run` for a committed `run_shell_command` target and
    `pants --no-pantsd export-codegen` for every other target;
+   independent checks that need the same goal and argument words are handed to one Pants call so Pants runs their targets
+   beside each other,
+   while a build or native target runs in an earlier wave before the check that reads what it builds,
+   and different goals run in concurrent Pants calls;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
 6. On any failing check prints

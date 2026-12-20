@@ -23,9 +23,12 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import {
+  type PantsInvocation,
+  pantsInvocationWavesOf,
+} from './pants-invocations-of-a-landings-checks.ts';
 import { removeChecksWorktreesOfEndedLandings, } from './the-checks-worktrees-a-failed-removal-left.ts';
 import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
-import { pantsGoalOfLandingCheck, } from './the-pants-goal-of-a-landing-check.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
@@ -64,90 +67,6 @@ const DIGIT_ZERO_CODE = 0x30;
  The character code of `9`.
  */
 const DIGIT_NINE_CODE = 0x39;
-
-/**
- One check to run, with its task name and any argument words after ` -- `.
- */
-export type CheckRequest = {
-  /**
-   The task as the settings wrote it, which names the check in its line.
-   */
-  readonly what: string;
-
-  /**
-   The task name, with `//package/` when it names a package task.
-   */
-  readonly task: string;
-
-  /**
-   The argument words after ` -- `, if any.
-   */
-  readonly words: readonly string[];
-};
-
-/**
- Splits text at whitespace into argument words.
-
- @param text - the text to split
-
- @returns the nonempty words
-
- @example
- ```ts
- const words = wordsOfText('a  b\nc',);
- ```
- */
-function wordsOfText(text: string,): readonly string[] {
-  /**
-   The text with every kind of space turned into a plain space.
-   */
-  const normalized = text.split('\t',)
-    .join(' ',)
-    .split('\n',)
-    .join(' ',)
-    .split('\r',)
-    .join(' ',);
-  return normalized.split(' ',)
-    .filter(function nonempty(word,) {
-      return word !== '';
-    },);
-}
-
-/**
- Splits a check's text into its task and the argument words after ` -- `.
-
- @param what - the settings' check text
-
- @returns the task name as the command runs it, and its extra words
-
- @example
- ```ts
- const request = checkRequestOf('//:lint -- package/a/README.md',);
- ```
- */
-export function checkRequestOf(what: string,): CheckRequest {
-  /**
-   Where the task ends and its argument words begin.
-   */
-  const separator = what.indexOf(' -- ',);
-  /**
-   The task part, without trailing space.
-   */
-  const taskPart = ((separator === (-1)) ? what : what.slice(
-    0,
-    separator,
-  )).trim();
-  /**
-   The argument words after the separator, if any.
-   */
-  const argumentText = (separator === (-1)) ? '' : what.slice(separator + ' -- '.length,)
-    .trim();
-  return {
-    what,
-    task: taskPart.startsWith('//',) ? taskPart : `//package/${taskPart}`,
-    words: (argumentText === '') ? [] : wordsOfText(argumentText,),
-  };
-}
 
 /**
  Says whether a character may stand in a log file's name.
@@ -278,46 +197,9 @@ function accountedProblem(problem: string,): string {
 }
 
 /**
- The Pants address of a check's package task, with each colon after the first written as a dot.
+ Runs one Pants invocation of a landing's checks and answers its line, whether it failed, and the checks it ran.
 
- @param task - the task name, such as `//package/monorepo-task/core-exec:test:unit`
-
- @returns the target address, such as `//package/monorepo-task/core-exec:test.unit`
-
- @example
- ```ts
- const address = pantsTargetAddressOf('//package/monorepo-task/core-exec:test:unit');
- ```
- */
-function pantsTargetAddressOf(task: string,): string {
-  /**
-   Where the package path ends and the target name begins.
-   */
-  const colonAt = task.indexOf(
-    ':',
-    '//'.length,
-  );
-  if (colonAt === (-1)) {
-    return task;
-  }
-  /**
-   The target name with every colon replaced by a dot.
-   */
-  const targetName = task.slice(colonAt + 1,)
-    .split(':',)
-    .join('.',);
-  return `${task.slice(
-    0,
-    colonAt,
-  )}:${targetName}`;
-}
-
-/**
- Runs one check and answers its line and whether it failed.
-
- @param what - the check, its folders, its bound and how commands are run
- 
- @param request - one of the fields the request names.
+ @param invocation - the Pants invocation, its folders, its bound and how commands are run
  
  @param checkoutFolder - one of the fields the request names.
  
@@ -327,23 +209,21 @@ function pantsTargetAddressOf(task: string,): string {
  
  @param run - one of the fields the request names.
 
- @returns the check's line and whether it failed
+ @returns the invocation's line, whether it failed, its order and the checks it ran
 
  @example
  ```ts
- const ended = await runOneCheck({ request, checkoutFolder: '/repo', stateFolder: '/state', timeoutMilliseconds: 60_000, run, });
+ const ended = await runPantsInvocation({ invocation, checkoutFolder: '/repo', stateFolder: '/state', timeoutMilliseconds: 60_000, run, });
  ```
  */
-async function runOneCheck({
-  what,
-  request,
+async function runPantsInvocation({
+  invocation,
   checkoutFolder,
   stateFolder,
   timeoutMilliseconds,
   run,
 }: {
-  readonly what: string;
-  readonly request: CheckRequest;
+  readonly invocation: PantsInvocation;
   readonly checkoutFolder: string;
   readonly stateFolder: string;
   readonly timeoutMilliseconds: number;
@@ -351,29 +231,21 @@ async function runOneCheck({
 },): Promise<{
   readonly line: string;
   readonly failed: boolean;
+  readonly order: number;
+  readonly checks: readonly string[];
 }> {
   /**
-   The words after the task: `--` and the check's own words when it named any.
+   The check texts this invocation runs.
    */
-  const extra = (request.words
-    .length
-    === 0) ? [] : [
-      '--',
-      ...request.words,
-    ];
-  /**
-   The Pants target address of the check.
-   */
-  const target = pantsTargetAddressOf(request.task,);
-  /**
-   The Pants goal that runs the committed target's kind.
-   */
-  const goal = await pantsGoalOfLandingCheck({
-    checkoutFolder,
-    address: target,
+  const checks = invocation.checks.map(function whatOf(check,) {
+    return check.what;
   },);
   /**
-   When the check started.
+   The check names as the line prints them.
+   */
+  const named = checks.join(', ',);
+  /**
+   When the invocation started.
    */
   const started = Date.now();
   /**
@@ -381,12 +253,7 @@ async function runOneCheck({
    */
   const answered: CommandOutput = await run({
     command: 'pants',
-    words: [
-      '--no-pantsd',
-      goal,
-      target,
-      ...extra,
-    ],
+    words: invocation.words,
     folder: checkoutFolder,
     environment: {
       NODE_OPTIONS: '',
@@ -395,7 +262,7 @@ async function runOneCheck({
     timeoutMilliseconds,
   },);
   /**
-   The span the check took.
+   The span the invocation took.
    */
   const elapsed = Date.now() - started;
   /**
@@ -403,7 +270,7 @@ async function runOneCheck({
    */
   const output = withoutTerminalColors(`${answered.stdout}${answered.stderr}${(answered.problem === undefined) ? '' : accountedProblem(answered.problem,)}`,);
   /**
-   The lines a failed check's own line quotes.
+   The lines a failed invocation's own line quotes.
    */
   const details = (answered.status === 0)
     ? []
@@ -420,23 +287,23 @@ async function runOneCheck({
           FAILURE_DETAIL_CHARACTERS,
           );
       },);
-  await mkdir(
-    stateFolder,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      stateFolder,
-      `land-${logStemOf(what,)}.log`,
-    ),
-    output,
-    { encoding: 'utf8', },
-  );
+  await Promise.all(checks.map(async function writeOneLog(what,) {
+    await writeFile(
+      join(
+        stateFolder,
+        `land-${logStemOf(what,)}.log`,
+      ),
+      output,
+      { encoding: 'utf8', },
+    );
+  },),);
   return {
     line: timedLineOf({
-      line: `${what} exit ${String(answered.status,)} after ${secondsTextOf(elapsed,)} s${(details.length === 0) ? '' : ` ${JSON.stringify(details,)}`}`,
+      line: `${named} exit ${String(answered.status,)} after ${secondsTextOf(elapsed,)} s${(details.length === 0) ? '' : ` ${JSON.stringify(details,)}`}`,
     },),
     failed: answered.status !== 0,
+    order: invocation.checks[0]?.order ?? 0,
+    checks,
   };
 }
 
@@ -520,26 +387,43 @@ export async function runChecksOfALanding({
     checkoutFolder: worktree.folder,
   },);
   /**
+   The Pants invocation waves: a build wave first when a build must precede its check, then the independent checks.
+   */
+  const waves = await pantsInvocationWavesOf({
+    checks: expanded,
+    checkoutFolder: worktree.folder,
+  },);
+  /**
    The checks that failed.
    */
   const red: string[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- the checks run one after another in the order the settings name them, because each
-     line must belong to its check and the commands share the checkout they check. See doc/lint/sequential-awaits.md. */
-  for (const what of expanded) {
+  await mkdir(
+    stateFolder,
+    { recursive: true, },
+  );
+  /* oxlint-disable eslint/no-await-in-loop -- a build wave finishes before the checks that read it, while the invocations
+     inside one wave run beside each other through Promise.all. See doc/lint/sequential-awaits.md. */
+  for (const wave of waves) {
     /**
-     What this check answered.
+     What every invocation of this wave answered, each beside the others.
      */
-    const ended = await runOneCheck({
-      what,
-      request: checkRequestOf(what,),
-      checkoutFolder: worktree.folder,
-      stateFolder,
-      timeoutMilliseconds,
-      run,
+    const ran = await Promise.all(wave.map(async function runOne(invocation,) {
+      return await runPantsInvocation({
+        invocation,
+        checkoutFolder: worktree.folder,
+        stateFolder,
+        timeoutMilliseconds,
+        run,
+      },);
+    },),);
+    ran.sort(function inCheckOrder(left, right,) {
+      return left.order - right.order;
     },);
-    report(`${ended.line}\n`,);
-    if (ended.failed) {
-      red.push(what,);
+    for (const ended of ran) {
+      report(`${ended.line}\n`,);
+      if (ended.failed) {
+        red.push(...ended.checks,);
+      }
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
