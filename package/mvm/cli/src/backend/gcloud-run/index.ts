@@ -9,7 +9,10 @@
  */
 
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
-import type { Backend, } from '../types.ts';
+import type {
+  Backend,
+  Leftover,
+} from '../types.ts';
 import { gcloudRunCreate, } from './create.ts';
 import {
   gcloudRunExec,
@@ -44,7 +47,7 @@ export const gcloudRunBackend: Backend = {
   destroy: gcloudRunDestroy,
   destroyAll: gcloudRunDestroyAll,
   exec: gcloudRunExec,
-  leftovers: function noFolders(): Promise<readonly string[]> {
+  leftovers: function noFolders(): Promise<readonly Leftover[]> {
     return Promise.resolve([],);
   },
   list: gcloudRunList,

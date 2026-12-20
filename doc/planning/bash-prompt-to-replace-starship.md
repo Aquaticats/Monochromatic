@@ -43,6 +43,9 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   "Finished prompt,
   but surely we can do more declaratively?
   flexbox does this perfectly on web."
+  Flexbox is the inspiration,
+  not the model to copy:
+  "I was saying flexbox only as an inspiration..."
 - `before-enter` keeps working in full under a replaced readline:
   the owner chose "In full",
   which covers rewriting,

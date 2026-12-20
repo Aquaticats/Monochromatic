@@ -301,10 +301,10 @@ the Fastly mirror serves the `.mdx` sources as `text/markdown`;
 `@fastly/js-compute` 4.4.2 is in `minimumReleaseAgeExclude` because it was published less than a day before the vetting approved it;
 the workflow's `sweep` job runs on `ubuntu-latest`,
 because the repository's Playwright image has no Caddy or agent-browser;
-`@bytecodealliance/weval`'s `tar` is overridden to `8.0.5`,
-and that one weval call is patched,
-which is what clears the 19 node-tar advisories on the Fastly app's build;
-both go when weval 0.5.2 or later resolves
+`@bytecodealliance/weval`'s `tar` was overridden to `8.0.5`
+and that one weval call patched to clear the 19 node-tar advisories on the Fastly app's build;
+both entries and the patch were removed on 2026-12-20 when weval 0.5.2 resolved
+and read archives through `@napi-rs/tar`
 (`doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`).
 Not checked:
 the workflow on a runner,

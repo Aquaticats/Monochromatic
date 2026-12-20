@@ -16,6 +16,10 @@ import {
   ENTRY_REASON_CHARACTERS,
   reasonInFailedStart,
 } from './reason-in-a-failed-start.ts';
+import {
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
 
 /**
  Milliseconds between starting one entry and the next, which is what keeps a batch's starts from all asking for a slot at once.
@@ -240,16 +244,32 @@ export function batchEntriesIn({
       .filter(function isUnread(field,) {
         return !BATCH_ENTRY_FIELDS.includes(field,);
       },);
-    if (unread.length === 0) {
-      return;
+    if (unread.length > 0) {
+      /**
+       The run the entry names, which tells a reader which entry to fix.
+       */
+      const named = ('name' in entry) ? entry.name : undefined;
+      throw new BatchListError(
+        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''} names a field this command does not read: ${unread.join(', ')}. It reads ${BATCH_ENTRY_FIELDS.join(', ')}, so a field that would be dropped is refused rather than ignored.`,
+      );
     }
     /**
-     The run the entry names, which tells a reader which entry to fix.
+     The CPU share this entry names, when it names one.
      */
-    const named = ('name' in entry) ? entry.name : undefined;
-    throw new BatchListError(
-      `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''} names a field this command does not read: ${unread.join(', ')}. It reads ${BATCH_ENTRY_FIELDS.join(', ')}, so a field that would be dropped is refused rather than ignored.`,
-    );
+    const cpuNamed = ('cpu' in entry) ? entry.cpu : undefined;
+    /**
+     Whether the `cpu` field holds a number.
+     */
+    const cpuIsNumber = ((typeof cpuNamed) === 'number');
+    if (cpuIsNumber && cpuPercentIsTooSmall({ value: cpuNamed, },)) {
+      /**
+       The run the entry names, which tells a reader which entry to fix.
+       */
+      const named = ('name' in entry) ? entry.name : undefined;
+      throw new BatchListError(
+        `${listFile}: entry ${String(index + 1,)}${((typeof named) === 'string') ? ` (${named})` : ''}: ${cpuPercentTooSmallOf({ value: cpuNamed, },)}`,
+      );
+    }
   },);
   return listed as readonly BatchEntry[];
 }

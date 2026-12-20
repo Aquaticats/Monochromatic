@@ -1,0 +1,86 @@
+Long-conversation review, 2026-12-20T09:41:58-05:00 to 09:47:21-05:00
+Command (run from an empty folder, every CLAUDE variable of the shell unset):
+claude --print --model fable --fallback-model opus --effort xhigh --system-prompt "$(cat advisor-system-prompt.txt)" --tools '' --safe-mode --strict-mcp-config --no-session-persistence --output-format json --max-budget-usd 25 < long-input.txt
+Input: the interview's own session file written as text by probe three's jq program, 834817 bytes.
+Fields of the JSON result:
+duration_ms 322201
+duration_api_ms 321895
+ttft_ms 297634
+is_error false
+terminal_reason completed
+models under modelUsage: claude-fable-5-2
+usage.input_tokens 2
+usage.cache_creation_input_tokens 347991
+usage.cache_read_input_tokens 0
+usage.output_tokens 29945
+usage.output_tokens_details.thinking_tokens 27206
+total_cost_usd 6.765672
+contextWindow and maxOutputTokens reported for the model: 1000000 and 128000
+
+The reviewer's answer, whole:
+
+**Not ready.** The owner's answers are recorded well, but the design rests on facts this run contradicts, on conditions never probed, and on proposals the owner has not seen. I can't see the second advisor result (it serializes as `[advisor_tool_result]`), so some of this may repeat it.
+
+## 1. The reviewer's isolation is not what the record says
+I am the Fable reviewer your long-conversation chain started, and my own context shows:
+- **Built-in advisor attached.** My prompt carries an `advisor` tool and its "call advisor before substantive work" guidance. `--tools ''` does not remove it, and `--safe-mode` keeps "model selection" by its own help text. This breaks Q10 and is a recursion path the marker and `--strict-mcp-config` do not cover. I did not call it. Have the server set `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the reviewer's environment, and verify it.
+- **User settings leak in.** I also received the auto-mode deny rules, the owner's email, an additional working directory, an environment block and a "Claude Agent SDK" identity line. "Its own system prompt" is inaccurate. Probe `--setting-sources` and `--exclude-dynamic-system-prompt-sections`, and decide an environment allowlist. Your reviewer inherits the caller's `CLAUDE_CODE_SESSION_ID`, messaging socket and token, and child-session variables.
+- **Q13(f) was never run.** Probe three and this run used an empty folder, not "the caller's project folder".
+- **Deny rules.** The rules I received deny `Agent(model:*opus*)` and `Agent(model:*fable*)`, and forbid doing a blocked action through "a script, a wrapper". The probes and the product both start Opus or Fable through `claude -p`. Q8 is the owner's choice, but `doc/planning/claude-subagent-model-restrictions.md` matched "advisor" in eval #5 and was never read. Read it and state the reconciliation to the owner.
+
+## 2. The serializer loses the owner's words
+- **Owner messages are missing from my input.** The clarification "No, I'm not saying the mcp server is under claude -p" and the answers to rounds one, three and four appear nowhere as user turns or tool results. I know them only from your handover writes. They probably live in the 128 `attachment` or 72 `queue-operation` rows that eval #32 counted and `serialize.jq` drops.
+- **Async results are missing too.** The results of evals #27, #35, #56 and #58 never appear. Confirm you actually read #56 (the `--bare` default, backgrounding, file structure).
+- **Other losses and noise:**
+  - Every tool call nested in a REPL script appears a second time with an empty result.
+  - Thinking is only `[thinking]`.
+  - Skill bodies and system reminders read as `user:`.
+  - The handover appears in full about a dozen times.
+- **"What the worker's context holds" is undefined.** Nobody has examined `api-request*` rows, `madeBy`, `wireToolInputs`, `parentUuid` order, `tool-results/` or `subagents/`.
+- **Headings are forgeable.** My input contains "## Serialized conversation" and "## Focus question" several times before the real one. The core's project-context code uses a JSON data grammar for this reason.
+
+## 3. Conditions the mechanism depends on, unprobed
+- **Interactive code mode.** The probe callers made a direct `tool_use`. This session reaches MCP tools only through REPL scripts (`tools["mcp__search-fetch__web_fetch"]`). Nested call rows land after the Poll result, so "wait for the assistant record with the toolUseId" may never be satisfied in the owner's real sessions.
+- **Size is a mainstream path.** `CLAUDE_CODE_AUTO_COMPACT_WINDOW=950000` sits against the 1,000,000 window and 128,000 output cap `modelUsage` reported for Haiku 5.5, the only model read so far. The oversize probe result is unread.
+- **The split may not be Pi-free.** `evidence-shrink.ts` was checked for direct imports only, and `constants.ts` already showed a transitive Pi type.
+- **Fallback.** Q9 promises "why the first did not". Check whether `--fallback-model` fires on a plan-limit refusal and whether the JSON output says why. If not, the server must drive the fallback itself.
+- **Still open, each needing a probe or a stated risk:**
+  - A session id gone stale after `/clear` or a resume.
+  - A subagent caller: one server process, the parent's id.
+  - Whether server `instructions` reach the model unprompted. Q11 told the owner they do, the doc grep found nothing, and the probe-four prompt says "consult the advisor".
+  - The MCP output cap. `maxResult` came back empty and was dropped.
+  - Automatic backgrounding. The headless page says the result is lost in a `claude -p` caller.
+  - `--bare` becoming the default for `-p`, against the OAuth dependency.
+  - Stdin must be written within 3 s, per the "no stdin data received in 3s" warning.
+
+## 4. Not yet the owner's decisions
+- **Q13 (b) to (h).** The owner answered only about settings. "The other items stand" is your inference, and (c), (e) and (f) rest on unprobed facts. Restate each one in the confirmation.
+- **The Pi brief's "suggestions"** are frontier questions never asked:
+  - Server and tool name, the `question`-only parameter, `alwaysLoad`.
+  - One call at a time, against 16 concurrent subagents; cancel behaviour.
+  - Unknown-record policy.
+  - Settings file name and keys. Does "extra reviewer instructions" survive "no project file"?
+  - Deadline method (sample, statistic, margin) and what happens at the deadline.
+  - The bound on the wait for the call record.
+  - Who edits the owner's `~/.claude.json` and user settings.
+  - The verification plan.
+  - How the family move avoids breaking Pi runs in flight.
+- **Unread precedent, which the tightened `EPR` now requires weighing.** These were sized in eval #5 and never opened:
+  - `doc/handover/pi-advisor-answer-substitution.md`
+  - `doc/planning/pi-advisor-prior-review-context.md`
+  - `doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`
+  - `doc/troubleshooting/pi-advisor-tool-result-truncation.md`
+  - `doc/troubleshooting/pi-advisor-long-session-provider-failure.md`
+- **Two gaps the design has no answer for:** recovery from an empty answer, and whether prior advisor results are included.
+
+## 5. Sequencing
+- **The planning document is stale at birth.** It was briefed before probe four, the oversize and fallback results, and this review. The handover still says the `alwaysLoad` passage "has not been read yet", though eval #49 read it. Do not start the qwen review on it.
+- **Order:** read pending results, update evidence and handover, revise the planning document, run the review, then ask the owner.
+- **Check `merge-epr.txt`.** As written, a failed merge still reaches `git push origin --delete`. A conflict would also leave `main` mid-merge while the Pi writer commits there. Run `//:check.files` on `main` afterwards.
+- **Tell the owner about the literal `./~` folder in the repository.** It held other sessions' folders before you, and your `chmod 700 '~'/temp/agent` changed the mode of that pre-existing folder.
+
+## 6. This run as a Q12 measurement
+- It is one sample; Q12 says "recorded long sessions".
+- It was a single pass by `claude-fable-5-2`. As far as I can tell from my side, no fallback fired; confirm from `modelUsage` in `long-fable.json`.
+- The input came from the naive serializer, so its size will not match the real parser's.
+- Take the duration and token counts from `long-fable.json`. No limit can be set from it yet.

@@ -1,0 +1,23 @@
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== append 1000000 paths in one call ==
+UniFFI A: append(List<String>)               pack      0.0  call   1085.9  total   1085.9 ms (median of 5; min total 1054.7)
+UniFFI B: appendUtf8(ByteArray, List<UInt>)  pack    227.7  call    870.0  total   1097.6 ms (median of 5; min total 1063.4)
+UniFFI D: appendUtf8Packed(ByteArray, ByteArray) pack    198.6  call    846.7  total   1044.4 ms (median of 5; min total 1029.1)
+Hand JNI H: nativeAppendChars(CharArray, IntArray) pack     62.8  call    908.2  total    971.8 ms (median of 5; min total 960.2)
+== append 100,000 paths in one call (variant C is culled at this size) ==
+UniFFI A: append(List<String>) 100k          pack      0.0  call     92.6  total     92.6 ms (median of 5; min total 91.6)
+UniFFI C: appendUtf16(List<UShort>, List<UInt>) 100k pack     71.8  call     82.7  total    152.5 ms (median of 5; min total 152.0)
+UniFFI D: appendUtf8Packed 100k              pack     20.8  call     65.2  total     86.1 ms (median of 5; min total 85.4)
+Hand JNI H: nativeAppendChars 100k           pack      6.8  call     70.3  total     77.8 ms (median of 5; min total 75.7)
+== append 1000000 paths in batches of 65,536 (Android's batch size) ==
+UniFFI A batched                             pack      0.0  call   1038.0  total   1038.0 ms (median of 5; min total 967.2)
+UniFFI D batched                             pack    232.8  call    894.5  total   1127.3 ms (median of 5; min total 956.9)
+Hand JNI H batched                           pack     68.1  call    821.6  total    888.5 ms (median of 5; min total 888.2)
+== search over 1000000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   UniFFI search()   1.744 ms   hand packed   1.385 ms
+query "ka"       rows 500   UniFFI search()   7.219 ms   hand packed   6.582 ms
+query "lind"     rows 500   UniFFI search()   6.354 ms   hand packed   7.097 ms
+query "quin dom" rows 500   UniFFI search()   7.510 ms   hand packed   6.393 ms
+query "アア"       rows 500   UniFFI search()   2.753 ms   hand packed   2.663 ms
+query "zzqx"     rows   0   UniFFI search()   0.028 ms   hand packed   0.027 ms
+UniFFI and hand answers match row for row (500 rows for "lind")

@@ -7,14 +7,17 @@ Only the project declares work complete (rule `SGO`).
 ## Status and lifecycle phase
 
 - Status:
-  report complete for Flyline,
+  report updated after the owner answers of 2026-12-20;
   not final and not approved.
 - Lifecycle phase in this revision:
-  serious alternative.
-  Flyline exited on hard constraint H3 in targeted evidence,
-  so it never reached hard-gate confirmed.
-  The terminal outcome for Flyline is no validated finalist;
-  no candidate is recommended and no score is assigned
+  serious alternative,
+  refrozen and re-screened under the owner answers.
+  Flyline cannot reach hard-gate confirmed from source reading alone:
+  H6 requires a test showing that refusing a line works under Flyline,
+  and no candidate code may be executed in this evaluation.
+  The terminal outcome for this report is no validated finalist;
+  Flyline remains unexited on H3 and unconfirmed on H6.
+  No candidate is recommended and no score is assigned
   (score:
   not applicable).
 - Candidate ownership:
@@ -25,13 +28,15 @@ Only the project declares work complete (rule `SGO`).
   none.
   Score:
   not applicable.
-  This report stops at the targeted-evidence hard gate,
-  before finalist validation and scoring.
+  This report stops before hard-gate confirmation,
+  held there by the H6 refusal test,
+  and before finalist validation and scoring.
 - What was done and checked:
   read the owner requirement record,
+  the owner answers record,
   the handover,
   the governing skill and the repository's decision record on GPL compatibility;
-  froze context,
+  froze and refroze context,
   hard constraints,
   criteria and weights;
   computed the compatibility fingerprint;
@@ -45,14 +50,17 @@ Only the project declares work complete (rule `SGO`).
   dependencies and build provenance;
   audited its tests,
   CI and maintenance sample;
-  and wrote its execution manifest.
+  wrote its execution manifest;
+  and re-screened Flyline under the answers for H3 and H6,
+  recording what Flyline must change and what tests must show.
   No candidate code was executed.
 - What is open:
-  the candidate's unresolved owner preferences:
-  `before-enter` compatibility,
-  the segment-computation language and H3's waiver question;
+  the required H6 refusal test under Flyline;
+  the H3 upstream fix or patched build carried here;
+  the segment-computation language and declarative layout design;
+  terminal feature confirmation on OdyTTY 0.17.5;
   finalist validation and scoring,
-  which are not reached because H3 failed;
+  which are not reached;
   and the other two candidates' linked evidence.
 
 ## Report metadata
@@ -63,6 +71,8 @@ Only the project declares work complete (rule `SGO`).
   the line-editor dependency for the owner's bash prompt replacement recorded
   in [`doc/planning/bash-prompt-to-replace-starship.md`](../planning/bash-prompt-to-replace-starship.md);
   this report vets Flyline and keeps the candidate ledger for all three named candidates.
+  The context was refrozen on 2026-12-20 from the owner answers in
+  [`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md).
   ble.sh evidence:
   [`doc/audit/evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md`](evidence-on-ble-sh-as-a-bash-line-editor-for-independent-prompt-segments-2026-12-20.md).
   Readline kept with a repaint of our own evidence:
@@ -70,8 +80,9 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T09:08:29-05:00.
 - Last updated:
-  2026-12-20T09:40:38-05:00,
-  the fourth revision.
+  2026-12-20T10:06:37-05:00,
+  the fifth revision,
+  after the owner answers of 2026-12-20.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
   at commit `9524be5311bee11b7bde87592be71d759f64db14`,
@@ -80,11 +91,13 @@ Only the project declares work complete (rule `SGO`).
   The `.claude/skills/choosing-technology/SKILL.md` copy is byte-identical:
   `diff` printed nothing and both files hash to that value.
 - Compatibility fingerprint:
-  `68976c7a7260f567e9f10700eda2c12864bb8deaf3112092448c4b1bb7ce4e53`.
+  `e882e8eff33a391a441005c2dc3ec70b2c5ee2019c19f938b0a897798abf93ad`.
   It is the SHA-256 of the RFC 8785 canonical JSON of the input printed in section "Fingerprint input".
   All strings are ASCII;
   set-valued arrays are sorted and no value repeats.
   The computation ran from the same printed input and produced that value.
+  The previous revision's fingerprint was `68976c7a7260f567e9f10700eda2c12864bb8deaf3112092448c4b1bb7ce4e53`;
+  it changed because H3 was rebound to the finished prompt and H6 was added from the owner answers.
 - Active audit owner:
   this Pi run,
   Flyline-only vet,
@@ -92,9 +105,12 @@ Only the project declares work complete (rule `SGO`).
   No second agent wrote this report.
 - Prior compatible report:
   none.
-  No file under `doc/audit/` carries this subject slug before this report.
+  No other file under `doc/audit/` carries this subject slug before this report.
   Repository precedent is recorded in the ledger;
   no prior Flyline vet report exists.
+  This is the same report updated in place for the owner answers,
+  as the continuing task directed,
+  with the compatibility fingerprint refrozen in section "Report metadata".
 - Report lock:
   `~/temp/agent/technology-vet-locks/47abb485fd6bef92002525fa43e0e61ea692bd6de8ffeeacc949e4e18064171d.lock`,
   a create-new lock directory keyed by the SHA-256 of the absolute report path,
@@ -111,13 +127,14 @@ Only the project declares work complete (rule `SGO`).
 {
   "schemaVersion": 1,
   "subject": "a line editor for bash that lets the segments of a prompt be computed and displayed independently of each other",
-  "decisionScope": "Vet Flyline as the bash line editor for prompt segments computed and displayed independently, for the owner requirement record doc/planning/bash-prompt-to-replace-starship.md; the candidate ledger names ble.sh and GNU readline kept with a repaint of our own, whose evidence is in separate linked files.",
+  "decisionScope": "Refrozen 2026-12-20 after the owner answers in doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md: vet Flyline as the bash line editor for prompt segments computed and displayed independently, with whole-segment wrapping bound to the finished prompt and before-enter in full a hard constraint; the candidate ledger names ble.sh and GNU readline kept with a repaint of our own, whose evidence is in separate linked files.",
   "hardConstraints": [
     "H1 bash stays: the line editor runs in bash 5.3.20 on Linux x86-64; replacing readline is allowed and changing to fish or zsh is not",
     "H2 each prompt segment is computed and displayed asynchronously relative to every other segment; one slow segment neither delays nor redraws another",
-    "H3 a prompt segment that does not fit moves as a whole; broken intermediate display during asynchronous rendering is acceptable",
+    "H3 the finished prompt moves or hides a whole prompt segment that does not fit, with its layout declared declaratively in a flexbox-like way; broken intermediate display during asynchronous rendering is acceptable; the line editor is not required to do this as shipped, and Flyline stays a candidate with the change met by an upstream fix or a patched build carried here until it merges",
     "H4 source is inspectable, license is compatible with LGPL-3.0-or-later, and any prebuilt artifact maps to source with a published checksum and release workflow",
-    "H5 runs on Linux x86-64 with bash 5.3.20 and OdyTTY 0.17.5 for one user on a workstation"
+    "H5 runs on Linux x86-64 with bash 5.3.20 and OdyTTY 0.17.5 for one user on a workstation",
+    "H6 before-enter keeps working in full under a replaced readline: rewriting, warning, asking and refusing a line all work, with a test showing that refusing works; if refusing cannot be made to work in Flyline, Flyline is out"
   ],
   "deployment": {
     "architecture": "x86_64",
@@ -144,37 +161,50 @@ Only the project declares work complete (rule `SGO`).
 
 The owner requirement record is
 [`doc/planning/bash-prompt-to-replace-starship.md`](../planning/bash-prompt-to-replace-starship.md),
-section "What the owner requires",
-lines 9 to 42 at commit `ef44c20353b`.
+section "What the owner requires".
+The owner answers that refroze this context are in
+[`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+sections "Whether wrapping a whole segment binds the line editor" and
+"Whether `before-enter` must keep working under a replaced readline".
 Its measured context on 2026-12-20 is Linux x86-64 (CachyOS),
-GNU bash,
+GNU bash 5.3.20,
 the terminal OdyTTY 0.17.5,
 one user and one workstation.
 
-The binding requirements quoted there:
+The binding requirements quoted from the planning record and owner answers:
 
 - bash stays:
   "I'm not moving to fish and I'm not changing anything other than the prompt."
-  At lines 31 to 33.
-  The later answer allows replacing readline (lines 34 to 37).
-- Segment independence and asynchronous rendering:
+  The later answer allows replacing readline:
   "Allow replacing readline,
   but each segment needs to be async vs each other and displayed async vs each other too."
-  At lines 34 to 37.
+- Segment independence and asynchronous rendering:
   "A prompt should be (almost) completely async,
   even if displayed weirdly."
-  At lines 13 to 15.
   A broken display is accepted for async:
   "It's fine if the display is very broken - I know there has to be some sacrifices
   and I'm willing to sacrifice that for async."
-  At lines 16 to 18.
-- Whole-segment wrapping:
+- Whole-segment wrapping and declarative layout:
   "I would expect a better prompt to be able to intelligently wrap the entire clock."
-  At lines 29 to 30.
+  Asked whether that binds the line editor as shipped or the finished prompt,
+  the owner typed:
+  "Finished prompt,
+  but surely we can do more declaratively?
+  flexbox does this perfectly on web."
+  The option it answers says the wrap is met by changing Flyline,
+  a fix sent upstream or a patched build carried here until it merges.
+- `before-enter` in full:
+  the owner chose "In full",
+  whose option text says rewrite,
+  warn,
+  ask and refuse must all work,
+  and Flyline qualifies only if refusing can be made to work there,
+  which needs a test;
+  if it cannot,
+  Flyline is out.
 - No ready-made tool is expected:
   "We've seen enough and we can conclude there's no such thing ready-made."
-  At lines 41 to 42.
-  The planning record says the broad search was therefore not run (lines 141 to 142).
+  The planning record says the broad search was therefore not run.
 
 The planning record's handover says no candidate was run and the repaint of a
 first line under plain readline is an untested idea
@@ -201,23 +231,27 @@ Active overlays:
   all candidates load code into or beside bash.
 
 Hard constraints,
-frozen before candidate ratings:
+refrozen on 2026-12-20 after the owner answers before candidate ratings:
 
 - H1 bash stays:
   the line editor runs in bash 5.3.20 on Linux x86-64;
   replacing readline is allowed and changing to fish or zsh is not.
   Source:
-  owner requirement lines 31 to 37 and measured context.
+  owner requirement section "What the owner requires" and measured context.
 - H2 segment independence:
   each prompt segment is computed and displayed asynchronously relative to every other segment;
   one slow segment neither delays nor redraws another.
   Source:
-  owner requirement lines 13 to 18 and 34 to 37.
-- H3 whole-segment wrapping:
-  a prompt segment that does not fit moves as a whole;
-  broken intermediate display during asynchronous rendering is acceptable.
+  owner requirement section "What the owner requires".
+- H3 finished-prompt whole-segment wrapping and declarative layout:
+  the finished prompt moves or hides a whole prompt segment that does not fit,
+  with its layout declared declaratively in a flexbox-like way;
+  broken intermediate display during asynchronous rendering is acceptable;
+  the line editor is not required to do this as shipped,
+  and Flyline stays a candidate with the change met by an upstream fix or a patched build carried here until it merges.
   Source:
-  owner requirement lines 29 to 30 and 16 to 18.
+  owner requirement section "What the owner requires"
+  and owner answer section "Whether wrapping a whole segment binds the line editor".
 - H4 inspectability,
   license,
   provenance:
@@ -232,31 +266,44 @@ frozen before candidate ratings:
   runs on Linux x86-64 with bash 5.3.20 and OdyTTY 0.17.5 for one user on a workstation.
   Source:
   the brief's measured context.
+- H6 `before-enter` in full:
+  rewriting,
+  warning,
+  asking and refusing a line all work under a replaced readline,
+  with a test showing that refusing works;
+  if refusing cannot be made to work in Flyline,
+  Flyline is out.
+  Source:
+  owner answer section "Whether `before-enter` must keep working under a replaced readline".
 
 That LGPL-3.0-or-later code may combine with GPL-3.0 code is recorded in
 [`doc/decision/music-player-third-party-licenses.md`](../decision/music-player-third-party-licenses.md),
-lines 77 to 81.
+in its section on the Slint license.
 
 ## Frozen criteria and weights
 
-The criteria below were frozen before any candidate-specific rating.
+The criteria in section "Frozen criteria and weights" were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
 No rating or score is assigned in this report because scoring comes after finalist validation,
 which has not run;
-Flyline's hard-gate outcome is recorded from targeted evidence.
+Flyline's hard-gate outcomes are recorded from targeted evidence,
+and H6 is unconfirmed pending a required refusal test.
+The criteria were refrozen with the context on 2026-12-20;
+C2 now covers the finished prompt's layout and C6 includes `before-enter`.
 
 - C1 Segment independence and asynchronous display behavior,
   weight 5:
   whether one slow segment neither delays nor redraws another,
   and whether pending and previous output stay visible while a segment computes.
   Priority comes from the owner's explicit async requirement.
-- C2 Whole-segment layout and wrapping,
+- C2 Finished-prompt whole-segment layout and declarative wrapping,
   weight 4:
-  whether a segment that does not fit moves as a whole and keeps its content;
+  whether a segment that does not fit moves or hides as a whole and keeps its content in the finished prompt,
+  and how declarative that layout is;
   broken intermediate display is accepted,
   settled layout is measured.
-  Priority comes from the owner's clock-wrapping expectation.
+  Priority comes from the owner's clock-wrapping expectation and the flexbox-like declarative direction.
 - C3 Human-auditability of code running inside the shell,
   weight 5:
   source size,
@@ -278,10 +325,13 @@ Flyline's hard-gate outcome is recorded from targeted evidence.
   terminal modes,
   escape queries and protocols required for the editor to work,
   and whether OdyTTY is known to support them.
-- C6 Integration fit for our own segment computation,
+- C6 Integration fit for our own segment computation and `before-enter`,
   weight 3:
-  how segments are declared and how our own segment program would feed them;
-  this does not score `before-enter` because that is an unresolved preference.
+  how declaratively segments are laid out and fed by our own segment program,
+  and how cleanly `before-enter`'s rewrite,
+  warn,
+  ask and refuse fit the editor's key-action model;
+  the full `before-enter` requirement itself is hard constraint H6.
 - C7 Upstream tests and CI strength,
   weight 3:
   unit,
@@ -304,25 +354,22 @@ No criterion is removed from any denominator.
 
 ## Unresolved preferences
 
-These are owner questions,
-not hard constraints and not scored here:
+The owner answered `before-enter` (in full) and whole-segment wrapping
+(finished prompt,
+declarative layout) on 2026-12-20;
+both are now frozen constraints in section "Context and hard constraints".
+Questions that remain open and are not scored here:
 
-- Whether `before-enter` must keep working under a line editor that replaces readline:
-  the owner has not been asked
-  ([`doc/handover/bash-prompt-to-replace-starship.md`](../handover/bash-prompt-to-replace-starship.md),
-  line 32).
-  Each candidate's evidence records what it offers for a function before a typed line is accepted;
-  this report does not reject a candidate on this preference.
 - What computes each prompt segment and in what language:
-  the planning record lists it as a separate dependency to put to the owner
-  (lines 143 to 149).
+  the planning record's "Next step" section lists this as a separate dependency to put to the owner.
   Flyline's custom prompt widget launches an executable command,
   not an in-shell function,
   so this preference affects integration fit.
-- Whether the owner waives or narrows H3 if Flyline's renderer does not move a whole segment:
-  H3 is frozen as a binding requirement from the owner's words;
-  changing it would change Flyline's hard-gate outcome and requires a new screening.
-- Whether a terminal feature required by a candidate must be confirmed against OdyTTY before adoption:
+- How the declarative layout is expressed:
+  the owner asked "surely we can do more declaratively?
+  flexbox does this perfectly on web."
+  No schema or library for the finished prompt's layout has been designed or selected.
+- Whether a terminal feature required by a candidate must be confirmed against OdyTTY 0.17.5 before adoption:
   no candidate code and no OdyTTY probe was run in this evaluation.
 
 ## Query schedule and discovery records
@@ -330,9 +377,9 @@ not hard constraints and not scored here:
 The owner decided that nothing ready-made fits:
 "We've seen enough and we can conclude there's no such thing ready-made."
 That is in [the owner requirement record](../planning/bash-prompt-to-replace-starship.md),
-lines 41 to 42.
-The record then says the broad search the skill offers was not run
-(lines 141 to 142).
+section "What the owner requires".
+The record then says the broad search the skill offers was not run,
+in section "Next step".
 The brief therefore limits discovery to the candidate sources the skill exempts from check-in:
 the agent's general knowledge,
 the owner's picks,
@@ -357,7 +404,7 @@ The literal schedule that was run:
   - `rg -n '"incumbent"' doc/audit/*.md | head -10` showed incumbent patterns in other reports;
     no prior line-editor vet.
   - Planning record sections "Candidates against the requirements"
-    (lines 88 to 124) and "Next step" (lines 139 to 150) named the three line-editor candidates.
+    and "Next step" named the three line-editor candidates.
 - Named-candidate metadata reads with `gh` on 2026-12-20:
   - `gh release view --repo HalFrgrd/flyline` and `gh release view --repo HalFrgrd/flyline --json ...`
     (release v1.11.0,
@@ -388,7 +435,7 @@ The literal schedule that was run:
     the release lists were capped at 10 by `--limit 10` and each returned 10 entries,
     which is recorded as a provider limit and not as saturation of a discovery class.
 
-No query returned new candidates beyond the three below.
+No query returned new candidates beyond the three in section "Candidate ledger".
 The general-knowledge source added no candidate because the owner concluded no
 ready-made tool fits and named bash line editors only.
 
@@ -413,8 +460,8 @@ overlays and screening result.
   published 2026-11-16T20:52:48Z.
 - Discovery source:
   the owner's pick,
-  named at [`doc/planning/bash-prompt-to-replace-starship.md`](../planning/bash-prompt-to-replace-starship.md)
-  lines 97 to 100 and 145;
+  named at [`doc/planning/bash-prompt-to-replace-starship.md`](../planning/bash-prompt-to-replace-starship.md),
+  sections "Candidates against the requirements" and "Next step";
   prior-art research mentions it at
   [`doc/research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md`](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md),
   `Others`.
@@ -425,8 +472,10 @@ overlays and screening result.
   high-trust execution inside the interactive shell,
   native and prebuilt binary boundary.
 - Screening result:
-  passed screening and became a serious alternative;
-  exited on hard constraint H3 in targeted evidence;
+  passed the first screening and became a serious alternative;
+  re-screened and passed under the refrozen context of 2026-12-20;
+  H3 is met by a required change to Flyline,
+  and H6 is unconfirmed pending a refusal test that could not be run;
   not hard-gate confirmed,
   not validated,
   not scored and not recommended.
@@ -440,7 +489,8 @@ overlays and screening result.
   working-tree version `0.4.0-devel4`,
   latest non-prerelease `v0.4.0-devel3`.
 - Discovery source:
-  named in the planning record's Starship bullet (lines 115 to 122) as what bash needs for a right prompt,
+  named in the planning record's Starship bullet in section
+  "Candidates against the requirements" as what bash needs for a right prompt,
   and mentioned in the prior-art research.
 - Base category:
   inspectable open-source local technology.
@@ -461,8 +511,8 @@ overlays and screening result.
   with a repaint of this repository's own.
 - Discovery source:
   incumbent named by the owner's requirement "Allow replacing readline"
-  (planning record lines 34 to 37) and the planning record's line-editor
-  candidate "readline with a repaint of our own" (lines 145 to 146).
+  in section "What the owner requires" and the planning record's line-editor
+  candidate "readline with a repaint of our own" in section "Next step".
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -500,15 +550,16 @@ no candidate code was executed.
   and CI runs bash integration tests on 4.4,
   5.0 and 5.3
   (`.github/workflows/ci.yml:47-85`).
-  Replacing readline is allowed by the owner requirement (lines 34 to 37).
+  Replacing readline is allowed by the owner requirement in section "What the owner requires".
 - H2 segment independence:
   pending targeted evidence.
   The README advertises background prompt widgets
   (`README.md:361-405`);
   source behavior is not read until targeted evidence.
-- H3 whole-segment wrapping:
-  pending targeted evidence.
-  No README or release metadata settles what the renderer does when a right-aligned segment does not fit.
+- H3 finished-prompt whole-segment wrapping:
+  pending targeted evidence in the first screening;
+  superseded by the refrozen context and re-screening,
+  where Flyline stays a candidate with the change met by an upstream fix or patched build carried here.
 - H4 license,
   inspectability and provenance:
   pass at screening.
@@ -577,8 +628,9 @@ Screening evidence record for the gate that settles provenance and license:
   `README.md` section "Licensing & Acknowledgements";
   accessed 2026-12-20.
 - Clone path and commit:
-  `~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
-  `bc658cff3919d6917986253be02ba1588a6843a3`.
+  `~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-2-scratch/flyline-2026-12-20`,
+  `bc658cff3919d6917986253be02ba1588a6843a3`
+  (re-cloned at the same commit after the previous scratch clone expired).
 - Source range and excerpt:
   `LICENSE-MIT:1-3` "MIT License / Copyright (c) 2026 Hal Frigaard";
   `README.md:983` "precompiled binaries & combined works ... governed by the GNU General Public License v3";
@@ -595,10 +647,171 @@ Screening evidence record for the gate that settles provenance and license:
   source and provenance are not hidden,
   and the license is compatible with LGPL-3.0-or-later.
 
+## Re-screening after the owner answers of 2026-12-20
+
+The owner answered both open preferences on 2026-12-20.
+The contract was refrozen:
+H3 binds the finished prompt,
+not the line editor as shipped,
+and `before-enter` working in full is hard constraint H6.
+Screening was run again against these constraints and the source clone at
+`~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-2-scratch/flyline-2026-12-20`,
+commit `bc658cff3919d6917986253be02ba1588a6843a3`.
+No candidate code was executed.
+
+Re-screening outcomes:
+
+- Category fit:
+  pass.
+- H1 bash stays and Linux x86-64:
+  pass,
+  as in first screening.
+- H2 segment independence and asynchronous display:
+  pass with the caveats recorded in the H2 evidence record.
+- H3 finished-prompt whole-segment wrapping and declarative layout:
+  pass at screening.
+  Flyline is no longer required to move or hide a segment as shipped.
+  The owner chose "Finished prompt",
+  typed "Finished prompt,
+  but surely we can do more declaratively?
+  flexbox does this perfectly on web.",
+  and the option text says the wrap is met by changing Flyline,
+  by an upstream fix or a patched build carried here until it merges.
+  The H3 evidence record still records that Flyline's shipped renderer overwrites or grapheme-wraps the right prompt;
+  that is now a required change,
+  not a failure of the candidate.
+  What Flyline would have to change for a whole segment to move or hide,
+  and the source it sits in:
+  - Prompt segments are flattened before layout.
+    `PromptSegment` in `src/prompt_manager.rs` (declaration around
+    `enum PromptSegment`) is rendered by `format_prompt_line`
+    (`src/prompt_manager.rs:1063-1170`) into `TaggedLine`
+    (`crates/flycontent/src/builder.rs:82-102`),
+    whose spans are `TaggedSpan` (`crates/flycontent/src/builder.rs:39-59`).
+    A `WidgetCustom` segment or a CWD segment can produce several spans,
+    and `TaggedSpan.tag` carries semantic tags such as `Tag::PromptCwdWidget`,
+    not a segment group identity.
+    A whole-segment layout needs segment identity and width carried from
+    `PromptSegment` through `format_prompt_line` into layout,
+    or a new segment-level prompt line representation.
+  - The prompt loop in `src/app/ui.rs:680-697` zips left lines and right lines
+    and calls `Contents::write_tagged_line_lrjustified`.
+    It needs a layout step that can place or omit whole segments across rows.
+  - `Contents::write_tagged_line_lrjustified` in `crates/flycontent/src/builder.rs:414-489` is the one function that
+    performs right alignment.
+    It writes the left line first (line 423),
+    computes `target_col = self.width.saturating_sub(r_width)` (line 428)
+    and writes the right line at that column or after a wrapped left line
+    (lines 481-483).
+    Its own doc comment says the right line is skipped when the left wraps,
+    but the code does not skip it.
+    `write_span_internal` (`crates/flycontent/src/builder.rs:325-390`) and
+    `move_to_next_insertion_point` (`crates/flycontent/src/builder.rs:261-322`) wrap per grapheme once the row is full.
+    The change must decide before writing whether the entire segment fits on the row,
+    then either move it to a following row or hide it whole,
+    and fix the left-wrap branch.
+  - There is no declarative flex layout for prompt lines in Flyline.
+    Ratatui `Layout`/`Constraint` appear only in non-prompt surfaces:
+    `crates/flycontent/src/table.rs:302` and `src/app/ui.rs:395-398`.
+    A flexbox-like declarative layout would therefore be our own prompt
+    layer's layout description plus either a new Flyline layout API or a
+    patch in `write_tagged_line_lrjustified` and `create_content`.
+  - Tests for whole-segment move and hide must be added to the builder tests
+    and prompt UI tests;
+    none exist now (`write_tagged_line_lrjustified` is called only from `src/app/ui.rs` and has no test).
+- H4 license and provenance:
+  pass,
+  as in first screening.
+- H5 platform and OdyTTY:
+  pass for Linux x86-64 by metadata;
+  OdyTTY support remains unconfirmed.
+- H6 `before-enter` in full:
+  unconfirmed hard constraint;
+  passes screening only as an inspectable path,
+  and must be proven by a test before Flyline can be called working.
+  The evidence record for `before-enter` in the targeted evidence section
+  records that Flyline replaces readline and has no same-chain refusal action;
+  re-read source adds the following.
+  What is needed for refusing a line:
+  - The existing repository hook uses readline `bind -x` and a two-key macro
+    (`package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash`);
+    Flyline replaces readline's input stream
+    (`src/bash_builtin.rs:291-370`),
+    so an adapted Flyline key binding must be written and tested.
+  - Flyline actions are a static ordered list.
+    `KeyEventAction::run` returns `()` (`src/app/actions/keyboard.rs:315-316`);
+    `handle_key_event` runs every action in the list while the app mode allows
+    (`src/app/actions/keyboard.rs:3596-3605`);
+    `run_bash_command` in `src/app/mod.rs:1316-1381` returns `()`,
+    ignores the shell command's exit status except for logging `evaluate_shell_string` errors (lines 1334-1338),
+    and does not change app mode.
+    Default Enter binds to `submitOrNewline`
+    (`src/app/actions/keyboard.rs:2500-2514`).
+    Therefore a function run by `runBashCommand` cannot stop a later
+    `submitOrNewline` in the same binding by returning a status.
+  - Existing actions that could end or empty a line are unconditional:
+    `Cancel` exits with `ExitState::WithoutCommand`
+    (`src/app/actions/keyboard.rs:667-676`),
+    `ClearBuffer` replaces the buffer with `""`
+    (`src/app/actions/keyboard.rs:704-706`),
+    and `SubmitOrNewline` calls `try_submit_current_buffer`
+    (`src/app/actions/keyboard.rs:630-636`).
+    A binding chain `runBashCommand(fn)+submitOrNewline` can rewrite the line;
+    if `fn` clears or rewrites `READLINE_LINE`,
+    `submitOrNewline` will submit the resulting buffer.
+    Submitting an empty buffer is accepted by Flyline's bash-acceptance test
+    (`src/grammar/command_acceptance.rs:4-45`),
+    so an empty submission would end the editor session without running a command and bash would print a new prompt;
+    whether that is a sufficient refusal/drop for `before-enter` and whether
+    it leaves history and screen clean has not been tested.
+  - A true conditional refusal without that empty-line approximation needs a change in `src/app/actions/keyboard.rs`:
+    make action execution return a flow-control value (continue or stop)
+    or add an action that runs a bash command and cancels the line when the command decides so,
+    with `run_bash_command` in `src/app/mod.rs` exposing that decision.
+    That change is in the same files as the existing action loop and run command.
+  What must be shown before `before-enter` can be called working in full under Flyline:
+  - A test in a disposable HOME and pseudo-terminal,
+    with real bash 5.3.20 and the built `libflyline.so` loaded,
+    driving Flyline's adapted Enter binding must show all four outcomes:
+    rewrite,
+    warn,
+    ask and refuse.
+  - Rewrite replaces the typed line and runs it exactly once,
+    with the rewritten line in history.
+  - Warn prints the message and the typed line still runs.
+  - Ask holds the line and shows the question on the terminal with keys typed ahead answering nothing,
+    and each choice runs,
+    edits or drops the line as before-enter documents.
+  - Refuse/drop does not run the command,
+    leaves the prompt usable,
+    does not corrupt history,
+    and does not use the empty-command submission as a substitute unless the
+    test shows the observable result equals `before-enter`'s drop.
+  - Other submit paths in Flyline's keymap,
+    unfinished multi-line commands,
+    a `read` prompt,
+    a broken rule file,
+    a missing or failing `before-enter` program,
+    and Ctrl+C while the check runs must be covered;
+    the line runs as typed when the check cannot run,
+    and no submit path bypasses the check when a rule holds or refuses.
+  - If the test cannot make refusing work even with a documented patch,
+    Flyline is out by H6.
+  Until that test runs and passes,
+  H6 is unconfirmed and Flyline is not qualified;
+  it is also not yet out on H6.
+
+Re-screening result:
+Flyline remains a serious alternative,
+passes H3 as a change to make,
+and is held at H6 pending the refusal test in section "Re-screening after the owner answers of 2026-12-20".
+No hard-gate failure is recorded in this revision.
+
 ## Targeted evidence for Flyline
 
 Clone path for every source citation in this section:
-`~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
+`~/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-2-scratch/flyline-2026-12-20`,
+re-cloned after the earlier scratch clone expired,
 shallow clone of `https://github.com/HalFrgrd/flyline` at tag `v1.11.0`,
 commit `bc658cff3919d6917986253be02ba1588a6843a3`,
 dated 2026-11-16T20:46:50Z.
@@ -636,10 +849,11 @@ or script was run.
   this is hard constraint H2 and criterion C1.
 - Gate and status:
   H2 targeted evidence;
-  pass with caveats recorded below.
+  pass with caveats recorded in "Evidence record:
+  segment computation and asynchronous display (H2)".
 - Primary URL and section:
   `https://github.com/HalFrgrd/flyline` `README.md` sections "Rich prompts" and "Custom command widget",
-  and the cloned source at the commit above;
+  and the cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `src/bash_builtin.rs:104-180` and `291-310`:
@@ -727,8 +941,8 @@ or script was run.
   not a shell function;
   if the owner's segment code is a shell function it needs a wrapper program
   or an external program.
-  H2 is not the gate that failed;
-  H3 is.
+  H2 remains a pass with these caveats under the refrozen context;
+  no hard failure is recorded on it.
 
 ### Evidence record: right-aligned prompt part that does not fit (H3)
 
@@ -737,14 +951,17 @@ or script was run.
   commit `bc658cff3919d6917986253be02ba1588a6843a3`.
 - Claim and decision relevance:
   what the editor does when the right-aligned part of a prompt line does not fit;
-  the owner requires that a segment that does not fit moves as a whole
+  under the refrozen context H3 binds the finished prompt and Flyline stays a
+  candidate with the change met by an upstream fix or patched build
   (H3 and criterion C2).
 - Gate and status:
   H3 targeted evidence;
-  fail.
+  refrozen after the owner answers:
+  the shipped behavior does not meet the finished-prompt requirement and is recorded as the required change,
+  not as a hard failure of the candidate.
 - Primary URL and section:
   `https://github.com/HalFrgrd/flyline` `README.md` sections "RPS1 / RPROMPT" and "PS1_FILL",
-  and cloned source at the commit above;
+  and cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `README.md:164-171` documents `RPS1`/`RPROMPT` as the right prompt;
@@ -786,16 +1003,22 @@ or script was run.
     but no test calls `write_tagged_line_lrjustified`
     (`rg -n 'lrjustified' src crates tests` matched only the definition and the calls in `src/app/ui.rs:670,685,692`).
 - Outcome and reason:
-  FAIL H3.
-  When the right prompt fits,
+  The shipped behavior fails to move a segment as a whole:
+  when the right prompt fits,
   it is positioned at `width - r_width` and overwrites any left prompt cells already there;
   when `r_width > width`,
   `target_col` saturates to 0 and the right prompt starts at column 0 and wraps grapheme by grapheme;
   when the left line wraps,
-  the right prompt is written after the wrapped left text on the second row rather than moved as a whole.
-  There is no whole-segment move,
+  the right prompt is written after the wrapped left text on the second row rather than moved as a whole;
+  there is no whole-segment move,
   hide or reflow mode.
-  This contradicts the owner requirement at lines 29 to 30 of the planning record.
+  Under the owner answer ("Finished prompt"),
+  this is no longer a failure of Flyline as shipped:
+  Flyline would have to change in the source paths recorded in "Re-screening after the owner answers of 2026-12-20"
+  (`PromptSegment`/`format_prompt_line`,
+  the `create_content` prompt loop,
+  and `Contents::write_tagged_line_lrjustified`),
+  or a patched build carrying that change would be kept here until it merges.
 
 ### Evidence record: shell function before a typed line is accepted
 
@@ -805,14 +1028,19 @@ or script was run.
 - Claim and decision relevance:
   what is offered for running a shell function before a typed line is accepted,
   and whether that function can replace or refuse the line;
-  this is an unresolved owner preference,
-  not a hard gate.
+  this is hard constraint H6 under the refrozen context:
+  rewrite,
+  warn,
+  ask and refuse must all work,
+  and refusing needs a test;
+  if it cannot be made to work in Flyline,
+  Flyline is out.
 - Gate and status:
-  preference evidence;
-  not scored and not used to fail any gate.
+  H6 targeted evidence;
+  unconfirmed pending the refusal test required by the owner answer.
 - Primary URL and section:
   `README.md` sections "Keybindings" and "Launching third party apps";
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
   - `src/bash_builtin.rs:291-310, 352-370`:
@@ -825,8 +1053,8 @@ or script was run.
     lines 8-16 bind Enter and Ctrl+J to a readline macro consisting of two key sequences,
     and lines 153-159 use `bind -m ... -x` and macro bindings to run `__before_enter_check`;
     [`doc/planning/warn-about-or-rewrite-a-typed-command-before-it-runs.md`](../planning/warn-about-or-rewrite-a-typed-command-before-it-runs.md)
-    lines 760-763 state that bash binds Enter and Ctrl+J to a readline macro
-    that runs the check and then a second key sequence.
+    section "The hooks" states that bash binds Enter and Ctrl+J to a readline
+    macro that runs the check and then a second key sequence.
     Under Flyline,
     readline is not the input line editor,
     so those readline bindings are not the active keymap.
@@ -853,14 +1081,19 @@ or script was run.
   Flyline offers `runBashCommand` to run arbitrary configurable bash code on a key binding,
   and that code can inspect and replace `READLINE_LINE` before the buffer is submitted,
   so a binding chain can run a function and then submit a rewritten line.
-  No built-in action was found that makes `runBashCommand` refuse or cancel a
-  following `submitOrNewline` in the same chain;
+  No built-in action was found that makes `runBashCommand` conditionally refuse or
+  cancel a following `submitOrNewline` in the same chain;
   the action loop only stops when the app mode changes,
-  and `run_bash_command` returns `()`.
+  and `run_bash_command` returns `()` and ignores the command result except for logging.
   Existing `bind -x` and readline macro bindings for `before-enter` do not
   survive as the active keymap because Flyline replaces readline.
-  Whether `before-enter` must keep working is left unresolved for the owner;
-  this report does not reject Flyline on it.
+  A possible refusal approximation without a source change is a binding chain
+  that clears `READLINE_LINE` before `submitOrNewline` submits an empty buffer;
+  whether that matches `before-enter`'s drop and what test must show it are
+  recorded in "Re-screening after the owner answers of 2026-12-20".
+  Until that test runs and passes,
+  H6 is unconfirmed;
+  Flyline is neither qualified nor yet out on H6.
 
 ### Evidence record: terminal features needed
 
@@ -877,7 +1110,7 @@ or script was run.
   pass for Linux x86-64,
   pending confirmation of terminal support on OdyTTY 0.17.5.
 - Primary URL and section:
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   GitHub README of `ghreprimand/odytty` at `https://github.com/ghreprimand/odytty`,
   lines 133-154 of the README as read on 2026-12-20;
   accessed 2026-12-20.
@@ -962,7 +1195,7 @@ or script was run.
   H4 targeted evidence;
   pass with serious risks recorded for C3 and C4.
 - Primary URL and section:
-  cloned source at the commit above;
+  cloned source at commit `bc658cff3919d6917986253be02ba1588a6843a3`;
   `https://github.com/HalFrgrd/flyline/releases/tag/v1.11.0`;
   accessed 2026-12-20.
 - Source ranges and excerpts (path relative to clone):
@@ -1225,7 +1458,8 @@ or script was run.
   for a line editor;
   CI runs on push and pull request;
   gaps are absent coverage/fuzz/property/mutation evidence,
-  no test for the whole-segment right-prompt behavior that fails H3,
+  no test for whole-segment right-prompt move or hide (the H3 change),
+  no test that an adapted `before-enter` can refuse a line under Flyline (H6),
   and the integration tests require Docker buildx and network access to build images and bash sources.
   Test duration and pass rate were not measured because the execution gate was not passed.
 
@@ -1244,11 +1478,11 @@ or script was run.
   low-signal strong activity with sparse public support.
 - Primary URL and access date:
   GitHub REST and search API for `HalFrgrd/flyline` accessed 2026-12-20;
-  the sampled items and counts are restated below.
+  the sampled items and counts are restated in the Measurements list of this evidence record.
 - Measurements:
   - Search `repo:HalFrgrd/flyline updated:>=2025-12-20 is:issue` returned 344 total;
     `is:pr` returned 740 total;
-    the sampled numbers and their states are restated below.
+    the sampled numbers and their states are restated in the Measurements list of this evidence record.
   - Top 10 most recently updated issues:
     1096 (open,
     0 comments,
@@ -1377,14 +1611,20 @@ Inventory of consumed line-editor responsibilities and Flyline parity:
 - Right prompt and whole-segment wrapping:
   incumbent bash/readline has no right prompt or segment overflow logic;
   Flyline adds `RPS1`/`RPROMPT`,
-  but its layout fails the owner's whole-segment wrap requirement as recorded under H3.
-  Parity is absent.
+  and its shipped layout overwrites or grapheme-wraps the right prompt.
+  Under H3 the finished prompt must wrap whole segments declaratively,
+  so Flyline needs the source change recorded in "Re-screening after the owner answers of 2026-12-20";
+  parity is not present as shipped,
+  and the change is the accepted route.
 - `before-enter` bash hook:
   the incumbent hook uses readline `bind -x` and a two-key readline macro
   (`package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash:8-16,153-159`);
   readline is replaced by Flyline,
-  and Flyline's `runBashCommand` action rewrites the line but has no same-chain refusal action.
-  Parity is absent unless `before-enter` gains a Flyline-specific hook or the owner drops the preference.
+  and Flyline's `runBashCommand` action rewrites the line but has no conditional same-chain refusal action.
+  Under H6 parity is required in full and needs the refusal test and possibly the action-contract change recorded in
+  "Re-screening after the owner answers of 2026-12-20".
+  Until that test passes,
+  parity is unproven and Flyline is not qualified.
 - History and completion:
   Flyline provides its own history backend and completion integration
   (`README.md:452-591`,
@@ -1404,7 +1644,7 @@ Inventory of consumed line-editor responsibilities and Flyline parity:
 
 Removal of the incumbent is not recommended here:
 this report makes no recommendation,
-and the replacement candidate failed H3.
+and replacement parity for H3 and H6 is unproven pending the changes and test recorded in section "Re-screening after the owner answers of 2026-12-20".
 
 ### Human-auditability overlay
 
@@ -1442,7 +1682,8 @@ Measured in this run:
   prompt widgets,
   agent mode,
   `runBashCommand`,
-  completion subshells and diagnostic commands listed above;
+  completion subshells and diagnostic commands listed in "Evidence record:
+  production source and source quality";
   filesystem writes for optional history,
   completion scripts and logs;
 - UI and rendering surface:
@@ -1493,7 +1734,9 @@ unused features receive no positive weight.
   the cdylib exports `flyline_struct` and C callbacks
   (`src/bash_builtin.rs:35-85,220-233`).
 - Build scripts:
-  `build.rs:1-60` documented above.
+  `build.rs:1-60` documented in "Evidence record:
+  license,
+  dependency surface and build provenance (H4)".
 - Source archive and checksum:
   archive and sidecar published at the v1.11.0 release;
   sidecar text `40b30c88aabc8baf23e547af9ffd3388cbfa4b044df1ab53f2ba997a66bf436a`.
@@ -1515,7 +1758,9 @@ unused features receive no positive weight.
   `SOURCE_DATE_EPOCH` is honored by `build.rs` for embedded time strings.
 - Outcome and reason:
   source-to-artifact mapping is present and the published checksum matches the asset listing;
-  this gate passes with the reproducibility limits above.
+  this gate passes with the reproducibility limits recorded in "Evidence record:
+  license,
+  dependency surface and build provenance (H4)".
 
 ## External execution manifest for Flyline
 
@@ -1631,7 +1876,8 @@ so that running it is a separate approved step.
     `docker buildx bake` in integration tests,
     `python3` pty script,
     `sleep` in tests,
-    and the runtime subprocesses listed above;
+    and the runtime subprocesses listed in "Evidence record:
+    production source and source quality";
   - network endpoints:
     crates.io and GitHub git dependencies during dependency fetch;
     Docker image registries (`ghcr.io`,
@@ -1672,6 +1918,11 @@ so that running it is a separate approved step.
   failure,
   cleanup and stop conditions:
   success would require the build to complete and `cargo test --release --lib` to pass with the expected test names;
+  for H6 qualification an additional disposable-HOME pseudo-terminal test of
+  adapted `before-enter` under Flyline must run and pass the rewrite,
+  warn,
+  ask and refuse cases described in "Re-screening after the owner answers of 2026-12-20";
+  that test harness does not exist yet and its exact command is not defined here;
   failure stops the run and keeps the complete output once under its own log path outside the repository;
   any undeclared command,
   write,
@@ -1702,11 +1953,17 @@ so that running it is a separate approved step.
   Per-segment child commands,
   non-blocking polling and default previous-output placeholder;
   whole-prompt repaint and idle refresh slowdown are recorded.
-- H3 whole-segment wrapping of a segment that does not fit:
-  fail.
-  `write_tagged_line_lrjustified` overwrites or grapheme-wraps the right line
-  and writes it after a wrapped left line;
-  it does not move a segment as a whole.
+- H3 finished-prompt whole-segment wrapping and declarative layout:
+  pass under the refrozen context,
+  with the required change recorded.
+  The shipped `write_tagged_line_lrjustified` overwrites or grapheme-wraps the
+  right line and writes it after a wrapped left line;
+  under the owner answer the finished prompt binds this requirement,
+  and Flyline stays a candidate with an upstream fix or a patched build carried here until it merges.
+  The source to change is recorded in "Re-screening after the owner answers of 2026-12-20"
+  (`PromptSegment`/`format_prompt_line`,
+  the `create_content` loop,
+  and `Contents::write_tagged_line_lrjustified`).
 - H4 license,
   inspectability and publication provenance:
   pass with reproducibility limits.
@@ -1716,8 +1973,18 @@ so that running it is a separate approved step.
 - H5 platform and OdyTTY 0.17.5:
   pass for Linux x86-64 by metadata;
   OdyTTY terminal feature support remains unconfirmed because no terminal probe or candidate run happened.
+- H6 `before-enter` in full:
+  unconfirmed.
+  Flyline replaces readline and its key action contract has no conditional refusal after `runBashCommand`;
+  an empty-buffer submission approximation and a conditional-action source change are both recorded,
+  and the owner requires a test showing refusing works.
+  No test was run because candidate execution is forbidden in this evaluation.
+  If no change or patched build makes refusing work,
+  Flyline is out by H6.
 
-Flyline is exited on hard constraint H3 at targeted evidence.
+Flyline remains a serious alternative;
+no hard-gate failure is recorded in this revision,
+and H6 holds hard-gate confirmation pending a refusal test.
 It is not hard-gate confirmed,
 not validated,
 not scored,
@@ -1741,11 +2008,13 @@ Pros:
 
 Cons:
 
-- Fails the whole-segment wrapping requirement:
+- H3 needs a change to Flyline's shipped renderer:
   right prompt overflow overwrites or splits the segment,
-  and no whole-segment overflow mode exists.
+  no whole-segment overflow mode exists,
+  and the declarative flexbox-like layout is not present for prompt lines.
 - Existing `before-enter` bash key bindings rely on readline `bind -x` and macros and would stop working;
-  Flyline has `runBashCommand` but no documented same-action refusal.
+  Flyline has `runBashCommand` but no conditional same-action refusal;
+  H6 qualification needs a test and possibly a patched action contract.
 - Very large dependency and unsafe FFI surface inside the interactive shell:
   279 locked packages,
   12 git entries from five same-author repositories,
@@ -1765,7 +2034,8 @@ Cons:
   unconfirmed on OdyTTY 0.17.5.
 - Public issue support in the sampled recent issues is sparse and maintainer concentration is high;
   recent December merges are newer than the latest release.
-- No test covers right-prompt overflow/wrapping,
+- No test covers right-prompt whole-segment move or hide,
+  no test covers an adapted `before-enter` refusing a line under Flyline,
   and no coverage,
   fuzz or mutation evidence was found.
 
@@ -1809,6 +2079,14 @@ Cons:
   (`display.c:898-904`).
   The idea remains untested;
   notes were written outside the repository for the readline candidate run.
+- Owner answers reading:
+  the answers in
+  [`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md)
+  and in the planning record's "What the owner requires" section match the brief:
+  wrapping binds the finished prompt with a declarative direction,
+  and `before-enter` must work in full with a test for refusing.
+  No disagreement with the brief on these answers;
+  the declarative layout has no design or selected form yet.
 - Narrowed candidate reading:
   this report treats Flyline as its own candidate only;
   ble.sh and GNU readline kept with a repaint of our own are linked in the
@@ -1823,8 +2101,11 @@ Cons:
   binary,
   script or `source` of Flyline or ble.sh;
   no bash or terminal probe.
+  In particular the H6 refusal test and any H3 layout-change test were not run.
 - The external execution manifest is written but not approved or run;
   finalist validation and scoring are not reached.
+  The H6 refusal test must be added and executed before Flyline can qualify,
+  and the H3 change must be built before the finished-prompt layout can be tested.
 - No compile or test result confirms bash 5.3.20 compatibility,
   loading via `enable -f`,
   OdyTTY 0.17.5 behavior,
@@ -1850,8 +2131,10 @@ Cons:
   no validated finalist for Flyline.
   Flyline passed discovery and screening,
   became a serious alternative,
-  then failed hard constraint H3 at targeted evidence.
-  It is exited and not recommended.
+  and was re-screened under the owner answers;
+  H3 is met by a required change to Flyline,
+  and H6 holds hard-gate confirmation pending a refusal test that could not be run.
+  Flyline is neither qualified nor yet out on H6.
 - Recommendation:
   none.
 - Score:

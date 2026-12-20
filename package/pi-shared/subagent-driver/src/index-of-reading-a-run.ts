@@ -46,8 +46,41 @@ export {
   START_WITHOUT_A_RUN_FILE_NAME,
   type StartThatEndedWithoutARun,
   type WaitThatEndedAStart,
+  startWithCpuThrottlingOf,
+  startWithThrottlingOfItsUnit,
   writeAStartThatEndedWithoutARun,
 } from './a-start-that-ended-without-a-run.ts';
+
+/**
+ The CPU quota, CPU use and throttling counters a start reads from its own unit's control group, which the ending line and the
+ summary carry when the unit was throttled and which the feed records when Pi first answers.
+ */
+export {
+  CGROUP_ROOT,
+  type CpuQuota,
+  type CpuStatCounters,
+  type CpuThrottlingOfAStart,
+  cgroupFolderOfThisProcess,
+  cgroupPathInSelfCgroup,
+  cpuThrottlingInCgroup,
+  cpuThrottlingOfThisProcess,
+  cpuUsageMicrosecondsOfThisProcess,
+  parseCpuMax,
+  parseCpuStat,
+} from './cpu-of-a-start.ts';
+
+/**
+ The smallest CPU share a Pi run may be started with and the measurement it rests on, which the launcher, the batch list's reader
+ and the frame command refuse a smaller value with.
+ */
+export {
+  MEASURED_START_CPU_MICROSECONDS,
+  MINIMUM_CPU_PERCENT_BASIS,
+  MINIMUM_CPU_PERCENT_MEASUREMENT,
+  MINIMUM_CPU_PERCENT_OF_A_RUN,
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
 
 /**
  The record a run writes of the Pi session file it keeps, as soon as Pi names it, and the reader a start takes it from: a run whose

@@ -240,7 +240,8 @@ await describe({
             const lines = await localRunCommitTemplateLines({ dir: directory.path, },);
             expect(lines,).toHaveLength(2,);
             expect(lines[0],).toContain('run-commit template wt-a',);
-            expect(lines[0],).toContain('remove the file when the template is no longer needed',);
+            expect(lines[0],).toContain('a warm cache, not a machine',);
+            expect(lines[0],).not.toContain('remove the file',);
           },
         },),
         it({
