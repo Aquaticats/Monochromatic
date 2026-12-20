@@ -1177,10 +1177,12 @@ fn an_index_lock_whose_holder_is_gone_is_served_as_a_dirty_source() {
         writer.as_path(),
         b"#!/bin/sh\nprintf 'a lock left by a process that has gone\\n' > \"$1\"\nexit 0\n",
     );
-    let status: std::process::ExitStatus = Command::new(writer.as_path())
-        .arg(lock.as_path())
-        .status()
-        .expect("the short-lived writer runs");
+    let mut write_lock: Command = Command::new(writer.as_path());
+    write_lock.arg(lock.as_path());
+    let writer_child: std::process::Child =
+        spawn_owned(&mut write_lock).expect("the short-lived writer runs");
+    let status: std::process::ExitStatus =
+        wait_within(writer_child, FIXTURE_GIT_BOUND).expect("the short-lived writer ends");
     assert!(
         status.success(),
         "the writer left the lock and ended: {status}"
