@@ -141,6 +141,11 @@ function conversationOf({
     skipped,
     unknownKindCounts,
     unreadableLineCount,
+    nonConversationKindCounts: new Map<string, number>(),
+    readByteRange: {
+      startByte: 0,
+      endByte: 0,
+    },
   };
 }
 
