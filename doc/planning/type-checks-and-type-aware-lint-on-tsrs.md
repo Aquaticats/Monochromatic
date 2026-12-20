@@ -13,6 +13,68 @@ the owner's decision on the order of the move,
 the full-repository lint comparison,
 the plugin suites on `tsrs/sync` and `tsrs/ast`,
 and the `tsrs --api` check for #6268.
+Updated 2026-12-20 with the stable 7.1.0 comparison below.
+
+## The stable 7.1.0 comparison, 2026-12-20
+
+The repository moved from `tsrs` 7.1.0-rc.5 to `tsrs` 7.1.0 on 2026-12-20,
+after the daily update's unused weval patch was removed and `tsrs` 7.1.0 resolved.
+`tsrs --version` on npm `tsrs@7.1.0` printed
+`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
+The release candidate printed `7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`,
+and the workspace `typescript` pin stays `7.1.0-beta` (`pnpm-workspace.yaml`).
+The comment beside that pin says to revisit it on 7.1.0 stable;
+changing it belongs with the plugin and lint-backend steps, which this step leaves alone.
+
+What changed between the two `tsrs` releases,
+from `gh api repos/oxc-project/tsrs/compare/v7.1.0-rc.5...v7.1.0`,
+is twelve commits:
+`feat(port): move to TypeScript 7.1.2` (#1426),
+incremental memory changes #1423 and #1424,
+lint diagnostic-source prefix #1413,
+binder and refactor commits #1407, #1418, #1419, #1420, #1421 and #1425,
+#1415 macOS test fixes and #1428 the release preparation.
+The cumulative `gh release view v7.1.0` notes also list #1248,
+which gives each `.tsbuildinfo` a `tsrsVersion` and rejects a cache from another tsrs build;
+that landed before 7.1.0-rc.1, not after 7.1.0-rc.5.
+`tsrs-filter` still deletes `dist/**/*.tsbuildinfo` and `.cache/typescript/**/*.tsbuildinfo`
+before every run (`package/monorepo-task/core-exec/src/tsrs-filter.ts`),
+because the stale-cache defect it works around (microsoft/typescript-go#2666)
+is not fixed by anything in 7.1.0.
+
+On 7.1.0 every `lint.types` check in the before-update pass of the 2026-12-20 journal was run once,
+with its combined `buildAndLint.types` task where the journal used that:
+232 checks in all (207 TypeScript-kind and 25 Rust-kind names, three of which also run tsrs).
+Each ran with `pants --no-pantsd --no-local-cache export-codegen` through
+`package/environment/launcher/src/bin/launcher.ts exec -- pants ...`.
+All 232 ran (every output carried a `Starting: Running the` line naming its adhoc_tool) and all 232 passed.
+Two results differ from the before-update pass:
+
+- `package/logger/core.fuzz`:
+failed TS2307 before, passed after.
+The main checkout's TS2307 was already red in both passes of the journal;
+the same 7.1.0-rc.5 binary run directly in the worktree also passes,
+so I did not reproduce that missing-module failure and it is not a 7.1.0 finding.
+- `package/terminal/app`:
+timed out at 610.3 s before, passed in 204.0 s after.
+The same journal's second pass also passed it on 7.1.0-rc.5 in 108.5 s,
+so that difference is the time bound and not a compiler finding.
+
+No other check differed from the before pass.
+A planted `number = 'string'` error in `package/container-limit/core/src/index.ts`
+made `//package/container-limit/core:lint.types` fail with TS2322 on 7.1.0,
+and the line was removed again.
+
+The cache key was measured on 2026-12-20:
+`pants --no-pantsd dependencies --transitive //package/logger/core.fuzz:lint.types`
+lists only `//.gitignore` and that package's own files,
+with no lockfile, no `node_modules` and no other package's built files.
+A default run of `//package/container-limit/core:lint.types` after this step's lock change
+did start the tool rather than answer from cache,
+but the listing still shows the compiler and `node_modules` are not inputs in it.
+The comparison therefore used `--no-local-cache` on every check and counted the runs.
+This note describes the cache key only; whether the lock or the compiler belongs in it
+is open for another round.
 
 ## Issue 6965 and what the owner decided
 
