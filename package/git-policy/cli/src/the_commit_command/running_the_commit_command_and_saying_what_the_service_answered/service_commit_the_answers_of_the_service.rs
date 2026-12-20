@@ -203,10 +203,10 @@ pub(crate) fn the_answer_of_the_service(
                 .events
                 .iter()
                 .filter(|event| {
-                    matches!(
+                    return matches!(
                         event,
                         crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent::Warning { .. }
-                    )
+                    );
                 })
                 .cloned()
                 .collect();
