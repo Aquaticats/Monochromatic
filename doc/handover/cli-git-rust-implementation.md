@@ -122,6 +122,32 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   and why the end-of-round deletion missed it,
   is not yet traced;
   that trace comes before the next Pants move round.
+- **Pants damages its own store while release 2.33.2 runs**
+  ([the record](../troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md)).
+  The daily update of 2026-12-20 01:29 failed on a damaged shard and landed nothing;
+  two reruns that morning failed the same way,
+  the second with Pants processes crashing inside LMDB.
+  Open at 08:20:52:
+  the round `pants-2-34-0-which-opens-its-store-once-in-a-process` moves the repository to Pants 2.34.0,
+  which holds Pants' own fix;
+  the user unit `pants-store-shared-lock-holder.service` (started 08:19:30,
+  script `hold-a-shared-lock-on-every-shard-of-the-pants-store.py` in the state folder) holds a shared lock on every
+  shard's lock file until then,
+  and is stopped once that round has landed and a trace shows one open of a lock file for a run;
+  if a shard answers `MDB_READERS_FULL` before that,
+  stop the unit,
+  let one Pants run pass,
+  and start it again;
+  a shard is moved aside only while that unit runs or no other Pants process does;
+  and the daily update is run again by hand only after Pants 2.34.0 is in the main checkout
+  (its third run of that morning is read for holds and markers it wrote from false failures).
+- **The Pi plugin refresh cannot find `pants`:**
+  `pi-plugins-refresh.service` has failed since 2026-12-19T22:48:34-05:00 with `spawn pants ENOENT`,
+  because its unit's `PATH` holds no `pants` since Mise went;
+  the round `pi-plugins-refresh-finds-pants-under-its-units-own-path` mends it,
+  and the real unit is started by hand after that round lands.
+  The three plugins' built files were built by hand at 08:08,
+  so Pi loads current files meanwhile.
 - **Queueing a brief**:
   the helper every `queue-*.py` script read,
   `queue-cargo-shadow-reload-free-install.py`,
