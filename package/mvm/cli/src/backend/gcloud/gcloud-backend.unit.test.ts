@@ -803,6 +803,17 @@ await describe({
           vcpus: 4,
           zone: 'northamerica-northeast1-a',
         },);
+        const armType = machineTypeOfRecord({
+          value: {
+            architecture: 'ARM64',
+            guestCpus: 1,
+            memoryMb: 2_048,
+            name: 'n4a-highcpu-1',
+            zone: 'us-east1-b',
+          },
+          what: 'machine-types list',
+        },);
+        expect(armType.architecture,).toBe('ARM64',);
         expect(() => machineTypeOfRecord({
           value: { name: 'x', zone: 'z', },
           what: 'machine-types list',
@@ -1925,6 +1936,43 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a',);
+      },
+    },),
+    it({
+      name: 'leaves an ARM64 type out of the default amd64 image sizes and lists it for an arm64 image',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            machineTypes: [
+              ...standardMachineTypes(),
+              {
+                architecture: 'ARM64',
+                guestCpus: 4,
+                memoryMb: 8_192,
+                name: 'c4a-highcpu-4',
+                zone: 'northamerica-northeast1-a',
+              },
+            ],
+            project: 'blue-example-project',
+            zones: standardZones(),
+          },
+        },);
+        const amd64 = await runGcloudCli({
+          args: ['sizes',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(amd64.exitCode,).toBe(0,);
+        expect(amd64.stdout,).not.toContain('c4a-highcpu-4',);
+        const arm = await runGcloudCli({
+          args: ['sizes', '--image', 'ubuntu-2404-lts-arm64',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(arm.exitCode,).toBe(0,);
+        expect(arm.stdout,).toContain('c4a-highcpu-4',);
       },
     },),
     it({

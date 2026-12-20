@@ -87,6 +87,7 @@ type StandInMachineType = {
   readonly zone: string;
   readonly guestCpus: number;
   readonly memoryMb: number;
+  readonly architecture?: string;
 };
 
 /**
@@ -455,6 +456,7 @@ function listMachineTypes({
     },)
     .map(function oneType(type,) {
       return {
+        ...((type.architecture === undefined) ? {} : { architecture: type.architecture, }),
         guestCpus: type.guestCpus,
         kind: 'compute#machineType',
         memoryMb: type.memoryMb,

@@ -56,6 +56,7 @@ export type WorldMachineType = {
   readonly zone: string;
   readonly guestCpus: number;
   readonly memoryMb: number;
+  readonly architecture?: string;
 };
 
 /**

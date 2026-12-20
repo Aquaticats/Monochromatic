@@ -714,11 +714,19 @@ a name-conflict refusal leaves another caller's machine alone.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 20 GiB boot disk whose type follows the machine family:
 N4,
+N4A,
+N4D,
 C3,
-C4 and C4A take `hyperdisk-balanced`,
+C4,
+C4A,
+C4D and C4N take `hyperdisk-balanced`,
 and N2 and E2 take `pd-balanced`,
-because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
+because Compute Engine refuses `pd-balanced` for `n4-highcpu-4` and `n4a-highcpu-1`
 (`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
+A choice by floors takes only machine types whose architecture matches the image:
+the default amd64 image excludes ARM64 types such as `n4a-highcpu-1` and `c4a-highcpu-4`,
+and an `arm64` image name takes only ARM64 types
+(`doc/troubleshooting/compute-engine-arm64-machine-types-need-an-arm64-image.md`).
 When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 

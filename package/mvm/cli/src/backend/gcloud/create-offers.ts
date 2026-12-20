@@ -21,6 +21,7 @@ import {
 import type { Backend, } from '../types.ts';
 import {
   GCLOUD_MACHINE_TYPE_ENV,
+  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import {
@@ -212,6 +213,7 @@ export async function listGcloudPricedOffers({
    Ordered plan of priced options.
    */
   const plan = await chooseGcloudCreatePlan({
+    architecture: gcloudImageArchitectureOf(args.image,),
     named,
     ...((args.provisioningModel === undefined) ? {} : { model: args.provisioningModel, }),
     overrideOptions,
