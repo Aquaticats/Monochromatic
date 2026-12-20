@@ -27,7 +27,9 @@ Only the project declares work complete (rule `SGO`).
   read the installed package metadata and ELF dynamic links;
   read the official patch lists,
   Savannah bug sample and `bug-bash` archive sample;
-  measured the source surface and counts.
+  measured the source surface and counts;
+  and read whole the repaint prototype record at commits `e3531a5443f` and `bd6b52a9545`,
+  then reread the grown owner requirement record.
 - Checked:
   every cited source line against the patched source tree;
   every cited repository line against the `main` checkout;
@@ -36,16 +38,18 @@ Only the project declares work complete (rule `SGO`).
   the installed Bash binary's shared libraries;
   the Flyline run's readings against source,
   with rejected readings named in section "Other readings checked against source";
+  the repaint prototype's screen captures against the source readings;
   and the screening gates and evidence-record fields the skill asks for.
 - Left open:
   no candidate build,
   installer,
-  test,
-  interactive script or pty experiment was run;
-  the execution manifest is written and not run;
-  the repaint of a prompt's first line is an untested idea with no source in this repository;
-  whether `before-enter` must keep working is an unresolved owner preference,
-  not a constraint;
+  test or interactive script was run by this evidence task;
+  the execution manifest written here was not run by this task;
+  the repaint prototype ran later in a separate task and its record is cited in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline";
+  the repaint has no implementation in this repository;
+  the declarative prompt layout the owner asks for is not shown by the prototype;
+  the full `before-enter` path under the repaint was not run;
   the installed Bash package links the system readline 8.3.6 library,
   not the bundled `lib/readline` copy;
   the system readline 8.3.6 source was not read;
@@ -106,9 +110,10 @@ Every evidence record in this file inherits these fields unless it states otherw
 - Claim and evidence labels:
   source-read claims are marked "source read";
   command-output claims name the command and exit status;
-  untested repaint behavior is marked "untested";
+  runtime repaint claims are marked "runtime experiment record";
+  untested behavior is marked "untested";
   no behavior claim rests on a stand-in string or fixture,
-  and no runtime behavior of the repaint was measured.
+  and this evidence task measured no repaint runtime itself.
 
 ## Candidate ledger row
 
@@ -140,22 +145,26 @@ Every evidence record in this file inherits these fields unless it states otherw
   managed-service and proprietary-vendor overlays are not applicable,
   for the reasons in section "Overlays and gates not applicable".
 - Screening result:
-  no screening hard gate is proven failed by the source and metadata evidence;
+  no screening hard gate is proven failed by the source,
+  metadata and runtime evidence;
   category fit,
   license,
   source availability,
   inspectability,
   security boundary,
   platform and the existence of a validation path pass;
-  hard-constraint fit for independent asynchronous segments
-  with the proposed repaint is pending targeted runtime evidence;
+  hard-constraint fit is pass with recorded limits from the runtime repaint experiment;
+  the repaint worked in the plain reserved-row case,
+  and whole-segment wrap worked when the prompt reserved two rows;
+  the experiment's wrong display cases and unshown declarative layout remain recorded limits;
   native and build provenance pass on the upstream source mapping
-  with the distro binary's build recipe recorded as unverified.
-  Targeted source evidence is recorded in this file.
+  with the distro binary's build recipe recorded as unverified;
+  the owner resolved `before-enter` to work in full under a replaced readline,
+  while the full hook path under the repaint was not run.
+  Targeted source and runtime evidence are recorded in this file.
   Lifecycle:
   screened with targeted evidence recorded,
-  not hard-gate confirmed,
-  not validated and not scored.
+  not scored and not recommended.
 
 ## Screening hard gates
 
@@ -206,17 +215,20 @@ substitution and brace expansion, and a slew of other features.
   allows replacing readline,
   and requires each prompt segment to be asynchronous against the others
   and displayed asynchronously against the others.
-  The owner accepts a broken display for asynchronous rendering
-  and expects a segment that does not fit to move as a whole.
+  The owner accepts a broken display for asynchronous rendering,
+  expects a segment that does not fit to move as a whole,
+  requires a declarative layout when wrapping a whole segment,
+  and requires `before-enter` to keep working in full under a replaced readline.
 - Base gate and status:
   screening hard gate,
   hard-constraint failure;
-  pending targeted runtime evidence,
-  with no source-proven hard-constraint failure.
+  pass with recorded limits from the runtime repaint experiment.
 - Primary source:
   owner requirement record,
   section "What the owner requires",
-  lines 13 to 37,
+  lines 13 to 55,
+  the repaint prototype record,
+  section "Answer",
   and the owner answer record,
   section "Which requirement gives way".
 - Source excerpts:
@@ -244,7 +256,41 @@ substitution and brace expansion, and a slew of other features.
   but each segment needs to be async vs each other and displayed async vs each other too."
 ```
 
-- Source findings that bear on each constraint:
+```text
+# doc/planning/bash-prompt-to-replace-starship.md:41-55
+- Wrapping a whole segment binds the finished prompt,
+  and the layout is to be declared:
+  "Finished prompt,
+  but surely we can do more declaratively?
+  flexbox does this perfectly on web."
+  Flexbox is the inspiration,
+  not the model to copy:
+  "I was saying flexbox only as an inspiration..."
+- `before-enter` keeps working in full under a replaced readline:
+  the owner chose "In full",
+  which covers rewriting,
+  warning,
+  asking and refusing.
+- Nothing ready-made is expected to fit:
+  "We've seen enough and we can conclude there's no such thing ready-made."
+```
+
+- Runtime evidence excerpt:
+
+```text
+# doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md:1047-1059
+Yes:
+a process other than bash can repaint the first line of a two-line prompt
+one segment at a time while readline waits on the second line and the user types,
+...
+In the recorded run:
+every segment appeared when its own result arrived,
+typing on the second line kept working,
+history search kept both lines,
+and whole-segment wrapping to a reserved second row moved the clock segment as a whole.
+```
+
+- Source and runtime findings that bear on each constraint:
   - Bash stays:
     pass;
     the installed shell is GNU Bash `5.3.20-3`,
@@ -261,39 +307,65 @@ substitution and brace expansion, and a slew of other features.
     `PS1` expands synchronously through one `decode_prompt_string` call,
     command substitutions wait before returning,
     and readline redraws its cached prompt string after key dispatch.
-    The proposed repaint could supply independent background computation and
-    direct terminal writes for the prompt prefix,
-    but its source does not exist and no run tested it.
+    The runtime experiment showed a separate process repainting reserved first-line rows
+    one segment at a time while readline waited and the user typed;
+    it also showed wrong display cases when the cursor left the prompt row,
+    when readline added or dropped a row,
+    when a row was wider than the window,
+    and when a segment arrived after Enter.
     See sections "Prompt computation,
     screen delivery and segment independence",
     "Readline state for a drawn prompt",
     "External writes while readline waits",
-    "Traps and hooks while readline waits" and "PS1 re-expansion and changed-prompt redraw".
+    "Traps and hooks while readline waits",
+    "PS1 re-expansion and changed-prompt redraw" and "Runtime evidence:
+    repaint of a prompt's first line under plain readline".
   - Broken display is accepted:
     the owner explicitly accepts a very broken display for asynchronous
     rendering in the owner record at lines 17 to 18;
-    no display-quality constraint is inferred from that answer.
-  - Whole-segment wrap:
+    the runtime experiment's wrong displays all mended at the next prompt,
+    with corrupted rows left in scrollback,
+    and the owner's words accept that display cost for asynchronous rendering.
+  - Whole-segment wrap and declarative layout:
     readline has no right-aligned region or segment-level overflow policy;
     visible prompt text wraps at the terminal width by character columns.
-    A repaint of our own would own that layout,
-    and its behavior is untested.
-    See section "Right-aligned part when it does not fit".
+    The owner requires whole-segment wrapping on the finished prompt
+    and a declarative layout,
+    with flexbox as inspiration and not a model to copy.
+    The runtime experiment's whole-segment wrap was right with two reserved rows:
+    row 1 held `USER` and `GIT`,
+    row 2 held the entire clock segment,
+    and prompt row 3 and typed text stayed intact.
+    The same wrap was wrong with one reserved row,
+    a single segment wider than the window was truncated,
+    and the prototype layout is Python code rather than a declarative layout.
+    See sections "Right-aligned part when it does not fit" and "Runtime evidence:
+    repaint of a prompt's first line under plain readline".
   - `before-enter`:
-    no owner answer says whether `before-enter` must keep working;
-    the handover records the question as one to ask the owner,
-    and this file records it as an unresolved preference,
-    not a constraint.
+    the owner chose "In full" for `before-enter` under a replaced readline,
+    covering rewriting,
+    warning,
+    asking and refusing,
+    at owner requirement record lines 49 to 53.
+    The candidate keeps readline,
+    so the existing `bind -x` hook path remains present;
+    the runtime experiment did not run the hook,
+    but its synthetic `bind -x` command returning 0 left both rows intact
+    and one returning 124 shifted the prompt row.
     See section "Shell function before an accepted line and before-enter".
 - Corroboration and counterevidence:
   the source evidence confirms that the incumbent has no asynchronous segment facility;
-  no evidence shows the proposed repaint is impossible.
-  The only test of the repaint would be an execution task.
+  the runtime experiment confirms the repaint works in the plain case and with reserved rows,
+  while recording wrong cases and limits;
+  no hard-constraint failure is proven.
 - Outcome:
-  pending targeted runtime evidence;
-  no screening hard-constraint failure is proven.
-  The candidate remains screened with targeted evidence,
-  not validated.
+  hard gate,
+  pass with recorded limits;
+  the repaint's plain async segment display and whole-segment wrap with reserved rows are shown,
+  the owner accepts the broken display cases,
+  and the declarative layout,
+  full `before-enter` under the repaint and OdyTTY behavior are not shown.
+  This is not a full validation and is not scored.
 
 ### License and terms
 
@@ -580,8 +652,10 @@ instead, type
 - Base gate and status:
   screening hard gate,
   reproducible validation has no inspectable path;
-  pass on the existence of an inspectable path,
-  with execution pending the external execution gate.
+  pass on the existence of an inspectable path;
+  the repaint prototype's pty stage ran later in a separate task and is recorded in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline";
+  full upstream build and test validation was not run.
 - Primary source:
   `README:30-43` gives configure and make;
   `Makefile.in:1079-1083` gives the test target;
@@ -613,10 +687,13 @@ done
 - Counterevidence and corroboration:
   no execution was authorized by this evidence task;
   the manifest in section "Execution manifest written and not run" records
-  the command tree and its open isolation fields.
+  the command tree and its open isolation fields;
+  the separate repaint run used its own container limits and image digest
+  and did not run the upstream test suite.
 - Outcome:
   pass on an inspectable validation path;
-  validation itself is pending and unrun.
+  the repaint prototype's pty stage has a separate runtime record,
+  and full build and test validation is unrun.
 
 ### Required platform
 
@@ -846,7 +923,8 @@ dnl prepare to allow bash to be linked against an already-installed readline
 - Status:
   source read;
   shipped readline fails independent per-segment computation and display;
-  repaint remedy untested.
+  the repaint remedy has runtime evidence in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
 - Primary source:
   upstream `parse.y`,
   `eval.c`,
@@ -967,14 +1045,16 @@ rl_set_prompt (const char *prompt)
     `rl_redisplay` rebuilds the line from cached prompt data and the line buffer and compares its two buffers.
     It does not call `decode_prompt_string`,
     `prompt_again` or a per-segment callback.
-  - The untested repaint of our own is the only proposed path for independent computation and display.
-    It has no source in this repository and no execution record;
+  - The repaint of our own is the only proposed path for independent computation and display.
+    It has no implementation in this repository;
+    its runtime record is in section "Runtime evidence:
+    repaint of a prompt's first line under plain readline";
     the source findings here establish what readline does not do.
 - Outcome:
   source read;
-  the shipped candidate does not satisfy independent asynchronous segment computation or display.
-  The hard-constraint gate is pending targeted runtime evidence for the proposed repaint,
-  not passed.
+  the shipped candidate does not satisfy independent asynchronous segment computation or display;
+  the proposed repaint's runtime evidence supplies the plain reserved-row case with limits,
+  and the hard-constraint gate outcome is recorded in section "Hard-constraint fit".
 
 ## Readline state for a drawn prompt
 
@@ -988,7 +1068,8 @@ rl_set_prompt (const char *prompt)
   hard-constraint evidence record for the proposed repaint.
 - Status:
   source read;
-  repaint consequences untested.
+  the repaint prototype's runtime record is in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
 - Primary source:
   `lib/readline/display.c` and `lib/readline/terminal.c`.
 - Source excerpts:
@@ -1098,8 +1179,10 @@ _rl_move_vert (int to)
     `local_prompt_prefix` holds the portion through the final newline,
     and `local_prompt` holds the last prompt line
     (`lib/readline/display.c:625-657`).
-    The brief's two-line idea maps line one to `local_prompt_prefix` and line two to `local_prompt`,
-    but that mapping is source-derived and remains untested.
+    The brief's two-line idea maps line one to `local_prompt_prefix` and line two to `local_prompt`;
+    that mapping is source-derived,
+    and its runtime record is in section "Runtime evidence:
+    repaint of a prompt's first line under plain readline".
   - Readline remembers widths and invisible-character offsets in `prompt_visible_length`,
     `prompt_physical_chars`,
     `prompt_last_invisible`,
@@ -1134,22 +1217,28 @@ _rl_move_vert (int to)
     while `rl_forced_update_display` can reprint `local_prompt_prefix`.
 - Outcome:
   source read;
-  readline's prompt ownership and cached state are recorded,
-  with repaint behavior untested.
+  readline's prompt ownership and cached state are recorded;
+  the repaint prototype's runtime captures are in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
+  The prototype confirmed that normal redisplay did not touch the first line
+  and that a forced display reprinted the cached prompt prefix.
 
 ## External writes while readline waits
 
 - Candidate and version:
   GNU Readline 8.3 bundled in GNU Bash 5.3.
 - Claim and decision relevance:
-  the brief's untested idea has a background process write the first prompt
+  the two-line repaint idea has a background process write the first prompt
   line while readline waits for a key on the second line.
   Readline's state and terminal behavior decide whether that can work.
 - Base gate or overlay:
   hard-constraint evidence record for the proposed repaint.
 - Status:
   source read;
-  result on a real terminal untested.
+  runtime evidence in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline";
+  the terminal was a tmux screen buffer,
+  not OdyTTY.
 - Primary source:
   `lib/readline/input.c`,
   `lib/readline/display.c`,
@@ -1224,7 +1313,8 @@ postproc_signal:
   - If another process writes line one with the cursor saved and restored and
     leaves row and column positions unchanged,
     readline's cached line two and cursor offsets can remain aligned;
-    this is the basis of the brief's untested idea.
+    this is the basis of the repaint idea,
+    and the runtime record shows it right in the plain reserved-row case.
   - If another process scrolls the terminal or changes the row count,
     readline's relative row model no longer matches the screen.
     `_rl_move_vert` goes up or down by deltas from `_rl_last_v_pos`
@@ -1241,17 +1331,23 @@ postproc_signal:
     and `_rl_redisplay_after_sigwinch` redraws the last prompt line at `lib/readline/display.c:3506-3535`.
     `redraw_prompt` sets `local_prompt_prefix` to NULL at `lib/readline/display.c:3492-3497`,
     so the SIGWINCH redraw in this source does not reprint the prefix line.
-    A terminal-side reflow on resize is a separate untested effect.
+    The runtime record at experiment record lines 731 to 736 kept the first line and `$ typed`
+    while readline redrew its last line and tmux showed no reflow of row 1;
+    a terminal-side reflow on OdyTTY remains unprobed.
   - `rl_forced_update_display` and `rl_reset_line_state` do have
     `local_prompt_prefix` available and can reprint the cached prefix line
     when called;
     the `bind -x` fallback at `bashline.c:4712-4713` is one such path.
 - Outcome:
-  source read;
-  the brief's cursor-save/restore repaint idea is plausible in the source model under unchanged rows,
-  but the cache,
+  source read and runtime evidence recorded;
+  the cursor-save/restore repaint worked in the plain reserved-row case,
+  while the experiment recorded wrong cases when rows were added or dropped,
+  when a row was wider than the window,
+  and when the cursor left the prompt row;
+  the cache,
   redraw,
-  scroll and overwrite cases are untested.
+  scroll and overwrite cases now have runtime results in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
   The candidate repaint must handle those cases or accept broken display as the owner permits.
 
 ## Traps and hooks while readline waits
@@ -1491,7 +1587,10 @@ _rl_redisplay_after_sigwinch (void)
   nothing short of a new prompt re-expands `PS1`,
   and readline redraws with a changed prompt only when a new prompt string
   is supplied or a future repaint writes the terminal itself.
-  The repaint's interaction with these cached states remains untested.
+  The runtime record shows forced redisplay and completion listing reprinting the cached prompt
+  and Ctrl+L clearing the screen to the last line
+  (experiment record lines 504 to 512,
+  553 to 562 and 1028 to 1038).
 
 ## Right-aligned part when it does not fit
 
@@ -1499,12 +1598,15 @@ _rl_redisplay_after_sigwinch (void)
   GNU Readline 8.3 bundled in GNU Bash 5.3.
 - Claim and decision relevance:
   the owner expects a segment that does not fit to move as a whole,
+  asks for the layout to be declared,
   and mentions wrapping the entire clock.
 - Base gate or overlay:
   hard-constraint fit and replacement parity evidence.
 - Status:
   source read;
-  repaint layout untested.
+  runtime evidence in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline";
+  declarative layout is not shown.
 - Primary source:
   `lib/readline/display.c`,
   `parse.y` and `bashline.c`.
@@ -1593,12 +1695,252 @@ Bash prompt variables read by `prompt_again` are only `PS1`,
     that scrolls the line rather than aligning or moving a right segment.
   - A repaint of our own would have to compute terminal width and place or wrap each segment as a unit.
     Readline's own code does not expose a segment list or right-prompt layout;
-    this repaint has no source and is untested.
+    this repaint has no implementation in this repository.
 - Outcome:
   source read;
-  the shipped candidate does not move a non-fitting right-aligned part as a whole and has no right-prompt feature.
-  The repaint is a possible place to add that behavior,
-  but it is not implemented or measured.
+  the shipped candidate does not move a non-fitting right-aligned part as a whole and has no right-prompt feature;
+  the runtime prototype moved a clock segment whole to a reserved second row
+  and truncated a single segment wider than the window,
+  while its layout is Python code rather than the declarative layout the owner asks for;
+  see section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
+  This is not a full pass for the declarative layout.
+
+## Runtime evidence: repaint of a prompt's first line under plain readline
+
+- Candidate and version:
+  installed context Bash `5.3.20-3` linked to system readline `8.3.6-1.1`;
+  the experiment container recorded the same `bash 5.3.20-3`,
+  `GNU bash, version 5.3.20(1)-release (x86_64-pc-linux-gnu)`,
+  `readline 8.3.6-1.1`,
+  `/usr/bin/bash` linked to `libreadline.so.8`,
+  `tmux 3.8a`,
+  and `TERM=screen-256color`.
+- Claim and decision relevance:
+  this is the runtime answer to the repaint question the source evidence left pending;
+  it decides the hard-constraint fit for independent asynchronous segments,
+  whole-segment wrap,
+  the owner's acceptance of broken display,
+  and the limits of the line editor kept with a repaint of our own.
+- Base gate or overlay and status:
+  hard-constraint fit,
+  runtime evidence record;
+  the gate outcome is pass with recorded limits in section "Hard-constraint fit".
+- Primary source:
+  [`doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md`](../planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md),
+  read whole on 2026-12-20,
+  at commits `e3531a5443f` and `bd6b52a9545`.
+  This evidence task did not run the prototype;
+  the runtime record is the source.
+- Experiment provenance and command context:
+  the experiment ran in a container with `podman run` limits of one CPU,
+  one GiB of memory,
+  a process limit,
+  and `--rm`,
+  on image `docker.io/cachyos/cachyos-v4:latest`
+  with image ID `0ea3e31874ba3bbdb924f792f5bbd4499b315e454b1d05984966fe8b49021c8d`
+  (experiment record lines 26 to 31).
+  It started each case in its own tmux server and pane,
+  with a throwaway `HOME`,
+  a two-line `PS1`,
+  and a background Python writer or direct per-segment writers;
+  it sent keys with `tmux send-keys` and read screens with `tmux capture-pane`
+  (experiment record lines 38 to 43).
+  Command fragments are recorded at experiment record lines 262 to 271;
+  the host working directory,
+  per-command exit statuses and total elapsed time are not stated in that record,
+  while each case records relative times and its capture.
+  The experiment states that it touched no host shell file,
+  installed nothing on the host,
+  ran no interactive shell in the owner's session,
+  and left no live prototype process or tmux session after each case
+  (experiment record lines 54 to 58).
+- Runtime results by case:
+  - Segments finishing at different times while typing:
+    right;
+    each segment appeared when its result file appeared,
+    without disturbing the typed line or cursor,
+    and typing continued
+    (experiment record lines 286 to 326).
+  - Direct per-segment writers at fixed columns:
+    right for fixed precomputed columns;
+    the two simultaneous writers did not garble each other in one `os.write` call,
+    and this shape has no layout owner
+    (experiment record lines 328 to 357).
+  - Segment finishing after Enter and after the next prompt:
+    wrong and mending at the next prompt;
+    the old writer painted old values on the new prompt's first line at row 4,
+    with its prompt at row 5,
+    while typing still worked on row 5;
+    the next prompt had clean rows 6 and 7,
+    and a per-prompt design must cancel or clear the old writer
+    (experiment record lines 359 to 416).
+  - Segment finishing while a command prints output:
+    wrong and mending at the next prompt;
+    the writer replaced `out-2` with the old first line plus the late segment
+    and lost `out-2` permanently,
+    while output continued on the rows after it
+    (experiment record lines 418 to 478).
+  - Clear screen through Ctrl+L:
+    wrong and mending itself;
+    Ctrl+L cleared the screen and readline redrew only its last prompt line at row 2,
+    so the first line vanished while row 2 kept `$`;
+    a later segment repainted row 1,
+    and without another result row 1 would stay blank until the next prompt
+    (experiment record lines 480 to 514).
+  - Completion listing through Tab twice:
+    wrong and mending itself;
+    the listing made readline reprint its multiline prompt:
+    old first line stayed at row 1,
+    the list sat at row 3,
+    row 4 was the blank reserved row,
+    and the redrawn prompt sat at row 5;
+    a later segment repainted row 4 with `LEFT | RIGHT`,
+    restoring its attachment to the new prompt at row 5
+    (experiment record lines 516 to 565).
+  - History search through Ctrl+R:
+    right;
+    history search replaced only row 2,
+    the writer repainted row 1 without disturbing it,
+    and the new prompt had a blank first line and `$`
+    (experiment record lines 567 to 603).
+  - Typed line long enough to wrap:
+    wrong and mending at Ctrl+U and at the next prompt;
+    the writer's cursor was on continuation row 3,
+    it moved up one row to prompt row 2,
+    and painted the segment line over the typed line instead of row 1;
+    Ctrl+U cleared the line and erased the misplaced segment text,
+    while row 1 retained only `LEFT`
+    (experiment record lines 605 to 648).
+  - Multi-line command and PS2 continuation:
+    wrong and mending at the next prompt;
+    the writer moved from PS2 row 3 up to row 2
+    and replaced the displayed command text with the segment line;
+    the shell input buffer was unaffected and the command printed `one` and `two`
+    (experiment record lines 650 to 698).
+  - Change of window size:
+    wrong after the second segment and mending at the next prompt;
+    the resize itself kept the first line and `$ typed` intact at 30 columns,
+    readline redrew its last line,
+    and tmux showed no reflow of row 1;
+    the writer wrote a joined 32-character row raw,
+    wrapped `89` into prompt row 2,
+    and erased `$ typed`
+    (experiment record lines 700 to 745).
+  - Prompt at the bottom row:
+    wrong and mending at the next prompt;
+    the short first segment painted on row 7 without scrolling,
+    the 95-character segment wrapped into prompt row 8 and erased the prompt,
+    and the 205-character segment wrapped through both bottom rows and scrolled the screen
+    (experiment record lines 747 to 829).
+  - First line wider than the window in raw single layout:
+    wrong and mending at the next prompt;
+    the raw row wrapped onto prompt row 2,
+    erased `$`,
+    and later typing inserted into wrapped text
+    (experiment record lines 830 to 875).
+  - Whole-segment wrap with two reserved rows:
+    right;
+    row 1 held `USER` and `GIT`,
+    row 2 held the entire clock segment on its own line,
+    prompt row 3 and typed `echo ok` stayed intact,
+    and the next prompt reserved rows 5 and 6 blank with `$` at row 7
+    (experiment record lines 876 to 920).
+  - Whole-segment wrap with one reserved row:
+    wrong and mending at the next prompt;
+    the second layout row landed on readline's prompt row 2 and erased `$`,
+    and typing inserted into `CLOCK`
+    (experiment record lines 921 to 962).
+  - Single segment wider than the window:
+    wrong and mending at the next prompt;
+    the writer truncated a 58-character segment to 39 characters
+    and lost the last 19 characters,
+    because a whole-segment layout cannot fit a segment wider than a row
+    (experiment record lines 964 to 994).
+  - Forced redisplay through `bind -x`:
+    returning 0 was right and left both rows intact;
+    returning 124 was wrong and mended at the next prompt;
+    the forced redisplay reprinted the cached multiline prompt prefix,
+    a newline,
+    created blank row 2 and pushed `$` to row 3,
+    while the first line `LEFT` stayed at row 1,
+    separated from the prompt by blank row 2;
+    the next prompt had a clean blank first line at row 4 and `$` at row 5
+    (experiment record lines 996 to 1043).
+- Answer excerpt:
+
+```text
+# doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md:1061-1079
+What breaks it:
+- Any cursor away from the prompt row,
+  such as a wrapped input line or a PS2 continuation prompt,
+  makes the relative move up hit the wrong row.
+- Any extra line inserted or removed by readline,
+  such as a completion listing or a forced redisplay,
+  detaches the first line from the prompt row.
+- Printing a first-line row wider than the window wraps into the prompt row
+  or scrolls the screen at the bottom,
+  and readline does not know its rows moved.
+- Ctrl+L clears the first line and readline redraws only its last line;
+  the first line returns on the next segment repaint or next prompt.
+- After Enter,
+  the writer still anchors to the cursor during command output or on the new prompt,
+  so a late old segment overwrites output or paints stale values on the new prompt.
+- `bind -x` returning 124 takes the forced redisplay path,
+  reprinting the cached prefix newline and shifting the prompt row.
+- A single segment wider than the window cannot be moved whole to any row;
+  the prototype truncated it.
+```
+
+- Corroboration and counterevidence:
+  the runtime record confirms the plain asynchronous segment case,
+  the history-search case,
+  the two-reserved-row whole-segment wrap,
+  and the limits named in the experiment record.
+  Its limits are real limits of this evidence:
+  `tmux` capture is not OdyTTY 0.17.5;
+  only Bash `5.3.20-3` with system readline `8.3.6-1.1` was run;
+  the writer polls result files every 10 ms and does not handle `SIGWINCH` itself;
+  each writer writes in one `os.write` call and concurrent keystroke echoes were not stress-tested;
+  segment results arrived in configured order;
+  the `before-enter` hook was not run and the `bind -x` test used a synthetic function returning 124;
+  and the question was tested with a Python process on the same pty,
+  not with a shell function or replacement line editor
+  (experiment record lines 71 to 95).
+  The owner's new words at owner requirement record lines 41 to 53
+  add that wrapping a whole segment binds the finished prompt,
+  that the layout is to be declared with flexbox as inspiration and not a model to copy,
+  and that `before-enter` keeps working in full under a replaced readline;
+  the prototype's layout is Python code and the `before-enter` hook was not run,
+  so those two items are not shown by the runtime record.
+- Where the runtime record disagrees with the source reading:
+  the source reading said a forced redisplay can reprint `local_prompt_prefix`
+  and could overwrite a background mutation of line one.
+  The runtime record reports that a forced display through `bind -x` returning 124
+  reprinted the cached multiline prompt prefix newline,
+  created blank reserved rows and shifted the prompt row down,
+  while the painted first line `LEFT` stayed at row 1,
+  separated from the prompt by a blank row;
+  it did not report a stale first line replacing `LEFT`.
+  The experiment itself explains the difference at experiment record lines 64 to 66:
+  its blank newline prefix made a forced redisplay shift the prompt row,
+  while a prefix holding placeholder text would reprint that placeholder.
+  The completion listing showed the same multiline prompt reprint with a blank reserved row
+  and a moved prompt row
+  (experiment record lines 553 to 562).
+  The source reading's SIGWINCH statement agreed:
+  the resize redrew the last prompt line and kept the first line in tmux
+  (experiment record lines 731 to 736).
+  The source reading did not record Ctrl+L behavior;
+  the runtime record shows it clears the screen and redraws only the last prompt line
+  (experiment record lines 504 to 512).
+- Outcome:
+  runtime experiment record read;
+  independent asynchronous segment repaint works for the plain reserved-row case,
+  whole-segment wrap works with enough reserved rows,
+  and the wrong display cases are recorded with their limits;
+  the declarative layout and full `before-enter` path remain unshown.
+  No heavy execution was run by this evidence task itself.
 
 ## Shell function before an accepted line and before-enter
 
@@ -1608,15 +1950,17 @@ Bash prompt variables read by `prompt_again` are only `PS1`,
   `package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash`.
 - Claim and decision relevance:
   `before-enter` currently warns about or rewrites a typed command before acceptance through readline's `bind -x`;
-  its survival is an unresolved owner preference,
-  not a hard constraint.
+  the owner now requires `before-enter` to keep working in full under a replaced readline,
+  covering rewriting,
+  warning,
+  asking and refusing.
 - Base gate or overlay:
   replacement parity evidence;
-  an owner preference not yet answered.
+  owner requirement resolved at owner requirement record lines 49 to 53.
 - Status:
   source read;
-  owner preference unresolved;
-  no hook executed.
+  owner requirement resolved;
+  the hook was not executed by the runtime experiment.
 - Primary source:
   `bash.1:9157-9193`,
   `bashline.c:4603-4715`,
@@ -1716,19 +2060,28 @@ those new values will be reflected in the editing state.
   - No Bash or readline API for a generic pre-accept shell function with a refusal return was found.
     `rl_signal_event_hook` is a signal path,
     not an accept hook.
-  - Whether `before-enter` must keep working under a kept or replaced line editor is the owner's to say.
-    The handover at
-    [`doc/handover/bash-prompt-to-replace-starship.md`](../handover/bash-prompt-to-replace-starship.md),
-    line 39,
-    lists asking the owner whether `before-enter` must keep working as pending work.
-    This file records that as an unresolved preference,
-    not a constraint.
+  - The owner answered `before-enter` under a replaced readline with "In full",
+    which covers rewriting,
+    warning,
+    asking and refusing,
+    at owner requirement record lines 49 to 53.
+    The candidate keeps readline,
+    so the repository's existing `bind -x` hook path and its two-key macro remain present;
+    the runtime experiment did not run that hook,
+    and used a synthetic `bind -x` function instead
+    (experiment record lines 92 to 93).
+    The synthetic function returning 0 left both prompt rows intact;
+    one returning 124 took the forced redisplay path and shifted the prompt row
+    (experiment record lines 1028 to 1043).
+    The full `before-enter` path under the repaint was not shown by the experiment.
 - Outcome:
   source read;
   `bind -x` can replace a line and a two-key readline macro can accept,
   redraw or refuse it;
-  no generic pre-accept shell API exists beyond key bindings.
-  `before-enter`'s required preservation is undecided by the owner.
+  no generic pre-accept shell API exists beyond key bindings;
+  the owner requires `before-enter` in full under a replaced readline,
+  the candidate keeps readline and its `bind -x` path,
+  and the runtime experiment did not run the hook.
 
 ## Terminal features
 
@@ -1842,8 +2195,9 @@ static const struct _tc_string tc_strings[] =
   - Readline's capability table does not include cursor save or restore
     (`sc` or `rc`),
     and the source search found no `sc` or `rc` capability use in the display code.
-    The untested repaint's cursor save and restore sequence would be an
-    additional terminal dependency supplied by our own code.
+    The repaint's cursor save and restore sequence is an additional terminal dependency supplied by our own code;
+    the runtime experiment used DEC save and restore in tmux,
+    and OdyTTY was not probed.
   - The installed terminal OdyTTY 0.17.5 was not run or probed;
     no compatibility claim is made from this readme or from a README snapshot.
 - Outcome:
@@ -1852,7 +2206,8 @@ static const struct _tc_string tc_strings[] =
   window-size reporting and SIGWINCH,
   terminfo capabilities for cursor movement and clearing,
   and by default emits bracketed-paste control sequences.
-  OdyTTY compatibility and repaint cursor sequences remain untested.
+  The runtime experiment tested DEC save and restore in tmux only;
+  OdyTTY compatibility remains untested.
 
 ## License, dependency surface and provenance details
 
@@ -2346,7 +2701,9 @@ readline package dependencies: glibc, libncursesw.so=6-64, ncurses
   incumbent dependency replacement overlay.
 - Status:
   source inventory recorded;
-  no parity run was performed.
+  the repaint runtime experiment is recorded in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline";
+  no full parity run was performed.
 - Primary source:
   upstream Bash and readline source,
   repository `before-enter` hook,
@@ -2371,13 +2728,17 @@ readline package dependencies: glibc, libncursesw.so=6-64, ncurses
   - Right prompt and whole-segment wrap:
     no right-prompt state exists in Bash or readline
     (section "Right-aligned part when it does not fit");
-    the current prompt has no right-aligned segment feature.
+    the current prompt has no right-aligned segment feature;
+    the runtime prototype wrapped a clock segment whole to a reserved second row
+    and truncated a single segment wider than the window,
+    and its layout is not declarative.
   - `before-enter`:
     it depends on readline `bind -x` and a two-key readline macro
     (`package/before-enter/cli/src/answering_the_shell_and_the_person/hook_for_bash.bash:18-21`
     and `:152-160`);
-    keeping readline preserves that mechanism.
-    Whether preservation is required is an unresolved owner preference.
+    keeping readline preserves that mechanism;
+    the owner requires `before-enter` to keep working in full under a replaced readline,
+    and the runtime experiment did not run the hook.
   - History and completion:
     readline history and completion are part of the kept library;
     Bash owns the history file and completion integration
@@ -2404,7 +2765,8 @@ readline package dependencies: glibc, libncursesw.so=6-64, ncurses
 - Outcome:
   parity inventory recorded;
   no replacement removal is proposed;
-  the repaint and any `before-enter` decision remain open.
+  the repaint's runtime limits and the unrun full `before-enter` path remain open;
+  no score or recommendation is produced.
 
 ## Other readings checked against source
 
@@ -2491,13 +2853,15 @@ These readings are rejected or corrected:
   not the bundled tree.
   This is a rejected premise for the binary;
   the bundled source was still read because the task requests it.
-- The untested two-line repaint idea:
-  the source supports the possibility of line one in `local_prompt_prefix` and line two in `local_prompt`,
+- The two-line repaint idea:
+  the source supports line one in `local_prompt_prefix` and line two in `local_prompt`,
   and normal redraw does not print the prefix.
-  The source does not guarantee a background write is safe when rows scroll,
-  when terminal content reflows,
-  or when a forced redisplay reprints the prefix from `rl_prompt`.
-  The idea remains untested.
+  The runtime record now shows the plain reserved-row case right,
+  and records wrong cases when the cursor leaves the prompt row,
+  when rows are added or dropped,
+  when a row is wider than the window,
+  and when a segment arrives after Enter;
+  the source reading's forced-display expectation is corrected in section "Runtime record against source reading".
 - Starship and Oh My Posh statements:
   this file did not fetch the Starship issue or Oh My Posh documentation,
   so those external statements were not independently verified here.
@@ -2509,11 +2873,109 @@ These readings are rejected or corrected:
   this is a statement about the writer;
   this file supplies the source readings and rejects only factual source readings named in the other notes.
 
+## Runtime record against source reading
+
+- Candidate and version:
+  installed context Bash `5.3.20-3` with system readline `8.3.6-1.1`.
+- Claim and decision relevance:
+  the runtime record tests the source reading in this file and reports where the two differ.
+- Base gate or overlay:
+  hard-constraint fit and runtime corroboration.
+- Status:
+  runtime experiment record read;
+  source reading checked against its captures.
+- Primary source:
+  [`doc/planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md`](../planning/bash-prompt-to-replace-starship-evidence/repaint-of-a-prompts-first-line-under-plain-readline-2026-12-20.md),
+  sections "What was done and checked",
+  "Limits",
+  "Case results",
+  and "Answer".
+- Disagreement on forced display:
+  the source reading in section "External writes while readline waits"
+  said a forced redisplay can reprint `local_prompt_prefix`
+  and could overwrite a background mutation of line one.
+  The runtime record reports that a forced display through `bind -x` returning 124
+  reprinted the cached multiline prompt prefix,
+  a newline,
+  creating blank row 2 and pushing `$` to row 3,
+  while the painted first line `LEFT` stayed at row 1,
+  separated from the prompt by the blank row
+  (experiment record lines 1028 to 1038).
+  That is a blank reserved row reprinted and a prompt shift,
+  not a stale first line replacing the painted row.
+  The experiment explains the difference at experiment record lines 64 to 66:
+  its blank newline prefix made a forced redisplay shift the prompt row,
+  while a prefix holding placeholder text would reprint that placeholder.
+  The source reading did not distinguish a blank newline prefix from text in the prefix.
+- Agreement and extension on completion listing:
+  the runtime record shows a completion listing made readline reprint its multiline prompt,
+  with the old first line at row 1,
+  the list at row 3,
+  the blank reserved row 4,
+  and the redrawn prompt at row 5
+  (experiment record lines 553 to 562).
+  The source reading in section "External writes while readline waits" did not name the completion listing,
+  and it agrees that readline reprints the cached multiline prompt.
+- Agreement on SIGWINCH:
+  the source reading in section "External writes while readline waits"
+  said the SIGWINCH path redraws the last prompt line and does not reprint the prefix.
+  The runtime record reports that the resize at 30 columns kept the first line and `$ typed`,
+  that readline redrew its last line,
+  and that tmux showed no reflow of row 1
+  (experiment record lines 731 to 736).
+  The break after the resize came from the writer's raw wrapped row,
+  not from a prefix reprint.
+- Extension on Ctrl+L:
+  the source reading did not cover Ctrl+L;
+  the runtime record shows Ctrl+L cleared the screen and readline redrew only its last prompt line,
+  so the first line vanished until a later segment repaint or the next prompt
+  (experiment record lines 504 to 512).
+- Agreement on normal redisplay and history search:
+  the source reading in section "Readline state for a drawn prompt" said the prefix is printed only on forced display,
+  and the runtime record shows normal redisplay did not touch the first line
+  and history search kept both lines
+  (experiment record lines 59 to 63 and 597 to 603).
+- Agreement on `bind -x` return status:
+  the source reading at `bashline.c:4710-4713`
+  says a `bind -x` command with `ce` and status not 124 redraws the last line,
+  and otherwise calls `rl_forced_update_display`.
+  The runtime record shows returning 0 left both rows intact
+  and returning 124 shifted the prompt row
+  (experiment record lines 1028 to 1043).
+- Extension on row movement and late segments:
+  the source reading expected the row model to break when rows moved or scrolled;
+  the runtime record shows bottom-row wrapping scrolled the screen,
+  erased the prompt row,
+  and caused typing to enter wrapped text
+  (experiment record lines 815 to 828).
+  The runtime record also shows that a writer still anchored after Enter overwrote output
+  or painted old values on the new prompt
+  (experiment record lines 406 to 416 and 468 to 477).
+- Outcome:
+  the source reading is corrected on forced display:
+  the observed effect was reprinted blank reserved rows and a shifted prompt,
+  not a stale first line.
+  The SIGWINCH,
+  normal redisplay,
+  history search and `bind -x` return-status readings agree with the runtime record.
+
 ## Execution manifest written and not run
 
 This manifest is the external execution gate record for a separate task.
 It is written and unapproved;
 nothing in it was executed for this evidence file.
+The pty stage this manifest proposed was later run in a separate task and is recorded in section "Runtime evidence:
+repaint of a prompt's first line under plain readline".
+That run used image `docker.io/cachyos/cachyos-v4:latest` with image ID
+`0ea3e31874ba3bbdb924f792f5bbd4499b315e454b1d05984966fe8b49021c8d`,
+with one CPU,
+one GiB of memory,
+a process limit,
+and `--rm`,
+and it ran Bash `5.3.20-3` with system readline `8.3.6-1.1`,
+tmux `3.8a`,
+and `TERM=screen-256color`.
+This evidence task did not execute that run.
 
 - Candidate and pinned revision:
   GNU Bash tag `bash-5.3`,
@@ -2629,5 +3091,7 @@ nothing in it was executed for this evidence file.
   remove the disposable scratch tree except its named evidence files;
   leave repository files and real home untouched.
 - Status:
-  written for the external execution gate and not run.
-  Execution is a separate task.
+  written by this evidence task for the external execution gate and not run by it;
+  the pty experiment ran later in a separate task and is recorded in section "Runtime evidence:
+  repaint of a prompt's first line under plain readline".
+  Execution remains a separate task from this evidence task.
