@@ -1,0 +1,2 @@
+    Finished `release` profile [optimized] target(s) in 1.39s
+     12 source = "git+https://github.com/mozilla/uniffi-rs?rev=b413da26ec0966111c2634413b450719f5c2cf9b#b413da26ec0966111c2634413b450719f5c2cf9b"

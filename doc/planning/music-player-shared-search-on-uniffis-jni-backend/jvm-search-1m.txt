@@ -1,0 +1,18 @@
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== search over 1000000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   search: UniFFI   1.843 ms  hand   1.485 ms   return only: UniFFI  0.519 ms  hand  0.168 ms
+query "ka"       rows 500   search: UniFFI   7.044 ms  hand   7.097 ms   return only: UniFFI  0.508 ms  hand  0.246 ms
+query "lind"     rows 500   search: UniFFI   8.136 ms  hand   7.693 ms   return only: UniFFI  0.509 ms  hand  0.158 ms
+query "quin dom" rows 500   search: UniFFI   7.557 ms  hand   6.593 ms   return only: UniFFI  0.614 ms  hand  0.298 ms
+query "アア"       rows 500   search: UniFFI   4.761 ms  hand   2.706 ms   return only: UniFFI  0.677 ms  hand  0.294 ms
+query "zzqx"     rows   0   search: UniFFI   0.021 ms  hand   0.021 ms   return only: UniFFI  0.000 ms  hand  0.001 ms
+UniFFI and hand answers match row for row (500 rows for "lind")
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== search over 1000000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   search: UniFFI   2.940 ms  hand   2.332 ms   return only: UniFFI  0.864 ms  hand  0.230 ms
+query "ka"       rows 500   search: UniFFI   9.814 ms  hand   7.330 ms   return only: UniFFI  0.814 ms  hand  0.164 ms
+query "lind"     rows 500   search: UniFFI   7.922 ms  hand   7.563 ms   return only: UniFFI  0.513 ms  hand  0.158 ms
+query "quin dom" rows 500   search: UniFFI   7.735 ms  hand   7.418 ms   return only: UniFFI  0.550 ms  hand  0.164 ms
+query "アア"       rows 500   search: UniFFI   3.019 ms  hand   2.713 ms   return only: UniFFI  0.681 ms  hand  0.308 ms
+query "zzqx"     rows   0   search: UniFFI   0.021 ms  hand   0.021 ms   return only: UniFFI  0.000 ms  hand  0.001 ms
+UniFFI and hand answers match row for row (500 rows for "lind")

@@ -1,0 +1,4 @@
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== UniFFI main (unreleased): appendUtf8Ref with direct ByteBuffers, 1000000 paths ==
+UniFFI E: appendUtf8Ref(ByteBuffer, ByteBuffer) pack    278.5  call    848.7  total   1092.8 ms (median of 5; min total 1043.7)
+UniFFI A on main: append(List<String>)       pack      0.0  call   1023.9  total   1023.9 ms (median of 5; min total 1012.8)

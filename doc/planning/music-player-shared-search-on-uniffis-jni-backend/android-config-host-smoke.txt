@@ -1,0 +1,4 @@
+query "quin dom" rows 500   search: UniFFI   4.063 ms  hand   3.780 ms   return only: UniFFI records  0.546 ms  UniFFI packed  0.360 ms  hand  0.278 ms
+query "アア"       rows  74   search: UniFFI   0.659 ms  hand   0.418 ms   return only: UniFFI records  0.072 ms  UniFFI packed  0.048 ms  hand  0.041 ms
+query "zzqx"     rows   0   search: UniFFI   0.001 ms  hand   0.002 ms   return only: UniFFI records  0.000 ms  UniFFI packed  0.001 ms  hand  0.001 ms
+UniFFI and hand answers match row for row (500 rows for "lind")

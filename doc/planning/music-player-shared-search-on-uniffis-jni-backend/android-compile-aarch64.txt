@@ -1,0 +1,3 @@
+1466 |         uniffi_jni::lower_buffer(uniffi_env, ptr, capacity)
+For more information about this error, try `rustc --explain E0133`.
+    Finished `release` profile [optimized] target(s) in 0.90s
