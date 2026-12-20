@@ -1312,6 +1312,21 @@ and any of them is open to change.
 - "The first album is listed" is the first folder holding audio files that the listing meets.
 - The desktop asks the decision every 250 ms,
    so a notice can appear up to that long after its 2 s.
+- The desktop's quiet retries of an unreachable keystore last 5 s,
+   with 1 s from the end of one call to the start of the next,
+   so a keystore that fails at once is called five times in all.
+   A call still out when the 5 s end is waited for,
+   under the bound each call already has.
+- Nothing asks a keystore again in a running launch unless a folder is opened or the person presses Unlock.
+   The settings line therefore stays when a keyring comes up later in the launch,
+   until the next folder is opened.
+   Seen in the running desktop app on 2026-12-20:
+   a keyring service started after launch got no call in 7 s.
+- A failed call to unlock is read as an unreachable keystore,
+   and "Waiting for your keyring" then goes although the item is still locked.
+   Seen in the running desktop app on 2026-12-20,
+   before the quiet retries were built;
+   what the retries do with that answer has not been run.
 
 Per platform:
 
