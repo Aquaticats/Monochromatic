@@ -117,7 +117,10 @@ function projectIdMaskingWriter(projectId: string,): {
        */
       const cut = (function adjustedCut(): number {
         for (let length = guardLength; length > 0; length -= 1) {
-          if (projectId.startsWith(text.slice(safeCut - length, safeCut),))
+          if (projectId.startsWith(text.slice(
+            safeCut - length,
+            safeCut
+          ),))
             return safeCut - length;
         }
         return safeCut;
