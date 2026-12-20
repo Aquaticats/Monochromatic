@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 2.63s
+     Running `target/release/examples/bench_rust /home/claude/proto/paths-1m.txt`
+paths: 1000000
+append 1000000 paths, one call: median 772.7 ms (7 runs, first 2 included)
+append 1000000 paths, batches of 65,536: median 926.0 ms (7 runs, first 2 included)
+query "a"        rows 500   Rust search_state 1.682 ms
+query "ka"       rows 500   Rust search_state 6.348 ms
+query "lind"     rows 500   Rust search_state 6.136 ms
+query "quin dom" rows 500   Rust search_state 5.554 ms
+query "アア"       rows 500   Rust search_state 3.117 ms
+query "zzqx"     rows   0   Rust search_state 0.026 ms
+index heap: 132.8 MB

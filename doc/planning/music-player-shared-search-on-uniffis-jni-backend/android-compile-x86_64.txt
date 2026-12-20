@@ -1,0 +1,3 @@
+1441 | |     ) -> uniffi::Result<::std::vec::Vec::<::search_core::ffi::Utf16Range>> {
+For more information about this error, try `rustc --explain E0133`.
+    Finished `release` profile [optimized] target(s) in 0.97s
