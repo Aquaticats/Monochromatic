@@ -2415,6 +2415,27 @@ fn an_add_goes_through_while_another_command_holds_the_index_lock() {
         fixture.slot("lock-marked").join(".git").is_file(),
         "the copied administration, with its lock, was set aside and the slot holds the pointer"
     );
+    let trashes: PathBuf = fixture
+        .slot("lock-marked")
+        .join(".claude")
+        .join("cli-git-trash");
+    let trash: PathBuf = std::fs::read_dir(trashes.as_path())
+        .expect("the clone's trash lists")
+        .filter_map(|entry| return entry.ok().map(|entry| return entry.path()))
+        .next()
+        .expect("the clone's trash has its directory");
+    let mut copied_lock_in_trash: bool = false;
+    for entry in std::fs::read_dir(trash.as_path()).expect("the trash's entries list") {
+        let path: PathBuf = entry.expect("a trash entry").path();
+        if path.is_dir() && path.join("index.lock").is_file() {
+            copied_lock_in_trash = true;
+            break;
+        }
+    }
+    assert!(
+        copied_lock_in_trash,
+        "the copied index.lock left the clone with the copied Git administration in the trash"
+    );
     std::fs::remove_file(lock.as_path()).expect("the marked lock goes");
     fixture.clear_the_slot("lock-marked");
     // Arm 2: a lock whose holder has gone, left by a short-lived child that exited.

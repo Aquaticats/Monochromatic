@@ -124,6 +124,7 @@ impl CleanRefusalKind {
                 | Self::StatStale
                 | Self::Racy
                 | Self::Untracked
+                | Self::OperationInProgress("index.lock")
         );
     }
 }
