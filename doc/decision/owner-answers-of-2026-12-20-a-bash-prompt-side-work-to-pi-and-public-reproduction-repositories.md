@@ -270,6 +270,54 @@ The declared kind as its own option gave it:
 package.json),
 the command to run (bun --version) and an optional regex for its output."
 
+## How a narrow line is laid out, which tools get a built-in, and the name
+
+Asked what happens when the first line is too narrow for all its segments,
+with each option drawn at 44 columns,
+the owner chose "Flow whole segments (Recommended)".
+The option's text:
+"Picture B.
+Segments fill the line in order and the ones that do not fit start a new row,
+never split;
+the right-hand group (the clock) sits at the right edge of the last row.
+Pros:
+nothing is cut or hidden;
+one rule covers the clock and everything else.
+Cons:
+the prompt gets taller in narrow windows,
+and can grow by a row while you type as late segments arrive (zsh and fish handled that in the prototypes;
+bash needs rows reserved up front,
+a later question)."
+Picture B as the owner saw it:
+
+```text
+# picture B, in a window 44 columns wide
+Monochromatic main [!?] b*****m(us-east1)
+bun 1.3.9                           12:21:07
+ba ❯
+```
+
+Asked which tools get a built-in version segment in the first version,
+the owner chose "What Starship detects",
+against the recommendation of bun only.
+The option's text:
+"I survey which Starship modules fire in your projects and each of those becomes a built-in.
+Pros:
+nothing you see today goes missing.
+Cons:
+the most code,
+and a survey before the list is known."
+
+Asked what the program and its package are called,
+the owner chose "async-prompt",
+against the recommendation of `fill-in-prompt`.
+The option's text:
+"Pros:
+the word you used for the requirement.
+Cons:
+a programmer's term,
+and other prompts use it too."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,

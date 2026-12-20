@@ -289,6 +289,47 @@ but the script's call,
 with the model's message that holds the script,
 is in the file from the start.
 
+## Probe seven, the session id after `/clear`, 2026-12-20T12:27:13-05:00
+
+An interactive Haiku session in the repository's folder was driven through a pseudo-terminal by a script,
+as its own user unit:
+one prompt that asks for one call to `mcp__probe__probe`,
+then `/clear`,
+then the same prompt again.
+The probe server's source is `probe-seven-server-source.txt` and what it recorded is
+`probe-seven-what-the-server-recorded.txt`,
+both in this folder.
+A first run recorded nothing:
+the server read every recently changed session file of every project and stopped on one of the large ones;
+the second run read only small files of the session's own project folder.
+
+- `/clear` does not start the server again.
+  Both calls reached one server process,
+  so its environment is the one it was started with.
+- After `/clear` the id in the server's environment names the conversation that was cleared.
+  The first call's id was in the file that id names.
+  The second call's id was in another file,
+  and the file the environment names did not change after `/clear`.
+- The file written after `/clear` names the old one.
+  It holds a `derived-from` record whose `sessions` list holds the old id,
+  and its `assistant`,
+  `user` and `attachment` records carry two ids:
+  `sessionId` is the new file's own name,
+  and `session_id` is the old id,
+  the one the server's environment holds.
+  The old file names the new one nowhere.
+
+So the id in the environment says which process the caller is,
+not which conversation.
+A server finds the conversation among the session files of the project folder:
+the file that id names,
+or a file whose `derived-from` record or whose records' `session_id` name that id,
+and of those the one written last.
+
+Not probed:
+a second `/clear` in one process,
+and a resume inside one process.
+
 ## The record shapes of an interactive Code Mode session, 2026-12-20T12:03:12-05:00
 
 The parser's first two layers were written from headless probe sessions.
@@ -420,7 +461,8 @@ whose `parentUuid` names the `Poll` result;
 its `envelopes` hold the events.
 The session has 41 such attachments,
 and 39 of them name a `Poll` result that says no events.
-`how-poll-events-reach-the-model-in-an-interactive-session.txt` in this folder shows three such places record by record.
+`how-poll-events-reach-the-model-in-an-interactive-session.txt` in this folder shows three such places,
+record by record.
 In Code Mode a script's result reaches the model this way,
 so a reader that takes only the record's text loses it.
 
@@ -446,8 +488,9 @@ Each fork took the calling session's task and words for its own.
   or one that Claude Code has compacted.
 - A calling session on Fable,
   and a Fable reviewer.
-- Whether the id in the server's environment still names the conversation after `/clear`,
-  or after a resume inside one process.
+- Whether the id in the server's environment still names the conversation after a resume inside one process,
+  or after a second `/clear`.
+  Probe seven measured one `/clear`.
 - A subagent that calls the tool.
 - A calling session started with `--no-session-persistence`.
 - More than one run of each probe.

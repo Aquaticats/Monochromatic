@@ -1,24 +1,30 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T12:21:00-05:00.
+State on 2026-12-20T12:29:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
-prototyping how PowerShell lets a prompt be drawn again when a segment's result arrives,
-and writing what it showed under `doc/planning/bash-prompt-to-replace-starship-evidence/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-1`,
-  in a container.
-  Check that the image `localhost/pwsh-repaint-prototype:2026-12-20` is removed.
-- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1`,
-  in a Windows guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-1` prototypes the repaint in PowerShell on Windows,
+  in a guest named `win-prompt-repaint-2026-12-20` under `mvm` with the `libvirt` backend.
   Check with `mvm --backend libvirt list` that the guest is destroyed.
+- `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-2` is the author of the PowerShell on Linux record,
+  resumed to run its wrong cases again on the current `pwsh`:
+  the record ran 7.4.7,
+  and the latest release is 7.7.1.
+  Check that the images it pulled or built are removed.
+
+## The PowerShell on Linux prototype is in
+
+What it showed on `pwsh` 7.4.7 is in the planning record,
+section `What each shell's prototype showed`.
+Its failures are not counted until the current release shows them.
 
 ## The zsh and fish prototypes are in
 
@@ -106,11 +112,12 @@ not in OdyTTY.
 
 ## Next
 
+- The survey of Starship modules in the owner's projects is in the planning record,
+  section `Which Starship modules show in the owner's projects`;
+  how a built-in is made is still to choose.
 - With the PowerShell prototypes read,
   go on through the planning record's section `What is still to choose`,
   one question each.
-- The owner kept the list adopted from `before-enter`;
-  what Windows and PowerShell leave open in it is in the planning record.
 
 ## Not started
 

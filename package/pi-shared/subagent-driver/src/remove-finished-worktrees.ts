@@ -41,7 +41,11 @@ import {
   dropStaleSightings,
   sightingOf,
 } from './a-worktree-no-run-folder-claims.ts';
-import { optionsOfRemoveFinishedWorktrees, } from './options-of-remove-finished-worktrees.ts';
+import {
+  optionsOfRemoveFinishedWorktrees,
+  REMOVE_FINISHED_WORKTREES_USAGE,
+} from './options-of-remove-finished-worktrees.ts';
+import { pathInsideFolder, } from './parse-command-line-options.ts';
 import { fieldsOf, } from './read-pi-fields.ts';
 import {
   type ShownCommandEnding,
@@ -65,9 +69,7 @@ const REVIEW_FILE_NAME = 'review.md';
 /**
  The command's command line, which `--help` prints and an option the command cannot use is named against.
  */
-const USAGE =
-  'remove-finished-worktrees [--checkout-folder=<folder>] [--runs-folder=<folder>] [--review-folder=<folder>] '
-    + '[--paused-file=<file>] [--process-folder=<folder>] [--apply] [--clean-folder=<path>] [--clean-word=<word>]...';
+const USAGE = REMOVE_FINISHED_WORKTREES_USAGE;
 
 /**
  The words the command was given.
@@ -320,6 +322,18 @@ for (const worktree of runWorktreesIn({
     || (cleanWords
       .length === 0));
   /**
+   The folder inside this worktree the clean command runs in.
+   */
+  const cleanFolderInside = pathInsideFolder({
+    folder: worktree.path,
+    path: options.cleanFolder,
+  },);
+  if (hasCleanCommand && (cleanFolderInside.path === undefined)) {
+    throw new Error(
+      `--clean-folder=${options.cleanFolder} leaves the worktree ${worktree.path}, so nothing was removed for ${name}.`,
+    );
+  }
+  /**
    What the clean command answered, when the caller named one.
    */
   const cleaned = (!hasCleanCommand)
@@ -328,10 +342,7 @@ for (const worktree of runWorktreesIn({
     : await runCommandShowingItsOutput({
       command: cleanWords[0] ?? '',
       words: cleanWords.slice(1,),
-      folder: join(
-        worktree.path,
-        options.cleanFolder,
-      ),
+      folder: cleanFolderInside.path ?? worktree.path,
     },);
   /**
    What the clean command freed, as the line says it.

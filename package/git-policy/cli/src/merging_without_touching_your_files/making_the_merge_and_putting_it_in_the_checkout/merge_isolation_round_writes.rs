@@ -80,6 +80,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_t
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// The rule that refuses a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
 
 /// What:
 ///  The finished merge with the lines that list the files the second pass merged by word,
@@ -194,6 +196,17 @@ pub(crate) fn write_the_rounds_merge(
     // ```
     if let Some(block) = part_lines_block(second_pass_files) {
         message = message_with_the_block(message.as_slice(), block.as_str());
+    }
+    // What: The final merge message is refused before the merge commit is created.
+    // Why:  A closing word before an issue reference would close that issue on GitHub when the merge reaches
+    //       the default branch, whether it came from `-m`, `-F`, an editor or the default merge message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = closingKeywordRefusal(message); if (refusal) throw refused(1, `${refusal}\n`);
+    // ```
+    if let Some(sentence) = closing_keyword_refusal(message.as_slice()) {
+        return Err(refused(1, format!("{sentence}\n")));
     }
     let new_oid: String = match commit_merge(session, shape, config, (head, target, tree), message)
     {

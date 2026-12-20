@@ -8,6 +8,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import {
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
@@ -80,6 +81,19 @@ export function parseSaveReviewOptions(commandLine: readonly string[],): {
   readonly runsFolder: string;
   readonly reviewFolder: string;
 } {
+  parseCommandLine({
+    commandLine,
+    options: {
+      review: {
+        type: 'string',
+        multiple: true,
+      },
+      'runs-folder': { type: 'string', },
+      'review-folder': { type: 'string', },
+    },
+    usage: SAVE_REVIEW_USAGE,
+    errorOf: saveReviewOptionsErrorOf,
+  },);
   /**
    The reviews named, in the order they were written.
    */

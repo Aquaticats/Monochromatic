@@ -27,6 +27,7 @@ import {
   execPath,
   pid,
 } from 'node:process';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { refuseWhenStartedByItself, } from './a-round-tool-that-starts-another.ts';
 import {
   ENDED_NOT_MERGED_FILE_NAME,
@@ -43,6 +44,7 @@ import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { sendBackLaunchCommandOf, } from './send-back-launch-command.ts';
 import { branchOfAnAgent, } from './branch-of-an-ended-agent.ts';
+import { ensureWorktreeOfAnEndedAgent, } from './worktree-of-an-ended-agent.ts';
 import {
   keyOfRunName,
   removeKeyFromWordFile,
@@ -171,13 +173,75 @@ const sessionFile = await sessionFileOfNewestRun({
 },);
 
 /**
- The branch the agent goes back to.
+ Reads the branch of the ended run, or the branch the caller named, and makes its missing worktree, reporting a refusal as one
+ plain line rather than a stack trace.
+
+ @param commandOptions - the command's options, whose state folder and brief file name its records
+
+ @param checkout - the checkout the branch and worktree belong to
+
+ @returns the branch, or empty text when a line was printed and the status set
+
+ @example
+ ```ts
+ const branch = await branchOrRefusal({ commandOptions: options, checkout: checkoutFolder, });
+ ```
  */
-const branch = await branchOfAnAgent({
-  checkoutFolder,
-  name: options.name,
-  run: runCommandWithChildProcess,
+async function branchOrRefusal({
+  commandOptions,
+  checkout,
+}: {
+  readonly commandOptions: ReturnType<typeof parseSendBackOptions>;
+  readonly checkout: string;
+},): Promise<string> {
+  try {
+    /**
+     The branch the ended agent works on.
+     */
+    const branch = commandOptions.branch ?? await branchOfAnAgent({
+      checkoutFolder: checkout,
+      name: commandOptions.name,
+      stateFolder: commandOptions.stateFolder,
+      ...((commandOptions.briefFile === undefined) ? {} : { briefFile: commandOptions.briefFile, }),
+      run: runCommandWithChildProcess,
+    },);
+    await ensureWorktreeOfAnEndedAgent({
+      checkoutFolder: checkout,
+      name: commandOptions.name,
+      branch,
+      run: runCommandWithChildProcess,
+    },);
+    return branch;
+  }
+  catch (error) {
+    /**
+     The refusal as one line.
+     */
+    const shown = caughtValueText(error,);
+    /**
+     The refusal with its line breaks joined.
+     */
+    const line = shown.replaceAll(
+      '\n',
+      ' ',
+    );
+    process.stderr
+      .write(`${line}\n`,);
+    process.exitCode = 1;
+    return '';
+  }
+}
+
+/**
+ The branch the agent goes back to, with its worktree made when the branch exists and the worktree is gone.
+ */
+const branch = await branchOrRefusal({
+  commandOptions: options,
+  checkout: checkoutFolder,
 },);
+if (branch === '') {
+  process.exit(1,);
+}
 
 /**
  The cap the new attempt gets.

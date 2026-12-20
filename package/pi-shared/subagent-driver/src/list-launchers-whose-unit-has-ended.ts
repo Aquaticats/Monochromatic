@@ -46,6 +46,7 @@ import {
   newestFinishedRunOf,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { startProcessTable, } from './processes-under-a-pi-run.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -154,6 +155,21 @@ function signalProcess({
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'launcher-entry': {
+      type: 'string',
+      multiple: true,
+    },
+    'minimum-age-seconds': { type: 'string', },
+    'runs-folder': { type: 'string', },
+    stop: { type: 'boolean', },
+  },
+  usage: USAGE,
+  errorOf: launcherListOptionsErrorOf,
+},);
 
 /**
  The basenames the caller named a launcher by.
