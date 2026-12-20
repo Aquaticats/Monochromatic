@@ -1,9 +1,10 @@
 /**
- Record layer for Claude Code session files: complete-line reading, typed known
- records, unknown-kind records and unreadable lines with their counts.
- 
- Conversation ordering, compaction boundaries, subagent files and the
- `tool-results` folder belong to later layers.
+ Record and conversation layer for Claude Code session files.
+
+ The record layer reads complete lines or a tail window as typed known records,
+ unknown-kind records and unreadable lines with their counts. The conversation
+ layer turns a session file into the ordered messages the worker's context holds
+ at one end record, with skips reported and tool results joined to their calls.
  
  @module
  */
@@ -55,3 +56,34 @@ export type {
   ToolsUsedRecord,
   UserRecord,
 } from './record-types.ts';
+export { readConversationContext, } from './read-conversation-context.ts';
+export { findSessionTranscriptFileWithToolCall, } from './find-session-transcript-file-with-tool-call.ts';
+export { ConversationEndRecordNotFoundError, } from './conversation-end-record-not-found-error.ts';
+export { ToolCallTranscriptFileNotFoundError, } from './tool-call-transcript-file-not-found-error.ts';
+export type {
+  AttachmentMessage,
+  CompactionSummaryMessage,
+  ConversationMessage,
+  ConversationReadResult,
+  ConversationSkip,
+  FileToolResult,
+  FindSessionTranscriptFileWithToolCallOptions,
+  InlineToolResult,
+  InvalidToolResultFilePathSkip,
+  MissingParentRecordSkip,
+  MissingToolResultFile,
+  MissingToolResultFileSkip,
+  ModelTextMessage,
+  ModelThinkingMessage,
+  OwnerMessage,
+  ParentRecordLoopSkip,
+  ProjectInstructionsMessage,
+  ReadConversationContextOptions,
+  ToolCallMessage,
+  ToolResult,
+  ToolResultWithoutCallSkip,
+  UnknownRecordKindSkip,
+  UnreadableToolResultFileSkip,
+  UnreadableLineSkip,
+  UnsupportedContentBlockSkip,
+} from './conversation-types.ts';

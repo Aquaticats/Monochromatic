@@ -53,6 +53,26 @@ type SessionContentBlock = {
    */
   readonly thinking?: string;
   /**
+   Tool use identifier of a `tool_use` block, also the identifier a script call carries with a `repl_` prefix.
+   */
+  readonly id?: string;
+  /**
+   Tool name of a `tool_use` block.
+   */
+  readonly name?: string;
+  /**
+   Tool input of a `tool_use` block, as the parsed JSON value.
+   */
+  readonly input?: unknown;
+  /**
+   Tool use identifier a `tool_result` block answers.
+   */
+  readonly tool_use_id?: string;
+  /**
+   Whether a `tool_result` block reports an error.
+   */
+  readonly is_error?: boolean;
+  /**
    Nested content of a tool result or other block.
    */
   readonly content?: unknown;

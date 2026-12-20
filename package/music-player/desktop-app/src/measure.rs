@@ -72,13 +72,6 @@ use std::time::{
     Instant,
 };
 
-/// What:
-///      `use crate::measure_peek::peek_measures;` and `use crate::peakcache::{self, CacheHandle};`.
-///  The read-only peek and the cache handle the sweep stores through.
-/// Why:
-///       The sweep peeks before it measures,
-/// and its fingerprints come from the peak cache module.
-use crate::measure_peek::peek_measures;
 /// Imports the peak cache module and its handle that the sweep reads and writes.
 use crate::peakcache::{
     self,
@@ -134,27 +127,12 @@ use crate::truepeak::resolve_full;
 /// and each platform answers that request in its own vocabulary,
 /// so the four answers sit together apart from the sweep itself.
 mod thread_idle_priority;
+/// Page-first peek reporting helpers (`src/measure/page_peek.rs`).
+mod page_peek;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
 use self::thread_idle_priority::lower_current_thread_to_idle;
 
-/// The kind of a cached decision,
-/// to tell an exact one from an estimate.
-use truepeak_core::DecisionKind;
-
-/// What:
-///      `const MEASURE_REPORT_CHUNK: usize = 128;`.
-///  How many peeked tracks go into one report.
-/// Why:
-///       Large libraries are announced in batches,
-/// so the window is updated a few times,
-/// not once per track.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MEASURE_REPORT_CHUNK = 128;
-/// ```
-const MEASURE_REPORT_CHUNK: usize = 128;
 
 /// What:
 ///      `const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);`.
@@ -236,7 +214,7 @@ struct SweepShared {
     visited: AtomicUsize,
     /// Handle the decisions are stored through.
     cache: CacheHandle,
-    /// Exact paths present when the sweep started.
+    /// Paths the sweep's page lookups found to carry an exact decision.
     known: HashSet<PathBuf>,
     /// Where reports go,
     /// tagged with the generation.
@@ -253,9 +231,6 @@ struct SweepShared {
     /// True for a refresh sweep,
     /// which reports no progress.
     quiet: bool,
-    /// True when `tracks` holds only changed files and `known` is empty:
-    /// exactness is asked of the cache per file.
-    listed: bool,
 }
 
 /// What:
@@ -281,19 +256,27 @@ fn run_sweep(job: SweepJob) {
     // lowerCurrentThreadToIdle();
     // ```
     lower_current_thread_to_idle();
-    // What:     `report_peeked_measures(&job);`. Announce every track's cached peak and length.
-    // Why:      Rows get their lengths before any decode starts.
+    // What:     Holds every path found to carry a final non-estimate decision during this sweep's page lookups.
+    // Why:      The workers skip these rows without a second whole-cache snapshot or per-file lookup.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // peekAll(job);
+    // const known = new Set<string>();
     // ```
+    let mut known: HashSet<PathBuf> = HashSet::new();
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
-        report_peeked_measures(&job.tracks, &job);
+        // What:     Peek every page in display order and collect the exact rows from the same decisions.
+        // Why:      The peek is page-first and the sweep's exactness check comes from that one lookup per page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // reportPeekedPages(job, known);
+        // ```
+        page_peek::report_peeked_pages(&job, &mut known);
     } else if !job.announce.is_empty() {
         // A refresh announces the files that are new to the list by peek, so their rows have a length at once (D113).
-        report_peeked_measures(&job.announce, &job);
+        page_peek::report_peeked_measures(&job.announce, &job);
     }
     // What:     `let measure_tracks = job.tracks minus the current track`. The tracks the fan-out visits.
     // Why:      The current track is measured by `peak_swap`, so the sweep leaves it alone.
@@ -308,19 +291,31 @@ fn run_sweep(job: SweepJob) {
             measure_tracks.push(path.clone());
         }
     }
-    // What:     `let shared = Arc::new(SweepShared { ... })`. Snapshot the known set and build the shared state.
-    // Why:      One snapshot serves every worker; the cursor and visit counter start at zero.
+    // What:     Count the tracks the workers will visit.
+    // Why:      The count sizes the worker fan-out and the progress reports.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const shared = { tracks, cursor: 0, visited: 0, cache, known: cache.knownFingerprints(), sink, generation };
+    // const total = measureTracks.length;
     // ```
-    let total = measure_tracks.len();
-    let known = if job.listed {
-        HashSet::new()
-    } else {
-        job.cache.known_paths(&measure_tracks)
-    };
+    let total: usize = measure_tracks.len();
+    // What:     For a quiet refresh, ask the cache once per page for the exact rows of the changed files.
+    // Why:      The loading sweep already filled `known` from its page-first peek; a quiet sweep skipped that peek.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
+    // ```
+    if job.quiet && total > 0 {
+        known = job.cache.known_paths(&measure_tracks);
+    }
+    // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
+    // Why:      One set serves every worker; the cursor and visit counter start at zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shared = { tracks, cursor: 0, visited: 0, cache, known, sink, generation };
+    // ```
     let shared = Arc::new(SweepShared {
         tracks: measure_tracks.into(),
         cursor: AtomicUsize::new(0),
@@ -333,7 +328,6 @@ fn run_sweep(job: SweepJob) {
         claims: Arc::clone(&job.claims),
         failed: Mutex::new(Vec::new()),
         quiet: job.quiet,
-        listed: job.listed,
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -357,6 +351,7 @@ fn run_sweep(job: SweepJob) {
         tracks = total,
         workers,
         generation = job.generation,
+        listed = job.listed,
         "warming sweep started"
     );
     // What:     The loop below starts `workers` threads, each with its own clone of the shared state, and keeps
@@ -399,30 +394,6 @@ fn run_sweep(job: SweepJob) {
         job.cache.relock_unit(&shared.tracks);
     }
     tracing::info!(generation = job.generation, "warming sweep finished");
-}
-
-/// What:
-///      `fn report_peeked_measures(job: &SweepJob)`.
-///  Sends every track's cached decision and header length in chunks.
-/// Why:
-///       Rows get lengths and cached peaks before any decode,
-/// and chunks keep the window updates few.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reportPeekedMeasures(job: SweepJob): void { for (const chunk of chunks(job.tracks)) job.sink(peekMeasures(chunk)); }
-/// ```
-fn report_peeked_measures(
-    tracks: &[PathBuf],
-    job: &SweepJob,
-) {
-    for chunk in tracks.chunks(MEASURE_REPORT_CHUNK) {
-        let measures = peek_measures(chunk, &job.cache);
-        (job.sink)(SweepReport::Peeked {
-            generation: job.generation,
-            measures,
-        });
-    }
 }
 
 /// What:
@@ -656,28 +627,21 @@ fn measure_one(
 }
 
 /// What:
-///      `fn already_exact(shared: &SweepShared, key: u64) -> bool`.
-///  True when the cache already holds an exact decision for the fingerprint.
+///      `fn already_exact(shared: &SweepShared, path: &Path, _key: u64) -> bool`.
+///  True when the sweep's page lookups already found an exact decision for the path.
 /// Why:
-///       A sweep over the whole queue reads one snapshot of the exact fingerprints;
-/// a sweep over a few changed files asks the cache about each file,
-/// because the snapshot of a library of a million tracks costs more than the whole refresh.
+///       The sweep asks the cache per page once before its workers start,
+/// so every skip check is a local set membership instead of a whole-cache snapshot or per-file lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function alreadyExact(shared: SweepShared, key: bigint): boolean { return shared.listed ? cache.get(key)?.kind !== "probe" && cache.get(key) !== null : shared.known.has(key); }
+/// function alreadyExact(shared: SweepShared, path: string, _key: bigint): boolean { return shared.known.has(path); }
 /// ```
 fn already_exact(
     shared: &SweepShared,
     path: &Path,
     _key: u64,
 ) -> bool {
-    if shared.listed {
-        return match shared.cache.get_path(path) {
-            Some(decision) => decision.kind != DecisionKind::ProbeEstimate,
-            None => false,
-        };
-    }
     return shared.known.contains(path);
 }
 

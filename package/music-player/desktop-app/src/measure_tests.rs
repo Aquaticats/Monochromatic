@@ -51,6 +51,7 @@ fn sweep_job(
         quiet: false,
         listed: false,
         announce: Vec::new(),
+        pages: Vec::new(),
         refresh_id: None,
     };
 }
@@ -305,6 +306,7 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         quiet: false,
         listed: false,
         announce: Vec::new(),
+        pages: Vec::new(),
         refresh_id: None,
     });
 
@@ -358,6 +360,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         quiet: false,
         listed: false,
         announce: Vec::new(),
+        pages: Vec::new(),
         refresh_id: None,
     });
 
@@ -430,6 +433,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             quiet,
             listed: false,
             announce: Vec::new(),
+            pages: Vec::new(),
             refresh_id: None,
         });
         if !quiet {
@@ -490,6 +494,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             quiet,
             listed: false,
             announce: Vec::new(),
+            pages: Vec::new(),
             refresh_id: None,
         });
         assert!(
@@ -566,7 +571,6 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         claims: Arc::new(Mutex::new(HashSet::new())),
         failed: Mutex::new(Vec::new()),
         quiet: false,
-        listed: false,
     };
 }
 

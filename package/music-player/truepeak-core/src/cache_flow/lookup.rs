@@ -42,31 +42,48 @@ impl Cache {
     }
 
     /// Prefetch a page (or each folder when a page spans more than `read_size`).
+    /// Returns `true` when every page's records were prefetched whole in one range read.
     fn prefetch(
         &mut self,
         cluster: &[u64],
-    ) -> io::Result<()> {
+    ) -> io::Result<bool> {
         if self.read_size == 0 || cluster.is_empty() {
-            return Ok(());
+            return Ok(false);
         }
         let Some(measure) = self.measure.as_mut() else {
-            return Ok(());
+            return Ok(false);
         };
         let cap = self.read_size.min(measure.cache_bytes() / 2);
         if cap == 0 {
-            return Ok(());
+            return Ok(false);
         }
         let mut pages: Vec<u64> = cluster.iter().map(|c| return c >> 16).collect();
         pages.sort_unstable();
         pages.dedup();
         if pages.len() > 4 {
-            return Ok(());
+            return Ok(false);
         }
+        // What:     Start by assuming every page fitted one read.
+        // Why:      A page whose range exceeds the cap flips this and prefetches its folders on screen instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let wholePage = true;
+        // ```
+        let mut whole_page: bool = true;
         for page_key in pages {
             let too_wide = measure.prefetch_range(ARRAY_STAT, page_key << 40, (page_key + 1) << 40, cap)?;
             if !too_wide {
                 continue;
             }
+            // What:     Record that this page was wider than one read.
+            // Why:      The caller must not look up the rest of a wide page, only the rows on screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // wholePage = false;
+            // ```
+            whole_page = false;
             let mut folders: Vec<u64> = cluster
                 .iter()
                 .copied()
@@ -83,7 +100,51 @@ impl Cache {
                 )?;
             }
         }
-        return Ok(());
+        // What:     Return whether every page was brought in whole. Tail expression.
+        // Why:      The desktop sweep stops after the screen on a page that did not fit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return wholePage;
+        // ```
+        return Ok(whole_page);
+    }
+
+    /// Prefetch one page and report whether its records fit within the configured read size.
+    /// When the page is too wide,
+    /// nothing is read and the caller narrows to the screen's rows or folders.
+    pub fn prefetch_page(
+        &mut self,
+        cluster: &[u64],
+    ) -> io::Result<bool> {
+        if self.read_size == 0 || cluster.is_empty() {
+            return Ok(true);
+        }
+        let Some(measure) = self.measure.as_mut() else {
+            return Ok(true);
+        };
+        let cap = self.read_size.min(measure.cache_bytes() / 2);
+        if cap == 0 {
+            return Ok(true);
+        }
+        let mut pages: Vec<u64> = cluster.iter().map(|c| return c >> 16).collect();
+        pages.sort_unstable();
+        pages.dedup();
+        if pages.len() > 4 {
+            return Ok(false);
+        }
+        for page_key in pages {
+            let too_wide = measure.prefetch_range(
+                ARRAY_STAT,
+                page_key << 40,
+                (page_key + 1) << 40,
+                cap,
+            )?;
+            if too_wide {
+                return Ok(false);
+            }
+        }
+        return Ok(true);
     }
 
     /// Look up all rows in `view`,
@@ -93,9 +154,36 @@ impl Cache {
         view: &[Listed],
         cluster: &[u64],
     ) -> io::Result<Vec<Option<Track>>> {
+        // What:     Delegate to `lookup_with_fit` and discard the page-fit flag.
+        // Why:      Existing callers only need the per-row tracks; the flag serves the desktop sweep.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupWithFit(view, cluster)[0];
+        // ```
+        let (found, _whole_page): (Vec<Option<Track>>, bool) = self.lookup_with_fit(view, cluster)?;
+        return Ok(found);
+    }
+
+    /// What:
+    ///     `pub fn lookup_with_fit(&mut self, view: &[Listed], cluster: &[u64])` looks up all rows in
+    ///     `view` and reports whether each page's records were brought in whole by one read.
+    /// Why:
+    ///     The desktop sweep must know whether it can look up the rest of a page for free or stop after the
+    ///     screen rows on a page wider than one read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookupWithFit(view, cluster): [Track[], boolean] { ... }
+    /// ```
+    pub fn lookup_with_fit(
+        &mut self,
+        view: &[Listed],
+        cluster: &[u64],
+    ) -> io::Result<(Vec<Option<Track>>, bool)> {
         let lib = self.lib.expect("cache must be unlocked before lookup");
         let count = view.len();
-        self.prefetch(cluster)?;
+        let whole_page: bool = self.prefetch(cluster)?;
         let mut content: Vec<Option<u128>> = vec![None; count];
         let mut carried: Vec<Option<(u16, Option<StoredDecision>)>> = vec![None; count];
         let stat_inputs: Vec<Vec<u8>> = view
@@ -205,7 +293,14 @@ impl Cache {
                 self.put_stat(&view[idx], cluster[idx], cid, found_measure[idx]);
             }
         }
-        return Ok(out);
+        // What:     Return both the lookup result and whether the page came in whole. Tail expression.
+        // Why:      The desktop peek and sweep use the flag to stop after the screen on wide pages.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [out, wholePage];
+        // ```
+        return Ok((out, whole_page));
     }
 
     /// Preload all `Stat` chunks into memory when they fit within `cap` (shrinking `ids` cache to fit).

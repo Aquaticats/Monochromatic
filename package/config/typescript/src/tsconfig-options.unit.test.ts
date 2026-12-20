@@ -45,11 +45,11 @@ const execFileAsync = promisifyExecFile(execFile,);
 /** The preset under test, whose `exclude` entries these checks resolve. */
 const PRESET_PATH = fileURLToPath(new URL('../tsconfig.options.json', import.meta.url,),);
 
-/** The workspace compiler, so a consumer's configuration resolves through the TypeScript the presets are written for. */
+/** The workspace `tsrs` compiler, so a consumer's configuration resolves through the compiler the presets are written for. */
 const COMPILER_PATH = join(
-  dirname(createRequire(import.meta.url,).resolve('typescript/package.json',),),
+  dirname(createRequire(import.meta.url,).resolve('tsrs/package.json',),),
   'bin',
-  'tsc',
+  'tsrs',
 );
 
 /** One consumer source per directory the preset claims to exclude, plus the source it must keep. */
@@ -182,6 +182,22 @@ await describe({
             await using consumer = await makeConsumer({},);
             const resolved = await resolvedConfiguration(consumer.path,);
             expect(resolved.files,).toEqual([RETAINED_SOURCE,],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'workspace compiler',
+      children: [
+        it({
+          name: 'resolves to the workspace tsrs compiler',
+          fn: async () => {
+            const { stdout, } = await execFileAsync(
+              process.execPath,
+              [COMPILER_PATH, '--version',],
+              { encoding: 'utf8', },
+            );
+            expect(stdout,).toContain('tsrs ',);
           },
         },),
       ],

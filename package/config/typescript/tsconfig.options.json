@@ -85,7 +85,7 @@
     "isolatedDeclarations": true,
     "newLine": "lf",
 
-    // Sometimes we're importing types in a test file, which needs tsc to emit the types before the errors disappear.
+    // Sometimes we're importing types in a test file, which needs tsrs to emit the types before the errors disappear.
     // Setting this to true will cause a deadlock.
     "noEmitOnError": false,
 
