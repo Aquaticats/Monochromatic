@@ -11,6 +11,7 @@
 
 import { execFile, } from 'node:child_process';
 import {
+  access,
   chmod,
   mkdir,
   mkdtemp,
@@ -20,6 +21,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
   describe,
@@ -218,7 +220,21 @@ async function makeFixture(): Promise<Fixture> {
       String.raw`printf '%s\n' "$*" >> "$STAND_IN_GIT_LOG"`,
       'if [ "$3" = "worktree" ] && [ "$4" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi',
       'if [ "$3" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi',
-      'if [ "$3" = "worktree" ] && [ "$4" = "add" ]; then exit 0; fi',
+      'if [ "$3" = "worktree" ] && [ "$4" = "add" ]; then',
+      '  if [ -n "$STAND_IN_ADD_NOTICE_SECONDS" ]; then',
+      '    i=1',
+      '    while [ "$i" -le "$STAND_IN_ADD_NOTICE_SECONDS" ]; do',
+      '      sleep 1',
+      '      if [ $((i % 2)) -eq 0 ]; then step="copying files, step B"; else step="copying files, step A"; fi',
+      '      printf "monochromatic-git-policy-cli: \\`git worktree add\\` is still running after %s seconds; %s. Nothing here waits for another command to finish, so a step that lasts is working rather than stuck, and a step that fails names what failed.\\n" "$i" "$step" >&2',
+      '      i=$((i + 1))',
+      '    done',
+      '  fi',
+      '  if [ -n "$STAND_IN_ADD_SILENT_SECONDS" ]; then sleep "$STAND_IN_ADD_SILENT_SECONDS"; fi',
+      '  if [ -n "$STAND_IN_ADD_ENDED_MARKER" ]; then printf "ended\\n" > "$STAND_IN_ADD_ENDED_MARKER"; fi',
+      '  printf "%s abc1234 [%s]\\n" "$5" "$6" >> "$STAND_IN_WORKTREES"',
+      '  exit 0',
+      'fi',
       'exit 1',
     ].join('\n',),
   },);
@@ -367,7 +383,7 @@ async function runSendBack({
         ...environment,
       },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: 120_000,
     },);
     return {
       status: 0,
@@ -389,6 +405,28 @@ async function runSendBack({
       stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
       stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
     };
+  }
+}
+
+/**
+ Says whether a path is there.
+
+ @param path - the path to look for
+
+ @returns whether it is there
+
+ @example
+ ```ts
+ const there = await pathExists('/runs/a-1');
+ ```
+ */
+async function pathExists(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (_error: unknown) {
+    return false;
   }
 }
 
@@ -794,6 +832,102 @@ await describe({
         expect(gitCalls,).toContain(`worktree add ${fixture.checkout}/.claude/worktrees/pi-${name} ${branch}`,);
         const calls = await loggedLaunchCalls({ fixture, },);
         expect(calls[0],).toContain(`--branch=${branch}`,);
+      },
+    },),
+    it({
+      name: 'waits for a long worktree add that prints the wrapper notices and starts the agent in the same call',
+      timeout: 120_000,
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/slow-add.jsonl', },
+          },
+        },);
+        /**
+         When the command was asked for the send-back.
+         */
+        const began = Date.now();
+        /**
+         What the command answered while the add printed notices for longer than thirty seconds.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+          environment: { STAND_IN_ADD_NOTICE_SECONDS: '31', },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('sent back to feat/copy-route',);
+        expect(Date.now() - began,).toBeGreaterThan(30_000,);
+        /**
+         The launch unit the manager was asked for.
+         */
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0],).toContain('--session=/sessions/slow-add.jsonl',);
+      },
+    },),
+    it({
+      name: 'stops waiting for a silent worktree add at the wrapper window and leaves it running to its end instead of killing it',
+      timeout: 120_000,
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
+        await writeRun({
+          fixture,
+          name: 'copy-route-1',
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/slow-silent.jsonl', },
+          },
+        },);
+        /**
+         The file the add writes only if it reaches its own end instead of being killed.
+         */
+        const marker = join(fixture.path, 'add-ended-marker',);
+        /**
+         What the command answered when the add stayed silent past the wrapper's window.
+         */
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            '--name=copy-route',
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+          environment: {
+            STAND_IN_ADD_SILENT_SECONDS: '31',
+            STAND_IN_ADD_ENDED_MARKER: marker,
+            CLI_GIT_CHILD_WAIT_SECONDS: '1',
+          },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stderr,).toContain('left the add running',);
+        expect(ran.stderr.trim(),).not.toContain('\n',);
+        /**
+         When this test stops waiting for the add to write the marker.
+         */
+        const deadline = Date.now() + 45_000;
+        /* oxlint-disable eslint/no-await-in-loop -- the add ends on its own schedule after the command stopped waiting, so this wait looks again until the marker is there or the bound passes. See doc/lint/sequential-awaits.md. */
+        while (!await pathExists(marker,)) {
+          if (Date.now() >= deadline) {
+            break;
+          }
+          await wait(250,);
+        }
+        /* oxlint-enable eslint/no-await-in-loop */
+        expect(await pathExists(marker,),).toBe(true,);
+        expect(await loggedLaunchCalls({ fixture, },),).toHaveLength(0,);
       },
     },),
     it({
