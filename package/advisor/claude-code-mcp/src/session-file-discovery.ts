@@ -22,10 +22,8 @@ import {
 } from 'node:path';
 
 import type { CallingConversationFoundIn, } from './calling-conversation-types.ts';
-import {
-  readFileMetadata,
-  type TranscriptRecordReader,
-} from './session-file-records.ts';
+import { readFileMetadata, } from './session-file-records.ts';
+import type { TranscriptRecordReader, } from './session-file-tail-types.ts';
 
 //region Constants
 
@@ -175,6 +173,25 @@ type CandidateDiscovery =
      Session folder path that was searched.
      */
       readonly sessionFolder: string;
+    }>
+    | Readonly<{
+    /**
+     A recent session file was too large to decide membership within the tail
+     search bound.
+     */
+      readonly kind: 'session-file-search-bound-reached';
+    /**
+     Session folder path that was searched.
+     */
+      readonly sessionFolder: string;
+    /**
+     Absolute path of the file whose earlier records were not read.
+     */
+      readonly transcriptPath: string;
+    /**
+     Bytes read from that file's end before stopping at the bound.
+     */
+      readonly searchedBytes: number;
     }>;
 
 //endregion Types
@@ -547,11 +564,23 @@ async function discoverSessionRootCandidates({
       continue;
     }
     /**
-     Record read of this file used to check its `session_id` fields.
+     Bounded tail read of this file used to check its `session_id` fields;
+     a stale file returns without being opened.
      */
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- one record read per candidate file, sequential so the cache fills in file order. */
-    const read = await reader.readRecordFile({ transcriptPath: rootPath, },);
-    if ((read.kind === 'present') && read.namesSessionId) {
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- one tail read per recent file, sequential so the cache fills in file order. */
+    const membership = await reader.sessionIdMembership({
+      transcriptPath: rootPath,
+      metadata,
+    },);
+    if ((membership.kind === 'present') && membership.reachedSearchLimit) {
+      return {
+        kind: 'session-file-search-bound-reached',
+        sessionFolder,
+        transcriptPath: rootPath,
+        searchedBytes: membership.searchedBytes,
+      };
+    }
+    if ((membership.kind === 'present') && membership.names) {
       candidates.push({
         rootPath,
         foundIn: 'environment-naming-file',
