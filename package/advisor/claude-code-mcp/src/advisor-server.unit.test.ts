@@ -1329,7 +1329,7 @@ await describe({
             const invocations = await fixture.invocations();
             expect(invocations,).toHaveLength(1,);
             expect(invocations[0]?.stdin,).toContain(DIRECT_PROMPT,);
-            expect(invocations[0]?.stdin,).toContain('No focus question was supplied.',);
+            expect(invocations[0]?.stdin,).toContain('No focus question was supplied,',);
             expect(invocations[0]?.cwd,).toBe(fixture.project,);
             expect(invocations[0]?.env[ADVISOR_REVIEWER_MARKER_VARIABLE],).toBe(
               ADVISOR_REVIEWER_MARKER_VALUE,
@@ -1393,7 +1393,7 @@ await describe({
             const [invocation,] = await fixture.invocations();
             expect(invocation?.stdin,).toContain('FOCUS QUESTION BEGIN',);
             expect(invocation?.stdin,).toContain(FOCUS_QUESTION,);
-            expect(invocation?.stdin,).not.toContain('No focus question was supplied.',);
+            expect(invocation?.stdin,).not.toContain('No focus question was supplied,',);
             expect(await ledgerEntries(fixture,),).toHaveLength(1,);
           },
           timeout: 25_000,
