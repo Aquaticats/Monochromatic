@@ -1,0 +1,403 @@
+Running as unit: run-p3681097-i28869146.scope; invocation ID: 2025aba01a2644b9b1a2ddd953f302da
+cargo-shadow: snapshotted 1 lockfiles
+cargo-shadow: package/music-player/search-core: lockfile already satisfies its manifests
+cargo-shadow: comparing lockfiles with @{upstream} (cbaf04f34bb79b24cef1a6c5677f873b3e6e25d4)
+    Finished `release` profile [optimized] target(s) in 0.01s
+────────────
+ Nextest run ID a088cd7f-11be-4e14-bbff-097cd48f3774 with nextest profile: default
+    Starting 1 test across 1 binary (173 tests skipped)
+        SKIP [         ] (───) search-core display_path::tests::control_characters_become_spaces
+        SKIP [         ] (───) search-core display_path::tests::join_appends_name_under_prefix
+        SKIP [         ] (───) search-core display_path::tests::join_under_empty_prefix_gives_bare_segment
+        SKIP [         ] (───) search-core display_path::tests::ordinary_names_pass_through_unchanged
+        SKIP [         ] (───) search-core display_path::tests::parent_directory_name_is_kept_as_text
+        SKIP [         ] (───) search-core display_path::tests::separator_in_name_becomes_division_slash
+        SKIP [         ] (───) search-core folder_index::tests::deeper_nesting_is_flattened_under_nearest_named_subfolder_path
+        SKIP [         ] (───) search-core folder_index::tests::dot_segments_are_dropped_before_grouping
+        SKIP [         ] (───) search-core folder_index::tests::empty_library_gives_empty_list
+        SKIP [         ] (───) search-core folder_index::tests::folder_names_with_different_case_sort_case_insensitively
+        SKIP [         ] (───) search-core folder_index::tests::folder_with_only_own_tracks_has_no_headers
+        SKIP [         ] (───) search-core folder_index::tests::folders_that_tie_ignoring_case_sort_by_code_point
+        SKIP [         ] (───) search-core folder_index::tests::groups_and_sorts_top_level_folders
+        SKIP [         ] (───) search-core folder_index::tests::index_in_library_is_preserved
+        SKIP [         ] (───) search-core folder_index::tests::no_unfiled_entry_when_no_track_sits_at_root
+        SKIP [         ] (───) search-core folder_index::tests::root_level_tracks_go_to_unfiled_last
+        SKIP [         ] (───) search-core folder_index::tests::same_subfolder_name_in_two_folders_stays_separate
+        SKIP [         ] (───) search-core folder_index::tests::subfolder_header_name_is_sanitized
+        SKIP [         ] (───) search-core folder_index::tests::subfolder_names_sort_case_insensitively
+        SKIP [         ] (───) search-core folder_index::tests::tracks_come_before_subfolder_headers_with_counts
+        SKIP [         ] (───) search-core non_spacing_mark::tests::acute_accent_is_a_non_spacing_mark
+        SKIP [         ] (───) search-core non_spacing_mark::tests::base_letters_are_not_non_spacing_marks
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_a_combining_mark_with_its_letter
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_a_flag_emoji_pair_together
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_a_joined_emoji_sequence_together
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_a_lone_regional_indicator_alone
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_a_skin_tone_modifier_with_its_base
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_keeps_hangul_jamo_together
+        SKIP [         ] (───) search-core non_spacing_mark::tests::cluster_starts_marks_every_letter
+        SKIP [         ] (───) search-core non_spacing_mark::tests::devanagari_spacing_vowel_sign_is_not_a_non_spacing_mark
+        SKIP [         ] (───) search-core non_spacing_mark::tests::enclosing_mark_is_not_a_non_spacing_mark
+        SKIP [         ] (───) search-core non_spacing_mark::tests::first_range_boundaries_are_respected
+        SKIP [         ] (───) search-core non_spacing_mark::tests::kana_voicing_mark_is_a_non_spacing_mark
+        SKIP [         ] (───) search-core non_spacing_mark::tests::last_range_boundaries_are_respected
+        SKIP [         ] (───) search-core non_spacing_mark::tests::table_is_sorted_and_disjoint
+        SKIP [         ] (───) search-core non_spacing_mark::tests::thai_vowel_mark_with_zero_combining_class_is_a_non_spacing_mark
+        SKIP [         ] (───) search-core search_index::tests::a_folder_precedes_an_equal_track
+        SKIP [         ] (───) search-core search_index::tests::a_replacement_that_changes_a_title_is_refused
+        SKIP [         ] (───) search-core search_index::tests::a_replacement_with_a_different_path_count_is_refused
+        SKIP [         ] (───) search-core search_index::tests::an_empty_index_has_an_empty_inventory
+        SKIP [         ] (───) search-core search_index::tests::applying_a_replacement_after_an_append_is_refused
+        SKIP [         ] (───) search-core search_index::tests::growing_library_stays_exact_between_batches
+        SKIP [         ] (───) search-core search_index::tests::heap_bytes_charges_a_title_length_at_four_bytes
+        SKIP [         ] (───) search-core search_index::tests::heap_bytes_counts_the_bucket_maps
+        SKIP [         ] (───) search-core search_index::tests::heap_bytes_counts_the_folder_table_and_its_slot_map
+        SKIP [         ] (───) search-core search_index::tests::heap_bytes_counts_the_single_character_cache
+        SKIP [         ] (───) search-core search_index::tests::hostile_library_matches_the_oracle_for_hostile_queries
+        SKIP [         ] (───) search-core search_index::tests::long_queries_match_the_oracle
+        SKIP [         ] (───) search-core search_index::tests::many_equal_length_matches_are_cut_in_the_oracle_order
+        SKIP [         ] (───) search-core search_index::tests::random_libraries_match_the_oracle
+        SKIP [         ] (───) search-core search_index::tests::replacing_paths_drops_cached_single_character_answers
+        SKIP [         ] (───) search-core search_index::tests::replacing_paths_matches_a_fresh_index_on_a_generated_library
+        SKIP [         ] (───) search-core search_index::tests::replacing_paths_on_an_empty_index_is_accepted
+        SKIP [         ] (───) search-core search_index::tests::replacing_paths_updates_folders_and_parent_context
+        SKIP [         ] (───) search-core search_index::tests::the_parallel_scan_answers_as_the_sequential_scan_and_the_oracle
+        SKIP [         ] (───) search-core search_index::tests::the_unfiled_folder_rule_follows_later_batches
+        SKIP [         ] (───) search-core search_index_parts::growth_measurement_tests::parts_small_appends_last_part_grows_10000_measurement
+        SKIP [         ] (───) search-core search_index_parts::growth_measurement_tests::parts_small_appends_last_part_grows_5000_measurement
+        SKIP [         ] (───) search-core search_index_parts::growth_measurement_tests::parts_small_appends_last_part_grows_65536_measurement
+        SKIP [         ] (───) search-core search_index_parts::tests::a_folder_precedes_an_equal_track_across_parts_matches_the_whole_index
+        SKIP [         ] (───) search-core search_index_parts::tests::append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was
+        SKIP [         ] (───) search-core search_index_parts::tests::concurrent_appends_with_the_same_expected_count_let_one_part_win
+        SKIP [         ] (───) search-core search_index_parts::tests::folder_rules_merge_across_parts_like_one_whole_index
+        SKIP [         ] (───) search-core search_index_parts::tests::generated_libraries_cut_into_parts_match_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::growing_parts_match_the_whole_index_and_the_oracle_after_each_append
+        SKIP [         ] (───) search-core search_index_parts::tests::more_matches_than_the_limit_span_parts_and_cut_equally
+        SKIP [         ] (───) search-core search_index_parts::tests::parallel_parts_scan_when_a_part_has_no_match_matches_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::parallel_parts_scan_with_fewer_parts_than_threads_matches_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::parallel_parts_scan_with_unequal_and_many_parts_matches_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::parts_at_the_two_app_batch_sizes_match_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts::tests::parts_search_against_whole_index_at_one_million_tracks
+        SKIP [         ] (───) search-core search_index_parts::tests::shared_parts_index_is_send_and_sync
+        SKIP [         ] (───) search-core search_index_parts::tests::ties_spanning_parts_match_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts_growth::tests::bounded_append_refuses_a_wrong_count_or_generation_and_leaves_the_library_as_it_was
+        SKIP [         ] (───) search-core search_index_parts_growth::tests::concurrent_public_appends_growing_the_last_part_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_growth::tests::last_part_grows_across_every_append_size_and_matches_the_whole_index_and_the_oracle
+        SKIP [         ] (───) search-core search_index_parts_growth::tests::new_keeps_one_part_per_append_while_the_bounded_constructor_grows_the_last_part
+        SKIP [         ] (───) search-core search_index_parts_growth::tests::two_prepared_growth_writers_let_one_publish_and_the_loser_leaves_nothing
+        SKIP [         ] (───) search-core search_index_parts_installation::tests::replace_library_from_parts_matches_fresh_index_and_oracle_across_part_cuts
+        SKIP [         ] (───) search-core search_index_parts_installation::tests::replace_library_from_parts_with_no_paths_clears_to_empty_under_the_generation
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::a_search_during_replace_library_sees_the_old_or_new_library_whole
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::append_refuses_a_stale_generation_and_leaves_the_library_as_it_was
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::clear_publishes_an_empty_library_under_the_generation_given
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_append_and_clear_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_append_and_replace_library_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_append_and_replace_paths_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_appends_prepared_against_one_snapshot_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_clears_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_replace_libraries_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_replace_library_and_clear_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_replace_library_and_replace_paths_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_replace_paths_and_clear_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::concurrent_replace_paths_let_one_publish
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_against_whole_index_at_one_million_tracks
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_crossing_part_boundaries_matches_fresh_index_and_oracle
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_matches_fresh_index_and_oracle_across_part_cuts_and_folder_moves
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_on_an_empty_library_is_accepted
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_refuses_a_stale_generation_another_count_and_a_changed_title
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::path_swap_shares_titles_and_buckets_with_the_replaced_part
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::replace_library_matches_fresh_index_and_oracle_across_part_cuts
+        SKIP [         ] (───) search-core search_index_parts_replacement::tests::replace_library_with_no_paths_clears_the_library_under_the_new_generation
+        SKIP [         ] (───) search-core search_index_parts_snapshot_reads::tests::matching_paths_generation_refuses_a_changed_order_or_count
+        SKIP [         ] (───) search-core search_index_parts_snapshot_reads::tests::snapshot_reads_match_the_whole_index_across_part_cuts
+        SKIP [         ] (───) search-core search_matcher::tests::blank_query_and_empty_text_highlight_nothing
+        SKIP [         ] (───) search-core search_matcher::tests::blank_query_has_no_terms
+        SKIP [         ] (───) search-core search_matcher::tests::combining_only_query_has_no_terms
+        SKIP [         ] (───) search-core search_matcher::tests::decomposed_and_composed_accents_normalize_equally
+        SKIP [         ] (───) search-core search_matcher::tests::empty_terms_never_match
+        SKIP [         ] (───) search-core search_matcher::tests::every_term_must_match
+        SKIP [         ] (───) search-core search_matcher::tests::first_term_at_start_is_tier_one
+        SKIP [         ] (───) search-core search_matcher::tests::highlight_counts_surrogate_pairs_as_one_code_point
+        SKIP [         ] (───) search-core search_matcher::tests::highlight_includes_trailing_combining_mark
+        SKIP [         ] (───) search-core search_matcher::tests::highlight_skips_mid_word_occurrences
+        SKIP [         ] (───) search-core search_matcher::tests::highlights_accented_word_in_original_offsets
+        SKIP [         ] (───) search-core search_matcher::tests::highlights_every_word_start
+        SKIP [         ] (───) search-core search_matcher::tests::highlights_japanese_word_start_after_space
+        SKIP [         ] (───) search-core search_matcher::tests::keeps_spacing_marks
+        SKIP [         ] (───) search-core search_matcher::tests::later_word_is_tier_two
+        SKIP [         ] (───) search-core search_matcher::tests::lowercases_each_code_point_separately
+        SKIP [         ] (───) search-core search_matcher::tests::next_line_control_is_not_kotlin_whitespace
+        SKIP [         ] (───) search-core search_matcher::tests::no_match_inside_a_word
+        SKIP [         ] (───) search-core search_matcher::tests::normalization_keeps_spaces_and_does_not_trim
+        SKIP [         ] (───) search-core search_matcher::tests::normalizes_accents_and_case
+        SKIP [         ] (───) search-core search_matcher::tests::normalizes_compatibility_forms
+        SKIP [         ] (───) search-core search_matcher::tests::overlapping_terms_merge_into_one_range
+        SKIP [         ] (───) search-core search_matcher::tests::prefix_name_is_tier_one
+        SKIP [         ] (───) search-core search_matcher::tests::query_does_not_split_on_information_separator
+        SKIP [         ] (───) search-core search_matcher::tests::query_splits_on_vertical_tab
+        SKIP [         ] (───) search-core search_matcher::tests::removes_kana_voicing_marks
+        SKIP [         ] (───) search-core search_matcher::tests::search_terms_splits_on_whitespace_runs
+        SKIP [         ] (───) search-core search_matcher::tests::surrounding_information_separators_are_trimmed
+        SKIP [         ] (───) search-core search_matcher::tests::surrounding_spaces_do_not_demote_tier
+        SKIP [         ] (───) search-core search_matcher::tests::terms_may_match_in_any_word_order
+        SKIP [         ] (───) search-core search_matcher::tests::unspaced_japanese_has_no_later_word_match
+        SKIP [         ] (───) search-core search_matcher::tests::whole_name_is_tier_zero
+        SKIP [         ] (───) search-core search_matcher::tests::word_starts_after_each_separator
+        SKIP [         ] (───) search-core search_results::order_tests::collator_orders_equal_length_names
+        SKIP [         ] (───) search-core search_results::order_tests::equal_names_order_by_display_path
+        SKIP [         ] (───) search-core search_results::order_tests::exactly_limit_is_not_truncated
+        SKIP [         ] (───) search-core search_results::order_tests::identical_display_paths_order_by_library_index
+        SKIP [         ] (───) search-core search_results::order_tests::limit_caps_results_and_flags_truncation
+        SKIP [         ] (───) search-core search_results::order_tests::limit_keeps_strongest_matches
+        SKIP [         ] (───) search-core search_results::order_tests::mixed_order_follows_tier_then_length
+        SKIP [         ] (───) search-core search_results::order_tests::same_name_folder_and_track_order_by_path
+        SKIP [         ] (───) search-core search_results::order_tests::shorter_name_first_within_tier
+        SKIP [         ] (───) search-core search_results::order_tests::tier_beats_shorter_length
+        SKIP [         ] (───) search-core search_results::tests::blank_query_is_empty_query
+        SKIP [         ] (───) search-core search_results::tests::combining_only_query_is_empty_query
+        SKIP [         ] (───) search-core search_results::tests::empty_library_is_empty_inventory
+        SKIP [         ] (───) search-core search_results::tests::empty_library_keeps_higher_precedence_states
+        SKIP [         ] (───) search-core search_results::tests::extension_is_not_matched
+        SKIP [         ] (───) search-core search_results::tests::folder_own_name_matches
+        SKIP [         ] (───) search-core search_results::tests::folder_result_has_no_track_fields
+        SKIP [         ] (───) search-core search_results::tests::index_in_library_is_preserved
+        SKIP [         ] (───) search-core search_results::tests::japanese_track_title_matches
+        SKIP [         ] (───) search-core search_results::tests::multi_term_no_match_when_one_term_is_missing
+        SKIP [         ] (───) search-core search_results::tests::multi_term_track_match_uses_title_only
+        SKIP [         ] (───) search-core search_results::tests::no_match_carries_trimmed_query
+        SKIP [         ] (───) search-core search_results::tests::non_empty_library_without_hit_is_no_match
+        SKIP [         ] (───) search-core search_results::tests::parent_context_is_the_displayed_folder_path
+        SKIP [         ] (───) search-core search_results::tests::parent_folder_match_does_not_produce_tracks
+        SKIP [         ] (───) search-core search_results::tests::parent_highlights_mark_word_starts_in_context
+        SKIP [         ] (───) search-core search_results::tests::real_folder_named_unfiled_is_a_folder_result
+        SKIP [         ] (───) search-core search_results::tests::real_folder_named_unfiled_keeps_only_its_own_folder_result
+        SKIP [         ] (───) search-core search_results::tests::root_level_tracks_name_their_picker_letter_folder
+        SKIP [         ] (───) search-core search_results::tests::root_track_has_no_context_highlight
+        SKIP [         ] (───) search-core search_results::tests::track_folder_name_is_the_top_level_folder
+        SKIP [         ] (───) search-core search_results::tests::track_own_title_matches_with_parent_context
+        SKIP [         ] (───) search-core search_results::tests::unavailable_wins_over_blank_query
+        SKIP [         ] (───) search-core search_results::tests::unavailable_wins_over_query
+        SKIP [         ] (───) search-core search_results::tests::unfiled_group_is_not_a_folder_result
+        SKIP [         ] (───) search-core search_results::tests::unfiled_tracks_are_searched_by_title
+       START [         ] (1/1) search-core search_index_parts::growth_measurement_tests::parts_small_appends_never_merge_measurement
+
+running 1 test
+load mode=never_merge arm=parts tracks=4100 append_size=128 batches=33 append_min_ms=0.012 append_median_ms=0.021 append_max_ms=0.033 prepare_total_ms=1.890 append_total_ms=0.683 load_total_ms=2.574 part_count=33 min_part_tracks=4 max_part_tracks=128 last_part_tracks=4 max_coexist_added_bytes=36761
+mem mode=never_merge arm=parts tracks=4100 append_size=128 snapshot_heap_bytes=897720 one_part_heap_bytes=599476
+load mode=never_merge arm=whole tracks=4100 append_size=128 batches=33 append_min_ms=0.001 append_median_ms=0.010 append_max_ms=0.040 prepare_total_ms=1.671 append_total_ms=0.385 load_total_ms=2.056 whole_heap_bytes=723474
+pair mode=never_merge tracks=4100 append_size=128 query="k" round=0 order=whole-first whole_ms=1.419 control_ms=1.280 parts_ms=1.379 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="ka" round=0 order=parts-first whole_ms=1.295 control_ms=1.283 parts_ms=1.319 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="kal" round=0 order=whole-first whole_ms=0.333 control_ms=0.328 parts_ms=0.345 rows=82
+pair mode=never_merge tracks=4100 append_size=128 query="Beltekli" round=0 order=parts-first whole_ms=0.024 control_ms=0.016 parts_ms=0.033 rows=1
+pair mode=never_merge tracks=4100 append_size=128 query="qzxjvk" round=0 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.004 rows=0
+pair mode=never_merge tracks=4100 append_size=128 query="k" round=1 order=parts-first whole_ms=1.269 control_ms=1.263 parts_ms=1.314 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="ka" round=1 order=whole-first whole_ms=1.307 control_ms=1.488 parts_ms=1.384 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="kal" round=1 order=parts-first whole_ms=0.342 control_ms=0.324 parts_ms=0.349 rows=82
+pair mode=never_merge tracks=4100 append_size=128 query="Beltekli" round=1 order=whole-first whole_ms=0.028 control_ms=0.023 parts_ms=0.032 rows=1
+pair mode=never_merge tracks=4100 append_size=128 query="qzxjvk" round=1 order=parts-first whole_ms=0.001 control_ms=0.001 parts_ms=0.004 rows=0
+pair mode=never_merge tracks=4100 append_size=128 query="k" round=2 order=whole-first whole_ms=1.267 control_ms=1.238 parts_ms=1.356 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="ka" round=2 order=parts-first whole_ms=1.286 control_ms=1.629 parts_ms=1.314 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="kal" round=2 order=whole-first whole_ms=0.337 control_ms=0.334 parts_ms=0.348 rows=82
+pair mode=never_merge tracks=4100 append_size=128 query="Beltekli" round=2 order=parts-first whole_ms=0.027 control_ms=0.022 parts_ms=0.033 rows=1
+pair mode=never_merge tracks=4100 append_size=128 query="qzxjvk" round=2 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.003 rows=0
+pair mode=never_merge tracks=4100 append_size=128 query="k" round=3 order=parts-first whole_ms=1.354 control_ms=1.254 parts_ms=1.530 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="ka" round=3 order=whole-first whole_ms=1.279 control_ms=1.372 parts_ms=1.336 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="kal" round=3 order=parts-first whole_ms=0.332 control_ms=0.462 parts_ms=0.350 rows=82
+pair mode=never_merge tracks=4100 append_size=128 query="Beltekli" round=3 order=whole-first whole_ms=0.036 control_ms=0.027 parts_ms=0.038 rows=1
+pair mode=never_merge tracks=4100 append_size=128 query="qzxjvk" round=3 order=parts-first whole_ms=0.001 control_ms=0.001 parts_ms=0.004 rows=0
+pair mode=never_merge tracks=4100 append_size=128 query="k" round=4 order=whole-first whole_ms=1.292 control_ms=1.320 parts_ms=1.327 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="ka" round=4 order=parts-first whole_ms=1.292 control_ms=1.283 parts_ms=1.300 rows=500
+pair mode=never_merge tracks=4100 append_size=128 query="kal" round=4 order=whole-first whole_ms=0.325 control_ms=0.324 parts_ms=0.349 rows=82
+pair mode=never_merge tracks=4100 append_size=128 query="Beltekli" round=4 order=parts-first whole_ms=0.023 control_ms=0.017 parts_ms=0.038 rows=1
+pair mode=never_merge tracks=4100 append_size=128 query="qzxjvk" round=4 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.004 rows=0
+summary mode=never_merge tracks=4100 append_size=128 parts=33 query="k" pairs=5 whole_median_ms=1.292 control_median_ms=1.263 parts_median_ms=1.356 median_ratio=1.035 ratio_min=0.972 ratio_max=1.130 median_diff_ms=0.045 control_min_ms=-0.139 control_max_ms=0.028 control_spread_ms=0.167 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=128 parts=33 query="ka" pairs=5 whole_median_ms=1.292 control_median_ms=1.372 parts_median_ms=1.319 median_ratio=1.022 ratio_min=1.006 ratio_max=1.059 median_diff_ms=0.028 control_min_ms=-0.013 control_max_ms=0.343 control_spread_ms=0.356 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=128 parts=33 query="kal" pairs=5 whole_median_ms=0.333 control_median_ms=0.328 parts_median_ms=0.349 median_ratio=1.035 ratio_min=1.022 ratio_max=1.072 median_diff_ms=0.012 control_min_ms=-0.018 control_max_ms=0.130 control_spread_ms=0.148 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=128 parts=33 query="Beltekli" pairs=5 whole_median_ms=0.027 control_median_ms=0.022 parts_median_ms=0.033 median_ratio=1.215 ratio_min=1.036 ratio_max=1.639 median_diff_ms=0.006 control_min_ms=-0.009 control_max_ms=-0.006 control_spread_ms=0.004 clears_control_spread=true
+summary mode=never_merge tracks=4100 append_size=128 parts=33 query="qzxjvk" pairs=5 whole_median_ms=0.002 control_median_ms=0.001 parts_median_ms=0.004 median_ratio=2.557 ratio_min=2.195 ratio_max=3.471 median_diff_ms=0.002 control_min_ms=-0.000 control_max_ms=-0.000 control_spread_ms=0.000 clears_control_spread=true
+mem mode=never_merge arm=whole_after_queries tracks=4100 append_size=128 whole_heap_after_queries_bytes=729569
+equal mode=never_merge tracks=4100 append_size=128 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+load mode=never_merge arm=parts tracks=4100 append_size=5000 batches=1 append_min_ms=0.184 append_median_ms=0.184 append_max_ms=0.184 prepare_total_ms=1.813 append_total_ms=0.184 load_total_ms=1.997 part_count=1 min_part_tracks=4100 max_part_tracks=4100 last_part_tracks=4100 max_coexist_added_bytes=599476
+part_sizes mode=never_merge arm=parts tracks=4100 append_size=5000 sizes=[4100]
+mem mode=never_merge arm=parts tracks=4100 append_size=5000 snapshot_heap_bytes=599476 one_part_heap_bytes=599476
+load mode=never_merge arm=whole tracks=4100 append_size=5000 batches=1 append_min_ms=0.175 append_median_ms=0.175 append_max_ms=0.175 prepare_total_ms=1.667 append_total_ms=0.175 load_total_ms=1.842 whole_heap_bytes=662722
+pair mode=never_merge tracks=4100 append_size=5000 query="k" round=0 order=whole-first whole_ms=1.428 control_ms=1.259 parts_ms=1.321 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="ka" round=0 order=parts-first whole_ms=1.303 control_ms=1.341 parts_ms=1.287 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="kal" round=0 order=whole-first whole_ms=0.339 control_ms=0.332 parts_ms=0.332 rows=82
+pair mode=never_merge tracks=4100 append_size=5000 query="Beltekli" round=0 order=parts-first whole_ms=0.024 control_ms=0.021 parts_ms=0.029 rows=1
+pair mode=never_merge tracks=4100 append_size=5000 query="qzxjvk" round=0 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.001 rows=0
+pair mode=never_merge tracks=4100 append_size=5000 query="k" round=1 order=parts-first whole_ms=1.255 control_ms=1.244 parts_ms=1.313 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="ka" round=1 order=whole-first whole_ms=1.295 control_ms=1.291 parts_ms=1.308 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="kal" round=1 order=parts-first whole_ms=0.338 control_ms=0.327 parts_ms=0.335 rows=82
+pair mode=never_merge tracks=4100 append_size=5000 query="Beltekli" round=1 order=whole-first whole_ms=0.029 control_ms=0.022 parts_ms=0.020 rows=1
+pair mode=never_merge tracks=4100 append_size=5000 query="qzxjvk" round=1 order=parts-first whole_ms=0.001 control_ms=0.001 parts_ms=0.002 rows=0
+pair mode=never_merge tracks=4100 append_size=5000 query="k" round=2 order=whole-first whole_ms=1.260 control_ms=1.254 parts_ms=1.323 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="ka" round=2 order=parts-first whole_ms=1.294 control_ms=1.299 parts_ms=1.298 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="kal" round=2 order=whole-first whole_ms=0.337 control_ms=0.332 parts_ms=0.336 rows=82
+pair mode=never_merge tracks=4100 append_size=5000 query="Beltekli" round=2 order=parts-first whole_ms=0.021 control_ms=0.021 parts_ms=0.029 rows=1
+pair mode=never_merge tracks=4100 append_size=5000 query="qzxjvk" round=2 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.001 rows=0
+pair mode=never_merge tracks=4100 append_size=5000 query="k" round=3 order=parts-first whole_ms=1.260 control_ms=1.249 parts_ms=1.304 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="ka" round=3 order=whole-first whole_ms=1.296 control_ms=1.291 parts_ms=1.292 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="kal" round=3 order=parts-first whole_ms=0.341 control_ms=0.324 parts_ms=0.335 rows=82
+pair mode=never_merge tracks=4100 append_size=5000 query="Beltekli" round=3 order=whole-first whole_ms=0.028 control_ms=0.022 parts_ms=0.022 rows=1
+pair mode=never_merge tracks=4100 append_size=5000 query="qzxjvk" round=3 order=parts-first whole_ms=0.001 control_ms=0.001 parts_ms=0.001 rows=0
+pair mode=never_merge tracks=4100 append_size=5000 query="k" round=4 order=whole-first whole_ms=1.254 control_ms=1.248 parts_ms=1.298 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="ka" round=4 order=parts-first whole_ms=1.320 control_ms=1.291 parts_ms=1.423 rows=500
+pair mode=never_merge tracks=4100 append_size=5000 query="kal" round=4 order=whole-first whole_ms=0.344 control_ms=0.329 parts_ms=0.334 rows=82
+pair mode=never_merge tracks=4100 append_size=5000 query="Beltekli" round=4 order=parts-first whole_ms=0.026 control_ms=0.019 parts_ms=0.029 rows=1
+pair mode=never_merge tracks=4100 append_size=5000 query="qzxjvk" round=4 order=whole-first whole_ms=0.002 control_ms=0.001 parts_ms=0.001 rows=0
+summary mode=never_merge tracks=4100 append_size=5000 parts=1 query="k" pairs=5 whole_median_ms=1.260 control_median_ms=1.249 parts_median_ms=1.313 median_ratio=1.035 ratio_min=0.925 ratio_max=1.050 median_diff_ms=0.045 control_min_ms=-0.169 control_max_ms=-0.005 control_spread_ms=0.164 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=5000 parts=1 query="ka" pairs=5 whole_median_ms=1.296 control_median_ms=1.291 parts_median_ms=1.298 median_ratio=1.004 ratio_min=0.988 ratio_max=1.079 median_diff_ms=0.005 control_min_ms=-0.029 control_max_ms=0.038 control_spread_ms=0.067 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=5000 parts=1 query="kal" pairs=5 whole_median_ms=0.339 control_median_ms=0.329 parts_median_ms=0.335 median_ratio=0.983 ratio_min=0.970 ratio_max=0.998 median_diff_ms=-0.006 control_min_ms=-0.017 control_max_ms=-0.004 control_spread_ms=0.012 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=5000 parts=1 query="Beltekli" pairs=5 whole_median_ms=0.026 control_median_ms=0.021 parts_median_ms=0.029 median_ratio=1.117 ratio_min=0.692 ratio_max=1.360 median_diff_ms=0.003 control_min_ms=-0.007 control_max_ms=-0.000 control_spread_ms=0.007 clears_control_spread=false
+summary mode=never_merge tracks=4100 append_size=5000 parts=1 query="qzxjvk" pairs=5 whole_median_ms=0.002 control_median_ms=0.001 parts_median_ms=0.001 median_ratio=0.771 ratio_min=0.735 ratio_max=1.289 median_diff_ms=-0.000 control_min_ms=-0.001 control_max_ms=-0.000 control_spread_ms=0.000 clears_control_spread=false
+mem mode=never_merge arm=whole_after_queries tracks=4100 append_size=5000 whole_heap_after_queries_bytes=668817
+equal mode=never_merge tracks=4100 append_size=5000 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+load mode=never_merge arm=parts tracks=100000 append_size=128 batches=782 append_min_ms=0.007 append_median_ms=0.014 append_max_ms=0.035 prepare_total_ms=40.890 append_total_ms=11.145 load_total_ms=52.035 part_count=782 min_part_tracks=32 max_part_tracks=128 last_part_tracks=32 max_coexist_added_bytes=52586
+mem mode=never_merge arm=parts tracks=100000 append_size=128 snapshot_heap_bytes=18142975 one_part_heap_bytes=13634009
+load mode=never_merge arm=whole tracks=100000 append_size=128 batches=782 append_min_ms=0.002 append_median_ms=0.008 append_max_ms=0.798 prepare_total_ms=37.323 append_total_ms=8.147 load_total_ms=45.470 whole_heap_bytes=17237079
+pair mode=never_merge tracks=100000 append_size=128 query="k" round=0 order=whole-first whole_ms=1.621 control_ms=0.804 parts_ms=2.295 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="ka" round=0 order=parts-first whole_ms=1.681 control_ms=1.416 parts_ms=2.152 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="kal" round=0 order=whole-first whole_ms=1.827 control_ms=1.753 parts_ms=2.397 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="Beltekli" round=0 order=parts-first whole_ms=0.798 control_ms=0.759 parts_ms=1.194 rows=43
+pair mode=never_merge tracks=100000 append_size=128 query="qzxjvk" round=0 order=whole-first whole_ms=0.003 control_ms=0.002 parts_ms=0.082 rows=0
+pair mode=never_merge tracks=100000 append_size=128 query="k" round=1 order=parts-first whole_ms=0.849 control_ms=0.798 parts_ms=1.834 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="ka" round=1 order=whole-first whole_ms=1.445 control_ms=1.392 parts_ms=1.953 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="kal" round=1 order=parts-first whole_ms=1.852 control_ms=1.780 parts_ms=2.086 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="Beltekli" round=1 order=whole-first whole_ms=0.778 control_ms=0.756 parts_ms=1.177 rows=43
+pair mode=never_merge tracks=100000 append_size=128 query="qzxjvk" round=1 order=parts-first whole_ms=0.003 control_ms=0.002 parts_ms=0.080 rows=0
+pair mode=never_merge tracks=100000 append_size=128 query="k" round=2 order=whole-first whole_ms=0.851 control_ms=0.804 parts_ms=1.839 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="ka" round=2 order=parts-first whole_ms=1.547 control_ms=1.437 parts_ms=1.814 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="kal" round=2 order=whole-first whole_ms=1.828 control_ms=1.766 parts_ms=2.370 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="Beltekli" round=2 order=parts-first whole_ms=0.809 control_ms=0.761 parts_ms=1.159 rows=43
+pair mode=never_merge tracks=100000 append_size=128 query="qzxjvk" round=2 order=whole-first whole_ms=0.003 control_ms=0.002 parts_ms=0.085 rows=0
+pair mode=never_merge tracks=100000 append_size=128 query="k" round=3 order=parts-first whole_ms=0.879 control_ms=0.805 parts_ms=1.900 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="ka" round=3 order=whole-first whole_ms=1.458 control_ms=1.408 parts_ms=2.022 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="kal" round=3 order=parts-first whole_ms=1.888 control_ms=1.772 parts_ms=2.134 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="Beltekli" round=3 order=whole-first whole_ms=0.781 control_ms=0.761 parts_ms=1.168 rows=43
+pair mode=never_merge tracks=100000 append_size=128 query="qzxjvk" round=3 order=parts-first whole_ms=0.003 control_ms=0.002 parts_ms=0.083 rows=0
+pair mode=never_merge tracks=100000 append_size=128 query="k" round=4 order=whole-first whole_ms=0.847 control_ms=0.804 parts_ms=1.845 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="ka" round=4 order=parts-first whole_ms=1.523 control_ms=1.414 parts_ms=1.799 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="kal" round=4 order=whole-first whole_ms=1.811 control_ms=1.761 parts_ms=2.397 rows=500
+pair mode=never_merge tracks=100000 append_size=128 query="Beltekli" round=4 order=parts-first whole_ms=0.864 control_ms=0.776 parts_ms=1.259 rows=43
+pair mode=never_merge tracks=100000 append_size=128 query="qzxjvk" round=4 order=whole-first whole_ms=0.003 control_ms=0.002 parts_ms=0.096 rows=0
+summary mode=never_merge tracks=100000 append_size=128 parts=782 query="k" pairs=5 whole_median_ms=0.851 control_median_ms=0.804 parts_median_ms=1.845 median_ratio=2.161 ratio_min=1.416 ratio_max=2.177 median_diff_ms=0.989 control_min_ms=-0.817 control_max_ms=-0.044 control_spread_ms=0.774 clears_control_spread=true
+summary mode=never_merge tracks=100000 append_size=128 parts=782 query="ka" pairs=5 whole_median_ms=1.523 control_median_ms=1.414 parts_median_ms=1.953 median_ratio=1.280 ratio_min=1.173 ratio_max=1.387 median_diff_ms=0.470 control_min_ms=-0.265 control_max_ms=-0.050 control_spread_ms=0.215 clears_control_spread=true
+summary mode=never_merge tracks=100000 append_size=128 parts=782 query="kal" pairs=5 whole_median_ms=1.828 control_median_ms=1.766 parts_median_ms=2.370 median_ratio=1.296 ratio_min=1.126 ratio_max=1.324 median_diff_ms=0.542 control_min_ms=-0.116 control_max_ms=-0.050 control_spread_ms=0.066 clears_control_spread=true
+summary mode=never_merge tracks=100000 append_size=128 parts=782 query="Beltekli" pairs=5 whole_median_ms=0.798 control_median_ms=0.761 parts_median_ms=1.177 median_ratio=1.495 ratio_min=1.433 ratio_max=1.513 median_diff_ms=0.395 control_min_ms=-0.088 control_max_ms=-0.019 control_spread_ms=0.069 clears_control_spread=true
+summary mode=never_merge tracks=100000 append_size=128 parts=782 query="qzxjvk" pairs=5 whole_median_ms=0.003 control_median_ms=0.002 parts_median_ms=0.083 median_ratio=29.346 ratio_min=26.006 ratio_max=31.275 median_diff_ms=0.080 control_min_ms=-0.001 control_max_ms=-0.001 control_spread_ms=0.000 clears_control_spread=true
+mem mode=never_merge arm=whole_after_queries tracks=100000 append_size=128 whole_heap_after_queries_bytes=17243174
+equal mode=never_merge tracks=100000 append_size=128 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+load mode=never_merge arm=parts tracks=100000 append_size=5000 batches=20 append_min_ms=0.087 append_median_ms=0.098 append_max_ms=0.134 prepare_total_ms=33.177 append_total_ms=1.971 load_total_ms=35.148 part_count=20 min_part_tracks=5000 max_part_tracks=5000 last_part_tracks=5000 max_coexist_added_bytes=762629
+part_sizes mode=never_merge arm=parts tracks=100000 append_size=5000 sizes=[5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000]
+mem mode=never_merge arm=parts tracks=100000 append_size=5000 snapshot_heap_bytes=14211185 one_part_heap_bytes=13634009
+load mode=never_merge arm=whole tracks=100000 append_size=5000 batches=20 append_min_ms=0.071 append_median_ms=0.083 append_max_ms=0.356 prepare_total_ms=32.882 append_total_ms=2.008 load_total_ms=34.890 whole_heap_bytes=17672247
+pair mode=never_merge tracks=100000 append_size=5000 query="k" round=0 order=whole-first whole_ms=1.613 control_ms=0.806 parts_ms=1.677 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="ka" round=0 order=parts-first whole_ms=1.514 control_ms=1.378 parts_ms=1.531 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="kal" round=0 order=whole-first whole_ms=1.823 control_ms=1.761 parts_ms=1.947 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="Beltekli" round=0 order=parts-first whole_ms=0.799 control_ms=0.761 parts_ms=0.814 rows=43
+pair mode=never_merge tracks=100000 append_size=5000 query="qzxjvk" round=0 order=whole-first whole_ms=0.003 control_ms=0.002 parts_ms=0.006 rows=0
+pair mode=never_merge tracks=100000 append_size=5000 query="k" round=1 order=parts-first whole_ms=0.837 control_ms=0.780 parts_ms=1.493 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="ka" round=1 order=whole-first whole_ms=1.487 control_ms=1.392 parts_ms=1.574 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="kal" round=1 order=parts-first whole_ms=1.893 control_ms=1.769 parts_ms=1.880 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="Beltekli" round=1 order=whole-first whole_ms=0.776 control_ms=0.754 parts_ms=0.849 rows=43
+pair mode=never_merge tracks=100000 append_size=5000 query="qzxjvk" round=1 order=parts-first whole_ms=0.003 control_ms=0.002 parts_ms=0.006 rows=0
+pair mode=never_merge tracks=100000 append_size=5000 query="k" round=2 order=whole-first whole_ms=0.839 control_ms=0.784 parts_ms=1.505 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="ka" round=2 order=parts-first whole_ms=1.516 control_ms=1.406 parts_ms=1.450 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="kal" round=2 order=whole-first whole_ms=1.791 control_ms=1.753 parts_ms=1.937 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="Beltekli" round=2 order=parts-first whole_ms=0.798 control_ms=0.748 parts_ms=0.889 rows=43
+pair mode=never_merge tracks=100000 append_size=5000 query="qzxjvk" round=2 order=whole-first whole_ms=0.003 control_ms=0.007 parts_ms=0.006 rows=0
+pair mode=never_merge tracks=100000 append_size=5000 query="k" round=3 order=parts-first whole_ms=0.819 control_ms=0.786 parts_ms=1.450 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="ka" round=3 order=whole-first whole_ms=1.405 control_ms=1.384 parts_ms=1.513 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="kal" round=3 order=parts-first whole_ms=1.846 control_ms=1.770 parts_ms=1.841 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="Beltekli" round=3 order=whole-first whole_ms=0.771 control_ms=0.756 parts_ms=0.839 rows=43
+pair mode=never_merge tracks=100000 append_size=5000 query="qzxjvk" round=3 order=parts-first whole_ms=0.003 control_ms=0.002 parts_ms=0.006 rows=0
+pair mode=never_merge tracks=100000 append_size=5000 query="k" round=4 order=whole-first whole_ms=0.841 control_ms=0.793 parts_ms=1.476 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="ka" round=4 order=parts-first whole_ms=1.519 control_ms=1.408 parts_ms=1.462 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="kal" round=4 order=whole-first whole_ms=1.795 control_ms=1.795 parts_ms=1.998 rows=500
+pair mode=never_merge tracks=100000 append_size=5000 query="Beltekli" round=4 order=parts-first whole_ms=0.809 control_ms=0.761 parts_ms=0.831 rows=43
+pair mode=never_merge tracks=100000 append_size=5000 query="qzxjvk" round=4 order=whole-first whole_ms=0.004 control_ms=0.002 parts_ms=0.006 rows=0
+summary mode=never_merge tracks=100000 append_size=5000 parts=20 query="k" pairs=5 whole_median_ms=0.839 control_median_ms=0.786 parts_median_ms=1.493 median_ratio=1.770 ratio_min=1.040 ratio_max=1.794 median_diff_ms=0.635 control_min_ms=-0.807 control_max_ms=-0.033 control_spread_ms=0.774 clears_control_spread=false
+summary mode=never_merge tracks=100000 append_size=5000 parts=20 query="ka" pairs=5 whole_median_ms=1.514 control_median_ms=1.392 parts_median_ms=1.513 median_ratio=1.011 ratio_min=0.956 ratio_max=1.076 median_diff_ms=0.017 control_min_ms=-0.136 control_max_ms=-0.021 control_spread_ms=0.115 clears_control_spread=false
+summary mode=never_merge tracks=100000 append_size=5000 parts=20 query="kal" pairs=5 whole_median_ms=1.823 control_median_ms=1.769 parts_median_ms=1.937 median_ratio=1.068 ratio_min=0.993 ratio_max=1.113 median_diff_ms=0.124 control_min_ms=-0.124 control_max_ms=0.000 control_spread_ms=0.124 clears_control_spread=false
+summary mode=never_merge tracks=100000 append_size=5000 parts=20 query="Beltekli" pairs=5 whole_median_ms=0.798 control_median_ms=0.756 parts_median_ms=0.839 median_ratio=1.088 ratio_min=1.019 ratio_max=1.114 median_diff_ms=0.068 control_min_ms=-0.050 control_max_ms=-0.015 control_spread_ms=0.036 clears_control_spread=true
+summary mode=never_merge tracks=100000 append_size=5000 parts=20 query="qzxjvk" pairs=5 whole_median_ms=0.003 control_median_ms=0.002 parts_median_ms=0.006 median_ratio=1.751 ratio_min=1.691 ratio_max=2.248 median_diff_ms=0.003 control_min_ms=-0.001 control_max_ms=0.004 control_spread_ms=0.006 clears_control_spread=false
+mem mode=never_merge arm=whole_after_queries tracks=100000 append_size=5000 whole_heap_after_queries_bytes=17678342
+equal mode=never_merge tracks=100000 append_size=5000 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+load mode=never_merge arm=parts tracks=1000000 append_size=128 batches=7813 append_min_ms=0.008 append_median_ms=0.054 append_max_ms=0.939 prepare_total_ms=409.077 append_total_ms=403.716 load_total_ms=812.793 part_count=7813 min_part_tracks=64 max_part_tracks=128 last_part_tracks=64 max_coexist_added_bytes=314957
+mem mode=never_merge arm=parts tracks=1000000 append_size=128 snapshot_heap_bytes=179904245 one_part_heap_bytes=132709874
+load mode=never_merge arm=whole tracks=1000000 append_size=128 batches=7813 append_min_ms=0.004 append_median_ms=0.008 append_max_ms=10.401 prepare_total_ms=391.549 append_total_ms=83.962 load_total_ms=475.511 whole_heap_bytes=166067325
+pair mode=never_merge tracks=1000000 append_size=128 query="k" round=0 order=whole-first whole_ms=8.788 control_ms=0.773 parts_ms=15.813 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="ka" round=0 order=parts-first whole_ms=5.287 control_ms=4.659 parts_ms=10.062 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="kal" round=0 order=whole-first whole_ms=4.329 control_ms=3.711 parts_ms=8.312 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="Beltekli" round=0 order=parts-first whole_ms=4.314 control_ms=4.360 parts_ms=8.528 rows=382
+pair mode=never_merge tracks=1000000 append_size=128 query="qzxjvk" round=0 order=whole-first whole_ms=0.052 control_ms=0.019 parts_ms=3.050 rows=0
+pair mode=never_merge tracks=1000000 append_size=128 query="k" round=1 order=parts-first whole_ms=0.936 control_ms=0.892 parts_ms=15.780 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="ka" round=1 order=whole-first whole_ms=4.288 control_ms=4.571 parts_ms=10.005 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="kal" round=1 order=parts-first whole_ms=3.858 control_ms=4.774 parts_ms=8.313 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="Beltekli" round=1 order=whole-first whole_ms=4.901 control_ms=4.854 parts_ms=8.651 rows=382
+pair mode=never_merge tracks=1000000 append_size=128 query="qzxjvk" round=1 order=parts-first whole_ms=0.070 control_ms=0.020 parts_ms=3.191 rows=0
+pair mode=never_merge tracks=1000000 append_size=128 query="k" round=2 order=whole-first whole_ms=0.950 control_ms=0.825 parts_ms=15.219 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="ka" round=2 order=parts-first whole_ms=4.735 control_ms=4.074 parts_ms=9.180 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="kal" round=2 order=whole-first whole_ms=3.815 control_ms=3.786 parts_ms=8.864 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="Beltekli" round=2 order=parts-first whole_ms=4.030 control_ms=4.073 parts_ms=7.767 rows=382
+pair mode=never_merge tracks=1000000 append_size=128 query="qzxjvk" round=2 order=whole-first whole_ms=0.052 control_ms=0.020 parts_ms=3.163 rows=0
+pair mode=never_merge tracks=1000000 append_size=128 query="k" round=3 order=parts-first whole_ms=1.123 control_ms=1.006 parts_ms=16.044 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="ka" round=3 order=whole-first whole_ms=4.470 control_ms=4.011 parts_ms=8.856 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="kal" round=3 order=parts-first whole_ms=3.949 control_ms=3.832 parts_ms=8.447 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="Beltekli" round=3 order=whole-first whole_ms=4.574 control_ms=4.644 parts_ms=8.799 rows=382
+pair mode=never_merge tracks=1000000 append_size=128 query="qzxjvk" round=3 order=parts-first whole_ms=0.062 control_ms=0.020 parts_ms=2.269 rows=0
+pair mode=never_merge tracks=1000000 append_size=128 query="k" round=4 order=whole-first whole_ms=0.896 control_ms=0.748 parts_ms=17.347 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="ka" round=4 order=parts-first whole_ms=5.378 control_ms=5.138 parts_ms=9.734 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="kal" round=4 order=whole-first whole_ms=4.181 control_ms=3.983 parts_ms=8.677 rows=500
+pair mode=never_merge tracks=1000000 append_size=128 query="Beltekli" round=4 order=parts-first whole_ms=4.062 control_ms=4.273 parts_ms=8.992 rows=382
+pair mode=never_merge tracks=1000000 append_size=128 query="qzxjvk" round=4 order=whole-first whole_ms=0.066 control_ms=0.020 parts_ms=3.512 rows=0
+summary mode=never_merge tracks=1000000 append_size=128 parts=7813 query="k" pairs=5 whole_median_ms=0.950 control_median_ms=0.825 parts_median_ms=15.813 median_ratio=16.019 ratio_min=1.799 ratio_max=19.357 median_diff_ms=14.844 control_min_ms=-8.015 control_max_ms=-0.044 control_spread_ms=7.971 clears_control_spread=true
+summary mode=never_merge tracks=1000000 append_size=128 parts=7813 query="ka" pairs=5 whole_median_ms=4.735 control_median_ms=4.571 parts_median_ms=9.734 median_ratio=1.939 ratio_min=1.810 ratio_max=2.333 median_diff_ms=4.445 control_min_ms=-0.661 control_max_ms=0.282 control_spread_ms=0.944 clears_control_spread=true
+summary mode=never_merge tracks=1000000 append_size=128 parts=7813 query="kal" pairs=5 whole_median_ms=3.949 control_median_ms=3.832 parts_median_ms=8.447 median_ratio=2.139 ratio_min=1.920 ratio_max=2.323 median_diff_ms=4.496 control_min_ms=-0.617 control_max_ms=0.916 control_spread_ms=1.534 clears_control_spread=true
+summary mode=never_merge tracks=1000000 append_size=128 parts=7813 query="Beltekli" pairs=5 whole_median_ms=4.314 control_median_ms=4.360 parts_median_ms=8.651 median_ratio=1.928 ratio_min=1.765 ratio_max=2.214 median_diff_ms=4.214 control_min_ms=-0.047 control_max_ms=0.210 control_spread_ms=0.257 clears_control_spread=true
+summary mode=never_merge tracks=1000000 append_size=128 parts=7813 query="qzxjvk" pairs=5 whole_median_ms=0.062 control_median_ms=0.020 parts_median_ms=3.163 median_ratio=53.368 ratio_min=36.547 ratio_max=60.622 median_diff_ms=3.110 control_min_ms=-0.051 control_max_ms=-0.032 control_spread_ms=0.018 clears_control_spread=true
+mem mode=never_merge arm=whole_after_queries tracks=1000000 append_size=128 whole_heap_after_queries_bytes=166073420
+equal mode=never_merge tracks=1000000 append_size=128 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+load mode=never_merge arm=parts tracks=1000000 append_size=5000 batches=200 append_min_ms=0.094 append_median_ms=0.301 append_max_ms=0.622 prepare_total_ms=350.574 append_total_ms=57.612 load_total_ms=408.186 part_count=200 min_part_tracks=5000 max_part_tracks=5000 last_part_tracks=5000 max_coexist_added_bytes=891848
+mem mode=never_merge arm=parts tracks=1000000 append_size=5000 snapshot_heap_bytes=140663869 one_part_heap_bytes=132709874
+load mode=never_merge arm=whole tracks=1000000 append_size=5000 batches=200 append_min_ms=0.137 append_median_ms=0.192 append_max_ms=15.612 prepare_total_ms=348.352 append_total_ms=55.550 load_total_ms=403.902 whole_heap_bytes=166482901
+pair mode=never_merge tracks=1000000 append_size=5000 query="k" round=0 order=whole-first whole_ms=9.461 control_ms=0.903 parts_ms=10.694 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="ka" round=0 order=parts-first whole_ms=5.400 control_ms=4.920 parts_ms=5.527 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="kal" round=0 order=whole-first whole_ms=3.898 control_ms=4.185 parts_ms=4.051 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="Beltekli" round=0 order=parts-first whole_ms=5.717 control_ms=4.726 parts_ms=4.843 rows=382
+pair mode=never_merge tracks=1000000 append_size=5000 query="qzxjvk" round=0 order=whole-first whole_ms=0.097 control_ms=0.019 parts_ms=0.261 rows=0
+pair mode=never_merge tracks=1000000 append_size=5000 query="k" round=1 order=parts-first whole_ms=1.275 control_ms=0.952 parts_ms=12.182 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="ka" round=1 order=whole-first whole_ms=4.423 control_ms=4.916 parts_ms=5.045 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="kal" round=1 order=parts-first whole_ms=4.269 control_ms=4.612 parts_ms=4.212 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="Beltekli" round=1 order=whole-first whole_ms=4.469 control_ms=4.746 parts_ms=4.876 rows=382
+pair mode=never_merge tracks=1000000 append_size=5000 query="qzxjvk" round=1 order=parts-first whole_ms=0.104 control_ms=0.019 parts_ms=0.152 rows=0
+pair mode=never_merge tracks=1000000 append_size=5000 query="k" round=2 order=whole-first whole_ms=1.273 control_ms=1.112 parts_ms=9.916 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="ka" round=2 order=parts-first whole_ms=5.766 control_ms=6.124 parts_ms=5.487 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="kal" round=2 order=whole-first whole_ms=4.633 control_ms=4.468 parts_ms=4.436 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="Beltekli" round=2 order=parts-first whole_ms=4.819 control_ms=4.953 parts_ms=4.744 rows=382
+pair mode=never_merge tracks=1000000 append_size=5000 query="qzxjvk" round=2 order=whole-first whole_ms=0.105 control_ms=0.020 parts_ms=0.168 rows=0
+pair mode=never_merge tracks=1000000 append_size=5000 query="k" round=3 order=parts-first whole_ms=1.200 control_ms=1.260 parts_ms=11.001 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="ka" round=3 order=whole-first whole_ms=4.842 control_ms=5.260 parts_ms=6.768 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="kal" round=3 order=parts-first whole_ms=4.471 control_ms=4.798 parts_ms=5.127 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="Beltekli" round=3 order=whole-first whole_ms=6.239 control_ms=5.099 parts_ms=6.570 rows=382
+pair mode=never_merge tracks=1000000 append_size=5000 query="qzxjvk" round=3 order=parts-first whole_ms=0.111 control_ms=0.020 parts_ms=0.157 rows=0
+pair mode=never_merge tracks=1000000 append_size=5000 query="k" round=4 order=whole-first whole_ms=1.376 control_ms=1.194 parts_ms=9.918 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="ka" round=4 order=parts-first whole_ms=4.979 control_ms=4.563 parts_ms=5.635 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="kal" round=4 order=whole-first whole_ms=4.038 control_ms=3.871 parts_ms=4.482 rows=500
+pair mode=never_merge tracks=1000000 append_size=5000 query="Beltekli" round=4 order=parts-first whole_ms=4.192 control_ms=4.222 parts_ms=4.381 rows=382
+pair mode=never_merge tracks=1000000 append_size=5000 query="qzxjvk" round=4 order=whole-first whole_ms=0.082 control_ms=0.020 parts_ms=0.140 rows=0
+summary mode=never_merge tracks=1000000 append_size=5000 parts=200 query="k" pairs=5 whole_median_ms=1.275 control_median_ms=1.112 parts_median_ms=10.694 median_ratio=7.788 ratio_min=1.130 ratio_max=9.555 median_diff_ms=8.643 control_min_ms=-8.558 control_max_ms=0.060 control_spread_ms=8.618 clears_control_spread=true
+summary mode=never_merge tracks=1000000 append_size=5000 parts=200 query="ka" pairs=5 whole_median_ms=4.979 control_median_ms=4.920 parts_median_ms=5.527 median_ratio=1.132 ratio_min=0.952 ratio_max=1.398 median_diff_ms=0.622 control_min_ms=-0.480 control_max_ms=0.493 control_spread_ms=0.973 clears_control_spread=false
+summary mode=never_merge tracks=1000000 append_size=5000 parts=200 query="kal" pairs=5 whole_median_ms=4.269 control_median_ms=4.468 parts_median_ms=4.436 median_ratio=1.039 ratio_min=0.958 ratio_max=1.147 median_diff_ms=0.153 control_min_ms=-0.167 control_max_ms=0.343 control_spread_ms=0.510 clears_control_spread=false
+summary mode=never_merge tracks=1000000 append_size=5000 parts=200 query="Beltekli" pairs=5 whole_median_ms=4.819 control_median_ms=4.746 parts_median_ms=4.843 median_ratio=1.045 ratio_min=0.847 ratio_max=1.091 median_diff_ms=0.189 control_min_ms=-1.140 control_max_ms=0.276 control_spread_ms=1.416 clears_control_spread=false
+summary mode=never_merge tracks=1000000 append_size=5000 parts=200 query="qzxjvk" pairs=5 whole_median_ms=0.104 control_median_ms=0.020 parts_median_ms=0.157 median_ratio=1.601 ratio_min=1.421 ratio_max=2.697 median_diff_ms=0.059 control_min_ms=-0.090 control_max_ms=-0.062 control_spread_ms=0.028 clears_control_spread=true
+mem mode=never_merge arm=whole_after_queries tracks=1000000 append_size=5000 whole_heap_after_queries_bytes=166488996
+equal mode=never_merge tracks=1000000 append_size=5000 queries=k,ka,kal,Beltekli,qzxjvk ok=true
+test search_index_parts::growth_measurement_tests::parts_small_appends_never_merge_measurement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 173 filtered out; finished in 4.81s
+
+        PASS [   4.833s] (1/1) search-core search_index_parts::growth_measurement_tests::parts_small_appends_never_merge_measurement
+────────────
+     Summary [   4.834s] 1 test run: 1 passed, 173 skipped

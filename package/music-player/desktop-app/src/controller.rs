@@ -491,6 +491,19 @@ pub(crate) struct Controller {
     ///       The engine thread owns the restore state and polls the worker events here.
     pub(crate) restore_run: Option<controller_restore::RestoreRun>,
     /// What:
+    ///      `pub(crate) restore_notice_wait: Option<controller_restore::RestoreNoticeWait>`.
+    ///  The finished restore's worker-event receiver kept until its pending first-album notice follows the late keystore answer.
+    ///  This is `None` when no notice waits for a late keystore answer.
+    /// Why:
+    ///       the walk can finish before the keystore answer event reaches the controller,
+    ///  and keeping the receiver lets the notice still follow the answer without delaying restore completion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// restoreNoticeWait: RestoreNoticeWait | null;
+    /// ```
+    pub(crate) restore_notice_wait: Option<controller_restore::RestoreNoticeWait>,
+    /// What:
     ///      `pub(crate) restore_generation: u64`.
     ///  Monotonic identifier for each restore attempt.
     /// Why:
@@ -569,6 +582,7 @@ impl Controller {
             pending: Vec::new(),
             pending_pos: 0,
             restore_run: None,
+            restore_notice_wait: None,
             restore_generation: 0,
         };
     }

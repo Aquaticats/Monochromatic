@@ -2,11 +2,56 @@
 
 /// Imports the owned path type used by the finish methods.
 use std::path::PathBuf;
+/// Imports the channel end and receive errors for a late keystore answer.
+use std::sync::mpsc::{
+    Receiver,
+    TryRecvError,
+};
 
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
 /// Imports the controller state struct these methods extend.
 use crate::controller::Controller;
+/// Imports the shared keystore notice event type the late answer reports.
+/// What:
+///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one notice fact.
+/// Why:
+///     the late keystore answer emits `FirstAlbumListed` after the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreNoticeEvent } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreNoticeEvent;
+/// Imports the restore worker event type the late answer belongs to.
+/// What:
+///     `RestoreEvent` is one message a restore worker sends to the controller.
+/// Why:
+///     the wait receiver drains a late `Keystore` event after the walk finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RestoreEvent } from "./controller_restore";
+/// ```
+use super::RestoreEvent;
+
+/// State kept after the walk finished while the first-album notice waits for the late keystore answer.
+/// What:
+///     `RestoreNoticeWait` holds the restore attempt's identifier and the receiver of its worker events.
+/// Why:
+///     the walk can finish before the keystore answer event reaches the controller,
+///     and the notice must still follow that answer without delaying the restore's finished queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RestoreNoticeWait = { id: number; events: Receiver<RestoreEvent> };
+/// ```
+pub(crate) struct RestoreNoticeWait {
+    /// Attempt identifier carried on the late keystore answer.
+    pub(crate) id: u64,
+    /// Channel receiving the late keystore answer after the walk finished.
+    pub(crate) events: Receiver<RestoreEvent>,
+}
 
 /// Restore finish methods added to `Controller`.
 impl Controller {
@@ -77,6 +122,22 @@ impl Controller {
         let Some(run) = self.restore_run.take() else {
             return;
         };
+        // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
+        // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (run.pendingFirstAlbumListed && !run.keystoreAnswered) this.restoreNoticeWait = { id: run.id, events: run.events };
+        // ```
+        let notice_waits_for_keystore: bool =
+            run.pending_first_album_listed && !run.keystore_answered;
+        if notice_waits_for_keystore {
+            let notice_events = run.events;
+            self.restore_notice_wait = Some(RestoreNoticeWait {
+                id: run.id,
+                events: notice_events,
+            });
+        }
         self.queue.set_tracks(tracks);
         if run.early {
             if run.loaded {
@@ -112,6 +173,77 @@ impl Controller {
             None => self.resolve_sealed_selection(),
         };
         self.finish_restore_from_full_queue(run.position, effective_selected);
+    }
+
+    /// Applies a late keystore answer for a finished walk's waiting first-album notice.
+    /// What:
+    ///     `poll_restore_notice_wait` drains the kept receiver and emits `FirstAlbumListed`
+    ///     when the late keystore answer arrives.
+    /// Why:
+    ///     the walk may finish before the keystore answer,
+    ///     and the notice still waits for that answer.
+    pub(super) fn poll_restore_notice_wait(&mut self) -> bool {
+        // What:     Read the wait state, or stop when no notice waits for a late answer.
+        // Why:      only a finished walk whose first album is still pending keeps a receiver.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wait = this.restoreNoticeWait; if (!wait) return false;
+        // ```
+        let Some(wait) = self.restore_notice_wait.as_ref() else {
+            return false;
+        };
+        let id: u64 = wait.id;
+        let mut answered: bool = false;
+        let mut disconnected: bool = false;
+        loop {
+            match wait.events.try_recv() {
+                // What:     Note a keystore answer that belongs to this waiting restore.
+                // Why:      the answer event carries the restore identifier whose notice is pending.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case "keystore": if (event.id === id) answered = true;
+                // ```
+                Ok(RestoreEvent::Keystore {
+                    id: event_id,
+                    ..
+                }) if event_id == id => {
+                    answered = true;
+                }
+                Ok(_) => {}
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    disconnected = true;
+                    break;
+                }
+            }
+        }
+        if answered {
+            self.restore_notice_answered(id);
+            return true;
+        }
+        if disconnected {
+            self.restore_notice_wait = None;
+        }
+        return false;
+    }
+
+    /// Emits the pending first-album notice when its late keystore answer belongs to `id`.
+    /// What:
+    ///     `restore_notice_answered` matches the waiting restore identifier and emits `FirstAlbumListed` once.
+    /// Why:
+    ///     the first album listing waits for the keystore answer even when the walk already finished.
+    pub(super) fn restore_notice_answered(&mut self, id: u64) {
+        let matches: bool = match self.restore_notice_wait.as_ref() {
+            Some(wait) => wait.id == id,
+            None => false,
+        };
+        if !matches {
+            return;
+        }
+        self.restore_notice_wait = None;
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
     }
 
     /// Resolves the saved sealed track using the secret the listing unlock already found.
