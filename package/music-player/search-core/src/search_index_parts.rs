@@ -92,7 +92,7 @@ impl Part {
     /// whose first track sits at library position `start`.
     /// Why:
     /// each append turns one prepared batch into one immutable part.
-    fn new(
+    pub(crate) fn new(
         start: usize,
         batch: PreparedBatch,
     ) -> Part {
@@ -253,15 +253,15 @@ pub(crate) struct IndexSnapshot {
     /// Total number of tracks in the snapshot.
     pub(crate) track_count: usize,
     /// Immutable parts in library order.
-    parts: Vec<Arc<Part>>,
+    pub(crate) parts: Vec<Arc<Part>>,
     /// Merged top-level folder records in the whole index's first-seen order.
-    folders: Vec<FolderRecord>,
+    pub(crate) folders: Vec<FolderRecord>,
     /// Position of each folder name in `folders`.
-    folder_slots: HashMap<String, usize>,
+    pub(crate) folder_slots: HashMap<String, usize>,
     /// Whether any track in the snapshot has fewer than two path segments.
-    has_root_track: bool,
+    pub(crate) has_root_track: bool,
     /// Whether a root-level track in the snapshot starts with `Unfiled/`.
-    root_prefixed: bool,
+    pub(crate) root_prefixed: bool,
 }
 
 /// Methods of `IndexSnapshot`.
@@ -413,7 +413,7 @@ impl ResultView for IndexSnapshot {
 pub struct SearchIndexParts {
     /// The current snapshot pointer;
     /// a writer swaps it atomically and a search loads it once.
-    snapshot: ArcSwap<IndexSnapshot>,
+    pub(crate) snapshot: ArcSwap<IndexSnapshot>,
 }
 
 /// Methods of `SearchIndexParts`.
@@ -450,44 +450,37 @@ impl SearchIndexParts {
     }
 
     /// What:
-    /// `append` adds one prepared batch as one new part when the library holds exactly `expected_tracks` tracks.
+    /// `append` adds one prepared batch as one new part when the library is still `expected_generation`
+    /// and holds exactly `expected_tracks` tracks.
     /// Why:
-    /// two callers' appends could otherwise interleave batch by batch and shift every track's position with no error;
-    /// a mismatched count is refused and leaves the library exactly as it was.
+    /// two callers' appends could otherwise interleave batch by batch and shift every track's position with no error,
+    /// and a feeder of a replaced library must not land its late batch in the new one;
+    /// a stale generation or mismatched count is refused and leaves the library exactly as it was.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const accepted = index.append(knownTracks, prepareBatch(names)); // false when another count
+    /// const accepted = index.append(knownGeneration, knownTracks, prepareBatch(names)); // false when stale or another count
     /// ```
     pub fn append(
         &self,
+        expected_generation: u64,
         expected_tracks: usize,
         batch: PreparedBatch,
     ) -> bool {
-        // Load the current snapshot and refuse before building a part when the count differs.
-        let mut current = self.snapshot.load();
-        if current.track_count != expected_tracks {
+        // Read one snapshot and refuse before building a part when the generation or count differs.
+        let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
+        let prepared: Option<IndexSnapshot> = append_next(
+            &read,
+            expected_generation,
+            expected_tracks,
+            batch,
+        );
+        // A refused precondition publishes nothing and leaves the library exactly as it was.
+        let Some(next_snapshot) = prepared else {
             return false;
-        }
-        // Build the one immutable part that this append publishes;
-        // its first track sits at the expected library position.
-        let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
-        // Retry the compare-and-swap while another writer changes the snapshot.
-        loop {
-            // A changed snapshot with another count refuses this append.
-            if current.track_count != expected_tracks {
-                return false;
-            }
-            // Build the next snapshot from the current one and the new part.
-            let next: Arc<IndexSnapshot> = Arc::new(current.with_part(Arc::clone(&part)));
-            // Publish it only if the pointer still names the snapshot we read.
-            let previous = self.snapshot.compare_and_swap(&*current, next);
-            if Arc::ptr_eq(&*current, &*previous) {
-                return true;
-            }
-            // Another writer moved the pointer; read the new snapshot and retry.
-            current = previous;
-        }
+        };
+        // Publish by comparing with the snapshot this writer read.
+        return self.publish_snapshot(&read, next_snapshot);
     }
 
     /// What:
@@ -554,6 +547,38 @@ impl SearchIndexParts {
         // Merge folders, select the best rows and build the state on the snapshot view.
         return finish_track_query(&**snapshot, query, &terms, &joined, candidates, track_total);
     }
+}
+
+/// What:
+/// `append_next` builds the snapshot after appending `batch` to `read`,
+/// or `None` when `read` has another generation or track count.
+/// Why:
+/// every append and the concurrent-writer tests prepare their next snapshot by this one rule
+/// before publishing it against the snapshot they read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appendNext(read: IndexSnapshot, generation: number, tracks: number, batch: PreparedBatch): IndexSnapshot | undefined {
+///   if (read.generation !== generation || read.trackCount !== tracks) return undefined;
+///   const part = new Part(tracks, PartStorage.fromBatch(batch));
+///   return read.withPart(part);
+/// }
+/// ```
+pub(crate) fn append_next(
+    read: &IndexSnapshot,
+    expected_generation: u64,
+    expected_tracks: usize,
+    batch: PreparedBatch,
+) -> Option<IndexSnapshot> {
+    // Refuse a stale library number or another track count before building the part.
+    if read.generation != expected_generation || read.track_count != expected_tracks {
+        // `None` is the absent variant of `Option`.
+        return None;
+    }
+    // Build the one immutable part whose first track sits at the expected library position.
+    let part: Arc<Part> = Arc::new(Part::new(expected_tracks, batch));
+    // Return the next snapshot that shares every old part and folds in the new one.
+    return Some(read.with_part(part));
 }
 
 /// What:

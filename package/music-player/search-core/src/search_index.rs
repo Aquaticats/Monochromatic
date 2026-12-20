@@ -56,16 +56,6 @@ pub use crate::search_index_records::PathReplacement;
 /// import type { FolderRecord } from "./search_index_records";
 /// ```
 pub(crate) use crate::search_index_records::FolderRecord;
-/// What:
-/// `pub(crate) use crate::search_index_records::folder_record;` imports the builder for one folder record.
-/// Why:
-/// appends add folder records with the same normalization a path replacement uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { folderRecord } from "./search_index_records";
-/// ```
-pub(crate) use crate::search_index_records::folder_record;
 
 /// What:
 ///      `pub(crate) const FOLDER_BIT: u32 = 1 << 31`.
@@ -473,14 +463,8 @@ impl SearchIndex {
         let batch: PreparedBatch =
             crate::search_index_batch::prepare_folders_only(new_paths);
         // Build the folder table in the same sorted order a fresh append gives it.
-        let mut folders: Vec<FolderRecord> = Vec::with_capacity(batch.folders.len());
-        let mut folder_slots: HashMap<String, usize> = HashMap::new();
-        for sighting in batch.folders {
-            // Record the slot before pushing so the table index matches the map value.
-            folder_slots.insert(sighting.name.clone(), folders.len());
-            // Build the normalized folder record exactly as an append would.
-            folders.push(folder_record(sighting.name, sighting.nested_or_prefixed));
-        }
+        let (folders, folder_slots): (Vec<FolderRecord>, HashMap<String, usize>) =
+            crate::search_index_batch::folder_table_from_sightings(batch.folders);
         // What: `Some(...)` wraps the prepared table in the present variant of `Option`.
         // Why: the caller gets a replacement ready to apply, or `None` when it was refused.
         //
