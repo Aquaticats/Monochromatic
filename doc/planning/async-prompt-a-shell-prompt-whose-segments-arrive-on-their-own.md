@@ -204,8 +204,24 @@ from a child process or a file:
   `deno`,
   `terraform` and `typst`,
   and a package's own version.
-  Code is written beside an entry only where one command cannot give what Starship shows;
-  which entries need it is not settled.
+  Code is written beside an entry only where one command cannot give what Starship shows,
+  as the owner chose,
+  and [the record of what Starship prints for each](bash-prompt-to-replace-starship-evidence/what-starship-prints-for-each-tool-version-and-from-what-2026-12-20.md) says where:
+  an entry alone gives `bun`,
+  `nodejs`,
+  `kotlin`,
+  `deno` and `typst`;
+  code is needed for `rust` (the toolchain `rustup` would choose),
+  `python` (three commands tried in turn,
+  and the virtual environment),
+  `c` (three compilers tried in turn,
+  and which one answered),
+  `java` (`JAVA_HOME`),
+  `gradle` (a file read,
+  no command),
+  `terraform` (the workspace,
+  and `tofu` when `terraform` is missing)
+  and `package` (a manifest reader for each ecosystem).
 - Any segment the configuration declares.
 
 ### Layout
@@ -369,7 +385,6 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
   the text between a segment's values,
   the gap between segments,
   and the mark of an old value.
-- Which built-in tool versions need code beside their entry.
 - The limit after which the worker gives up on a segment.
 - On Windows:
   where the configuration and the state file live,
