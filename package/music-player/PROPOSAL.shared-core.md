@@ -12,10 +12,12 @@ refined 2026-07-03 with the slopo drift measurements,
 and revised 2026-12-20 for the binding choice and the first shared piece.
 Only part is implemented:
 `truepeak-core` exists,
-and of [the shared Search plan][shared-search-plan] step 3,
-the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`,
-is on `main`;
-no other step of that plan is.
+and of [the shared Search plan][shared-search-plan] two steps are on `main`:
+step 1,
+the crate `package/music-player/search-core` that the desktop imports,
+and step 3,
+the Kotlin generator crate `package/music-player/android-app/uniffi-bindgen`.
+No other step of that plan is.
 
 The 2026-12-20 revision records the owner's decisions:
 bind Kotlin to Rust with UniFFI's JNI backend (`uniffi-bindgen-kotlin-jni`),
@@ -539,9 +541,9 @@ committed before the next.
      the catalog entries,
      and the R8 keep rules.
      The 2026-12-20 prototype was the throwaway multi-crate spike this stage used to be;
-     step 3 of the shared Search plan,
-     the Kotlin generator crate,
-     is already on `main`;
+     steps 1 and 3 of the shared Search plan,
+     the `search-core` crate and the Kotlin generator crate,
+     are already on `main`;
      no other step is.
      The 37 hand-written JNI exports of today's bridge stay until the stages that move their code.
 2.  Migrate the audio DSP core (decode,
