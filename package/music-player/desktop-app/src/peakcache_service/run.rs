@@ -91,7 +91,19 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.known_paths(&paths));
                 }
-                Read::ResetPageCatalog => actor.reset_page_catalog(),
+                Read::BeginListing => actor.begin_listing(),
+                Read::TryFolderLocks {
+                    folder,
+                } => actor.try_folder_locks(&folder),
+                Read::FinishListing {
+                    reply,
+                } => {
+                    actor.finish_listing();
+                    let _ = reply.send(());
+                }
+                Read::WaitUnlocked {
+                    reply,
+                } => actor.wait_unlocked(reply),
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
@@ -144,8 +156,11 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
-                Read::UnlockKeystore { reply } => {
-                    let _ = reply.send(actor.unlock_keystore());
+                Read::UnlockKeystore {
+                    answer,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.unlock_keystore(answer));
                 }
                 Read::OpaqueRef {
                     path,

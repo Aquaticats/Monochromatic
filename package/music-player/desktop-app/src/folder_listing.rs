@@ -1,0 +1,254 @@
+//! Reading one folder's audio files with listing metadata and sorting its entries.
+//!
+//! What:
+//! `read_folder_listing` turns one directory into its audio file paths,
+//! their listing metadata,
+//! and sorted subfolders.
+//! Why:
+//! both the live folder scan and the restore walk need the same natural order
+//! and the same size,
+//! modified time and birth time for page clusters and folder time locks,
+//! so the listing lives in one place.
+
+/// Imports the map that pairs each found audio path with metadata read while listing it.
+/// What:
+///     `HashMap<PathBuf, (u64, i128, Option<i128>)>` maps a file path to its size,
+/// modified time and optional birth time.
+/// Its siblings are `BTreeMap`,
+/// which sorts keys,
+/// and a plain `Vec` paired with the path list.
+/// Why:
+///     The directory loop collects metadata beside each audio path and hands it back in sorted order;
+/// a map keyed by path keeps the existing sort over paths untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const metadataByPath: Map<string, [number, bigint, bigint | null]> = new Map();
+/// ```
+use std::collections::HashMap;
+/// Imports the path types that the walk reports.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports the natural name comparison that orders each folder's entries.
+use crate::natural_order::natural_cmp;
+/// Imports the test that tells an audio file from any other file.
+use crate::playback::is_audio_file;
+
+/// What:
+///     `pub(crate) struct FolderEntry` is one audio file found while listing one folder:
+///     its path,
+///     size,
+///     modified time and optional birth time.
+/// Why:
+///     The cache needs the listing's size,
+///     mtime and btime to derive page clusters and folder time locks without opening or re-statting each file;
+///     handing the entries to the listener at folder completion keeps that listing with the walk that made it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderEntry = { path: string; size: number; mtimeNs: bigint; btimeNs: bigint | null };
+/// ```
+pub(crate) struct FolderEntry {
+    /// Path of the audio file as the walk found it.
+    pub(crate) path: PathBuf,
+    /// File length in bytes from the directory entry's metadata.
+    pub(crate) size: u64,
+    /// Modified timestamp in nanoseconds since the Unix epoch.
+    pub(crate) mtime_ns: i128,
+    /// Creation timestamp in nanoseconds since the Unix epoch,
+    /// when the OS reports it.
+    pub(crate) btime_ns: Option<i128>,
+}
+
+/// What:
+///     `pub(crate) struct ScannedFolder` holds one folder's sorted audio paths,
+///     the entries that carried metadata,
+///     and its sorted subfolders.
+/// Why:
+///     The walk needs every audio path for the queue while the cache needs the metadata-bearing entries for
+///     clusters and locks,
+///     and both must come from the same directory read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScannedFolder = { paths: string[]; entries: FolderEntry[]; subdirs: string[] };
+/// ```
+pub(crate) struct ScannedFolder {
+    /// Every audio file path of this folder in natural name order,
+    /// including a file whose metadata could not be read.
+    pub(crate) paths: Vec<PathBuf>,
+    /// Audio files whose size and modified time were read while listing,
+    /// in the same order as `paths` with unreadable-metadata entries omitted.
+    pub(crate) entries: Vec<FolderEntry>,
+    /// Subfolders of this folder in natural name order.
+    pub(crate) subdirs: Vec<PathBuf>,
+}
+
+/// What:
+/// `by_natural_name` orders two `(name, path)` pairs by natural name order,
+/// then by path.
+/// Why:
+/// the entries of a folder are sorted by this comparison,
+/// and a sort comparison is a function of the two pairs alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const byNaturalName = (left: [string, string], right: [string, string]): number => naturalCmp(left[0], right[0]) || compare(left[1], right[1]);
+/// ```
+fn by_natural_name(
+    left: &(String, PathBuf),
+    right: &(String, PathBuf),
+) -> std::cmp::Ordering {
+    let by_name = natural_cmp(&left.0, &right.0);
+    if by_name != std::cmp::Ordering::Equal {
+        return by_name;
+    }
+    return left.1.cmp(&right.1);
+}
+
+/// What:
+///      `pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>)`.
+///  Sorts sibling paths by file name in natural order (`Track 2` before `Track 10`,
+/// case ignored),
+/// with the whole path as the final tie-break.
+/// Why:
+///       The walk order is the queue order,
+/// so this one sort decides how rows are listed and in which order they play
+///  (LS5).
+/// Sibling paths share their parent,
+/// so the file name is the part that differs.
+/// The name is read once per path,
+///  not once per comparison,
+/// because a flat folder can hold tens of thousands of files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// paths.sort((a, b) => naturalCmp(basename(a), basename(b)) || (a < b ? -1 : 1));
+/// ```
+pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>) {
+    let mut keyed: Vec<(String, PathBuf)> = Vec::new();
+    for path in std::mem::take(paths) {
+        let name: String = match path.file_name() {
+            Some(name) => name.to_string_lossy().into_owned(),
+            None => String::new(),
+        };
+        keyed.push((name, path));
+    }
+    keyed.sort_by(by_natural_name);
+    for (_name, path) in keyed {
+        paths.push(path);
+    }
+}
+
+/// What:
+///     `pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder>` reads one folder's entries,
+///     audio files,
+///     listing metadata and subfolders.
+/// Why:
+///     Both walks need the same directory rules and natural sort,
+///     and `None` tells the caller an unreadable folder was skipped after logging the warning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFolderListing(dir: string): ScannedFolder | null {
+///   const entries = readdirSync(dir, { withFileTypes: true });
+///   const paths = []; const entriesWithMeta = []; const subdirs = [];
+///   for (const entry of entries) { ... }
+///   paths.sort(natural); subdirs.sort(natural);
+///   return { paths, entries: entriesWithMeta, subdirs };
+/// }
+/// ```
+pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) => {
+            tracing::warn!(dir = %dir.display(), error = %error, "cannot read dir");
+            return None;
+        }
+    };
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut subdirs: Vec<PathBuf> = Vec::new();
+    // What:     Map each audio path to the size, modified time and optional birth time read during listing.
+    // Why:      The callback after sorting reports the folder's own files with their metadata without another stat.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const metadataByPath = new Map<string, [number, bigint, bigint | null]>();
+    // ```
+    let mut metadata_by_path: HashMap<PathBuf, (u64, i128, Option<i128>)> = HashMap::new();
+    for entry in entries.flatten() {
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(_) => continue,
+        };
+        let path: PathBuf = entry.path();
+        // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
+        // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
+        if file_type.is_dir() {
+            subdirs.push(path);
+        } else if is_audio_file(&path)
+            && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
+        {
+            // What:     Read the file's metadata once; a symlink follows its target while a regular file uses the
+            //           directory entry's own metadata.
+            // Why:      The cache listing needs size and times and the walk already accepted this audio file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const meta = fileType.isSymlink ? statSync(path) : entry.metadata();
+            // ```
+            let metadata = if file_type.is_symlink() {
+                std::fs::metadata(&path)
+            } else {
+                entry.metadata()
+            };
+            // What:     Keep the metadata when both the stat and its modified time succeeded.
+            // Why:      A path with no modified time still stays in the queue; the cache later falls back to its own stat.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (meta.ok && modifiedOk) metadataByPath.set(path, [meta.len, mtimeNs, btimeNs]);
+            // ```
+            if let Ok(meta) = metadata
+                && let Ok(modified) = meta.modified()
+            {
+                let mtime_ns: i128 = crate::peakcache::system_time_ns(modified);
+                let btime_ns: Option<i128> = meta
+                    .created()
+                    .ok()
+                    .map(crate::peakcache::system_time_ns);
+                metadata_by_path.insert(path.clone(), (meta.len(), mtime_ns, btime_ns));
+            }
+            files.push(path);
+        }
+    }
+    sort_paths_naturally(&mut files);
+    sort_paths_naturally(&mut subdirs);
+    // What:     Build the metadata-bearing entry list in the same sorted path order.
+    // Why:      Clusters and locks need only files with known size and times,
+    //           while the queue keeps every audio path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entriesWithMeta = files.flatMap((path) => meta.has(path) ? [{ path, ...meta.get(path) }] : []);
+    // ```
+    let mut folder_entries: Vec<FolderEntry> = Vec::with_capacity(files.len());
+    for path in &files {
+        if let Some((size, mtime_ns, btime_ns)) = metadata_by_path.remove(path) {
+            folder_entries.push(FolderEntry {
+                path: path.clone(),
+                size,
+                mtime_ns,
+                btime_ns,
+            });
+        }
+    }
+    return Some(ScannedFolder {
+        paths: files,
+        entries: folder_entries,
+        subdirs,
+    });
+}

@@ -381,8 +381,9 @@ object NativeBridge {
 
     // What:     `external fun nativePeekPeaks(...)` reads the cached true peak of every track of one page in one call.
     //           The arrays hold the page rows in page order; the reply holds two floats per row, the peak in dBTP
-    //           (NaN when none is cached) followed by the kind code (1 exact, 0 sampled). `screenStart` and
-    //           `screenCount` name the rows on screen, or both are negative when the caller wants the whole page.
+    //           (NaN when none is cached) followed by the kind code (1 exact, 0 sampled), then one trailing float
+    //           (1 when the page fit one read, 0 when it did not). `screenStart` and `screenCount` name the rows on
+    //           screen, or both are negative when the caller wants the whole page.
     // Why:      One call carries the page's tracks across JNI, so the service looks the page up as one view and one
     //           store read fills the screen and the rest of the page instead of one read or call per row.
     //
@@ -395,6 +396,31 @@ object NativeBridge {
      * Reads the cached true peaks and kinds of one page's rows in one native call.
      */
     external fun nativePeekPeaks(
+        handle: Long,
+        unit: String,
+        folders: Array<String>,
+        names: Array<String>,
+        sizes: LongArray,
+        mtimes: LongArray,
+        screenStart: Int,
+        screenCount: Int,
+    ): FloatArray
+
+    // What:     `external fun nativePeekPeaksAhead(...)` reads the cached true peaks of the rows around one screen.
+    //           It takes the same page arrays and screen window as `nativePeekPeaks` and returns the same reply shape;
+    //           the service looks up two screens ahead in the scroll direction and one screen behind.
+    // Why:      The screens around the first screen are read in the background after the screen rows are published,
+    //           so scrolling into them needs no further store read, and a page that came in whole reads nothing more.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativePeekPeaksAhead(handle: bigint, unit: string, folders: string[], names: string[],
+    //   sizes: bigint[], mtimes: bigint[], screenStart: number, screenCount: number): Float32Array;
+    // ```
+    /**
+     * Reads the cached true peaks and kinds of the rows around one screen for read ahead.
+     */
+    external fun nativePeekPeaksAhead(
         handle: Long,
         unit: String,
         folders: Array<String>,

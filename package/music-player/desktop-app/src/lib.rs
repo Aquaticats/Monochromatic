@@ -802,6 +802,12 @@ pub mod search_feed;
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
 
+/// What:
+///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
+/// Why:
+///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
+pub(crate) mod folder_listing;
+
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.
 #[cfg(test)]

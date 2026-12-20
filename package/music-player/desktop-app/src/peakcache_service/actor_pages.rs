@@ -57,21 +57,6 @@ fn first_slot_of_pair(pair: (usize, usize)) -> usize {
 /// and lookup operations over the actor state.
 impl ActorState {
     /// What:
-    ///     `pub(super) fn reset_page_catalog(&mut self)` forgets the previous scan's page rows and clusters.
-    /// Why:
-    ///     Opening a folder starts one fresh listing;
-    ///     old rows would mix two roots' pages in the same actor.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// resetPageCatalog(): void { this.pages.clear(); }
-    /// ```
-    pub(super) fn reset_page_catalog(&mut self) {
-        self.pages.clear();
-        self.read_ahead.reset();
-    }
-
-    /// What:
     ///     `pub(super) fn add_page_listing(&mut self, chunks)` appends one completed folder's per-page rows.
     /// Why:
     ///     The scan reports a folder's own files before its subfolders,

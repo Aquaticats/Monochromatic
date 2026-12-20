@@ -9,10 +9,9 @@
 
 /// Imports the owned path type used by the restore methods.
 use std::path::PathBuf;
-/// Imports the channel ends carried by a running restore.
+/// Imports the channel end carried by a running restore.
 use std::sync::mpsc::{
     Receiver,
-    Sender,
     TryRecvError,
 };
 
@@ -43,8 +42,6 @@ pub(crate) struct RestoreRun {
     pub(crate) id: u64,
     /// Channel receiving the walk's and keystore's events.
     pub(crate) events: Receiver<RestoreEvent>,
-    /// Sender that hands the selected path to the waiting walk.
-    pub(crate) selection_tx: Option<Sender<Option<PathBuf>>>,
     /// Selected track path passed by the restore command if any.
     pub(crate) selected_plain: Option<PathBuf>,
     /// Saved position in seconds.
@@ -55,6 +52,10 @@ pub(crate) struct RestoreRun {
     pub(crate) loaded: bool,
     /// Selected path resolved by the keystore open.
     pub(crate) selected_for_restore: Option<PathBuf>,
+    /// Whether the keystore answer event has been reported for this restore.
+    pub(crate) keystore_answered: bool,
+    /// Whether the first album listing waits for the keystore answer event before it is reported.
+    pub(crate) pending_first_album_listed: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -100,9 +101,16 @@ impl Controller {
             None
         };
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
-        let (selection_tx, selection_rx) = std::sync::mpsc::channel::<Option<PathBuf>>();
         let wake = std::thread::current();
-        spawn_restore_walk(id, root, selection_rx, events_tx.clone(), wake.clone());
+        self.peaks.begin_listing();
+        spawn_restore_walk(
+            id,
+            root,
+            selected.clone(),
+            self.peaks.clone(),
+            events_tx.clone(),
+            wake.clone(),
+        );
         spawn_keystore_open(
             id,
             self.peaks.clone(),
@@ -114,12 +122,13 @@ impl Controller {
         self.restore_run = Some(RestoreRun {
             id,
             events: events_rx,
-            selection_tx: Some(selection_tx),
             selected_plain: selected,
             position,
             early: false,
             loaded: false,
             selected_for_restore: None,
+            keystore_answered: false,
+            pending_first_album_listed: false,
         });
     }
 
@@ -155,6 +164,10 @@ impl Controller {
                 opened,
                 selected,
             } => self.on_restore_keystore(id, opened, selected),
+            RestoreEvent::Lock {
+                id,
+                selected,
+            } => self.on_restore_lock(id, selected),
             RestoreEvent::Page {
                 id,
                 tracks,
@@ -184,7 +197,17 @@ impl Controller {
         if !self.restore_matches(id) {
             return;
         }
-        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        let ready: bool = match self.restore_run.as_ref() {
+            Some(run) => run.keystore_answered,
+            None => false,
+        };
+        if ready {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            return;
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.pending_first_album_listed = true;
+        }
     }
 
     /// Applies the keystore answer.
@@ -198,6 +221,44 @@ impl Controller {
         if !self.restore_matches(id) {
             return;
         }
+        self.apply_restore_secret(id, opened, selected);
+        let pending: bool = match self.restore_run.as_mut() {
+            Some(run) => {
+                run.keystore_answered = true;
+                let waiting: bool = run.pending_first_album_listed;
+                run.pending_first_album_listed = false;
+                waiting
+            }
+            None => false,
+        };
+        if pending {
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        }
+    }
+
+    /// Applies a lock answer that opened the store during listing.
+    fn on_restore_lock(
+        &mut self,
+        id: u64,
+        selected: Option<PathBuf>,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        self.apply_restore_secret(id, true, selected);
+    }
+
+    /// Opens the saved track early from whichever secret answered first.
+    fn apply_restore_secret(
+        &mut self,
+        id: u64,
+        opened: bool,
+        selected: Option<PathBuf>,
+    ) {
+        let already_early: bool = match self.restore_run.as_ref() {
+            Some(run) => run.early,
+            None => false,
+        };
         let from_plain: bool = match self.restore_run.as_ref() {
             Some(run) => run.selected_plain.is_some(),
             None => false,
@@ -220,19 +281,17 @@ impl Controller {
             None => 0.0,
         };
         let early: bool = opened && resolved.is_some();
-        let selection: Option<PathBuf> = if early {
-            resolved.clone()
-        } else {
-            None
-        };
-        if let Some(run) = self.restore_run.as_mut() {
-            run.early = early;
-            run.selected_for_restore = resolved.clone();
-            if let Some(tx) = run.selection_tx.take() {
-                let _ = tx.send(selection);
-            }
+        if already_early {
+            return;
         }
-        if early && let Some(path) = resolved {
+        if !early {
+            return;
+        }
+        if let Some(run) = self.restore_run.as_mut() {
+            run.early = true;
+            run.selected_for_restore = resolved.clone();
+        }
+        if let Some(path) = resolved {
             self.load_restored_early(id, path, position);
         }
     }

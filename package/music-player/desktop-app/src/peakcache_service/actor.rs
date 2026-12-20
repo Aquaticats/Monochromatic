@@ -14,6 +14,8 @@ use std::path::{
 };
 /// Import shared ownership for the resolver path slice.
 use std::sync::Arc;
+/// Import the bounded reply sender that holds resume unlock waiters.
+use std::sync::mpsc::SyncSender;
 /// Import the monotonic clock used for save deadlines.
 use std::time::Instant;
 
@@ -39,15 +41,12 @@ use super::keystore_events::{
     report_opened,
 };
 
+/// Import the no-Opus-content resolver from the listing module.
+use super::actor_listing::no_opus_content;
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
 /// Import the wide-page read-ahead state owned by this actor state.
 use super::read_ahead::ReadAheadState;
-/// Import the save debounce and maximum wait constants from the service module.
-use super::{
-    SAVE_DEBOUNCE,
-    SAVE_MAX_WAIT,
-};
 
 /// Mutable actor state owning the encrypted cache library,
 /// dirty read-your-writes overlay,
@@ -65,9 +64,9 @@ pub(super) struct ActorState {
     /// When the most recent unsaved write entered the overlay.
     pub(super) last_dirty: Option<Instant>,
     /// Deterministic keystore answer used by tests instead of the OS keystore.
-    test_answer: Option<KeystoreAnswer>,
+    pub(super) test_answer: Option<KeystoreAnswer>,
     /// Callback that receives the facts the window's keystore notices read.
-    events: KeystoreNoticeSink,
+    pub(super) events: KeystoreNoticeSink,
     /// Page listing rows and cached page clusters built from the current folder scan.
     pub(super) pages: PageCatalog,
     /// Wide-page read-ahead rows waiting for the actor's next turn.
@@ -76,6 +75,24 @@ pub(super) struct ActorState {
     /// for read-path tests.
     #[cfg(test)]
     path_lookups: u64,
+    /// Whether a folder listing is still reporting completed folders for time-lock attempts.
+    pub(super) listing_active: bool,
+    /// The keystore answer asked quietly at launch,
+    /// kept for the end-of-listing fallback.
+    pub(super) keystore_answer: Option<KeystoreAnswer>,
+    /// Whether a keystore or lock secret opened a retained generation,
+    /// so a sealed selection might decrypt.
+    pub(super) opened_by_secret: bool,
+    /// Whether a time or Opus lock,
+    /// rather than the keystore,
+    /// opened a retained generation.
+    pub(super) opened_by_lock: bool,
+    /// Resume workers waiting for a listed folder's lock to open the store.
+    pub(super) unlock_waiters: Vec<SyncSender<bool>>,
+    /// How many finished folders had their time locks tried in this listing,
+    /// for the skip test.
+    #[cfg(test)]
+    pub(super) folder_lock_attempts: u64,
 }
 
 /// Unlock the library with a resolver the callee keeps for the whole call.
@@ -89,11 +106,6 @@ where
     F: FnMut(usize) -> Option<u128> + 'static,
 {
     return lib.unlock(listed, answer, &mut opus_content);
-}
-
-/// Return no Opus content ID when the keystore alone unlocks the library.
-fn no_opus_content(_index: usize) -> Option<u128> {
-    return None;
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -116,6 +128,13 @@ impl ActorState {
             read_ahead: ReadAheadState::new(),
             #[cfg(test)]
             path_lookups: 0,
+            listing_active: false,
+            keystore_answer: None,
+            opened_by_secret: false,
+            opened_by_lock: false,
+            unlock_waiters: Vec::new(),
+            #[cfg(test)]
+            folder_lock_attempts: 0,
         };
     }
 
@@ -157,17 +176,8 @@ impl ActorState {
             store_reads: reads,
             path_lookups: self.path_lookups,
             read_ahead_pending: self.read_ahead_pending_len(),
+            folder_lock_attempts: self.folder_lock_attempts,
         };
-    }
-
-    /// Compute the next automatic save deadline,
-    /// if unsaved records exist.
-    pub(super) fn save_deadline(&self) -> Option<Instant> {
-        let first = self.first_dirty?;
-        let last = self.last_dirty.unwrap_or(first);
-        let debounce_due = last + SAVE_DEBOUNCE;
-        let max_due = first + SAVE_MAX_WAIT;
-        return Some(debounce_due.min(max_due));
     }
 
     /// Ensure the library is unlocked for the given listed tracks.
@@ -181,6 +191,9 @@ impl ActorState {
         };
         if self.unlocked {
             return true;
+        }
+        if self.listing_active {
+            return false;
         }
         let answer = match self.test_answer {
             Some(answer) => answer,
@@ -208,6 +221,23 @@ impl ActorState {
                 tracing::info!(opened = ?unlocked.opened, previous_open = unlocked.previous_open, "peak cache unlocked");
                 report_opened(&self.events, unlocked.opened, lib.generations() > 1);
                 self.unlocked = true;
+                let opened_by_lock: bool = matches!(
+                    unlocked.opened,
+                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
+                );
+                if unlocked.previous_open
+                    || opened_by_lock
+                    || matches!(unlocked.opened, PrivacyCacheOpened::Keystore)
+                {
+                    self.opened_by_secret = true;
+                }
+                if opened_by_lock {
+                    self.opened_by_lock = true;
+                }
+                let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
+                for waiter in waiters {
+                    let _ = waiter.send(opened_by_lock);
+                }
                 return true;
             }
             Err(error) => {
@@ -215,14 +245,6 @@ impl ActorState {
                 return false;
             }
         }
-    }
-
-    /// Try the keystore again after a prompt,
-    /// releasing any earlier unlock mark so the attempt really runs.
-    pub(super) fn retry_unlock(&mut self) {
-        self.unlocked = false;
-        let paths: Arc<[PathBuf]> = Arc::from(Vec::<PathBuf>::new());
-        let _ = self.ensure_unlocked(&paths, &[]);
     }
 
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
@@ -297,16 +319,28 @@ impl ActorState {
         return self.library.as_ref()?.seal_session_selected(plaintext);
     }
 
-    /// Try to unlock from the OS keystore alone without time locks or Opus locks.
-    pub(super) fn unlock_keystore(&mut self) -> bool {
-        if self.unlocked {
-            return true;
-        }
-        let answer: KeystoreAnswer = match self.test_answer {
-            Some(answer) => answer,
-            None => crate::peakcache::keystore::load_quiet(),
-        };
+    /// Try to unlock from the OS keystore answer alone without time locks or Opus locks.
+    pub(super) fn unlock_keystore(
+        &mut self,
+        answer: KeystoreAnswer,
+    ) -> bool {
+        self.keystore_answer = Some(answer);
         report_answer(&self.events, answer);
+        if self.unlocked {
+            if self.opened_by_lock {
+                self.reseal_after_lock();
+            }
+            let opened_by_lock: bool = self.opened_by_lock;
+            let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
+            for waiter in waiters {
+                let _ = waiter.send(opened_by_lock);
+            }
+            let accepted_while_open: bool = match (answer, self.library.as_ref()) {
+                (KeystoreAnswer::Opened(secret), Some(lib)) => lib.accepts_secret(&secret),
+                _ => false,
+            };
+            return accepted_while_open;
+        }
         let KeystoreAnswer::Opened(keystore_secret) = answer else {
             return false;
         };
@@ -347,6 +381,11 @@ impl ActorState {
         };
         report_opened(&self.events, outcome.opened, older_exists);
         self.unlocked = true;
+        self.opened_by_secret = true;
+        let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.unlock_waiters);
+        for waiter in waiters {
+            let _ = waiter.send(false);
+        }
         return true;
     }
 
