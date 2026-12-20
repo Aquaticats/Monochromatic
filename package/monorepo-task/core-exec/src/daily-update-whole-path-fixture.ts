@@ -26,7 +26,10 @@ import {
 } from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { NOTIFIER_VARIABLE, } from '../dist/final/node/testing.mjs';
+import {
+  FAILED_PACKAGES_PATH,
+  NOTIFIER_VARIABLE,
+} from '../dist/final/node/testing.mjs';
 import type {
   RecordedGhCall as RecordedGhCallShape,
   WholePathOptions as WholePathOptionsShape,
@@ -322,6 +325,23 @@ export async function runWholePath({
   await layOutRepository({
     root,
     environment,
+  },);
+  // The fixture starts with the red crate already on the recorded failed list and a recent full Rust pass, so the run
+  // selects the crate the update broke and the crate that was already red, and no crate merely because the compiler
+  // moved.
+  await put({
+    path: join(
+      root,
+      FAILED_PACKAGES_PATH,
+    ),
+    content: `${JSON.stringify(
+      {
+        failedPackages: ['package/c/red-crate',],
+        lastFullRustPassAt: new Date().toISOString(),
+      },
+      undefined,
+      2,
+    )}\n`,
   },);
   /**
    The daily update, run the way the task runs it.
