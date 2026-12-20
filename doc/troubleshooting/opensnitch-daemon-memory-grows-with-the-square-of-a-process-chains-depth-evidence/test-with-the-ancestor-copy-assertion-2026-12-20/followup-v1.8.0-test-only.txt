@@ -1,0 +1,11 @@
+Running as unit: pi-opensnitch-process-tree-copy-fix-prototype-2-3400180-7a8883b6.scope; invocation ID: d7eaf69564d4492bb7e9bbb82882e13c
+=== RUN   TestProcessTreeCopyGrowth
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=100 tree_entries=400 max_tree_entries=4 distinct_parent_processes=5250 cache_len=100 feed_duration=65.018094ms feed_duration_ns=65018094 heap_inuse_after=6938624 heap_inuse_delta=2826240 heap_alloc_after=5496104 heap_alloc_delta=2433248
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=200 tree_entries=800 max_tree_entries=4 distinct_parent_processes=20500 cache_len=200 feed_duration=222.112568ms feed_duration_ns=222112568 heap_inuse_after=16556032 heap_inuse_delta=11427840 heap_alloc_after=14745920 heap_alloc_delta=10721200
+    events_tree_growth_test.go:289: CHAIN_RESULT depth=400 tree_entries=1600 max_tree_entries=4 distinct_parent_processes=81000 cache_len=400 feed_duration=872.444927ms feed_duration_ns=872444927 heap_inuse_after=53919744 heap_inuse_delta=46784512 heap_alloc_after=50494920 heap_alloc_delta=44479272
+    events_tree_growth_test.go:308: distinct Parent Process pointers grew superlinearly with depth: depth 100 has 5250, depth 200 has 20500 (limit 15750)
+    events_tree_growth_test.go:308: distinct Parent Process pointers grew superlinearly with depth: depth 200 has 20500, depth 400 has 81000 (limit 61500)
+--- FAIL: TestProcessTreeCopyGrowth (7.99s)
+FAIL
+FAIL	github.com/evilsocket/opensnitch/daemon/procmon/ebpf	8.009s
+FAIL
