@@ -55,4 +55,4 @@ check-cfg = ["cfg(dylint_lib, values(any()))"]
 arc-swap = ">=1.9.5"
 tracing = ">=0.1.45"
 unicode-normalization = ">=0.1.26"
-uniffi = { version = "=0.33.0", default-features = false }
+uniffi = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d", default-features = false }
