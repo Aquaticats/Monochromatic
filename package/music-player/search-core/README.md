@@ -8,13 +8,13 @@ ranking,
 results and their tests in `package/music-player/desktop-app`.
 This crate is now the single owner of that behavior.
 The desktop app depends on it by path.
-Later rounds add a UniFFI surface and bind Android to it;
-this crate holds no UniFFI code yet.
+Its optional `uniffi` feature exports the shared index to Kotlin through UniFFI's JNI backend,
+while the desktop build compiles no UniFFI code.
 
 Status:
 unapproved and non-final.
-The branch adds the crate and moves the desktop Search files into it,
-and checks and measurements live in the round's report.
+The crate holds the desktop's Search code and the UniFFI surface over the immutable parts index;
+checks and measurements live in the round's report.
 
 ## Public surface
 
@@ -56,6 +56,25 @@ and checks and measurements live in the round's report.
   A query of two characters or more scans the parts on several threads when the work of all parts together
   reaches the whole index's threshold,
   sharing the candidate work among the threads by splitting a large part and grouping small parts.
+- `ffi::SharedSearchIndex` (feature `uniffi`):
+  the exported object holding one `SearchIndexParts` with no concurrency lock.
+  `new(generation)`,
+  `append(expected_generation, paths)`,
+  `replace_paths(expected_generation, paths)`,
+  `replace_library(generation, paths)`,
+  `clear(generation)`,
+  `search(query)`,
+  `generation()`,
+  `track_count()` and `heap_bytes()` delegate to the parts methods;
+  `append` retries a changed track count while the generation is current and returns false only for a stale generation,
+  and `replace_library` and `clear` return false when another writer published first.
+  `SearchAnswer`,
+  `SearchRow` and `Utf16Range` carry the five page states,
+  rows and UTF-16 highlight offsets,
+  and free `search_terms(query)` returns the normalized query terms.
+  Warm-up is not exported yet:
+  parts hold no one-character answers,
+  and how they are held is not chosen.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:
   the lock-free preparation of a batch of display paths.
 - `search_matcher`:
