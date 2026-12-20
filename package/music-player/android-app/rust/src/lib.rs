@@ -351,6 +351,41 @@ mod service_page_jni;
 mod truepeak;
 
 /// What:
+///      `mod uniffi_scaffolding` declares a private module that holds only the
+///  JNI scaffolding file UniFFI's build script writes into `OUT_DIR`.
+///  The `#[allow(...)]` attribute above it covers the included file's own code:
+///  edition 2024's `unsafe_op_in_unsafe_fn` and the clippy groups,
+///  because the generator's templates put unsafe operations directly in `unsafe fn` bodies.
+///      The approved allow covers this generated module alone;
+///  hand-written code keeps every lint.
+/// Why:
+///      UniFFI's JNI backend generates the Rust side of the Search boundary here,
+///  and the file cannot compile in edition 2024 without the allow;
+///  keeping it in one `include!` module means the allow cannot hide a finding in our own code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No module-wide suppression exists; the equivalent is a single generated file whose
+/// // compiler configuration is loosened, separate from the hand-written source files.
+/// ```
+#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]
+mod uniffi_scaffolding {
+    // What:     `include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"))`
+    //           pastes the generated Rust text at this point at compile time.
+    //           `OUT_DIR` is the directory Cargo gives the build script that ran
+    //           `uniffi_bindgen_kotlin_jni::generate_scaffolding`.
+    // Why:      The generated `Java_dev_..._search_uniffi_Scaffolding_*` exports and the
+    //           lift/lower glue must be compiled into this shared library so Kotlin can call
+    //           `SharedSearchIndex` through JNI.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // At build time, import the generated file the build script wrote to a temp directory.
+    // ```
+    include!(concat!(env!("OUT_DIR"), "/uniffi_bindgen_kotlin_jni.uniffi.rs"));
+}
+
+/// What:
 ///      `use std::os::fd::RawFd;` imports the Unix raw-file-descriptor type.
 ///           A file descriptor is a small integer the OS uses to name an open file/stream.
 ///  `RawFd` is a plain type alias for `i32` (a 32-bit signed integer;
