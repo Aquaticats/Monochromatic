@@ -503,6 +503,20 @@ type ReadConversationContextOptions = Readonly<{
 }>;
 
 /**
+ Byte range of the complete lines one conversation read parsed.
+ */
+type ConversationReadByteRange = Readonly<{
+  /**
+   Byte offset where the earliest parsed complete line starts.
+   */
+  readonly startByte: number;
+  /**
+   Byte offset just past the last parsed complete line, including its newline.
+   */
+  readonly endByte: number;
+}>;
+
+/**
  Messages, skips and record-layer counts of one conversation read.
  */
 type ConversationReadResult = Readonly<{
@@ -515,13 +529,23 @@ type ConversationReadResult = Readonly<{
    */
   readonly skipped: readonly ConversationSkip[];
   /**
-   Counts of unknown record kinds by raw type string.
+   Counts of unknown record kinds by raw type string within {@link readByteRange}.
    */
   readonly unknownKindCounts: ReadonlyMap<string, number>;
   /**
-   Count of complete lines that were not session records.
+   Count of complete lines that were not session records within {@link readByteRange}.
    */
   readonly unreadableLineCount: number;
+  /**
+   Counts of known record kinds that cannot take part in a conversation and
+   were counted and dropped within {@link readByteRange}.
+   */
+  readonly nonConversationKindCounts: ReadonlyMap<string, number>;
+  /**
+   Complete-line byte range the counts, skips and retained records cover;
+   lines before its start were not parsed.
+   */
+  readonly readByteRange: ConversationReadByteRange;
 }>;
 
 /**
@@ -546,6 +570,7 @@ export type {
   AttachmentMessage,
   CompactionSummaryMessage,
   ConversationMessage,
+  ConversationReadByteRange,
   ConversationReadResult,
   ConversationSkip,
   EncryptedToolResult,

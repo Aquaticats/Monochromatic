@@ -9,6 +9,11 @@ The record shapes come from the probe records and shape records named under "Kno
 The unit tests use hand-written fixtures built from those shapes and hold no text from a real session.
 The package's build, type check, lint and unit tests passed on 2026-12-20.
 The request-log check command and its tests were added on 2026-12-20 over hand-written fixtures.
+The backward read, its counts, its read byte range and the finder's end-first search were added on 2026-12-20,
+with unit tests over hand-written fixtures.
+The file-size and memory figures beside the read bounds are the 2026-12-20 measurements on a real machine
+stated in the task brief;
+they were not re-measured by this run.
 No real Claude Code session was invoked for this work;
 behavior claims below rest on the probe records, the shape records, and unit tests over hand-written fixtures,
 which are stand-ins for real session files.
@@ -24,6 +29,13 @@ The record layer reads the file, or a tail window of one, as complete lines:
 - A tail window drops its first line, which the window may have cut.
 - Memory holds the longest line seen, not the file.
 
+`readCompleteTranscriptLinesFromEnd` reads complete lines backwards from the end of the file.
+Its first block takes the last 1 MiB (1,048,576 bytes); each later block doubles the
+previous block size up to a 16 MiB (16,777,216 bytes) cap.
+A line cut by a block boundary is assembled across the blocks that hold it before it is yielded.
+Each yielded line carries its text and the byte offsets where the line starts and where its
+terminating newline sits.
+
 Each complete non-blank line becomes one of three entries:
 
 - a known-kind record, typed by the keys the probe records show for its kind;
@@ -36,12 +48,32 @@ with that kind's count, through `@monochromatic-dev/logger-core`.
 An unreadable line still warns as it is met.
 
 The conversation layer, `readConversationContext`,
-answers what the worker's context holds at one record of a session or subagent file:
+answers what the worker's context holds at one record of a session or subagent file.
+It reads the session file backwards from its end and stops when the chain closes and every
+record the latest boundary names as kept is in hand:
 
 - It starts at the record the caller names by uuid,
   or at the newest record carrying a uuid when none is named.
-- It walks `parentUuid` links back to the start of the file
+  A named record far from the end is found by reading back until its last occurrence in the file is met.
+- It walks `parentUuid` links back to the start of the conversation
   or to the latest compaction boundary, whichever comes first.
+- At a compaction boundary it reads back only until every record
+  `compactMetadata.preservedMessages.uuids` names has been met,
+  stopping at the earliest kept record.
+- The backward read uses the record layer's blocks: the first block is the last 1 MiB,
+  and each later block doubles up to 16 MiB.
+  Measured on a real machine on 2026-12-20: one project's session folder held 170 files
+  about 18 GB together, the largest 6.7 GB with about 760,000 conversation records taking
+  about two thirds of its bytes; splitting that file into lines took about ten seconds,
+  and a consumer reading files whole ran out of a 4 GB heap within 24 seconds.
+  The 1 MiB first step is about one six-thousandth of that 6.7 GB file,
+  and the 16 MiB cap bounds one temporary block while reaching its roughly 4.5 GB of
+  conversation records in about 280 reads.
+- An end record far from the end costs the blocks back to it,
+  a conversation never compacted costs the blocks back to its start,
+  and a kept record lying far before the boundary costs the blocks back to the earliest kept record.
+  Memory holds the retained conversation records, the longest line and one block,
+  not the parts of the file the conversation does not need.
 - At a compaction boundary it does not follow `logicalParentUuid`.
   It reads `compactMetadata.preservedMessages.uuids` for the records written
   before the boundary that the model still receives.
@@ -52,6 +84,18 @@ answers what the worker's context holds at one record of a session or subagent f
   A preserved identifier the file does not hold is reported with reason
   `missing-preserved-record`.
 - It returns the messages in that order.
+
+Records that cannot take part in a conversation are counted by raw kind in
+`nonConversationKindCounts` and dropped as soon as their line is parsed, never kept.
+Every known kind other than `assistant`, `user`, `attachment` and `system` is such a kind,
+including the request log (`api-request`, `api-request-blob`, `api-request-shape`,
+`api-request-route`, `data-flow-records`) and the bookkeeping kinds.
+
+`unknownKindCounts`, `unreadableLineCount`, the record-layer skip entries and
+`nonConversationKindCounts` cover only the complete lines in `readByteRange`,
+from `startByte` where the earliest parsed line starts through `endByte` just past
+the last parsed line's newline.
+Lines before `startByte` are not parsed and add no counts, skips or messages.
 
 Each returned message is one of:
 
@@ -111,11 +155,14 @@ A reference outside the session's `tool-results` folder is refused.
 `findSessionTranscriptFileWithToolCall` says which file of a session holds a tool-call id.
 It searches the root session file first,
 then each `.jsonl` file under the session's `subagents` folder in name order.
+Each file is read backwards from its end, because a call being made now is at the end,
+and the search stops at the first match met.
 It matches only a complete assistant record whose `tool_use` or
 `server_tool_use` block holds the id,
 so a partial trailing line or a `call-started` record cannot confirm a match.
 
-The conversation layer reports what it skipped with its reason:
+The conversation layer reports what it skipped with its reason,
+and counts non-conversation records dropped in `nonConversationKindCounts`:
 
 - unknown record kinds, counted by raw type string;
 - unreadable complete lines, counted;
@@ -245,6 +292,8 @@ const messages: readonly ConversationMessage[] = context.messages;
 context.skipped;
 context.unknownKindCounts;
 context.unreadableLineCount;
+context.nonConversationKindCounts;
+context.readByteRange;
 
 const file = await findSessionTranscriptFileWithToolCall({
   sessionTranscriptPath: '/path/to/session.jsonl',
