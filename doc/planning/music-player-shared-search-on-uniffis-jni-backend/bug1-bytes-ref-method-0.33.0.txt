@@ -1,0 +1,21 @@
+e: file:///home/claude/proto/kotlin-out/uniffi/search_core/Uniffi.kt:172:6 Class 'SharedSearchIndex' is not abstract and does not implement abstract member:
+fun appendUtf8Ref(expectedGeneration: ULong, bytes: ByteBuffer, ends: ByteBuffer): Boolean
+e: file:///home/claude/proto/kotlin-out/uniffi/search_core/Uniffi.kt:339:5 'appendUtf8Ref' overrides nothing. Potential signatures for overriding:
+fun appendUtf8Ref(expectedGeneration: ULong, bytes: ByteBuffer, ends: ByteBuffer): Boolean
+e: file:///home/claude/proto/kotlin-out/uniffi/search_core/Uniffi.kt:343:69 Argument type mismatch: actual type is 'ByteArray', but 'ByteBuffer' was expected.
+e: file:///home/claude/proto/kotlin-out/uniffi/search_core/Uniffi.kt:344:69 Argument type mismatch: actual type is 'ByteArray', but 'ByteBuffer' was expected.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 13s

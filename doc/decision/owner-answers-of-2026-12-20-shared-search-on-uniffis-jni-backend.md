@@ -1,7 +1,8 @@
 # Owner answers of 2026-12-20: shared Search on UniFFI's JNI backend
 
 The owner answered five questions on 2026-12-20,
-in two sittings of the question tool that both ended at about 09:29 (-05:00).
+in two sittings of the question tool that both ended at about 09:29 (-05:00),
+and a sixth at about 10:08.
 The questions came from a review of a plan written outside the repository:
 move the desktop's Search index and matcher into a shared crate,
 `package/music-player/search-core`,
@@ -114,6 +115,31 @@ the allow covers one module that holds only `include!`d generated code,
 with its reason and a note beside it.
 Cons:
 lint findings inside generated code go unseen."
+
+## Concurrency locks
+
+At about 10:07 (-05:00) the owner wrote:
+"On locks:
+Use as few of them as possible,
+preferably none."
+Two things are called locks in this work,
+so the question tool asked which was meant.
+The owner chose "Concurrency locks in code (Recommended)".
+The option's text:
+"Mutexes,
+read-write locks and lock files.
+What I do:
+tell every running code round to add none (one owner per item,
+messages between threads,
+atomic swaps),
+have each name in its report any lock it keeps and why,
+and design the shared Search index's Android surface
+without the read-write lock and two mutexes the outside prototype used;
+that design comes to you before step 2 starts.
+The cache's time locks and Opus locks stay as designed."
+So step 2 waits for that design and the owner's word on it,
+and the plan's sentence that the index sits behind a lock no longer stands.
+The instruction also covers the peak-cache rounds of the same day.
 
 ## What these answers leave open
 
