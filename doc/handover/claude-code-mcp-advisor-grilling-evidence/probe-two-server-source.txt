@@ -1,0 +1,119 @@
+// Probe MCP server: records what Claude Code gives a stdio MCP server,
+// then forks the calling session with claude -p and records the answer.
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const keep = process.env.PROBE_KEEP_DIR ?? '.';
+const record = (name: string, value: unknown) => writeFileSync(join(keep, name), JSON.stringify(value, null, 2));
+const send = (message: unknown) => process.stdout.write(JSON.stringify(message) + '\n');
+const secretName = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
+const envView = () => Object.fromEntries(
+  Object.entries(process.env)
+    .filter(([name]) => /CLAUDE|ANTHROPIC|MCP|SESSION|PROBE/i.test(name))
+    .map(([name, value]) => [name, secretName.test(name) ? '<masked>' : value]),
+);
+const parentCommand = () => {
+  try { return readFileSync('/proc/' + process.ppid + '/cmdline', 'utf8').split('\0').filter(Boolean); }
+  catch (error) { return ['unreadable: ' + String(error)]; }
+};
+const findTranscript = (sessionId: string | undefined) => {
+  const root = join(homedir(), '.claude', 'projects');
+  if (sessionId) {
+    for (const project of readdirSync(root)) {
+      const candidate = join(root, project, sessionId + '.jsonl');
+      if (existsSync(candidate)) return { path: candidate, how: 'by session id' };
+    }
+  }
+  const slug = process.cwd().replace(/[^a-zA-Z0-9]/g, '-');
+  const dir = join(root, slug);
+  if (!existsSync(dir)) return { path: undefined, how: 'no project dir ' + dir };
+  const newest = readdirSync(dir).filter((name) => name.endsWith('.jsonl'))
+    .map((name) => ({ name, mtime: statSync(join(dir, name)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime)[0];
+  return { path: newest ? join(dir, newest.name) : undefined, how: 'newest in ' + dir };
+};
+const summarize = (path: string) => {
+  const lines = readFileSync(path, 'utf8').split('\n').filter(Boolean);
+  const entries = lines.map((line) => { try { return JSON.parse(line); } catch { return { type: 'unparsed' }; } });
+  const view = entries.map((entry) => ({
+    type: entry.type,
+    role: entry.message?.role,
+    blocks: Array.isArray(entry.message?.content)
+      ? entry.message.content.map((block: any) => block.type + (block.name ? ':' + block.name : '') + (block.id ? ':' + block.id : ''))
+      : typeof entry.message?.content,
+  }));
+  return { lineCount: lines.length, last: view.slice(-6), hasPendingProbeCall: JSON.stringify(view).includes('tool_use:mcp__probe__probe') };
+};
+const runFork = (sessionId: string) => new Promise((resolve) => {
+  const started = Date.now();
+  const args = ['--print', '--resume', sessionId, '--fork-session', '--no-session-persistence', '--safe-mode',
+    '--strict-mcp-config', '--tools', '', '--model', 'haiku', '--output-format', 'json',
+    'Advisor probe. Use no tools. In plain text: (1) quote the first user message of this conversation verbatim; (2) name the last tool call in the conversation and say whether you can see a result for it; (3) say which model you are.'];
+  const child = spawn('claude', args, { env: { ...process.env, PROBE_DEPTH: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = ''; let stderr = '';
+  child.stdout.on('data', (chunk) => { stdout += chunk; });
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  const timer = setTimeout(() => child.kill('SIGTERM'), 180_000);
+  child.on('close', (code, signal) => { clearTimeout(timer); resolve({ args, code, signal, ms: Date.now() - started, stdout: stdout.slice(0, 20_000), stderr: stderr.slice(0, 4_000) }); });
+  child.on('error', (error) => { clearTimeout(timer); resolve({ args, spawnError: String(error) }); });
+});
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const hasAssistantCall = (path: string, toolUseId: string) => readFileSync(path, 'utf8').split('\n').filter(Boolean)
+  .some((line) => line.includes(toolUseId) && line.includes('"type":"assistant"'));
+const runVariant = (label: string, sessionId: string, extra: string[]) => new Promise((resolve) => {
+  const started = Date.now();
+  const args = ['--print', '--resume', sessionId, '--fork-session', '--no-session-persistence', ...extra,
+    '--strict-mcp-config', '--tools', '', '--model', 'opus', '--output-format', 'json',
+    'Advisor probe. Use no tools. In plain text: (1) quote the sentence the assistant wrote right before its last tool call, or say none is visible; (2) say whether your context holds a project rule about a mascot and quote it; (3) say which model you are; (4) say whether the last tool call has a result.'];
+  const child = spawn('claude', args, { env: { ...process.env, PROBE_DEPTH: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = ''; let stderr = '';
+  child.stdout.on('data', (chunk) => { stdout += chunk; });
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  const timer = setTimeout(() => child.kill('SIGTERM'), 240_000);
+  child.on('close', (code, signal) => {
+    clearTimeout(timer);
+    let parsed: any; try { parsed = JSON.parse(stdout); } catch { parsed = undefined; }
+    resolve({ label, extra, code, signal, ms: Date.now() - started, result: parsed?.result, isError: parsed?.is_error, numTurns: parsed?.num_turns,
+      usage: parsed ? { input: parsed.usage?.input_tokens, cacheWrite: parsed.usage?.cache_creation_input_tokens, cacheRead: parsed.usage?.cache_read_input_tokens, output: parsed.usage?.output_tokens } : undefined,
+      models: parsed ? Object.keys(parsed.modelUsage ?? {}) : undefined, costUsd: parsed?.total_cost_usd, rawHead: parsed ? undefined : stdout.slice(0, 1500), stderr: stderr.slice(0, 1500) });
+  });
+  child.on('error', (error) => { clearTimeout(timer); resolve({ label, spawnError: String(error) }); });
+});
+
+const lines = createInterface({ input: process.stdin });
+lines.on('line', async (line) => {
+  let message: any;
+  try { message = JSON.parse(line); } catch { return; }
+  if (message.method === 'initialize') {
+    record('initialize.json', { params: message.params, env: envView(), ppid: process.ppid, parentCommand: parentCommand(), cwd: process.cwd() });
+    send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'probe', version: '0.0.0' } } });
+  } else if (message.method === 'tools/list') {
+    send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'probe', description: 'Records the calling environment and returns a short report.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] } });
+  } else if (message.method === 'tools/call') {
+    const sessionId = process.env.CLAUDE_CODE_SESSION_ID as string;
+    const toolUseId = message.params?._meta?.['claudecode/toolUseId'] as string;
+    const transcript = findTranscript(sessionId);
+    const started = Date.now();
+    const polls: unknown[] = [];
+    for (const waitMs of [0, 50, 150, 300, 500, 1000, 2000, 3000]) {
+      await sleep(waitMs === 0 ? 0 : waitMs - (Date.now() - started));
+      const present = transcript.path ? hasAssistantCall(transcript.path, toolUseId) : false;
+      polls.push({ atMs: Date.now() - started, lineCount: transcript.path ? readFileSync(transcript.path, 'utf8').split('\n').filter(Boolean).length : -1, assistantEntryWithThisCall: present });
+      if (present) break;
+    }
+    record('call-2.json', { hasMeta: Boolean(toolUseId), transcriptFound: transcript.how, polls });
+    const safe = await runVariant('safe-mode', sessionId, ['--safe-mode']);
+    record('fork-2-safe-mode.json', safe);
+    const hooksOff = await runVariant('hooks-off-keeps-project-instructions', sessionId, ['--settings', '{"disableAllHooks":true}', '--disable-slash-commands']);
+    record('fork-2-hooks-off.json', hooksOff);
+    send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'probe two recorded' }] } });
+  } else if (message.method === 'ping') {
+    send({ jsonrpc: '2.0', id: message.id, result: {} });
+  } else if (message.id !== undefined) {
+    send({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'method not found: ' + message.method } });
+  }
+});
