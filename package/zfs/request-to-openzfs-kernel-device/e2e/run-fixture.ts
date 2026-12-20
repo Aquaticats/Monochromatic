@@ -84,6 +84,15 @@ import {
   removeGuestPool,
 } from './fixture.remove-the-guests-own-pool.ts';
 import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
+import {
+  ubuntuGuestBtfLines,
+  ubuntuGuestBuildLines,
+} from './prepare-the-ubuntu-guest-build.ts';
+import {
+  UBUNTU_GUEST_PACKAGES,
+  ubuntuGuestInstallLines,
+} from './prepare-the-ubuntu-guest-install.ts';
+import { ubuntuGuestZfsDeviceLines, } from './expose-the-zfs-device-to-the-delegated-account.ts';
 
 //region Constants
 
@@ -201,34 +210,6 @@ const RECORD_TIMEOUT_MS = 180_000;
  the guest's log instead of losing the transport.
  */
 const GUEST_TIMEOUT_MARGIN_SECONDS = 60;
-
-/** The Debian packages the guest needs: the build tools, `pahole`, `strace`, Git. */
-const PACKAGES = [
-  'acl',
-  'autoconf',
-  'automake',
-  'bison',
-  'build-essential',
-  'curl',
-  'dwarves',
-  'flex',
-  'gawk',
-  'git',
-  'libaio-dev',
-  'libattr1-dev',
-  'libblkid-dev',
-  'libelf-dev',
-  'libssl-dev',
-  'libtirpc-dev',
-  'libtool',
-  'libudev-dev',
-  'libzstd-dev',
-  'pkg-config',
-  'python3-packaging',
-  'strace',
-  'uuid-dev',
-  'zlib1g-dev',
-].join(' ');
 
 //endregion Constants
 
@@ -560,50 +541,50 @@ function prepare(options: Options): void {
   },);
 }
 
-/** Install the Debian packages and build OpenZFS 2.4.4 in the Ubuntu guest. */
+/** Install the guest's packages, kernel headers and OpenZFS 2.4.4 in the Ubuntu guest. */
 function prepareUbuntu(options: Options, kernelRelease: string): void {
-  const install = [
-    'set -eu',
-    'export DEBIAN_FRONTEND=noninteractive',
-    // The image's own unattended upgrade starts at first boot and holds the dpkg lock for minutes; a guest created
-    // minutes ago then fails every install with `Could not get lock /var/lib/dpkg/lock-frontend`.
-    // The timers are masked as well as the services stopped: a timer that fires later would put a newer kernel on the
-    // disk, which a restart would boot against the kernel this recipe pins and checks only here.
-    'systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true',
-    'timeout 600 sh -c \'while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done\'',
-    'apt-get --option Acquire::Retries=2 update > /root/zfs-prepare.log 2>&1',
-    `apt-get --option Acquire::Retries=2 --yes install ${PACKAGES} "linux-headers-$(uname --kernel-release)" >> /root/zfs-prepare.log 2>&1`,
-    `test "$(uname --kernel-release)" = ${kernelRelease}`,
-    `curl --fail --location --retry ${DOWNLOAD_RETRIES} --max-time ${DOWNLOAD_TIMEOUT_SECONDS} --output /root/zfs-2.4.4.tar.gz https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz >> /root/zfs-prepare.log 2>&1`,
-    `printf '%s  %s\\n' ${OPENZFS_TARBALL_SHA256} /root/zfs-2.4.4.tar.gz | sha256sum --check --strict -`,
-    'tar --extract --gzip --file /root/zfs-2.4.4.tar.gz --directory /root',
-    `mkdir --parents ${FIXTURE_ROOT}`,
-    `chmod 0755 ${FIXTURE_ROOT}`,
-    'tail --lines=5 /root/zfs-prepare.log',
-  ].join('\n');
-  guest({ options, script: install, log: 'guest-prepare.log', timeout: PREPARE_PACKAGES_TIMEOUT_MS });
+  const install = ubuntuGuestInstallLines({
+    packages: UBUNTU_GUEST_PACKAGES,
+    openZfsTarballUrl: 'https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz',
+    openZfsTarballSha256: OPENZFS_TARBALL_SHA256,
+    openZfsTarballPath: '/root/zfs-2.4.4.tar.gz',
+    expectedKernelRelease: kernelRelease,
+    fixtureRoot: FIXTURE_ROOT,
+    prepareLog: '/root/zfs-prepare.log',
+    rootDirectory: '/root',
+    modulesDirectory: '/lib/modules',
+    sysDirectory: '/sys',
+    downloadRetries: DOWNLOAD_RETRIES,
+    downloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+  },);
+  guest({ options, script: install.join('\n',), log: 'guest-prepare.log', timeout: PREPARE_PACKAGES_TIMEOUT_MS });
 
   const build = [
-    'set -eu',
-    `cd ${OPENZFS_SOURCE}`,
-    // Ubuntu's headers ship no `vmlinux`, and 6.8's scripts/Makefile.modfinal
-    // runs `pahole -J --btf_base vmlinux $@` for an out-of-tree module whenever
-    // CONFIG_DEBUG_INFO_BTF_MODULES is set (Ubuntu's is): the only missing piece
-    // is that file, so the kernel's own BTF is copied into the build directory
-    // and the module is built with `.BTF`, which the kernel then exposes at
-    // /sys/kernel/btf/zfs for the layout test.
-    `mkdir --parents /lib/modules/$(uname --kernel-release)/build`,
-    `if test ! -f /lib/modules/$(uname --kernel-release)/build/vmlinux; then cp ${KERNEL_BTF} /lib/modules/$(uname --kernel-release)/build/vmlinux; fi`,
-    `./configure --prefix=${OPENZFS_PREFIX} --with-linux=/lib/modules/$(uname --kernel-release)/build > /root/zfs-build.log 2>&1`,
-    'make --jobs=4 >> /root/zfs-build.log 2>&1',
-    'make --jobs=4 install >> /root/zfs-build.log 2>&1',
-    'depmod --all',
-    'systemctl stop zfs-zed.service zfs-mount.service zfs-load-module.service 2>/dev/null || true',
+    ...ubuntuGuestBuildLines({
+      openZfsPrefix: OPENZFS_PREFIX,
+      openZfsSource: OPENZFS_SOURCE,
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      procDirectory: '/proc',
+      bootDirectory: '/boot',
+      modulesDirectory: '/lib/modules',
+      sourceDirectory: '/usr/src/linux-zfs-headers',
+      kernelDownloadRetries: DOWNLOAD_RETRIES,
+      kernelDownloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+      buildLog: '/root/zfs-build.log',
+    },),
     ...loadTheBuiltModuleStep({ label: 'prepare', }),
+    ...ubuntuGuestZfsDeviceLines({},),
+    ...ubuntuGuestBtfLines({
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      modulesDirectory: '/lib/modules',
+      buildLog: '/root/zfs-build.log',
+    },),
     `test -f ${MODULE_BTF}`,
     `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PATH} zfs version >> /root/zfs-build.log 2>&1`,
     `test "$(cat /sys/module/zfs/version)" = ${OPENZFS_RELEASE}`,
-    'tail --lines=5 /root/zfs-build.log',
+    'tail --lines=20 /root/zfs-build.log',
   ].join('\n');
   guest({ options, script: build, log: 'guest-build.log', timeout: PREPARE_BUILD_TIMEOUT_MS });
 }

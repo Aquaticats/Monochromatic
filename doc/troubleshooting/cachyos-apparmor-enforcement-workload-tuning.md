@@ -6593,7 +6593,7 @@ owner @{HOME}/Monochromatic/{,.claude/worktrees/*/}package/music-player/desktop-
 
 The nested worktree path has two `.claude/worktrees` components,
 so `ffmpeg` (enforce) denied the fixture read and its audio pipe stayed empty.
-The WAV probe then reported the generic error above.
+The WAV probe then reported the generic `no suitable format reader found` error.
 The same failure appears for another fixture file the profile does not name:
 `ffmpeg -nostdin -v error -i fixture/tone.flac -f null -` prints `Error opening input: Permission denied`.
 

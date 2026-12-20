@@ -5,6 +5,7 @@
  @module
  */
 
+import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { SizeFloors, } from '../size-request.ts';
 import type { BeamTier, } from './config.ts';
 import { BeamCreateFailureError, } from './failure.ts';
@@ -95,11 +96,13 @@ export function throwNoTierFailure({
 
  @param madeTier - tier that made the machine
 
+ @param prices - Beam price list answer read at the choice
+
  @returns the size line
 
  @example
  ```ts
- const line = beamSizeLineOf({ allocation, floors, made, madeTier: 'spot' });
+ const line = beamSizeLineOf({ allocation, floors, made, madeTier: 'spot', prices });
  ```
  */
 export function beamSizeLineOf({
@@ -107,11 +110,13 @@ export function beamSizeLineOf({
   floors,
   made,
   madeTier,
+  prices,
 }: {
   readonly allocation: BeamAllocation;
   readonly floors: SizeFloors;
   readonly made: BeamMachine;
   readonly madeTier: BeamTier;
+  readonly prices: BeamPriceListRead;
 },): string {
   return describeBeamMachine({
     allocation: {
@@ -119,6 +124,7 @@ export function beamSizeLineOf({
       vcpus: made.vcpus > 0 ? made.vcpus : allocation.vcpus,
     },
     floors,
+    prices,
     requestedTier: 'spot',
     tier: made.tier ?? madeTier,
   },);

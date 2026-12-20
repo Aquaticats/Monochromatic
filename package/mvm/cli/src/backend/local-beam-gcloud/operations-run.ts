@@ -6,42 +6,22 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
-import { VM_PREFIX, } from '../../config.ts';
-import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type { ProviderName, } from '../provider-records.ts';
 import type {
   Backend,
   BackendKind,
-  DestroyTarget,
   RunOutcome,
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
 import {
-  attemptMayStandSentence,
-  discardFailedAttempt,
-  listAllProviders,
-  listingFailuresSentence,
   localOnlyReason,
-  markReady,
-  matchesOfName,
-  newRecord,
-  providerLabel,
-  routeFollowUp,
-  validateNameAcrossChain,
-  withGcloudPlacement,
-  type ProviderListing,
   type VirtualContext,
 } from './chain.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
- */
-const l = tagged({ tag: 'mvm', },);
+import {
+  offerPriceLine,
+  planCloudOffers,
+} from './create-offers.ts';
 
 //region Sizes, update and run
 
@@ -92,9 +72,56 @@ export async function sizesOverChain({
         .libvirt
         .sizes(args,);
   }
-  return await ctx.providers
-    .beam
-    .sizes(args,);
+  /**
+   Beam's published tier prices read at this listing's choice.
+   */
+  const beamPrices = await ctx.readBeamPriceList();
+  /**
+   Google Cloud's Compute Engine prices read at this listing's choice.
+   */
+  const gcloudPrices = await ctx.readGcloudPriceList();
+  /**
+   Google Cloud offers built from its catalogue and price list.
+   */
+  const gcloudOffers = await ctx.listGcloudOffers({
+    args: {
+      name: 'sizes',
+      ...((args.image === undefined) ? {} : { image: args.image, }),
+      ...((args.location === undefined) ? {} : { location: args.location, }),
+      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+      ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+      ...((args.serverType === undefined) ? {} : { serverType: args.serverType, }),
+      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+    },
+    prices: gcloudPrices,
+  },);
+  /**
+   Every cloud offer in hourly price order and the named fallback notes.
+   */
+  const plan = planCloudOffers({
+    args: {
+      name: 'sizes',
+      ...((args.image === undefined) ? {} : { image: args.image, }),
+      ...((args.location === undefined) ? {} : { location: args.location, }),
+      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+      ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+      ...((args.serverType === undefined) ? {} : { serverType: args.serverType, }),
+      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+    },
+    beamPrices,
+    gcloudOffers,
+    gcloudPrices,
+  },);
+  return {
+    lines: [
+      'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO probe admits it and costs nothing by the hour:',
+      ...plan.notes,
+      ...plan.offers
+        .map(function oneOffer(offer,) {
+          return offerPriceLine(offer,);
+        },),
+    ],
+  };
 }
 
 /**

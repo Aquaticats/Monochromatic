@@ -16,6 +16,7 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
+import { readBeamPriceList, } from '../price-lists/beam-price-list.ts';
 import {
   locationRefusal,
   namedSizeRefusal,
@@ -50,7 +51,7 @@ import {
  const answer = await beamSizes({ memoryGiB: 8, vcpus: 4 });
  ```
  */
-export function beamSizes({
+export async function beamSizes({
   location,
   memoryGiB,
   overrideFlag,
@@ -84,10 +85,15 @@ export function beamSizes({
    The numbers a create would ask for.
    */
   const allocation = beamAllocation({ request: floors.request, },);
-  return Promise.resolve({
+  /**
+   Beam's published tier rates read from its dated copy or its pricing page.
+   */
+  const prices = await readBeamPriceList();
+  return {
     lines: beamSizesLines({
       allocation,
       floors,
+      prices,
     },),
-  },);
+  };
 }

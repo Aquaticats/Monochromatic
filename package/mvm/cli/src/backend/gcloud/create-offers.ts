@@ -1,0 +1,227 @@
+/**
+ Listing Google Cloud's priced machine offers for the virtual provider, without
+ creating anything.
+
+ Each offer names one zone, machine type and provisioning model, its hourly rate
+ from Google Cloud's own price list, and the price list's read date or named
+ fallback.
+
+ @module
+ */
+
+import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
+import {
+  memoryGiBArgument,
+  overrideWords,
+  refuseSizeAndOverride,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from '../size-request.ts';
+import type { Backend, } from '../types.ts';
+import {
+  GCLOUD_MACHINE_TYPE_ENV,
+  gcloudMachineTypeOverride,
+} from './config.ts';
+import {
+  chooseGcloudCreatePlan,
+  type GcloudCreateOption,
+  type GcloudCreatePlan,
+  type GcloudProvisioningModel,
+} from './create-size.ts';
+import { resolveGcloudProject, } from './runner.ts';
+import type { GcloudMachineType, } from './types.ts';
+import { resolveGcloudZones, } from './zones.ts';
+
+//region Types
+
+/**
+ One priced Google Cloud offer the virtual provider may try.
+
+ @example
+ ```ts
+ const offer: GcloudPricedOffer = { machineType: 'n4-highcpu-4', model: 'SPOT', priceReadOn: '2026-12-19', priceStatus: 'current', priceUsdPerHour: 0.02964, region: 'northamerica-northeast1', zone: 'northamerica-northeast1-a' };
+ ```
+ */
+export type GcloudPricedOffer = {
+  /**
+   Zone the machine stands in.
+   */
+  readonly zone: string;
+  /**
+   Region the zone belongs to.
+   */
+  readonly region: string;
+  /**
+   Machine type name, predefined or the custom type's displayed name.
+   */
+  readonly machineType: string;
+  /**
+   Provisioning model the offer asks Google Cloud for.
+   */
+  readonly model: GcloudProvisioningModel;
+  /**
+   Whether the machine type is a custom E2 type made at the floors.
+   */
+  readonly custom: boolean;
+  /**
+   Hourly rate the price list gives this offer, absent when unpriced.
+   */
+  readonly priceUsdPerHour?: number;
+  /**
+   Calendar day the price list was read, when one was read.
+   */
+  readonly priceReadOn?: string;
+  /**
+   Whether the price list was current, stale or unavailable.
+   */
+  readonly priceStatus: 'current' | 'stale' | 'unavailable';
+  /**
+   Why a stale or unavailable list fell back, when it did.
+   */
+  readonly priceReason?: string;
+};
+
+//endregion Types
+
+//region Building offers
+
+/**
+ Converts one priced plan option into a virtual provider offer.
+
+ @param option - priced create option
+
+ @returns the offer
+
+ @example
+ ```ts
+ const offer = offerOfOption({ option });
+ ```
+ */
+function offerOfOption({ option, }: { readonly option: GcloudCreateOption; },): GcloudPricedOffer {
+  /**
+   Zone and machine type attempt of this option.
+   */
+  const { attempt, } = option;
+  return {
+    custom: attempt.custom !== undefined,
+    machineType: attempt.machineType,
+    model: option.model,
+    ...((option.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: option.priceUsdPerHour, }),
+    ...((attempt.priceList
+      .readOn
+      === undefined) ? {} : { priceReadOn: attempt.priceList
+        .readOn, }),
+    ...((attempt.priceList
+      .reason
+      === undefined) ? {} : { priceReason: attempt.priceList
+        .reason, }),
+    priceStatus: attempt.priceList
+      .status,
+    region: attempt.region,
+    zone: attempt.zone,
+  };
+}
+
+/**
+ Turns one Google Cloud create plan into its priced offers.
+
+ @param plan - ordered create plan built from the price list
+
+ @returns one offer per ordered option
+
+ @example
+ ```ts
+ const offers = gcloudPricedOffersFromPlan({ plan });
+ ```
+ */
+export function gcloudPricedOffersFromPlan({
+  plan,
+}: {
+  readonly plan: GcloudCreatePlan;
+},): readonly GcloudPricedOffer[] {
+  return plan.options
+    .map(function oneOffer(option,) {
+      return offerOfOption({ option, },);
+    },);
+}
+
+/**
+ Reads Google Cloud's zones, machine types and price list and answers every
+ priced offer the request may try, without creating anything.
+
+ @param args - create request from the virtual provider
+
+ @param prices - Google Cloud price list read at the choice
+
+ @param types - offered machine types for tests, read from gcloud when omitted
+
+ @returns ordered offers, cheapest first with unpriced offers in fallback order
+
+ @throws Error on an invalid name, a named type beside floors, or a zone or type listing failure
+
+ @example
+ ```ts
+ const offers = await listGcloudPricedOffers({ args: { name: 'dev-01' }, prices });
+ ```
+ */
+export async function listGcloudPricedOffers({
+  args,
+  prices,
+  types,
+}: {
+  readonly args: Parameters<Backend['create']>[0];
+  readonly prices: GcloudPriceListRead;
+  readonly types?: readonly GcloudMachineType[];
+},): Promise<readonly GcloudPricedOffer[]> {
+  /**
+   Floors this create wrote, empty when it wrote neither number.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(args.memoryGiB,),
+    vcpus: vcpusArgument(args.vcpus,),
+  },);
+  /**
+   Machine type a person named outright, or empty text when the list chooses.
+   */
+  const named = gcloudMachineTypeOverride(args.serverType,);
+  /**
+   How a caller names a machine type outright, for a refusal.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: GCLOUD_MACHINE_TYPE_ENV,
+    ...((args.overrideFlag === undefined) ? {} : { flag: args.overrideFlag, }),
+  },);
+  refuseSizeAndOverride({
+    override: named,
+    overrideOptions,
+    request,
+  },);
+  /**
+   Project the reads run in.
+   */
+  const project = await resolveGcloudProject();
+  /**
+   Ordered zones the offers may stand in.
+   */
+  const zones = await resolveGcloudZones({
+    ...((args.location === undefined) ? {} : { location: args.location, }),
+    project,
+  },);
+  /**
+   Ordered plan of priced options.
+   */
+  const plan = await chooseGcloudCreatePlan({
+    named,
+    ...((args.provisioningModel === undefined) ? {} : { model: args.provisioningModel, }),
+    overrideOptions,
+    prices,
+    project,
+    request,
+    ...((types === undefined) ? {} : { types, }),
+    zones,
+  },);
+  return gcloudPricedOffersFromPlan({ plan, },);
+}
+
+//endregion Building offers

@@ -10,7 +10,6 @@ import {
   describeFloors,
   type SizeFloors,
 } from '../size-request.ts';
-import { GCLOUD_RATES_READ_ON, } from './config.ts';
 import {
   GCLOUD_CUSTOM_MACHINE_PREMIUM,
   GCLOUD_MEBIBYTES_PER_GIBIBYTE,
@@ -18,6 +17,7 @@ import {
   type GcloudCustomType,
   type GcloudProvisioningModel,
 } from './create-size.ts';
+import { gcloudPriceListClause, } from './price-rows.ts';
 
 //region Constants
 
@@ -106,23 +106,44 @@ function gcloudPriceClause({
   readonly attempt: GcloudCreateAttempt;
   readonly model: GcloudProvisioningModel;
 },): string {
+  /**
+   Clause naming the price list and its read date or fallback.
+   */
+  const listClause = gcloudPriceListClause(attempt.priceList,);
   if (attempt.custom !== undefined) {
-    return `custom machine types carry a ${String(GCLOUD_CUSTOM_MACHINE_PREMIUM * 100,)}% premium over the predefined on-demand rate for the family (published custom-machine formula read on ${GCLOUD_RATES_READ_ON}), excluding tax, and no custom hourly figure is pinned`;
+    return `custom machine types carry a ${String(GCLOUD_CUSTOM_MACHINE_PREMIUM * 100,)}% premium over the predefined on-demand rate for the family (published custom-machine formula read on 2026-12-19); ${listClause} carries no custom hourly figure, and its read date is named there, excluding tax`;
   }
   if (attempt.priceRow === undefined) {
-    return `the price was not read for this machine type in ${attempt.region} in the pinned rate table read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+    return `the price was not read for this machine type in ${attempt.region} in the ${listClause}, excluding tax`;
   }
+  /**
+   Stale-list clause, empty when the row came from a current list.
+   */
+  const staleClause = (attempt.priceRow
+    .priceStatus
+    === 'stale')
+    ? ` (stale copy used: ${attempt.priceRow
+      .priceReason
+      ?? 'refresh failed'})`
+    : '';
   if (model === 'SPOT') {
+    if (attempt.priceRow
+      .spotUsdPerHour
+      === undefined) {
+      return `the spot price is not in the ${listClause}, excluding tax`;
+    }
     return `${String(attempt.priceRow
-      .spotUsdPerHour,)} USD per hour at the pinned spot rates read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+      .spotUsdPerHour,)} USD per hour at the spot rate read on ${attempt.priceRow
+        .readOn} from the ${listClause}${staleClause}, excluding tax`;
   }
   if (attempt.priceRow
     .standardUsdPerHour
     === undefined) {
-    return `the standard price is unmeasured in the pinned rate table read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+    return `the standard price is not in the ${listClause}, excluding tax`;
   }
   return `${String(attempt.priceRow
-    .standardUsdPerHour,)} USD per hour at the pinned standard rate read on ${GCLOUD_RATES_READ_ON}, excluding tax`;
+    .standardUsdPerHour,)} USD per hour at the standard rate read on ${attempt.priceRow
+      .readOn} from the ${listClause}${staleClause}, excluding tax`;
 }
 
 /**

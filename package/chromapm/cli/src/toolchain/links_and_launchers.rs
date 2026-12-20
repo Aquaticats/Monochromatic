@@ -49,9 +49,6 @@ use super::model::LockedTool;
 /// Imports the pass that retires a launcher,
 /// its record and its links.
 use super::postinstall_links::sync_postinstall_links;
-/// Imports the move of the older `.cache` folder names to links,
-/// run once the new folders hold every link and launcher.
-use super::the_old_folder_names_become_links::move_the_old_names_to_links;
 
 /// The one instant of a retirement a control can stand in,
 /// between the judgement and the lock's own read.
@@ -169,32 +166,10 @@ pub fn across_the_links_and_the_launchers(
         .removed_exposure_links
         .extend(exposure.report.links_removed);
     phase.exposure_links_left = exposure.report.links_left;
-    // What: whether the exposure folder was rebuilt without an error, read before its error is moved below.
-    // Why: a failed rebuild leaves the older folders whole so the older names keep finding every existing program.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const exposureIsWhole = exposure.error === undefined
-    // ```
-    let exposure_is_whole: bool = exposure.error.is_none();
     if let Some(error) = exposure.error {
         phase
             .failed
             .push(("exposure directory".to_string(), error.text()));
-    }
-    // What: the older folder names become links to the new folders once those are whole.
-    // Why: the decision keeps every program started by the older name found at every moment,
-    //  and the new folders hold every existing link and launcher before either older name moves.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (exposureIsWhole) phase.warnings.push(...moveTheOldNamesToLinks(ctx.scope))
-    // ```
-    if exposure_is_whole {
-        match move_the_old_names_to_links(ctx.scope) {
-            Ok(notes) => phase.warnings.extend(notes),
-            Err(error) => phase.failed.push(("folders".to_string(), error.text())),
-        }
     }
     let retirement: Retirement = retire_the_stale_launchers(ctx);
     phase.retired_links.extend(retirement.retired_links);

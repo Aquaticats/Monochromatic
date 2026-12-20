@@ -15,6 +15,14 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    the smallest server type that fits on hetzner,
    and the cheapest size that fits on ovh,
    or the smallest numbers when no hourly price can be read.
+   On gcloud it takes the cheapest fitting machine type by the spot or standard
+   rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
+   and under `local-beam-gcloud` the virtual provider tries this workstation
+   first while the `LXO` threshold admits it and then orders every fitting Beam
+   and Google Cloud machine offer by hourly price,
+   moving to the next price up
+   after a capacity or quota refusal and naming every choice's price,
+   region and price-list read date.
    A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
    except a libvirt `reactos` guest,
    which is given 3 GiB because its devices reach no memory above 4 GiB,
@@ -88,8 +96,13 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    Mirrors the CLI's `mvm sizes`:
    on libvirt the exact numbers a guest is allocated,
    on hetzner the server types that fit ordered by their own hourly price with the smallest marked,
-   and on ovh the sizes that fit ordered cheapest first by the whole hour
-   OVHcloud bills with the one a create would take marked.
+   on ovh the sizes that fit ordered cheapest first by the whole hour
+   OVHcloud bills with the one a create would take marked,
+   on gcloud the offered machine types ordered cheapest first by the spot rate
+   from Google Cloud's price list,
+   and on local-beam-gcloud the priced Beam and Google Cloud offers ordered
+   cheapest first with each price,
+   region and read date named.
    Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
    and its header says the floors are the default's and not the caller's
 - **run_in_vm**:
@@ -144,6 +157,13 @@ Under `local-beam-gcloud` the provider record routes each follow-up call to the 
 and callers still name `local-beam-gcloud` on every call.
 A concrete backend keeps no record,
 so pass the same `backend` to follow-up tool calls that you used in `create_vm`.
+Under `local-beam-gcloud` the virtual provider records the provider each create
+landed on,
+names it in its answer and its listing,
+and sweeps all three providers
+on destroy and cleanup;
+a create orders every fitting Beam and Google Cloud
+machine by hourly price after this workstation while `LXO` admits it.
 Under `gcloud` the server carries the full backend:
 list,
 create,
@@ -159,6 +179,13 @@ all with the same `backend` argument on every follow-up call.
 
 ## Backends
 
+- **beam**:
+   Beam machines provisioned through the `beam` command;
+   any platform,
+   spot first with shared and performance on capacity refusal.
+   Its published tier prices are read from `https://www.beam.cloud/pricing.md`
+   or a dated copy refreshed daily;
+   `MVM_PRICE_LISTS_DIR` moves that copy.
 - **gcloud**:
    Google Compute Engine through the `gcloud` command;
    any platform,
@@ -166,6 +193,9 @@ all with the same `backend` argument on every follow-up call.
    spot first with standard on capacity refusal,
    quota wait and refusal,
    IAP with Cloud NAT by default.
+   Its Compute Engine prices are read from the Cloud Billing Catalog API or a
+   dated copy refreshed daily;
+   `MVM_PRICE_LISTS_DIR` moves that copy.
    Tunables:
    `MVM_GCLOUD_PROJECT`,
    `MVM_GCLOUD_ZONES`,
@@ -173,6 +203,14 @@ all with the same `backend` argument on every follow-up call.
    `MVM_GCLOUD_NETWORK`,
    `MVM_GCLOUD_COMMAND`,
    `MVM_GCLOUD_DATA_DIR`.
+- **local-beam-gcloud**:
+   the virtual provider that tries this workstation first while the `LXO`
+   threshold admits the work,
+   then every fitting Beam and Google Cloud machine
+   offer in every region in hourly price order from each provider's own price
+   list;
+   a capacity or quota refusal moves to the next price up,
+   and the all-full notification fires only when every offer refused.
 - **libvirt**:
    local QEMU/KVM.
    Linux only.
@@ -233,19 +271,26 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
-## Tasks that read the built copy build it first
+## Tasks that read the built copy
 
 All three of this package's unit test files read `dist/final/node`,
 through `exports-for-built-artifact-tests.mjs` or the built bin:
 `response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
 and `index.unit.test.ts` spawns the second.
-So every target that reads that copy declares the build in its `BUILD` file:
-`test:unit` depends on `build`,
-and `lint:types`,
-`lint:oxlint` and `format:oxlint` depend on `build:js:node`.
-`lint` runs its two readers one after the other rather than through the shared fanout template,
-because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
-Without those declarations a worktree whose `dist` is older than its sources fails on files the branch never touched:
+A test task builds nothing:
+`test.unit` declares no build step,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
+A caller that needs a fresh copy runs `pants --no-pantsd export-codegen //package/mcp/mvm:build` before `test.unit`.
+The lint readers keep the build that writes that copy:
+`lint:oxlint` and `format:oxlint` depend on `build.js.node`,
+and `lint` runs its steps one after the other rather than through the shared fanout template,
+so one reader never writes `dist` while the other reads it.
+`lint:types` builds nothing,
+and `buildAndLint.types` depends on `build`.
+Without a fresh copy a worktree whose `dist` is older than its sources fails on files the branch never touched:
 on 2026-11-29,
 a worktree made from `main` failed `lint:types` with
 `error TS2305: Module '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`

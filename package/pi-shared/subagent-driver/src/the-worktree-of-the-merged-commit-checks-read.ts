@@ -23,6 +23,10 @@ import {
   timedLineOf,
 } from './landing-report.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
+import {
+  CHECKS_WORKTREE_PREFIX,
+  recordChecksWorktreeLeft,
+} from './a-record-of-a-checks-worktree-left.ts';
 import { waitForFileEnforcerServersToEnd, } from './the-file-enforcer-servers-of-a-worktree.ts';
 import {
   type GitRunner,
@@ -33,11 +37,6 @@ import {
  The folder under the checkout that holds every worktree of the repository.
  */
 const WORKTREES_FOLDER = '.claude/worktrees';
-
-/**
- The prefix of the worktree one landing's checks run in.
- */
-export const CHECKS_WORKTREE_PREFIX = 'landing-checks-';
 
 /**
  The worktree a landing's checks were to run in could not be made.
@@ -180,6 +179,15 @@ export async function makeChecksWorktreeOfTheMergedCommit({
       }
       catch (error) {
         report(`${timedLineOf({ line: `checks worktree could not be removed: ${caughtValueText(error,)}`, },)}\n`,);
+        try {
+          await recordChecksWorktreeLeft({
+            checkoutFolder,
+            worktree,
+          },);
+        }
+        catch (recordError) {
+          report(`${timedLineOf({ line: `checks worktree record could not be written: ${caughtValueText(recordError,)}`, },)}\n`,);
+        }
       }
     },
   };

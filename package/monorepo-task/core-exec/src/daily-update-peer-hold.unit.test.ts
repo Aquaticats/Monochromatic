@@ -133,6 +133,11 @@ const TRACKED: Readonly<Record<string, string>> = {
 const HOLD_RECORD = `${REPOSITORY}/.cache/chromapm-daily-update-holds.json`;
 
 /**
+ The retired hold file name, assembled here so the live repository holds no such line.
+ */
+const RETIRED_HOLD_FILE = `${['toolchain', 'daily-update',].join('-',)}-holds.json`;
+
+/**
  The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
  those steps left.
  */
@@ -686,6 +691,28 @@ await describe({
         expect(second.world.files.has(HOLD_RECORD,),).toBe(false,);
         expect(second.world.notifications,).toEqual([],);
         expect(second.world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toContain('version: 10.0.0',);
+      },
+    },),
+    it({
+      name: 'ignores a hold record under the retired file name and starts the hold this night',
+      fn: async () => {
+        const { effects, world, } = scriptedNight({
+          extraFiles: {
+            [`.cache/${RETIRED_HOLD_FILE}`]: JSON.stringify({
+              holds: [{
+                packages: ['@luma.gl/engine',],
+                kept: { '@luma.gl/engine': '9.4.2', },
+                firstHeldAt: '2026-11-29T22:55:39-05:00',
+              },],
+            },),
+          },
+        },);
+        await runDailyUpdate({
+          effects,
+          groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
+        },);
+        expect(world.files.get(HOLD_RECORD,),).toBeDefined();
+        expect(world.files.get(HOLD_RECORD,),).not.toContain('2026-11-29T22:55:39-05:00',);
       },
     },),
     it({

@@ -31,7 +31,6 @@ import {
 
 import {
   BACKENDS,
-  BEAM_RATES_READ_ON,
   DEFAULT_TTL_SECONDS,
   PULL_CHUNK_BYTES,
   resolveBackendKind,
@@ -42,6 +41,7 @@ import {
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { FIXTURE_PRICE_READ_ON, } from '../price-lists/fixture.price-lists.ts';
 import {
   beamCalls,
   beamEnv,
@@ -515,7 +515,7 @@ await describe({
         expect(result.stdout,).toContain('on Beam\'s shared tier',);
         expect(result.stdout,).toContain('spot was unavailable, so shared, which cannot be interrupted, was taken',);
         expect(result.stdout,).toContain('0.0880 USD per hour',);
-        expect(result.stdout,).toContain(`read on ${BEAM_RATES_READ_ON}`,);
+        expect(result.stdout,).toContain(`read on ${FIXTURE_PRICE_READ_ON}`,);
         /**
          Tiers this create tried, in order.
          */
@@ -2832,7 +2832,7 @@ await describe({
         expect(result.stdout,).toContain('<- the one a create would take',);
         expect(result.stdout,).toContain('on Beam\'s shared tier',);
         expect(result.stdout,).toContain('on Beam\'s performance tier',);
-        expect(result.stdout,).toContain(`read on ${BEAM_RATES_READ_ON}`,);
+        expect(result.stdout,).toContain(`read on ${FIXTURE_PRICE_READ_ON}`,);
         /**
          What sizes printed with no numbers.
          */

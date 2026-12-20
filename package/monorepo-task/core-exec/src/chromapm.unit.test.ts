@@ -347,6 +347,10 @@ type RepositoryOptions = {
    Whether `.cache/chromapm-bin/chromapm` is a link to the stale 0.2.0 stand-in
    */
   readonly staleLink: boolean;
+  /**
+   Whether a retired exposure folder holds a link to a copy at the lock's version
+   */
+  readonly legacyLink?: boolean;
 };
 
 /**
@@ -390,6 +394,15 @@ function makeRepository(
     mkdirSync(join(root, '.cache', 'chromapm-bin',), { recursive: true, },);
     writeExecutable({ path: join(directory, 'cargo-bin', 'chromapm',), content: STALE_STUB, },);
     symlinkSync(join(directory, 'cargo-bin', 'chromapm',), join(root, TOOLCHAIN_BIN_LINK,),);
+  }
+  if (options.legacyLink === true) {
+    /**
+     Folder name the retired two-step compatibility folder used, assembled here so the live repository holds no such line.
+     */
+    const retiredFolder = ['.cache', ['toolchain', 'bin',].join('-',),].join('/',);
+    mkdirSync(join(root, retiredFolder,), { recursive: true, },);
+    writeExecutable({ path: join(directory, 'legacy-bin', 'chromapm',), content: lockedStub(LOCKED_VERSION,), },);
+    symlinkSync(join(directory, 'legacy-bin', 'chromapm',), join(root, retiredFolder, 'chromapm',),);
   }
   /**
    The folder `PATH` starts with.
@@ -1061,6 +1074,22 @@ await describe({
             expect(run.stdout.trim(),).toBe('ran from PATH: list',);
             expect(run.stderr,).toContain(`has no chromapm archive for ${PLATFORM_ID}`,);
             expect(run.stderr,).toContain(`so the chromapm on PATH (${LOCKED_VERSION}) is used`,);
+          },
+        },),
+        it({
+          name: 'ignores a link in the retired exposure folder and uses the PATH copy when the lock has no archive row',
+          fn: async () => {
+            using directory = makeDirectory();
+            const { root, pathDirectory, dataHome, } = makeRepository({
+              directory: directory.path,
+              options: { url: 'http://127.0.0.1:1/none', sha256: 'unused', row: false, staleLink: false, legacyLink: true, },
+            },);
+
+            const run = await runEntry({ root, pathDirectory, dataHome, args: ['list',], environment: { PATH_STUB_VERSION: LOCKED_VERSION, }, },);
+
+            expect(run.exitCode,).toBe(99,);
+            expect(run.stdout.trim(),).toBe('ran from PATH: list',);
+            expect(run.stderr,).toContain(`has no chromapm archive for ${PLATFORM_ID}`,);
           },
         },),
         it({

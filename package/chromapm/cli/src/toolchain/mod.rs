@@ -589,14 +589,6 @@ pub mod taking_an_entry_aside;
 pub mod the_folder_names;
 
 /// What:
-/// The change of a checkout's older `.cache` folders into links to the new ones,
-/// keeping a program started by either name found and moving a person's entry rather than deleting it.
-/// Why:
-/// The decision of 2026-12-17 keeps the older names usable for a release,
-/// and an install cut off at any moment leaves the older folder whole for the next install to finish.
-pub mod the_old_folder_names_become_links;
-
-/// What:
 /// The one phase `install` writes the launchers and the links in:
 /// the postinstall links,
 /// the exposure folder,

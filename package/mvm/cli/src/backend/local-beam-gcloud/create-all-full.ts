@@ -19,33 +19,43 @@ import { allProvidersFullBody, } from './notify-owner.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Whether every provider that the create could try refused for want of room.
+ Whether every cloud machine offer refused for want of room and this workstation
+ had none either.
 
  @param localCapacityRefusal - whether the local step had no room
 
- @param beamKind - kind of Beam failure
+ @param beamKinds - failure kinds of every Beam offer tried
 
- @param gcloudKind - kind of Google Cloud failure
+ @param gcloudKinds - failure kinds of every Google Cloud offer tried
 
- @returns whether all three refused for capacity or full quota
+ @returns whether both providers had offers, every one refused for capacity or full quota, and local was full
 
  @example
  ```ts
- allProvidersFull({ beamKind: 'capacity', gcloudKind: 'capacity', localCapacityRefusal: true });
+ allProvidersFull({ beamKinds: ['capacity'], gcloudKinds: ['capacity'], localCapacityRefusal: true });
  ```
  */
 export function allProvidersFull({
-  beamKind,
-  gcloudKind,
+  beamKinds,
+  gcloudKinds,
   localCapacityRefusal,
 }: {
-  readonly beamKind: BeamCreateFailureKind;
-  readonly gcloudKind: GcloudCreateFailureKind;
+  readonly beamKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind)[];
+  readonly gcloudKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind)[];
   readonly localCapacityRefusal: boolean;
 },): boolean {
-  return localCapacityRefusal
-    && ((beamKind === 'capacity') || (beamKind === 'account-quota'))
-    && ((gcloudKind === 'capacity') || (gcloudKind === 'quota'));
+  if ((!localCapacityRefusal) || (beamKinds.length === 0)
+    || (gcloudKinds.length === 0))
+    return false;
+  for (const kind of beamKinds) {
+    if ((kind !== 'capacity') && (kind !== 'account-quota'))
+      return false;
+  }
+  for (const kind of gcloudKinds) {
+    if ((kind !== 'capacity') && (kind !== 'quota'))
+      return false;
+  }
+  return true;
 }
 
 /**

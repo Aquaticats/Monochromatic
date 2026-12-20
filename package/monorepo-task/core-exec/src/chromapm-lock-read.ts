@@ -12,13 +12,11 @@ import { join, } from 'node:path';
 import { compareVersions, } from './chromapm-lock-version.ts';
 
 import {
-  LEGACY_TOOLCHAIN_BIN_LINK,
   TOOLCHAIN_BIN_LINK,
 } from './cache-folder-paths.ts';
 
 export { compareVersions, } from './chromapm-lock-version.ts';
 export {
-  LEGACY_TOOLCHAIN_BIN_LINK,
   TOOLCHAIN_BIN_LINK,
 } from './cache-folder-paths.ts';
 

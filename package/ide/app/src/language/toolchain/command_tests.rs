@@ -28,7 +28,10 @@ fn project(root: &str) -> ToolchainRequest {
     };
 }
 
-fn lookup(root: &str, home: &Path) -> Invocation {
+fn lookup(
+    root: &str,
+    home: &Path,
+) -> Invocation {
     return Invocation {
         program: home.join("Monochromatic/.cache/chromapm-bin/chromapm"),
         arguments: BIN.map(str::to_string).to_vec(),
@@ -103,7 +106,9 @@ fn setenv(
 #[test]
 fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_environment() {
     let home = crate::test_scratch::scratch().expect("directory");
-    let program = home.path().join("Monochromatic/.cache/chromapm-bin/chromapm");
+    let program = home
+        .path()
+        .join("Monochromatic/.cache/chromapm-bin/chromapm");
     let args = arguments("/work/project", &[], home.path());
     for flag in [
         "--unshare-net",
@@ -143,12 +148,7 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
     let after = separator(&args);
     assert_eq!(
         args[after + 1..],
-        [
-            program.to_str().expect("Unicode"),
-            BIN[0],
-            BIN[1],
-        ]
-        .map(str::to_string),
+        [program.to_str().expect("Unicode"), BIN[0], BIN[1],].map(str::to_string),
         "the sandbox runs the worktree's chromapm by its explicit path, then the two lookup arguments"
     );
 }
@@ -156,7 +156,9 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
 #[test]
 fn the_project_is_never_an_option_so_a_dashed_name_cannot_become_one() {
     let home = crate::test_scratch::scratch().expect("directory");
-    let program = home.path().join("Monochromatic/.cache/chromapm-bin/chromapm");
+    let program = home
+        .path()
+        .join("Monochromatic/.cache/chromapm-bin/chromapm");
     for root in [
         "/work/-rf",
         "/work/--cd=/etc",
@@ -168,12 +170,7 @@ fn the_project_is_never_an_option_so_a_dashed_name_cannot_become_one() {
         let tail = &args[after + 1..];
         assert_eq!(
             tail,
-            [
-                program.to_str().expect("Unicode"),
-                BIN[0],
-                BIN[1],
-            ]
-            .map(str::to_string),
+            [program.to_str().expect("Unicode"), BIN[0], BIN[1],].map(str::to_string),
             "for {root}"
         );
         assert!(

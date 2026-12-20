@@ -4,8 +4,7 @@ Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-19T18:29:03-05:00.
 What is done:
-this page designs the fifth `mvm` backend for Google Compute Engine through
-`gcloud`,
+this page designs the fifth `mvm` backend for Google Compute Engine through `gcloud`,
 and the virtual provider that tries this machine,
 then Beam,
 then Google Cloud.
@@ -20,8 +19,7 @@ the Beam code,
 MCP descriptions,
 the wrapper gate and guest drivers,
 `gcloud` 596.0.1 help and its installed error-code source,
-and the read-only measurements already recorded in
-`doc/planning/google-cloud-in-place-of-beam.md`.
+and the read-only measurements already recorded in `doc/planning/google-cloud-in-place-of-beam.md`.
 What is open:
 no Compute Engine machine was created by this run,
 no quota,
@@ -35,8 +33,7 @@ The project id is masked as `bl...` throughout.
 
 ## The owner's decision, quoted
 
-The record is
-`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+The record is `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "Google Cloud joins mvm behind the local machine and Beam".
 Its text:
 
@@ -86,8 +83,7 @@ uses IAP or external addressing as the owner answers,
 waits for or refuses Google's quota,
 runs `run-commit`,
 and removes every machine and disk it makes.
-Its contract is the existing `Backend` contract in
-`package/mvm/cli/src/backend/types.ts`:
+Its contract is the existing `Backend` contract in `package/mvm/cli/src/backend/types.ts`:
 `create`,
 `clone`,
 `destroy`,
@@ -120,8 +116,7 @@ The rule that every call names a backend stays.
 There is still no default:
 `resolveBackendKind` in `package/mvm/cli/src/backend/registry.ts`
 still refuses a call that names neither `--backend` nor `MVM_BACKEND`,
-and the MCP `backend` argument is still required by
-`package/mcp/mvm/src/backend.ts`.
+and the MCP `backend` argument is still required by `package/mcp/mvm/src/backend.ts`.
 The caller names `local-beam-gcloud` on follow-up calls too,
 and the virtual provider reads its record to reach the real provider.
 Naming `libvirt`,
@@ -134,8 +129,7 @@ that backend is used and no virtual routing happens.
 
 The backend kind is `local-beam-gcloud`.
 
-That word tells a reader who knows only `git commit` and `git push`
-the whole order in the command:
+That word tells a reader who knows only `git commit` and `git push` the whole order in the command:
 this machine,
 then Beam,
 then Google Cloud through `gcloud`.
@@ -152,30 +146,23 @@ The words considered and not chosen were:
 - `fallback`:
   it says some failure moves to another provider but not which provider or order.
 
-The `BackendKind` union in `package/mvm/cli/src/backend/types.ts`
-gains `'gcloud'` and `'local-beam-gcloud'`.
-The registry description and the CLI help footer in
-`package/mvm/cli/src/cli.ts` list both,
+The `BackendKind` union in `package/mvm/cli/src/backend/types.ts` gains `'gcloud'` and `'local-beam-gcloud'`.
+The registry description and the CLI help footer in `package/mvm/cli/src/cli.ts` list both,
 and the MCP `BACKEND_ARGUMENT` in `package/mcp/mvm/src/backend.ts`
-lists both and says that under `local-beam-gcloud` the record routes
-follow-ups,
+lists both and says that under `local-beam-gcloud` the record routes follow-ups,
 while a concrete backend still has no record to route by.
-The wrapper's guest records in
-`package/git-policy/cli/bin/mvm-guest-backend.ts` and
-`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`
-also gain both kinds.
+The wrapper's guest records in `package/git-policy/cli/bin/mvm-guest-backend.ts` and
+`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts` also gain both kinds.
 A backend word is still a word and not a default:
 a pasted example with no backend still reaches no provider.
 
 ## The provider record, and a crash in the middle of a create
 
-The record of one machine's provider lives under the account's `mvm` data
-folder,
+The record of one machine's provider lives under the account's `mvm` data folder,
 `DATA_DIR` in `package/mvm/cli/src/config.ts`,
 which is `~/.local/share/mvm`.
 The folder is `provider-records`,
-so the full path is
-`~/.local/share/mvm/provider-records/<name>.json`,
+so the full path is `~/.local/share/mvm/provider-records/<name>.json`,
 where `<name>` is the validated machine name without `mvm-`.
 The name is validated before the path is built,
 so no name can escape the folder.
@@ -200,8 +187,7 @@ One record holds:
   an ISO 8601 timestamp with offset;
 - `pid` and `processStart`:
   the owner process,
-  so a later call can tell a
-  live create from a crashed one;
+  so a later call can tell a live create from a crashed one;
 - `zone`:
   the Compute Engine zone for a `gcloud` machine;
 - `project`:
@@ -211,8 +197,7 @@ One record holds:
   which is `mvm-<name>` on `beam` and `gcloud`,
   and `<name>` on `libvirt`.
 
-The project id stays in the record because a follow-up call must reach the
-same project,
+The project id stays in the record because a follow-up call must reach the same project,
 and it is never printed:
 every diagnostic masks it to its first two letters and an ellipsis,
 as `bl...`.
@@ -249,11 +234,9 @@ A crash can land between any two steps:
   no provider call has been made,
   so no machine exists.
 - Between step 3 and step 4,
-  the record says `creating` and no machine
-  exists on the provider.
+  the record says `creating` and no machine exists on the provider.
 - Between step 4 and step 5,
-  the record says `creating` and the provider
-  holds a machine under `mvm-<name>`.
+  the record says `creating` and the provider holds a machine under `mvm-<name>`.
 - After step 5,
   the record says `ready`.
 
@@ -266,16 +249,14 @@ Otherwise the call reads the recorded provider's listing for `mvm-<name>`:
   the call writes `ready` with the provider's name and continues,
   so `exec`,
   `push`,
-  `pull` and `shell` reach the machine the crashed create
-  made,
+  `pull` and `shell` reach the machine the crashed create made,
   and a repeated `create` adopts that machine and reports it;
 - if no machine exists,
   `exec`,
   `push`,
   `pull` and `shell` refuse and say the create was interrupted
   and left no machine,
-  while `destroy` and `list` remove the stale record after confirming the
-  provider has none,
+  while `destroy` and `list` remove the stale record after confirming the provider has none,
   and a new `create` replaces the stale record with a fresh attempt.
 
 A temporary file left by a crash before its rename is named with a leading dot
@@ -286,28 +267,23 @@ the provider listings are the authority for which machines exist,
 so virtual `list`,
 `destroy`,
 `destroyAll`,
-`leftovers` and `cleanup` search all three providers by name and never rely on
-a record alone.
+`leftovers` and `cleanup` search all three providers by name and never rely on a record alone.
 A record is a routing hint for a follow-up call,
 and the listings are the proof that a machine is gone.
-A virtual follow-up that finds no record first asks each provider's listing for
-`mvm-<name>`:
+A virtual follow-up that finds no record first asks each provider's listing for `mvm-<name>`:
 one match is adopted into a record and used,
 no match is a refusal naming the machine,
-and two matches on different providers is a refusal naming both providers and
-asking for `destroy`,
+and two matches on different providers is a refusal naming both providers and asking for `destroy`,
 which ends both.
 
-The tests for this module use a disposable
-`MVM_PROVIDER_RECORDS_DIR`,
+The tests for this module use a disposable `MVM_PROVIDER_RECORDS_DIR`,
 inject the provider stand-ins and the clock,
 and plant a crash at each boundary above:
 before the creating write,
 after the creating write,
 after the provider create but before the ready write,
 and after the ready write.
-Each case checks that a repeated operation either adopts the machine or reports
-the interrupted create,
+Each case checks that a repeated operation either adopts the machine or reports the interrupted create,
 and that cleanup ends every machine the stand-in holds.
 
 ## The local step and how it measures `LXO`
@@ -319,8 +295,7 @@ The first check is whether the work can run locally at all:
 
 - the platform must be Linux;
 - `/dev/kvm` must exist and be usable;
-- `virsh` and `qemu-img` must be found by the same host-tools check the libvirt
-  backend uses;
+- `virsh` and `qemu-img` must be found by the same host-tools check the libvirt backend uses;
 - the request must be one the local backend can honour:
   ReactOS,
   `--screen on`,
@@ -337,8 +312,7 @@ using only reads on this host:
 
 - **CPU**:
   two reads of `/proc/stat` at least 250 ms apart,
-  whose busy fraction is
-  `(totalDelta - idleDelta) / totalDelta`,
+  whose busy fraction is `(totalDelta - idleDelta) / totalDelta`,
   where `idle` is `idle` plus `iowait` and `total` is all fields;
 - **memory**:
   `(MemTotal - MemAvailable) / MemTotal` from `/proc/meminfo`,
@@ -349,8 +323,7 @@ using only reads on this host:
   skipped when `SwapTotal` is zero;
 - **disk**:
   used blocks over total blocks from `node:fs/promises` `statfs` on the
-  filesystem holding `DATA_DIR` and on the filesystem holding the current
-  worktree,
+  filesystem holding `DATA_DIR` and on the filesystem holding the current worktree,
   because guest disks live under `DATA_DIR` and builds write in the worktree;
 - **GPU memory and utilization**,
   when a GPU device is present:
@@ -358,8 +331,7 @@ using only reads on this host:
   when that program exists and answers,
   with the same 60% test on memory used over total and on utilization.
 
-A resource is at the threshold when
-`used * 100 >= 60 * total` (or `used / total >= 0.6`),
+A resource is at the threshold when `used * 100 >= 60 * total` (or `used / total >= 0.6`),
 so exactly 60% counts as at or above.
 Any one resource at or above the threshold sends the request to Beam.
 The readings are logged with the resource name,
@@ -369,10 +341,8 @@ and the source file or program,
 so a person can see why a machine did not run locally.
 A resource whose file or program is absent is recorded as not available,
 and does not by itself send the work away;
-a resource that cannot be read is recorded as unknown and does not by itself
-send the work away,
-except that the local toolchain or `/dev/kvm` being unavailable is the
-"cannot run locally" case above.
+a resource that cannot be read is recorded as unknown and does not by itself send the work away,
+except that the local toolchain or `/dev/kvm` being unavailable is the "cannot run locally" case above.
 The probe reads no network load and no process count,
 because neither is a local capacity boundary this host allocates against;
 that limit is named here so a reader knows it was left out on purpose.
@@ -392,14 +362,11 @@ and hold that no test starts synthetic load.
 A real create runs the same probe and logs the readings before choosing.
 
 If the request is local-only and the local threshold is met,
-the virtual provider refuses and names the resource and fraction that sent it
-away,
-because `LXO` says work never waits for room and the other providers cannot
-run that request.
+the virtual provider refuses and names the resource and fraction that sent it away,
+because `LXO` says work never waits for room and the other providers cannot run that request.
 If the request can run externally and the local precheck admits it,
 the virtual provider tries local first.
-A local create that fails because the local backend cannot allocate what it
-needs,
+A local create that fails because the local backend cannot allocate what it needs,
 for example missing KVM,
 a failed session daemon start,
 a full disk,
@@ -411,8 +378,7 @@ a bad image or a refused argument,
 is reported and does not move to another provider.
 A local machine that was made is recorded as `ready` with provider `libvirt`.
 
-The local resource code lives in a new module
-`package/mvm/cli/src/backend/local-resources.ts`,
+The local resource code lives in a new module `package/mvm/cli/src/backend/local-resources.ts`,
 with its unit test beside it.
 The threshold is a named constant in that module,
 not a literal at a call site,
@@ -420,17 +386,14 @@ and its value cites `AGENTS.md` rule `LXO`.
 
 ## Exactly what Beam answers mean capacity and outage
 
-The Beam backend already classifies some failures in
-`package/mvm/cli/src/backend/beam/failure.ts`
+The Beam backend already classifies some failures in `package/mvm/cli/src/backend/beam/failure.ts`
 and `package/mvm/cli/src/backend/beam/create.ts`.
 The virtual provider reuses those exact predicates,
-and the Beam backend exports a small tagged failure result so the virtual
-provider does not parse a thrown message.
+and the Beam backend exports a small tagged failure result so the virtual provider does not parse a thrown message.
 
 ### Capacity and the account's vCPU limit trigger the overflow
 
-A Beam create answer triggers the move to Google Cloud when either of these is
-true:
+A Beam create answer triggers the move to Google Cloud when either of these is true:
 
 - `isCapacityRefusal(answer)` is true.
   It lower-cases both streams and returns true when the text contains one of:
@@ -447,24 +410,20 @@ true:
   `spot tier is unavailable`,
   `status": "capacity`,
   or `code="capacity"`;
-  or when the text contains `spot` together with one of
-  `capacity`,
+  or when the text contains `spot` together with one of `capacity`,
   `unavailable`,
   `exhausted`,
   `no spare`,
   `sold out`,
   or `out of stock`.
 - `isAccountQuotaRefusal(answer)` is true.
-  It returns true when the lower-cased text contains
-  `concurrency_limit_reached` or `cpu quota exceeded`,
-  the words Beam's gateway used when the Developer plan's 30 running vCPUs were
-  full on 2026-12-17.
+  It returns true when the lower-cased text contains `concurrency_limit_reached` or `cpu quota exceeded`,
+  the words Beam's gateway used when the Developer plan's 30 running vCPUs were full on 2026-12-17.
 
 The account-vCPU refusal is handled by Beam's own quota wait today.
 Under the virtual provider,
 the virtual step calls Beam with `quotaWaitSeconds: 0`,
-so Beam removes any machine its create left and returns the account-quota
-refusal at once instead of waiting.
+so Beam removes any machine its create left and returns the account-quota refusal at once instead of waiting.
 The virtual provider then tries Google Cloud,
 which is the owner's "capacity or the account's vCPU limit" rule.
 A direct `--backend beam` create keeps its existing behavior,
@@ -473,8 +432,7 @@ including its `--quota-wait-seconds` wait.
 `isSharedSizeRefusal(answer)` is not a virtual overflow trigger.
 It is Beam's own answer that the shared tier supports at most some size,
 and Beam's create already uses it to try the `performance` tier.
-It becomes an overflow only when the final tier's answer is a capacity or
-account-quota refusal.
+It becomes an overflow only when the final tier's answer is a capacity or account-quota refusal.
 
 `isNameTakenRefusal(answer)` is not an overflow trigger either.
 A Beam name already exists message means another machine holds the name,
@@ -486,14 +444,11 @@ matching Beam's own rule that another caller's machine is left alone.
 The virtual provider treats these Beam answers as an outage:
 
 - `answer.timedOut` is true:
-  including the create deadline of 300,000 ms in
-  `package/mvm/cli/src/backend/beam/create.ts`,
-  the listing deadline of 60,000 ms in
-  `package/mvm/cli/src/backend/beam/machine-presence.ts`,
+  including the create deadline of 300,000 ms in `package/mvm/cli/src/backend/beam/create.ts`,
+  the listing deadline of 60,000 ms in `package/mvm/cli/src/backend/beam/machine-presence.ts`,
   the remove deadline of 120,000 ms in the same file,
   and any other Beam command's deadline;
-- `answer.status` is undefined because the command ended by a signal and wrote
-  no status;
+- `answer.status` is undefined because the command ended by a signal and wrote no status;
 - the command exited nonzero and none of the predicates above matched:
   this covers an API failure,
   an authentication or permission failure from Beam's service,
@@ -504,13 +459,11 @@ The virtual provider treats these Beam answers as an outage:
   shared size,
   or name taken;
 - the command exited zero but its standard output was not the JSON mvm reads,
-  which `parseBeamJson` in `package/mvm/cli/src/backend/beam/records.ts`
-  reports as an unreadable answer;
+  which `parseBeamJson` in `package/mvm/cli/src/backend/beam/records.ts` reports as an unreadable answer;
 - the `beam` command could not be started at all
   (`ExecutableNotFoundError` from `package/mvm/cli/src/spawn-errors.ts`),
   because the provider is unavailable on this host.
-  A malformed `MVM_BEAM_COMMAND` value is a local configuration error and is
-  reported rather than treated as an outage.
+  A malformed `MVM_BEAM_COMMAND` value is a local configuration error and is reported rather than treated as an outage.
 
 A read of Beam's listing that fails during a create is also an outage.
 A listing that fails during virtual `list`,
@@ -520,10 +473,8 @@ that operation reports Beam's failure and does not claim the machine is gone,
 while the other providers' listings still report their own machines.
 
 Every failure of a provider is logged with the provider's masked words,
-and a final failure names every provider tried and why each did not take the
-machine.
-The masked words are produced by `maskBeamText` for Beam and by the new
-`maskGcloudText` for Google Cloud,
+and a final failure names every provider tried and why each did not take the machine.
+The masked words are produced by `maskBeamText` for Beam and by the new `maskGcloudText` for Google Cloud,
 which keeps project ids,
 account names,
 addresses,
@@ -537,10 +488,8 @@ and provider links out of output.
 The backend lives under `package/mvm/cli/src/backend/gcloud/`.
 It drives the `gcloud` command,
 as `package/mvm/cli/src/backend/beam/` drives `beam`,
-so the account credential stays in `gcloud`'s own configuration and mvm never
-reads it.
-`MVM_GCLOUD_COMMAND` names the executable and leading arguments as a JSON
-array,
+so the account credential stays in `gcloud`'s own configuration and mvm never reads it.
+`MVM_GCLOUD_COMMAND` names the executable and leading arguments as a JSON array,
 the way `MVM_BEAM_COMMAND` does,
 so tests use a stand-in and a host can point at another install.
 
@@ -552,8 +501,7 @@ Its tunables are:
   the value is masked in every message and log;
 - `MVM_GCLOUD_ZONES`:
   ordered zone list or comma-separated list,
-  otherwise the zones of the default region read from
-  `gcloud compute zones list`;
+  otherwise the zones of the default region read from `gcloud compute zones list`;
 - `--location` and the environment precedence match the other cloud backends;
   a region name expands to its zones in `gcloud compute zones list` order;
 - `MVM_GCLOUD_MACHINE_TYPE`:
@@ -572,8 +520,7 @@ in `doc/planning/google-cloud-in-place-of-beam.md`
 until the owner answers the region question.
 `--location` and `MVM_GCLOUD_ZONES` replace it in the order given.
 The project id is never printed,
-and the backend passes no `--project` word of its own unless a caller gave
-`MVM_GCLOUD_PROJECT`;
+and the backend passes no `--project` word of its own unless a caller gave `MVM_GCLOUD_PROJECT`;
 otherwise `gcloud`'s configured project is used.
 
 Google Compute Engine names must be lowercase letters,
@@ -586,16 +533,13 @@ so `validateGcloudName` refuses uppercase,
 underscores,
 leading digits after the prefix,
 and names over the length limit.
-The virtual provider validates a name against `gcloud`'s rule before any
-provider is asked,
+The virtual provider validates a name against `gcloud`'s rule before any provider is asked,
 so a name it accepts can reach any provider in the chain.
 
-Prices stay in a table in
-`package/mvm/cli/src/backend/gcloud/config.ts`,
+Prices stay in a table in `package/mvm/cli/src/backend/gcloud/config.ts`,
 beside the day they were read,
 as Beam's do.
-The 2026-12-19 values in
-`doc/planning/google-cloud-in-place-of-beam.md` are the first table:
+The 2026-12-19 values in `doc/planning/google-cloud-in-place-of-beam.md` are the first table:
 `n4-highcpu-4` in `northamerica-northeast1` at 0.02964 USD per hour spot,
 `n4-standard-4` at 0.03512,
 `c3-highcpu-4` at 0.04148,
@@ -609,19 +553,16 @@ the rate table's read date,
 and the hourly figure excluding tax.
 The standard rate is not in the measured table yet;
 the probe round measures the standard price for the chosen type on its day,
-and until that value exists a standard create says the standard price is
-unmeasured rather than inventing one.
+and until that value exists a standard create says the standard price is unmeasured rather than inventing one.
 The Cloud Billing Catalog API is not used in the first build:
 it needs billing-account access and an enabled API,
-while the pinned table matches Beam's existing behavior and prints its read
-date.
+while the pinned table matches Beam's existing behavior and prints its read date.
 The tradeoff is that a pinned table can be stale;
 the probe and later rounds update it with a date.
 
 ### Sizes and machine types
 
-`mvm --backend gcloud sizes` reads the real machine types with
-`gcloud compute machine-types list --format=json`,
+`mvm --backend gcloud sizes` reads the real machine types with `gcloud compute machine-types list --format=json`,
 filters to types that meet both floors in the selected zones,
 and joins that list with the pinned price rows.
 A create with no numbers asks for the default floors of 4 vCPUs and 8 GiB from
@@ -630,8 +571,7 @@ A `--vcpus` or `--memory` floor is at least that number,
 as on every cloud backend.
 The cheapest fitting type by the whole hour in the pinned table wins;
 without a price row for a type,
-the smallest fitting type by vCPUs and then memory is the fallback and the
-line says the price was not read.
+the smallest fitting type by vCPUs and then memory is the fallback and the line says the price was not read.
 `--server-type` and `MVM_GCLOUD_MACHINE_TYPE` name a machine type outright,
 and a named type is used exactly as typed,
 with a refusal naming both ways if floors are also given.
@@ -648,8 +588,7 @@ One create makes an instance with:
 
 - the machine type chosen above,
   or a custom N or E type when the floors exceed every predefined type,
-  with the custom type's premium computed from the pinned rate formula and
-  named on the line;
+  with the custom type's premium computed from the pinned rate formula and named on the line;
 - the `ubuntu-2404-lts-amd64` image family from project `ubuntu-os-cloud`,
   unless `--image` names another public image or a custom image;
 - a 20 GiB `pd-balanced` boot disk,
@@ -660,62 +599,47 @@ One create makes an instance with:
   labels are on the instance and its boot disk so a sweep finds both;
 - `--no-service-account --no-scopes`,
   which `gcloud compute instances create --help` of 596.0.1 describes as the
-  way to create an instance without an attached service account and without
-  default API access scopes,
+  way to create an instance without an attached service account and without default API access scopes,
   so the guest receives no project credential;
 - no external address when the owner chooses IAP and Cloud NAT,
   or an ephemeral external address when the owner chooses external IP;
 - the host's SSH public key in metadata for the fixed account `ubuntu`,
   with the private key staying on this host and never copied to the guest.
 
-The provisioning model starts as
-`--provisioning-model=SPOT --instance-termination-action=DELETE`.
-The delete termination action means a preempted spot machine is deleted
-instead of stopped,
+The provisioning model starts as `--provisioning-model=SPOT --instance-termination-action=DELETE`.
+The delete termination action means a preempted spot machine is deleted instead of stopped,
 so no stopped machine and its disk keep billing after preemption.
 On a capacity failure,
 the same create is tried with the standard provisioning model
 (`--provisioning-model=STANDARD`) in the same zone.
 A capacity failure on standard moves to the next zone in the location list.
 A quota failure is not a capacity failure:
-spot and standard consume the same CPU quota in this project because
-`PREEMPTIBLE_CPUS` is zero,
+spot and standard consume the same CPU quota in this project because `PREEMPTIBLE_CPUS` is zero,
 so a quota failure waits or refuses instead of asking for standard.
 
-The failure classifier reads the codes from the installed `gcloud` source and
-its JSON or text error:
+The failure classifier reads the codes from the installed `gcloud` source and its JSON or text error:
 `ZONE_RESOURCE_POOL_EXHAUSTED`,
-`ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` and `QUOTA_EXCEEDED`
-appear in
-`/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:416`
-in `ShouldUseYaml` and `IsQuotaExceededError`
-(GPU error codes such as `GPU_ZONE_RESOURCE_POOL_EXHAUSTED` are not used by
-this backend).
-`alreadyExists` or a name conflict refuses without removing another caller's
-machine.
+`ZONE_RESOURCE_POOL_EXHAUSTED_WITH_DETAILS` and `QUOTA_EXCEEDED` appear in
+`/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:416` in `ShouldUseYaml` and `IsQuotaExceededError`
+(GPU error codes such as `GPU_ZONE_RESOURCE_POOL_EXHAUSTED` are not used by this backend).
+`alreadyExists` or a name conflict refuses without removing another caller's machine.
 `QUOTA_EXCEEDED` starts the quota wait.
 A permission,
 authentication,
-zone-not-found or malformed-answer failure is
-reported and asks for no other zone or tier.
+zone-not-found or malformed-answer failure is reported and asks for no other zone or tier.
 
-The quota wait reuses the existing `--quota-wait-seconds` option and its
-semantics:
-no option waits until the provider accepts the request or the process receives
-`SIGINT` or `SIGTERM`,
+The quota wait reuses the existing `--quota-wait-seconds` option and its semantics:
+no option waits until the provider accepts the request or the process receives `SIGINT` or `SIGTERM`,
 zero fails at once on the refusal,
 and a positive number waits at most that many seconds.
 The wait retries the same request every second,
 prints once when it starts and once when it is accepted,
 and on its deadline names the provider's own quota message,
-the quota the project reports through
-`gcloud quotas info describe`,
-how many running mvm machines stand under the caller's prefix and under
-`mvm-` on each provider,
+the quota the project reports through `gcloud quotas info describe`,
+how many running mvm machines stand under the caller's prefix and under `mvm-` on each provider,
 and that ending one lets the call work again.
 No quota number is written into mvm as a constant:
-the global `32` vCPU reading and the regional `200` reading of 2026-12-19 are
-history in the planning file,
+the global `32` vCPU reading and the regional `200` reading of 2026-12-19 are history in the planning file,
 and the limit comes from the provider's answer or its quota read at run time,
 following rule `OLR`.
 The wait uses the same signal handling and create cleanup as Beam.
@@ -731,10 +655,8 @@ since the boot disk auto-deletes with the instance on an ordinary create;
 the cleanup reads the disk list too and removes any disk with the same `mvm`
 labels and name that the failed create left.
 When the removal itself fails,
-the error names the provider's list and destroy commands by the actual
-backend word `mvm --backend gcloud`,
-and the virtual provider's final sentence still offers
-`mvm --backend local-beam-gcloud destroy <name>` as the sweep.
+the error names the provider's list and destroy commands by the actual backend word `mvm --backend gcloud`,
+and the virtual provider's final sentence still offers `mvm --backend local-beam-gcloud destroy <name>` as the sweep.
 
 ### Exec, shell, push, pull and IAP
 
@@ -744,8 +666,7 @@ or without the IAP flag when the owner chooses an external address.
 `mvm --backend gcloud shell` opens an interactive session the same way,
 which Beam cannot do.
 The host key policy is kept in a file under the backend's data folder,
-and a new ephemeral machine's host key is recorded after its first
-connection;
+and a new ephemeral machine's host key is recorded after its first connection;
 the machines have no secrets to lose,
 but checks do not disable verification silently.
 
@@ -755,16 +676,13 @@ for one file,
 or the same compressed chunk route over `gcloud compute ssh` when a file is
 large enough that IAP's bulk guidance or the CLI message limit applies.
 The backend records the two documented IAP limits:
-IAP TCP forwarding is not intended for bulk data transfer and can rate-limit
-heavy users,
+IAP TCP forwarding is not intended for bulk data transfer and can rate-limit heavy users,
 and it disconnects sessions after one hour of inactivity.
 A long silent command therefore needs a keep-alive line or periodic output,
 and a transfer larger than a tested bound uses chunks with a deadline.
 The probe measures startup and a small push and pull through the chosen route;
-the transfer bound is later sized from that measurement rather than typed
-from memory.
-Standard input is forwarded on `exec` by handing `gcloud compute ssh` this
-process's standard input;
+the transfer bound is later sized from that measurement rather than typed from memory.
+Standard input is forwarded on `exec` by handing `gcloud compute ssh` this process's standard input;
 `standardInput: 'end'` closes it.
 `pushFile` writes the absolute guest path through `scp`;
 on Ubuntu the account is `ubuntu`,
@@ -773,8 +691,7 @@ as on OVHcloud and Beam.
 
 ### List, destroy, leftovers, clone, update and run
 
-`mvm --backend gcloud list` calls `gcloud compute instances list --format=json`
-across the configured zones,
+`mvm --backend gcloud list` calls `gcloud compute instances list --format=json` across the configured zones,
 keeps names carrying the `mvm-` prefix,
 and reads only the name,
 zone,
@@ -805,36 +722,29 @@ and confirms its boot disk gone too,
 unless the disk is a `run-commit` template disk that is meant to stay.
 The wait's bound is sized from the probe's measured delete time,
 never less than the two reads the rule requires.
-`destroy --all` sweeps every `mvm-` instance and its disks in the configured
-zones,
+`destroy --all` sweeps every `mvm-` instance and its disks in the configured zones,
 and reports any it could not confirm.
 `leftovers` lists the folders no provider holds,
 using the existing `cloud-machine-folder.ts` helpers,
-and for `gcloud` also names any labelled disk or snapshot whose instance is
-gone;
+and for `gcloud` also names any labelled disk or snapshot whose instance is gone;
 `destroy --all` removes the labelled disk leftovers,
-while a `run-commit` template disk is named as a template and kept unless
-`update` or an explicit sweep removes it.
+while a `run-commit` template disk is named as a template and kept unless `update` or an explicit sweep removes it.
 A destroy that cannot confirm says so,
-names `mvm --backend gcloud list` and
-`mvm --backend gcloud destroy <name>`,
+names `mvm --backend gcloud list` and `mvm --backend gcloud destroy <name>`,
 and ends nonzero,
 like the other cloud backends.
 
-`clone` snapshots the source disk with
-`gcloud compute snapshots create`,
+`clone` snapshots the source disk with `gcloud compute snapshots create`,
 creates a new instance from the snapshot,
 boots it,
 and deletes the temporary snapshot on the way out,
 including when the clone fails.
 It refuses `--server-type` and honours the source's size and zone;
 a source outside the configured zone list refuses plainly.
-`update` checks the `gcloud` credential and project by a read-only listing or
-`gcloud auth list`,
+`update` checks the `gcloud` credential and project by a read-only listing or `gcloud auth list`,
 and reports the current image and the pinned price table's read date;
 it builds nothing locally.
-`run` uses the existing `ephemeralRun` helper in
-`package/mvm/cli/src/backend/ephemeral-run.ts`,
+`run` uses the existing `ephemeralRun` helper in `package/mvm/cli/src/backend/ephemeral-run.ts`,
 passing `gcloud` as the ops kind,
 so the ephemeral machine is created,
 used,
@@ -846,11 +756,8 @@ and destroyed with the existing signal and failure handling.
 
 `mvm run-commit` is implemented only on Beam today:
 `package/mvm/cli/src/run-commit-command.ts` refuses every backend whose
-`runCommit` is undefined with the message
-`mvm run-commit runs only on the beam backend`,
-and `beamRunCommit` in
-`package/mvm/cli/src/backend/beam/run-commit.ts`
-does the whole job.
+`runCommit` is undefined with the message `mvm run-commit runs only on the beam backend`,
+and `beamRunCommit` in `package/mvm/cli/src/backend/beam/run-commit.ts` does the whole job.
 Its preflight refuses an uncommitted or untracked worktree,
 checks the configured remote for the pushed commit,
 strips credentials from the remote URL,
@@ -868,29 +775,23 @@ when it failed and makes a successful run exit 3.
 
 ### The provider-neutral run-commit core
 
-The Beam code is split into a provider-neutral core under
-`package/mvm/cli/src/backend/run-commit/`
+The Beam code is split into a provider-neutral core under `package/mvm/cli/src/backend/run-commit/`
 and a provider port that each backend implements.
 The core owns:
 
-- the commit preflight and remote reachability check from
-  `package/mvm/cli/src/backend/beam/commit-source.ts`,
+- the commit preflight and remote reachability check from `package/mvm/cli/src/backend/beam/commit-source.ts`,
   `commit-remote.ts`,
   `commit-published-at-remote.ts` and `commit-git-query.ts`;
-- the local template lock from
-  `package/mvm/cli/src/backend/beam/run-commit-lock.ts`;
-- the derived template and ephemeral machine names from
-  `package/mvm/cli/src/backend/beam/run-commit-machine-name.ts`,
+- the local template lock from `package/mvm/cli/src/backend/beam/run-commit-lock.ts`;
+- the derived template and ephemeral machine names from `package/mvm/cli/src/backend/beam/run-commit-machine-name.ts`,
   including the worktree path hash and the two-letter round prefix;
-- the guest checkout and preparation script built from
-  `package/mvm/cli/src/backend/beam/commit-checkout.ts`,
+- the guest checkout and preparation script built from `package/mvm/cli/src/backend/beam/commit-checkout.ts`,
   `run-commit-toolchain.ts`,
   `run-commit-work-needs.ts`,
   `run-commit-package-needs.ts`,
   `run-commit-android-toolchain.ts`,
   `run-commit-lock.ts` and `toolchain-pins.ts`;
-- result pull handling from
-  `package/mvm/cli/src/backend/beam/run-commit-results.ts`;
+- result pull handling from `package/mvm/cli/src/backend/beam/run-commit-results.ts`;
 - the shared teardown object,
   signal handling,
   the may-still-stand sentence,
@@ -904,57 +805,47 @@ A provider port supplies:
 `streamCommand`,
 `pullFile`,
 and `destroyMachine`.
-The Beam port wraps the existing functions and keeps the current
-`beamRunCommit` answers and errors.
-The Google Cloud port uses the persistent boot disk chosen for Q4 if the owner
-chooses it:
+The Beam port wraps the existing functions and keeps the current `beamRunCommit` answers and errors.
+The Google Cloud port uses the persistent boot disk chosen for Q4 if the owner chooses it:
 the worktree template is a boot disk named from the worktree hash,
 labelled `mvm=true` and `mvm-template=<hash>`,
 created from the Ubuntu image on the first run and attached to a fresh
 ephemeral instance on later runs with `--no-boot-disk-auto-delete`.
 The instance is deleted after the command while the template disk stays.
 A create failure,
-an interrupted run or a failed command removes the ephemeral instance and
-leaves the template disk,
+an interrupted run or a failed command removes the ephemeral instance and leaves the template disk,
 as Beam leaves its template;
 a failure before the template disk existed removes the disk it made.
 A local lock serialises callers of one worktree on this host.
-A second host's concurrent use of the same template disk is refused by
-Compute Engine's single-writer disk attachment,
+A second host's concurrent use of the same template disk is refused by Compute Engine's single-writer disk attachment,
 which the port reports as a busy template rather than corrupting it;
 one caller waits for the lock or uses `--name` for another template.
-The machine image alternative limits creation to six images per hour and six
-instances per image per hour,
+The machine image alternative limits creation to six images per hour and six instances per image per hour,
 as the planning file records,
 so it cannot carry a round's several runs without waiting.
-The fresh-from-public-image alternative repeats the whole preparation on
-every run and is the slowest;
+The fresh-from-public-image alternative repeats the whole preparation on every run and is the slowest;
 the probe's startup and preparation times decide whether it is acceptable.
 
 ### Local `run-commit`
 
-The virtual provider's chain starts local only when the local backend can do
-the operation.
+The virtual provider's chain starts local only when the local backend can do the operation.
 Today `libvirt` has no `runCommit`,
 so the build includes a libvirt port in its own round,
 reusing the provider-neutral core and the local backend's `create`,
 `exec`,
 `pushFile`,
 `pullFile` and `destroy`.
-Its template is a per-worktree qcow2 disk under
-`~/.local/share/mvm/run-commit/`,
+Its template is a per-worktree qcow2 disk under `~/.local/share/mvm/run-commit/`,
 created from the same Ubuntu base template the local backend already bakes.
 A run boots an overlay backed by that template,
 runs the same checkout and preparation script through the guest agent,
 pulls results through the local file route,
-and replaces the template atomically from the machine's cleaned disk while
-holding the template lock.
+and replaces the template atomically from the machine's cleaned disk while holding the template lock.
 The local run uses this host's CPU,
 memory and disk,
 so the `LXO` probe runs before it,
 and when the local threshold is met it moves to Beam.
-A local-only image or screen request that cannot run on Beam is refused
-rather than sent to a cloud,
+A local-only image or screen request that cannot run on Beam is refused rather than sent to a cloud,
 as above.
 
 ### The virtual `run-commit`
@@ -974,8 +865,7 @@ then chooses the provider for the ephemeral machine in the chain order:
 
 The ephemeral machine is recorded with the provider that made it,
 and the teardown and result pull use that recorded provider.
-The same preflight refuses a dirty worktree or an unpushed commit before any
-provider is asked,
+The same preflight refuses a dirty worktree or an unpushed commit before any provider is asked,
 so a fallback never runs an unverified commit.
 The template name is the same worktree hash on every provider,
 so switching provider does not change which caller locks the same worktree.
@@ -988,12 +878,9 @@ The virtual provider does not leave a machine alive between runs.
 
 ### What the wrapper gate does under the virtual provider
 
-The wrapper gate is `native:rented:gate` in
-`package/git-policy/cli/bin/native-rented-gate.ts`,
-with its machine steps in
-`package/git-policy/cli/bin/native-rented-machine*.ts`
-and its guest facts in
-`package/git-policy/cli/bin/mvm-guest-backend.ts`.
+The wrapper gate is `native:rented:gate` in `package/git-policy/cli/bin/native-rented-gate.ts`,
+with its machine steps in `package/git-policy/cli/bin/native-rented-machine*.ts`
+and its guest facts in `package/git-policy/cli/bin/mvm-guest-backend.ts`.
 It does not call `mvm run-commit`:
 it calls `mvm create` with a chosen image and size,
 then `mvm exec`,
@@ -1010,65 +897,49 @@ Under `--backend local-beam-gcloud`:
   `mvm push`,
   `mvm pull`,
   `mvm list`,
-  and `mvm destroy` all name `--backend local-beam-gcloud` and reach it
-  through the record;
+  and `mvm destroy` all name `--backend local-beam-gcloud` and reach it through the record;
 - the gate's first line names the provider and the machine,
   and the listing rows name the provider after the state,
   so a reader sees where the round's machine stands;
-- `native-rented-machine-create-of-the-round.ts` reads the prefix listing
-  through the virtual provider,
+- `native-rented-machine-create-of-the-round.ts` reads the prefix listing through the virtual provider,
   so a machine of the round on any provider refuses a second one;
-- `native-rented-branch-cleanup.ts` and
-  `native-rented-branch-task.ts` stop hardcoding `beam`:
+- `native-rented-branch-cleanup.ts` and `native-rented-branch-task.ts` stop hardcoding `beam`:
   they resolve the backend the same way the gate does,
-  so a branch cleanup lists and destroys the round's prefixes on every
-  provider in the chain;
-- `native-rented-machine-destroy-of-the-round.ts` lists the prefix through the
-  virtual provider,
+  so a branch cleanup lists and destroys the round's prefixes on every provider in the chain;
+- `native-rented-machine-destroy-of-the-round.ts` lists the prefix through the virtual provider,
   destroys each name through it,
   and lists again before saying nothing of the prefix is left,
   so every machine the round made on local,
   Beam and Google Cloud is ended and proved gone;
-- a failed or interrupted gate machine says which provider held it and prints
-  the virtual destroy command,
+- a failed or interrupted gate machine says which provider held it and prints the virtual destroy command,
   which sweeps all providers,
-  and the actual provider's own command is named when that provider's
-  destroy alone is the one that failed.
+  and the actual provider's own command is named when that provider's destroy alone is the one that failed.
 
 The gate's size and image choices per backend live in
 `package/git-policy/cli/bin/native-rented-gate-machine-size.ts` and
 `package/git-policy/cli/bin/native-rented-gate-machine-image.ts`.
-The gate asks a backend with no named catalogue for eight vCPUs and sixteen
-GiB on local and OVHcloud,
-but four vCPUs and sixteen GiB on Beam because the account has a
-concurrent-vCPU limit.
-On Google Cloud and on the virtual provider it also asks four vCPUs and
-sixteen GiB,
-because Google Cloud's global CPU quota is close to Beam's plan and the
-virtual provider may land on Beam.
+The gate asks a backend with no named catalogue for eight vCPUs and sixteen GiB on local and OVHcloud,
+but four vCPUs and sixteen GiB on Beam because the account has a concurrent-vCPU limit.
+On Google Cloud and on the virtual provider it also asks four vCPUs and sixteen GiB,
+because Google Cloud's global CPU quota is close to Beam's plan and the virtual provider may land on Beam.
 `--flavor` is refused on `gcloud` and `local-beam-gcloud`,
 as it is on Beam and libvirt,
-naming the `--vcpus` and `--memory` words and the `mvm --backend ... sizes`
-command instead.
+naming the `--vcpus` and `--memory` words and the `mvm --backend ... sizes` command instead.
 The gate's image line names the provider's own image:
 Google Cloud's `ubuntu-2404-lts-amd64` family,
 and the kernel line still prints the release the machine answers,
-so a control that needs a kernel call names itself as not run rather than
-pretending the image promised it.
-The zfs recipe's own guest record in
-`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`
+so a control that needs a kernel call names itself as not run rather than pretending the image promised it.
+The zfs recipe's own guest record in `package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`
 gains the same `gcloud` and `local-beam-gcloud` entries for its guest steps,
 with `powerCycles: false` for both cloud kinds,
 as OVHcloud and Beam have,
 because mvm never stops or resumes a rented machine.
 
-The virtual provider also needs the local-only requests checked before a
-wrapper call:
+The virtual provider also needs the local-only requests checked before a wrapper call:
 `--screen on`,
 `--network none`,
 ReactOS and a custom template go only to `libvirt`,
-so a virtual create for one of them runs only local and refuses when the local
-threshold or the local tools forbid it.
+so a virtual create for one of them runs only local and refuses when the local threshold or the local tools forbid it.
 
 ## Credentials, and what a rented machine holds
 
@@ -1076,28 +947,22 @@ The Google Cloud backend uses the `gcloud` command's own account credential,
 as the Beam backend uses Beam's own account credential.
 mvm never reads `~/.config/gcloud`,
 never copies a credential file,
-and never puts a key in the repository or the encrypted store for this
-backend.
-`MVM_GCLOUD_PROJECT` and the other `MVM_GCLOUD_*` names are tunables and not
-secrets;
+and never puts a key in the repository or the encrypted store for this backend.
+`MVM_GCLOUD_PROJECT` and the other `MVM_GCLOUD_*` names are tunables and not secrets;
 `CREDENTIAL_NAMES_BY_BACKEND` in
-`package/mvm/cli/src/backend/credentials-from-the-store.ts`
-gains empty lists for `gcloud` and `local-beam-gcloud`.
+`package/mvm/cli/src/backend/credentials-from-the-store.ts` gains empty lists for `gcloud` and `local-beam-gcloud`.
 
 A rented Google Cloud machine holds no key:
 
 - the create passes `--no-service-account --no-scopes`,
   so no service account is attached and no metadata token can be fetched;
-- the host's SSH keypair is generated and kept on this host under the mvm data
-  folder,
-  and only its public half is placed in the instance metadata for the
-  `ubuntu` account;
+- the host's SSH keypair is generated and kept on this host under the mvm data folder,
+  and only its public half is placed in the instance metadata for the `ubuntu` account;
   the private key is never pushed into the guest;
 - the guest gets no `gcloud` credential,
   no application default credentials,
   and no service account key file;
-- the guest service account is excluded even though the project has an
-  Editor binding,
+- the guest service account is excluded even though the project has an Editor binding,
   as the planning file notes;
 - push and pull use the host key over `gcloud compute ssh` or `scp`,
   so no credential is written into the guest for file transfer;
@@ -1109,11 +974,9 @@ A rented Google Cloud machine holds no key:
 The host SSH public key in metadata is removed when the machine is destroyed
 where the provider still holds the instance,
 and a machine destroyed with the instance takes its metadata with it.
-The probe reads the guest's metadata server and confirms no service account
-token is issued,
+The probe reads the guest's metadata server and confirms no service account token is issued,
 and checks that no `/root/.config/gcloud` or key file exists in the guest.
-The wrapper gate's guest preparation runs as the `ubuntu` account with
-`sudo --non-interactive --` for root steps,
+The wrapper gate's guest preparation runs as the `ubuntu` account with `sudo --non-interactive --` for root steps,
 the same pattern OVHcloud uses,
 because `gcloud compute ssh` connects as the account's user and not as root.
 
@@ -1129,26 +992,22 @@ extended to Google Cloud:
   is refused,
   is interrupted,
   ends at a deadline,
-  answers unreadably or reports an error state removes the machine it may have
-  made;
+  answers unreadably or reports an error state removes the machine it may have made;
 - a removal that cannot confirm the machine gone says so,
   ends nonzero,
   and names the commands to list and destroy it;
 - `mvm run` and `mvm run-commit` share one teardown promise among the guard,
   the signal handler and the answer,
   and report `machineGone: false` when the destroy did not confirm it;
-- a destroy returns only after two listing reads an interval apart find the
-  machine gone,
+- a destroy returns only after two listing reads an interval apart find the machine gone,
   and for Google Cloud also confirms its disposable disk and snapshot are gone;
 - a `run-commit` machine is ephemeral and its template disk is not a machine:
-  a failed run removes its instance and the disk it created before a template
-  existed,
+  a failed run removes its instance and the disk it created before a template existed,
   and leaves an existing template disk as Beam leaves its template.
 
 The second layer is under the virtual provider:
 
-- `list` reads all three providers' listings and prints every machine with its
-  provider,
+- `list` reads all three providers' listings and prints every machine with its provider,
   so one round's `mvm --backend local-beam-gcloud list --prefix <prefix>`
   shows every machine that prefix holds on local,
   Beam and Google Cloud;
@@ -1158,28 +1017,23 @@ The second layer is under the virtual provider:
   confirms each gone,
   and removes the record only after every listing and provider agrees;
   a provider that cannot be read or whose destroy cannot be confirmed stops
-  the record removal and makes the command end nonzero with that provider's
-  name and command;
+  the record removal and makes the command end nonzero with that provider's name and command;
 - `destroyAll` sweeps every provider and every labelled Google Cloud disk and
   snapshot that is not a kept `run-commit` template,
   and reports each failure without stopping the sweep of the others;
-- `leftovers` lists every provider's machine folders and Google Cloud's
-  orphaned labelled disks and snapshots;
+- `leftovers` lists every provider's machine folders and Google Cloud's orphaned labelled disks and snapshots;
 - `ephemeralRun` and `run-commit` teardown use the recorded provider,
   and the may-still-stand sentence names the provider and a destroy command
   that ends it;
 - the wrapper gate's round create,
-  destroy and branch cleanup use the virtual backend's prefix listing and
-  destroy,
-  so a machine the round made on any provider is ended and proved gone before
-  the round says nothing is left;
+  destroy and branch cleanup use the virtual backend's prefix listing and destroy,
+  so a machine the round made on any provider is ended and proved gone before the round says nothing is left;
 - the wrapper branch check's two cleanup slots stop assuming `beam`,
   as noted above;
 - a run-commit template disk is swept by `destroy --all` only when the owner
   asks for a full sweep or when it is labelled orphaned,
   because it is a warm cache for a worktree and not a machine a round made;
-  a failed or abandoned worktree template is named by `leftovers` and by
-  `destroy --all` with its label,
+  a failed or abandoned worktree template is named by `leftovers` and by `destroy --all` with its label,
   so a person can see what still bills.
 
 The branch-scan rule stays:
@@ -1195,13 +1049,11 @@ runs
 `pants --no-pantsd run //:node -- package/mvm/cli/src/scan-a-branch.ts --base origin/main --live-listing <listing>`,
 and mends anything it names.
 A listing the round cannot obtain is not invented;
-the report says the live-label class is unverified and names the merge-time
-scan as the deciding step.
+the report says the live-label class is unverified and names the merge-time scan as the deciding step.
 
 ## The probe, and its exact measurements
 
-The owner chose to start with one probe machine in the project to measure
-startup,
+The owner chose to start with one probe machine in the project to measure startup,
 disk weight and price.
 This run creates none.
 The probe is its own round and runs only after the owner answers the network
@@ -1240,17 +1092,14 @@ and writes them to a probe record with the project id masked as `bl...`:
 
 ### 2. Startup
 
-The probe records monotonic timestamps and ISO 8601 wall-clock timestamps
-with offset for:
+The probe records monotonic timestamps and ISO 8601 wall-clock timestamps with offset for:
 
 - `t0`,
   just before `gcloud compute instances create` starts;
 - `t1`,
-  when the create command returns successfully and the instance is
-  reported running;
+  when the create command returns successfully and the instance is reported running;
 - `t2`,
-  when the first `gcloud compute ssh ... --command true` answers
-  successfully through the chosen route;
+  when the first `gcloud compute ssh ... --command true` answers successfully through the chosen route;
 - `t3`,
   when `cloud-init status --wait` inside the guest exits zero;
 - the guest's `uname -r` and `/etc/os-release` `PRETTY_NAME`.
@@ -1261,8 +1110,7 @@ The reported startup figures are `t1 - t0`,
 and the kernel release,
 each with its timestamp.
 The probe does not boot twice for this first measurement;
-a template boot time is measured in the gcloud `run-commit` round after the
-template choice is answered.
+a template boot time is measured in the gcloud `run-commit` round after the template choice is answered.
 
 ### 3. Disk weight
 
@@ -1275,8 +1123,7 @@ the probe records the exact command answers for:
 - `cat /sys/fs/cgroup/cgroup.controllers`;
 - a `systemd-run` scope with `IOWeight=100`,
   as the command below,
-  and the simpler read of the scope's `io.weight` path if the shell path is
-  empty,
+  and the simpler read of the scope's `io.weight` path if the shell path is empty,
   recording the exit status,
   the cgroup path,
   the file's presence,
@@ -1295,11 +1142,9 @@ systemd-run --scope --slice=workload.slice --property=IOWeight=100 -- \
 The probe answers whether `io.weight` exists in a fresh Compute Engine Ubuntu
 guest and whether a systemd scope exposes it.
 If it exists and a scope's value is accepted,
-the `run-commit` round sets disk weight through the existing container-limit
-helper;
+the `run-commit` round sets disk weight through the existing container-limit helper;
 if it does not,
-`run-commit` sends no disk weight and prints the one stderr line the helper
-already prints for Beam,
+`run-commit` sends no disk weight and prints the one stderr line the helper already prints for Beam,
 and the probe record says why.
 
 ### 4. Price
@@ -1311,50 +1156,41 @@ The probe records,
   provisioning model,
   boot disk type and size,
   and network route;
-- the published spot and standard hourly rate for that machine type in that
-  region,
+- the published spot and standard hourly rate for that machine type in that region,
   read from Google's pricing page on the probe day,
   with the page URL and the quoted passage;
-- the boot disk price per GB-month and the address or NAT price when the chosen
-  route bills one,
+- the boot disk price per GB-month and the address or NAT price when the chosen route bills one,
   read from their pricing pages on the same day;
 - `t_start` and `t_end` for the whole billed life,
   the elapsed seconds,
-  and the machine-hour charge computed with the one-minute minimum and
-  per-second increments after it,
+  and the machine-hour charge computed with the one-minute minimum and per-second increments after it,
   plus the disk and network figures,
   excluding tax;
 - the destroy command's answer,
   and that the instance and disk are gone.
 
 The probe cannot read an invoice through `gcloud`;
-the computed figure is the published-price estimate with its read date and
-quoted source,
+the computed figure is the published-price estimate with its read date and quoted source,
 and an invoice total stays open until a billing report or bill is read.
 The probe also records the number of machines it created and destroyed
-(one)
-and no live listing,
+(one) and no live listing,
 so no machine label enters a committed file.
 
 ### 5. Probe cleanup and checks
 
-The probe destroys the instance with
-`gcloud compute instances delete <name> --zone <zone> --quiet`,
+The probe destroys the instance with `gcloud compute instances delete <name> --zone <zone> --quiet`,
 waits for two listing reads an interval apart with no such instance,
-and checks `gcloud compute disks list` for the boot disk and for any disk
-carrying the probe labels.
+and checks `gcloud compute disks list` for the boot disk and for any disk carrying the probe labels.
 The probe's own checks are the exit status of every recorded command,
 its confirmation that the machine and disk are gone,
 the absence of the project id and live label from the committed record,
-and `pants --no-pantsd export-codegen //:check.files` before the branch is
-pushed.
+and `pants --no-pantsd export-codegen //:check.files` before the branch is pushed.
 
 ## Dependencies, and one proposal for each
 
 This work is TypeScript in `package/mvm/cli`,
 `package/mcp/mvm`,
-`package/git-policy/cli/bin` and
-`package/zfs/request-to-openzfs-kernel-device/e2e`.
+`package/git-policy/cli/bin` and `package/zfs/request-to-openzfs-kernel-device/e2e`.
 No Rust crate is added or changed,
 so no Cargo dependency is proposed.
 
@@ -1372,35 +1208,27 @@ so no Cargo dependency is proposed.
   and the JSON shapes for instances,
   disks,
   snapshots and machine types;
-  it matches the Beam backend's pattern of driving Beam's own CLI and
-  never reading Beam's credentials.
+  it matches the Beam backend's pattern of driving Beam's own CLI and never reading Beam's credentials.
   Cost:
   error parsing depends on `gcloud`'s text and codes,
   which are read from the installed source and tested with a stand-in,
   and each call pays the CLI's startup.
   Not proposed:
   adding a Compute API client library and an auth library,
-  which would add two npm dependencies and credential handling that the
-  repository otherwise does not have.
+  which would add two npm dependencies and credential handling that the repository otherwise does not have.
 - **Google APIs.**
-  The backend reads and writes Compute Engine resources through
-  `compute.googleapis.com`.
-  The planning file records IAP enabled and the Compute quota reads made
-  through `gcloud quotas info describe`.
+  The backend reads and writes Compute Engine resources through `compute.googleapis.com`.
+  The planning file records IAP enabled and the Compute quota reads made through `gcloud quotas info describe`.
   No Cloud Billing Catalog API is used in the first build,
-  because the pinned price table carries the read date and avoids requiring
-  billing-account access and another API;
-  Cloud Billing Catalog is the alternative if the owner wants live prices
-  later.
-  Cloud Router and Cloud NAT for the IAP route are Compute Engine resources
-  the owner creates;
+  because the pinned price table carries the read date and avoids requiring billing-account access and another API;
+  Cloud Billing Catalog is the alternative if the owner wants live prices later.
+  Cloud Router and Cloud NAT for the IAP route are Compute Engine resources the owner creates;
   no Secret Manager,
   Artifact Registry or Container Registry API is needed,
   because images are public Ubuntu images and files move over SSH.
 - **SSH.**
   Proposed:
-  the host's existing OpenSSH client through
-  `gcloud compute ssh` and `gcloud compute scp`,
+  the host's existing OpenSSH client through `gcloud compute ssh` and `gcloud compute scp`,
   the same host dependency Hetzner and OVHcloud already need.
   Not proposed:
   a JavaScript SSH library,
@@ -1414,10 +1242,8 @@ so no Cargo dependency is proposed.
   already used by every backend.
 - `@monochromatic-dev/async-time-core` for bounded waits and polling,
   already used by the Beam waits.
-- `@monochromatic-dev/env-local-json-core` only if a tunable is read from the
-  repository store;
-  the first build reads the non-secret `MVM_GCLOUD_*` names from the
-  environment and `gcloud`'s own configuration,
+- `@monochromatic-dev/env-local-json-core` only if a tunable is read from the repository store;
+  the first build reads the non-secret `MVM_GCLOUD_*` names from the environment and `gcloud`'s own configuration,
   so no new secret name is added.
 - `nano-spawn` for starting `gcloud`,
   already used by `package/mvm/cli/src/backend/beam/runner.ts`.
@@ -1432,10 +1258,8 @@ so no Cargo dependency is proposed.
   random names and paths.
 - `@monochromatic-dev/test-harness-core` for unit tests,
   already used by both packages;
-  the Google Cloud stand-in in
-  `package/mvm/cli/src/backend/gcloud/fixture.gcloud-cli-stand-in.ts`
-  uses real captured `gcloud --format=json` shapes and error codes from the
-  installed source,
+  the Google Cloud stand-in in `package/mvm/cli/src/backend/gcloud/fixture.gcloud-cli-stand-in.ts`
+  uses real captured `gcloud --format=json` shapes and error codes from the installed source,
   and every claim about real behavior notes whether it rests on that source,
   a real capture,
   or a stand-in.
@@ -1453,11 +1277,9 @@ a build first,
 then the package's lint and types check,
 then its lint,
 then its unit tests.
-A package's build target is
-`pants --no-pantsd export-codegen //package/<path>:build`
+A package's build target is `pants --no-pantsd export-codegen //package/<path>:build`
 and its other targets are named the same way.
-The probe and the owner-account rounds are the only ones that reach Google
-Cloud,
+The probe and the owner-account rounds are the only ones that reach Google Cloud,
 and none runs in an unattended round that has not been authorized.
 
 ### Round 1: Owner account setup and the Google Cloud probe
@@ -1467,10 +1289,8 @@ Owner steps (not run by this design run):
 - answer Q1 and Q2;
 - enable IAP's firewall rule and grant the chosen principal the
   IAP-secured Tunnel User and Compute Instance Admin roles if IAP is chosen,
-  or confirm the default-allow-ssh rule and external address quota if
-  external IP is chosen;
-- create the Cloud Router and Cloud NAT gateway if IAP and Cloud NAT are
-  chosen;
+  or confirm the default-allow-ssh rule and external address quota if external IP is chosen;
+- create the Cloud Router and Cloud NAT gateway if IAP and Cloud NAT are chosen;
 - confirm the project used is `bl...` and that no quota,
   IAM or firewall change is made by the design run itself.
 
@@ -1490,21 +1310,18 @@ Checks:
 the probe commands' exit statuses,
 the two listing reads after destroy,
 the `gcloud compute disks list` check,
-and
-`pants --no-pantsd export-codegen //:check.files`.
+and `pants --no-pantsd export-codegen //:check.files`.
 
 Depends on:
 the owner answers to Q1 and Q2 and the owner account steps.
 Blocks:
 the price and startup constants for the gcloud rounds;
-the probe may run with the pinned preliminary table so rounds 2 and 3 can be
-written beside it.
+the probe may run with the pinned preliminary table so rounds 2 and 3 can be written beside it.
 
 ### Round 2: Google Cloud backend base, records and listing
 
 Scope:
-new files under `package/mvm/cli/src/backend/gcloud/` for
-`config.ts`,
+new files under `package/mvm/cli/src/backend/gcloud/` for `config.ts`,
 `runner.ts`,
 `failure.ts`,
 `records.ts`,
@@ -1559,8 +1376,7 @@ and the may-still-stand sentences.
 The walkthroughs in `package/mvm/cli/README.md`,
 the MCP tool descriptions in `package/mcp/mvm/src/`,
 and the `MVM_GCLOUD_*` tunables are documented.
-An expensive live test may be added as
-`package/mvm/cli/src/backend/gcloud/provision.expensive.unit.test.ts`
+An expensive live test may be added as `package/mvm/cli/src/backend/gcloud/provision.expensive.unit.test.ts`
 and is excluded from the unit target,
 like the OVH and Hetzner ones,
 until the owner authorizes a billed run.
@@ -1581,16 +1397,13 @@ build,
 `lint.types`,
 `lint`,
 `test.unit` for `package/mcp/mvm`;
-the probe's real create and destroy are rerun as the live check after the
-round.
+the probe's real create and destroy are rerun as the live check after the round.
 
 ### Round 4: The virtual provider, the provider record and `LXO`
 
 Scope:
-new `package/mvm/cli/src/backend/provider-records.ts` with atomic
-`creating` and `ready` writes and reconciliation;
-new `package/mvm/cli/src/backend/local-resources.ts` with the `/proc` and
-`statfs` probes and the 60% threshold;
+new `package/mvm/cli/src/backend/provider-records.ts` with atomic `creating` and `ready` writes and reconciliation;
+new `package/mvm/cli/src/backend/local-resources.ts` with the `/proc` and `statfs` probes and the 60% threshold;
 new `package/mvm/cli/src/backend/local-beam-gcloud/` with the chain,
 name validation across providers,
 local-only refusals,
@@ -1608,8 +1421,7 @@ registry,
 `list-command.ts`,
 `machine-may-still-stand.ts`,
 and MCP stubs gain the kind;
-a `VmInfo` provider field is printed after the state so the wrapper's
-first-word name parser still works.
+a `VmInfo` provider field is printed after the state so the wrapper's first-word name parser still works.
 
 Done when:
 unit tests cover the record crash points,
@@ -1690,18 +1502,57 @@ build,
 `test.unit` for `package/mvm/cli` and `package/mcp/mvm`;
 `pants --no-pantsd export-codegen //:check.files` before the push.
 
+### Round 4b: Containers wherever a host offers them, and only virtual machines for work that needs one
+
+The owner,
+2026-12-19:
+"Container support was obviously necessary.
+For all hosts who provide containers.
+And work that can run containers shouldn't run in VMs!"
+(the decision record of 2026-12-19,
+"Work that can run in a container never runs in a virtual machine").
+
+Scope:
+each host mvm reaches that offers containers gets a container route
+(Beam's container sandbox,
+Google Cloud's container services,
+this workstation's Podman,
+and AWS once it joins);
+whether Hetzner and OVH offer containers is read from their documentation,
+and OVH stays unprovisioned by the owner's word.
+A job runs in a container unless it declares a need only a virtual machine meets
+(its own kernel or kernel modules,
+`/dev/kvm`,
+Podman inside the job,
+or system calls a container's kernel lacks),
+and the cheapest-first order of round 4a chooses among the offers of the kind the job needs,
+with prices read from each host's own list.
+The wrapper's kernel-facing tests,
+the ZFS and btrfs guests and the emulators declare the virtual machine.
+
+Done when:
+unit tests on stand-ins show a container job taking the cheapest container offer and never a virtual machine,
+a virtual-machine job taking the cheapest virtual-machine offer,
+and a refusal moving to the next price up within the same kind;
+one real container run at each new host,
+cleaned up at its end.
+Checks:
+build,
+`lint.types`,
+`lint`,
+`test.unit` for `package/mvm/cli` and `package/mcp/mvm`;
+`pants --no-pantsd export-codegen //:check.files` before the push.
+
 ### Round 5: The wrapper gate and guest drivers under the virtual provider
 
 Scope:
-`package/git-policy/cli/bin/mvm-guest-backend.ts` gains `gcloud` and
-`local-beam-gcloud`;
+`package/git-policy/cli/bin/mvm-guest-backend.ts` gains `gcloud` and `local-beam-gcloud`;
 the gate size and image files gain the gcloud and virtual answers
 (4 vCPUs and 16 GiB on gcloud and virtual,
 Ubuntu 24.04 family image);
 `native-rented-branch-cleanup.ts` and `native-rented-branch-task.ts`
 stop hardcoding `beam` and use the resolved backend;
-`native-rented-machine*.ts` listings and destroy sentences name the
-provider and use the virtual sweep;
+`native-rented-machine*.ts` listings and destroy sentences name the provider and use the virtual sweep;
 the zfs recipe's `guest-backend.ts` gains the two kinds;
 `package/git-policy/cli/e2e/README.md` and the gate help lines describe the
 new words and the round cleanup across providers.
@@ -1713,29 +1564,25 @@ the `--flavor` refusal,
 the resolved backend in branch cleanup and branch task,
 the prefix listing and destroy through the virtual provider,
 and the zfs recipe's refusal of power-cycle steps on the two cloud kinds.
-The hardcoded-beam guard is shown red by restoring `'beam'` in the branch
-cleanup test and seeing the test fail.
+The hardcoded-beam guard is shown red by restoring `'beam'` in the branch cleanup test and seeing the test fail.
 
 Checks:
 build,
 `lint.types`,
 `lint`,
 `test.unit` for `package/git-policy/cli`;
-the package's own `test:unit` target named by the brief for the wrapper's
-source;
+the package's own `test:unit` target named by the brief for the wrapper's source;
 build,
 `lint.types`,
 `lint`,
 `test.unit` for `package/zfs/request-to-openzfs-kernel-device`;
 and a live `native:rented:gate` run on the virtual backend after the probe,
-destroying its machine and proving its prefix empty before the branch is
-merged.
+destroying its machine and proving its prefix empty before the branch is merged.
 
 ### Round 6: Provider-neutral `run-commit` and the Google Cloud template
 
 Scope:
-extract the Beam `run-commit` core into
-`package/mvm/cli/src/backend/run-commit/`,
+extract the Beam `run-commit` core into `package/mvm/cli/src/backend/run-commit/`,
 keep `beamRunCommit` behavior and answers through the Beam port,
 add the Google Cloud port with the template choice the owner answers in Q4,
 including persistent boot disk attach,
@@ -1744,16 +1591,15 @@ failed-run disk cleanup,
 template lock and orphan reporting,
 `io.weight` support from the probe's answer,
 and the virtual provider's `run-commit` preflight and ordering
-(local when available and admitted,
-then Beam,
-then Google Cloud),
+(the cheapest-first order of round 4a,
+a container wherever round 4b gives the job one,
+this workstation first while it is admitted),
 with the provider named in the answer and the machine recorded.
 The `run-commit` CLI help and README stop saying the command runs only on
 Beam and say which provider each chain step uses.
 
 Done when:
-the existing `run-commit.unit.test.ts` cases pass unchanged through the
-extracted core on the Beam port,
+the existing `run-commit.unit.test.ts` cases pass unchanged through the extracted core on the Beam port,
 the stand-in tests cover a gcloud template's first run,
 later run,
 failed run,
@@ -1777,16 +1623,14 @@ build,
 `lint.types`,
 `lint`,
 `test.unit` for `package/mcp/mvm`;
-one live `mvm --backend gcloud run-commit` on a pushed commit after the owner
-authorizes the billed run,
+one live `mvm --backend gcloud run-commit` on a pushed commit after the owner authorizes the billed run,
 followed by its destroy proof.
 
 ### Round 7: Local `run-commit` and the final virtual checks
 
 Scope:
 the local `libvirt` port for the provider-neutral `run-commit` core,
-with the per-worktree qcow2 template under
-`~/.local/share/mvm/run-commit/`,
+with the per-worktree qcow2 template under `~/.local/share/mvm/run-commit/`,
 the local lock,
 the `LXO` precheck,
 and the atomic template replacement;
@@ -1801,8 +1645,8 @@ pulls a named result,
 updates its template,
 and destroys its ephemeral machine,
 and the virtual `run-commit` picks local first when the local probe admits it,
-Beam second on local refusal or Beam capacity/outage,
-and Google Cloud third on Beam capacity/outage or Google quota room.
+then the cheapest offer of the kind the job needs (container or virtual machine),
+moving to the next price up on a refusal.
 No test in this round makes a cloud machine.
 
 Checks:
@@ -1839,13 +1683,11 @@ and the design names what would change if the other option wins.
     IAP-secured Tunnel User and Compute Instance Admin roles,
     and a Cloud Router and Cloud NAT gateway;
     Cloud NAT has an hourly and data charge;
-    IAP is not intended for bulk transfer and disconnects after an hour of
-    inactivity.
+    IAP is not intended for bulk transfer and disconnects after an hour of inactivity.
 - **B:
   Ephemeral external address for SSH and egress.**
   - Pros:
-    works with the project's existing default-allow-ssh rule and no new
-    IAM,
+    works with the project's existing default-allow-ssh rule and no new IAM,
     firewall or NAT resource;
     simpler and fewer moving parts;
     no NAT hourly charge.
@@ -1856,8 +1698,7 @@ and the design names what would change if the other option wins.
 - Ranking:
   A > B,
   because A keeps SSH private and matches the owner's named route,
-  while B saves account setup and NAT cost at the price of a public SSH
-  exposure and address quota.
+  while B saves account setup and NAT cost at the price of a public SSH exposure and address quota.
 
 ### Q2. Which Google principal and IAM roles the backend uses
 
@@ -1874,8 +1715,7 @@ and the design names what would change if the other option wins.
 - **B:
   A dedicated host service account with a local key file for `mvm`.**
   - Pros:
-    the host credential can be limited to Compute Instance Admin and the IAP
-    role;
+    the host credential can be limited to Compute Instance Admin and the IAP role;
     actions can be audited under their own principal.
   - Cons:
     creates and protects another key file on this host;
@@ -1885,8 +1725,7 @@ and the design names what would change if the other option wins.
 - Ranking:
   A > B,
   because A needs no new key or IAM work and already exists,
-  while B narrows the host's rights but adds a key whose handling the owner
-  asked to keep off machines.
+  while B narrows the host's rights but adds a key whose handling the owner asked to keep off machines.
 
 ### Q3. Default region and zone list for Google Cloud
 
@@ -1894,8 +1733,7 @@ and the design names what would change if the other option wins.
   `northamerica-northeast1`,
   all its zones.**
   - Pros:
-    the measured cheapest 4-vCPU spot machine is here (`n4-highcpu-4` at
-    0.02964 USD per hour on 2026-12-19);
+    the measured cheapest 4-vCPU spot machine is here (`n4-highcpu-4` at 0.02964 USD per hour on 2026-12-19);
     its regional `CPUS` quota is 200 and family quota is 200;
     it has three zones so a capacity refusal can move.
   - Cons:
@@ -1909,8 +1747,7 @@ and the design names what would change if the other option wins.
     it has four zones;
     more zone fallback than Montreal.
   - Cons:
-    its cheapest fitting 4-vCPU spot machine on 2026-12-19 was
-    `c3-highcpu-4` at 0.057272 USD per hour,
+    its cheapest fitting 4-vCPU spot machine on 2026-12-19 was `c3-highcpu-4` at 0.057272 USD per hour,
     about 59% more than A,
     and `n4-highcpu-4` there was 0.091592,
     about 154% more.
@@ -1942,8 +1779,7 @@ and the design names what would change if the other option wins.
   - Cons:
     the disk bills storage while no machine runs;
     a second host cannot attach the same disk while one machine has it;
-    a sweep must know which disks are warm templates and which are
-    leftovers.
+    a sweep must know which disks are warm templates and which are leftovers.
 - **B:
   A machine image per worktree.**
   - Pros:
@@ -1967,8 +1803,7 @@ and the design names what would change if the other option wins.
     the repeated compute usually costs more than the idle disk.
 - Ranking:
   A > B > C,
-  because A matches Beam's warm-template behavior and avoids the six-per-hour
-  limit,
+  because A matches Beam's warm-template behavior and avoids the six-per-hour limit,
   B avoids idle disk but can block a round's runs on its rate limit,
   and C leaves out the template saving entirely.
   The choice changes the Google Cloud port's template operations in round 6.
@@ -1981,17 +1816,14 @@ and the design names what would change if the other option wins.
   - Pros:
     the virtual provider's chain is complete on every operation;
     local resources are used first whenever `LXO` admits the work;
-    it gives the wrapper a local route for pushed-commit runs without a
-    cloud charge.
+    it gives the wrapper a local route for pushed-commit runs without a cloud charge.
   - Cons:
     one more round;
-    it adds a per-worktree qcow2 template under the local data folder that
-    must be labelled and swept;
+    it adds a per-worktree qcow2 template under the local data folder that must be labelled and swept;
     the local guest consumes host disk and CPU while it runs.
 - **B:
   Skip it for now,
-  so virtual `run-commit` starts at Beam and then
-  Google Cloud.**
+  so virtual `run-commit` starts at Beam and then Google Cloud.**
   - Pros:
     one round less to build;
     local work still uses the chain for `create`,
@@ -2015,8 +1847,7 @@ and the design names what would change if the other option wins.
 Checked:
 
 - the owner decision section quoted above,
-  read whole from
-  `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`;
+  read whole from `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`;
 - `doc/planning/google-cloud-in-place-of-beam.md`,
   including its measured quotas,
   prices,
@@ -2041,8 +1872,7 @@ Checked:
   scp,
   list,
   delete and machine-types list,
-  and its installed error-code source at
-  `/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:416`;
+  and its installed error-code source at `/opt/google-cloud-cli/lib/googlecloudsdk/api_lib/compute/utils.py:416`;
 - the rule files `AGENTS.md`,
   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`
   and `.agents/skills/testing-practices/SKILL.md`.
@@ -2061,10 +1891,8 @@ Left out or open:
   and the project stays masked as `bl...`;
 - the owner's answers to Q1 to Q5 are open;
 - the probe round is blocked on the account steps in Q1 and Q2;
-- the standard price for the chosen machine type is unmeasured until the
-  probe day;
-- a real Compute Engine create against the project's spot capacity was not
-  attempted.
+- the standard price for the chosen machine type is unmeasured until the probe day;
+- a real Compute Engine create against the project's spot capacity was not attempted.
 
 ## One line for each issue
 

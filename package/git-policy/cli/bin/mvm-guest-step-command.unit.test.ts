@@ -63,6 +63,11 @@ const stepEndWaitMilliseconds = 30_000;
 const driverEndWaitMilliseconds = 30_000;
 
 /**
+ The command the step's stand-in runs, which is the process a case looks for among the driver's children.
+ */
+const stepProgram = 'sleep';
+
+/**
  The seconds the step's stand-in command sleeps, which is far longer than any bound of these cases: only a stop ends it.
  */
 const stepSleepSeconds = '600';
@@ -338,14 +343,16 @@ function endTheGroupOf({ pid, }: { readonly pid: number; },): void {
 }
 
 /**
- The process numbers of the children the given process's main thread holds.
+ The process numbers among the given process's main thread's children whose command is the step's own.
 
  A driver program starts its step from that thread, and a step of `runStepCommand`'s shape leads a process group of its
- own, so the number read here is both the command's and its group's.
+ own, so the number read here is both the command's and its group's. `child_process.spawn` makes one short-lived `vfork`
+ child before the step's process, which is listed beside the step until it exits, so a child whose own command is not the
+ step's is left out.
 
  @param pid - the process whose children are read
 
- @returns the children's process numbers, in the order the kernel lists them
+ @returns the step children's process numbers, in the order the kernel lists them
 
  @example
  ```ts
@@ -363,7 +370,18 @@ function childrenOf({ pid, }: { readonly pid: number; },): readonly number[] {
     .filter(function isANumber(word: string,): boolean {
       return word.length > 0;
     },)
-    .map(Number,);
+    .map(Number,)
+    .filter(function isTheStep(child: number,): boolean {
+      try {
+        return readFileSync(`/proc/${String(child,)}/comm`, 'utf8',).trim() === stepProgram;
+      }
+      catch (error) {
+        // A `vfork` child can have ended by the time its command is read, so a gone child is no step child.
+        if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+          return false;
+        throw error;
+      }
+    },);
 }
 
 /**
@@ -614,7 +632,7 @@ async function startDriver({
         LANG: 'C.UTF-8',
         STEP_MODULE_URL: `file://${join(import.meta.dirname, 'mvm-guest-step-command.ts',)}`,
         LOG_DIR: logDirectory,
-        STEP_PROGRAM: 'sleep',
+        STEP_PROGRAM: stepProgram,
         STEP_WORDS: stepSleepSeconds,
         STEP_BOUND_MS: String(stepBoundMilliseconds,),
         STEP_ENDED_RECORD: stepEndedRecordName,

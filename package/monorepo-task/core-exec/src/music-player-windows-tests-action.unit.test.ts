@@ -31,6 +31,17 @@ import { createStepFixture, type StepRun, } from './github-actions-step-fixture.
 const PROGRAM = join(import.meta.dirname, 'music-player-windows-tests-action.ts',);
 
 /**
+ How long the stand-in `sleep` of the launch check waits for the launched program to be reaped
+ before it gives up, so a step that never reaps it ends the test instead of hanging it.
+ */
+const LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS = 10_000;
+
+/**
+ How often the stand-in `sleep` of the launch check asks whether the launched program is gone.
+ */
+const LAUNCHED_PROGRAM_POLL_MILLISECONDS = 10;
+
+/**
  Builds a stand-in program source that records its arguments and runs a body.
 
  @param name - Record basename
@@ -483,13 +494,26 @@ await describe({
             await using fixture = await createStepFixture();
             const target = 'x86_64-pc-windows-msvc';
             const exe = await prepareWindowsApp(fixture.checkout, target,);
+            // The program writes its process id, and the stand-in `sleep` ends only once that process is gone:
+            // `kill(pid, 0)` answers ESRCH only after the step has reaped the program and set its exit code,
+            // so the step reads the exit it waits for however slowly the program starts.
+            const pidPath = join(fixture.runnerTemp, 'launched-program.pid',);
             await writeScript({
               path: exe,
-              source: 'console.log("started"); process.exit(0);',
+              source: `process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(pidPath,)}, String(process.pid)); console.log("started"); process.exit(0);`,
             },);
             await fixture.writeProgram({
               name: 'sleep',
-              source: recorder('sleep', 'setTimeout(function wait() { process.exit(0); }, 100);',),
+              source: recorder('sleep', `
+const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
+(function waitForTheProgramToBeReaped() {
+  let gone = false;
+  try { process.kill(Number(fs.readFileSync(${JSON.stringify(pidPath,)}, 'utf8')), 0); }
+  catch (error) { gone = error.code === 'ESRCH'; }
+  if (gone || (Date.now() > deadline)) process.exit(0);
+  setTimeout(waitForTheProgramToBeReaped, ${LAUNCHED_PROGRAM_POLL_MILLISECONDS});
+})();
+`,),
             },);
             const run = await runWindows({
               fixture,

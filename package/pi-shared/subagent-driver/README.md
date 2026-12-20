@@ -8300,25 +8300,43 @@ A landing:
 4. Removes the branch's worktree with plain `git worktree remove` and never `--force`,
    reporting `worktree gone` or `WORKTREE KEPT: ...`.
 5. Makes a fresh detached worktree of the merged commit under `<checkout>/.claude/worktrees/landing-checks-...`,
-   waits for the relink record the Git wrapper handed to the commit service to settle there,
-   or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
-   `node_modules` and no relink record,
+   waits for the relink record the Git wrapper handed to the commit service to settle there when its report names one,
+   lets the checks run when that report says pnpm relinked the worktree itself even if Cargo's queued hand-over makes the
+   report line say `has work queued`,
+   or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add or a failed inline pnpm relink
+   left it with a lockfile and `node_modules` and no relink record,
    and runs each check the settings name there,
    adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
    its target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
-   one second is the smallest whole number of seconds the setting accepts,
-   so a per-worktree file-enforcer server exits about a second after its check's last client;
-   before removing the worktree,
+   one second is low enough that a per-worktree file-enforcer server exits about a second after its check's last client
+   (the setting's default is 120 seconds).
+   Pants gives a task only the environment variables its `BUILD` target names in `extra_env_vars`,
+   so every root target that runs `//:file-enforcer` lists `FILE_ENFORCER_IDLE_SECONDS` there,
+   and the variable reaches the server the `//:check:files` target starts.
+   Before removing the worktree,
    it waits,
-   bounded,
+   bounded at 30 seconds,
    until no `file-enforcer serve --root <that worktree>` process remains,
    finding their PIDs in `/proc` and waiting on each PID,
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
    and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
+   A worktree that still could not be removed is recorded in
+   `<checkout>/.git/landing-checks-worktrees-left/` with the landing process's number.
+   Before its own checks run,
+   each landing reads those records and lists the registered worktrees under
+   `<checkout>/.claude/worktrees/landing-checks-*`,
+   and removes each one whose landing process has ended
+   (the recorded process number,
+   or the number in its folder's name),
+   through the wrapper's unforced `git worktree remove -- <path>`;
+   a folder Git no longer lists as a worktree but which still stands at a checks path is removed directly.
+   Its line reads `earlier landing's checks worktree gone: <path>` or
+   `earlier landing's checks worktree could not be removed: <path>: <reason>`,
+   and a removal that still cannot happen keeps its record for the next landing.
    Package and root tasks run through `pants --no-pantsd run` for a committed `run_shell_command` target and
    `pants --no-pantsd export-codegen` for every other target;
    each line says its exit and elapsed seconds,
@@ -8377,8 +8395,18 @@ a red check,
 a check importing a workspace dependency after its package links are relinked,
 a merged branch whose checks worktree could not relink reported as on main with its checks not run in both modes,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
+a failed removal's record and the next landing removing the earlier checks worktree after its landing process ended,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
+The checks-worktree record and the removal of earlier landings' checks worktrees are also covered by
+`src/the-checks-worktrees-a-failed-removal-left.unit.test.ts`,
+which reads the root `BUILD` file-enforcer targets' forwarded variable,
+writes and reads back records,
+and shows an ended landing's worktree removed unforced while a live landing's worktree stays.
+The checks worktree's package-link state is tested in `src/the-package-links-of-a-checks-worktree.unit.test.ts`:
+the report line `0.6.1-alpha.119` printed when pnpm relinked inline while Cargo stayed queued lets the checks run,
+a relink line promising the commit service runs it without a readable record id is refused,
+and a queued relink record waits until the service settles it.
 
 The lock's arrival order and a dead waiter's ticket are tested in `src/lock-of-a-landing.unit.test.ts`:
 it starts waiter processes against a throwaway lock folder and the built package,
@@ -8399,26 +8427,29 @@ so the suite exercises the built artifact and not the sources.
 Two of the 81 unit test files import no built copy
 (counted over the import statements on 2026-11-28):
 they run `.ts` stand-ins and the environment launcher itself.
-The tasks that read that copy are held by the one guard test in
-`package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
-which keeps this package and the 22 others that had the same guard copy checked
-without starting a task runner (since 2026-12-17).
-
-The task therefore depends on `:build` in its committed Pants target,
-so Pants builds the package before the first test file starts,
-so no test reads a copy older than the sources it was built from.
-A worktree with no built copy and a worktree whose copy is older than a source file now run the same way:
-the build runs first,
-and the suite printed 229 `[PASS]` lines and no `[FAIL]` line in both states on 2026-11-27.
-
-The cost is one build in every run of the task,
+Until 2026-12-19 the one guard test in
+`package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
+held this package and the 22 others to declaring a build step on tasks that read that copy.
+The owner's answer of 2026-12-19 called that premise "invalid under our model"
+and chose "Remove guard and build steps (Recommended)";
+the guard and those build steps are removed
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Unit tests read the build,
+and a test task builds nothing").
+A test task builds nothing:
+`test.unit` declares no build step in its committed Pants target,
+unit tests import the built `dist`,
+and `//:buildAndTest` builds and then tests
+(`.agents/skills/testing-practices/SKILL.md`,
+section "Test framework").
+Until 2026-12-19 the task depended on `:build`,
+which built the package before the first test file started;
+the cost was one build in every run of the task,
 measured at 5.053 s alone in the same control group and cap as the suite.
 The suite itself took 107.0 s before the declaration and 109.4 s after it,
-one run each on a host whose load average was 28.66 and 22.30 at the minute each started,
-so the build's own 5 s is what the declaration adds rather than the difference of those two runs.
+one run each on a host whose load average was 28.66 and 22.30 at the minute each started.
 `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:buildAndTest` still builds before it calls this task,
-so it builds twice;
-the second build rewrites the same artifact and costs the same 5 s.
+and this task builds nothing.
 
 The reader tasks that lint the same copy carry the build that writes it:
 `lint.oxlint` and `format.oxlint` depend on `build.js.node`,

@@ -178,7 +178,7 @@ pub(super) fn manager_precedence(
             "PATH reaches {} before the system package. The existing command is unchanged. Use {} directly or put {} earlier on PATH.",
             shown_in_a_sentence(&current),
             shown_in_a_sentence(&preferred),
-            shown_in_a_sentence(&directory),
+            shown_in_a_sentence(directory),
         ));
     }
     return None;
@@ -207,10 +207,10 @@ pub(super) fn system_link_drift(
             }
             continue;
         }
-        let Some(link) = link else {
+        let Some(exposure_link) = link else {
             return Some("a command is missing from the exposure folder");
         };
-        if link == directory.join(primary(tool, name)) {
+        if exposure_link == directory.join(primary(tool, name)) {
             return Some("cannot verify the linked system package");
         }
     }

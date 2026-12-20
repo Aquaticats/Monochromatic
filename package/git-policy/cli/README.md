@@ -2113,15 +2113,22 @@ revert,
 sequence or held index lock is recorded in its own Git directory,
 and no commit is named only by this worktree's records,
 and either the folder holds nothing but its own `.git` file
-or every checked-out file equals the tree of `HEAD`
-and no file Git's ignore rules do not cover stands beside it.
+or its files equal the tree of a commit the repository reaches from a branch
+and no file Git's ignore rules do not cover stands beside them.
 That comparison is `worktree_clean_tree_without_index.rs`:
 Git builds a temporary private index from `HEAD`,
 one `git status --porcelain -z` runs against the worktree through it,
-and Git's own attributes,
-filters and ignore rules judge every file.
-A modified,
-missing or untracked file keeps the folder and the refusal names it;
+and its empty listing accepts files equal to `HEAD`.
+When they differ,
+`worktree_clean_tree_matches_a_branch_commit.rs` has Git build a temporary tree of the worktree through the same index,
+in a temporary object store whose alternate is the repository's own,
+and accepts it when the root tree of a commit under `refs/heads` equals that tree.
+Git's own attributes,
+filters and ignore rules judge every file,
+and a path tracked in `HEAD` keeps its place in the temporary index even when an ignore rule matches it.
+An ignored path that `HEAD` does not track stays out of the temporary tree,
+so a worktree whose matching commit adds one is kept.
+A file that matches no commit a branch reaches keeps the folder and the refusal names it;
 the same proof is the cleanliness proof a bound slot's removal runs,
 so a managed clone cut off before its index was published is removed the same way.
 The wrapper's own managed lock on the registration goes with it;

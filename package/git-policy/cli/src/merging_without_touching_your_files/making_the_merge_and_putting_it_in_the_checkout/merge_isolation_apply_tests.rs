@@ -8,13 +8,16 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// and what the endings state about the bytes the settle left where they are.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
-    WhatStoodInTheCheckout,
     a_deferred_save_finding,
     a_merge_in_the_branch_whose_carry_waits,
     a_merge_partly_installed_behind_the_lock,
-    a_merge_that_could_not_be_kept,
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_under,
+};
+/// What stood in the checkout and the lines for a save that could not be kept or recorded.
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings_what_stood_in_the_checkout::{
+    WhatStoodInTheCheckout,
+    a_merge_that_could_not_be_kept,
     a_merge_whose_save_could_not_be_recorded,
 };
 /// The fixtures a linked worktree needs,

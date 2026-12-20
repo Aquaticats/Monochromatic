@@ -6,6 +6,21 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+VR2:
+A request or answer with one clear reading:
+act.
+Readings that differ in what to do:
+confirm first.
+Readings that differ only in how far to go:
+do the narrower and propose the broader explicitly.
+
+ANN:
+Put a change where it belongs at once (another file,
+a new file,
+a gitignore entry);
+unsure:
+propose the concrete edit and its place.
+
 EC4:
 Never build a feature that cannot do what it is for;
 explain the limitation instead of writing code that does not work.

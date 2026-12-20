@@ -25,23 +25,10 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
-import {
-  type NetworkMode,
-  refuseNetworkNoneOnRentedMachine,
-} from '../../network-mode.ts';
-import {
-  floorsInEffect,
-  memoryGiBArgument,
-  sizeRequest,
-  vcpusArgument,
-  type SizeRequest,
-} from '../size-request.ts';
+import type { NetworkMode, } from '../../network-mode.ts';
 import type { CreatedMachine, } from '../types.ts';
-import {
-  validateBeamName,
-  type BeamTier,
-} from './config.ts';
+import type { BeamTier, } from './config.ts';
+import { prepareBeamCreate, } from './create-setup.ts';
 import {
   acceptedMachineFromCreateAnswer,
   accountQuotaRefusalText,
@@ -61,8 +48,6 @@ import {
   isCapacityRefusal,
   isNameTakenRefusal,
   isSharedSizeRefusal,
-  locationRefusal,
-  namedSizeRefusal,
 } from './failure.ts';
 import type { BeamMachine, } from './records.ts';
 import {
@@ -72,10 +57,7 @@ import {
   QUOTA_RETRY_INTERVAL_MS,
 } from './quota-wait.ts';
 import { runBeam, } from './runner.ts';
-import {
-  beamAllocation,
-  beamTiersToTry,
-} from './size.ts';
+import { beamTiersToTry, } from './size.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -136,6 +118,8 @@ const CREATE_TIMEOUT_MS = 300_000;
 
  @param quotaWaitSeconds - longest this create waits for room under the account processor quota, in seconds, or omitted to wait until Beam accepts the request or a signal arrives
 
+ @param cpuTier - capacity tier to pin when the virtual provider asks for one, or omitted to try every tier in Beam's order
+
  @returns the line naming the size and tier the machine was made with
 
  @throws Error on an invalid name, a named size, a guest with no network device,
@@ -149,6 +133,7 @@ const CREATE_TIMEOUT_MS = 300_000;
  ```
  */
 export async function beamCreate({
+  cpuTier,
   createTimeoutMs = CREATE_TIMEOUT_MS,
   image,
   location,
@@ -163,6 +148,7 @@ export async function beamCreate({
   vcpus,
 }: {
   readonly name: string;
+  readonly cpuTier?: BeamTier;
   readonly createTimeoutMs?: number;
   readonly image?: string;
   readonly location?: string;
@@ -175,20 +161,25 @@ export async function beamCreate({
   readonly template?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
-  refuseNetworkNoneOnRentedMachine({
-    backend: 'beam',
-    ...(network === undefined ? {} : { network, }),
+  /**
+   Prepared facts this create runs with: allocation, floors, full name, image and price list.
+   */
+  const {
+    allocation,
+    beamImage,
+    floors,
+    fullName,
+    prices,
+  } = await prepareBeamCreate({
+    ...((image === undefined) ? {} : { image, }),
+    ...((location === undefined) ? {} : { location, }),
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    name,
+    ...((network === undefined) ? {} : { network, }),
+    ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
+    ...((serverType === undefined) ? {} : { serverType, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
-  if ((serverType !== undefined) && (serverType !== '')) {
-    throw new Error(namedSizeRefusal({
-      ...(overrideFlag === undefined ? {} : { overrideFlag, }),
-      serverType,
-    },),);
-  }
-  if ((location !== undefined) && (location !== '')) {
-    throw new Error(locationRefusal({ location, },),);
-  }
-  validateBeamName(name,);
   /**
    Logger scoped to this create so its steps are namespaced.
    */
@@ -197,36 +188,10 @@ export async function beamCreate({
     l,
   },);
   /**
-   The floors this create wrote, empty when it wrote neither number.
+   Tiers to try: the pinned tier the virtual provider chose, or Beam's own
+   spot, shared, performance order.
    */
-  const request: SizeRequest = sizeRequest({
-    memoryGiB: memoryGiBArgument(memoryGiB,),
-    vcpus: vcpusArgument(vcpus,),
-  },);
-  /**
-   The floors in effect, naming whether the default set both numbers.
-   */
-  const floors = floorsInEffect({
-    named: false,
-    request,
-  },);
-  /**
-   The numbers the machine is made at.
-   */
-  const allocation = beamAllocation({ request: floors.request, },);
-  /**
-   Full machine name Beam knows the machine by.
-   */
-  const fullName = `${VM_PREFIX}${name}`;
-  /**
-   Tiers to try, spot first, then shared and performance.
-   */
-  const tiers = beamTiersToTry();
-  /**
-   Image word passed to Beam, omitting the `ubuntu` shorthand so Beam's own
-   pinned Ubuntu 24.04 image is used.
-   */
-  const beamImage = ((image === undefined) || (image === 'ubuntu')) ? undefined : image;
+  const tiers: readonly BeamTier[] = (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,];
   /**
    What this create has done so far.
    */
@@ -383,9 +348,17 @@ export async function beamCreate({
         },);
         state.refusals
           .push(`${tier}: ${beamFailureText(answer,)}${removed}`,);
-        rl.info(`shared cannot take ${fullName} at this size; trying performance`,);
-        tryNextTier = true;
-        break;
+        if (cpuTier === undefined) {
+          rl.info(`shared cannot take ${fullName} at this size; trying performance`,);
+          tryNextTier = true;
+          break;
+        }
+        detachSignals();
+        throw new BeamCreateFailureError({
+          answer,
+          kind: 'shared-size',
+          message: `creating ${name} failed on Beam's ${tier} tier: ${beamFailureText(answer,)}.${removed}`,
+        },);
       }
       /**
        Why this create failed, masked.
@@ -473,6 +446,7 @@ export async function beamCreate({
     floors,
     made,
     madeTier,
+    prices,
   },);
   rl.info(sizeLine,);
   rl.info(`VM ${name} is ready on Beam's ${made.tier ?? madeTier} tier. Connect with: mvm --backend beam shell ${name}`,);

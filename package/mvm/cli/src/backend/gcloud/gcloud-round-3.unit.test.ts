@@ -55,6 +55,7 @@ import {
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { fixtureGcloudPriceListRead, } from '../price-lists/fixture.price-lists.ts';
 import {
   gcloudCalls,
   gcloudEnv,
@@ -186,13 +187,24 @@ type AttemptOverrides = {
 };
 
 function montrealAttempt(overrides: AttemptOverrides = {},): GcloudCreateAttempt {
-  const row = gcloudPriceRowOf({ machineType: 'n4-highcpu-4', region: 'northamerica-northeast1', },);
+  const prices = fixtureGcloudPriceListRead();
+  const row = gcloudPriceRowOf({
+    machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
+    prices,
+    region: 'northamerica-northeast1',
+    vcpus: 4,
+  },);
   if ((typeof row) === 'symbol')
-    throw new Error('the pinned table holds no n4-highcpu-4 row in northamerica-northeast1',);
+    throw new Error('the price list holds no n4-highcpu-4 row in northamerica-northeast1',);
   return {
     bootDiskType: 'hyperdisk-balanced',
     machineType: 'n4-highcpu-4',
     memoryGiB: 8,
+    priceList: {
+      readOn: '2026-12-19',
+      status: 'current',
+    },
     priceRow: row,
     region: 'northamerica-northeast1',
     vcpus: 4,
@@ -255,11 +267,17 @@ await describe({
           model: 'STANDARD',
         },),).toContain('0.168556392 USD per hour',);
         /**
-         A standard create in a region whose standard rate was not measured.
+         A standard create in another region, whose standard rate the price list carries.
          */
-        const iowaRow = gcloudPriceRowOf({ machineType: 'n4-highcpu-4', region: 'us-central1', },);
+        const iowaRow = gcloudPriceRowOf({
+          machineType: 'n4-highcpu-4',
+          memoryGiB: 8,
+          prices: fixtureGcloudPriceListRead(),
+          region: 'us-central1',
+          vcpus: 4,
+        },);
         if ((typeof iowaRow) === 'symbol')
-          throw new Error('the pinned table holds no n4-highcpu-4 row in us-central1',);
+          throw new Error('the price list holds no n4-highcpu-4 row in us-central1',);
         const iowaStandard = describeGcloudCreate({
           attempt: montrealAttempt({
             machineType: 'n4-highcpu-4',
@@ -271,7 +289,7 @@ await describe({
           fullName: 'mvm-dev',
           model: 'STANDARD',
         },);
-        expect(iowaStandard,).toContain('the standard price is unmeasured',);
+        expect(iowaStandard,).toContain('0.15308 USD per hour',);
         expect(iowaStandard,).toContain('2026-12-19',);
       },
     },),
@@ -559,7 +577,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('trying standard in the same zone',);
+        expect(result.stdout,).toContain('trying the next priced option',);
         expect(result.stdout,).toContain('STANDARD',);
         expect(result.stdout,).toContain('0.168556392 USD per hour',);
         expect(result.stdout,).toContain('Google Cloud',);
@@ -578,7 +596,7 @@ await describe({
       },
     },),
     it({
-      name: 'moves to the next zone when standard also refuses capacity in the first zone',
+      name: 'moves to the next priced zone spot before a dearer standard when the first spot refuses capacity',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -607,7 +625,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('trying the next zone',);
+        expect(result.stdout,).toContain('trying the next priced option',);
         expect(result.stdout,).toContain('in northamerica-northeast1-b',);
         /**
          Create calls the stand-in recorded.
@@ -615,8 +633,11 @@ await describe({
         const calls = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(calls,).toHaveLength(3,);
-        expect(calls.at(2,),).toContain('--zone=northamerica-northeast1-b',);
+        expect(calls,).toHaveLength(2,);
+        expect(calls.at(0,),).toContain('--zone=northamerica-northeast1-a',);
+        expect(calls.at(0,),).toContain('--provisioning-model=SPOT',);
+        expect(calls.at(1,),).toContain('--zone=northamerica-northeast1-b',);
+        expect(calls.at(1,),).toContain('--provisioning-model=SPOT',);
         expect((await readGcloudWorld({ state, },)).instances?.at(0,)?.zone,).toBe('northamerica-northeast1-b',);
       },
     },),

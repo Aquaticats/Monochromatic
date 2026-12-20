@@ -229,6 +229,14 @@ including "I",
 as the human typing,
 even in handovers.
 
+OWV:
+Treat each word the owner chose as possibly deliberate:
+before rewording it,
+find what it implies (scope,
+length,
+strength) and keep that.
+Paraphrase freely once the meaning survives.
+
 SRC:
 Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,
@@ -374,6 +382,17 @@ Find what its maker knew or heard that made it sensible;
 keep,
 question or fix that.
 
+IPM:
+Before acting on any work item (issue,
+finding,
+record,
+plan,
+request),
+check its premise against the current skills and decisions;
+one they contradict is not done:
+answer or close it,
+quoting them.
+
 HLD:
 A precaution that makes work wait (a hold,
 freeze,
@@ -422,7 +441,7 @@ work never waits for room.
 
 BG1:
 Conserve every resource,
-even free ones:
+free ones too:
 time,
 attention,
 energy,
@@ -430,8 +449,9 @@ compute,
 storage,
 bandwidth,
 money.
-Take the cheapest step that covers the risk,
-and justify extra work by what it catches.
+Cut waste unasked:
+take the cheapest step covering the risk;
+justify extra work by what it catches.
 
 BG2:
 Rerun,
@@ -513,12 +533,14 @@ Report the ratio to the control and its range;
 give absolute times only as context.
 
 ASK:
-Ask about user-facing choices no measurement settles:
-preferred behavior,
+Ask about choices no measurement or record settles:
+behavior,
 features,
 destructive actions,
 values.
-Decide and note internal test or fixture choices with no end-user effect.
+Block on the answer:
+waiting almost always beats a rabbit hole.
+Decide internal test choices.
 
 QGR:
 Even while grilling,
