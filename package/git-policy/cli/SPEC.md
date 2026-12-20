@@ -2449,7 +2449,8 @@ the number of paths `git --no-optional-locks status --porcelain=v1 --untracked-f
 and the first of them,
 with control characters shown as `?`;
 the remedy is to commit or stash);
-a running Git command in a source a snapshot does not restore, such as a linked worktree (its `index.lock` exists;
+a running Git command in a source a snapshot does not restore,
+such as a linked worktree (its `index.lock` exists;
 the remedy is to add again when it has finished);
 an unfinished operation (a merge,
 cherry-pick,

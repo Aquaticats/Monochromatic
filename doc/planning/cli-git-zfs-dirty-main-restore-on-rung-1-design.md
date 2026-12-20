@@ -702,7 +702,8 @@ with path and line.
 - The restore's promise:
 `package/git-policy/cli/SPEC.md:1253` says "the new worktree is restored to what `git worktree add` makes from a clean checkout".
 - The refusals that survive a dirty source:
-`SPEC.md`, "Snapshot of a main checkout with uncommitted changes",
+`SPEC.md`,
+  "Snapshot of a main checkout with uncommitted changes",
 "an operation in progress other than a held `index.lock`" (a held lock is snapshotted like a source with changes,
 its copied lock goes with the copied Git administration into the trash and the restore's proof decides),
 "any unmerged,

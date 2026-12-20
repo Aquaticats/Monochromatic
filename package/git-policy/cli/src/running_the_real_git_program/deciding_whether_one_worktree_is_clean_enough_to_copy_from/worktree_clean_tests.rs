@@ -586,7 +586,8 @@ fn only_ordinary_changes_are_restorable() {
 /// assume-unchanged or submodule entry that comes later,
 /// and an operation in progress is never restorable;
 /// an ordinary change is,
-/// and so is a held `index.lock`, whose whole index file the restore reads;
+/// and so is a held `index.lock`,
+/// whose whole index file the restore reads;
 /// an ordinary change names `HEAD` with no index bytes.
 #[test]
 fn a_dirty_source_is_found_only_when_nothing_a_reset_cannot_undo_hides_in_it() {

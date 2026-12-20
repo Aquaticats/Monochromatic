@@ -1042,7 +1042,8 @@ fn the_preflight_serves_a_held_index_lock(
 ///  An add whose main checkout holds the commit service's marked `index.lock` is served as a dirty source,
 ///  with no wait and no refusal.
 /// Why:
-///  Issue 7120: a commit landing in the checkout holds this marked lock,
+///  Issue 7120:
+///  a commit landing in the checkout holds this marked lock,
 ///  and the wrapper refused the add's source before the restore's own proof could decide.
 ///  The marker is written by the service's own builder,
 ///  so the lock carries the shape the service writes.
