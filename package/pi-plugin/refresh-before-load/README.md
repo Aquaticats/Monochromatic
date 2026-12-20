@@ -41,7 +41,8 @@ Read from the installed `@earendil-works/pi-coding-agent` 1.10.0:
   which awaits `loadExtensionModule` (`:571-582`),
   and `initializeExtension` awaits `factory(load.api)` (`:551-565`).
   `docs/extensions.md:213` says:
-  "If the factory returns a `Promise`, Pi awaits it before continuing startup."
+  "If the factory returns a `Promise`,
+  Pi awaits it before continuing startup."
 - **A settings `extensions` entry loads before a `packages` entry.**
   `dist/core/package-manager.js:66-85`
   ranks a user settings entry 2 and a package resource 4,
