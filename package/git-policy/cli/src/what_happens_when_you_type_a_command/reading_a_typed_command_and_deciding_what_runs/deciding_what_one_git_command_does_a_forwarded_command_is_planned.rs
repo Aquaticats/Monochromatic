@@ -203,9 +203,7 @@ fn destination_under(
     current: &std::path::Path,
     operands: &[&OsString],
 ) -> Option<PathBuf> {
-    let Some(first) = operands.first() else {
-        return None;
-    };
+    let first = operands.first()?;
     return Some(current.join(first.as_os_str()));
 }
 
