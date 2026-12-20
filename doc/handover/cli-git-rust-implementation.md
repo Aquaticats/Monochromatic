@@ -98,8 +98,13 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the indexless-worktree removal at 22:55:44
   and issue 7025's step two at 22:58:25.
   The wrapper lint round landed at 23:04:24 and round 5 at 23:16:40.
-  Rounds 4b and 6 run
-  (round 6 started at 23:18 from the queue),
+  Round 4b landed at 23:23:36:
+  container routes on this workstation (Podman),
+  Beam (its plain sandbox) and Google Cloud (Cloud Run jobs),
+  and a job runs in a virtual machine only when it declares a need for one.
+  Round 6 runs
+  (started at 23:18 from the queue);
+  round 7 follows it.
   and issue 1109 waits on its branch (see its item).
   Rounds 6 and 7 follow round 5.
 - **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
