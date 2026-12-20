@@ -250,6 +250,25 @@ await describe({
       },),
     },),
     describe({
+      name: 'the linter line every frame carries',
+      children: [
+        it({
+          name: 'names only the chromapm exposure folder in every frame',
+          fn: async () => {
+            // The retired folder name is assembled here so the live repository holds no such line.
+            const retired: string = `@CHECKOUT@/.cache/${['toolchain', 'bin',].join('-',)}`;
+            for (const frame of ROUND_FRAME_NAMES) {
+              const text = frameTextOf({ frame, },);
+              expect(text,).toContain(
+                'run the repository\'s linter from your worktree\'s root on every file you changed (`@CHECKOUT@/.cache/chromapm-bin/monochromatic-lint <path>`)',
+              );
+              expect(text,).not.toContain(retired,);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'a prompt written from each frame',
       children: [
         ...ROUND_FRAME_NAMES.map(function writesOne(frame,) {

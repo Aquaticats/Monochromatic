@@ -9,7 +9,6 @@
  @module
  */
 
-import { access, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -31,7 +30,6 @@ import {
   holdsSameRustCodeOutsideComments,
   holdsSameRustWords,
 } from './the-comments-and-words-of-a-rust-source-file.ts';
-import { errorCodeOf, } from './error-code-of.ts';
 
 //region Constants
 
@@ -60,16 +58,6 @@ const LINTER_TIMEOUT_MILLISECONDS = LINTER_TIMEOUT_SECONDS * MILLISECONDS_PER_SE
 const LINTER_PATH_PARTS: readonly string[] = [
   '.cache',
   'chromapm-bin',
-  'monochromatic-lint',
-];
-
-/**
- The older exposure folder of the checkout, from which an installed linter still runs while the checkout has not yet
- been changed by the new chromapm release.
- */
-const LEGACY_LINTER_PATH_PARTS: readonly string[] = [
-  '.cache',
-  'toolchain-bin',
   'monochromatic-lint',
 ];
 
@@ -161,35 +149,6 @@ function commitMessageOf({ runName, }: { readonly runName: string },): string {
 }
 
 /**
- The code the operating system gives a path that is not there.
- */
-const MISSING_PATH_CODE = 'ENOENT';
-
-/**
- Whether a file is at `path`.
-
- Why: only a missing file makes the fixer fall back to the older folder, so every other refusal of the check is thrown.
-
- @param path - linter path the fixer would run, checked before it is chosen
-
- @returns whether that path names a file, so a missing one chooses the older folder
-
- @throws any refusal other than a missing path, which says nothing about where the linter is
- */
-async function aFileIsAt(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/**
  Runs the fixer over the files, checks that each changed file holds the same words, and commits the ones it changed.
  Expects the files' bytes from before the fixer ran and puts them back whenever the step cannot finish.
 
@@ -222,22 +181,12 @@ export async function fixAndCommitOf({
   readonly notes: readonly string[];
 },): Promise<MarkdownLineBreaksAnswer> {
   /**
-   The line the fixer was asked to run: the new exposure folder, or the older one while the checkout has not yet been
-   changed by the new chromapm release.
+   The linter the fixer runs, in the checkout's chromapm exposure folder.
    */
-  const newLinter = join(
+  const linter = join(
     request.checkoutFolder,
     ...LINTER_PATH_PARTS,
   );
-  /**
-   The linter the fixer runs: the new exposure folder's when it holds one, the older folder's otherwise.
-   */
-  const linter = (await aFileIsAt(newLinter,))
-    ? newLinter
-    : join(
-      request.checkoutFolder,
-      ...LEGACY_LINTER_PATH_PARTS,
-    );
   try {
     /**
      What the fixer answered.
