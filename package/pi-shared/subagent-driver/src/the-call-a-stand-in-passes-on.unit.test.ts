@@ -65,6 +65,14 @@ exit \${MONOCHROMATIC_TEST_REFUSAL_STATUS}
 `;
 
 /**
+ A guard that answers with two words to put in front of a call's own words, one per line after the real tool's path.
+ */
+const ANSWERS_TWO_WORDS = `#!/bin/sh
+# What: writes the plan with two prefix words this test is measuring.
+printf '%s\\n%s\\n%s' "$MONOCHROMATIC_TEST_REAL_TOOL" "$MONOCHROMATIC_TEST_FIRST_IN_FRONT" "$MONOCHROMATIC_TEST_SECOND_IN_FRONT"
+`;
+
+/**
  A guard that ends without saying anything, either with no trouble at all or with a status of its own.
  */
 const SAYS_NOTHING_AND_ENDS = `#!/bin/sh
@@ -310,6 +318,38 @@ await describe({
             expect(run.status,).toBe(3,);
             // The guard's word stands in front of the call's own words, and the call's words are its own.
             expect(await readFile(record, 'utf8',),).toBe('--no-ask-password\n--user\n--scope\n--\ntrue\n',);
+          },
+        },),
+        it({
+          name: 'runs the tool with every word the guard put in front of the call\'s own words, one per line',
+          fn: async () => {
+            await using made = await makeTheShell('runs-the-tool-with-two-words',);
+            /**
+             The record the tool writes its own words to.
+             */
+            const record = join(made.folder, 'the-words-the-tool-was-handed',);
+            /**
+             The tool the guard names.
+             */
+            const tool = await writeAProgram({ path: join(made.folder, 'a-real-tool',), text: RECORDS_ITS_WORDS, },);
+            /**
+             The guard the shell asks.
+             */
+            const entry = await writeAProgram({ path: join(made.folder, 'a-guard-with-two-words',), text: ANSWERS_TWO_WORDS, },);
+            const program = await shellForGuard({ made, entry, },);
+            const run = runThroughTheLink({
+              program,
+              words: ['--user', '--scope', '--', 'true',],
+              environment: {
+                PATH: '/usr/bin:/bin',
+                MONOCHROMATIC_TEST_REAL_TOOL: tool,
+                MONOCHROMATIC_TEST_FIRST_IN_FRONT: '--slice=agent.slice',
+                MONOCHROMATIC_TEST_SECOND_IN_FRONT: '--unit=pi-demo-1',
+                MONOCHROMATIC_TEST_RECORD: record,
+              },
+            });
+            expect(run.status,).toBe(3,);
+            expect(await readFile(record, 'utf8',),).toBe('--slice=agent.slice\n--unit=pi-demo-1\n--user\n--scope\n--\ntrue\n',);
           },
         },),
         it({

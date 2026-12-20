@@ -108,6 +108,11 @@ export {
 } from './socket-under-the-temporary-folder-of-a-run.ts';
 export { endingLineOf, } from './the-line-a-driver-ends-with.ts';
 export {
+  type UnitsEnded,
+  endTheUnitsOfARun,
+  unitsRecordedIn,
+} from './ending-the-units-a-run-started.ts';
+export {
   type Clock,
   machineClock,
 } from './the-clock-a-connection-reads.ts';
