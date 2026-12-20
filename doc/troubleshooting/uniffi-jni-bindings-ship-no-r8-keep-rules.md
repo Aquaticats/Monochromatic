@@ -79,8 +79,8 @@ A search of the UniFFI tree at `v0.33.0` and at `main` for `proguard`,
 In this repository,
 `package/music-player/android-app/app/build.gradle.kts:120-126` sets
 `isMinifyEnabled = true` and passes `proguard-rules.pro` to `proguardFiles`,
-and the current `package/music-player/android-app/app/proguard-rules.pro` holds rules for
-`NativeBridge` and `HeadingMetrics` only.
+and before the UniFFI rules `package/music-player/android-app/app/proguard-rules.pro` held rules for `NativeBridge`,
+`HeadingMetrics` and `PeakCacheFileOpener` only.
 
 ### Native methods are bound by the exact JVM class and method name
 
@@ -342,7 +342,8 @@ No upstream change is proposed.
   not an Android archive with consumer rules,
   and searches of the UniFFI tree at `v0.33.0` and `main` found no ProGuard or R8 rule file.
 - Testing only with the app's existing `proguard-rules.pro` entries:
-  those cover `NativeBridge` and `HeadingMetrics`,
+  those cover `NativeBridge`,
+  `HeadingMetrics` and `PeakCacheFileOpener`,
   not the generated UniFFI classes.
 
 ## Upstream filing decision
