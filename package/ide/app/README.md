@@ -3963,7 +3963,7 @@ and a frame scaled down keeps the coverage of its edges).
 `minimap-aim-drag-start`,
 and `overscan-early-return`.
 
-Two native tests failed in full runs of the suite that run its tests in parallel (`pants --no-pantsd export-codegen //package/ide/app:test.native` without a
+Two native tests failed in full runs of the suite that run its tests in parallel (`pants --no-pantsd run //package/ide/app:test.native` without a
 filter;
 a filtered run is serial,
 and none of its 42 runs on this branch or on `main` failed).

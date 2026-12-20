@@ -21,6 +21,7 @@ import type {
   CheckEffects,
   CheckKind,
   CheckResult,
+  FirstError,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
 
@@ -39,6 +40,28 @@ export const CHECK_KINDS: readonly CheckKind[] = [
   'rust',
   'typescript',
 ];
+
+/**
+ The text a failed check's report line carries: its first error's bounded excerpt, or the bounded output tail when no
+ line started a recognised error.
+
+ @param found - the first error, or {@link NO_ERROR_IN_OUTPUT}
+
+ @param outputTail - the bounded last lines of the check's output, absent when none were kept
+
+ @returns the error text, empty when neither is present
+ */
+function errorTextForLog({
+  found,
+  outputTail,
+}: {
+  readonly found: FirstError | typeof NO_ERROR_IN_OUTPUT;
+  readonly outputTail?: string;
+},): string {
+  if (found !== NO_ERROR_IN_OUTPUT)
+    return found.excerpt;
+  return outputTail ?? '';
+}
 
 /**
  Runs one check, or skips it when the pass is out of time.
@@ -98,9 +121,21 @@ export async function runOneCheck({
      error it saw before the stop: that line is often the only thing that says what it was waiting on.
      */
     const found = status === 'passed' ? NO_ERROR_IN_OUTPUT : outcome.firstError ?? NO_ERROR_IN_OUTPUT;
+    /**
+     The check's own error text that the journal keeps, bounded for a failure that printed no recognised error line by
+     the output tail's own bound and otherwise by the first error's excerpt.
+     */
+    const errorText = status === 'passed' ? '' : errorTextForLog({
+      found,
+      ...outcome.outputTail === undefined ? {} : { outputTail: outcome.outputTail, },
+    },);
     log(`check ${status} in ${outcome.seconds} s: ${check.package} ${check.task}${
       found === NO_ERROR_IN_OUTPUT ? '' : ` (${found.code === '' ? found.message : found.code})`
     }`,);
+    // The check's own error text is kept on its own line, bounded, so a failure that printed a code still says what it
+    // was without running the check again.
+    if (errorText !== '')
+      log(errorText,);
     // A build is named on a line of its own, so a red that is the build's is never read as the package's type error.
     if (built !== undefined) {
       /**
@@ -110,6 +145,12 @@ export async function runOneCheck({
         ? ''
         : ` (${causeOf(built.firstError,)})`;
       log(`the build ${built.outcome} in ${built.seconds} s: ${built.command}${buildError}`,);
+      /**
+       The build's own first error, absent when it printed none.
+       */
+      const buildFirstError = built.firstError;
+      if (buildFirstError !== undefined)
+        log(buildFirstError.excerpt,);
     }
     // The one command a package's own combined task runs is named with it, because that command and not the check's
     // task is what a person reproduces, and because one exit status cannot say which of its two steps failed.
@@ -129,6 +170,7 @@ export async function runOneCheck({
       status,
       seconds: outcome.seconds,
       ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
+      ...outcome.outputTail === undefined ? {} : { outputTail: outcome.outputTail, },
       ...built === undefined ? {} : { build: built, },
       ...outcome.toolFailure === undefined ? {} : { toolFailure: outcome.toolFailure, },
       ...outcome.printedOutput === undefined ? {} : { printedOutput: outcome.printedOutput, },

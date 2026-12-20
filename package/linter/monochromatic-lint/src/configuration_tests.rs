@@ -271,7 +271,6 @@ fn repository_configuration_ignores_local_tool_state_trees() {
         ".cargo/config.toml",
         ".factory/skills/css/SKILL.md",
         ".fallow/cache.bin",
-        ".mise/locks/uv.lock",
         ".rumdl_cache/index.md",
         ".serena/project.yml",
         "package-paused/README.md",

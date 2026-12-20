@@ -363,19 +363,34 @@ export function lockCatalogVersionOf({
  One package a hold puts back: the version the resolution installed, the version the lock held, and what the workspace
  declared before the hold was written.
  */
-export type HeldPackage = {
+export type HeldAtVersion = {
   /**
    The package name.
    */
   readonly name: string;
   /**
+   The version the hold kept the package at.
+   */
+  readonly kept: string;
+  /**
+   The version a failed resolution installed, when a peer conflict made the hold put the package back.
+   */
+  readonly installed?: string;
+  /**
+   The value the workspace declared before a peer hold wrote its pin, when one did.
+   */
+  readonly declared?: string;
+};
+
+/**
+ One package a hold puts back: the version the resolution installed, the version the lock held, and what the workspace
+ declared before the hold was written.
+ */
+export type HeldPackage = HeldAtVersion & {
+  /**
    The version the failed resolution installed, which the peers around it refuse.
    */
   readonly installed: string;
-  /**
-   The version the lock held, which the hold puts back.
-   */
-  readonly kept: string;
   /**
    The value the default catalog declared, which the run writes back when it lifts the hold.
    */

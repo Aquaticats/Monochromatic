@@ -552,7 +552,7 @@ fn a_machine_without_cargo_dylint_skips_everything() {
         output.stderr
     );
     assert!(
-        output.stderr.contains("pants --no-pantsd export-codegen //:chromapm.install"),
+        output.stderr.contains("pants --no-pantsd run //:chromapm.install"),
         "{}",
         output.stderr
     );
@@ -624,7 +624,7 @@ fn a_machine_without_cargo_dylint_still_lints_and_names_the_omission() {
         output.stderr
     );
     assert!(
-        output.stderr.contains("pants --no-pantsd export-codegen //:chromapm.install"),
+        output.stderr.contains("pants --no-pantsd run //:chromapm.install"),
         "{}",
         output.stderr
     );
@@ -648,7 +648,7 @@ fn a_stale_installed_cargo_fails_the_run_with_status_two() {
         output.stdout
     );
     assert!(
-        output.stdout.contains("pants --no-pantsd export-codegen //:chromapm.install"),
+        output.stdout.contains("pants --no-pantsd run //:chromapm.install"),
         "{}",
         output.stdout
     );

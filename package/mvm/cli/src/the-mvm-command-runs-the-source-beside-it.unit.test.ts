@@ -9,7 +9,7 @@
  (issue 6655). Nothing said so, and a decision recorded as shipped did not reach a guest
  for two days.
 
- So the manifest's `bin` names `src/cli.ts`, which is the file `pants --no-pantsd export-codegen
+ So the manifest's `bin` names `src/cli.ts`, which is the file `pants --no-pantsd run
  //package/mvm/cli:run` already runs, and Node strips its types on the way in. No build
  output sits between the command and its source, so no build can be older than the code a
  person's `mvm` runs.

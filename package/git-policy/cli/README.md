@@ -10709,7 +10709,7 @@ so the gate does not pass today.
   a release is dispatched,
   awaited and installed as before,
   on the pass's report;
-  then `pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
+  then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
   and `native:gate:verdict` reads its verdict.
   The verdict is recorded with the release in this file.
@@ -10718,7 +10718,7 @@ so the gate does not pass today.
 
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.gate -- <worktree name or full path> <label>
-pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip
+pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
 pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 

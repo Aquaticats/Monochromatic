@@ -853,9 +853,9 @@ which is where this project's guests run since the owner's answer of 2026-11-28:
 
 ```sh
 # package/git-policy/cli: the word in the environment, reaching the driver through the task's own command
-MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --name forced-act-ovh
+MVM_BACKEND=ovh pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- create --name forced-act-ovh
 # package/git-policy/cli: the same word on the driver's own command line
-pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --backend ovh --name forced-act-ovh
+pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- create --backend ovh --name forced-act-ovh
 ```
 
 A driver started by hand names it the same way,
@@ -1358,7 +1358,7 @@ and pulls its log as `store-fsync.log`.
 
 ```sh
 # package/git-policy/cli
-pants --no-pantsd run //package/git-policy/cli:e2e.mount-git-worktree-clone-datasets -- all --backend ovh
+pants --no-pantsd export-codegen //package/git-policy/cli:e2e.mount-git-worktree-clone-datasets -- all --backend ovh
 ```
 
 The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver expects,
@@ -3315,7 +3315,7 @@ which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud insta
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
+MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
 ```
 
 The size a guest round names is `b3-8-flex`:
@@ -3443,7 +3443,7 @@ Run the build where Cargo's cache is warm.
 
 ```sh
 # From the repository root with an existing trusted archive
-pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- check --test-archive "$archive"
+pants --no-pantsd export-codegen //package/git-policy/cli:e2e.lost-event-triggers -- check --test-archive "$archive"
 ```
 
 The host check needs no guest backend.
@@ -3458,7 +3458,7 @@ It does not establish the source revision or the archive's origin.
 
 ```sh
 # From the repository root with a unique guest name and an absolute log folder
-MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- all \
+MVM_BACKEND=ovh pants --no-pantsd export-codegen //package/git-policy/cli:e2e.lost-event-triggers -- all \
   --name "$guest" --log-dir "$logs" --test-archive "$archive"
 ```
 
@@ -3751,8 +3751,8 @@ Both were run with the same words:
 
 ```sh
 # package/git-policy/cli
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
 ```
 
 At the tree before the change the arm failed,
@@ -3855,19 +3855,19 @@ each read from the modification time of the log that step wrote
 
 ```sh
 # package/git-policy/cli: one guest, prepared once
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --name zb-1 --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- prepare --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- create --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- prepare --name zb-1 --log-dir <dir>
 # main's tree at 012c437ae4: the phase's red
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-a>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-a>
 # this branch: the phase's green
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-b>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-b>
 # this branch with the holder taken out of the control: the phase's red
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-d>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-d>
 # the typed command's three arms, behind one build of the other test target
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name zb-1 --log-dir <dir-c>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name zb-1 --log-dir <dir-c>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- build --name zb-1 --log-dir <dir-c>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name zb-1 --log-dir <dir-c>
 # and the machine away by its name
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- destroy --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.forced-act -- destroy --name zb-1 --log-dir <dir>
 ```
 
 The steps' own wall times,

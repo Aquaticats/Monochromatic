@@ -148,7 +148,7 @@ function theCommandRunsTheSourceBesideItPlugin(): TheCommandRunsTheSourceBesideI
  TODO: deprecate Optique
  the bin uses `@optique/run`, so the bundle is node-only.
 
- `package.json#bin` points at `src/cli.ts`, so `mvm` runs TypeScript the way `pants --no-pantsd export-codegen
+ `package.json#bin` points at `src/cli.ts`, so `mvm` runs TypeScript the way `pants --no-pantsd run
  //package/mvm/cli:run` already does and no build can leave the command running code older
  than the source beside it. The build still emits `dist/final/node/cli.mjs`, as a launcher
  running that source, because a `node_modules/.bin/mvm` shim written by an older install

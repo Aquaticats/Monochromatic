@@ -136,6 +136,7 @@ export function scriptedChecks({
         exitCode: script?.exitCode ?? 0,
         timedOut: script?.timedOut ?? false,
         seconds,
+        outputTail: script?.output ?? '',
         printedOutput: output.trim() !== '',
         ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
         ...toolFailure === '' ? {} : { toolFailure, },
