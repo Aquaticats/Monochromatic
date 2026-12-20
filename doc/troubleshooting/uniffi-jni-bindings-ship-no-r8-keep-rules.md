@@ -372,8 +372,8 @@ The `.out-of-scope/` directory has no entry for UniFFI or binding generators.
   No signal found in the source or tracker;
   no rule file is present at `main`.
 - Have we prototyped a minimal fix?
-  The workaround is in the consuming app's rule file and was tested by the prototype with ProGuard 7.10.0,
-  not with R8.
+  The workaround is in the consuming app's rule file and was tested by the prototype with ProGuard 7.10.0
+  and by the Step 6 Android round with R8 9.5.29 in the app's release build.
 
 No draft issue is prepared;
 nothing is fileable as-is.
