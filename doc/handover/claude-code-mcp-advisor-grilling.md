@@ -677,16 +677,45 @@ The owner saw these as Q39 and Q40 and answered that they stand.
 ## Work underway
 
 The order is the planning document's "Order of work".
-Nothing of it is done yet.
+The tracking issue is `gh issue list --search "advisor: an MCP server that gives Claude Code an advisor tool"`.
+Started 2026-12-20;
+nothing has landed yet.
 
-- Next:
-  the probe of a call made from a script in an interactive Code Mode session,
-  which needs a child session started with `spawn-claude`.
-- Ready beside it,
-  because they wait for no probe:
-  the tests that pin the cost-dismissal reader's present output,
-  the move of the advisor packages with the split,
-  and the additions to `@monochromatic-dev/mcp-stdio`.
+- Step one,
+  the probe of a call made from a script in an interactive Code Mode session:
+  `spawn-claude` could not find the interviewing session,
+  because its plugin's hooks were not active there,
+  so the probe session runs with a pseudo-terminal as user unit `advisor-code-mode-probe-second`,
+  and its server writes `codemode-call.json` into the probe scratch folder's `keep`.
+- Step three,
+  the tests that pin the cost-dismissal reader:
+  a Pi run as user unit `pi-pin-cost-dismissal-transcript-reader`,
+  on branch `test/claude-code-plugin-source-pin-the-cost-dismissal-transcript-reader`.
+- Step four,
+  the move of the three advisor packages,
+  without the split:
+  a Pi run as user unit `pi-move-advisor-packages-into-package-advisor`,
+  on branch `refactor/advisor-move-the-three-advisor-packages-into-package-advisor`.
+  When it lands,
+  the session edits the owner's Pi settings and DSH profiles that name the old paths.
+  The split of `reviewer-prompt` and `evidence-size` is a later run.
+- Step six,
+  first half,
+  a tool's `_meta` and the request's `_meta` for a tool that asks:
+  a Pi run as user unit `pi-mcp-stdio-tool-meta-and-request-meta`,
+  on branch `feat/mcp-stdio-tool-meta-and-request-meta-for-a-tool-that-asks`.
+  A cancel reaching a tool and calls side by side are a later run.
+- Each run's worktree is under `.claude/worktrees`,
+  and each run's report is `summary.json` in its run folder under the owner's scratch.
+  When a unit ends:
+  read its report and its diff,
+  merge its branch into `main`,
+  and remove its worktree and branch.
+- Not started:
+  step two (the other probes),
+  step five (the parser),
+  the rest of step six,
+  and steps seven to twelve.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers
