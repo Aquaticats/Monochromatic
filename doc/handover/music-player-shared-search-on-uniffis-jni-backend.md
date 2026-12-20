@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T11:42:07-05:00)
+## State (2026-12-20T12:02:20-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -44,9 +44,9 @@ and no triple buckets.
 Of the cache's missing parts,
 `main` holds the notice decision,
 the desktop's resume where the keystore gives the secret,
-page-at-a-time reads on the desktop,
+page-at-a-time reads on both apps,
 Android's time and Opus locks,
-and Android's keystore notices.
+and the keystore notices on both apps.
 
 These Pi runs are going,
 each in its own worktree `.claude/worktrees/pi-<name>` and its own unit `pi-<name>`,
@@ -68,32 +68,22 @@ Shared Search:
    the rule for merging parts,
    a cache for one-character answers,
    the path swap across parts.
-- A reviewer from another model vendor is reading
-   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md)
-   before it goes to the owner.
-   Its ranking is ICU4X's collator,
-   then the desktop's key on both apps,
-   then `feruca`,
-   then separate orders;
-   `rust_icu` left at a hard gate.
-   Whether the catalog's trust check accepts the measured ICU4X release has not been run.
+- `icu4x-collator-measured-against-what-ships-with-root-data-and-the-longer-hard-cases`
+   (branch `docs/audit-icu4x-collator-measured-against-what-ships`):
+   the measurements a reviewer from another model vendor asked for after reading
+   [the tie-order proposal](../planning/music-player-shared-search-tie-order-collator-proposal.md),
+   whose last section holds the findings.
+   The largest:
+   the ordering key also orders the folder rail and the folder index on both apps,
+   so the choice is wider than tied Search results;
+   ICU4X's cost was measured against a desktop arm without its ASCII shortcut;
+   and agreement with ICU4J shows nothing about the ICU a device carries.
+   After this run and the matching-text record:
+   the proposal is revised,
+   and the owner is asked about the order and about Rust's Unicode tables together.
 
 The peak cache:
 
-- `music-player-desktop-app-shows-the-keystore-notices`
-   (branch `feat/music-player-desktop-app-shows-the-keystore-notices`):
-   its third run.
-   The session has seen every notice in light and dark with the warning glyph centred,
-   and the "Unlock" button measures 64 by 48 px with hover,
-   pressed and focus states.
-   It was sent back because page reads landed in three files it changes;
-   it merges once its tests pass on that tree.
-   After its merge:
-   the wording it chose for each platform goes into the design record,
-   the notices are driven in the running app in a nested compositor with a session bus of its own and a locked keyring,
-   and the quiet retry of an unreachable keystore is built
-   (the design's section 8a,
-   which no round has built on either app).
 - `music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`
    (branch `feat/music-player-desktop-app-tries-each-folders-locks-as-it-is-listed`):
    the owner's choice in [the answers on the cache][cache-answers],
@@ -102,11 +92,12 @@ The peak cache:
    (branch `feat/music-player-desktop-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
    two screens ahead in the direction of the scroll and one behind.
    Reading the rest of a wide page at idle is not in it.
-- `music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`
-   (branch `feat/music-player-android-app-true-peaks-for-the-screen-come-from-one-page-read`):
-   page-at-a-time reads on Android.
-   After it has merged:
-   read-ahead on Android.
+- `music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`
+   (branch `feat/music-player-android-app-reads-ahead-of-the-scroll-on-a-page-wider-than-one-read`):
+   the same rule on Android,
+   whose page-at-a-time reads are on `main`.
+   A page there passes one unit for all its rows;
+   the round says what a page of more than one unit does.
 
 - `music-player-android-app-keystore-notices-seen-on-the-emulator-in-light-and-dark`
    (branch `test/music-player-android-app-keystore-notices-seen-on-the-emulator`):
@@ -178,10 +169,30 @@ The peak cache:
    so a confirmed break means a commit of ours on the fork,
    and the owner is asked which account holds it.
 - Step 7:
-   the owner's decisions on the order of tied results and on Rust's Unicode tables on Android.
-   The first is asked when the review of the proposal is in.
-   The second is asked with it,
-   once the record of what differs between Kotlin's matching text and the crate's is in.
+   the owner's decisions on the order of names and on Rust's Unicode tables on Android,
+   asked together once the proposal is revised for its review
+   and the record of what differs between Kotlin's matching text and the crate's is in.
+   Reading the collator of a phone and of an emulator at the lowest supported release
+   would show how far a device's order is from ICU4X's;
+   nobody has done it.
+- The quiet retry of an unreachable keystore
+   (the design's section 8a,
+   built on neither app):
+   the round that tries each folder's locks merged,
+   because both change the unlock path in `src/peakcache_service/actor.rs`,
+   and the notices round met conflicts there twice on 2026-12-20 when a neighbour landed first.
+   The desktop first,
+   then Android.
+- Driving the desktop's notices in the running app,
+   with hover,
+   press and keyboard in light and dark,
+   in a nested compositor with a session bus of its own and a locked keyring:
+   memory.
+   The emulator run is capped at 12 GB and the host had 12 GB available at 12:00 (-05:00) on 2026-12-20,
+   so this starts when that run ends.
+   The session has seen the notices' previews in light and dark,
+   with the glyph centred and the "Unlock" button at 64 by 48 px;
+   nobody has driven them in the app.
 - Step 8 and every device check of the cache rounds:
    an Android device.
    `adb devices` listed none on 2026-12-20.

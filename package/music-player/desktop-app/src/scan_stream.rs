@@ -218,6 +218,13 @@ pub(crate) trait BatchListener {
     );
 
     /// What:
+    /// `on_first_album_listed` is called once when the walk has listed the first folder holding audio.
+    /// Why:
+    /// the keystore notice of the launch needs the time the first album was listed,
+    /// and the folder walk is where that listing happens;
+    /// listeners without an interest keep the do-nothing default.
+    fn on_first_album_listed(&mut self) {}
+
     ///     `on_folder_complete` receives one folder's own audio files and their listing metadata after the files are
     ///     sorted,
     ///     before its subfolders are walked.
@@ -268,6 +275,7 @@ pub(crate) fn scan_streaming(
     tracing::info!(root = %root.display(), "folder walk started");
     let mut out: Vec<PathBuf> = Vec::new();
     let mut reported: usize = 0;
+    let mut first_album_listed: bool = false;
     let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let entries = match std::fs::read_dir(&dir) {
@@ -335,6 +343,10 @@ pub(crate) fn scan_streaming(
         }
         sort_naturally(&mut files);
         sort_naturally(&mut subdirs);
+        if !first_album_listed && !files.is_empty() {
+            first_album_listed = true;
+            on_batch.on_first_album_listed();
+        }
         // What:     Build the folder's sorted entry list from the metadata collected above.
         // Why:      The callback reports this folder's own files in walk order before any of its subfolders are listed.
         //

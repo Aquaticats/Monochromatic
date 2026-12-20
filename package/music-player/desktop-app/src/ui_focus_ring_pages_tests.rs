@@ -267,6 +267,7 @@ fn the_toast_button_rings_are_pills_and_circles_inside_the_card_for_an_error_and
             text: text.into(),
             kind,
             action_label: label.into(),
+            dismissible: true,
         };
     };
     let items = vec![

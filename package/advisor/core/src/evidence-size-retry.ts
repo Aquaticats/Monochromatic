@@ -20,12 +20,12 @@ import type {
   ForeignHostCapability,
 } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
 import {
   EVIDENCE_CANNOT_BE_SHORTER,
   shrinkAdvisorEvidence,
-} from './evidence-shrink.ts';
-import { sizeRefusalNumbers, } from './size-refusal-numbers.ts';
+  sizeRefusalNumbers,
+} from '@monochromatic-dev/advisor-evidence-size/ts';
+import { AdvisorOutputCapacityError, } from './context-capacity-error.ts';
 import type {
   AdvisorSizeRefusalReading,
 } from './ports.ts';

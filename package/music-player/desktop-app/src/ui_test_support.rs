@@ -203,10 +203,12 @@ pub(crate) fn fresh_window_at(
     update_state(|state| {
         *state = ScreenState::default();
     });
+    crate::keystore_notices::reset_for_test();
     crate::ui_settings::replace_saver(|_track_rows, _playing| return Ok(()));
     crate::ui_settings::replace_auto_play_saver(|_enabled| return Ok(()));
     crate::ui_text_size::replace_saver(|_sizes| return Ok(()));
     let app = AppWindow::new().expect("the window should build on the testing backend");
+    crate::keystore_notices::attach_window(&app);
     app.window()
         .set_size(slint::LogicalSize::new(width, height));
     app.global::<crate::Theme>().set_scheme_override(1);
