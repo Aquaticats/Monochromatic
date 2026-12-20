@@ -48,6 +48,9 @@ pub(crate) enum OwedDestruction {
     /// The pool still says the dataset is busy,
     /// so the record stays as it is.
     StillBusy,
+    /// This process cannot see the clone's pool,
+    /// so it says nothing and leaves the record to the commit service.
+    CloneNotVisible,
     /// The clone is destroyed and its origin cleanup was attempted.
     Destroyed {
         /// What the origin cleanup attempt did.

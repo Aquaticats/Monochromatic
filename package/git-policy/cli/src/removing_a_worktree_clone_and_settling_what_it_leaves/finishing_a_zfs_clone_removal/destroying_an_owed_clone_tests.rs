@@ -345,6 +345,7 @@ fn said_of(outcome: OwedDestruction) -> String {
             said,
         } => said,
         OwedDestruction::StillBusy => String::from("still busy"),
+        OwedDestruction::CloneNotVisible => String::from("clone not visible"),
         OwedDestruction::Destroyed {
             ..
         } => String::from("destroyed"),
@@ -653,6 +654,98 @@ fn a_reused_name_refuses_with_both_guids() {
     assert!(said.contains(CLONE), "the refusal names the cloned dataset: {said}");
     assert!(said.contains(CLONE_GUID.to_string().as_str()), "the plan's GUID is named: {said}");
     assert!(said.contains(ANOTHER_GUID.to_string().as_str()), "the live GUID is named: {said}");
+    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
+    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
+}
+
+/// A probe whose every read answers `ENOENT`, as a process that cannot see the pool sees it.
+struct UnseenPoolProbe;
+
+impl DatasetReader for UnseenPoolProbe {
+    fn identity(
+        &self,
+        _dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        return Err(no_such_dataset());
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Err(String::from("no such dataset (os error 2)"));
+    }
+}
+
+#[test]
+fn an_owed_clone_in_a_pool_the_process_cannot_see_returns_the_quiet_outcome() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-unseen-pool");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let device: FakeDevice = a_recording_device(
+        Vec::new(),
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: UnseenPoolProbe = UnseenPoolProbe;
+    match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::CloneNotVisible) => {}
+        other => panic!("the unseen pool is quiet: {}", outcome_words(other)),
+    }
+    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
+    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
+}
+
+/// A probe whose pool answers but whose clone parent is truly missing.
+struct MissingParentProbe;
+
+impl DatasetReader for MissingParentProbe {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == POOL {
+            return Ok(identity_of(CLONE_GUID));
+        }
+        return Err(no_such_dataset());
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+#[test]
+fn a_missing_parent_in_a_pool_this_process_can_read_still_refuses() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-missing-parent");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+    let device: FakeDevice = a_recording_device(
+        Vec::new(),
+        Rc::clone(&head_destroyed),
+        Rc::clone(&destroyed_heads),
+    );
+    let probe: MissingParentProbe = MissingParentProbe;
+    let said: String = match destroy_an_owed_clone_with(&device, &probe, &plan) {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        other => panic!("the missing parent is refused: {}", outcome_words(other)),
+    };
+    assert!(
+        said.contains("could not be proved"),
+        "the refusal says the clone's identity was not proved: {said}"
+    );
+    assert!(said.contains(PARENT), "the refusal names the missing parent: {said}");
     assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
     assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");

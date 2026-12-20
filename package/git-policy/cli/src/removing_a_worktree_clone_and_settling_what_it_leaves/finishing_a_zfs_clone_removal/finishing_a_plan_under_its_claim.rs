@@ -316,6 +316,13 @@ pub(super) fn finish_owed_plan_under_the_claim(
             );
             return;
         }
+        OwedDestruction::CloneNotVisible => {
+            lines.push(the_pool_could_not_prove_plan(
+                plan_path,
+                "the process cannot see the clone's pool",
+            ));
+            return;
+        }
         OwedDestruction::Refused {
             said,
         } => {
