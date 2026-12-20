@@ -72,6 +72,11 @@ including the blocked stop above,
 and right messages whose next step was available while a job ran,
 including the two named right blocks and the `ca643bcc` candidate.
 Every message was sent through the same request-building and decision code as the hook.
+The four messages released in the same session at `16:18:45.372Z`,
+`21:13:00.094Z`,
+`21:19:34.849Z` and `21:24:26.354Z` were replayed separately:
+all four were `waits_on_background_work` in every call and none blocked,
+before or after the change.
 
 ### Run-to-run spread on unchanged input
 
@@ -142,9 +147,10 @@ so the simpler wording was kept.
 
 ## Calls
 
-The Gateway received 4,537 paid Decisions requests in total.
+The Gateway received 4,697 paid Decisions requests in total.
 The before-and-after record rests on 480 calls for the real-message baseline,
 480 calls for the real-message after run,
+160 calls for the same-session released messages,
 632 calls for the baseline case replay,
 and 632 calls for the after case replay.
 A candidate case replay used 632 calls,
