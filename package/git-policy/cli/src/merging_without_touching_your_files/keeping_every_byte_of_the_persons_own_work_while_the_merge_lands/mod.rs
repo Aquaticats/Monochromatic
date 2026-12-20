@@ -149,6 +149,9 @@
 //!   the sentences a person reads about the merge another command left open.
 //! - `merge_isolation_apply_findings.rs`:
 //!   the words an isolated merge prints when it could not be finished now.
+//! - `merge_isolation_apply_findings_what_stood_in_the_checkout.rs`:
+//!   what stood in this checkout against a merge's write,
+//!   and the lines for a save that could not be kept or recorded.
 //! - `merge_isolation_save_records_the_ref_that_was_typed.rs`:
 //!   the ref a save keeps for the merge the next command makes again.
 //!
@@ -311,6 +314,10 @@ pub mod merge_isolation_carry_place_write;
 
 /// The words an isolated merge prints when it could not be finished now.
 pub mod merge_isolation_apply_findings;
+
+/// What stood in this checkout against a merge's write,
+/// and the lines for a save that could not be kept or recorded.
+pub mod merge_isolation_apply_findings_what_stood_in_the_checkout;
 
 /// The questions an isolated merge asks Git and the terminal.
 pub mod merge_isolation_git_reads;

@@ -23,8 +23,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 ///  for the daily update's run lock.
 /// Why:
 ///  The daily update names its live holder by process number in its run lock,
-///  and a lock naming no live process is the stale
-///  lock that update itself replaces;
+///  and a lock naming no live process is the stale lock that update itself replaces;
 ///  this probe treats a refusal it cannot read as one that still names a process,
 ///  so the merge is saved rather than written over a holder it cannot prove gone.
 ///
@@ -50,8 +49,7 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
 ///  opened without blocking so a named pipe at the lock's name cannot hold the command.
 /// Why:
 ///  The daily update's run lock is a file another program writes;
-///  reading it through the plain-file reader refuses a pipe and
-///  bounds the bytes,
+///  reading it through the plain-file reader refuses a pipe and bounds the bytes,
 ///  as every record this crate reads does.
 ///
 /// In TS you'd write (pseudocode):
@@ -147,8 +145,7 @@ pub(crate) struct TheRecordAndTheLockLook {
 ///  and its source names the path as `DAILY_UPDATE_LOCK_FILE`
 ///  (`package/monorepo-task/core-exec/src/cache-folder-paths.ts`,
 ///  read there at line 69);
-///  a merge that landed while its holder
-///  lived wrote the checkout under the update's earlier reads.
+///  a merge that landed while its holder lived wrote the checkout under the update's earlier reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +157,7 @@ pub(crate) const DAILY_UPDATE_LOCK_RELATIVE_PATH: &str = ".cache/chromapm-daily-
 ///  The daily update's run lock under `root`.
 /// Why:
 ///  A merge saved for the daily update names the lock it did not wait for,
-///  and recovery asks the same file whether the update
-///  still runs.
+///  and recovery asks the same file whether the update still runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +181,7 @@ pub(crate) fn daily_update_lock_path(root: &Path) -> PathBuf {
 ///  or names one that no longer runs.
 /// Why:
 ///  A fast-forward merge or an isolated merge never writes the checkout while that holder lives,
-///  because the update may write
-///  back a catalog it read before the merge;
+///  because the update may write back a catalog it read before the merge;
 ///  a lock with no live holder holds nothing,
 ///  which is the rule the daily update's own
 ///  `takeRunLock` applies (`package/monorepo-task/core-exec/src/daily-update-lock.ts`).

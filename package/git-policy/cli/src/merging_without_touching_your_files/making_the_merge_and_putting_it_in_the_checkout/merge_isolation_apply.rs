@@ -100,8 +100,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 };
 /// The marker phases a crash control arms.
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
-/// Where Git's words about the wrapper's own fast-forward go now that the run carries no `--quiet`.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_streams;
+/// The report an applied isolated merge ends with,
+/// kept in a file of its own so this one stays inside the code-line limit.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_finished_report::finished_report;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -390,37 +391,13 @@ pub fn apply(
             report_stderr.push_str(a_refused_cleanup(record.as_path()).as_str());
         }
     }
-    // The fast-forward carries no `--quiet`, and what Git says of it ("Updating a..b", "Fast-forward", its diffstat) is about
-    //  the wrapper's own step, not about the merge the person asked for. The person's streams carry exactly what native Git's
-    //  merge prints (the wrapper's lines below), so what Git wrote to standard output about the step is kept in the journal. What
-    //  it wrote to standard error (a warning) still reaches the person, as it did before the option was dropped.
-    record_streams(
-        &["merge", "--ff-only", "--no-edit", new_oid],
-        &moved.stdout,
-        &[],
-    );
-    let mut stdout: String = String::new();
-    if !shape.quiet {
-        // What: the summary native Git prints, `Fast-forward` for a saved fast-forward and the merge strategy's line otherwise.
-        // Why:  a fast-forward saved while the daily update ran is applied here without a merge commit, and its line must say so.
-        if plan.fast_forward {
-            stdout.push_str("Fast-forward\n");
-        } else {
-            stdout.push_str("Merge made by the 'ort' strategy.\n");
-        }
-        if shape.stat.unwrap_or(plan.config.stat)
-            && let Ok(stat) = session.run(&["diff", "--stat", "--summary", old_oid, new_oid])
-        {
-            stdout.push_str(String::from_utf8_lossy(&stat.stdout).as_ref());
-        }
-    }
-    let mut stderr: String = String::from_utf8_lossy(&moved.stderr).into_owned();
-    stderr.push_str(report_stderr.as_str());
-    return Ok(IsolatedMerge::Finished {
-        code: 0,
-        stdout,
-        stderr,
-    });
+    return Ok(finished_report(
+        session,
+        plan,
+        shape,
+        &moved,
+        report_stderr.as_str(),
+    ));
 }
 
 /// Apply controls stay out of the release executable.
