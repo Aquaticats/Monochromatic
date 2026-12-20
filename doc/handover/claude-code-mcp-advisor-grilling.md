@@ -5,8 +5,9 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-The dependency round was answered on 2026-12-20.
-A second round waits for answers.
+Two rounds were answered on 2026-12-20,
+and every dependency is chosen.
+A third round waits for answers.
 Nothing is authorized to be built.
 
 ## Request
@@ -52,6 +53,28 @@ after the session first read `claude -p` as the session that hosts the server:
   Rejected:
   writing the reviewer prompt a second time,
   and taking the whole core with its `@earendil-works/pi-ai` peer dependency for one constant.
+- Q4,
+  what reads the session file:
+  a parser of our own.
+  The owner's answer,
+  to a question about who should search for an existing reader:
+
+  > Write our own parser.
+
+  No search for an existing reader is run,
+  and the Agent SDK's `getSessionMessages()` is not used.
+- Q5,
+  rules for `AGENTS.md`:
+  the owner chose "QPJ (Recommended), XPK (Recommended)" and left the draft named RBH out.
+  QPJ tells a session to read a probe's output for the job before ranking on it.
+  XPK tells a session to split a piece it can use out of a package whose dependencies it should not take.
+  A Pi run adds both on branch `docs/agents-md-rules-on-reading-probe-output-and-splitting-entangled-pieces`,
+  as user unit `pi-agents-md-rules-qpj-xpk`.
+- Q6,
+  pace:
+  the interview goes on.
+  The owner's answer:
+  "Continue while it runs (Recommended)".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -107,9 +130,9 @@ That ranking is withdrawn.
   which is the recursion guard that rule `SPG` in `AGENTS.md` requires.
   It starts with `--strict-mcp-config` and no built-in tools,
   and the server refuses a call made under a marker variable it sets for its reviewer.
-- The choice of what reads the session file goes through the `choosing-technology` skill,
-  because it picks a library or a parser of our own.
-  No reader is recommended until that vet is complete.
+- The parser of session files is a package of its own,
+  and `package/claude-code-plugin/source/src/handler/cost-dismissal/transcript-read.ts` moves onto it where the two overlap.
+  This follows the owner's answer to Q2.
 
 ## Facts the recommendations rest on
 
@@ -208,31 +231,30 @@ The owner's answers so far are quoted under Settled decisions.
 
 ## Questions asked and waiting
 
-Second round,
+Third round,
 asked 2026-12-20:
 
-- Q4,
-  who runs the discovery for the vet of a session-file reader:
-  a Pi run (recommended),
-  a model the owner names,
-  this session,
-  or the owner.
-- Q5,
-  which of three draft rules go into `AGENTS.md`:
-  one against ranking an option higher for being less to build,
-  one on reading a probe's output for the job,
-  one on splitting an entangled piece out of a package.
-- Q6,
-  whether the interview goes on while the vet runs.
+- Q7,
+  what the tool is for beside the built-in advisor:
+  replace it,
+  run both until it turns off,
+  or keep both.
+- Q8,
+  the reviewer's model and who may change it for one call.
+- Q9,
+  what happens when the reviewer's model refuses or fails.
+- Q10,
+  whether the reviewer gets read-only tools or none.
+- Q11,
+  when the calling model is told to call the tool.
+- Q12,
+  the deadline for one call.
+- Q13,
+  where the server's settings live.
 
 ## Questions held for later rounds
 
-- what the tool is for once the built-in advisor ends,
-  and whether the two run side by side until then;
-- the reviewer's model,
-  effort,
-  and what happens when that model refuses or fails;
-- whether the reviewer gets read-only tools or none;
+- the reviewer's effort;
 - which isolation flags the reviewer starts with,
   and which folder it runs in;
 - what the serialized text holds:
@@ -242,19 +264,18 @@ asked 2026-12-20:
 - what happens when the text is larger than the reviewer's context;
 - which pieces are split out of `package/agent-harness-shared/advisor`,
   and the name and path of the package that receives them;
-- the tool's parameters and the guidance that tells the calling model when to call it;
-- the deadline for one call;
-- the server package's path and name,
-  how it is registered,
+- what a subagent caller gets;
+- the names and paths of the server package and the parser package,
+  how the server is registered,
   and which permission rule lets headless sessions call it;
-- where its settings live;
 - how the finished server is verified.
 
 ## Next step
 
-Take the owner's answers to the second round,
-start the vet's discovery with whoever the owner names,
-then ask the next round.
+Take the owner's answers to the third round.
+When unit `pi-agents-md-rules-qpj-xpk` ends,
+read its report in its run folder's `summary.json`,
+merge its branch into `main` and remove its worktree.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers
