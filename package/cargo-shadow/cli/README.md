@@ -5198,15 +5198,17 @@ and the list of statuses is under [What the test task's status says](#what-the-t
 ### The Pants `test` task's own runtime and container
 
 The Pants `test` target sets `CARGO_SHADOW_TESTS_OWN_RUNTIME=1`.
-`bin/test-suite.ts` then runs every host `cargo nextest` child with a disposable `XDG_RUNTIME_DIR` under `target/test-runs`
+`bin/test-suite.ts` then runs every host `cargo nextest` child with a disposable `XDG_RUNTIME_DIR`
+under `target/test-runs`
 and without `DBUS_SESSION_BUS_ADDRESS`,
 so no host test reads this account's `/run/user/<uid>` or its session bus.
 Where the question has no host answer,
 the task runs the tests it left out in a rootless `podman` container
 (`docker.io/cachyos/cachyos-v4:latest`,
 4 CPUs, 6 GiB memory, 8,192 processes, disk weight 10;
-the limits are the recipe of [`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`](doc/the-route-question-that-is-asked-again-when-one-ask-fails.md))
-whose system manager is PID 1 and whose own user manager runs as uid 1000 with `/run/user/1000` and a private session bus.
+the limits are the recipe of [the route question document](doc/the-route-question-that-is-asked-again-when-one-ask-fails.md))
+whose system manager is PID 1 and whose own user manager runs as uid 1000
+with `/run/user/1000` and a private session bus.
 Each contained test runs as its own `systemd-run --user` service,
 with the binaries and test scratch under `/opt/cargo-shadow-tests`,
 a path the host's AppArmor profile for `systemd-run` allows executing (`/opt/*/**`).
@@ -5221,8 +5223,13 @@ The same command measured on 2026-12-19 before this change printed
 `Summary [  74.466s] 1557 tests run: 1557 passed, 205 skipped`,
 listed the 175 tests it left out,
 and ended `69` in the suite's own words (Pants reported failure).
-After the change it printed
-`cargo-shadow tests: 1732 tests ran (1557 on the host and 175 in a container with its own user manager): 1732 passed, 0 failed, 30 skipped.`
+After the change it printed:
+
+```text
+# package/cargo-shadow/cli/README.md
+cargo-shadow tests: 1732 tests ran (1557 on the host and 175 in a container with its own user manager): 1732 passed, 0 failed, 30 skipped.
+```
+
 and ended `0`.
 
 The same line is used by a control that needs more than a scope.
