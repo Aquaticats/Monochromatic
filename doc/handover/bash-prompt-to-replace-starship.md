@@ -1,21 +1,18 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T10:15:00-05:00.
+State on 2026-12-20T10:41:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
-## A run still going
+## Runs still going
 
 Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
 When one ends,
 read `summary.json` in its run folder and what it committed.
 
-- `pi-prototype-before-enter-in-full-under-flyline-1` tests in a container whether `before-enter` can rewrite,
-  warn,
-  ask and refuse under Flyline,
-  and writes what it showed to
-  `doc/planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md`.
+- `pi-vet-bash-line-editors-for-independent-prompt-segments-4` records in the vet report what the `before-enter` test showed for Flyline.
+- `pi-vet-readline-kept-for-independent-prompt-segments-2` records in the readline evidence file what the repaint prototype showed.
 
 ## The Flyline vet is in
 
@@ -61,6 +58,20 @@ clear screen,
 a forced display),
 when a row was wider than the window,
 and when a segment arrived after Enter.
+It ran under `tmux` in a container,
+not in OdyTTY.
+
+## The before-enter test under Flyline is in
+
+[Its evidence file](../planning/bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md) finds that `before-enter` works in part under Flyline `v1.11.0` as shipped.
+Rewriting,
+warning and asking gave the same commands,
+files and history as under readline.
+Refusing a line was only approximated,
+the answer that keeps a line for editing ran it,
+and Ctrl+C while a check ran left the shell unusable.
+A small change to Flyline made refusing and editing work;
+the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
