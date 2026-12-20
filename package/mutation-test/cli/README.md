@@ -73,10 +73,14 @@ Each mutant is checked with `/baked/node_modules/.bin/tsrs --noEmit --project .`
 shard container (incrementality comes from the package tsconfig's build-info settings,
 warmed by the baseline check);
 non-compiling mutants are reported as compileError and skip test execution.
-Only tsrs exit status 2, its diagnostics status, marks a mutant as a compileError.
-Any other failure of the check, including the Rust panic status 5 documented in
+Only tsrs exit status 2,
+its diagnostics status,
+marks a mutant as a compileError.
+Any other failure of the check,
+including the Rust panic status 5 documented in
 [the tsrs panic page](../../../doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md),
-is a tool failure: the shard records runtimeError and aborts its remainder,
+is a tool failure:
+the shard records runtimeError and aborts its remainder,
 never reporting a killed mutant.
 
 ## Usage
