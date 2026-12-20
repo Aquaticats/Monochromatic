@@ -32,17 +32,17 @@ if (usageWasAsked({
 }
 
 /**
- The top of the checkout this command runs in, which every path it writes is read from.
- */
-const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
-
-/**
- What this run of the command was asked for.
+ What this run of the command was asked for, before the checkout is looked up so an unknown option is refused first.
  */
 const options = parseReviewBriefOptions({
   commandLine: argv.slice(2,),
-  checkoutFolder,
+  checkoutFolder: '',
 },);
+
+/**
+ The top of the checkout this command runs in, which every path it writes is read from.
+ */
+const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
  What writing the brief answered.

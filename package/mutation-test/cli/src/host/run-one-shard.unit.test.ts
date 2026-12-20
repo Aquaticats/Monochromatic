@@ -46,7 +46,7 @@ const hostDir = reportMount.slice(0, -':/out:rw'.length);
 fs.writeFileSync(path.join(hostDir, 'shard-report.json'), JSON.stringify({
   schemaVersion: 1,
   shardId: 'fixture-shard',
-  baseline: { green: true, testsMs: 0, tsgoMs: 0, detail: '' },
+  baseline: { green: true, testsMs: 0, tsrsMs: 0, detail: '' },
   results: [],
   unrun: [],
   anomaly: '',

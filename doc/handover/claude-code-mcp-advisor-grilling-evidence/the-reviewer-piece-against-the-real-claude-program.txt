@@ -1,0 +1,151 @@
+The reviewer piece of package/advisor/claude-code-mcp (runReviewer) run against the real claude program,
+2026-12-20T12:42:01-05:00, as its own user unit, on Haiku, in an empty folder, with a made-up conversation of two
+messages and a question. The base environment given to it held four variables of a calling session, as an MCP
+server's would. Answers are cut to four hundred characters.
+
+{
+ "one model answers": {
+  "ms": 4143,
+  "result": {
+   "status": "answered",
+   "answer": "No, it is not ready to commit. The implementation is inverted.\n\n`return a > b ? b : a;` returns the smaller value. When `a > b` is true, `a` is larger, yet the code returns `b`. Example: `max(5, 3)` evaluates `5 > 3`, which is true, so it returns `3`.\n\nThe fix is to flip the branches:\n\n```\nreturn a > b ? a : b;\n```\n\nBefore committing, the worker should:\n\n1. Make the correction above.\n2. Check the  …(965 characters)",
+   "model": "claude-haiku-5-5",
+   "requestedModel": "haiku",
+   "fallbacks": [],
+   "attempts": [
+    {
+     "model": "haiku",
+     "durationMs": 4140.841665,
+     "exitCode": 0,
+     "reportedDurationMs": 2141,
+     "reportedApiDurationMs": 2102,
+     "reportedTtftMs": 2127,
+     "usage": {
+      "inputTokens": 2,
+      "cacheCreationInputTokens": 919,
+      "cacheReadInputTokens": 0,
+      "outputTokens": 337,
+      "thinkingTokens": 0,
+      "totalCostUsd": 0.00035250000000000006
+     },
+     "reportedModel": "claude-haiku-5-5",
+     "outcome": "answered"
+    }
+   ]
+  }
+ },
+ "an unknown model, then one that answers": {
+  "ms": 5353,
+  "result": {
+   "status": "answered",
+   "answer": "No, it is not ready to commit. The implementation is inverted.\n\n`return a > b ? b : a;` returns the smaller value. When `a > b`, the ternary yields `b`, which is the smaller of the two. For example, `max(5, 3)` returns `3`, and `max(2, 7)` returns `2`. The owner asked for the larger value.\n\nThe fix is to flip the branches:\n\n```\nreturn a > b ? a : b;\n```\n\nBefore committing, verify the change with c …(902 characters)",
+   "model": "claude-haiku-5-5",
+   "requestedModel": "haiku",
+   "fallbacks": [
+    {
+     "model": "claude-nonexistent-model-9",
+     "outcome": "error-result",
+     "reason": "There's an issue with the selected model (claude-nonexistent-model-9). It may not exist or you may not have access to it. Run --model to pick a different model."
+    }
+   ],
+   "attempts": [
+    {
+     "model": "claude-nonexistent-model-9",
+     "durationMs": 935.5917059999992,
+     "exitCode": 1,
+     "reportedDurationMs": 389,
+     "reportedApiDurationMs": 0,
+     "usage": {
+      "inputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalCostUsd": 0
+     },
+     "outcome": "error-result",
+     "reason": "There's an issue with the selected model (claude-nonexistent-model-9). It may not exist or you may not have access to it. Run --model to pick a different model."
+    },
+    {
+     "model": "haiku",
+     "durationMs": 4416.413889,
+     "exitCode": 0,
+     "reportedDurationMs": 4001,
+     "reportedApiDurationMs": 3891,
+     "reportedTtftMs": 3982,
+     "usage": {
+      "inputTokens": 2,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 919,
+      "outputTokens": 334,
+      "thinkingTokens": 0,
+      "totalCostUsd": 0.00017639
+     },
+     "reportedModel": "claude-haiku-5-5",
+     "outcome": "answered"
+    }
+   ]
+  }
+ },
+ "a text too large for the model": {
+  "ms": 1123,
+  "result": {
+   "status": "input-too-large",
+   "model": "haiku",
+   "reason": "Prompt is too long",
+   "attempts": [
+    {
+     "model": "haiku",
+     "durationMs": 1122.751295,
+     "exitCode": 1,
+     "reportedDurationMs": 647,
+     "reportedApiDurationMs": 0,
+     "usage": {
+      "inputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalCostUsd": 0
+     },
+     "outcome": "input-too-large",
+     "reason": "Prompt is too long"
+    }
+   ]
+  }
+ },
+ "a cancel a second and a half into the run": {
+  "ms": 1515,
+  "threw": {
+   "kind": "cancelled",
+   "message": "advisor reviewer: the reviewer run was cancelled while asking model haiku",
+   "attempts": [
+    {
+     "model": "haiku",
+     "outcome": "cancelled",
+     "reason": "the reviewer run was cancelled",
+     "durationMs": 1514.6364090000006,
+     "signal": "SIGKILL"
+    }
+   ]
+  }
+ },
+ "a deadline three seconds away": {
+  "ms": 3023,
+  "threw": {
+   "kind": "deadline",
+   "message": "advisor reviewer: the reviewer run outlived the deadline while asking model haiku",
+   "attempts": [
+    {
+     "model": "haiku",
+     "outcome": "deadline",
+     "reason": "the reviewer run outlived the deadline",
+     "durationMs": 3021.4845619999996,
+     "signal": "SIGKILL"
+    }
+   ]
+  }
+ }
+}
+
+After the unit ended, no process whose command line holds "claude --print --model" was left.

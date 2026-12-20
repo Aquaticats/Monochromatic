@@ -238,9 +238,9 @@ await describe({
           index: 0,
         },);
         expect(first,).toEqual({
-          kind: 'owner-message',
+          kind: 'user-message',
           text: 'typed fixture prompt',
-          delivery: 'typed',
+          from: 'unknown',
           isMeta: false,
         },);
         /**
@@ -358,7 +358,7 @@ await describe({
         expect(read.messages.map(function kindOf(message,) {
           return message.kind;
         },),).toEqual([
-          'owner-message',
+          'user-message',
           'model-thinking',
           'tool-call',
           'tool-call',
@@ -499,7 +499,7 @@ await describe({
           return message.kind;
         },),).toEqual([
           'compaction-summary',
-          'owner-message',
+          'user-message',
           'project-instructions',
           'model-text',
         ],);
@@ -509,14 +509,15 @@ await describe({
         },),).toEqual({
           kind: 'compaction-summary',
           text: 'compaction summary fixture text',
+          from: 'compaction-summary',
         },);
         expect(messageAt({
           messages: read.messages,
           index: 1,
         },),).toEqual({
-          kind: 'owner-message',
+          kind: 'user-message',
           text: 'post-compaction meta fixture',
-          delivery: 'typed',
+          from: 'meta',
           isMeta: true,
         },);
         expect(messageAt({
@@ -525,6 +526,9 @@ await describe({
         },),).toEqual({
           kind: 'project-instructions',
           text: 'post-compaction project rule fixture',
+          from: 'attachment',
+          renderedRole: 'system',
+          isMeta: false,
         },);
         expect(messageAt({
           messages: read.messages,
@@ -603,6 +607,7 @@ await describe({
           {
             kind: 'compaction-summary',
             text: 'new compaction summary fixture',
+            from: 'compaction-summary',
           },
           {
             kind: 'model-text',
@@ -764,7 +769,7 @@ await describe({
       },
     },),
     it({
-      name: 'joins a tool call made from a script once and ignores its call-started marker',
+      name: 'leaves out a call made from a script and its result and reports the count',
       fn: async () => {
         /**
          Code Mode script call fixture with the model script call, its marker and the inner script call.
@@ -852,40 +857,43 @@ await describe({
          Result of the conversation read.
          */
         const read = await readFixture({ transcriptPath, },);
-        /**
-         Tool calls found in the selected messages.
-         */
-        const toolCalls = read.messages.filter(function isToolCall(message,) {
-          return message.kind === 'tool-call';
-        },);
-        expect(toolCalls,).toHaveLength(2,);
-        /**
-         The call made inside the script.
-         */
-        const scriptCall = toolCalls.find(function byScriptId(message,) {
-          return (message.kind === 'tool-call') && (message.toolUseId === 'repl_fixture_1');
-        },);
-        expect(scriptCall,).toEqual({
-          kind: 'tool-call',
-          toolUseId: 'repl_fixture_1',
-          name: 'mcp__fixture__probe',
-          input: { label: 'from-script', },
-          madeBy: 'other',
-          result: {
-            kind: 'inline',
-            text: 'script probe fixture result',
+        expect(read.messages,).toEqual([
+          {
+            kind: 'user-message',
+            text: 'run the fixture script',
+            from: 'unknown',
+            isMeta: false,
           },
+          {
+            kind: 'tool-call',
+            toolUseId: 'toolu_script',
+            name: 'REPL',
+            input: { code: 'return fixtureCall()', },
+            madeBy: 'model',
+            result: {
+              kind: 'inline',
+              text: 'script finished fixture result',
+            },
+          },
+          {
+            kind: 'model-text',
+            text: 'script fixture done',
+          },
+        ],);
+        expect(JSON.stringify(read.messages,),).not.toContain('repl_fixture_1',);
+        expect(JSON.stringify(read.messages,),).not.toContain('script probe fixture result',);
+        expect(read.skipped,).toContainEqual({
+          reason: 'script-made-tool-call',
+          count: 1,
+          resultCount: 1,
         },);
-        expect(toolCalls.filter(function byScriptMaker(message,) {
-          return (message.kind === 'tool-call') && (message.madeBy === 'other');
-        },),).toHaveLength(1,);
       },
     },),
     it({
-      name: 'places an owner message queued during a turn between the typed message and the reply',
+      name: 'takes no message from queue-operation records and delivers a queued_command attachment',
       fn: async () => {
         /**
-         Fixture with an enqueued mid-turn owner message between file records.
+         Fixture with queue bookkeeping records and a queued command attachment.
          */
         const transcriptPath = await writeFixtureJsonl({
           relativePath: 'mid-turn.jsonl',
@@ -901,18 +909,39 @@ await describe({
               operation: 'enqueue',
               timestamp: '2026-01-01T00:00:01.000Z',
               sessionId: 'session-fixture',
-              content: 'mid-turn fixture owner message',
+              content: 'queued harness event fixture',
             },
             {
               type: 'queue-operation',
-              operation: 'dequeue',
+              operation: 'remove',
               timestamp: '2026-01-01T00:00:02.000Z',
               sessionId: 'session-fixture',
+              content: 'queued harness event fixture',
+              reason: 'fixture reason',
+              commandUuid: 'command-fixture',
+            },
+            {
+              type: 'attachment',
+              uuid: 'queued-attachment',
+              parentUuid: 'u-1',
+              attachment: {
+                type: 'queued_command',
+                prompt: 'queued prompt fixture',
+                source_uuid: 'source-fixture',
+                delivery_id: 'delivery-fixture',
+                commandMode: 'prompt',
+                origin: { kind: 'human', },
+                timestamp: '2026-01-01T00:00:03.000Z',
+                humanTurn: true,
+              },
+              rendered: [{ content: 'rendered queued fixture', },],
+              renderedRole: 'system',
+              timestamp: '2026-01-01T00:00:03.000Z',
             },
             {
               type: 'assistant',
               uuid: 'a-2',
-              parentUuid: 'u-1',
+              parentUuid: 'queued-attachment',
               message: { content: [{ type: 'text', text: 'assistant fixture reply', },], },
             },
           ],
@@ -923,15 +952,17 @@ await describe({
         const read = await readFixture({ transcriptPath, },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'typed first fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
-            kind: 'owner-message',
-            text: 'mid-turn fixture owner message',
-            delivery: 'mid-turn',
+            kind: 'attachment',
+            attachmentType: 'queued_command',
+            text: 'rendered queued fixture',
+            from: 'human',
+            renderedRole: 'system',
             isMeta: false,
           },
           {
@@ -939,13 +970,14 @@ await describe({
             text: 'assistant fixture reply',
           },
         ],);
+        expect(JSON.stringify(read.messages,),).not.toContain('queued harness event fixture',);
       },
     },),
     it({
-      name: 'keeps project instructions and other attachments separate from owner text',
+      name: 'returns only rendered attachments with their role and takes instructions from rendered text',
       fn: async () => {
         /**
-         Fixture holding an instructions attachment and a skill listing attachment.
+         Fixture holding a rendered instructions attachment, an unrendered attachment and a skill listing.
          */
         const transcriptPath = await writeFixtureJsonl({
           relativePath: 'attachments.jsonl',
@@ -962,15 +994,25 @@ await describe({
               parentUuid: 'u-1',
               attachment: {
                 type: 'instructions',
-                files: [{ content: 'line one fixture rule\nline two fixture rule', },],
+                files: [{ content: 'ignored files fixture rule', },],
               },
               rendered: [{ content: 'line one fixture rule\nline two fixture rule', },],
               renderedRole: 'system',
             },
             {
               type: 'attachment',
-              uuid: 'att-2',
+              uuid: 'att-unrendered',
               parentUuid: 'att-1',
+              attachment: {
+                type: 'hook_success',
+                hookName: 'fixture-hook',
+                content: '',
+              },
+            },
+            {
+              type: 'attachment',
+              uuid: 'att-2',
+              parentUuid: 'att-unrendered',
               attachment: { type: 'skill_listing', },
               rendered: [{ content: 'skill body fixture', },],
               renderedRole: 'system',
@@ -989,25 +1031,33 @@ await describe({
         const read = await readFixture({ transcriptPath, },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'typed fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
             kind: 'project-instructions',
             text: 'line one fixture rule\nline two fixture rule',
+            from: 'attachment',
+            renderedRole: 'system',
+            isMeta: false,
           },
           {
             kind: 'attachment',
             attachmentType: 'skill_listing',
             text: 'skill body fixture',
+            from: 'attachment',
+            renderedRole: 'system',
+            isMeta: false,
           },
           {
             kind: 'model-text',
             text: 'attachment fixture reply',
           },
         ],);
+        expect(JSON.stringify(read.messages,),).not.toContain('ignored files fixture rule',);
+        expect(JSON.stringify(read.messages,),).not.toContain('fixture-hook',);
       },
     },),
     it({
@@ -1053,9 +1103,9 @@ await describe({
         const read = await readFixture({ transcriptPath: subagentPath, },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'subagent fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
@@ -1069,9 +1119,9 @@ await describe({
         const rootRead = await readFixture({ transcriptPath: rootPath, },);
         expect(rootRead.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'root fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
         ],);
@@ -1172,9 +1222,9 @@ await describe({
         const read = await readFixture({ transcriptPath, },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'loop fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
@@ -1258,9 +1308,9 @@ await describe({
           messages: read.messages,
           index: 0,
         },),).toEqual({
-          kind: 'owner-message',
+          kind: 'user-message',
           text: HOSTILE_TEXT,
-          delivery: 'typed',
+          from: 'unknown',
           isMeta: false,
         },);
         expect(messageAt({
@@ -1387,9 +1437,9 @@ await describe({
         },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'first fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
@@ -1448,18 +1498,22 @@ await describe({
         const read = await readFixture({ transcriptPath, },);
         expect(read.messages,).toEqual([
           {
-            kind: 'owner-message',
+            kind: 'user-message',
             text: 'block-text fixture prompt',
-            delivery: 'typed',
+            from: 'unknown',
             isMeta: false,
           },
           {
             kind: 'project-instructions',
             text: 'rendered fallback fixture rule',
+            from: 'attachment',
+            isMeta: false,
           },
           {
             kind: 'attachment',
             text: 'string rendered fixture text',
+            from: 'attachment',
+            isMeta: false,
           },
           {
             kind: 'model-text',
@@ -1639,8 +1693,530 @@ await describe({
           return (skip.reason === 'tool-result-without-call') && (skip.toolUseId === 'toolu_not_on_chain');
         },),).toBe(true,);
         expect(read.messages.filter(function isOwner(message,) {
-          return message.kind === 'owner-message';
+          return message.kind === 'user-message';
         },),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'orders kept messages after the summary in file order between boundary attachments and later records',
+      fn: async () => {
+        /**
+         Compacted fixture whose preserved list is out of file order.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'preserved-order.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'kept-u1',
+              parentUuid: null,
+              message: { role: 'user', content: 'kept first fixture', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'kept-a1',
+              parentUuid: 'kept-u1',
+              message: { content: [{ type: 'text', text: 'kept middle fixture', },], },
+            },
+            {
+              type: 'user',
+              uuid: 'kept-u2',
+              parentUuid: 'kept-a1',
+              message: { role: 'user', content: 'kept last fixture', },
+            },
+            {
+              type: 'system',
+              subtype: 'compact_boundary',
+              uuid: 'boundary-order',
+              parentUuid: null,
+              logicalParentUuid: 'kept-u2',
+              compactMetadata: {
+                trigger: 'manual',
+                preservedMessages: {
+                  anchorUuid: 'summary-order',
+                  uuids: ['kept-a1', 'kept-u2', 'kept-u1',],
+                  allUuids: ['kept-a1', 'kept-u2', 'kept-u1',],
+                },
+              },
+            },
+            {
+              type: 'attachment',
+              uuid: 'after-boundary-file',
+              parentUuid: 'boundary-order',
+              attachment: {
+                type: 'compact_file_reference',
+                filename: '/fixture/file',
+                displayPath: 'fixture.txt',
+                pathOnly: true,
+              },
+              rendered: [{ content: 'file reference fixture', },],
+              renderedRole: 'user',
+            },
+            {
+              type: 'attachment',
+              uuid: 'after-boundary-instructions',
+              parentUuid: 'after-boundary-file',
+              attachment: {
+                type: 'instructions',
+                files: [{ path: '/fixture/CLAUDE.md', type: 'Project', content: 'ignored fixture', },],
+              },
+              rendered: [{ content: 'instruction fixture', },],
+              renderedRole: 'user',
+            },
+            {
+              type: 'user',
+              uuid: 'summary-order',
+              parentUuid: 'after-boundary-instructions',
+              isCompactSummary: true,
+              isVisibleInTranscriptOnly: true,
+              message: { role: 'user', content: 'summary fixture', },
+            },
+            {
+              type: 'attachment',
+              uuid: 'after-summary-task',
+              parentUuid: 'summary-order',
+              attachment: { type: 'task_status', },
+              rendered: [{ content: 'task status fixture', },],
+              renderedRole: 'system',
+            },
+            {
+              type: 'assistant',
+              uuid: 'after-summary-assistant',
+              parentUuid: 'after-summary-task',
+              message: { content: [{ type: 'text', text: 'after summary fixture', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'attachment',
+            attachmentType: 'compact_file_reference',
+            text: 'file reference fixture',
+            from: 'attachment',
+            renderedRole: 'user',
+            isMeta: false,
+          },
+          {
+            kind: 'project-instructions',
+            text: 'instruction fixture',
+            from: 'attachment',
+            renderedRole: 'user',
+            isMeta: false,
+          },
+          {
+            kind: 'compaction-summary',
+            text: 'summary fixture',
+            from: 'compaction-summary',
+          },
+          {
+            kind: 'user-message',
+            text: 'kept first fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'kept middle fixture',
+          },
+          {
+            kind: 'user-message',
+            text: 'kept last fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'attachment',
+            attachmentType: 'task_status',
+            text: 'task status fixture',
+            from: 'attachment',
+            renderedRole: 'system',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'after summary fixture',
+          },
+        ],);
+        expect(read.skipped,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'reports a preserved record the file does not hold and keeps the rest',
+      fn: async () => {
+        /**
+         Compacted fixture whose preserved list names one absent uuid.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'missing-preserved.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'kept-present',
+              parentUuid: null,
+              message: { role: 'user', content: 'present kept fixture', },
+            },
+            {
+              type: 'system',
+              subtype: 'compact_boundary',
+              uuid: 'boundary-missing',
+              parentUuid: null,
+              compactMetadata: {
+                preservedMessages: { uuids: ['kept-present', 'absent-kept-uuid',], },
+              },
+            },
+            {
+              type: 'user',
+              uuid: 'summary-missing',
+              parentUuid: 'boundary-missing',
+              isCompactSummary: true,
+              message: { role: 'user', content: 'summary fixture', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'after-missing',
+              parentUuid: 'summary-missing',
+              message: { content: [{ type: 'text', text: 'after summary fixture', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'compaction-summary',
+            text: 'summary fixture',
+            from: 'compaction-summary',
+          },
+          {
+            kind: 'user-message',
+            text: 'present kept fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'after summary fixture',
+          },
+        ],);
+        expect(read.skipped,).toContainEqual({
+          reason: 'missing-preserved-record',
+          preservedUuid: 'absent-kept-uuid',
+        },);
+      },
+    },),
+    it({
+      name: 'labels user-role messages from each record provenance and never from the role alone',
+      fn: async () => {
+        /**
+         Fixture covering human origin, meta, absent origin and queued command origins.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'provenance.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'prov-human',
+              parentUuid: null,
+              origin: { kind: 'human', },
+              message: { role: 'user', content: 'human origin fixture', },
+            },
+            {
+              type: 'user',
+              uuid: 'prov-meta',
+              parentUuid: 'prov-human',
+              isMeta: true,
+              message: { role: 'user', content: 'meta without origin fixture', },
+            },
+            {
+              type: 'user',
+              uuid: 'prov-none',
+              parentUuid: 'prov-meta',
+              message: { role: 'user', content: 'plain without origin fixture', },
+            },
+            {
+              type: 'attachment',
+              uuid: 'prov-peer',
+              parentUuid: 'prov-none',
+              attachment: {
+                type: 'queued_command',
+                origin: { kind: 'peer', },
+                isMeta: true,
+              },
+              rendered: [{ content: 'peer queued fixture', },],
+              renderedRole: 'system',
+            },
+            {
+              type: 'attachment',
+              uuid: 'prov-task',
+              parentUuid: 'prov-peer',
+              attachment: {
+                type: 'queued_command',
+                origin: { kind: 'task-notification', },
+              },
+              rendered: [{ content: 'task queued fixture', },],
+              renderedRole: 'system',
+            },
+            {
+              type: 'attachment',
+              uuid: 'prov-human-queued',
+              parentUuid: 'prov-task',
+              attachment: {
+                type: 'queued_command',
+                origin: { kind: 'human', },
+              },
+              rendered: [{ content: 'human queued fixture', },],
+              renderedRole: 'system',
+            },
+            {
+              type: 'assistant',
+              uuid: 'prov-assistant',
+              parentUuid: 'prov-human-queued',
+              message: { content: [{ type: 'text', text: 'provenance fixture reply', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'user-message',
+            text: 'human origin fixture',
+            from: 'human',
+            isMeta: false,
+          },
+          {
+            kind: 'user-message',
+            text: 'meta without origin fixture',
+            from: 'meta',
+            isMeta: true,
+          },
+          {
+            kind: 'user-message',
+            text: 'plain without origin fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'attachment',
+            attachmentType: 'queued_command',
+            text: 'peer queued fixture',
+            from: 'peer',
+            renderedRole: 'system',
+            isMeta: true,
+          },
+          {
+            kind: 'attachment',
+            attachmentType: 'queued_command',
+            text: 'task queued fixture',
+            from: 'task-notification',
+            renderedRole: 'system',
+            isMeta: false,
+          },
+          {
+            kind: 'attachment',
+            attachmentType: 'queued_command',
+            text: 'human queued fixture',
+            from: 'human',
+            renderedRole: 'system',
+            isMeta: false,
+          },
+          {
+            kind: 'model-text',
+            text: 'provenance fixture reply',
+          },
+        ],);
+      },
+    },),
+    it({
+      name: 'attaches poll_events envelopes to the Poll result their parent link names',
+      fn: async () => {
+        /**
+         Fixture with a no-events Poll result followed by a parent-linked poll_events attachment.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'poll-events.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'poll-u0',
+              parentUuid: null,
+              message: { role: 'user', content: 'run poll fixture', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'poll-a1',
+              parentUuid: 'poll-u0',
+              madeBy: 'model',
+              message: {
+                content: [{
+                  type: 'tool_use',
+                  id: 'toolu_poll_fixture',
+                  name: 'Poll',
+                  input: {},
+                },],
+              },
+            },
+            {
+              type: 'user',
+              uuid: 'poll-result',
+              parentUuid: 'poll-a1',
+              message: {
+                content: [{
+                  type: 'tool_result',
+                  tool_use_id: 'toolu_poll_fixture',
+                  content: 'Poll result fixture text; eventCount 0',
+                },],
+              },
+            },
+            {
+              type: 'attachment',
+              uuid: 'poll-events-attachment',
+              parentUuid: 'poll-result',
+              attachment: {
+                type: 'poll_events',
+                envelopes: ['<event fixture one/>', '<event fixture two/>',],
+                kinds: ['repl-eval',],
+                remainingWakeCount: 0,
+                timestamp: '2026-01-01T00:00:04.000Z',
+                sentAtMs: 1,
+                provenance: [null,],
+                endsRequest: true,
+              },
+            },
+            {
+              type: 'assistant',
+              uuid: 'poll-a2',
+              parentUuid: 'poll-events-attachment',
+              message: { content: [{ type: 'text', text: 'poll fixture done', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'user-message',
+            text: 'run poll fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'tool-call',
+            toolUseId: 'toolu_poll_fixture',
+            name: 'Poll',
+            input: {},
+            madeBy: 'model',
+            result: {
+              kind: 'inline',
+              text: 'Poll result fixture text; eventCount 0',
+              pollEventsFromAttachment: {
+                source: 'attachment',
+                attachmentUuid: 'poll-events-attachment',
+                envelopes: ['<event fixture one/>', '<event fixture two/>',],
+              },
+            },
+          },
+          {
+            kind: 'model-text',
+            text: 'poll fixture done',
+          },
+        ],);
+      },
+    },),
+    it({
+      name: 'turns server_tool_use into a tool call joined to an unreadable encrypted advisor result',
+      fn: async () => {
+        /**
+         Fixture with an advisor server tool call and its encrypted result block.
+         */
+        const transcriptPath = await writeFixtureJsonl({
+          relativePath: 'server-tool.jsonl',
+          records: [
+            {
+              type: 'user',
+              uuid: 'server-u0',
+              parentUuid: null,
+              message: { role: 'user', content: 'ask advisor fixture', },
+            },
+            {
+              type: 'assistant',
+              uuid: 'server-a1',
+              parentUuid: 'server-u0',
+              madeBy: 'model',
+              message: {
+                content: [{
+                  type: 'server_tool_use',
+                  id: 'srv_fixture',
+                  name: 'advisor',
+                  input: { question: 'fixture', },
+                  caller: { type: 'direct', },
+                },],
+              },
+            },
+            {
+              type: 'assistant',
+              uuid: 'server-a2',
+              parentUuid: 'server-a1',
+              madeBy: 'model',
+              message: {
+                content: [{
+                  type: 'advisor_tool_result',
+                  tool_use_id: 'srv_fixture',
+                  content: {
+                    type: 'advisor_redacted_result',
+                    encrypted_content: 'encrypted-fixture-string',
+                  },
+                },],
+              },
+            },
+            {
+              type: 'assistant',
+              uuid: 'server-a3',
+              parentUuid: 'server-a2',
+              message: { content: [{ type: 'text', text: 'server fixture done', },], },
+            },
+          ],
+        },);
+        /**
+         Result of the conversation read.
+         */
+        const read = await readFixture({ transcriptPath, },);
+        expect(read.messages,).toEqual([
+          {
+            kind: 'user-message',
+            text: 'ask advisor fixture',
+            from: 'unknown',
+            isMeta: false,
+          },
+          {
+            kind: 'tool-call',
+            toolUseId: 'srv_fixture',
+            name: 'advisor',
+            input: { question: 'fixture', },
+            madeBy: 'model',
+            result: {
+              kind: 'encrypted',
+              text: 'Encrypted tool result cannot be read',
+              contentType: 'advisor_redacted_result',
+            },
+          },
+          {
+            kind: 'model-text',
+            text: 'server fixture done',
+          },
+        ],);
+        expect(JSON.stringify(read.messages,),).not.toContain('encrypted-fixture-string',);
+        expect(read.skipped,).toEqual([],);
       },
     },),
   ],

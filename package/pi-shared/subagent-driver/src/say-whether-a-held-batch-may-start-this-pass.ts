@@ -18,6 +18,7 @@ import {
 import { errorCodeOf, } from './error-code-of.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
   requiredPositiveNumber,
@@ -116,6 +117,20 @@ if (usageWasAsked({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'resume-log': { type: 'string', },
+    'resume-unit': { type: 'string', },
+    'runs-folder': { type: 'string', },
+    'window-seconds': { type: 'string', },
+    'line-age-seconds': { type: 'string', },
+    'ceiling-rounds': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: heldBatchGateOptionsErrorOf,
+},);
 
 /**
  The resume loop's log.

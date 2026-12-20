@@ -109,6 +109,13 @@ Before 2026-11-11 the tasks were `node -e` scripts and a task runner appended a 
 text;
 the commands now answer `--help` themselves,
 before they read an option or touch anything.
+Every command that reads its own options uses one shared parser with its closed option set:
+an unknown option,
+an option given without the value it needs,
+and a half-given pair are each refused in a sentence that names the option and its valid form,
+before the command writes,
+publishes or removes anything,
+and the refused command exits non-zero and leaves nothing behind.
 The description of each target says what the command does and which options it needs.
 
 ### The git a session would run
@@ -5233,6 +5240,8 @@ one per line after its first word;
 which does the removals rather than listing them;
 and `--clean-folder` with `--clean-word`,
 a command run in that folder inside each worktree before it is removed.
+The two clean options must be given together,
+and a clean folder that resolves outside the worktree is refused before any worktree is touched.
 
 The owner:
 "You're the coordinator and you're supposed to remove finished worktrees automatically."
@@ -5992,6 +6001,10 @@ and the command exits `1` when any refused.
 A name with a leading dot,
 a name holding `/`,
 and a name already standing in the inbox are each refused rather than written over.
+When the rename onto the note's own name fails,
+the dotted file it wrote is removed,
+so the inbox keeps no entry that would block the next note of that name,
+and the command names the run that did not get its note and exits `1`.
 The note's own words are kept exactly as the file holds them:
 a note is a prompt.
 
@@ -8186,7 +8199,8 @@ Their rules are now commands of this package:
 - `send-back-an-ended-agent` takes `--name` (the full run name),
   `--run` (the new attempt's number),
   `--brief` or `--turn-cap-continue`,
-  and optional `--runs-folder`,
+  and optional `--branch`,
+  `--runs-folder`,
   `--checkout-folder`,
   `--state-folder` (default `${HOME}/temp/agent/small-code-repairs-2026-12-15`) and `--turn-cap`.
 
@@ -8260,9 +8274,25 @@ The command continues an ended agent in its own conversation under its own run n
 - The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder of
   that name.
   The branch is the one `git worktree list` names for
-  `<checkout>/.claude/worktrees/pi-<name>`,
-  or the first branch holding the run's name from `git for-each-ref`
-  when no worktree names it.
+  `<checkout>/.claude/worktrees/pi-<name>`;
+  when no worktree names it,
+  the one the run's brief folder records in `<name>.branch`
+  (the brief folders named in the state folder's `started.txt`,
+  then `queue.txt`,
+  newest line first,
+  and a brief file's own folder),
+  provided that branch exists in `refs/heads`;
+  and when neither names it,
+  the first branch holding the run's name from `git for-each-ref`.
+  `--branch=<branch>` names the branch when no record holds.
+  If the branch exists and `<checkout>/.claude/worktrees/pi-<name>` is gone,
+  the command makes the worktree itself with
+  `git worktree add <path> <branch>` before asking for the launch unit.
+  When no branch can be found,
+  it prints one plain line naming the worktree path,
+  `<name>.branch` record and `git for-each-ref`
+  it looked for and the `--branch=<branch>` option that settles it,
+  and exits 1 without a stack trace.
 - It asks the manager for `launch-<name>-<run>` through `systemd-run --user`,
   with the same caps the script gave:
   `MemoryMax=1G`,
@@ -8336,14 +8366,25 @@ keeping the settings file shape and the printed words so the session switches by
   hands the settings file on standard input;
 - `--line <spec.json>...` lands each settings file in turn,
   keeping each one's output in a `.log` file beside it,
-  and running its `after` commands in the main checkout once it landed;
+  running its `after` commands in the main checkout once it landed,
+  and exiting non-zero when any specification did not land,
+  was red,
+  had checks that did not run,
+  or failed its issue settlement;
+  `--line` with no specification is refused before any log is written;
 - `--commit-on-main <subject> <path>...` commits named paths in the main checkout.
 
-One lock covers every landing and every commit on main:
+One lock covers every landing's merge onto main and every commit on main:
 `<checkout>/.git/land-a-finished-branch-onto-main-one-at-a-time.lock`,
 a directory made with `mkdir`,
 whose owner file names the holding process
 so a later command can clear one a killed holder left.
+The lock is held only for the merge onto main,
+its commit and the main checkout's package links,
+with that reason written beside the lock call;
+it is released before the checks worktree,
+its package links and the checks,
+so one landing's checks run beside another landing's merge and checks.
 Each waiter makes a numbered ticket directory under `<lock>.tickets` beside the lock,
 also made with `mkdir`,
 and only the oldest live ticket may make the lock,
@@ -8384,6 +8425,9 @@ A landing:
    report line say `has work queued`,
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add or a failed inline pnpm relink
    left it with a lockfile and `node_modules` and no relink record,
+   and when the queued relink record settles as failed for missing offline metadata (`ERR_PNPM_NO_OFFLINE_META`),
+   runs one online `pnpm install --frozen-lockfile` in the checks worktree itself before the checks,
+   with a failed online install leaving the checks not run and the landing exiting non-zero with that install's words,
    and runs each check the settings name there,
    adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
    its target for the check does not already depend on `build`,
@@ -8402,7 +8446,13 @@ A landing:
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
-   and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
+   and a cleanup failure never turns a landed branch into `DID NOT LAND`:
+   when the removal leaves the worktree behind,
+   the landing names it in its last line (`checks worktree left behind: <path>`) and exits 1.
+   The worktree is removed through the wrapper's `git worktree remove --force <path>` and never by removing its folder directly:
+   because a mounted clone answers `EBUSY` to removing a mount point,
+   a failed removal waits for the mount point to leave the mount table (bounded at 60 seconds)
+   and tries the wrapper's removal again.
    A worktree that still could not be removed is recorded in
    `<checkout>/.git/landing-checks-worktrees-left/` with the landing process's number.
    Before its own checks run,
@@ -8411,23 +8461,39 @@ A landing:
    and removes each one whose landing process has ended
    (the recorded process number,
    or the number in its folder's name),
-   through the wrapper's unforced `git worktree remove -- <path>`;
-   a folder Git no longer lists as a worktree but which still stands at a checks path is removed directly.
+   through the wrapper's unforced `git worktree remove -- <path>`.
    Its line reads `earlier landing's checks worktree gone: <path>` or
    `earlier landing's checks worktree could not be removed: <path>: <reason>`,
    and a removal that still cannot happen keeps its record for the next landing.
    Package and root tasks run through `pants --no-pantsd run` for a committed `run_shell_command` target and
    `pants --no-pantsd export-codegen` for every other target;
+   independent checks that need the same goal and argument words are handed to one Pants call so Pants runs their targets
+   beside each other,
+   while a build or native target runs in an earlier wave before the check that reads what it builds,
+   and different goals run in concurrent Pants calls;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
 6. On any failing check prints
    `RED, no issue touched: [...] (<branch> landed on main and a check after the merge is red)` and exits 1.
    Only when every check is green does it close each issue of `close` and comment on each issue of `note` through `gh`,
    then print `LANDED <branch>`.
+   A non-zero `gh` call prints its `close <n> exit <status>` or `note <n> exit <status>` line,
+   prints `ISSUE SETTLEMENT FAILED: <branch> landed on main and its issues were not all settled: <calls>`,
+   and makes the landing exit 1;
+   in `--line` mode the specification is summarized as `<spec> LANDED, ISSUE SETTLEMENT FAILED: <calls>`,
+   the closing line names it under `landed on main with issue settlement failed`,
+   and no `after` command runs for it.
    In `--line` mode a landed branch with a red check is summarized as `<spec> LANDED, RED`,
    and the closing line names it under `landed on main with RED checks` instead of under `did not land`;
    the branch really is on main then,
    and a reader must not take it for unmerged.
+   When a landing's checks worktree could not be removed after its checks ran,
+   single mode prints `LANDED, CHECKS WORKTREE LEFT: <branch> landed on main but its checks worktree could not be removed: <path>`,
+   `--line` mode summarizes the specification as `<spec> LANDED, CHECKS WORKTREE LEFT: ...` (or appends
+   `; checks worktree left behind: <path>` to its `LANDED, RED` or `LANDED, ISSUE SETTLEMENT FAILED` summary),
+   the closing line names it under `landed on main with checks worktree left`,
+   and the command exits 1;
+   an `after` command does not run for it.
    When the branch merged but the checks worktree could not be made,
    its package links could not be relinked,
    or another failure stopped the checks before they ran,
@@ -8440,6 +8506,11 @@ A landing:
    the branch is on main and its checks still owe a run,
    so nobody lands it twice or forgets to check it.
    No issue is closed or noted and no `after` command runs in that state.
+   A line with any specification that did not land,
+   was red,
+   had checks not run,
+   failed its issue settlement,
+   or left a checks worktree behind exits 1.
 
 Options:
 `--checkout-folder=<folder>` (the checkout this command runs in by default),
@@ -8475,6 +8546,8 @@ a check importing a workspace dependency after its package links are relinked,
 a merged branch whose checks worktree could not relink reported as on main with its checks not run in both modes,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
 a failed removal's record and the next landing removing the earlier checks worktree after its landing process ended,
+a checks worktree removal tried again after one failure,
+and a landing naming the checks worktree it left behind on its last line and exiting 1,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
 The checks-worktree record and the removal of earlier landings' checks worktrees are also covered by

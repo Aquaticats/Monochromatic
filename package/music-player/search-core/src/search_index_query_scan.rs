@@ -36,11 +36,11 @@ use crate::search_index_view::{
 use crate::search_matcher::WORD_SEPARATORS;
 
 /// What:
-///      `const SCAN_THREADS: usize = 4;`.
-///  How many slices a large bucket is cut into.
+///      `pub(crate) const SCAN_THREADS: usize = 4;`.
+///  How many slices a large bucket or a snapshot's parts are cut into.
 /// Why:
-///       Four threads cut the scan of a large bucket to a fraction without taking the whole machine for a keystroke.
-const SCAN_THREADS: usize = 4;
+///       Four threads cut the scan of a large bucket or part list to a fraction without taking the whole machine for a keystroke.
+pub(crate) const SCAN_THREADS: usize = 4;
 
 /// What:
 ///      `fn bucket_chunk(term: &str) -> Vec<char>`.
@@ -94,6 +94,31 @@ fn candidate_members<'view, V: TrackView + ?Sized>(
         }
     }
     return best;
+}
+
+/// What:
+///      `pub(crate) fn candidate_member_count(view: &impl TrackView, terms: &[String]) -> usize`.
+///  How many members choosing this view's bucket would tier,
+/// which is every track when no term has a bucket key.
+/// Why:
+///       A snapshot sums this over its parts to decide whether all parts together have enough work for threads,
+/// without starting a scan first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const candidateMemberCount = (view: TrackView, terms: string[]): number => candidateMembers(view, terms)?.length ?? view.trackCount();
+/// ```
+pub(crate) fn candidate_member_count<V: TrackView + ?Sized>(
+    view: &V,
+    terms: &[String],
+) -> usize {
+    // Use the chosen bucket's length, or every track when no bucket applies.
+    let work: usize = match candidate_members(view, terms) {
+        Some(members) => members.len(),
+        None => view.track_count(),
+    };
+    // Hand back the number of members this view would tier.
+    return work;
 }
 
 /// What:
@@ -180,6 +205,33 @@ fn tier_in_parallel<V: TrackView + Sync + ?Sized>(
 }
 
 /// What:
+///      `pub(crate) fn single_character_query(terms: &[String]) -> Option<char>`.
+///  The character of a query that is exactly one non-separator character,
+/// or `None` for every other query.
+/// Why:
+///       The whole index and the parts snapshot both check the same rule for the dedicated single-character answer,
+/// so the parts snapshot can keep that path sequential over parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const singleCharacterQuery = (terms: string[]): string | undefined => terms.length === 1 && [...terms[0]].length === 1 && !SEPARATORS.has(terms[0]) ? terms[0] : undefined;
+/// ```
+pub(crate) fn single_character_query(terms: &[String]) -> Option<char> {
+    // Only a query of exactly one non-separator character uses the dedicated answer.
+    if let [only] = terms {
+        let mut characters = only.chars();
+        if let (Some(character), None) = (characters.next(), characters.next())
+            && !WORD_SEPARATORS.contains(&character)
+        {
+            // Hand back the one character.
+            return Some(character);
+        }
+    }
+    // Every other query has no single-character answer.
+    return None;
+}
+
+/// What:
 ///      `pub(crate) fn track_matches(view: &impl TrackView, terms: &[String], joined: &str, parallel_from: usize) -> (Vec<Ranked>, usize)`.
 ///  Ranks the tracks that match the terms and counts them.
 /// Why:
@@ -196,13 +248,8 @@ pub(crate) fn track_matches<V: TrackView + Sync + ?Sized>(
     parallel_from: usize,
 ) -> (Vec<Ranked>, usize) {
     // A single non-separator character has a dedicated answer in the view.
-    if let [only] = terms {
-        let mut characters = only.chars();
-        if let (Some(character), None) = (characters.next(), characters.next())
-            && !WORD_SEPARATORS.contains(&character)
-        {
-            return view.single_character_matches(character);
-        }
+    if let Some(character) = single_character_query(terms) {
+        return view.single_character_matches(character);
     }
     // Pick the smallest bucket among the terms and tier its members.
     let ranked: Vec<Ranked> = match candidate_members(view, terms) {

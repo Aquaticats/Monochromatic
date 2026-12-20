@@ -16,6 +16,7 @@ import {
   NoteNotPublishedError,
   publishNote,
 } from './a-note-put-in-a-runs-inbox.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { requiredText, } from './required-option-values.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -120,6 +121,20 @@ if (usageWasAsked({
  The words the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    name: { type: 'string', },
+    text: { type: 'string', },
+    'run-folder': {
+      type: 'string',
+      multiple: true,
+    },
+  },
+  usage: USAGE,
+  errorOf: noteOptionsErrorOf,
+},);
 
 /**
  The run folders named, in the order they were written.

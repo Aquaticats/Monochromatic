@@ -33,6 +33,10 @@ and checks and measurements live in the round's report.
   `append(expected_tracks, PreparedBatch)` publishes one new part only when the library holds exactly the expected track count,
   `search(query)` reads one snapshot and returns the same `SearchState` as a whole `SearchIndex`,
   and `generation` and `track_count` read the loaded snapshot.
+  A query of two characters or more scans the parts on several threads when the work of all parts together
+  reaches the whole index's threshold,
+  sharing consecutive groups of parts among the threads;
+  a one-character query keeps its sequential path over parts.
   Parts hold no single-character cache yet,
   so a one-character search computes its answer on every call.
 - `search_index_batch::prepare_batch` and `PreparedBatch`:

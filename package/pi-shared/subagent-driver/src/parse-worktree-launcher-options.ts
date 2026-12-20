@@ -5,9 +5,9 @@
  */
 
 import { homedir, } from 'node:os';
-import { parseArgs, } from 'node:util';
 import { join, } from 'node:path';
 import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
@@ -404,10 +404,8 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
     /**
      What Node's own parser read.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         name: { type: 'string', },
         branch: { type: 'string', },
@@ -427,12 +425,15 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
         'checkout-folder': { type: 'string', },
         'wait-for-the-git-wrapper': { type: 'boolean', },
       },
+      usage: WORKTREE_LAUNCHER_USAGE,
+      errorOf: worktreeLauncherOptionsErrorOf,
     },);
-    // `parseArgs` answers a `boolean` option as either `true` or `undefined`, and `WrittenValues` says the same, so a run
-    // whose command line named no switch carries no key here rather than a `false` nothing asked for.
-    return values;
+    return values as WrittenValues;
   }
   catch (error) {
+    if (error instanceof WorktreeLauncherOptionsError) {
+      throw error;
+    }
     throw new WorktreeLauncherOptionsError(
       `${String(error,)}\nUsage: ${WORKTREE_LAUNCHER_USAGE}`,
       { cause: error, },

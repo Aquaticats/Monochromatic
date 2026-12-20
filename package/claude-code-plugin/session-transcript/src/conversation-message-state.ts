@@ -11,8 +11,37 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import type {
   ConversationMessage,
   ConversationSkip,
-  OwnerMessage,
+  PollEventsFromAttachment,
+  UserMessage,
 } from './conversation-types.ts';
+
+/**
+ Sentinel returned when an origin object carries no usable kind string.
+ */
+const NO_ORIGIN_KIND: unique symbol = Symbol('Origin carries no kind string',);
+
+/**
+ Sentinel returned when a poll_events payload carries no envelopes array.
+ */
+const NO_POLL_EVENTS: unique symbol = Symbol('Poll events payload carries no envelopes array',);
+
+/**
+ Event envelopes waiting to join the tool result record they came with.
+ */
+type PendingPollEvents = Readonly<{
+  /**
+   Parent result record identifier named by the attachment's `parentUuid`.
+   */
+  readonly parentUuid: string;
+  /**
+   Record identifier of the attachment when it carried one.
+   */
+  readonly attachmentUuid?: string;
+  /**
+   Envelopes the attachment holds.
+   */
+  readonly envelopes: readonly string[];
+}>;
 
 /**
  Mutable state one message build accumulates.
@@ -34,6 +63,22 @@ type MessageBuildState = {
    Index in {@link messages} of each tool call by its tool use identifier.
    */
   readonly callIndexByToolUseId: Map<string, number>;
+  /**
+   Indexes in {@link messages} of tool calls whose results came from each result record uuid.
+   */
+  readonly callIndexesByResultRecordUuid: Map<string, number[]>;
+  /**
+   Tool use identifiers of calls a script made, whose results are left out with them.
+   */
+  readonly scriptToolUseIds: ReadonlySet<string>;
+  /**
+   Count of tool result blocks left out because their call was made by a script.
+   */
+  omittedScriptResultCount: number;
+  /**
+   Poll event attachments waiting to join their parent result's tool call.
+   */
+  readonly pendingPollEvents: PendingPollEvents[];
   /**
    Skips met while building messages.
    */
@@ -58,6 +103,56 @@ type MessageBuildState = {
  */
 function isString(value: unknown,): value is string {
   return (typeof value) === 'string';
+}
+
+/**
+ Reads the `kind` string of an origin object.
+
+ @param value - origin field of a record or attachment payload
+
+ @returns origin kind string, or {@link NO_ORIGIN_KIND} when the value carries none
+
+ @example
+ ```ts
+ originKindOf({ kind: 'human' }); // 'human'
+ ```
+ */
+function originKindOf(value: unknown,): string | typeof NO_ORIGIN_KIND {
+  if (!isRecord(value,)) return NO_ORIGIN_KIND;
+  /**
+   Raw kind field of the origin object.
+   */
+  const { kind, } = value;
+  if (isString(kind,) && (kind.length > 0)) return kind;
+  return NO_ORIGIN_KIND;
+}
+
+/**
+ Decides who a user record's text is from.
+
+ An `origin.kind` wins; without an origin, `isMeta: true` marks the text as
+ metadata; a record that states neither is `unknown`, never the owner.
+
+ @param record - user record carrying the text
+
+ @returns provenance label
+
+ @example
+ ```ts
+ userMessageFromOf({ origin: { kind: 'human' }, isMeta: false }); // 'human'
+ ```
+ */
+function userMessageFromOf(record: Readonly<{
+  readonly origin?: unknown;
+  readonly isMeta?: boolean;
+}>,): string {
+  /**
+   Origin kind the record states, when it states one.
+   */
+  const originKind = originKindOf(record.origin,);
+  if (originKind !== NO_ORIGIN_KIND) return originKind;
+  if (record.isMeta === true) return 'meta';
+  return 'unknown';
 }
 
 /**
@@ -93,42 +188,42 @@ function countUnsupportedBlock({
 }
 
 /**
- Builds an owner message for owner text.
+ Builds a user-role message with its record-derived provenance.
 
- @param text - owner text
+ @param text - user text
 
- @param delivery - whether the text was typed or queued mid-turn
+ @param from - who the record says the text is from
 
- @param isMeta - whether the source user record carried `isMeta: true`
+ @param isMeta - whether the source record carried `isMeta: true`
 
- @returns owner message
+ @returns user message
 
  @example
  ```ts
- ownerMessageOf({ text: 'hi', delivery: 'typed', isMeta: false });
+ userMessageOf({ text: 'hi', from: 'human', isMeta: false });
  ```
  */
-function ownerMessageOf({
+function userMessageOf({
   text,
-  delivery,
+  from,
   isMeta,
 }: {
   readonly text: string;
-  readonly delivery: 'typed' | 'mid-turn';
+  readonly from: string;
   readonly isMeta: boolean;
-},): OwnerMessage {
+},): UserMessage {
   return {
-    kind: 'owner-message',
+    kind: 'user-message',
     text,
-    delivery,
+    from,
     isMeta,
   };
 }
 
 /**
- Collects the text entries of an array-shaped rendered or files value.
+ Collects the text entries of an array-shaped rendered value.
 
- @param list - rendered or files value, unknown until checked
+ @param list - rendered value, unknown until checked
 
  @returns text entries in order
 
@@ -173,44 +268,59 @@ function renderedTextOf(rendered: unknown,): string {
 }
 
 /**
- Reads the loaded project instructions text of an `instructions` attachment.
+ Builds the poll-events field of a tool result from an attachment payload.
 
- The probe records show the text in `attachment.files[].content` and in
- `rendered[].content`; the files entries are preferred so the text is not held twice.
+ @param attachment - `poll_events` attachment payload
 
- @param attachment - attachment payload of the record
+ @param attachmentUuid - record identifier of the attachment when it carried one
 
- @param rendered - rendered field of the record
-
- @returns instruction text
+ @returns poll-events field, or {@link NO_POLL_EVENTS} when the payload holds no string envelope array
 
  @example
  ```ts
- instructionsTextOf({ attachment: { type: 'instructions', files: [{ content: 'rule' }] }, rendered: [] }); // 'rule'
+ pollEventsFromAttachmentOf({ attachment: { type: 'poll_events', envelopes: ['<event/>'] } });
  ```
  */
-function instructionsTextOf({
+function pollEventsFromAttachmentOf({
   attachment,
-  rendered,
+  attachmentUuid,
 }: {
   readonly attachment: Readonly<Record<string, unknown>>;
-  readonly rendered: unknown;
-},): string {
+  readonly attachmentUuid?: string;
+}): PollEventsFromAttachment | typeof NO_POLL_EVENTS {
   /**
-   Texts held by the attachment files entries.
+   Envelopes array the attachment carries, unknown until checked.
    */
-  const fileTexts = contentTextsOf(attachment.files,);
-  if (fileTexts.length > 0) return fileTexts.join('\n',);
-  return renderedTextOf(rendered,);
+  const { envelopes, } = attachment;
+  if (!Array.isArray(envelopes,)) return NO_POLL_EVENTS;
+  /**
+   String envelopes in order, skipping non-string entries.
+   */
+  const strings: string[] = [];
+  for (const envelope of envelopes) {
+    if (isString(envelope,)) strings.push(envelope,);
+  }
+  return {
+    source: 'attachment',
+    ...(attachmentUuid === undefined ? {} : { attachmentUuid, }),
+    envelopes: strings,
+  };
 }
 
-export type { MessageBuildState, };
+export type {
+  MessageBuildState,
+  PendingPollEvents,
+};
 
 export {
+  NO_ORIGIN_KIND,
+  NO_POLL_EVENTS,
   contentTextsOf,
   countUnsupportedBlock,
-  instructionsTextOf,
   isString,
-  ownerMessageOf,
+  originKindOf,
+  pollEventsFromAttachmentOf,
   renderedTextOf,
+  userMessageFromOf,
+  userMessageOf,
 };

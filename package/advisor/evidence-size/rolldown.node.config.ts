@@ -5,9 +5,9 @@ import {
 
 /**
  Node build configuration: a single `src/index.ts` entry that re-exports the
- omission marker, context truncation, refusal size reading, and evidence
- shrinking. Consumers import source through the `./ts` subpath (ST3), so no
- per-module bundle entries exist.
+ omission marker, context truncation, refusal size reading, evidence
+ shrinking, and whole-message fitting. Consumers import source through the
+ `./ts` subpath (ST3), so no per-module bundle entries exist.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: [

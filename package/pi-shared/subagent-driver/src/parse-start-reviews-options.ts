@@ -8,6 +8,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import {
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
@@ -130,6 +131,21 @@ export function parseStartReviewsOptions({
   readonly commandLine: readonly string[];
   readonly checkoutFolder: string;
 }): StartReviewsOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      branch: {
+        type: 'string',
+        multiple: true,
+      },
+      integration: { type: 'string', },
+      source: { type: 'string', },
+      'reviews-folder': { type: 'string', },
+      'runs-folder': { type: 'string', },
+    },
+    usage: START_REVIEWS_USAGE,
+    errorOf: startReviewsOptionsErrorOf,
+  },);
   /**
    The branches a review is wanted for.
    */

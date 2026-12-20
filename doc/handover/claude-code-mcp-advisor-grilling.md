@@ -802,42 +802,137 @@ Started 2026-12-20.
   as it skips every DSH plugin of this repository,
   the unmoved ones included
   (`gh issue list --search "engines.dsh"` finds the issue).
-### Running
-
 - Step four,
   the split:
-  `package/advisor/reviewer-prompt` and `package/advisor/evidence-size` out of the core,
-  and the Pi guidance text to the Pi adapter,
-  as user unit `pi-split-reviewer-prompt-and-evidence-size`,
-  on branch `refactor/advisor-split-the-reviewer-prompt-and-evidence-size-out-of-the-core`.
+  `package/advisor/reviewer-prompt` holds the reviewer's system prompt,
+  `package/advisor/evidence-size` holds the code that fits a text to a reviewer's limit,
+  and the guidance text written for Pi sits in the Pi adapter
+  (`git log --grep="split the reviewer prompt and evidence sizing"` finds the commit).
+  A test added before the split pins what the size handling returns,
+  and it passes unchanged after it.
+  Step four is done.
 - Step five,
-  first part,
-  the package `package/claude-code-plugin/session-transcript` that reads a session file as records:
-  user unit `pi-session-transcript-record-layer`,
-  on branch `feat/claude-code-plugin-session-transcript-read-a-session-file-as-records`.
-- Each run's report is `summary.json` in its run folder under the owner's scratch.
-  When a unit ends:
-  read its report and its diff,
-  merge its branch into `main`,
-  and remove its worktree and branch.
+  the first two parts:
+  `package/claude-code-plugin/session-transcript` reads a session file as typed records,
+  and `readConversationContext` returns what a conversation holds as ordered messages
+  (`git log --grep="session transcript record layer"` and
+  `git log --grep="conversation layer over session records"` find the commits).
+  Both parts pass their tests and the second is wrong on real interactive sessions;
+  "Running" names the run that mends it.
+- Two unit tests of `package/monorepo-task/core-exec` that the move and a handover note had turned red are mended
+  (`git log --grep="two core-exec unit tests"` finds the commit).
+- The mend of the conversation layer
+  (`git log --grep="match the conversation layer to what an interactive session sent"` finds the commit),
+  accepted on a real file and not on its tests:
+  for the interview's own session it returns what the request log says the model was sent,
+  at an early request,
+  at the first after the compaction and at the latest.
+  The probe record's section "The mended parser against the request log" holds the result.
+  A build of the package in the main checkout first exited zero and left the built files of before the merge,
+  so its tests failed until a build with `--no-local-cache`.
+- The cutter of whole messages,
+  `fitWholeMessages` and `shrinkWholeMessages` in `package/advisor/evidence-size`
+  (`git log --grep="cut whole messages from the middle"` finds the commit).
+  A step after a refusal that names no size leaves out one more message,
+  so the server's own loop chooses larger cuts through `fitWholeMessages` for a conversation far too large.
+  How the room is shared between head and tail is the run's proposal,
+  which the owner has not decided:
+  each next message goes to the end that holds fewer characters.
+- Step seven,
+  first piece:
+  `package/advisor/claude-code-mcp` exists and `runReviewer` starts the reviewer and asks each model in turn
+  (`git log --grep="start a Claude Code reviewer"` finds the commit).
+  Run against the real `claude` on Haiku it answered as a reviewer,
+  fell back from a model that does not exist and gave Claude Code's reason,
+  returned an oversized text as too large in about a second at no cost,
+  and ended the reviewer process on a cancel and on the deadline;
+  `the-reviewer-piece-against-the-real-claude-program.txt` in the evidence folder holds the output.
+  It removes every variable whose name starts `CLAUDE` from the reviewer's environment;
+  whether a login kept under `CLAUDE_CONFIG_DIR` then still works is not checked.
+- The planning document takes in the probe records
+  (`git log --grep="take in the reviewer and calling-session probes"` finds the commit).
+- Probes seven and eight,
+  in the probe record:
+  after `/clear` the id in the server's environment names a cleared conversation;
+  every session file of that process carries that id as `session_id` on its records,
+  and a `derived-from` record names only the file before it.
+  The running finder was told of the second measurement through its inbox.
+### Running
+
+Five Pi runs,
+each a user unit with its own branch and worktree,
+started 2026-12-20T12:44:05-05:00:
+
+- `pi-advisor-claude-code-mcp-settings-file-and-call-ledger`,
+  on branch `feat/advisor-claude-code-mcp-settings-file-and-call-ledger`:
+  the settings file reader and the ledger writer.
+- `pi-advisor-claude-code-mcp-finds-the-calling-conversation`,
+  on branch `feat/advisor-claude-code-mcp-find-the-calling-conversation`:
+  which session file holds the calling conversation and where it ends,
+  for a direct call,
+  a script's call,
+  a subagent's call and a conversation after `/clear`.
+- `pi-advisor-claude-code-mcp-writes-the-text-the-reviewer-reads`,
+  on branch `feat/advisor-claude-code-mcp-write-the-text-the-reviewer-reads`:
+  the serialized text,
+  as items the cutter can leave out whole.
+- `pi-session-transcript-checks-the-layer-against-the-request-log`,
+  on branch `feat/claude-code-plugin-session-transcript-check-the-layer-against-the-request-log`:
+  the comparison the mend was accepted on,
+  as a command of the parser's package.
+- `pi-cost-dismissal-reader-moves-onto-the-session-file-parser`,
+  on branch `refactor/claude-code-plugin-source-cost-dismissal-reader-onto-the-session-file-parser`:
+  the rest of step five.
+
+The three runs in `package/advisor/claude-code-mcp` each add files of their own and one export;
+their branches will collide in `src/index.ts`,
+the package manifest and the lockfile,
+which the session settles at each merge and regenerates the lockfile with `pnpm`.
+
+Each run's report is `summary.json` in its run folder under the owner's scratch.
+When a unit ends:
+read its report and its diff,
+merge its branch into `main`,
+and remove its worktree and branch.
+A run is accepted on what its piece does when called,
+not on its tests alone.
+
+Until the defect of `gh issue view 7129` is mended,
+a Pants build can exit zero and write no files when another checkout built the same sources:
+pass `--no-local-cache` to a build whose files a check or a program reads next.
 
 ### Not started
 
-- The rest of step five:
-  conversation order with the compaction boundary,
-  subagent files and the `tool-results` folder,
-  and the cost-dismissal reader moving onto the parser.
-- Step seven,
-  the server,
-  which waits for the split and the parser.
-  Its brief takes the reviewer's flags from the probes of step two:
-  `--setting-sources` with an empty list beside the variable that turns the built-in advisor off,
-  and a fallback the server drives itself.
+- The last piece of step seven,
+  after the three pieces land:
+  the tool itself.
+  It joins the settings,
+  the finder,
+  the parser,
+  the serialized text,
+  the cutter,
+  the reviewer and the ledger;
+  sends again after a refusal for size;
+  writes the result with its last line;
+  and refuses a call made from a reviewer.
 - Steps eight to twelve.
 - Probes still owed:
-  a session id made stale by `/clear` or a resume,
+  a session id made stale by a resume inside one process
+  (it needs a profile of its own,
+  because the session picker could open one of the owner's real sessions),
   several scripts at once in Code Mode,
   and a refusal for a plan limit.
+
+### Waiting for the owner
+
+None of these holds work up.
+
+- How the cutter shares the room between the head and the tail of a conversation
+  (the run's proposal is in `package/advisor/evidence-size/README.md`).
+- Whether a call has a money cap
+  (the planning document,
+  "Starting the reviewer",
+  leaves it to the owner).
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers
