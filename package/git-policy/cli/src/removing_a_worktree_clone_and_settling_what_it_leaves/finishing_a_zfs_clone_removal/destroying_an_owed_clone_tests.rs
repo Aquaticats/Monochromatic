@@ -25,9 +25,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     CLONE,
     CLONE_CREATETXG,
     CLONE_GUID,
+    POOL,
     RemovalFixture,
     the_stats,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::encoded_request_bytes;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -167,6 +171,63 @@ fn an_owed_clone_destroys_its_current_own_snapshots_not_the_plans_rotated_names(
         &[String::from("snapshots"), String::from("head")],
         "the snapshots go before the head"
     );
+}
+
+#[test]
+fn an_owed_clone_splits_snapshot_destroys_by_the_request_budget() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-split-requests");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let budget = the_removals_request_budget();
+    let sample: String = format!("{CLONE}@autosnap-0000");
+    let another: String = format!("{CLONE}@autosnap-0001");
+    let one_bytes: usize = encoded_request_bytes(POOL, std::slice::from_ref(&sample))
+        .expect("the sample request encodes");
+    let two_bytes: usize = encoded_request_bytes(POOL, &[sample, another])
+        .expect("the two-name request encodes");
+    let per_name_bytes: usize = two_bytes - one_bytes;
+    let count: usize = (budget.input_bytes() * 2) / per_name_bytes + 2;
+    let mut listed: Vec<(String, u64)> = Vec::new();
+    for index in 0..count {
+        listed.push((
+            format!("{CLONE}@autosnap-{index:04}"),
+            CLONE_CREATETXG + 1,
+        ));
+    }
+    let names: Vec<String> = listed
+        .iter()
+        .map(|(name, _)| return name.clone())
+        .collect();
+    let expected = plan_requests(POOL, names.as_slice(), budget).expect("the split plans");
+    assert!(
+        expected.chunks().len() > 1,
+        "the control's set needs more than one request"
+    );
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let device: FakeDevice = FakeDevice {
+        listed,
+        destroyed_snaps: RefCell::new(Vec::new()),
+        events: RefCell::new(Vec::new()),
+        head_destroyed: Rc::clone(&head_destroyed),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::clone(&head_destroyed),
+    };
+    let outcome = destroy_an_owed_clone_with(&device, &probe, &plan);
+    assert!(outcome.is_ok(), "the clone is destroyed");
+    assert_eq!(
+        device.destroyed_snaps.borrow().as_slice(),
+        expected.chunks(),
+        "each budget chunk is its own snapshot request"
+    );
+    for chunk in expected.chunks() {
+        let size: usize = encoded_request_bytes(POOL, chunk.as_slice())
+            .expect("each planned chunk encodes");
+        assert!(
+            size <= budget.input_bytes(),
+            "each request fits the removal budget"
+        );
+    }
+    assert!(head_destroyed.get(), "the head destroy is sent after the chunks");
 }
 
 /// A probe whose every identity read refuses with one reason.
