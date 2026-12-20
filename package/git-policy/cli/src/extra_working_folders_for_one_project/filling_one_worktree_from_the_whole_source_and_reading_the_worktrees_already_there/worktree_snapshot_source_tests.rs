@@ -386,7 +386,8 @@ fn a_held_index_lock_is_a_dirty_source_and_not_a_clean_one() {
         "the whole index file is the one the restore reads"
     );
     let refusal: String = source_refusal(&git_context(), &identity)
-        .expect_err("the clean-only answer still refuses a held index.lock");
+        .expect_err("the clean-only answer still refuses a held index.lock")
+        .reason;
     assert!(refusal.contains("index.lock"), "{refusal}");
     remove(root.as_path());
 }
