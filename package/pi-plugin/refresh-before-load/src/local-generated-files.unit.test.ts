@@ -1024,7 +1024,7 @@ await describe({
           },
         },),
         it({
-          name: 'starts no local write when Pi reloads the session, which is the guard against a reload loop',
+          name: 'starts no local write when Pi reloads the session',
           fn: async () => {
             await using workspace = await makeWorkspace();
             /**
