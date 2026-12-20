@@ -22,6 +22,11 @@ a planted assignment error exited 2 with `a.ts(1,14): error TS2322: Type 'string
 Running `tsrs --lsp -stdio` in a deleted working directory still printed the panic from
 `crates/tsrs_cli/src/lsp.rs:43:21`
 and exited 101.
+A server started in an existing folder whose folder is then deleted under it keeps answering
+from its open in-memory project (hover, diagnostics, `didChange`, `didOpen` and watched-file notifications),
+with no standard error and no exit (`platform::get_current_directory()` at startup is what reads the folder).
+The IDE reports either unexpected end as a crash with the last standard-error lines
+(`package/ide/app/README.md`, "Why a feature is missing").
 The source still passes `tsc::ExitStatus::NotImplemented as i32` to `signals::run_with_signals`
 (`crates/tsrs_cli/src/main.rs:115`),
 where `NotImplemented` is 5 (`crates/tsrs_execute/src/tsc/compile.rs:173`),

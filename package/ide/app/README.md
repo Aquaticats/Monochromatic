@@ -1078,7 +1078,7 @@ and records which server and sandbox processes remain after 0,
 5,
 and 10 seconds.
 The servers still print what they printed before:
-the TypeScript 7 server reports its own exit as `context canceled`
+the tsrs server reports its own exit as `context canceled`
 (`doc/troubleshooting/typescript-7-lsp-exit-context-canceled.md`),
 and rust-analyzer warns about a user configuration file that does not exist
 (`doc/troubleshooting/rust-analyzer-notify-missing-user-config.md`).
@@ -4608,7 +4608,7 @@ and rust-analyzer then asks notify for a recursive watch of each workspace packa
 which watches every folder below it,
 `node_modules` included,
 whatever `files.excludeDirs` says.
-The TypeScript 7 server watches nothing itself:
+The tsrs server watches nothing itself:
 Helix declares client-side watching,
 which TypeScript 7.0.2 then relies on (`internal/lsp/server.go`),
 and before this change nothing told it about other files,
@@ -4649,7 +4649,7 @@ The language worker keeps each server's registrations itself.
 helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string patterns,
 ignores the kinds a watcher asks for,
 and always sends "changed",
-while both rust-analyzer and the TypeScript 7 server register relative patterns.
+while both rust-analyzer and the tsrs server register relative patterns.
 Glob patterns follow the protocol:
 `*` and `?` stay inside one path segment,
 `**` spans segments,
