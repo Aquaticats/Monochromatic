@@ -997,8 +997,9 @@ and merge again from the main checkout.
 - What follows step nine's runs:
   the deadline constant and the reviewer's effort set from them,
   with the measurement beside each.
-  The server's call path passes no effort to the reviewer yet;
-  `runReviewer` takes one.
+  The server's call path now passes the entry file's placeholder `ADVISOR_REVIEWER_EFFORT` (`xhigh`)
+  through `createAdvisorServer` and `runAdvisorCall` to every reviewer attempt;
+  step nine replaces that placeholder and `ADVISOR_CALL_DEADLINE_MS` with the measured values.
 - Step eleven,
   the owner's settings,
   on the owner's word after step nine:
