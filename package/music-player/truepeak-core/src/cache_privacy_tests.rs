@@ -823,11 +823,11 @@ fn android_media_library_then_folder_picker_and_back() {
     drop(media_cache);
 
     let mut picker_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open picker");
-    let opened = picker_cache
+    let picker_opened = picker_cache
         .unlock(&picker, Some(Some(secret)), &mut |_| return None)
         .expect("unlock picker");
     assert_eq!(
-        opened,
+        picker_opened,
         Opened::Keystore,
         "the media library's locks use whole seconds, so the keystore opens the picker view"
     );
@@ -835,16 +835,16 @@ fn android_media_library_then_folder_picker_and_back() {
     let picker_found = picker_cache.lookup(&picker, &picker_clusters).expect("lookup picker");
     let mut picker_contents: Vec<Option<u128>> = vec![None; picker.len()];
     let mut picker_measured = 0;
-    for (idx, track) in picker_found.into_iter().enumerate() {
-        let track = track.expect("picker finds media library files by size and names");
-        assert_eq!(Some(track.content), contents[idx]);
-        picker_contents[idx] = Some(track.content);
-        if track.measured.is_none() {
+    for (idx, picker_track) in picker_found.into_iter().enumerate() {
+        let picked = picker_track.expect("picker finds media library files by size and names");
+        assert_eq!(Some(picked.content), contents[idx]);
+        picker_contents[idx] = Some(picked.content);
+        if picked.measured.is_none() {
             picker_cache.put_measurement(
                 &picker,
                 &picker_clusters,
                 idx,
-                track.content,
+                picked.content,
                 decision_sample(DecisionKind::FullScanExact, 0.7),
                 0,
             );
@@ -860,10 +860,10 @@ fn android_media_library_then_folder_picker_and_back() {
     drop(picker_cache);
 
     let mut back_cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open back");
-    let opened = back_cache
+    let back_opened = back_cache
         .unlock(&media, None, &mut |_| return None)
         .expect("unlock back");
-    assert_eq!(opened, Opened::TimeLock);
+    assert_eq!(back_opened, Opened::TimeLock);
     let back_clusters = back_cache.clusters(&media);
     let back_found = back_cache.lookup(&media, &back_clusters).expect("lookup back");
     assert!(
