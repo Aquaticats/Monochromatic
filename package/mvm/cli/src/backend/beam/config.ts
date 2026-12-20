@@ -324,6 +324,37 @@ export const DESTROY_TIMEOUT_MS = 120_000;
 export const DESTROY_POLL_MS = 1_000;
 
 /**
+ Environment variable overriding {@link DESTROY_POLL_MS}, in milliseconds, for a
+ caller that needs the listing read sooner; invalid or non-positive values keep
+ the default.
+ */
+export const DESTROY_POLL_ENV = 'MVM_BEAM_DESTROY_POLL_MS';
+
+/**
+ Reads the delay between listing reads while a destroy waits.
+
+ @returns milliseconds from {@link DESTROY_POLL_ENV}, or {@link DESTROY_POLL_MS}
+ when unset or unusable
+
+ @example
+ ```ts
+ beamDestroyPollMs(); // 1_000 without the variable
+ ```
+ */
+export function beamDestroyPollMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(
+    process.env[DESTROY_POLL_ENV]
+      ?? '',
+  ),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : DESTROY_POLL_MS;
+}
+
+/**
  How many reads in a row must find a machine gone before a destroy calls it gone.
  */
 export const SETTLED_GONE_READS = 2;

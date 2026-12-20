@@ -45,6 +45,7 @@ import {
   snapshotNameOf,
 } from './clone-parts.ts';
 import { findGcloudMachine, } from './find-machine.ts';
+import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
   resolveGcloudProject,
   runGcloud,
@@ -171,6 +172,23 @@ export async function gcloudClone({
    Name of the temporary snapshot this clone creates and deletes.
    */
   const snapshotName = snapshotNameOf(destination,);
+  /**
+   Gate that checks the source region's router and public NAT before any machine is made.
+   */
+  const iapNatGate = await createGcloudIapNatGate({
+    project,
+    rl,
+    route,
+  },);
+  /**
+   Answer to whether the source region has a router and public NAT on mvm's network.
+   */
+  const sourceRegionNetwork = await iapNatGate.ensureRegion(sourceMachine.region,);
+  if (!sourceRegionNetwork.ok) {
+    throw new Error(
+      `leaving out ${sourceMachine.region}: the project's Cloud Router quota is full (${String(sourceRegionNetwork.used,)} of ${String(sourceRegionNetwork.limit,)} routers in use; ask Google for a higher quota), and a clone boots only in its source machine's region`,
+    );
+  }
   rl.info(`snapshotting ${source} to clone into ${destination}`,);
   /**
    What the snapshot create command answered.

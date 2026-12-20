@@ -5,6 +5,8 @@
  @module
  */
 
+import { GcloudCreateFailureError, } from './failure.ts';
+
 //region Attempt messages
 
 /**
@@ -115,6 +117,36 @@ export function gcloudNoZoneMessage({
   return `creating ${name} failed: no Google Cloud zone could take a machine: ${
     refusals.length === 0 ? 'no zone answered' : refusals.join('; ',)
   }`;
+}
+
+/**
+ Builds the failure error when every zone attempt refused the create.
+
+ @param name - requested machine name without mvm's prefix
+
+ @param refusals - one refusal sentence per attempt
+
+ @returns the tagged capacity failure
+
+ @example
+ ```ts
+ const error = gcloudNoZoneFailure({ name: 'dev-01', refusals: [] });
+ ```
+ */
+export function gcloudNoZoneFailure({
+  name,
+  refusals,
+}: {
+  readonly name: string;
+  readonly refusals: readonly string[];
+},): GcloudCreateFailureError {
+  return new GcloudCreateFailureError({
+    kind: 'capacity',
+    message: gcloudNoZoneMessage({
+      name,
+      refusals,
+    },),
+  },);
 }
 
 //endregion Final message

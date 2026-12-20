@@ -70,6 +70,30 @@ export type WorldZone = {
 };
 
 /**
+ One NAT record the stand-in's world holds, shaped like the fields
+ `gcloud compute routers list --format=json` prints under a router's `nats`.
+ */
+export type WorldNat = {
+  readonly name: string;
+  readonly type?: string;
+  readonly natIpAllocateOption?: string;
+  readonly sourceSubnetworkIpRangesToNat?: string;
+  readonly autoNetworkTier?: string;
+  readonly enableEndpointIndependentMapping?: boolean;
+  readonly endpointTypes?: readonly string[];
+};
+
+/**
+ One router record the stand-in's world holds.
+ */
+export type WorldRouter = {
+  readonly name: string;
+  readonly region: string;
+  readonly network?: string;
+  readonly nats?: readonly WorldNat[];
+};
+
+/**
  The scenario and records a case writes for the stand-in.
  */
 export type GcloudWorld = {
@@ -78,6 +102,12 @@ export type GcloudWorld = {
   readonly disks?: readonly WorldDisk[];
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
+  readonly routers?: readonly WorldRouter[];
+  readonly routerQuotaLimit?: number;
+  readonly routerCreateAlreadyExists?: boolean;
+  readonly natCreateAlreadyExists?: boolean;
+  readonly routerCreateFails?: string;
+  readonly natCreateFails?: string;
   readonly configGetProjectFails?: boolean;
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;

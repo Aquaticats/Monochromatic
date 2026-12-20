@@ -28,6 +28,7 @@ import { machineFolder, } from './vm-folder.ts';
  ```
  */
 export const LEFTOVER_KINDS: readonly LeftoverKind[] = [
+  'iap-nat-pair',
   'machine-folder',
   'run-commit-template',
 ];
@@ -45,11 +46,11 @@ export type LeftoverRemover = {
   /**
    Backend method that really removes this kind of leftover.
    */
-  readonly method: 'destroy' | 'removeTemplate';
+  readonly method: 'destroy' | 'removeNetwork' | 'removeTemplate';
   /**
    CLI subcommand that reaches that method.
    */
-  readonly subcommand: 'destroy' | 'remove-template';
+  readonly subcommand: 'destroy' | 'remove-network' | 'remove-template';
 };
 
 /**
@@ -62,6 +63,10 @@ export type LeftoverRemover = {
  ```
  */
 export const LEFTOVER_REMOVERS: Readonly<Record<string, LeftoverRemover>> = {
+  'iap-nat-pair': {
+    method: 'removeNetwork',
+    subcommand: 'remove-network',
+  },
   'machine-folder': {
     method: 'destroy',
     subcommand: 'destroy',
@@ -176,6 +181,40 @@ export function machineFolderLeftover({
     backend,
     display: `${name}  ${machineFolder({ name, },)}`,
     kind: 'machine-folder',
+    name,
+  };
+}
+
+/**
+ Builds one kept Cloud Router and Cloud NAT pair entry, set apart from a
+ leftover by its display text.
+
+ @param backend - backend whose remove-network removes the pair
+
+ @param display - description of the kept pair
+
+ @param name - router name the removing command takes
+
+ @returns the structured kept-pair entry
+
+ @example
+ ```ts
+ iapNatPairLeftover({ backend: 'gcloud', display: 'kept on purpose: Cloud Router r and Cloud NAT n in us-east1', name: 'r' });
+ ```
+ */
+export function iapNatPairLeftover({
+  backend,
+  display,
+  name,
+}: {
+  readonly backend: BackendKind;
+  readonly display: string;
+  readonly name: string;
+},): Leftover {
+  return {
+    backend,
+    display,
+    kind: 'iap-nat-pair',
     name,
   };
 }
