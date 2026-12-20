@@ -363,7 +363,7 @@ fn stranded_objects_in_one(
         return Ok(Vec::new());
     }
     let reachable: Vec<String> =
-        objects_no_surviving_name_reaches(context, common_dir, root, candidates.as_slice())?;
+        objects_no_surviving_name_reaches(context, common_dir, candidates.as_slice())?;
     // What:     those candidates no name that survives the removal reaches.
     // Why:      a commit an amend took off a branch is still named by that branch's reflog,
     //           and one a reset left in a detached worktree is named by nothing.

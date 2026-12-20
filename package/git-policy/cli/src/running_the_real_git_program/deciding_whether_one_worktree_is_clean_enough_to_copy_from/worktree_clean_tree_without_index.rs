@@ -1,16 +1,19 @@
 //! What:
-//!  Whether a worktree whose registration holds no index at all is the clean checkout of the commit `HEAD` names.
+//!  Whether a worktree whose registration holds no index at all is the clean checkout of a commit the repository
+//!  reaches from a branch.
 //! Why:
 //!  An add that was cut off before its index was written leaves a registered worktree with checked-out files and no
 //!  index,
 //!  and Git's own removal compares the missing index with the tree of `HEAD` and refuses it as if every tracked file
 //!  were deleted (issue 7002).
-//!  This proof asks Git itself against a temporary private index built from `HEAD`:
+//!  This proof first asks Git itself against a temporary private index built from `HEAD`:
 //!  one `read-tree`,
 //!  then one `status` whose empty listing is the clean answer,
 //!  so Git's own attributes and filters,
 //!  its ignore rules,
 //!  and its judgement of every tracked file stay one rule.
+//!  A worktree whose files differ from `HEAD` is then matched against the tree of every commit a branch reaches,
+//!  so a clone of a later commit on a branch holds no work the repository lacks.
 //!  A modified or missing tracked file,
 //!  an extra non-ignored file,
 //!  a submodule,
@@ -21,14 +24,14 @@
 //! worktreeWithoutIndexIsClean(context, root, gitDir, commonDir); // throws CleanRefusal
 //! ```
 
-// What:     `use` imports the one run that starts real Git and returns its bytes.
-// Why:      The temporary index and the status listing are Git's own answers.
+// What:     `use` imports the tree match against the commits branches reach.
+// Why:      The worktree's tree is built from a temporary index seeded by `HEAD` and matched against every branch commit's tree.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { runGit } from './transaction-git';
+// import { filesEqualABranchCommit } from './worktree-clean-tree-matches-a-branch-commit';
 // ```
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use super::worktree_clean_tree_matches_a_branch_commit::files_equal_a_branch_commit;
 // What:     `use` imports the NUL separator of Git's `-z` path listing.
 // Why:      Each status entry is one NUL-terminated byte string.
 //
@@ -42,12 +45,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { GitContext, GitOutput, GitRequest } from './transaction-git-request-and-reply-types';
+// import type { GitContext, GitOutput } from './transaction-git-request-and-reply-types';
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
-    GitRequest,
 };
 // What:     `use` imports the object format of a repository.
 // Why:      Object names are twenty bytes for SHA-1 and thirty-two for SHA-256.
@@ -149,22 +151,17 @@ use std::ffi::OsString;
 // ```
 use std::path::Path;
 
-/// The variables that would select a repository other than the registration this scan names.
-const REPOSITORY_VARIABLES: &[&str] = &[
-    "GIT_DIR",
-    "GIT_WORK_TREE",
-    "GIT_COMMON_DIR",
-    "GIT_INDEX_FILE",
-];
-
 /// What:
-///  Whether the worktree alone holds exactly the files of the commit `HEAD` names,
+///  Whether the worktree alone holds exactly the files of a commit the repository reaches from a branch,
 ///  with no extra file Git's ignore rules do not cover.
 /// Why:
 ///  The registration has no index,
-///  so Git's own status against a temporary index built from `HEAD` proves the worktree holds no uncommitted change,
-///  and its own attributes,
-///  filters and ignore rules judge every file.
+///  so Git's own status against a temporary index built from `HEAD` proves a worktree equal to `HEAD` clean,
+///  and when that differs a tree Git builds from the worktree through the same temporary index must equal the root
+///  tree of a commit under `refs/heads`,
+///  which an indexless clone of a later commit on a branch does;
+///  Git's own attributes,
+///  filters and ignore rules judge every file in both proofs.
 ///
 /// # Errors
 /// The first difference,
@@ -236,10 +233,37 @@ pub(crate) fn worktree_without_index_is_clean(
             String::from_utf8_lossy(listed.stderr.as_slice()).trim()
         )));
     }
-    // An untracked file is named before a missing tracked one: a folder left by an add cut off before its checkout
-    //  lacks every tracked file, and the person's file beside the `.git` pointer is the entry the refusal must name.
+    let Some(head_refusal) = the_status_refusal(listed.stdout.as_slice()) else {
+        return Ok(());
+    };
+    if files_equal_a_branch_commit(
+        context,
+        root,
+        git_dir,
+        common_dir,
+        temporary.path(),
+        index_path.as_path(),
+    )? {
+        return Ok(());
+    }
+    return Err(head_refusal);
+}
+
+/// What:
+///  The refusal a non-empty status listing of the worktree against `HEAD` gives,
+///  or nothing when the listing names no change.
+/// Why:
+///  An untracked file is named before a missing tracked one,
+///  and a folder left by an add cut off before its checkout lacks every tracked file,
+///  so the person's file beside the `.git` pointer is the entry the refusal must name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatusRefusal(listed: Uint8Array): CleanRefusal | undefined;
+/// ```
+fn the_status_refusal(listed: &[u8]) -> Option<CleanRefusal> {
     let mut first_tracked_change: Option<String> = None;
-    for entry in listed.stdout.split(is_nul_byte) {
+    for entry in listed.split(is_nul_byte) {
         if entry.is_empty() {
             continue;
         }
@@ -247,7 +271,7 @@ pub(crate) fn worktree_without_index_is_clean(
         let code: &str = text.get(0..2).unwrap_or("");
         let path: &str = text.get(3..).unwrap_or(text.as_str());
         if code == "??" {
-            return Err(CleanRefusal::new(
+            return Some(CleanRefusal::new(
                 CleanRefusalKind::Untracked,
                 format!("{path} is untracked and not ignored"),
             ));
@@ -256,18 +280,16 @@ pub(crate) fn worktree_without_index_is_clean(
             first_tracked_change = Some(text);
         }
     }
-    let Some(text) = first_tracked_change else {
-        return Ok(());
-    };
+    let text: String = first_tracked_change?;
     let code: &str = text.get(0..2).unwrap_or("");
     let path: &str = text.get(3..).unwrap_or(text.as_str());
     if code.contains('U') {
-        return Err(CleanRefusal::new(
+        return Some(CleanRefusal::new(
             CleanRefusalKind::Unmerged,
             format!("{path} is unmerged in the worktree"),
         ));
     }
-    return Err(CleanRefusal::new(
+    return Some(CleanRefusal::new(
         CleanRefusalKind::FileChanged,
         format!("{path} differs from the committed content"),
     ));
@@ -358,32 +380,15 @@ fn git_with_private_index(
     index_path: &Path,
     words: &[OsString],
 ) -> Result<GitOutput, CleanRefusal> {
-    let mut arguments: Vec<OsString> = vec![
-        OsString::from("--git-dir"),
-        git_dir.as_os_str().to_os_string(),
-        OsString::from("--work-tree"),
-        root.as_os_str().to_os_string(),
-    ];
-    arguments.extend_from_slice(words);
-    let mut unset: Vec<OsString> = Vec::new();
-    for name in REPOSITORY_VARIABLES {
-        unset.push(OsString::from(*name));
-    }
-    let request: GitRequest = GitRequest {
-        cwd: root.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        unset,
-        environment: vec![(
-            OsString::from("GIT_INDEX_FILE"),
-            index_path.as_os_str().to_os_string(),
-        )],
-        ..GitRequest::default()
-    };
-    return match run_git(context, &request) {
-        Ok(finished) => Ok(finished),
-        Err(error) => Err(CleanRefusal::unreadable(format!(
-            "Git could not run for the worktree without an index ({error})"
-        ))),
-    };
+    let environment: Vec<(OsString, OsString)> = vec![(
+        OsString::from("GIT_INDEX_FILE"),
+        index_path.as_os_str().to_os_string(),
+    )];
+    return super::worktree_clean_tree_matches_a_branch_commit::git_for_the_registration(
+        context,
+        root,
+        git_dir,
+        environment.as_slice(),
+        words,
+    );
 }
