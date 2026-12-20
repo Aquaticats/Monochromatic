@@ -23,6 +23,7 @@ use std::time::Instant;
 use truepeak_core::{
     CacheIdentity,
     KeystoreAnswer,
+    KeystoreRetryClock,
     PRIVACY_CACHE_DEFAULT_READ_SIZE,
     PrivacyCacheLibrary,
     cache_budget,
@@ -35,6 +36,13 @@ use crate::service::{
     Mutation,
     Read,
     SharedQueues,
+};
+/// Import the quiet keystore source,
+/// answer sink and worker answer type.
+use crate::service_keystore::{
+    KeystoreAnswerSink,
+    KeystoreSource,
+    KeystoreWorkerAnswer,
 };
 /// Import the actor's mutable state.
 use crate::service_actor::ActorState;
@@ -76,6 +84,8 @@ enum NextWork {
     PageReadAhead,
     /// Run the debounced automatic save.
     SaveTick,
+    /// Ask the actor to poll a due keystore retry.
+    KeystoreRetryTick,
     /// Flush and stop because the handle closed the queue.
     Stop,
 }
@@ -88,6 +98,7 @@ enum NextWork {
 fn next_work(
     shared: &SharedQueues,
     save_deadline: Option<Instant>,
+    retry_deadline: Option<Instant>,
     has_pending_read_ahead: bool,
 ) -> NextWork {
     let mut guard = shared
@@ -117,17 +128,33 @@ fn next_work(
         if !guard.open {
             return NextWork::Stop;
         }
+        let now = Instant::now();
         if let Some(deadline) = save_deadline
-            && Instant::now() >= deadline
+            && now >= deadline
         {
             return NextWork::SaveTick;
+        }
+        if let Some(deadline) = retry_deadline
+            && now >= deadline
+        {
+            return NextWork::KeystoreRetryTick;
         }
         if has_pending_read_ahead {
             return NextWork::PageReadAhead;
         }
-        match save_deadline {
-            Some(deadline) => {
-                let wait_for = deadline.saturating_duration_since(Instant::now());
+        let deadline: Option<(Instant, NextWork)> = match (save_deadline, retry_deadline) {
+            (Some(save), Some(retry)) if retry < save => Some((retry, NextWork::KeystoreRetryTick)),
+            (Some(save), _) => Some((save, NextWork::SaveTick)),
+            (None, Some(retry)) => Some((retry, NextWork::KeystoreRetryTick)),
+            (None, None) => None,
+        };
+        match deadline {
+            Some((at, tick)) => {
+                let wait_now = Instant::now();
+                if wait_now >= at {
+                    return tick;
+                }
+                let wait_for = at.saturating_duration_since(wait_now);
                 let (next_guard, _) = shared
                     .wake
                     .wait_timeout(guard, wait_for)
@@ -190,28 +217,54 @@ fn open_library(
 /// Actor loop serving reads ahead of mutations and debouncing saves.
 pub(crate) fn run(
     cache_root: PathBuf,
-    keystore: KeystoreAnswer,
+    initial_answer: KeystoreAnswer,
+    keystore_known: bool,
+    source: KeystoreSource,
     shared: Arc<SharedQueues>,
 ) {
     let identity = android_identity();
     let library = open_library(&cache_root, identity);
-    let mut actor = ActorState {
+    let sink_shared = Arc::clone(&shared);
+    let sink: KeystoreAnswerSink = Arc::new(move |worker_answer: KeystoreWorkerAnswer| {
+        let read = match worker_answer {
+            KeystoreWorkerAnswer::Initial {
+                id,
+                answer,
+            } => Read::KeystoreInitialAnswer {
+                id,
+                answer,
+            },
+            KeystoreWorkerAnswer::Retry {
+                attempt,
+                answer,
+            } => Read::KeystoreRetryAnswer {
+                attempt,
+                answer,
+            },
+        };
+        sink_shared.push_read(read);
+    });
+    let mut actor = ActorState::new(
         library,
-        unlocked: false,
-        opened: None,
-        views: std::collections::HashMap::new(),
-        keystore,
-        pending_reseal: None,
-        dirty: std::collections::HashMap::new(),
-        first_dirty: None,
-        last_dirty: None,
-        pending_read_ahead: None,
-        #[cfg(test)]
-        track_lookups: 0,
-    };
+        initial_answer,
+        keystore_known,
+        source,
+        KeystoreRetryClock::production(),
+        sink,
+    );
+    if !keystore_known {
+        actor.begin_initial_keystore_ask();
+    }
     tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
     loop {
-        match next_work(&shared, actor.save_deadline(), actor.has_pending_read_ahead()) {
+        actor.poll_keystore_retry();
+        let retry_deadline = actor.next_retry_deadline();
+        match next_work(
+            &shared,
+            actor.save_deadline(),
+            retry_deadline,
+            actor.has_pending_read_ahead(),
+        ) {
             NextWork::Read(request) => match request {
                 Read::Get {
                     unit,
@@ -265,6 +318,14 @@ pub(crate) fn run(
                     actor.flush();
                     let _ = reply.send(());
                 }
+                Read::KeystoreInitialAnswer {
+                    id,
+                    answer,
+                } => actor.receive_keystore_initial_answer(id, answer),
+                Read::KeystoreRetryAnswer {
+                    attempt,
+                    answer,
+                } => actor.receive_keystore_retry_answer(attempt, answer),
             },
             NextWork::Mutation(mutation) => actor.apply_mutation(mutation),
             NextWork::FlushBarrier {
@@ -279,6 +340,7 @@ pub(crate) fn run(
             }
             NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::SaveTick => actor.flush(),
+            NextWork::KeystoreRetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
                 actor.flush();
                 break;

@@ -20,12 +20,19 @@ use truepeak_core::{
     Decision,
     DecisionKind,
     KeystoreAnswer,
+    KeystoreRetry,
+    KeystoreRetryClock,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
     cache_flow::{
         Opened,
         Track,
     },
+};
+/// Import the quiet keystore source and worker answer sink the actor retry state holds.
+use crate::service_keystore::{
+    KeystoreAnswerSink,
+    KeystoreSource,
 };
 
 /// Import the queued mutation types produced by the service handle.
@@ -49,6 +56,10 @@ mod read_ahead_window;
 /// Read-ahead window work for the actor.
 #[path = "service_actor_read_ahead.rs"]
 mod read_ahead;
+/// Quiet keystore asks,
+/// retries and answer handling for the actor.
+#[path = "service_actor_keystore.rs"]
+mod keystore;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -83,8 +94,28 @@ pub(crate) struct ActorState {
     pub(crate) opened: Option<Opened>,
     /// Registered Android views keyed by their unit identity.
     pub(crate) views: HashMap<String, UnitView>,
-    /// The normalized keystore answer Kotlin supplied when it created the service.
+    /// The latest normalized keystore answer this launch received.
     pub(crate) keystore: KeystoreAnswer,
+    /// Whether the first quiet keystore answer has arrived or a test supplied one up front.
+    pub(crate) keystore_known: bool,
+    /// Source of each quiet keystore answer,
+    /// called only on worker threads.
+    pub(crate) keystore_source: KeystoreSource,
+    /// Clock the shared retry schedule reads,
+    /// monotone in production and moved by tests.
+    pub(crate) retry_clock: KeystoreRetryClock,
+    /// Active quiet retry schedule after an unreachable answer,
+    /// if any.
+    pub(crate) keystore_retry: Option<KeystoreRetry>,
+    /// Whether the retry window already ended unreachable for the latest answer.
+    pub(crate) keystore_unreachable_exhausted: bool,
+    /// Identifier of the first quiet ask still in flight,
+    /// if any.
+    pub(crate) keystore_initial_pending: Option<u64>,
+    /// Number the next first quiet ask receives.
+    pub(crate) next_keystore_ask: u64,
+    /// Sink that carries a worker's quiet answer back to the actor.
+    pub(crate) keystore_answer_sink: KeystoreAnswerSink,
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
     /// Read-your-writes overlay keyed by track path,
@@ -106,6 +137,50 @@ pub(crate) struct ActorState {
 
 /// Cache operations performed on the actor thread.
 impl ActorState {
+    /// What:
+    ///     `ActorState::new` builds actor state with the library,
+    ///     keystore answer,
+    ///     retry clock and worker answer sink one service run supplies.
+    /// Why:
+    ///     production and tests construct the same fields once,
+    ///     including an initially unknown answer whose first quiet ask runs on a worker.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(library, keystore, known, source, clock, sink): ActorState { /* fields */ }
+    /// ```
+    pub(crate) fn new(
+        library: Option<PrivacyCacheLibrary>,
+        keystore: KeystoreAnswer,
+        keystore_known: bool,
+        keystore_source: KeystoreSource,
+        retry_clock: KeystoreRetryClock,
+        keystore_answer_sink: KeystoreAnswerSink,
+    ) -> Self {
+        return Self {
+            library,
+            unlocked: false,
+            opened: None,
+            views: HashMap::new(),
+            keystore,
+            keystore_known,
+            keystore_source,
+            retry_clock,
+            keystore_retry: None,
+            keystore_unreachable_exhausted: false,
+            keystore_initial_pending: None,
+            next_keystore_ask: 1,
+            keystore_answer_sink,
+            pending_reseal: None,
+            dirty: HashMap::new(),
+            first_dirty: None,
+            last_dirty: None,
+            pending_read_ahead: None,
+            #[cfg(test)]
+            track_lookups: 0,
+        };
+    }
+
     /// Compute the next automatic save deadline from the dirty timestamps.
     pub(crate) fn save_deadline(&self) -> Option<Instant> {
         let first = self.first_dirty?;
@@ -366,3 +441,7 @@ mod tests;
 #[cfg(test)]
 #[path = "service_page_tests.rs"]
 mod page_tests;
+/// Host tests of the Android service's quiet keystore retries.
+#[cfg(test)]
+#[path = "service_keystore_tests.rs"]
+mod keystore_tests;

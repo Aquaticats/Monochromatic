@@ -245,6 +245,28 @@ mod peak_cache;
 #[cfg(any(target_os = "android", test))]
 mod service;
 /// What:
+///      `mod service_keystore;` declares the Android quiet keystore source and worker answer types.
+/// Why:
+///      the actor schedules keystore calls on worker threads and receives their answers through this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceKeystore from "./service_keystore";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod service_keystore;
+/// What:
+///      `mod service_keystore_jni;` declares the JNI bridge that calls Kotlin's quiet keystore loader.
+/// Why:
+///      the production service must ask Android Keystore off the main and actor threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./service_keystore_jni";
+/// ```
+#[cfg(target_os = "android")]
+mod service_keystore_jni;
+/// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
 ///  It holds the encrypted cache library,
 ///  the dirty read-your-writes overlay and the debounced save methods the actor thread runs.
