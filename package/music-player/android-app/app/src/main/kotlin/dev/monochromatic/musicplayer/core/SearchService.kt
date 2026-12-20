@@ -141,6 +141,7 @@ private sealed interface Request {
 // ```ts
 // type LibraryUris = { generation: number; uris: (string | null)[] };
 // ```
+/** Pairs one library generation with the track URIs whose positions it numbers. */
 private class LibraryUris(
     /** Library generation these URIs belong to. */
     val generation: Long,
@@ -199,6 +200,10 @@ class SearchService(
     private val worker: Thread = Thread({ work() }, "search-worker").also { thread ->
         thread.isDaemon = true
         thread.start()
+    }
+
+    init {
+        logger("search service uses the shared index generation=$generation")
     }
 
     /** Number of the library the shared index describes now; a new library starts a new number. */
