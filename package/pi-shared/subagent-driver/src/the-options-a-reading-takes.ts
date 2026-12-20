@@ -10,6 +10,7 @@
  */
 
 import { dirname, } from 'node:path';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredPositiveNumber,
   requiredText,
@@ -228,6 +229,21 @@ function optionValuesOf({ argv, }: { readonly argv: readonly string[] },): Reado
  ```
  */
 export function parseTheReadingOptions({ argv, }: { readonly argv: readonly string[] },): TheReadingOptions {
+  parseCommandLine({
+    commandLine: argv,
+    options: {
+      level: { type: 'string', },
+      'hold-seconds': { type: 'string', },
+      'bound-milliseconds': { type: 'string', },
+      'period-seconds': { type: 'string', },
+      'readings-file': { type: 'string', },
+      program: { type: 'string', },
+      'home-folder': { type: 'string', },
+      'print-the-start-line': { type: 'boolean', },
+    },
+    usage: USAGE,
+    errorOf: readingOptionsErrorOf,
+  },);
   /**
    Each option's value, as the words named them.
    */

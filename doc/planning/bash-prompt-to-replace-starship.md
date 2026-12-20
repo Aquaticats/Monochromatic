@@ -81,6 +81,13 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   the owner chose "Both".
   The declared kind names the files that switch the segment on,
   the command to run and an optional regular expression for its output.
+- When a line is too narrow for its segments,
+  whole segments flow onto more rows and none is split,
+  and the group at the right edge sits at the right edge of the last row:
+  the owner chose "Flow whole segments".
+- The built-in tool versions are the ones Starship shows in the owner's projects:
+  the owner chose "What Starship detects".
+- The program and its package are called `async-prompt`.
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 
@@ -136,6 +143,67 @@ with Starship 1.28.0 and runs interleaved.
   and 1.42 times in the middle round.
   The Starship figure includes its own start and its configuration read,
   so it bounds `gix` from the slow side and does not measure `gix` alone.
+
+### Which Starship modules show in the owner's projects
+
+Run on 2026-12-20 with Starship 1.28.0,
+for the built-in tool versions the owner tied to "What Starship detects".
+
+How it was run:
+a script walked the home folder five folders deep,
+skipping hidden folders and folders named `temp`,
+`tmp`,
+`node_modules`,
+`target`,
+`dist` and `build`,
+and kept each Git repository whose `origin` names the owner's GitHub account or that has no `origin`.
+For each tracked folder it applied the `detect_files`,
+`detect_extensions` and `detect_folders` lists of `starship print-config --default`,
+entries starting with `!` counted as exclusions,
+and for each module that matched it ran `starship module <name>` in one matching folder.
+
+What it found:
+
+- Three repositories are the owner's:
+  `~/Monochromatic`,
+  `~/Plain/Text/Conf/caddy` and `~/Plain/Text/Reference/Legal`.
+  Four more are clones of other people's and were skipped.
+- In the two under `~/Plain`,
+  no module with file detection matched.
+- In `~/Monochromatic`,
+  these printed text in a matching folder,
+  with the count of tracked folders that match:
+  `bun` in 1 (the root,
+  `via 🥟 v1.5.0`),
+  `nodejs` in 1247,
+  `rust` in 660,
+  `python` in 34,
+  `kotlin` in 15 (its symbol alone,
+  with no version),
+  `c` in 10,
+  `java` in 7,
+  `gradle` in 3,
+  `deno` in 1,
+  and `terraform` in 1 (the workspace name `default`,
+  with no version).
+- These matched and printed nothing:
+  `docker_context`,
+  and `cpp` and `mise`,
+  which Starship has off by default.
+- At each repository's root,
+  `starship timings` showed text for `directory`,
+  `git_branch`,
+  `gcloud`,
+  `time`,
+  `shell` and `character`,
+  and for `git_status` where there was something to report.
+
+What it missed:
+folders deeper than five under the home folder,
+untracked folders below a repository's root,
+modules that show from the environment and not from files (a Python virtual environment is one),
+and tools not installed on this machine,
+for which Starship prints less or nothing.
 
 ## Candidates against the requirements
 
@@ -219,6 +287,15 @@ The claims about the others come from their documentation on 2026-12-20.
   The owner chose showing it on 2026-12-20
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section `What is kept from before-enter, and three choices of what the prompt shows`).
+
+- **The program is `async-prompt`.**
+  By the shape of its sibling `package/before-enter/cli`,
+  that is the package `package/async-prompt/cli`,
+  the binary `async-prompt`,
+  and the configuration folder `async-prompt` under `monochromatic-dev`.
+  The owner chose the name on 2026-12-20
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section `How a narrow line is laid out, which tools get a built-in, and the name`).
 
 ## What is adopted from precedent
 
@@ -316,11 +393,95 @@ Each record's section `Case results` holds the screens these lines are read from
   losing its start.
   A result that arrived after Enter was painted on the prompt then showing and again on later prompts,
   until a handler at `fish_preexec` ended the prompt's jobs and gave each prompt its own folder of results.
+- PowerShell on Linux draws its prompt again with `[Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()`,
+  reached from an event action,
+  with the prompt's extra rows declared through `Set-PSReadLineOption -ExtraPromptLineCount`
+  ([the PowerShell on Linux record](bash-prompt-to-replace-starship-evidence/repaint-of-a-prompt-in-powershell-on-linux-2026-12-20.md)).
+  It ran `pwsh` 7.4.7 with PSReadLine 2.3.6 under `tmux` 3.3a.
+  Typing,
+  clear screen,
+  a completion listing,
+  history search,
+  a wrapped typed line and a command of several lines came out right,
+  and a whole segment moved to a second row when the prompt declared that row.
+  `InvokePrompt()` called from an event action did not return until the next key,
+  so while nothing was typed the first late result was painted and later ones waited for a key.
+  A result that arrived during a command's output drew the prompt over that output and lost rows of it.
+  With one extra row declared and a prompt that grew past it,
+  a repaint left a stale line and moved the prompt down.
+  After a change of window size the repaint was wrong and stayed so.
 - No shell tried ends the work a prompt started when Enter is pressed;
   the fish run alone was repeated with that work ended at Enter.
 - No shell tried shows a single segment wider than the window whole:
   it is cut,
   or wrapped inside the segment.
+
+## A draft of the configuration, not agreed
+
+Status:
+a draft by the session on 2026-12-20 for the owner to react to.
+Nothing in it is chosen beyond what section `What the owner requires` holds,
+and no code reads it.
+
+```jsonc
+// ~/.config/monochromatic-dev/async-prompt/prompt.jsonc
+{
+  // A line holds segments by name.
+  // "start" fills from the left in order, and "end" sits at the right edge.
+  // Segments that do not fit start a new row and are never split.
+  "lines": [
+    {
+      "start": ["folder", "git-branch", "git-status", "git-operation", "bun", "rust", "zig", "gcloud", "duration"],
+      "end": ["clock"],
+    },
+    { "start": ["shell", "character"] },
+  ],
+  "segments": {
+    // A built-in segment needs an entry only to change it.
+    "gcloud": {
+      "rewrite": {
+        "value": "account",
+        "replace": "(?<first>^.)?(?<middle>.)(?<last>.$)?",
+        "with": "${first}*${last}",
+      },
+    },
+    // Which end goes when the segment alone is wider than the window.
+    "git-branch": { "cut": "start" },
+    // A segment the configuration declares: when to show it, what to run, what to keep of the output.
+    "zig": {
+      "when-folder-has": ["build.zig"],
+      "run": ["zig", "version"],
+      "rewrite": { "replace": "^(\\S+)[\\s\\S]*$", "with": "zig $1" },
+    },
+  },
+}
+```
+
+What the draft takes from decisions already made:
+the folder and the `.jsonc` form,
+whole segments flowing onto more rows with one group at the right edge,
+`rewrite` with `replace` and `with` as `before-enter` writes it,
+which end of an over-wide segment is cut,
+and a declared segment that names its files,
+its command and a regular expression for the output.
+
+What the draft adds that nobody chose:
+
+- The names `lines`,
+  `start`,
+  `end`,
+  `segments`,
+  `cut`,
+  `when-folder-has` and `run`.
+- A `value` beside `replace` and `with`,
+  because the Google Cloud segment has an account and a region and the mask is for one of them.
+- That a segment shows only when a line names it.
+
+What the draft leaves out:
+colours,
+symbols,
+the text between a segment's values,
+and the gap between segments.
 
 ## What is still to choose
 
@@ -331,13 +492,31 @@ and the candidates named are unvetted:
   reading the Google Cloud configuration files,
   noting when a command starts.
   `before-enter` has no answer here.
-- Which tools get a built-in version segment in the first version.
-- How PowerShell lets a prompt be repainted,
-  on Linux and on Windows,
+- How a built-in tool version is made.
+  The survey names them,
+  in section `Which Starship modules show in the owner's projects`:
+  `bun`,
+  `nodejs`,
+  `rust`,
+  `python`,
+  `kotlin`,
+  `c`,
+  `java`,
+  `gradle`,
+  `deno` and `terraform`.
+  Starship does more for some of them than run one command:
+  `terraform` printed a workspace name and `kotlin` a symbol alone.
+- In bash,
+  how many rows the prompt reserves before results arrive,
+  since flowing segments onto more rows changes the prompt's height and bash cannot move its own prompt row.
+- How PowerShell on Windows lets a prompt be repainted,
+  which a prototype in a Windows guest is showing,
   and what Windows changes:
   the build,
   starting and ending processes,
   and the terminal.
+- Whether the newest `pwsh` still holds `InvokePrompt()` until a key on Linux;
+  the prototype ran 7.4.7.
 - The form of a regular-expression rule in the configuration.
   One pattern of the engine `before-enter` uses keeps a length:
   `(?P<f>^.)?(?P<m>.)(?P<l>.$)?` with the replacement `${f}*${l}`,
@@ -362,11 +541,10 @@ and the candidates named are unvetted:
   whose variables,
   bindings,
   `PROMPT_COMMAND` and `PS0` uses the precedent record lists.
-- The name of the program and of its package.
 
 ## Next step
 
-Read the PowerShell prototypes for Linux and for Windows when they end,
+Read the PowerShell prototype for Windows when it ends,
 and put what is still to choose to the owner,
 one question each.
 Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).

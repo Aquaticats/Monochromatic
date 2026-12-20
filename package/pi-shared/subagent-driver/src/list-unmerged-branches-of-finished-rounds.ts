@@ -22,6 +22,7 @@ import {
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -67,6 +68,17 @@ class UnmergedListingOptionsError extends Error {
   override readonly name = 'UnmergedListingOptionsError';
 }
 
+/**
+ Builds the error this command answers a refused option with.
+
+ @param message - what is wrong with the command line
+
+ @returns the error the command exits with
+ */
+function unmergedListingOptionsErrorOf(message: string,): Error {
+  return new UnmergedListingOptionsError(message,);
+}
+
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
 // only place it can land.
@@ -83,28 +95,15 @@ if (usageWasAsked({
  */
 const words = argv.slice(2,);
 
-/**
- The options this command reads, each with its equals sign.
- */
-const READ_OPTIONS: readonly string[] = [
-  RUNS_FOLDER_OPTION,
-  CHECKOUT_FOLDER_OPTION,
-];
-
-/**
- The words that begin with dashes and name no option this command reads.
- */
-const foreignOptions = words.filter(function isForeign(word,) {
-  return word.startsWith('--',) && (!READ_OPTIONS.some(function startsWithIt(option,) {
-    return word.startsWith(option,);
-  },));
+parseCommandLine({
+  commandLine: words,
+  options: {
+    'runs-folder': { type: 'string', },
+    'checkout-folder': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: unmergedListingOptionsErrorOf,
 },);
-if (foreignOptions.length > 0) {
-  throw new UnmergedListingOptionsError(
-    `${COMMAND} reads --runs-folder and --checkout-folder and nothing else, and it was given ${foreignOptions.join(' ',)}.\n`
-      + `Usage: ${USAGE}`,
-  );
-}
 
 /**
  The folder the runs live in, which is the coordinator's own under the home directory unless the caller names one.

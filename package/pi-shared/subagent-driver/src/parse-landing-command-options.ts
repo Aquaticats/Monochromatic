@@ -6,7 +6,7 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { parseArgs, } from 'node:util';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   CHECK_TIMEOUT_SECONDS,
   DEFAULT_ISSUE_REPOSITORY,
@@ -139,10 +139,8 @@ function parsedArgumentsOf(commandLine: readonly string[],): ParsedLandingArgume
     /**
      What Node's own parser read.
      */
-    const parsed = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: true,
+    return parseCommandLine({
+      commandLine,
       options: {
         line: { type: 'boolean', },
         'commit-on-main': { type: 'boolean', },
@@ -154,20 +152,15 @@ function parsedArgumentsOf(commandLine: readonly string[],): ParsedLandingArgume
         'lock-wait-seconds': { type: 'string', },
         'check-timeout-seconds': { type: 'string', },
       },
+      usage: LANDING_USAGE,
+      errorOf: landingOptionsErrorOf,
+      allowPositionals: true,
     },);
-    /**
-     The option values copied to a plain record.
-     */
-    const values: Record<string, unknown> = {};
-    for (const [name, value,] of Object.entries(parsed.values,)) {
-      values[name] = value;
-    }
-    return {
-      values,
-      positionals: parsed.positionals,
-    };
   }
   catch (error) {
+    if (error instanceof LandingOptionsError) {
+      throw error;
+    }
     throw new LandingOptionsError(`${String(error,)}\nUsage: ${LANDING_USAGE}`,);
   }
 }
@@ -260,6 +253,9 @@ export function parseLandingCommandOptions(commandLine: readonly string[],): Lan
   const { positionals, } = parsed;
   if ((mode === 'land') && (positionals.length > 0)) {
     throw new LandingOptionsError(`a landing reads its settings from standard input and takes no positional words; it was given ${positionals.join(' ',)}.\nUsage: ${LANDING_USAGE}`,);
+  }
+  if ((mode === 'line') && (positionals.length === 0)) {
+    throw new LandingOptionsError(`--line needs at least one specification file: --line <spec.json> [<spec.json>]...\nUsage: ${LANDING_USAGE}`,);
   }
   if ((mode === 'commit') && (positionals.length < 2)) {
     throw new LandingOptionsError(`--commit-on-main needs a subject and at least one path.\nUsage: ${LANDING_USAGE}`,);

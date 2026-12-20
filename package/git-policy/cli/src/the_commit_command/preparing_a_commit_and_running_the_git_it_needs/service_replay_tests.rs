@@ -1268,6 +1268,10 @@ fn a_private_index_that_is_gone_is_named_instead_of_read_as_the_empty_tree() {
     .expect_err("a private index that is not there is not read");
     let text: String = match stop {
         TransactionStop::Message(text) => text,
+        TransactionStop::CoreFinding {
+            message,
+            ..
+        } => message,
         TransactionStop::Failed {
             message,
             ..

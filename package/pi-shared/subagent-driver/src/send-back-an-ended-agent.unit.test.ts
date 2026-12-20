@@ -62,6 +62,7 @@ type Fixture = {
   readonly units: string;
   readonly worktrees: string;
   readonly refs: string;
+  readonly gitLog: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -194,6 +195,17 @@ async function makeFixture(): Promise<Fixture> {
     refs,
     'main\nfeat/copy-route\n',
   );
+  /**
+   The file the stand-in `git` logs its words into.
+   */
+  const gitLog = join(
+    path,
+    'git.log',
+  );
+  await writeFile(
+    gitLog,
+    '',
+  );
   await writeProgram({
     folder: bins,
     name: 'systemd-run',
@@ -202,7 +214,13 @@ async function makeFixture(): Promise<Fixture> {
   await writeProgram({
     folder: bins,
     name: 'git',
-    body: 'if [ "$3" = "worktree" ] && [ "$4" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi\nif [ "$3" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi\nexit 1\n',
+    body: [
+      String.raw`printf '%s\n' "$*" >> "$STAND_IN_GIT_LOG"`,
+      'if [ "$3" = "worktree" ] && [ "$4" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi',
+      'if [ "$3" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi',
+      'if [ "$3" = "worktree" ] && [ "$4" = "add" ]; then exit 0; fi',
+      'exit 1',
+    ].join('\n',),
   },);
   await writeProgram({
     folder: bins,
@@ -229,6 +247,7 @@ async function makeFixture(): Promise<Fixture> {
     units,
     worktrees,
     refs,
+    gitLog,
     async [Symbol.asyncDispose]() {
       await rm(path, { recursive: true, force: true, },);
     },
@@ -343,6 +362,7 @@ async function runSendBack({
         STAND_IN_UNITS_FILE: fixture.units,
         STAND_IN_WORKTREES: fixture.worktrees,
         STAND_IN_REFS: fixture.refs,
+        STAND_IN_GIT_LOG: fixture.gitLog,
         STAND_IN_SECRET,
         ...environment,
       },
@@ -692,6 +712,7 @@ await describe({
             STAND_IN_UNITS_FILE: fixture.units,
             STAND_IN_WORKTREES: fixture.worktrees,
             STAND_IN_REFS: fixture.refs,
+            STAND_IN_GIT_LOG: fixture.gitLog,
           },
         },);
         expect(done.stdout,).toContain('turn cap 75',);
@@ -702,6 +723,112 @@ await describe({
         expect(calls,).toHaveLength(1,);
         expect(calls[0],).toContain('--session=/sessions/newer.jsonl',);
         expect(calls[0],).toContain('--run=3',);
+      },
+    },),
+    it({
+      name: 'finds a branch from the brief record the state queue names and makes its missing worktree through git',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        const name = 'round-named-for-change';
+        const branch = 'fix/something-else';
+        const briefFolder = join(fixture.path, 'waiting-briefs', name,);
+        await mkdir(briefFolder, { recursive: true, },);
+        await writeFile(join(briefFolder, `${name}.branch`,), `${branch}\n`,);
+        await writeFile(join(fixture.state, 'started.txt',), `${briefFolder}\n`,);
+        await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
+        await writeFile(fixture.refs, `main\n${branch}\n`,);
+        await writeRun({
+          fixture,
+          name: `${name}-1`,
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/recorded.jsonl', },
+          },
+        },);
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            `--name=${name}`,
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`sent back to ${branch}`,);
+        const gitCalls = await readFile(fixture.gitLog, 'utf8',);
+        expect(gitCalls,).toContain(`worktree add ${fixture.checkout}/.claude/worktrees/pi-${name} ${branch}`,);
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls[0],).toContain(`--branch=${branch}`,);
+      },
+    },),
+    it({
+      name: 'takes an explicit --branch when no record names the branch and makes its missing worktree through git',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        const name = 'round-without-record';
+        const branch = 'fix/explicit-change';
+        await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
+        await writeFile(fixture.refs, `main\n${branch}\n`,);
+        await writeRun({
+          fixture,
+          name: `${name}-1`,
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/explicit.jsonl', },
+          },
+        },);
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            `--name=${name}`,
+            '--run=2',
+            '--turn-cap-continue',
+            `--branch=${branch}`,
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`sent back to ${branch}`,);
+        const gitCalls = await readFile(fixture.gitLog, 'utf8',);
+        expect(gitCalls,).toContain(`worktree add ${fixture.checkout}/.claude/worktrees/pi-${name} ${branch}`,);
+        const calls = await loggedLaunchCalls({ fixture, },);
+        expect(calls[0],).toContain(`--branch=${branch}`,);
+      },
+    },),
+    it({
+      name: 'prints one plain line naming what it looked for and --branch when no branch can be found',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        const name = 'round-with-no-branch';
+        await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
+        await writeFile(fixture.refs, 'main\n',);
+        await writeRun({
+          fixture,
+          name: `${name}-1`,
+          summary: {
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile: '/sessions/missing.jsonl', },
+          },
+        },);
+        const ran = await runSendBack({
+          fixture,
+          words: [
+            `--name=${name}`,
+            '--run=2',
+            '--turn-cap-continue',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).not.toContain('sent back to',);
+        expect(ran.stderr.trim(),).not.toContain('\n',);
+        expect(ran.stderr,).toContain('looked for the worktree',);
+        expect(ran.stderr,).toContain(`${name}.branch`,);
+        expect(ran.stderr,).toContain('git for-each-ref',);
+        expect(ran.stderr,).toContain('--branch=<branch>',);
+        expect(ran.stderr,).not.toContain('at file://',);
+        expect(ran.stderr,).not.toContain('Node.js',);
       },
     },),
   ],

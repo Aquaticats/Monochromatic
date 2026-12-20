@@ -41,6 +41,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{EngineFailureHint, PolicyEvent};
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::BLOCKED_EXIT_CODE;
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// `Write` is the trait whose `write_all` and `flush` the counted stream answers.
 use std::io::Write;
@@ -123,6 +124,22 @@ pub(crate) fn report_stop(
             write_stderr(format!("{message}\n").as_str());
             return CommitEnding {
                 code: 1,
+                signal: None,
+            };
+        }
+        TransactionStop::CoreFinding {
+            core_id,
+            code,
+            message,
+        } => {
+            let event: PolicyEvent = PolicyEvent::CoreFinding {
+                core_id,
+                code,
+                message,
+            };
+            write_stderr(render_policy_events(0, std::slice::from_ref(&event)).as_str());
+            return CommitEnding {
+                code: BLOCKED_EXIT_CODE,
                 signal: None,
             };
         }

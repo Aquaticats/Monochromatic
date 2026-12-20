@@ -188,21 +188,31 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   one sweep of the manifests that still name `typescript`,
   then the closing comment.
 - **A worktree add goes through while another command holds the index lock (issue 7120,
-  at 2026-12-20T12:18:36-05:00)**:
+  at 2026-12-20T12:27:53-05:00)**:
   on `main` since 2026-12-20 12:11:45,
-  and released as the wrapper's `0.6.1-alpha.122`.
-  Left:
-  install it for the account (`pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.122`),
-  replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot"
-  (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`),
-  watch one real add started while a commit on `main` holds the index lock,
-  then comment and close the issue.
+  released as the wrapper's `0.6.1-alpha.122`,
+  installed for the account at 12:24 and for root at 12:25:00
+  (the earlier root copy is kept beside it as `.provider-before-0.6.1-alpha.122`).
+  One add and one removal through the new copies went through.
+  The issue has a comment with what was shown.
+  Left before it closes:
+  one real add that overlaps a commit's hold of the index lock and goes through,
+  read from the commit service's journal (`journalctl --user`,
+  the lines that carry `lock_hold_ms=`) against the times of the adds since the install;
+  the lock is never held on purpose to stage it.
   A removal that meets a held lock still refuses,
   as the decision leaves it.
+  Met on the way:
+  a removal started the moment an add returned cancelled itself once and named mounts in other namespaces as holders;
+  a minute later the same removal went through,
+  and what blocked the first is not established.
+  The install task left the machine-global lock one release behind,
+  so every `git` command warned until `chromapm update --global cargo:monochromatic-git-policy-cli` was run;
+  the wrapper agent's second run has that as a note.
   This session's own launcher,
   `start-a-batch.py` in the state folder,
   holds a shared file lock so that no merge of this session lands between an add's record and its snapshot (issue 6974);
-  weigh it against the repository's rule on locks once the release is installed.
+  weigh it against the repository's rule on locks now that the release is installed.
 - **Two real-ZFS guest controls fail by their place in the order (issue 7130,
   at 2026-12-20T12:18:36-05:00)**:
   the round on issue 7120 found them in a whole guest run and named the cause
@@ -365,8 +375,11 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   type check or program is about to read,
   and build the main checkout that way after a landing whose built programs people run.
   The landing tool's checks build in a clone that carries the main checkout's built files,
-  so a check that reads built files can be red or green on older ones;
-  rerun such a check on `main` after a forced build before trusting a surprise.
+  so a check that reads built files can be red or green on older ones.
+  The tool hands its environment to its checks,
+  so start every landing with `PANTS_LOCAL_CACHE=false` in its environment until the round has landed.
+  The first run of the daily update's selected checks writes its list of failed packages from one full pass:
+  read in the journal whether that pass's builds really ran before trusting the list.
   When the round ends:
   read its measured cost and choice,
   land with the generator's checks,
@@ -401,13 +414,18 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   never to be merged.
   Its worktree is removed after `0.6.1-alpha.120` (see "The Git wrapper").
 - **The Git wrapper:**
-  the toolchain lock names `0.6.1-alpha.121`,
-  installed for the account and for root.
-  Four rounds change the package on 2026-12-20 (issues 7120,
-  7116,
-  7122 and 7124);
-  one alpha can carry what has landed of them,
+  the toolchain lock names `0.6.1-alpha.122`,
+  installed for the account and for root;
+  it carries the change of issue 7120.
+  Three more rounds change the package on 2026-12-20 (issues 7116,
+  7122 and 7124),
+  and one mends two guest controls (issue 7130);
+  the next alpha carries what has landed of them,
   released and installed for both without a gate by the owner's word on alpha gates.
+  Install with `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`,
+  then move the machine-global lock's row too,
+  then replace root's copy by step 2 alone of the runbook's section "The release that unmounts at the slot",
+  and remove one throwaway worktree through it before trusting removals.
   Branch `chore/november-fixes-tried-together` holds 21 commits that are not on `main`:
   merges that tried November's fix branches beside each other,
   and fixes of November for old issues (the web demos' stylesheets,

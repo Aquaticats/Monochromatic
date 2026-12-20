@@ -239,6 +239,49 @@ const KNOWN_RECORD_FIXTURES: readonly KnownSessionRecord[] = [
     type: 'derived-from',
     sessions: [{ type: 'claude_code_session', id: 'source-session-fixture', via: 'compact', },],
   },
+  {
+    type: 'mode',
+    mode: 'default-fixture',
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'permission-mode',
+    permissionMode: 'default-fixture',
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'repl-mode',
+    replMode: true,
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'ai-title',
+    aiTitle: 'fixture title',
+    sessionId: 'session-fixture',
+  },
+  {
+    type: 'file-history-snapshot',
+    messageId: 'message-fixture',
+    snapshot: {
+      messageId: 'message-fixture',
+      trackedFileBackups: {},
+      timestamp: '2026-01-01T00:00:08.000Z',
+    },
+    isSnapshotUpdate: false,
+  },
+  {
+    type: 'file-history-delta',
+    messageId: 'message-fixture',
+    snapshotMessageId: 'message-fixture',
+    trackingPath: '/fixture/tracked-file',
+    backup: {
+      backupFileName: null,
+      version: 1,
+      backupTime: '2026-01-01T00:00:09.000Z',
+      realParentDir: '/fixture',
+    },
+    timestamp: '2026-01-01T00:00:09.000Z',
+  },
 ];
 
 /**

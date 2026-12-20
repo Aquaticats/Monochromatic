@@ -60,6 +60,39 @@ const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
 };
 
 /**
+ How long a real unit's command may run before systemd ends it: long enough for a commit on a loaded host (the old 30 s bound
+ ended one whose landing reported 38.9 s in issue 7126), and still a bound on a unit that hangs.
+ */
+const UNIT_RUNTIME_LIMIT_SECONDS = 120;
+
+/**
+ How long the test waits for the manager's answer about one unit, above that unit's own bound so the unit's status is read.
+ */
+const UNIT_CALL_TIMEOUT_MILLISECONDS = 180_000;
+
+/**
+ The next unit name's suffix, so a repeated call or a reused process number never shares a unit name.
+ */
+const unitNames: { next: number } = { next: 0, };
+
+/**
+ Names one real unit this test file asks for, with the process number and a count of its calls.
+
+ @param role - the unit's role in the test
+
+ @returns the unit name
+
+ @example
+ ```ts
+ const unit = nextUnitNameOf('bare-commit',);
+ ```
+ */
+function nextUnitNameOf(role: string,): string {
+  unitNames.next += 1;
+  return `probe-${role}-${String(process.pid,)}-${String(unitNames.next,)}`;
+}
+
+/**
  How this test asks git a question: the standing Git with the shared fixture environment, from the folder asked about.
  */
 const git = fixtureGit;
@@ -371,6 +404,8 @@ async function noManagerReason(): Promise<{ readonly reason?: string }> {
 
  @param request.unit - the unit's name
 
+ @param request.home - the fixture home the unit's Git reads instead of this account's
+
  @param request.fileSystem - what the run's unit may and may not write
 
  @param request.words - the command
@@ -379,15 +414,17 @@ async function noManagerReason(): Promise<{ readonly reason?: string }> {
 
  @example
  ```ts
- const ended = await inAUnitOfTheRun({ unit: 'probe-commit', fileSystem, words: ['git', 'commit', '--allow-empty', '--message', 'x'], });
+ const ended = await inAUnitOfTheRun({ unit: 'probe-commit', home: '/fixture', fileSystem, words: ['git', 'commit', '--allow-empty', '--message', 'x'], });
  ```
  */
 async function inAUnitOfTheRun({
   unit,
+  home,
   fileSystem,
   words,
 }: {
   readonly unit: string;
+  readonly home: string;
   readonly fileSystem: Awaited<ReturnType<typeof fileSystemOfARun>>;
   readonly words: readonly string[];
 },): Promise<{ readonly status: number; readonly output: string }> {
@@ -402,18 +439,21 @@ async function inAUnitOfTheRun({
       '--quiet',
       '--pipe',
       `--unit=${unit}`,
-      '--property=RuntimeMaxSec=30',
+      `--property=RuntimeMaxSec=${String(UNIT_RUNTIME_LIMIT_SECONDS,)}`,
       '--property=CPUQuota=100%',
       '--property=MemoryMax=512M',
       '--property=TasksMax=64',
       ...fileSystemPropertiesOf(fileSystem,),
       '--setenv=PATH=/usr/bin:/bin',
+      `--setenv=HOME=${home}`,
+      '--setenv=GIT_CONFIG_GLOBAL=/dev/null',
+      '--setenv=GIT_CONFIG_NOSYSTEM=1',
       '--setenv=GIT_ASKPASS=',
       '--setenv=GIT_TERMINAL_PROMPT=0',
       ...words,
     ], {
       encoding: 'utf8',
-      timeout: 60_000,
+      timeout: UNIT_CALL_TIMEOUT_MILLISECONDS,
       killSignal: 'SIGKILL',
     },);
     return {
@@ -687,7 +727,8 @@ await describe({
              What the same commit answered inside the unit this package's folders build.
              */
             const ended = await inAUnitOfTheRun({
-              unit: `probe-bare-commit-${String(process.pid,)}`,
+              unit: nextUnitNameOf('bare-commit',),
+              home: folder.path,
               fileSystem,
               words: [
                 'git',
@@ -784,7 +825,8 @@ await describe({
               await Promise.all(entries.map(async function writeOne(entry,) {
                 const [name, path,] = entry;
                 const ended = await inAUnitOfTheRun({
-                  unit: `probe-git-entry-${String(process.pid,)}-${name.replaceAll('/', '-',).replaceAll(' ', '-',)}`,
+                  unit: nextUnitNameOf(`git-entry-${name.replaceAll('/', '-',).replaceAll(' ', '-',)}`,),
+                  home: folder.path,
                   fileSystem,
                   words: ['sh', '-c', `printf 'written by the run\\n' >> '${path}'`,],
                 },);
@@ -912,7 +954,8 @@ await describe({
             const attemptEntries = await Promise.all(attemptsInTheUnit.map(async function attemptInTheUnit(entry,) {
               const [what, words,] = entry;
               const ended = await inAUnitOfTheRun({
-                unit: `probe-read-only-in-main-${what.replaceAll('/', '-',)}-${String(process.pid,)}`,
+                unit: nextUnitNameOf(`read-only-in-main-${what.replaceAll('/', '-',)}`,),
+                home: folder.path,
                 fileSystem: readOnlyInMain,
                 words,
               },);
@@ -935,7 +978,8 @@ await describe({
             expect(attempts['write-into-the-git-directory']?.output,).toContain('Read-only file system',);
             // Reading the checkout's own Git data still works, because it is readable through the read-only checkout.
             const read = await inAUnitOfTheRun({
-              unit: `probe-read-only-in-main-log-${String(process.pid,)}`,
+              unit: nextUnitNameOf('read-only-in-main-log',),
+              home: folder.path,
               fileSystem: readOnlyInMain,
               words: ['git', '-C', checkout, 'log', '--format=%s', '-1',],
             },);
@@ -966,7 +1010,8 @@ await describe({
              What an ordinary commit in the author's worktree answered inside the unit.
              */
             const committed = await inAUnitOfTheRun({
-              unit: `probe-author-commit-${String(process.pid,)}`,
+              unit: nextUnitNameOf('author-commit',),
+              home: folder.path,
               fileSystem: withAWorktree,
               words: ['git', '-C', worktree, '-c', 'user.name=Disposable', '-c', 'user.email=disposable@example.invalid', '-c', 'commit.gpgSign=false', 'commit', '--allow-empty', '--message', 'an author commit the run keeps',],
             },);
