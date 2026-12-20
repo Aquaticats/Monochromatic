@@ -12,6 +12,7 @@ import type {
   ToolAnnotations,
   ToolDefinition,
   ToolHandler,
+  ToolMeta,
   ToolOutputSchema,
 } from './protocol-tool.ts';
 
@@ -65,6 +66,8 @@ export type ToolEntry = {
   readonly schema: ToolArgumentsSchema;
   readonly outputSchema?: ToolOutputSchema;
   readonly annotations?: ToolAnnotations;
+  readonly _meta?: ToolMeta;
+  readonly receivesRequestMeta?: boolean;
   readonly handler: ToolHandler;
 };
 
@@ -96,6 +99,11 @@ export type RegisteredTool = {
    was advertised.
    */
   readonly schema: ToolArgumentsSchema;
+
+  /**
+   Whether the handler asks to receive the calling request's `_meta`.
+   */
+  readonly receivesRequestMeta?: boolean;
 };
 
 //endregion
