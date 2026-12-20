@@ -366,6 +366,8 @@ dependencies = [
 [[package]]
 name = "jni"
 version = "0.22.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4248e6ad2d64f22d2571c2797765524dd5b54edb4fa77179bdee2130d85baf34"
 dependencies = [
  "android_system_properties",
  "cfg-if",
