@@ -24,10 +24,7 @@ import {
 } from './daily-update-check-bounds.ts';
 import { runCheckBounded, } from './daily-update-check-command.ts';
 import { listPantsTasks, } from './daily-update-pants-tasks.ts';
-import {
-  LEGACY_PENDING_ISSUES_PATH,
-  PENDING_ISSUES_PATH,
-} from './cache-folder-paths.ts';
+import { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
 import type {
   CheckEffects,
   CheckOutcome,
@@ -316,13 +313,6 @@ export function realCheckEffects(repository: string,): CheckEffects {
     repository,
     PENDING_ISSUES_PATH,
   );
-  /**
-   Absolute path of the older pending issues file, read while the new file is absent.
-   */
-  const legacyPendingPath = join(
-    repository,
-    LEGACY_PENDING_ISSUES_PATH,
-  );
   return {
     listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
       return listTasks(repository,);
@@ -362,14 +352,8 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory: repository,
       },);
     },
-    readPendingIssues: async function readPendingIssues(): Promise<readonly RenderedIssue[]> {
-      /**
-       The issues already waiting to be reported.
-       */
-      const issues = await readPending(pendingPath,);
-      if (issues.length > 0)
-        return issues;
-      return await readPending(legacyPendingPath,);
+    readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
+      return readPending(pendingPath,);
     },
     writePendingIssues: async function writePendingIssues(issues,): Promise<void> {
       await mkdir(

@@ -7,8 +7,7 @@
  ("At least the lock's version"):
 
  - Run the newest installed copy of this repository's `chromapm` whose version is at or above the lock's. Copies are looked
-   for in `.cache/chromapm-bin/chromapm`, the link `chromapm install` maintains (or in the older exposure link in a
-   checkout the new release has not changed yet), and in the finished version folders of
+   for in `.cache/chromapm-bin/chromapm`, the link `chromapm install` maintains, and in the finished version folders of
    `<toolchain root>/chromapm/`. When the copy that runs is newer than the lock, a note says so, names the lock file it
    compared (a repository of worktrees holds one lock each) and the upgrade command that moves that lock.
  - Only when no such copy exists, fetch the lock's archive for this platform, check it against the SHA-256 beside it, and
@@ -48,7 +47,6 @@ import {
   olderLockNote,
   readLockedChromapm,
   TOOL_DIRECTORY_NAME,
-  LEGACY_TOOLCHAIN_BIN_LINK,
   TOOLCHAIN_BIN_LINK,
 } from './chromapm-lock-read.ts';
 
@@ -254,24 +252,14 @@ async function gatherCandidates(
   },
 ): Promise<Candidates> {
   /**
-   The exposure link name, when there is one: the new link first, and the older link in a checkout the new release has
-   not changed yet.
-   */
-  const linkName = (await pathExists(join(
-    root,
-    TOOLCHAIN_BIN_LINK,
-  ),))
-    ? TOOLCHAIN_BIN_LINK
-    : LEGACY_TOOLCHAIN_BIN_LINK;
-  /**
    The exposure link's path and label.
    */
   const link = {
     path: join(
       root,
-      linkName,
+      TOOLCHAIN_BIN_LINK,
     ),
-    label: linkName,
+    label: TOOLCHAIN_BIN_LINK,
   };
   /**
    What the exposure link says, as a candidate or as the reason it was passed over; none when there is no link.

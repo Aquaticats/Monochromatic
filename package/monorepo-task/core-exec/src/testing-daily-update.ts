@@ -125,6 +125,7 @@ export {
   resultIsRed,
 } from './daily-update-check-comparison.ts';
 export { runChecks, } from './daily-update-check-run.ts';
+export { readPending, realCheckEffects, } from './daily-update-check-effects.ts';
 export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
