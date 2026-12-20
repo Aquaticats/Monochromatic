@@ -1,13 +1,28 @@
 # Handover: a bash prompt to replace Starship
 
-State on 2026-12-20T16:48:00-05:00.
+State on 2026-12-20T16:58:00-05:00.
 Background,
 the owner's requirements and the evidence:
 [the planning record](../planning/bash-prompt-to-replace-starship.md).
 
 ## Runs still going
 
-Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`.
+Each is a Pi unit with its run folder under `~/temp/agent/pi-runs/`,
+unless it says otherwise.
+
+- A gate review of the design runs as a Claude Code subagent on Sonnet;
+  its findings come back to this session.
+- An independent review of the design,
+  on DeepSeek through Pi,
+  is in:
+  fourteen findings,
+  kept at `~/temp/agent/starship-prompt-cost-in-monochromatic-2026-12-20/keep/independent-review-of-the-async-prompt-design-2026-12-20.md` until the design is revised from them.
+  Four needed prototypes,
+  which run:
+  `pi-prototype-before-enter-beside-the-repaint-in-zsh-1` and `pi-prototype-before-enter-beside-the-repaint-in-fish-1` run `before-enter` beside the zsh and fish repaints;
+  `pi-prototype-repaint-of-a-prompt-in-powershell-on-windows-2` shows a worker outside PowerShell on Windows painting and ending at Enter,
+  in a guest `win-prompt-repaint-2-2026-12-20` under `mvm` with the `libvirt` backend;
+  `pi-prototype-repaint-of-a-prompt-in-powershell-on-linux-4` shows the PowerShell on Linux writer ended at Enter.
 
 - `pi-fix-stop-hook-blocking-a-step-that-waits-on-a-running-job-1` fixes the Stop hook,
   which blocked a stop announcing a step that waited on a running job,
