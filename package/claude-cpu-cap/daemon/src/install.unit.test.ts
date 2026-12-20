@@ -3,11 +3,9 @@ import {
   type SpawnSyncReturns,
 } from 'node:child_process';
 import {
-  mkdir,
   mkdtempDisposable,
   readFile,
   readlink,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -22,7 +20,6 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   currentReleaseLinkOf,
-  defaultNodePath,
   installedDaemonDirectory,
   releaseNameOf,
 } from '../dist/final/node/index.mjs';
@@ -145,7 +142,7 @@ await describe({
   name: 'install',
   children: [
     it({
-      name: 'installs the bundle into a home using the toolchain node path and prints the installed path and restart command',
+      name: 'installs the bundle into a home using node by name and prints the installed path and restart command',
       fn: async function freshCliInstall() {
         await using home = await disposableHome();
         await using work = await mkdtempDisposable(join(
@@ -160,12 +157,6 @@ await describe({
           name: 'good.mjs',
           content: GOOD_BUNDLE,
         },);
-        /**
-         Toolchain node path the CLI uses when `--node` is absent.
-         */
-        const nodePath = defaultNodePath(home.path,);
-        await mkdir(dirname(nodePath,), { recursive: true, },);
-        await symlink(process.execPath, nodePath,);
         /**
          Completed CLI invocation.
          */
@@ -200,12 +191,6 @@ await describe({
       name: 'installs the watcher built beside the install command when no bundle is named',
       fn: async function installsItsOwnBuild() {
         await using home = await disposableHome();
-        /**
-         Toolchain node path the CLI uses when `--node` is absent.
-         */
-        const nodePath = defaultNodePath(home.path,);
-        await mkdir(dirname(nodePath,), { recursive: true, },);
-        await symlink(process.execPath, nodePath,);
         /**
          Completed CLI invocation, as the package's install task makes it.
          */
