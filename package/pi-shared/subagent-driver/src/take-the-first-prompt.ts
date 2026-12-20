@@ -10,6 +10,7 @@
 
 import type { ConnectionToPi, } from './connection-to-pi.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import { cpuUsageMicrosecondsWhenPiAnswered, } from './cpu-of-a-start.ts';
 import {
   commandsNoteOf,
   maskingNoteOf,
@@ -131,12 +132,19 @@ async function noteStartingState({
    The session file Pi says it is keeping, which is what the run masks once it is over.
    */
   const sessionFile = textOf(state.sessionFile,);
+  /**
+   CPU time the start's unit had used when Pi first answered, recorded so every later start adds to the measurement the smallest
+   accepted `--cpu` rests on; read only when Pi answered, and absent when this process's cgroup could not be read.
+   */
+  const { usedMicroseconds: cpuUsedMicroseconds, } =
+    await cpuUsageMicrosecondsWhenPiAnswered({ answered: stateAnswer.ending === 'answered', },);
   record.note({
     kind: 'state',
     model: fieldsOf(state.model,)
       .id,
     thinkingLevel: state.thinkingLevel,
     ...((sessionFile === '') ? {} : { sessionFile, }),
+    ...((cpuUsedMicroseconds === undefined) ? {} : { cpuUsedMicroseconds, }),
   },);
   /**
    When the command-list ask began.

@@ -13,6 +13,10 @@ import {
   PROVIDER_OF_A_RUN_NAMING_NONE,
 } from './pool-limits.ts';
 import {
+  cpuPercentIsTooSmall,
+  cpuPercentTooSmallOf,
+} from './minimum-cpu-percent-of-a-run.ts';
+import {
   type RequiredOption,
   requiredNonNegativeSeconds,
   requiredPositiveNumber,
@@ -215,6 +219,26 @@ export type WorktreeLauncherOptions = {
 };
 
 /**
+ Reads the CPU share and refuses a value too small for a start to finish inside the driver's start-up waits.
+
+ @param option - the `--cpu` option as the command line wrote it
+
+ @returns the accepted percentage of one processor
+
+ @throws WorktreeLauncherOptionsError when the value is missing, not a positive number, or below the smallest accepted value
+ */
+function startableCpuPercentOf(option: RequiredOption,): number {
+  /**
+   The CPU share as a number of percent.
+   */
+  const percent = requiredPositiveNumber(option,);
+  if (cpuPercentIsTooSmall({ value: percent, },)) {
+    throw option.errorOf(`${cpuPercentTooSmallOf({ value: percent, },)}\nUsage: ${option.usage}`);
+  }
+  return percent;
+}
+
+/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -255,7 +279,7 @@ export function parseWorktreeLauncherOptions({
       value: parsed.prompt,
       name: 'prompt',
     },),),
-    cpuPercent: requiredPositiveNumber(optionOf({
+    cpuPercent: startableCpuPercentOf(optionOf({
       value: parsed.cpu,
       name: 'cpu',
     },),),
