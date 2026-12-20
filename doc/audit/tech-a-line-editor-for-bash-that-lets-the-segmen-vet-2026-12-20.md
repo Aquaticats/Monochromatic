@@ -8,11 +8,12 @@ Only the project declares work complete (rule `SGO`).
 
 - Status:
   live vet report;
-  discovery recorded in this revision.
+  Flyline screening recorded in this revision.
 - Lifecycle phase in this revision:
-  discovered.
-  Later commits record Flyline's screening gates and Flyline's targeted source
-  evidence as far as that evidence carries it.
+  serious alternative.
+  Flyline passed the screening hard gates and warrants targeted evidence;
+  its hard-gate-confirmed phase is recorded in the targeted evidence revision
+  or an earlier exit.
 - Candidate ownership:
   this report owns Flyline.
   The candidate ledger names ble.sh and GNU readline kept with a repaint of our own;
@@ -51,7 +52,7 @@ Only the project declares work complete (rule `SGO`).
 - Started:
   2026-12-20T09:08:29-05:00.
 - Last updated:
-  2026-12-20T09:34:17-05:00,
+  2026-12-20T09:37:08-05:00,
   the first revision.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../.agents/skills/choosing-technology/SKILL.md)
@@ -449,3 +450,125 @@ overlays and screening result.
   owned by the separate readline run at
   [`doc/audit/evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md`](evidence-on-readline-kept-with-a-repaint-of-our-own-for-independent-prompt-segments-2026-12-20.md);
   this report does not state that candidate's gate outcomes.
+
+## Screening gates for Flyline
+
+Flyline is a serious alternative.
+No screening hard gate failed,
+so targeted evidence is warranted.
+Screening facts come from GitHub release metadata,
+the repository README,
+the release and CI workflow files,
+and file presence in the clone at tag `v1.11.0`;
+no candidate code was executed.
+
+- Category fit:
+  pass.
+  Flyline is a bash line editor,
+  loaded as a bash loadable builtin (`README.md:100,110,137`),
+  and its README calls it a readline replacement (`README.md:16,920`).
+  This fits the required line editor for bash.
+- H1 bash stays:
+  pass at screening.
+  It runs inside GNU bash as a loadable builtin;
+  the release publishes `x86_64-unknown-linux-gnu` assets
+  (`gh release view`,
+  release `v1.11.0`,
+  2026-11-16T20:52:48Z),
+  and CI runs bash integration tests on 4.4,
+  5.0 and 5.3
+  (`.github/workflows/ci.yml:47-85`).
+  Replacing readline is allowed by the owner requirement (lines 34 to 37).
+- H2 segment independence:
+  pending targeted evidence.
+  The README advertises background prompt widgets
+  (`README.md:361-405`);
+  source behavior is not read until targeted evidence.
+- H3 whole-segment wrapping:
+  pending targeted evidence.
+  No README or release metadata settles what the renderer does when a right-aligned segment does not fit.
+- H4 license,
+  inspectability and provenance:
+  pass at screening.
+  - License:
+    source is MIT (`LICENSE-MIT:1-3`),
+    distributed binaries and combined works are GPL-3.0 because they load into GNU bash (`LICENSE-GPLv3:1-4`,
+    `README.md:978-984`),
+    and the GitHub API license field is `GPL-3.0`.
+    GPL-3.0 is compatible with the repository's LGPL-3.0-or-later
+    (`doc/decision/music-player-third-party-licenses.md:77-81`).
+  - Inspectability:
+    full Rust source is in the public clone at the tagged commit `bc658cff3919d6917986253be02ba1588a6843a3`.
+  - Provenance:
+    each release asset is built by `.github/workflows/release.yml:38-110` from the pushed tag in this repository;
+    the workflow builds `libflyline.so` with cross or cargo,
+    writes a `.sha256` sidecar,
+    and uploads both assets.
+    The published sidecar for the Linux gnu archive was read:
+    `40b30c88aabc8baf23e547af9ffd3388cbfa4b044df1ab53f2ba997a66bf436a`
+    for `libflyline-v1.11.0-x86_64-unknown-linux-gnu.tar.gz`.
+  - `build.rs:1-60` uses only `git rev-parse`,
+    `rustc --version`,
+    `TARGET` and `SOURCE_DATE_EPOCH` for embedded build strings.
+  - Local build and upstream CI commands are inspectable in `docker-bake.hcl`,
+    `Cargo.toml` and `docker/builder.Dockerfile:1-58`.
+- High-trust code is inspectable:
+  pass at screening.
+  All code that would run in the shell is public source.
+- Required platform unsupported:
+  pass at screening for Linux x86-64.
+  The release matrix includes `x86_64-unknown-linux-gnu`
+  (`.github/workflows/release.yml:47`).
+  OdyTTY 0.17.5 terminal feature support is pending targeted evidence.
+- Unknown build provenance:
+  pass at screening.
+  The tag-to-build workflow,
+  source and checksum sidecar are public;
+  targeted evidence records the limits (unpinned toolchains and unpinned action versions in the workflow).
+- Reproducible validation has inspectable path:
+  pass at screening.
+  The source has `Cargo.toml`,
+  `Cargo.lock`,
+  unit test library target and Docker-based integration test harness.
+  No validation ran yet;
+  the execution gate is recorded in this report.
+- Security boundary inspectable:
+  pass at screening.
+  Source is readable;
+  its unsafe FFI and process execution surface are audited in targeted evidence.
+
+Screening evidence record for the gate that settles provenance and license:
+
+- Candidate and version:
+  Flyline `v1.11.0`,
+  commit `bc658cff3919d6917986253be02ba1588a6843a3`,
+  Linux x86-64 release asset `libflyline-v1.11.0-x86_64-unknown-linux-gnu.tar.gz` with published SHA-256
+  `40b30c88aabc8baf23e547af9ffd3388cbfa4b044df1ab53f2ba997a66bf436a`.
+- Claim:
+  Flyline's license and published prebuilt map to inspectable source and a compatible license.
+- Gate and status:
+  H4 license and provenance,
+  pass at screening.
+- Primary URL and section:
+  `https://github.com/HalFrgrd/flyline/releases/tag/v1.11.0`,
+  assets listing;
+  `README.md` section "Licensing & Acknowledgements";
+  accessed 2026-12-20.
+- Clone path and commit:
+  `/home/user/temp/agent/pi-vet-bash-line-editors-for-independent-prompt-segments-1-scratch/flyline-2026-12-20`,
+  `bc658cff3919d6917986253be02ba1588a6843a3`.
+- Source range and excerpt:
+  `LICENSE-MIT:1-3` "MIT License / Copyright (c) 2026 Hal Frigaard";
+  `README.md:983` "precompiled binaries & combined works ... governed by the GNU General Public License v3";
+  `.github/workflows/release.yml:98-110` tar,
+  `shasum -a 256`,
+  upload.
+- Corroboration and counterevidence:
+  GitHub API license field `GPL-3.0`;
+  published sidecar hash matches the asset name in the release listing;
+  the workflow uses unpinned `dtolnay/rust-toolchain@stable` and `cross` under `taiki-e/install-action@v2`,
+  which limits reproducing the exact binary later and is carried to targeted evidence.
+- Outcome and reason:
+  pass at screening;
+  source and provenance are not hidden,
+  and the license is compatible with LGPL-3.0-or-later.
