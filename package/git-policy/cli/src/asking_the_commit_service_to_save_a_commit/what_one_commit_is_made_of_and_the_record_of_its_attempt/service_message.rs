@@ -51,6 +51,11 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 };
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::service_commit_args_message::cleanup_message;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_message_the_identity::Built;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::{
+    CLOSING_KEYWORD_CODE,
+    CLOSING_KEYWORD_CORE,
+    closing_keyword_refusal,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PREPARATION_READ_CEILING;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
@@ -133,18 +138,18 @@ pub fn build_message(
     };
     let trailers: Vec<String> = trailer_lines(parsed, committer);
     if trailers.is_empty() {
-        return Ok(Some(Built {
+        return refuse_closing_keyword(Some(Built {
             message,
             reused_author,
         }));
     }
-    return trailed_answered_by(
+    return refuse_closing_keyword(trailed_answered_by(
         run_git(
             context,
             &trailers_request(cwd, trailers.as_slice(), message),
         ),
         reused_author,
-    );
+    )?);
 }
 
 /// What:
@@ -210,19 +215,49 @@ pub async fn build_message_awaiting(
     };
     let trailers: Vec<String> = trailer_lines(parsed, committer);
     if trailers.is_empty() {
-        return Ok(Some(Built {
+        return refuse_closing_keyword(Some(Built {
             message,
             reused_author,
         }));
     }
-    return trailed_answered_by(
+    return refuse_closing_keyword(trailed_answered_by(
         run_git_awaiting(
             context,
             &trailers_request(cwd, trailers.as_slice(), message),
         )
         .await,
         reused_author,
-    );
+    )?);
+}
+
+/// What:
+///  Refuse a built message that carries a closing word before an issue reference.
+///  `Option<Built>` is a message when Git made one and nothing when Git alone must give the words.
+/// Why:
+///  Both message faces end here, so a command line, a file, a reused commit and a fixup are checked
+///  once with the same sentence before the commit service builds a commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refuseClosingKeyword = (built: Built | undefined): Built | undefined => {
+///   if (built && closingKeywordRefusal(built.message)) throw new CommitRefused(closingKeywordRefusal(built.message));
+///   return built;
+/// };
+/// ```
+fn refuse_closing_keyword(built: Option<Built>) -> Result<Option<Built>, TransactionStop> {
+    // Only a message Git actually made can be checked.
+    if let Some(made) = built.as_ref() {
+        // The rule returns the sentence naming the word, reference and valid form.
+        if let Some(sentence) = closing_keyword_refusal(made.message.as_bytes()) {
+            return Err(TransactionStop::CoreFinding {
+                core_id: CLOSING_KEYWORD_CORE,
+                code: CLOSING_KEYWORD_CODE,
+                message: sentence,
+            });
+        }
+    }
+    // `Ok(built)` hands the unchanged message on, or nothing when there was none.
+    return Ok(built);
 }
 
 /// What:
