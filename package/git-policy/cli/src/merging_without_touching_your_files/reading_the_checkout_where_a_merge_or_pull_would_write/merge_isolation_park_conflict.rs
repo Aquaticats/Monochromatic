@@ -78,8 +78,8 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::MergeShape;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-/// The rule that refuses a closing word before an issue reference in a merge message.
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_refusal;
+/// The rule that warns about a closing word before an issue reference in a merge message.
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_message_closing_keyword::closing_keyword_warning_sentences;
 /// The clock a side ref's number starts from.
 use std::time::SystemTime;
 
@@ -296,17 +296,15 @@ pub(crate) fn park_a_conflict(
         (None, None) => return Err(Bail::Forward(None)),
     };
     let message: Vec<u8> = clean_message(&session.context, written.as_slice())?;
-    // What: The parked merge's message is refused before its commit is created.
-    // Why:  It is the message the later recoveries carry, and a closing word before an issue reference would close
-    //       that issue when the merge reaches the default branch.
+    // What: The closing-word warnings of the parked merge's message, printed once its commit is created.
+    // Why:  It is the message the later recoveries carry, and a closing word before an issue reference will close
+    //       that issue when the merge reaches the default branch, while the merge is parked and the command exits 1 as before.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refusal = closingKeywordRefusal(message); if (refusal) return Err(refused(2, `${refusal}\n`));
+    // const warnings = closingKeywordWarningSentences(message);
     // ```
-    if let Some(sentence) = closing_keyword_refusal(message.as_slice()) {
-        return Err(refused(2, format!("{sentence}\n")));
-    }
+    let warnings: Vec<String> = closing_keyword_warning_sentences(message.as_slice());
     let created: GitOutput = session
         .run_with_input(&["commit-tree", tree, "-p", head, "-p", target], message)
         .map_err(Bail::from)?;
@@ -413,7 +411,7 @@ pub(crate) fn park_a_conflict(
         KEPT_IT_CONFLICTS,
         now_ms,
     );
-    return Ok(park_line(
+    let mut report: String = park_line(
         session,
         reference,
         target_word.as_str(),
@@ -421,5 +419,9 @@ pub(crate) fn park_a_conflict(
         side_ref.as_str(),
         typed.as_str(),
         typed_ref.as_str(),
-    ));
+    );
+    for sentence in &warnings {
+        report.push_str(format!("monochromatic-git-policy-cli: warning: {sentence}\n").as_str());
+    }
+    return Ok(report);
 }
