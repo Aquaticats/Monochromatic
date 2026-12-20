@@ -2,22 +2,22 @@
 
 Status:
 unapproved and non-final.
-An agent wrote this page on 2026-12-18.
+An agent wrote this page on 2026-12-18 and added the recipe section on 2026-12-19.
 Done:
 the recipe's `prepare` failure on Beam's current Ubuntu 24.04.5 image,
 the measurements of the image and kernel,
-and a verified manual workaround on one disposable Beam spot machine,
-destroyed before the page was written.
+a verified manual workaround on one disposable Beam spot machine,
+and the recipe's own preparation on one Beam spot machine on 2026-12-19.
 Checked:
 the recipe's own `prepare` step,
 the guest's `/proc/config.gz`,
 its BTF directory and package archive,
 a kernel.org source build,
 an OpenZFS 2.4.4 build,
-and the crate's layout check against generated BTF files.
+the crate's layout check against generated BTF files,
+and the recipe's root and delegated suites on that machine.
 Open:
-the recipe was not changed,
-and issue 7038 stays open until the recipe prepares such a guest by itself.
+issue 7038 stays open until the branch lands and the recipe's preparation is shown on another Beam run.
 
 ## Symptom
 
@@ -409,6 +409,56 @@ The six constraints:
 6. Have we prototyped a minimal fix compatible with their architecture?
    No upstream fix is proposed.
    The manual workaround in Verified workarounds was verified on one disposable guest.
+
+## The recipe's preparation and its run of 2026-12-19
+
+Status:
+unapproved and non-final;
+the round that wrote it declares no owner acceptance.
+What is done:
+the recipe's `prepare` now follows the verified workaround in
+`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
+through `prepare-the-ubuntu-guest-install.ts`,
+`prepare-the-ubuntu-guest-build.ts` and
+`expose-the-zfs-device-to-the-delegated-account.ts`,
+and shares the kernel.org download and preparation lines with the btrfs rented-machine preparation
+(`package/git-policy/cli/bin/linux-kernel-source-modules-for-a-running-release.ts`).
+The preparation installs `bc`, `kmod` and `xz-utils`,
+installs Ubuntu's headers package only where the guest's archive carries it,
+builds the running release's source from kernel.org when it carries none or the kernel exposes no BTF,
+checks the tarball against the release's digest line,
+makes a read-only module directory writable with a tmpfs,
+creates the empty `Module.symvers` and the `fs/block_dev.c` link,
+builds with `KBUILD_MODPOST_WARN=1`,
+loads the modules,
+sets `/dev/zfs` to mode `0666`,
+and writes the empty 33-byte base and detached module BTF files under `/sys/kernel/btf`.
+What is checked:
+on one Beam spot machine of the round's `zq-` prefix,
+destroyed through `mvm` before this section was written and with none of the prefix in the listing afterwards,
+the guest answered kernel `6.18.64` and Ubuntu `24.04.5`.
+The recipe's `prepare` ended 0,
+its `versions.log` recorded `2.4.4-1`,
+`/sys/module/zfs/version` read `2.4.4-1`,
+and its `guest-build.log` showed the kernel.org source path and the synthetic BTF files.
+The recipe's `run` ended 0:
+the root suite ran 255 tests with 255 passed and 9 skipped,
+and the account suite ran 9 tests with 9 passed and 255 skipped.
+The root suite's log carried
+`MEASUREMENT gate expected=compatible release=2.4.4-1 module_btf=805473 verdict=compatible base=33 module=805473`,
+`MEASUREMENT gate-header declared=24 reported=24 oldest=24 layout=32`,
+`layout zfs_cmd bytes=13744 ... source=/sys/kernel/btf/zfs`
+and `MEASUREMENT guest kernel=6.18.64 module=2.4.4-1`.
+The first run on that machine showed the delegated suite failing with
+`Permission denied` on `/dev/zfs`,
+because Beam's image runs no udev daemon while the module loads and the device kept mode `0600`;
+the recipe now sets the mode `0666` the OpenZFS udev rule sets.
+The guest was destroyed through the recipe's `destroy` step,
+and `mvm --backend beam list` named no machine of the round's prefix.
+What is open:
+no other Beam image was measured,
+a guest arm that needs a reboot still needs a backend that power-cycles its guest,
+and issue 7038 stays open until this branch lands.
 
 Readiness check for a filing,
 none of whose items leads to a draft:
