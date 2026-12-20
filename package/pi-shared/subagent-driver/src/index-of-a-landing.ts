@@ -8,3 +8,13 @@ export {
   BranchSelectionError,
   branchNamedBy,
 } from './branch-and-key-of-a-landing.ts';
+export {
+  type ChecksWorktreeLeftRecord,
+  type RecordInFile,
+  CHECKS_WORKTREE_PREFIX,
+  checksWorktreePathPrefixOf,
+  checksWorktreeRecordsFolderOf,
+  recordChecksWorktreeLeft,
+  recordInFileOf,
+} from './a-record-of-a-checks-worktree-left.ts';
+export { removeChecksWorktreesOfEndedLandings, } from './the-checks-worktrees-a-failed-removal-left.ts';

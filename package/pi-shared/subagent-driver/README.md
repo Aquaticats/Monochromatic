@@ -8308,17 +8308,32 @@ A landing:
    its target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
-   one second is the smallest whole number of seconds the setting accepts,
-   so a per-worktree file-enforcer server exits about a second after its check's last client;
-   before removing the worktree,
+   one second is low enough that a per-worktree file-enforcer server exits about a second after its check's last client
+   (the setting's default is 120 seconds).
+   Pants gives a task only the environment variables its `BUILD` target names in `extra_env_vars`,
+   so every root target that runs `//:file-enforcer` lists `FILE_ENFORCER_IDLE_SECONDS` there,
+   and the variable reaches the server the `//:check:files` target starts.
+   Before removing the worktree,
    it waits,
-   bounded,
+   bounded at 30 seconds,
    until no `file-enforcer serve --root <that worktree>` process remains,
    finding their PIDs in `/proc` and waiting on each PID,
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
    and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
+   A worktree that still could not be removed is recorded in
+   `<checkout>/.git/landing-checks-worktrees-left/` with the landing process's number.
+   Before its own checks run,
+   each landing reads those records and lists the registered worktrees under
+   `<checkout>/.claude/worktrees/landing-checks-*`,
+   and removes each one whose landing process has ended
+   (the recorded process number, or the number in its folder's name),
+   through the wrapper's unforced `git worktree remove -- <path>`;
+   a folder Git no longer lists as a worktree but which still stands at a checks path is removed directly.
+   Its line reads `earlier landing's checks worktree gone: <path>` or
+   `earlier landing's checks worktree could not be removed: <path>: <reason>`,
+   and a removal that still cannot happen keeps its record for the next landing.
    Package and root tasks run through `pants --no-pantsd run` for a committed `run_shell_command` target and
    `pants --no-pantsd export-codegen` for every other target;
    each line says its exit and elapsed seconds,
@@ -8377,8 +8392,14 @@ a red check,
 a check importing a workspace dependency after its package links are relinked,
 a merged branch whose checks worktree could not relink reported as on main with its checks not run in both modes,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
+a failed removal's record and the next landing removing the earlier checks worktree after its landing process ended,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
+The checks-worktree record and the removal of earlier landings' checks worktrees are also covered by
+`src/the-checks-worktrees-a-failed-removal-left.unit.test.ts`,
+which reads the root `BUILD` file-enforcer targets' forwarded variable,
+writes and reads back records,
+and shows an ended landing's worktree removed unforced while a live landing's worktree stays.
 
 The lock's arrival order and a dead waiter's ticket are tested in `src/lock-of-a-landing.unit.test.ts`:
 it starts waiter processes against a throwaway lock folder and the built package,

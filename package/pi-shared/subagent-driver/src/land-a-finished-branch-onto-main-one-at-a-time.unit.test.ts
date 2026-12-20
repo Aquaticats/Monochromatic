@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rm,
   stat,
   symlink,
@@ -257,6 +258,9 @@ async function makeFixture(): Promise<Fixture> {
       'fi',
       'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE" ]; then',
       '  chmod 500 "$(dirname "$PWD")"',
+      'fi',
+      'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE" ]; then',
+      '  chmod 500 "$PWD"',
       'fi',
       'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
       String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
@@ -1728,6 +1732,121 @@ await describe({
           { encoding: 'utf8', },
         );
         expect(log,).toContain('checks worktree could not be removed:');
+      },
+    },),
+    it({
+      name: 'removes an earlier landing\'s checks worktree that a failed removal left, once its landing process ended',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/leftover-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The first landing's specification file name.
+         */
+        const firstSpecification = 'leftover-checks-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            firstSpecification,
+          ),
+          JSON.stringify({
+            find: 'leftover-checks',
+            subject: 'feat(example): merge a branch whose checks worktree stays',
+            body: 'The next landing removes the earlier checks worktree.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the first landing answered while the checks worktree could not be removed.
+         */
+        const first = await runLanding({
+          fixture,
+          args: ['--line', firstSpecification,],
+          extra: {
+            STAND_IN_FAIL_CHECK: '//package/example:test.unit',
+            STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
+            STAND_IN_MAKE_CHECK_WORKTREE_FILES_UNDELETABLE: '1',
+          },
+        },);
+        await chmod(
+          join(
+            fixture.repo,
+            '.claude',
+            'worktrees',
+          ),
+          0o755,
+        );
+        expect(first.status,).toBe(0,);
+        /**
+         The records the first landing wrote under the checkout's Git folder.
+         */
+        const records = await readdir(join(
+          fixture.repo,
+          '.git',
+          'landing-checks-worktrees-left',
+        ),);
+        expect(records.length,).toBeGreaterThan(0,);
+        /**
+         The record the first landing wrote.
+         */
+        const record = JSON.parse(await readFile(
+          join(
+            fixture.repo,
+            '.git',
+            'landing-checks-worktrees-left',
+            records[0] ?? '',
+          ),
+          'utf8',
+        ),) as { readonly worktree: string; readonly pid: number; };
+        /**
+         The checks worktree the first landing left.
+         */
+        const leftover = record.worktree;
+        expect(await pathExists(leftover,),).toBe(true,);
+        await chmod(
+          leftover,
+          0o755,
+        );
+        await addBranch({
+          fixture,
+          branch: 'feat/after-leftover',
+          file: 'after.txt',
+          text: 'after\n',
+        },);
+        /**
+         What the next landing answered.
+         */
+        const second = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'after-leftover',
+            subject: 'feat(example): merge after the leftover checks worktree',
+            body: 'The next landing removes the earlier checks worktree.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(second.status,).toBe(0,);
+        expect(second.stdout,).toContain(`earlier landing's checks worktree gone: ${leftover}`,);
+        expect(await pathExists(leftover,),).toBe(false,);
+        /**
+         What Git lists as worktrees after the next landing.
+         */
+        const listedAfterSecond = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(listedAfterSecond.stdout,).not.toContain('landing-checks-',);
       },
     },),
     it({
