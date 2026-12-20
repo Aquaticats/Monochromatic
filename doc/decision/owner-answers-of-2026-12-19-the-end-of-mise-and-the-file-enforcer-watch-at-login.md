@@ -1070,6 +1070,27 @@ its rule on installing tools named `pants --no-pantsd export-codegen //:chromapm
 under which Pants matches nothing for that target and exits 0;
 it names `pants --no-pantsd run //:chromapm.install` now.
 
+## As few concurrency locks as possible
+
+Recorded at 2026-12-20T10:10:07-05:00.
+On 2026-12-20 the owner wrote:
+"Add use as few concurrency locks as possible to AGENTS.md".
+
+The repository already had a rule on locks,
+`NLK` ("lock-free first",
+and an unavoidable lock covers the smallest unit with its reason beside it).
+The owner's words were put at its head and no second rule was added,
+so one rule says it:
+"Use as few concurrency locks as possible:
+lock-free first ...".
+The reason is in `doc/philosophy/agents.md`.
+
+Not decided by these words:
+which existing locks go.
+The daily update's run lock,
+under which the Git wrapper parks merges (issues 7054 and 7116),
+is the first to weigh against the rule.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

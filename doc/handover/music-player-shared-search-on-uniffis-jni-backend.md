@@ -108,6 +108,43 @@ overwriting the old `decisions.db` before deleting it,
 and comments that still name `DecisionCache`.
 They are not started.
 
+Six runs for it were started at 10:03 (-05:00),
+each from the bundle's `DESIGN.md` and `REPO_PLAN.md`:
+
+- `music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`
+   (branch `feat/music-player-desktop-app-true-peaks-for-the-screen-come-from-one-page-read`):
+   page-at-a-time reads on the desktop.
+   Read-ahead while scrolling starts after it has merged,
+   because both change the cache service and `measure.rs`.
+- `music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`
+   (branch `feat/music-player-desktop-app-resumes-the-saved-track-before-the-folder-is-walked`):
+   resume on the desktop where the keystore gives the secret.
+   Resume from a folder's locks needs locks tried while the folder is listed.
+   The owner chose to have that built once page reads have merged
+   ([owner answers of 2026-12-20 on the cache][cache-answers]);
+   its round is not started.
+- `music-player-android-app-writes-and-tries-time-and-opus-locks`
+   (branch `feat/music-player-android-app-writes-and-tries-time-and-opus-locks`):
+   Android's locks.
+   Page-at-a-time reads and read-ahead on Android start after it has merged.
+- `music-player-truepeak-core-decides-which-keystore-notice-shows`
+   (branch `feat/music-player-truepeak-core-decides-which-keystore-notice-shows`):
+   which keystore notice shows and when,
+   with no screen in it.
+   Putting the notices on each app's screen follows,
+   one round an app.
+- `music-player-peak-cache-privacy-design-enters-the-planning-records`
+   (branch `docs/planning-music-player-peak-cache-privacy-design`)
+   and `music-player-peak-cache-repo-plan-and-what-main-lacks-enter-the-planning-records`
+   (branch `docs/planning-music-player-peak-cache-repo-plan-and-what-main-lacks`):
+   the design and the plan in `doc/planning/`,
+   the second with where `main` stands for each item.
+
+The step 1 run of the shared Search plan changes the same desktop crate,
+so step 1 merges first and each desktop cache branch takes `main` after it.
+No Android device was attached,
+so what only a device shows stays owed for both plans.
+
 Android's cache rounds edit `android-app/rust/src/lib.rs` and `android-app/rust/Cargo.toml`,
 so step 4 of the shared Search plan takes `main` after them.
 
@@ -118,7 +155,11 @@ and what each waits for:
    step 1 merged.
 - Step 2,
    with the path swap Android needs (`prepare_replacement` and `apply_replacement`):
-   step 1 merged.
+   step 1 merged,
+   and a design of the index's Android surface with no concurrency lock,
+   which the owner sees before the step starts
+   ([the answers' section "Concurrency locks"][shared-search-answers]).
+   The outside prototype held the index behind a read-write lock and two mutexes.
 - Step 4:
    steps 2 and 3 merged.
 - Steps 5 and 6:
@@ -177,3 +218,6 @@ Found by reading the plan against the repository on 2026-12-20.
    which `main` replaced with rusqlite on 2026-12-19,
    and it dates UniFFI 0.33.0 to 2026-11-20 where crates.io shows 2026-11-25.
 - Each UniFFI bug or gap in `UNIFFI.md` gets its own file in `doc/troubleshooting/`.
+
+[shared-search-answers]: ../decision/owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md
+[cache-answers]: ../decision/owner-answers-of-2026-12-20-the-peak-caches-missing-parts.md

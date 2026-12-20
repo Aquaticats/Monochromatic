@@ -1,0 +1,18 @@
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== search over 1000000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   search: UniFFI   1.840 ms  hand   1.975 ms   return only: UniFFI records  0.516 ms  UniFFI packed  0.292 ms  hand  0.232 ms
+query "ka"       rows 500   search: UniFFI   6.729 ms  hand   5.866 ms   return only: UniFFI records  0.513 ms  UniFFI packed  0.218 ms  hand  0.157 ms
+query "lind"     rows 500   search: UniFFI   7.744 ms  hand   6.395 ms   return only: UniFFI records  0.507 ms  UniFFI packed  0.218 ms  hand  0.219 ms
+query "quin dom" rows 500   search: UniFFI   6.485 ms  hand   6.039 ms   return only: UniFFI records  0.643 ms  UniFFI packed  0.343 ms  hand  0.245 ms
+query "アア"       rows 500   search: UniFFI   3.018 ms  hand   2.446 ms   return only: UniFFI records  0.667 ms  UniFFI packed  0.373 ms  hand  0.286 ms
+query "zzqx"     rows   0   search: UniFFI   0.020 ms  hand   0.020 ms   return only: UniFFI records  0.000 ms  UniFFI packed  0.001 ms  hand  0.001 ms
+UniFFI and hand answers match row for row (500 rows for "lind")
+paths: 1000000, UTF-16 units: 48866561, java 21.0.13.1
+== search over 1000000 tracks, 200 calls per query after 200 warm-up calls ==
+query "a"        rows 500   search: UniFFI   1.963 ms  hand   2.319 ms   return only: UniFFI records  0.811 ms  UniFFI packed  0.245 ms  hand  0.176 ms
+query "ka"       rows 500   search: UniFFI   7.453 ms  hand   8.141 ms   return only: UniFFI records  0.521 ms  UniFFI packed  0.228 ms  hand  0.157 ms
+query "lind"     rows 500   search: UniFFI   7.327 ms  hand   6.485 ms   return only: UniFFI records  0.525 ms  UniFFI packed  0.240 ms  hand  0.219 ms
+query "quin dom" rows 500   search: UniFFI   7.541 ms  hand   8.025 ms   return only: UniFFI records  0.656 ms  UniFFI packed  0.342 ms  hand  0.304 ms
+query "アア"       rows 500   search: UniFFI   2.826 ms  hand   2.458 ms   return only: UniFFI records  0.677 ms  UniFFI packed  0.401 ms  hand  0.312 ms
+query "zzqx"     rows   0   search: UniFFI   0.020 ms  hand   0.019 ms   return only: UniFFI records  0.000 ms  UniFFI packed  0.001 ms  hand  0.001 ms
+UniFFI and hand answers match row for row (500 rows for "lind")
