@@ -606,13 +606,10 @@ never as passed.
    since a maintainer can read nothing in a private repository and its runs cannot be linked.
     Make it public once three things hold.
    First,
-   the user has allowed reproduction repositories,
-   for this report or as a standing permission;
-   permission to create them covers making them public,
-   because being read by the maintainer is what a reproduction is for.
-   With no such permission,
-   ask in the question tool,
-   giving the private repository's link.
+   the owner allows reproduction repositories,
+   public ones included,
+   as a standing permission:
+   being read by the maintainer is what a reproduction is for.
    Second,
    two runs fail on the asserting step.
    Third,
