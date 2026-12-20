@@ -1,11 +1,11 @@
 /**
- Type-check a batch of declared-type cases with `tsc` and attribute each
+ Type-check a batch of declared-type cases with `tsrs` and attribute each
  diagnostic to the case that produced it.
 
  Writes the cases and a standalone `tsconfig.json` (extending the repo's DOM
  preset, so the same strictness applies: `exactOptionalPropertyTypes`,
  `noUncheckedIndexedAccess`) into a scratch directory under this package,
- runs the workspace `tsc`, and maps each `file(line,col): error` line back to
+ runs the workspace `tsrs`, and maps each `file(line,col): error` line back to
  the case whose source lines contain it.
 
  @module
@@ -27,6 +27,7 @@ import {
   emitHeader,
 } from './declared-type-emit.ts';
 import type { DrawnCase, } from './declared-type-generate.ts';
+import { WORKSPACE_TSRS, } from './workspace-tsrs-compiler.ts';
 
 /**
  One emitted case with its runtime result.
@@ -156,7 +157,7 @@ export function emitModule(
 }
 
 /**
- Run the workspace `tsc` over one directory's `tsconfig.json`.
+ Run the workspace `tsrs` over one directory's `tsconfig.json`.
 
  @param dir - Directory holding `tsconfig.json` and the cases.
 
@@ -164,22 +165,15 @@ export function emitModule(
 
  @example
  ```ts
- const output = await runTsc(dir);
+ const output = await runTsrs(dir);
  ```
  */
-async function runTsc(dir: string,): Promise<string> {
-  /**
-   Workspace compiler, the same one `lint:types` resolves.
-   */
-  const tsc = resolve(
-    import.meta.dirname,
-    '../../../../node_modules/.bin/tsc',
-  );
+async function runTsrs(dir: string,): Promise<string> {
   /**
    Compiler process.
    */
   const child = spawn(
-    tsc,
+    WORKSPACE_TSRS,
     [
       '--project',
       join(
@@ -294,7 +288,7 @@ export async function checkCases(
   /**
    Diagnostic lines naming the cases file.
    */
-  const diagnostics = (await runTsc(dir,))
+  const diagnostics = (await runTsrs(dir,))
     .split('\n',)
     .reduce<string[]>(
     function group(
