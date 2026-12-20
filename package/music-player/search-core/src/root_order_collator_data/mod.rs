@@ -7,6 +7,11 @@
 //! the root-only collator build turns off `icu_collator` compiled data,
 //! so this module supplies the same root data from baked tables in the crate.
 
+// What: `#![allow(clippy::implicit_return)]` exempts only this generated-data module from the crate's denied tail-expression lint.
+// Why: the generated ICU4X data macros return their last expression without `return`, and a module boundary confines the exemption;
+// see `doc/troubleshooting/icu4x-datagen-baked-macros-implicit-return.md`.
+#![allow(clippy::implicit_return)]
+
 include!("generated_data.rs.data");
 
 /// What:
