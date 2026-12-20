@@ -930,6 +930,29 @@ after the owner wrote "Hey,
 OWC is Other World Computing.":
 a code must not read first as a company.)
 
+## A standing yes for billed Google Cloud runs
+
+Asked whether the sessions and the agent rounds they start may make billed Google Cloud machines and jobs,
+the owner chose,
+answered at 2026-12-20T07:59:40-05:00,
+"Standing yes,
+bounded (Recommended)",
+whose text was:
+"the provider can use Google Cloud whenever it is cheapest,
+with no question each time.
+Bounds copied from your OVHcloud yes:
+only names starting mvm- in the one project,
+each deleted by the run that made it,
+at most six alive at once,
+and leftovers listed and deleted at each round's end.
+Regions follow your earlier 'global,
+everywhere,
+auto fallback.'"
+The question also told the owner that round 4b had already made one small billed Cloud Run job under the session's own brief,
+before this answer.
+So the live `mvm --backend gcloud run-commit` that round 6's done-when names may run,
+and so may every later Google Cloud run inside those bounds.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
