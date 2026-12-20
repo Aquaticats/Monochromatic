@@ -115,6 +115,10 @@ pub mod cache_library;
 #[cfg(feature = "service")]
 pub mod cache_keystore_notices;
 
+/// Quiet keystore retry schedule and its test clock (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_keystore_retry;
+
 /// Unit and integration tests for the encrypted peak cache (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
@@ -236,6 +240,17 @@ pub use crate::cache_keystore_notices::{
     KeystoreNoticeDecision,
     KeystoreNoticeEvent,
     KeystoreScreenRows,
+};
+
+/// Re-exports the shared quiet keystore retry schedule and test clock,
+/// behind the `service` feature.
+#[cfg(feature = "service")]
+pub use crate::cache_keystore_retry::{
+    KEYSTORE_RETRY_SPACING,
+    KEYSTORE_RETRY_WINDOW,
+    KeystoreRetry,
+    KeystoreRetryClock,
+    KeystoreRetryStep,
 };
 
 /// Re-exports single-generation encrypted cache types,
