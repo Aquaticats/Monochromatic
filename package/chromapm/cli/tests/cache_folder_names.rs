@@ -1,7 +1,9 @@
 //! What:
-//! The folder names an install writes under a checkout's `.cache`: only `chromapm-bin` and `chromapm-launchers`.
+//! The folder names an install writes under a checkout's `.cache`:
+//! only `chromapm-bin` and `chromapm-launchers`.
 //! Why:
-//! Step two of the owner's decision retires the older names, so a fresh checkout gets neither link and nothing in an
+//! Step two of the owner's decision retires the older names,
+//! so a fresh checkout gets neither link and nothing in an
 //! install names them.
 //!
 //! In TS you'd write (pseudocode):
@@ -86,7 +88,8 @@ impl Fixture {
 /// What:
 /// A fresh checkout's install writes the two new folders under `.cache` and no symbolic link there.
 /// Why:
-/// Step two stops writing the older names as links, so a checkout that never saw them gets only the new folders.
+/// Step two stops writing the older names as links,
+/// so a checkout that never saw them gets only the new folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

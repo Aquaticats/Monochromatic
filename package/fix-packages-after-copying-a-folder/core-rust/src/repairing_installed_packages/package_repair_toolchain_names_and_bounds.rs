@@ -123,7 +123,8 @@ pub(super) const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";
 /// What:
 ///  The launcher folder a worktree has.
 /// Why:
-///  Step two of the cache-folder decision retired the older name, so the repair reads the chromapm folder alone.
+///  Step two of the cache-folder decision retired the older name,
+///  so the repair reads the chromapm folder alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

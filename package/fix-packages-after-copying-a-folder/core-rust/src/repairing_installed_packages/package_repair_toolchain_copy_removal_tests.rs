@@ -641,10 +641,13 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
 }
 
 /// What:
-///  A worktree whose retired cache folders hold a launcher directory, a program link and a launcher record is seen by
-///  none of the repair's readers, and the chromapm-named folders are seen.
+///  A worktree whose retired cache folders hold a launcher directory,
+///  a program link and a launcher record is seen by
+///  none of the repair's readers,
+///  and the chromapm-named folders are seen.
 /// Why:
-///  Step two retired the older folder names, so a worktree left with them must repair against the new folders alone.
+///  Step two retired the older folder names,
+///  so a worktree left with them must repair against the new folders alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

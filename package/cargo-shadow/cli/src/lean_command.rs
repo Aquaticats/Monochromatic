@@ -132,7 +132,8 @@ pub(crate) fn mechanism_of(name: MechanismName) -> Mechanism {
 /// What:
 ///  The worktree's link to `cargo-shadow` in its chromapm-named exposure folder.
 /// Why:
-///  The unit names one absolute path, and step two retired the older folder name.
+///  The unit names one absolute path,
+///  and step two retired the older folder name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
