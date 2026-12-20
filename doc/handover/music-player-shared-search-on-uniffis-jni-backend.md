@@ -34,7 +34,7 @@ and building the parts of the peak cache that `main` still lacks.
    the runs read extracted copies in the account's agent scratch folder,
    which expire a day after their last change.
 
-## State (2026-12-20T13:34:12-05:00)
+## State (2026-12-20T13:55:43-05:00)
 
 Steps 1 and 3 of the shared Search plan are on `main`.
 The owner chose the shape of the shared index on 2026-12-20:
@@ -46,8 +46,10 @@ kept equal to the whole index by tests and scanning its parts in parallel.
 It can be appended to,
 replaced,
 cleared and have its display paths swapped,
-each published in one step with a generation check;
-nothing uses it yet.
+each published in one step with a generation check.
+The desktop app's Search service runs on it:
+its read-write lock,
+the mutex that ordered its writers and its warming thread are gone.
 
 Of the cache's five parts the owner named,
 `main` holds page-at-a-time reads on both apps,
@@ -69,74 +71,95 @@ deletes the branch and starts what follows it.
 
 Shared Search:
 
-- A reviewer from another vendor read [the measurements of one-character answers and of merging][parts-rules],
-   and that record's last section holds what was found.
-   The largest:
-   every figure on merging for searches of two characters and more is void,
-   because the prototype scanned each part on one thread;
-   two of the ways to hold one-character answers rest on a loop that may never return;
-   and one way was not measured at all.
+- [The measurements of one-character answers and of merging][parts-rules] hold a reviewer's findings
+   and what three runs on the crate measured afterwards.
    Neither rule has gone to the owner.
-- The crate now shares a scan of two characters and more among its threads by the work,
-   not by the count of parts.
-   Before that,
-   a million generated names held as one large part and one small one took 2.1 to 2.5 times the whole index
-   on such a search,
-   and four parts falling by a factor of four took 1.6 to 1.9 times;
-   after it both run from 0.92 to 1.07 times,
-   inside the control's spread
-   (that run's report;
-   the session has not run the measurement).
-   With 100 and with 400 equal parts the medians sit 0.5 to 1 ms over the whole index,
-   at the edge of what the control's spread lets the measurement show.
+   Holding one-character answers on the snapshot is built and measured on an unmerged branch:
+   the first such search takes about 0.9 ms at any number of parts where it takes about 8 ms without,
+   and writers pay,
+   about 12 ms for an append of 10,000 names and about 1.5 s over a load of a million.
+   The rule for merging is not ready:
+   the apps append 5,000 names at a time on the desktop and 128 tracks at a time on Android,
+   so never merging would hold thousands of parts,
+   which nobody had measured.
 - `music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`
-   (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`):
-   the way the review named,
-   one map of answers on the snapshot made by every write,
-   built in the crate so it is measured through the real type.
+   (branch `feat/music-player-search-core-parts-hold-one-character-answers-on-the-snapshot`),
+   resumed:
+   it merges `main`,
+   keeps the answers right on the writer the desktop's move added,
+   and measures loads in appends of 128 and of 5,000 names.
    A candidate:
    its branch is merged only if the owner chooses it.
-- `music-player-desktop-app-search-service-on-the-parts-shape`
-   (branch `feat/music-player-desktop-app-search-service-on-the-parts-shape`):
-   the desktop's Search service onto `SearchIndexParts`.
-   It does not wait for the two rules:
-   the answers are held inside the crate whichever way is chosen,
-   and never merging is what `main` does.
-   Until answers are held,
-   every one-character search on a very large library ranks every match again;
-   at the size of the library the player is used with,
-   the measurements show no difference.
+- `music-player-search-core-parts-fed-by-small-appends`
+   (branch `feat/music-player-search-core-parts-last-part-grows-on-a-small-append`):
+   what never merging costs at those append sizes,
+   and one rule built to compare,
+   a last part that grows until it holds a bound of names.
+   A candidate as well.
+- When both have ended and the record holds their figures,
+   the two rules go to the owner through the question tool,
+   one question a rule.
+- `music-player-search-core-uniffi-surface-on-the-parts-shape`
+   (branch `feat/music-player-search-core-uniffi-surface-on-the-parts-shape`):
+   step 2 of the plan,
+   the UniFFI surface over `SearchIndexParts`,
+   with no lock and no entry for warming.
+   It stops and reports if the catalog's trust policy refuses `uniffi`,
+   because an exclusion needs the owner's approval.
 - [The proposal on how both apps order names](../planning/music-player-shared-search-tie-order-collator-proposal.md)
-   is revised for what its first reviewer found and is on `main`.
-   Its ranking puts ICU4X with the root order's data only first
-   (about 275 KB added to an app,
-   the same order as with all its data,
-   about 2.6 times the desktop's key making),
-   by one point of sixty over a mix nobody has measured,
-   and it recommends no adoption.
-   A reviewer from another vendor is reading the revision.
-   After that the owner is asked,
+   is revised,
+   and its last section holds what a second reviewer found in the revision.
+   The largest:
+   its ranking cannot carry the choice;
+   the smaller build with the root order's data alone was never tried in an app's build;
+   both apps already build ICU4X crates,
+   so the measured sizes are not what an app would grow by;
+   and "locale-aware",
+   the gain the option the owner chose had named,
+   is in no option,
+   because every candidate is the root order and so is Android's collator today.
+   That wording was the session's own.
+- `icu4x-collator-priced-in-the-real-builds-of-both-music-player-apps`
+   (branch `test/music-player-icu4x-collator-priced-in-the-real-builds`,
+   never merged):
+   the release builds of both apps as they are,
+   with the collator and all its data,
+   and with the root order's data alone.
+   After it the owner is asked,
    in one sitting,
    how both apps order names and whether Android matches with Rust's Unicode tables.
-
-Android's three notices were seen on the emulator in light and dark,
-and each shows its whole text.
+   The question leads with the retraction of "locale-aware" and offers measured options only.
 
 The peak cache:
 
-- `music-player-desktop-app-retries-an-unreachable-keystore-quietly`
-   (branch `feat/music-player-desktop-app-retries-an-unreachable-keystore-quietly`):
-   the design's section 8a,
-   step 4.
-   After it has merged:
-   the same on Android,
+- The desktop retries an unreachable keystore quietly for about five seconds before it starts a new store
+   (the design's section 8a,
+   step 4);
+   that is merged.
+   The same on Android follows,
    where the platform's errors for a keystore that is away are read as a lost key today,
    so the settings line can never show on a device and a new store starts at once.
-- `music-player-desktop-app-keystore-notices-driven-in-the-running-app`
-   (branch `test/music-player-desktop-app-keystore-notices-driven-in-the-running-app`):
-   the desktop's notices used in the running app,
-   in a nested compositor with a session bus and a keyring of the run's own;
-   the session looks at its captures.
+- The desktop's notices were used in the running app,
+   in a nested compositor with a session bus of the run's own and a stand-in for the keyring,
+   and the session looked at the captures:
+   all four show whole in light and dark,
+   and the Unlock button answers hover,
+   press and the keyboard.
+   What that run found and nobody has fixed:
+   - The line "The last track couldn't be reopened" never shows when the walk of the reopened folder ends
+      before the keystore answers,
+      which a folder of a few short files does.
+      A restore test failed once in a full run of the suite and passed alone;
+      it may be the same race.
+   - Nothing asks a keystore again in a running launch unless a folder is opened,
+      so the settings line stays when a keyring comes up later.
+      The design does not say that anything should;
+      this is written nowhere a person meets it.
+   - A lookup after a listing can still read the keystore on the cache's own thread.
+   These follow the Android round,
+   one at a time,
+   since all of them edit the same restore and keystore files.
+
 ## What a brief for these rounds says that the frame does not
 
 - The desktop's tests run with `pants --no-pantsd run //package/music-player/desktop-app:test`;
@@ -174,24 +197,16 @@ The peak cache:
    ([the answers on the shape][shape-answers]):
    merging parts and bounding their number,
    and holding one-character answers without the cache's mutex.
-   They go to the owner once the two runs on the crate have ended and the record holds their figures:
-   through the question tool,
-   one question a rule,
-   the answers recorded in `doc/decision/` that turn.
+   They wait for the two runs named under State.
    The owner is told with them what a swap of display paths costs:
    it makes new parts that share the titles and buckets of the old ones,
    and at a million generated names it took about as long as on the whole index
-   and held less memory while old and new both existed
-   (that run's report;
-   the session has not run it).
+   and held less memory while old and new both existed.
    The type orders its writers itself:
    each write names the generation and the track count it expects,
    and one compare-and-swap publishes it or refuses it.
    The owner accepted a slower first keystroke as the shape's cost,
    and that cost is to be lowered.
-- Step 2 of shared Search,
-   the UniFFI surface:
-   the desktop moved.
 - Step 4:
    steps 2 and 3 merged,
    and Android's cache rounds merged,
@@ -209,7 +224,7 @@ The peak cache:
    and the owner is asked which account holds it.
 - Step 7:
    the owner's decisions on the order of names and on Rust's Unicode tables on Android,
-   asked together once the proposal is revised for its review.
+   asked together once the collator is priced in the real builds.
    The record of what differs between Kotlin's matching text and the crate's is on `main`
    (`doc/planning/music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md`):
    the generated names and both hard-case lists come out alike on both sides,
