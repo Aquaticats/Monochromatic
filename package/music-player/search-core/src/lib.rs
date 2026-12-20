@@ -109,6 +109,17 @@ pub mod search_index_query;
 pub mod search_index_rank;
 
 /// What:
+/// `pub mod search_index_records;` holds folder records and the prepared path replacement.
+/// Why:
+/// the index and its path swap share one record layout and one folder-name normalization rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as searchIndexRecords from "./search_index_records";
+/// ```
+pub mod search_index_records;
+
+/// What:
 /// `pub mod search_index_text;` stores normalized titles and paths in arenas.
 /// Why:
 /// one buffer per list keeps a million names to a few allocations.
