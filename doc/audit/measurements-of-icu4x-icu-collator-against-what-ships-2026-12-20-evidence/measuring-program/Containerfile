@@ -1,0 +1,86 @@
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
+FROM ${CACHYOS_IMAGE}
+SHELL ["/bin/bash", "-c"]
+
+RUN pacman --disable-sandbox --sync --refresh --noconfirm --needed \
+      gcc curl jdk-openjdk tar diffutils findutils ca-certificates python \
+    && rm --recursive --force /var/cache/pacman/pkg/*
+
+ENV RUSTUP_HOME=/rustup
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
+          --default-toolchain nightly-2026-12-20 --target aarch64-linux-android
+ENV CARGO_HOME=/cargo PATH=/usr/local/bin:${PATH}
+
+RUN mkdir --parents /opt/icu4j /opt/java /opt/datagen \
+    && curl --fail --location --show-error --silent \
+         --output /opt/icu4j/icu4j-79.1.jar \
+         https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar \
+    && echo "28b292e60d0d00c496bae88a15b2615f89f781be13670aeac9dc90f189570e07  /opt/icu4j/icu4j-79.1.jar" | sha256sum --check --strict \
+    && curl --fail --location --show-error --silent \
+         --output /opt/datagen/icu4x-datagen-2.4.0.crate \
+         https://static.crates.io/crates/icu4x-datagen/icu4x-datagen-2.4.0.crate \
+    && echo "799825d3a01a06789f2b042306d6347d4540fb5790edfd2c5d08742f27779820  /opt/datagen/icu4x-datagen-2.4.0.crate" | sha256sum --check --strict \
+    && tar --extract --file=/opt/datagen/icu4x-datagen-2.4.0.crate --directory=/opt/datagen
+
+COPY java /opt/java
+RUN javac -cp /opt/icu4j/icu4j-79.1.jar -d /opt/java /opt/java/IcuHarness.java \
+    && java -cp /opt/java:/opt/icu4j/icu4j-79.1.jar IcuHarness version
+
+COPY ndk /opt/android-ndk
+
+RUN cargo build --release --locked \
+      --manifest-path /opt/datagen/icu4x-datagen-2.4.0/Cargo.toml \
+      --target-dir /opt/datagen/target
+
+RUN /opt/datagen/target/release/icu4x-datagen \
+      --format baked \
+      --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1 \
+        CollationJamoV1 CollationMetadataV1 CollationReorderingV1 \
+        CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1 \
+        NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1 \
+        NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1 \
+        LocaleParentsV1 \
+      --locales @und \
+      --out /opt/root-data \
+    && ls -l /opt/root-data
+
+COPY empty-collation-tailoring.rs.data /opt/root-data/collation_tailoring_v1.rs.data
+RUN ls -l /opt/root-data
+
+COPY rust /var/lib/rust-src
+RUN cd /var/lib/rust-src \
+    && cargo fetch --locked \
+    && cargo build --release --offline --locked \
+         --package search_tie_key_with --package search_tie_key_without --package harness \
+         --target x86_64-unknown-linux-gnu --target-dir /opt/target-full \
+    && mkdir --parents /opt/artifacts /opt/bin \
+    && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-x86_64-unknown-linux-gnu.so \
+    && cp /opt/target-full/x86_64-unknown-linux-gnu/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-x86_64-unknown-linux-gnu.so \
+    && cp /opt/target-full/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-full
+
+ENV CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/opt/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+RUN cd /var/lib/rust-src \
+    && cargo build --release --offline --locked \
+         --package search_tie_key_with --package search_tie_key_without \
+         --target aarch64-linux-android --target-dir /opt/target-full \
+    && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with-aarch64-linux-android.so \
+    && cp /opt/target-full/aarch64-linux-android/release/libsearch_tie_key_without.so /opt/artifacts/search_tie_key_without-aarch64-linux-android.so
+
+RUN cd /var/lib/rust-src \
+    && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked \
+         --package search_tie_key_with --package harness \
+         --target x86_64-unknown-linux-gnu --target-dir /opt/target-root \
+    && cp /opt/target-root/x86_64-unknown-linux-gnu/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-x86_64-unknown-linux-gnu.so \
+    && cp /opt/target-root/x86_64-unknown-linux-gnu/release/harness /opt/bin/harness-root
+
+RUN cd /var/lib/rust-src \
+    && ICU4X_DATA_DIR=/opt/root-data cargo build --release --offline --locked \
+         --package search_tie_key_with \
+         --target aarch64-linux-android --target-dir /opt/target-root \
+    && cp /opt/target-root/aarch64-linux-android/release/libsearch_tie_key_with.so /opt/artifacts/search_tie_key_with_root-aarch64-linux-android.so
+
+COPY data /data
+COPY analyze_pairs.py /opt/analyze_pairs.py
+COPY run-measurements.sh /opt/run-measurements.sh
+RUN chmod 755 /opt/run-measurements.sh
