@@ -18,6 +18,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 fn identity() -> StagedFolderIdentity {
     return StagedFolderIdentity {
         device: 42,
+        filesystem_id: Some(99),
         inode: 7,
         birth: Some((1_700_000_000, 12)),
         owner: 1000,
@@ -31,16 +32,16 @@ fn the_same_identity_differs_in_nothing() {
     assert_eq!(identity().differences(&identity()), Vec::new());
 }
 
-/// Each field fails alone and is named.
+/// Each field that makes another folder fails alone and is named.
 #[test]
 fn each_field_is_named_when_it_moves() {
     let cases: [(StagedFolderIdentity, StagedFolderField); 5] = [
         (
             StagedFolderIdentity {
-                device: 43,
+                filesystem_id: Some(100),
                 ..identity()
             },
-            StagedFolderField::Device,
+            StagedFolderField::FileSystem,
         ),
         (
             StagedFolderIdentity {
@@ -74,6 +75,34 @@ fn each_field_is_named_when_it_moves() {
     for (changed, field) in cases {
         assert_eq!(identity().differences(&changed), vec![field]);
     }
+}
+
+/// A device number that moved alone is the same folder after a reboot.
+#[test]
+fn a_moved_device_number_alone_is_no_difference() {
+    let moved = StagedFolderIdentity {
+        device: 43,
+        ..identity()
+    };
+    assert_eq!(identity().differences(&moved), Vec::new());
+    let unrecorded = StagedFolderIdentity {
+        filesystem_id: None,
+        ..identity()
+    };
+    assert_eq!(moved.differences(&unrecorded), Vec::new());
+}
+
+/// A recorded filesystem identifier that the live folder cannot report is a difference.
+#[test]
+fn a_recorded_filesystem_identifier_the_live_folder_lacks_is_a_difference() {
+    let unrecorded = StagedFolderIdentity {
+        filesystem_id: None,
+        ..identity()
+    };
+    assert_eq!(
+        unrecorded.differences(&identity()),
+        vec![StagedFolderField::FileSystem]
+    );
 }
 
 /// A folder's descriptor gives the identity its metadata holds.

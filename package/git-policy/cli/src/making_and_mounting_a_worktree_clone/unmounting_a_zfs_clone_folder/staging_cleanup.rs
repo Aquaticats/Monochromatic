@@ -175,8 +175,8 @@ pub(super) fn recheck_the_staging_names(
         Ok(identity) => identity,
         Err(refusal) => return Some(kept("identity", refusal.message())),
     };
-    if current != expected.identity {
-        let changed = current.differences(&expected.identity);
+    let changed: Vec<StagedFolderField> = current.differences(&expected.identity);
+    if !changed.is_empty() {
         return Some(kept(
             "identity",
             moved(&changed, &expected.identity, &current),

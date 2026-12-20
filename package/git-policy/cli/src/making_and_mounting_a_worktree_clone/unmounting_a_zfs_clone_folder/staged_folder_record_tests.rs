@@ -38,6 +38,7 @@ fn record() -> StagedFolderRecord {
         guid: guid(),
         identity: StagedFolderIdentity {
             device: 42,
+            filesystem_id: Some(77),
             inode: 7,
             birth: Some((1_700_000_000, 12)),
             owner: 1000,

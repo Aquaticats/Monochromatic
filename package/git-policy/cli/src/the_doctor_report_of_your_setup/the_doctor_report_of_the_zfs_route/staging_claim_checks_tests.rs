@@ -100,6 +100,7 @@ fn a_claim() -> StagingClaim {
         attempt_ended: false,
         identity: StagedFolderIdentity {
             device: 1,
+            filesystem_id: Some(7),
             inode: 2,
             birth: Some((3, 4)),
             owner: ACCOUNT,
@@ -116,6 +117,7 @@ fn a_record(boot: &str) -> StagedFolderRecord {
         guid: a_guid(),
         identity: StagedFolderIdentity {
             device: 1,
+            filesystem_id: Some(7),
             inode: 2,
             birth: Some((3, 4)),
             owner: ACCOUNT,
@@ -434,6 +436,29 @@ fn a_different_attempt_or_identity_is_not_a_matched_staging_record() {
         assert_eq!(step, "record", "{said}");
         assert!(said.contains("different"), "{said}");
     }
+}
+
+/// A claim and its record whose device numbers moved apart describe one folder after a reboot.
+#[test]
+fn a_claim_whose_device_moved_matches_its_record() {
+    let mut claim = a_claim();
+    claim.identity.device = claim.identity.device.wrapping_add(1);
+    let facts: StagingClaimFacts = the_facts(
+        vec![a_claim_entry(
+            ClaimReading::Claim(claim),
+            StagedRecordEvidence::Record(a_record(LIVE_BOOT)),
+        )],
+        Vec::new(),
+        CacheRecordNames::Listed {
+            orphans: Vec::new(),
+        },
+    );
+    let detail: String = a_pass_detail(check_staging_claims(
+        &facts,
+        &a_staging(vec![a_staged_folder()]),
+        LIVE_BOOT,
+    ));
+    assert!(detail.contains("1 staging claim(s)"), "{detail}");
 }
 
 /// A record from another boot passes and is reported unchanged,

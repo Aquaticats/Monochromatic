@@ -200,6 +200,29 @@ fn a_folder_whose_identity_moved_is_kept() {
     assert!(fixture.folder.exists());
 }
 
+/// A folder whose device number alone moved after a reboot is removed with its record and claim.
+#[test]
+fn a_folder_whose_device_moved_after_a_reboot_is_removed() {
+    let fixture = fixture("cleanup-device-reboot");
+    let claims: std::fs::File =
+        std::fs::File::open(fixture.claims_path.as_path()).expect("the claim folder opens again");
+    let mut claim: StagingClaim = read_claim(&claims, guid())
+        .expect("the claim is read")
+        .expect("the claim is there");
+    claim.identity.device = claim.identity.device.wrapping_add(1);
+    write_claim(&claims, &claim).expect("the pre-reboot claim is written");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
+    assert_eq!(
+        outcome,
+        CleanupOutcome::Removed {
+            record: true,
+            claim: true
+        }
+    );
+    assert!(!fixture.folder.exists());
+}
+
 /// A claim whose folder is absent is released,
 /// not kept forever.
 #[test]

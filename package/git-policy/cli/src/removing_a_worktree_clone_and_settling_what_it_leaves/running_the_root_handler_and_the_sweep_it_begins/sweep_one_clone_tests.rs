@@ -3095,6 +3095,7 @@ fn plant_a_staging_claim(
         attempt_ended,
         identity: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity {
             device: 1,
+            filesystem_id: None,
             inode: 1,
             birth: None,
             owner: 0,

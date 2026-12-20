@@ -146,7 +146,20 @@ pub(crate) fn prepare_claim(
             let Some(mut claim) = previous else {
                 return Ok(());
             };
-            check_identity(&folder, &claim.identity, &name)?;
+            let live = check_identity(&folder, &claim.identity, &name)?;
+            // What: adopt the live device number and filesystem identifier into this attempt's rewritten claim.
+            // Why:  a reboot renumbers the device the folder answers, and the claim this attempt writes must agree
+            //       with the live folder before the handler binds it and before the later proof checks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // claim.identity.device = live.device;
+            // if (live.filesystemId !== undefined) claim.identity.filesystemId = live.filesystemId;
+            // ```
+            claim.identity.device = live.device;
+            if live.filesystem_id.is_some() {
+                claim.identity.filesystem_id = live.filesystem_id;
+            }
             claim.nonce = String::from(nonce);
             claim.owner = String::from(owner);
             claim.attempt = Some(String::from(attempt_id));
@@ -168,7 +181,7 @@ pub(crate) fn prepare_claim(
             };
             let record =
                 record_from_text(&text, guid).map_err(StagedFolderRefusal::into_message)?;
-            if record.identity != claim.identity {
+            if !record.identity.differences(&claim.identity).is_empty() {
                 return Err(format!(
                     "the staged record and claim for {name} identify different folders"
                 ));
@@ -196,7 +209,8 @@ pub(crate) fn prepare_claim(
                 ));
             }
         };
-        check_identity(&folder, &claim.identity, &pending)?;
+        let _pending_identity: StagedFolderIdentity =
+            check_identity(&folder, &claim.identity, &pending)?;
         folder
     } else {
         let record = staging_record_name(guid);
@@ -257,7 +271,9 @@ pub(crate) fn prepare_claim(
         Ok(published) => published,
         Err(error) => return Err(error.to_string()),
     };
-    return check_identity(&published, &claim.identity, &name);
+    let _published_identity: StagedFolderIdentity =
+        check_identity(&published, &claim.identity, &name)?;
+    return Ok(());
 }
 
 /// What:

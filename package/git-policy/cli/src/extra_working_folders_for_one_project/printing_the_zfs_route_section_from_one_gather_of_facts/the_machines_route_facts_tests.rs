@@ -841,15 +841,9 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         .find(|report| return report.check == Check::StagingClaims)
         .expect("the report still names the staging claim");
     let detail = answer.line();
-    assert!(!answer.passed(), "{detail}");
-    for value in [
-        "device",
-        &identity.device.to_string(),
-        &previous.device.to_string(),
-        "keep",
-    ] {
-        assert!(detail.to_lowercase().contains(value), "{detail}");
-    }
+    assert!(answer.passed(), "{detail}");
+    assert!(detail.contains("1 staging claim(s)"), "{detail}");
+    assert!(detail.contains("nothing here settles one"), "{detail}");
     assert_eq!(
         std::fs::read(&record_path).expect("the record remains"),
         previous_record.encode().as_bytes()

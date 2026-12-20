@@ -73,6 +73,7 @@ fn a_claim() -> StagingClaim {
         attempt_ended: false,
         identity: StagedFolderIdentity {
             device: 1,
+            filesystem_id: Some(7),
             inode: 2,
             birth: Some((3, 4)),
             owner: ACCOUNT,
@@ -89,6 +90,7 @@ fn a_record(boot: &str) -> StagedFolderRecord {
         guid: a_guid(),
         identity: StagedFolderIdentity {
             device: 1,
+            filesystem_id: Some(7),
             inode: 2,
             birth: Some((3, 4)),
             owner: ACCOUNT,

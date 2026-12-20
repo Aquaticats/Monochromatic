@@ -143,7 +143,9 @@ fn check_answer_ready<S: AnswerSource>(
     namespace: impl FnOnce() -> std::io::Result<(u64, u64)>,
     answer: S,
 ) -> Result<(), String> {
-    if claim.guid != record.guid || claim.identity != record.identity || claim.nonce != record.nonce
+    if claim.guid != record.guid
+        || !claim.identity.differences(&record.identity).is_empty()
+        || claim.nonce != record.nonce
     {
         return Err(String::from(
             "the handler record and staging claim name different attempts or different folders",

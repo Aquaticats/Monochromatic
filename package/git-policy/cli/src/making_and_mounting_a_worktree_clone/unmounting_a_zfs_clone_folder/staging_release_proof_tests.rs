@@ -31,6 +31,7 @@ fn record() -> StagedFolderRecord {
         guid: guid(),
         identity: StagedFolderIdentity {
             device: 42,
+            filesystem_id: Some(77),
             inode: 7,
             birth: Some((1_700_000_000, 12)),
             owner: 1000,
@@ -86,6 +87,15 @@ fn accepts(
         || return Ok(Some(answer.clone())),
     )
     .is_ok();
+}
+
+/// A claim and its record may carry different device numbers of one folder after a reboot.
+#[test]
+fn the_answer_accepts_a_device_number_that_moved_after_a_reboot() {
+    let (claim, record, receipt) = attempt();
+    let mut moved = claim.clone();
+    moved.identity.device = moved.identity.device.wrapping_add(1);
+    assert!(accepts(&moved, &record, &receipt));
 }
 
 #[test]
