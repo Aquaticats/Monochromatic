@@ -252,19 +252,26 @@ pub(super) fn plan_with_real_git(
     // const start = copyStartDirectory(prefix, cwd); const addDest = directAddDestination(args, layout, start);
     // const lines = recoverUnfinishedAdds(realGit, overlay, start, addDest);
     // ```
-    let command_start: Option<PathBuf> = start.path().and_then(|current| {
-        return copy_start_directory(&global_clean[..layout.prefix_len], current);
-    });
+    let command_start: Option<PathBuf> = match start.path() {
+        Some(current) => copy_start_directory(&global_clean[..layout.prefix_len], current),
+        None => None,
+    };
     let direct_add_destination: Option<PathBuf> = if layout.outcome == GlobalOutcome::Command
         && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree"
-        && global_clean
-            .get(layout.prefix_len + 1)
-            .is_some_and(|word| return word.as_encoded_bytes() == b"add")
-    {
-        copy_add_operands(&global_clean[layout.prefix_len + 2..]).and_then(|operands| {
-            let first: &std::ffi::OsString = operands.first()?;
-            return Some(command_start.as_ref()?.join(first));
-        })
+        && matches!(
+            global_clean.get(layout.prefix_len + 1),
+            Some(word) if word.as_encoded_bytes() == b"add"
+        ) {
+        match (
+            copy_add_operands(&global_clean[layout.prefix_len + 2..]),
+            command_start.as_ref(),
+        ) {
+            (Some(operands), Some(current)) => match operands.first() {
+                Some(first) => Some(current.join(first)),
+                None => None,
+            },
+            _missing => None,
+        }
     } else {
         None
     };

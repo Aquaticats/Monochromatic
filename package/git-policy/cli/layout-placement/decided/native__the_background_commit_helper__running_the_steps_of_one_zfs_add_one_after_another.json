@@ -21,7 +21,7 @@
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_objects",
-    "why": "It unmounts and destroys the clone and origin snapshot one refused add recorded, the same settle order the retry and fallback steps share."
+    "why": "It checks a mounted clone's tree against the settle marker and destroys the clone and origin snapshot one refused add recorded, the same settle order the retry and fallback steps share."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_retry.rs": {
     "crate": "cli",
@@ -52,5 +52,35 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_mount_request_back",
     "why": "It puts the clone's durable mount request back after a refused unmount so a later sweep does not unmount it behind the add, a step of the add route this folder holds."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_unmount.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_unmount",
+    "why": "It unmounts a recorded clone through the handler and verifies the receipt and mount view, which the proof settle and unfinished-add rollback both use."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/clearing_the_registration_and_underlay_an_unfinished_add_leaves.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "clearing_the_registration_and_underlay_an_unfinished_add_leaves",
+    "why": "It clears the pointer and registration of an unfinished add whose registration is gone and removes its empty underlay, the last slot cleanup before the records go."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_finish.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_finish",
+    "why": "It finishes the exchange of an unfinished add whose restore already ran and marks the binding filled, the ending a later wrapper command takes."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_recovery",
+    "why": "It finds unfinished adds before a wrapper command runs Git and settles each by the record, which keeps Git off a copied administration."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_rollback.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_rollback",
+    "why": "It unmounts and destroys an unfinished add's clone and snapshot and clears its registration and records, the ending a later wrapper command takes before the exchange is ready."
   }
 }

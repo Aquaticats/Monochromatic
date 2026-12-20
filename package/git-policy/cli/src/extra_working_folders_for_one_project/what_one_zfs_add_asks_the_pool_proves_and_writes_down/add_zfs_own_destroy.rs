@@ -24,6 +24,12 @@ use super::add_zfs_pool_answers::{
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
+/// The GUID half of one recorded identity pair.
+fn the_recorded_guid(recorded: (DatasetGuid, u64)) -> DatasetGuid {
+    let (guid, _createtxg) = recorded;
+    return guid;
+}
+
 /// What:
 ///  The live object at a name,
 ///  or nothing when the pool answers `ENOENT`.
@@ -124,7 +130,7 @@ impl OpenedDevice {
         origin_snapshot: &str,
     ) -> Result<Option<DatasetGuid>, String> {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
-            return Ok(recorded.map(|(guid, _txg)| return guid));
+            return Ok(recorded.map(the_recorded_guid));
         };
         let guid: DatasetGuid = match recorded {
             Some((recorded_guid, recorded_createtxg)) => {

@@ -4,9 +4,9 @@
 //!  a path inside a slot resolves to that slot's real repository,
 //!  and a command with no unfinished record changes nothing.
 //! Why:
-//!  The real clone, mount and pool are the guest arms' subject;
-//!  these controls prove the words a person reads and the path discovery
-//!  without opening a pool.
+//!  The real clone,
+//!  mount and pool are the guest arms' subject;
+//!  these controls prove the words a person reads and the path discovery without opening a pool.
 
 use super::{
     RecoveryEnd,

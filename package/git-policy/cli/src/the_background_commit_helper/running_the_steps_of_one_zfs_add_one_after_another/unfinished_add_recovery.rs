@@ -1,6 +1,5 @@
 //! What:
-//!  What a wrapper command does when it meets an unfinished ZFS add
-//!  at a slot whose clone already stands:
+//!  What a wrapper command does when it meets an unfinished ZFS add at a slot whose clone already stands:
 //!  finish the exchange,
 //!  or roll the add back,
 //!  and say which in one line.
@@ -16,17 +15,20 @@
 //!  its origin snapshot and the add's registration and records.
 //!  The slot's existing claim keeps two commands apart,
 //!  and a command that meets a live claim neither waits nor runs Git against the copy.
-//!  No new lock is taken and no holder is waited for: one claim already guards one slot.
+//!  No new lock is taken and no holder is waited for:
+//!  one claim already guards one slot.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const lines = recoverUnfinishedAdds({ realGit, overlay, start, addDestination });
 //! ```
 
-use super::add_fill_leave_outs::the_trash_of_a_filled_clone;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
-use super::unfinished_add_finish::finish_the_unfinished_add;
+use super::unfinished_add_finish::{
+    fill_is_ready_to_exchange,
+    finish_the_unfinished_add,
+};
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -60,9 +62,12 @@ use std::path::{
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum RecoveryEnd {
-    /// The fill was prepared, or the exchange had run, and the worktree is whole.
+    /// The fill was prepared,
+    /// or the exchange had run,
+    /// and the worktree is whole.
     FinishedTheExchange,
-    /// The clone and snapshot were destroyed and the registration and records removed.
+    /// The clone and snapshot were destroyed,
+    /// and the registration and records removed.
     RolledBack,
 }
 
@@ -92,6 +97,20 @@ struct Meeting<'a> {
     common_dir: &'a Path,
     slot: &'a str,
     record: &'a BindingRecord,
+}
+
+/// One common directory as the filesystem names it,
+/// or the path unchanged when it cannot be resolved.
+fn canonical_or_itself(path: &Path) -> PathBuf {
+    return match std::fs::canonicalize(path) {
+        Ok(found) => found,
+        Err(_missing) => path.to_path_buf(),
+    };
+}
+
+/// The slot path inside one found pair of repository root and slot.
+fn the_slot_path(inside: &(PathBuf, PathBuf)) -> &Path {
+    return inside.1.as_path();
 }
 
 /// What:
@@ -126,7 +145,8 @@ fn slot_inside(start: &Path) -> Option<(PathBuf, PathBuf)> {
     return None;
 }
 
-/// The slot names a record home holds, in a stable order.
+/// The slot names a record home holds,
+/// in a stable order.
 fn slots_in(home: &Path) -> Result<Vec<String>, String> {
     let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
         Ok(listing) => listing,
@@ -215,34 +235,6 @@ fn meetings_for(common_dirs: &[PathBuf]) -> Result<Vec<(PathBuf, String, Binding
     return Ok(found);
 }
 
-/// Whether the fill reached the point where only the exchange is left.
-fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
-    let Some(slot_path) = record.slot_path() else {
-        return false;
-    };
-    let Some(admin_path) = record.registration_path() else {
-        return false;
-    };
-    if record.pointer.is_none() {
-        return false;
-    }
-    let git_entry: PathBuf = slot_path.join(".git");
-    if git_entry.is_file() {
-        return true;
-    }
-    if !git_entry.is_dir() {
-        return false;
-    }
-    let prepared: bool = match the_trash_of_a_filled_clone(slot_path.as_path()) {
-        Ok(Some(manifest)) => manifest.copied_git.is_some(),
-        _prepared_nothing => false,
-    };
-    return prepared
-        || crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::published_stands(
-            admin_path.as_path(),
-        );
-}
-
 /// Settle one meeting under its slot's claim.
 fn settle_one(
     meeting: &Meeting<'_>,
@@ -279,23 +271,27 @@ fn settle_one(
         }
     };
     let settled: Result<RecoveryEnd, String> = if fill_is_ready_to_exchange(meeting.record) {
-        finish_the_unfinished_add(
+        match finish_the_unfinished_add(
             meeting.common_dir,
             home_path.as_path(),
             meeting.slot,
             meeting.record,
             real_git,
             overlay,
-        )
-        .map(|()| return RecoveryEnd::FinishedTheExchange)
+        ) {
+            Ok(()) => Ok(RecoveryEnd::FinishedTheExchange),
+            Err(reason) => Err(reason),
+        }
     } else {
-        roll_back_the_unfinished_add(
+        match roll_back_the_unfinished_add(
             meeting.common_dir,
             home_path.as_path(),
             meeting.record,
             &mut claim,
-        )
-        .map(|()| return RecoveryEnd::RolledBack)
+        ) {
+            Ok(()) => Ok(RecoveryEnd::RolledBack),
+            Err(reason) => Err(reason),
+        }
     };
     let end: RecoveryEnd = match settled {
         Ok(end) => end,
@@ -348,21 +344,18 @@ pub fn recover_unfinished_adds_before_a_command(
     let common_dirs: Vec<PathBuf> = match &inside {
         Some((root, _slot)) => {
             let common: PathBuf = root.join(".git");
-            vec![std::fs::canonicalize(common.as_path()).unwrap_or(common)]
+            vec![canonical_or_itself(common.as_path())]
         }
         None => {
             let roots: Vec<PathBuf> = roots_for(start, None);
             match roots.last() {
-                Some(common) => vec![
-                    std::fs::canonicalize(common.as_path())
-                        .unwrap_or_else(|_missing| return common.clone()),
-                ],
+                Some(common) => vec![canonical_or_itself(common.as_path())],
                 None => Vec::new(),
             }
         }
     };
     let meetings: Vec<(PathBuf, String, BindingRecord)> = meetings_for(common_dirs.as_slice())?;
-    let inside_slot: Option<&Path> = inside.as_ref().map(|(_root, slot)| return slot.as_path());
+    let inside_slot: Option<&Path> = inside.as_ref().map(the_slot_path);
     let mut lines: Vec<String> = Vec::new();
     for (common, slot, record) in &meetings {
         let meeting: Meeting<'_> = Meeting {

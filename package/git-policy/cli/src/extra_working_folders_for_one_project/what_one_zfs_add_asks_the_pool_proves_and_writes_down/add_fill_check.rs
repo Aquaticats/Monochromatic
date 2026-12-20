@@ -52,8 +52,11 @@ pub(crate) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
 ///  so both call this one check rather than owning two wordings of it.
 ///
 /// # Errors
-/// The `.git` entry is no pointer, it is not the saved pointer, it names another registration,
-/// that registration names another common directory, or it holds no index.
+/// The `.git` entry is no pointer,
+/// it is not the saved pointer,
+/// it names another registration,
+/// that registration names another common directory,
+/// or it holds no index.
 pub(crate) fn check_the_filled_worktree(
     clone_root: &Path,
     admin_path: &Path,

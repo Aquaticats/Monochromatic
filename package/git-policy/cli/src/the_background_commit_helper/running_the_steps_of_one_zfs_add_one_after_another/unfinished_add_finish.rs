@@ -37,7 +37,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The pointer bytes the record saved.
 fn saved_pointer(record: &BindingRecord) -> Result<&[u8], String> {
@@ -49,12 +52,40 @@ fn saved_pointer(record: &BindingRecord) -> Result<&[u8], String> {
     };
 }
 
-/// The trash the clone still holds, when one stands.
+/// The trash the clone still holds,
+/// when one stands.
 fn the_trash(slot_path: &Path) -> Result<Option<TrashManifest>, String> {
     return super::add_fill_leave_outs::the_trash_of_a_filled_clone(slot_path);
 }
 
-/// Write the binding's filled phase, record the clone for automatic removal and hand the trash over.
+/// Whether the fill reached the point where only the exchange is left.
+pub(super) fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
+    let Some(slot_path) = record.slot_path() else {
+        return false;
+    };
+    let Some(admin_path) = record.registration_path() else {
+        return false;
+    };
+    if record.pointer.is_none() {
+        return false;
+    }
+    let git_entry: PathBuf = slot_path.join(".git");
+    if git_entry.is_file() {
+        return true;
+    }
+    if !git_entry.is_dir() {
+        return false;
+    }
+    let prepared: bool = match the_trash(slot_path.as_path()) {
+        Ok(Some(manifest)) => manifest.copied_git.is_some(),
+        _prepared_nothing => false,
+    };
+    return prepared || published_stands(admin_path.as_path());
+}
+
+/// Write the binding's filled phase,
+/// record the clone for automatic removal,
+/// and hand the trash over.
 fn remember_the_worktree(
     common_dir: &Path,
     home_path: &Path,
@@ -113,7 +144,9 @@ fn remember_the_worktree(
 /// Why:
 ///  A worktree whose `.git` is already the saved pointer needs only its check and records;
 ///  one whose `.git` is still the copied directory and whose trash prepared its pointer entry
-///  needs the private index published, the one swap, the check and the records.
+///  needs the private index published,
+///  the one swap,
+///  the check and the records.
 ///
 /// # Errors
 /// The record names no pointer or registration,

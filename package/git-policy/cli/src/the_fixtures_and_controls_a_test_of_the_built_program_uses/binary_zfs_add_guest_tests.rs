@@ -1468,7 +1468,7 @@ impl Fixture {
         return output_of_the_started_child(child);
     }
 
-    /// The doctor report of this fixture's repository, as one text.
+    /// The doctor report of this fixture's repository as one text.
     fn doctor_report(&self) -> String {
         let output: Output = self.run_wrapper_at_without_handler(
             self.root.as_path(),
@@ -1510,7 +1510,9 @@ impl Fixture {
 ///  Each arm kills the add at one step's own boundary,
 ///  asserts the state that kill leaves,
 ///  runs the next wrapper command through the built root handler,
-///  and asserts the clone, registration, snapshot and records that ending leaves.
+///  and asserts the clone,
+///  registration,
+///  snapshot and records that ending leaves.
 #[test]
 fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
     if !guest() {
@@ -1652,9 +1654,9 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
 }
 
 /// What:
-///  A wrapper command started inside a slot whose `.git` is the copied administration
-///  never hands that folder to Git:
-///  it finishes the prepared exchange first,
+///  A wrapper command started inside a slot whose `.git` is the copied administration:
+///  it never hands that folder to Git,
+///  and it finishes the prepared exchange first,
 ///  and its Git then reads the registration through the pointer.
 /// Why:
 ///  The incident's loss begins when a person or agent runs Git in that folder;
