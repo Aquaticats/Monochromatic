@@ -12,10 +12,8 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   parseTranscriptLine,
   readSessionTranscript,
-} from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
-import type {
-  SessionContentBlock,
-  TranscriptEntry,
+  type SessionContentBlock,
+  type TranscriptEntry,
 } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 
 import {
@@ -427,7 +425,7 @@ async function scanSessionTranscript({
  await readTextUnits('/session.jsonl');
  ```
  */
-async function readTextUnits(
+function readTextUnits(
   {
     transcriptPath,
     openTranscript,
