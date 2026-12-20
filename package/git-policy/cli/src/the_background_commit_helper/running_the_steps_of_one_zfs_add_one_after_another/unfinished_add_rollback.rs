@@ -142,38 +142,45 @@ pub(super) fn roll_back_the_unfinished_add(
         &mut record,
         live_clone,
     )?;
-    if live_clone.is_some() {
-        cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
-    }
-    let mounted: bool = {
-        let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
-        found.is_some()
-    };
-    if mounted {
-        let (answer, _lines) =
-            match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
-                Ok(answer) => answer,
-                Err(refusal) => return Err(refusal.message),
-            };
-        if answer == AddedCloneUnmount::HeldByAnotherNamespace {
-            return Err(format!(
-                "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",
-                record.clone_dataset
-            ));
-        }
-    }
     let recorded_pair: Option<(DatasetGuid, u64)> =
         match (record.clone_guid, record.clone_createtxg) {
             (Some(guid), Some(txg)) => Some((guid, txg)),
             _pair => None,
         };
-    let clone_guid_for_proof: Option<DatasetGuid> = device
-        .destroy_the_clone_with_or_without_recorded_identity(
+    let mut destroy_attempt: u32 = 0;
+    let clone_guid_for_proof: Option<DatasetGuid> = loop {
+        if live_clone.is_some() {
+            cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
+        }
+        let mounted: bool = {
+            let found = the_mount_at(slot_path.as_path(), record.clone_dataset.as_str())?;
+            found.is_some()
+        };
+        if mounted {
+            let (answer, _lines) =
+                match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
+                    Ok(answer) => answer,
+                    Err(refusal) => return Err(refusal.message),
+                };
+            if answer == AddedCloneUnmount::HeldByAnotherNamespace {
+                return Err(format!(
+                    "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",
+                    record.clone_dataset
+                ));
+            }
+        }
+        match device.destroy_the_clone_with_or_without_recorded_identity(
             record.clone_dataset.as_str(),
             recorded_pair,
             record.origin_snapshot.as_str(),
-        )?
-        .or(record.clone_guid);
+        ) {
+            Ok(guid) => break guid.or(record.clone_guid),
+            Err(reason) if destroy_attempt < 2 && reason.contains("busy") => {
+                destroy_attempt += 1;
+            }
+            Err(reason) => return Err(reason),
+        }
+    };
     if let (Some(guid), Some(txg)) = (
         record.origin_snapshot_guid,
         record.origin_snapshot_createtxg,
