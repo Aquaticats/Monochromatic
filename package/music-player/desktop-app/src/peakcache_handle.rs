@@ -12,6 +12,9 @@ use std::sync::mpsc;
 
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
+/// Import the keystore answer type used by the restore test constructor.
+#[cfg(test)]
+use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
 use super::service::{
@@ -34,9 +37,17 @@ pub(crate) struct CacheHandle {
 
 /// Synchronous cache operations forwarding to the actor thread.
 impl CacheHandle {
-    /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
-    pub(crate) fn open() -> CacheHandle {
-        let (read_tx, write_tx) = service::spawn(super::cache_root(), true, None);
+    /// Start the production actor and report its keystore notice events through `events`.
+    /// What:
+    ///     `open_with_events` is production `open` with the callback the actor calls on keystore facts.
+    /// Why:
+    ///     the window needs those facts to decide its keystore notices,
+    ///     and tests keep using `open` with a sink that drops them.
+    ///
+    pub(crate) fn open_with_events(
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(super::cache_root(), true, None, events);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -47,6 +58,26 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
+        return CacheHandle {
+            read_tx,
+            write_tx,
+        };
+    }
+
+    /// Start a test actor with a chosen keystore answer and notice-event callback.
+    /// What:
+    ///     `open_at_with_answer` opens a throwaway cache folder with `answer` used instead of the OS keystore,
+    ///     and sends every keystore notice event to `events`.
+    /// Why:
+    ///     restore tests need deterministic NeedsYou and Opened answers and must read the same notice events the window reads.
+    ///
+    #[cfg(test)]
+    pub(crate) fn open_at_with_answer(
+        path: PathBuf,
+        answer: KeystoreAnswer,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+    ) -> CacheHandle {
+        let (read_tx, write_tx) = service::spawn_with_events(Some(path), false, Some(answer), events);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -295,6 +326,11 @@ impl CacheHandle {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// Try the keystore again after the system unlock prompt finished.
+    pub(crate) fn retry_unlock(&self) {
+        let _ = self.read_tx.send(Read::RetryUnlock);
     }
 
     /// What:

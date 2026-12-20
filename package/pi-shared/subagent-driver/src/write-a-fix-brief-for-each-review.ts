@@ -62,17 +62,17 @@ if (usageWasAsked({
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
- The top of the checkout this command runs in, which the briefs' paths are read from.
- */
-const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
-
-/**
- What this run of the command was asked for.
+ What this run of the command was asked for, before the checkout is looked up so an unknown option is refused first.
  */
 const options = parseFixBriefOptions({
   commandLine: argv.slice(2,),
-  checkoutFolder,
+  checkoutFolder: '',
 },);
+
+/**
+ The top of the checkout this command runs in, which the briefs' paths are read from.
+ */
+const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
  The rules file every brief names first.

@@ -427,7 +427,11 @@ await describe({
                   pluginVersion: '1.96.0',
                   typescriptVersion: '6.0.0',
                 },),
-                results: [],
+                checkState: {
+                  kind: 'present',
+                  failedPackages: [],
+                  lastFullRustPassAt: '2026-12-20T00:14:00.000Z',
+                },
               },
               reports: [{
                 name: 'dependencies',

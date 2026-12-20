@@ -4,7 +4,7 @@
   "description": "Scoped secondary reviewer tool for pi, modelled after Claude Code Advisor",
   "type": "module",
   "private": true,
-  "version": "0.0.87",
+  "version": "0.0.89",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@monochromatic-dev/advisor-core": "workspace:*",
+    "@monochromatic-dev/advisor-evidence-size": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/pi-plugin-rate-limit-fallback": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",

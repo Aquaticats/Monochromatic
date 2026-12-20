@@ -1,0 +1,174 @@
+Probe seven, 2026-12-20T12:27:13-05:00: one interactive session, one tool call, /clear, one more tool call.
+What the probe server recorded for each call, with the number of its process removed.
+Both calls reached one server process.
+
+{
+  "callIndexInThisServerProcess": 1,
+  "serverAgeMs": 9641,
+  "environmentHasASessionId": true,
+  "metaIdStartsWith": "repl_",
+  "samples": [
+    {
+      "msAfterTheReply": 1551,
+      "filesLookedAt": 2,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 104,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 0
+        }
+      ]
+    },
+    {
+      "msAfterTheReply": 5023,
+      "filesLookedAt": 2,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 104,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 4
+        }
+      ]
+    },
+    {
+      "msAfterTheReply": 10028,
+      "filesLookedAt": 2,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 104,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 9
+        }
+      ]
+    }
+  ],
+  "projectFolderOfTheWorkingDirectoryExists": true
+}
+{
+  "callIndexInThisServerProcess": 2,
+  "serverAgeMs": 41352,
+  "environmentHasASessionId": true,
+  "metaIdStartsWith": "repl_",
+  "samples": [
+    {
+      "msAfterTheReply": 1572,
+      "filesLookedAt": 3,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": false,
+          "rows": 100,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": true,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": false,
+          "secondsSinceItChanged": 0
+        },
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 105,
+          "holdsThisCallsId": false,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 18
+        }
+      ]
+    },
+    {
+      "msAfterTheReply": 5045,
+      "filesLookedAt": 3,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": false,
+          "rows": 100,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": true,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": false,
+          "secondsSinceItChanged": 4
+        },
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 105,
+          "holdsThisCallsId": false,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 22
+        }
+      ]
+    },
+    {
+      "msAfterTheReply": 10053,
+      "filesLookedAt": 3,
+      "filesSkippedForTheirSize": 3,
+      "filesChangedInTheLastThreeMinutes": [
+        {
+          "isTheFileTheEnvironmentNames": false,
+          "rows": 100,
+          "holdsThisCallsId": true,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": true,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": false,
+          "secondsSinceItChanged": 9
+        },
+        {
+          "isTheFileTheEnvironmentNames": true,
+          "rows": 105,
+          "holdsThisCallsId": false,
+          "promptsAHumanTyped": 1,
+          "holdsAClearCommandRecord": false,
+          "callStartedRecords": 2,
+          "sessionIdsInItsRecords": 1,
+          "itsRecordsNameTheEnvironmentId": true,
+          "secondsSinceItChanged": 27
+        }
+      ]
+    }
+  ],
+  "projectFolderOfTheWorkingDirectoryExists": true
+}
+
+How the two session files of that run name each other, read after the run:
+
+the file written after /clear names the id of another of those files: true (1 of 2)
+where the new file names the old id: 1 x derived-from at .sessions[].id (the whole value) ; 1 x attachment/instructions at .session_id (the whole value) ; 1 x attachment/session_context at .session_id (the whole value) ; 1 x attachment/date at .session_id (the whole value) ; 1 x attachment/credential_org at .session_id (the whole value) ; 1 x attachment/repl_mcp_servers at .session_id (the whole value) ; 1 x attachment/advisor_tool at .session_id (the whole value) ; 2 x attachment/prompt_snapshot at .session_id (the whole value) ; 7 x assistant at .session_id (the whole value) ; 3 x attachment/hook_success at .session_id (the whole value) ; 4 x user at .session_id (the whole value) ; 2 x attachment/poll_events at .session_id (the whole value) ; 2 x attachment/total_tokens_reminder at .session_id (the whole value) ; 1 x system/stop_hook_summary at .session_id (the whole value)
+where the old file names the new id: nowhere
+old file: 105 rows, last record kinds: permission-mode repl-mode session-owner atis-latch api-request-route cost-state
+new file: 104 rows; first twelve record kinds: mode repl-mode session-owner derived-from api-request-route file-history-snapshot user user system/local_command data-flow-records file-history-snapshot user
+new file: distinct sessionId values in its records: 1; its file name equals that value: true
+keys of the bookkeeping kinds in the new file: mode {type,mode,sessionId} ; session-owner {type,accountUuid,organizationUuid,via,sessionId} ; derived-from {type,v,sessionId,sessions} ; last-prompt {type,lastPrompt,leafUuid,sessionId}
+the first user record of the new file: parentUuid null; keys parentUuid,isSidechain,type,message,isMeta,rowSource,uuid,timestamp,userType,entrypoint,cwd,sessionId,version,gitBranch,dataFlowOn

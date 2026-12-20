@@ -187,6 +187,8 @@ pub struct FeedbackRow {
     /// Action button label,
     /// or empty.
     pub action_label: String,
+    /// Whether the window draws the dismiss control for this message.
+    pub dismissible: bool,
 }
 
 /// What:
@@ -205,6 +207,7 @@ pub fn feedback_rows(queue: &FeedbackQueue) -> Vec<FeedbackRow> {
                 FeedbackKind::Undo | FeedbackKind::Notice => 1,
             },
             action_label: message.action_label().unwrap_or("").to_string(),
+            dismissible: true,
         });
     }
     return rows;

@@ -22,6 +22,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { estimateAdvisorInputTokens, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 import {
+  CONTEXT_TRUNCATION_MARKER,
+  truncateContext,
+} from '@monochromatic-dev/advisor-evidence-size/ts';
+import {
   type AdvisorConfig,
   type AdvisorContext,
   type AdvisorModelResolution,
@@ -29,9 +33,7 @@ import {
   type AdvisorTranscriptSerialization,
   askAdvisorWithShrinkingEvidence,
   buildAdvisorUserMessageText,
-  CONTEXT_TRUNCATION_MARKER,
   DEFAULT_CONFIG,
-  truncateContext,
   type CompleteAdvisorModel,
   requestAdvisor,
 } from '../dist/final/node/index.mjs';

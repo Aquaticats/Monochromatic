@@ -156,6 +156,8 @@ try {
     stateFolder,
     repository: options.repository,
     checkTimeoutMilliseconds: options.checkTimeoutSeconds * MILLISECONDS_PER_SECOND,
+    lockFolder,
+    lockWaitSeconds: options.lockWaitSeconds,
     git,
     run: runCommandWithChildProcess,
     report,
@@ -185,8 +187,6 @@ try {
     process.exitCode = await landSpecificationsInLine({
       specifications: options.positionals,
       context,
-      lockFolder,
-      waitSeconds: options.lockWaitSeconds,
     },);
   }
   else {
@@ -201,15 +201,9 @@ try {
     /**
      What the landing ended with.
      */
-    const outcome = await withLandingLock({
-      lockFolder,
-      waitSeconds: options.lockWaitSeconds,
-      run: async function landUnderLock() {
-        return await landOneBranch({
-          settings,
-          context,
-        },);
-      },
+    const outcome = await landOneBranch({
+      settings,
+      context,
     },);
     process.exitCode = outcome.status;
   }

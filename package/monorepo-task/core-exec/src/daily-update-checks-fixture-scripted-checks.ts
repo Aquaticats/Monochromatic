@@ -14,6 +14,7 @@ import type {
 import {
   firstErrorOf,
   NO_ERROR_IN_OUTPUT,
+  storeFailureTextOf,
 } from '../dist/final/node/testing.mjs';
 
 import type {
@@ -120,14 +121,24 @@ export function scriptedChecks({
       const seconds = script?.seconds ?? 1;
       running.clock += seconds * MILLISECONDS_PER_REPORTED_SECOND;
       /**
+       The output the scripted check printed.
+       */
+      const output = script?.output ?? '';
+      /**
        The error the scripted output starts, which the package's own reading of an output answers the same way.
        */
-      const found = firstErrorOf(script?.output ?? '',);
+      const found = firstErrorOf(output,);
+      /**
+       A tooling or store failure line the scripted output carries, empty when it carries none.
+       */
+      const toolFailure = storeFailureTextOf(output,);
       return {
         exitCode: script?.exitCode ?? 0,
         timedOut: script?.timedOut ?? false,
         seconds,
+        printedOutput: output.trim() !== '',
         ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
+        ...toolFailure === '' ? {} : { toolFailure, },
       };
     },
   };

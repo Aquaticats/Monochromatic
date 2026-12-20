@@ -1054,6 +1054,17 @@ await describe({
               needsToolchain: false,
               needsWorkspace: false,
             },);
+            const tsrsNeeds = await runCommitNeedsOf({
+              root,
+              words: ['tsrs', '--noEmit',],
+            },);
+            expect(tsrsNeeds,).toEqual({
+              lockRoot: root,
+              needsAndroidSdk: false,
+              needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
               words: ['cargo', 'test',],

@@ -7,6 +7,7 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   requiredSeconds,
   requiredText,
@@ -104,6 +105,16 @@ export type BatchOptions = {
  ```
  */
 export function parseBatchOptions(commandLine: readonly string[],): BatchOptions {
+  parseCommandLine({
+    commandLine,
+    options: {
+      'batch-file': { type: 'string', },
+      'runs-folder': { type: 'string', },
+      'deadline-seconds': { type: 'string', },
+    },
+    usage: BATCH_USAGE,
+    errorOf: batchOptionsErrorOf,
+  },);
   /**
    The list of runs to start.
    */
