@@ -75,16 +75,22 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **Agents running at 19:25**,
+- **Agents running at 19:46**,
   each landed when it ends and its report is read:
-  `chromapm-links-no-tool-it-takes-from-the-distribution`,
-  `chromapm-sudo-launch-runs-the-package-manager-as-root`,
+  `chromapm-links-no-tool-it-takes-from-the-distribution`
+  (then release chromapm `0.3.0-alpha.10` with it and the landed `sudo` fix,
+  lock and install),
   `clone-destruction-splits-checks-guids-and-stays-quiet-when-blind`,
   `mvm-google-cloud-round-2-backend-base-records-and-listing`,
-  `pi-plugin-refresh-rebuilds-only-what-changed` (the refresh rebuilt `neuralwatt` after commits that touched neither it nor its inputs;
-  with rebuild-before-load each such Pi start waits about 7 s;
-  tell the owner Pi starts cleanly once it lands)
+  `landing-lock-test-waits-for-the-doomed-ticket-it-means`
+  (the driver's landing-lock test failed once in the landing check at 19:42 and passed at 19:24)
   and `fuzz-targets-keep-their-pants-timeout`.
+- **Landed between 19:25 and 19:46**:
+  chromapm's `sudo` launch installs distribution packages
+  (a container run installed `nodejs` and left the lock the caller's),
+  and the Pi plugin refresh rebuilds only plugins whose own folder,
+  workspace dependencies,
+  lock or catalog changed.
 - **Landed between 19:13 and 19:25**:
   the expiry order with Ember last (Synthetic answered 9 calls against Qwen's 6 in its first minute),
   the advisor's ordered reviewer list (the owner was notified),
