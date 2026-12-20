@@ -9,7 +9,7 @@
 
 /// Imports the owned path type used by the restore methods.
 use std::path::PathBuf;
-/// Imports the channel end carried by a running restore.
+/// Imports the channel end and empty-or-closed error carried by a running restore.
 use std::sync::mpsc::{
     Receiver,
     TryRecvError,
@@ -26,12 +26,43 @@ use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
 #[path = "restore_walk.rs"]
 mod restore_walk;
-/// Declares the finish methods in the sibling file.
+/// Declares the finish methods and late-notice state in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
-/// Imports the background restore workers and their event type.
+/// Re-exports the late-notice wait state kept by the controller between restore polls.
+/// What:
+///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
+/// Why:
+///     the controller struct names it for the pending first-album notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { RestoreNoticeWait } from "./controller_restore_finish";
+/// ```
+pub(crate) use self::restore_finish::RestoreNoticeWait;
+/// Re-exports the restore worker event type shared with the restore order tests.
+/// What:
+///     `RestoreEvent` is one message a restore worker sends to the controller.
+/// Why:
+///     the restore order tests replay real worker events through the controller in a chosen order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type RestoreEvent = { kind: "keystore"; ... } | { kind: "walkDone"; ... };
+/// ```
+pub(crate) use self::restore_walk::RestoreEvent;
+/// Imports the background restore worker functions.
+/// What:
+///     `spawn_keystore_open` starts the keystore and lock waiter threads,
+///     and `spawn_restore_walk` starts the folder walk thread.
+/// Why:
+///     `start_restore` starts both workers and receives the events they send.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnKeystoreOpen, spawnRestoreWalk } from "./restore_walk";
+/// ```
 use self::restore_walk::{
-    RestoreEvent,
     spawn_keystore_open,
     spawn_restore_walk,
 };
@@ -80,6 +111,14 @@ impl Controller {
     ) {
         self.volume = volume;
         self.restore_run = None;
+        // What:     Drop any notice wait kept from an older restore attempt.
+        // Why:      A new restore replaces the notice timeline of the previous folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.restoreNoticeWait = null;
+        // ```
+        self.restore_notice_wait = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         let id: u64 = self.restore_generation;
         self.emit(Update::Reading {
@@ -136,21 +175,29 @@ impl Controller {
     /// It returns whether any event arrived.
     pub(crate) fn poll_restore_events(&mut self) -> bool {
         let mut pending: Vec<RestoreEvent> = Vec::new();
-        let Some(run) = self.restore_run.as_ref() else {
-            return false;
-        };
-        loop {
-            match run.events.try_recv() {
-                Ok(event) => pending.push(event),
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => break,
+        if let Some(run) = self.restore_run.as_ref() {
+            loop {
+                match run.events.try_recv() {
+                    Ok(event) => pending.push(event),
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => break,
+                }
             }
         }
         let handled: bool = !pending.is_empty();
         for event in pending {
             self.handle_restore_event(event);
         }
-        return handled;
+        // What:     Apply a late keystore answer for a finished walk's pending notice.
+        // Why:      the walk's end may already have removed the restore run before that answer arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lateHandled = this.pollRestoreNoticeWait();
+        // return handled || lateHandled;
+        // ```
+        let late_handled: bool = self.poll_restore_notice_wait();
+        return handled || late_handled;
     }
 
     /// Routes one restore event to its handler.
@@ -219,6 +266,14 @@ impl Controller {
         selected: Option<PathBuf>,
     ) {
         if !self.restore_matches(id) {
+            // What:     Report the pending first-album notice for a restore whose walk already finished.
+            // Why:      the late keystore answer can still settle the notice after the restore run was taken.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!this.restoreMatches(id)) { this.restoreNoticeAnswered(id); return; }
+            // ```
+            self.restore_notice_answered(id);
             return;
         }
         self.apply_restore_secret(id, opened, selected);
