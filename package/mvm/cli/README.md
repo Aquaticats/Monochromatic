@@ -17,7 +17,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives beam, gcloud, hetzner, libvirt, local-beam-gcloud, ovh, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -81,7 +81,9 @@ and guest agent.
    `hetzner` and `ovh` are the virtual-machine routes.
 - **libvirt**:
    local QEMU/KVM virtual machines.
-   Linux only.
+   Linux only;
+   its `run-commit` boots its guest from the worktree's qcow2 template under
+   `~/.local/share/mvm/run-commit/`.
 - **local-beam-gcloud**:
    the virtual provider that runs a job on the kind of machine its declared
    needs select,
@@ -114,6 +116,8 @@ and guest agent.
    Its `run-commit` runs the shared preflight once and then tries the same
    kind-filtered order:
    this workstation's Podman first while `LXO` admits it for a container job,
+   or this workstation's libvirt first while `LXO` admits it for a virtual-machine
+   job,
    then the cheapest Beam and Google Cloud offer of the declared kind;
    it records the provider that ran the ephemeral machine and names it in the
    answer.
@@ -508,10 +512,14 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 ```
 
 The command runs on `beam`,
-`gcloud` and `local-beam-gcloud`.
+`gcloud`,
+`libvirt` and `local-beam-gcloud`.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
+libvirt boots a guest from the worktree's qcow2 template under
+`~/.local/share/mvm/run-commit/`,
+or from the baked Ubuntu base template on the first run;
 the virtual provider runs the same preflight once,
 then tries the cheapest offer of the kind the job's declared `--needs-vm`
 needs select,
@@ -523,9 +531,9 @@ the Beam container and Cloud Run routes have no kept template or standing
 filesystem a prepared Ubuntu checkout can use,
 so no run-commit offer uses
 them.
-A virtual-machine job with no local libvirt run-commit port uses the cheapest
-Beam or Google Cloud virtual-machine offer,
-and round 7 adds the local libvirt port.
+A virtual-machine job runs on this workstation's libvirt first when the
+`LXO` probe and the local toolchain admit it,
+then the cheapest Beam or Google Cloud virtual-machine offer.
 The virtual provider records the provider that ran the ephemeral machine and
 names it in the answer.
 
@@ -640,6 +648,24 @@ and `mvm --backend gcloud destroy --all` reports them as kept templates.
 records the template disk,
 lock and disk weight.
 
+On `libvirt` the worktree template is one standalone qcow2 file under
+`~/.local/share/mvm/run-commit/<template name>.qcow2`,
+made from the same baked Ubuntu base template a local create uses.
+A first run boots that base and saves the machine's clean disk as the template;
+later runs boot an overlay whose hidden backing link names the template's own
+inode,
+then shut the guest down,
+convert the machine's disk into a hidden part file and rename it over the
+template while the worktree lock is held,
+so a failed conversion leaves the old template whole.
+`mvm --backend libvirt leftovers` names kept local templates,
+and `mvm --backend libvirt destroy --all` reports them as kept templates
+rather than deleting a warm cache;
+a person removes one with `rm` on the file the line names.
+[What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
+records the template file,
+the hidden backing link and the cleanup.
+
 ## The Google Cloud backend
 
 `mvm --backend gcloud` drives the `gcloud` command,
@@ -714,11 +740,19 @@ a name-conflict refusal leaves another caller's machine alone.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 20 GiB boot disk whose type follows the machine family:
 N4,
+N4A,
+N4D,
 C3,
-C4 and C4A take `hyperdisk-balanced`,
+C4,
+C4A,
+C4D and C4N take `hyperdisk-balanced`,
 and N2 and E2 take `pd-balanced`,
-because Compute Engine refuses `pd-balanced` for `n4-highcpu-4`
+because Compute Engine refuses `pd-balanced` for `n4-highcpu-4` and `n4a-highcpu-1`
 (`doc/troubleshooting/compute-engine-n4-machines-refuse-a-pd-balanced-boot-disk.md`).
+A choice by floors takes only machine types whose architecture matches the image:
+the default amd64 image excludes ARM64 types such as `n4a-highcpu-1` and `c4a-highcpu-4`,
+and an `arm64` image name takes only ARM64 types
+(`doc/troubleshooting/compute-engine-arm64-machine-types-need-an-arm64-image.md`).
 When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 

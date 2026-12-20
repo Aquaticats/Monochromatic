@@ -250,6 +250,13 @@ export type Backend = {
   readonly create: (args: {
     readonly name: string;
     readonly image?: string;
+    /**
+     A qcow2 template this host already holds, which the local libvirt backend
+     uses as the guest's backing file instead of resolving the image's own
+     template; the local `run-commit` port passes its per-worktree template here,
+     and every other backend ignores it.
+     */
+    readonly backingTemplatePath?: string;
     readonly serverType?: string;
     readonly location?: string;
     /**
@@ -391,7 +398,7 @@ export type Backend = {
   /**
    Runs one command line on an ephemeral machine in a checkout of the caller's
    pushed commit, streaming its output and returning its exit code. The Beam,
-   Google Cloud and virtual backends implement it.
+   Google Cloud, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
     readonly name?: string;

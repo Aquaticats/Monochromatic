@@ -17,6 +17,8 @@ Type=oneshot
 WorkingDirectory=@REPOSITORY@
 # The rebuild asks git for the commit, so git has to be on PATH. `@HOME@/.local/bin` is deliberately left out: this repository installs
 # its own git wrapper there, and a rebuild that reads git's state is not to wait behind the wrapper's ordering of other sessions.
+# Pants stays off this PATH too: the program finds it in the checkout's own `.cache/chromapm-bin` and puts that folder first on
+# the PATH it hands Pants and the steps Pants starts, so those steps still find the checkout's tools.
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
 # The program is the checkout's own source, run by the interpreter the install found on PATH, so a stale build can never be what runs
 # here (the daily update's service runs its source the same way).

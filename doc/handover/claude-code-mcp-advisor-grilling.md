@@ -5,9 +5,9 @@ record the design interview for an MCP server that gives Claude Code an `advisor
 with the facts measured for it and the decisions settled so far.
 Status:
 interview open.
-Two rounds were answered on 2026-12-20,
+Three rounds were answered on 2026-12-20,
 and every dependency is chosen.
-A third round waits for answers.
+A fourth round waits for answers.
 Nothing is authorized to be built.
 
 ## Request
@@ -68,13 +68,63 @@ after the session first read `claude -p` as the session that hosts the server:
   the owner chose "QPJ (Recommended), XPK (Recommended)" and left the draft named RBH out.
   QPJ tells a session to read a probe's output for the job before ranking on it.
   XPK tells a session to split a piece it can use out of a package whose dependencies it should not take.
-  A Pi run adds both on branch `docs/agents-md-rules-on-reading-probe-output-and-splitting-entangled-pieces`,
-  as user unit `pi-agents-md-rules-qpj-xpk`.
+  Both are in `AGENTS.md`,
+  with their reasons in `doc/philosophy/agents.md`
+  (`git log --grep=QPJ -- AGENTS.md` finds the commit).
 - Q6,
   pace:
   the interview goes on.
   The owner's answer:
   "Continue while it runs (Recommended)".
+- Q7,
+  the tool beside the built-in advisor:
+  it replaces it.
+  Once the tool has passed its checks in a real session,
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` goes into the owner's user settings.
+  The owner's answer:
+  "Replace the built-in one (Recommended)".
+- Q8,
+  the reviewer's model:
+  one setting,
+  `fable` unless the owner changes it,
+  and no model parameter on the tool.
+  The owner's answer:
+  "Setting only, default fable (Recommended)".
+- Q9,
+  a reviewer model that refuses or fails:
+  the setting is an ordered list,
+  `fable` then `opus` unless the owner changes it,
+  and the result names the model that answered and why the first did not.
+  The owner's answer:
+  "Fall back, and say who answered (Recommended)".
+- Q10,
+  reviewer tools:
+  none.
+  The owner's answer:
+  "No tools (Recommended)".
+- Q11,
+  when the calling model is told to call the tool:
+  before committing to an approach,
+  when an error keeps recurring,
+  and before declaring the task done.
+  The owner's answer:
+  "At three decision points (Recommended)".
+- Q12,
+  the deadline for one call:
+  no number ships until the reviewer has been run over recorded long sessions and the limit is set from those runs.
+  The owner's answer:
+  "Measure first",
+  against the session's recommendation of ten minutes.
+- Q13,
+  the items carried over from the Pi advisor and the existing MCP servers:
+  the owner answered only
+
+  > Settings obviously shouldn't live in pi?
+
+  So the settings do not live in the Pi folders,
+  and where they live is asked again as Q14.
+  The other items stand,
+  listed under "Carried over and standing".
 - Q3,
   the dependency list under "Dependencies the owner accepted":
   accepted as written.
@@ -131,8 +181,39 @@ That ranking is withdrawn.
   It starts with `--strict-mcp-config` and no built-in tools,
   and the server refuses a call made under a marker variable it sets for its reviewer.
 - The parser of session files is a package of its own,
-  and `package/claude-code-plugin/source/src/handler/cost-dismissal/transcript-read.ts` moves onto it where the two overlap.
+  and the reader in `package/claude-code-plugin/source`,
+  `src/handler/cost-dismissal/transcript-read.ts`,
+  moves onto it where the two overlap.
   This follows the owner's answer to Q2.
+
+## Carried over and standing
+
+The owner saw these in Q13 and objected to none of them;
+the answer named the settings alone,
+so a veto on any of these is still open.
+
+- Reviewer effort is the highest level below `max`,
+  as the Pi advisor's `README.md` gives for its own reviewers.
+- The serialized text holds what the worker's context holds now:
+  after a compaction,
+  the summary and what came after it;
+  tool results in full;
+  thinking where the session file has it;
+  the project instructions the session loaded.
+- When that text is too large for the reviewer,
+  the head and the tail are kept around an omission marker,
+  and a size refusal shortens the text and asks again.
+  That code is split out of `package/agent-harness-shared/advisor`.
+- A subagent that calls the tool gets its own conversation reviewed.
+- The reviewer starts with `--safe-mode`,
+  `--strict-mcp-config`,
+  `--no-session-persistence` and its own system prompt,
+  in the caller's project folder.
+- The result is the advice,
+  then one line naming the reviewer model,
+  the time taken and the tokens used.
+- The server is registered at user scope as `package/mcp/mvm` and `package/search-fetch/mcp` are,
+  with a permission rule that lets headless sessions call it.
 
 ## Facts the recommendations rest on
 
@@ -231,51 +312,36 @@ The owner's answers so far are quoted under Settled decisions.
 
 ## Questions asked and waiting
 
-Third round,
+Fourth round,
 asked 2026-12-20:
 
-- Q7,
-  what the tool is for beside the built-in advisor:
-  replace it,
-  run both until it turns off,
-  or keep both.
-- Q8,
-  the reviewer's model and who may change it for one call.
-- Q9,
-  what happens when the reviewer's model refuses or fails.
-- Q10,
-  whether the reviewer gets read-only tools or none.
-- Q11,
-  when the calling model is told to call the tool.
-- Q12,
-  the deadline for one call.
-- Q13,
-  where the server's settings live.
+- Q14,
+  where the server's settings live,
+  now that the Pi folders are out.
+- Q15,
+  where the new advisor packages go:
+  a `package/advisor` family,
+  with or without moving the three existing advisor packages into it,
+  or beside the existing ones.
+- Q16,
+  where the parser of Claude Code session files goes.
+- Q17,
+  who reviews the design before the owner is asked to confirm it.
+- Q18,
+  a tightening of rule `EPR` in `AGENTS.md`,
+  after a precedent was carried to a case its reason did not cover.
 
-## Questions held for later rounds
+## Still to do before the design is confirmed
 
-- the reviewer's effort;
-- which isolation flags the reviewer starts with,
-  and which folder it runs in;
-- what the serialized text holds:
-  thinking,
-  tool results in full or cut,
-  what came before a compaction;
-- what happens when the text is larger than the reviewer's context;
-- which pieces are split out of `package/agent-harness-shared/advisor`,
-  and the name and path of the package that receives them;
-- what a subagent caller gets;
-- the names and paths of the server package and the parser package,
-  how the server is registered,
-  and which permission rule lets headless sessions call it;
-- how the finished server is verified.
+- The design review Q17 decides.
+- The probes of the cases listed under "What is not known",
+  which run when the parser exists.
 
 ## Next step
 
-Take the owner's answers to the third round.
-When unit `pi-agents-md-rules-qpj-xpk` ends,
-read its report in its run folder's `summary.json`,
-merge its branch into `main` and remove its worktree.
+Take the owner's answers to the fourth round,
+run the design review,
+then ask the owner to confirm shared understanding.
 
 [built-in-advisor-ends]: https://code.claude.com/docs/en/advisor#:~:text=turns%20off%20on%20these%20dates
 [mcp-idle-limit]: https://code.claude.com/docs/en/mcp#:~:text=fails%20after%2030%20minutes%20on%20stdio%20servers

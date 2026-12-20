@@ -7,6 +7,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { GcloudLog, } from './machine-presence.ts';
@@ -24,6 +26,9 @@ import {
 import {
   resolveGcloudRunCommitSetup,
 } from './run-commit-machine-setup.ts';
+import {
+  waitForGcloudRunCommitSsh,
+} from './run-commit-ssh-ready.ts';
 import {
   GcloudRunCommitFailureError,
 } from './run-commit-failure.ts';
@@ -157,7 +162,48 @@ export async function createGcloudRunCommitMachine({
     setup,
     state,
   },);
+  /**
+   What the SSH readiness wait failed with, when it did without an interruption.
+   */
+  const readiness: { failure?: unknown; } = {};
+  if ((state.made !== undefined) && (state.interrupted === undefined)) {
+    try {
+      await waitForGcloudRunCommitSsh({
+        name: request.name,
+        rl,
+        signal: abort.signal,
+      },);
+    }
+    catch (error: unknown) {
+      readiness.failure = error;
+    }
+  }
   detachSignals();
+  if ((readiness.failure !== undefined) && (state.interrupted === undefined)) {
+    try {
+      await removeRunCommitInstance({
+        fullName: setup.fullName,
+        name: request.name,
+        project: setup.project,
+        rl,
+        zones: setup.zones,
+      },);
+    }
+    catch (error: unknown) {
+      rl.info(`could not remove the unready run-commit instance: ${String(error)}`,);
+    }
+    try {
+      await dropCandidate();
+    }
+    catch (error: unknown) {
+      rl.info(`could not remove the unready run-commit disk: ${String(error)}`,);
+    }
+    throw new GcloudRunCommitFailureError({
+      cause: readiness.failure,
+      kind: 'outage',
+      message: `Google Cloud machine ${setup.fullName} did not answer SSH: ${caughtValueText(readiness.failure,)}`,
+    },);
+  }
   if ((state.made === undefined) || (state.interrupted !== undefined)) {
     try {
       await removeRunCommitInstance({

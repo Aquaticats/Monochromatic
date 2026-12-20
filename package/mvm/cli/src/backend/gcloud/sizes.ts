@@ -39,6 +39,7 @@ import {
 import {
   bootDiskTypeForMachineType,
   GCLOUD_MACHINE_TYPE_ENV,
+  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import { listGcloudMachineTypes, } from './machine-presence.ts';
@@ -150,6 +151,7 @@ function sizesRow({
  ```
  */
 export async function gcloudSizes({
+  image,
   location,
   memoryGiB,
   overrideFlag,
@@ -248,12 +250,17 @@ export async function gcloudSizes({
    several zones of one region appears once.
    */
   const seen = new Set<string>();
+  /**
+   Architecture the selected image requires.
+   */
+  const architecture = gcloudImageArchitectureOf(image,);
   for (const zone of zones) {
     for (const type of grouped.get(zone,) ?? []) {
-      if (!meetsFloors({
-        request: floors.request,
-        type,
-      },)) {
+      if (((type.architecture ?? 'X86_64').toUpperCase() !== architecture)
+        || (!meetsFloors({
+          request: floors.request,
+          type,
+        },))) {
         continue;
       }
       /**

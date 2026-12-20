@@ -180,11 +180,12 @@ export function machineTypeOfRecord({
     throw new Error(`the gcloud command for ${what} answered a record that is not an object`,);
   }
   /**
-   Machine type name and zone as printed; size fields may be numbers or strings.
+   Machine type name, zone and architecture as printed; size fields may be numbers or strings.
    */
   const {
     name,
     zone,
+    architecture,
   } = value;
   /**
    Virtual CPUs and memory in mebibytes, as Compute Engine states them.
@@ -214,6 +215,7 @@ export function machineTypeOfRecord({
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
   return {
+    ...((typeof architecture) === 'string' ? { architecture, } : {}),
     memoryGiB: memoryMb / MEBIBYTES_PER_GIBIBYTE,
     name,
     region: regionOfZone(zoneName,),

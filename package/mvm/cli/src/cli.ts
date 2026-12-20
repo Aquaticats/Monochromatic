@@ -294,6 +294,12 @@ async function dispatch(): Promise<void> {
       console.log('no folder stands under the vms directory without a machine behind it',);
     else {
       for (const folder of folders) {
+        // A kept run-commit template is a file under the data folder, not a
+        // folder under the vms directory, so its own line already names its path.
+        if (folder.startsWith('run-commit template ',)) {
+          console.log(folder,);
+          continue;
+        }
         /**
          Absolute path of the folder, which a person needs to look inside it.
          */

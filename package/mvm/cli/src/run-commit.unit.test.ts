@@ -789,6 +789,63 @@ async function gcloudCallsOf({
   },);
 }
 
+/**
+ Builds one fake `run-commit` port a virtual order case can place in the chain.
+
+ @param kind - provider word the port stands for
+
+ @param calls - call log every operation appends to
+
+ @param records - provider record store the create reads
+
+ @param options - answers this port's create and recoverability give
+
+ @returns the fake port
+ */
+function fakeVirtualRunCommitPort({
+  calls,
+  kind,
+  options = {},
+  recordedProviders,
+  records,
+}: {
+  readonly calls: string[];
+  readonly kind: 'beam' | 'gcloud' | 'libvirt' | 'podman';
+  readonly options?: {
+    readonly createError?: Error;
+    readonly recoverable?: boolean;
+    readonly templates?: readonly string[];
+  };
+  readonly recordedProviders: string[];
+  readonly records: ReturnType<typeof createProviderRecordStore>;
+},): RunCommitPort {
+  return {
+    kind,
+    fullNameOf: (name) => (kind === 'libvirt') ? name : `mvm-${name}`,
+    validateName: (name) => { calls.push(`${kind}:validate:${name}`,); },
+    listTemplates: () => Promise.resolve(options.templates ?? [],),
+    createTemplate: async () => { calls.push(`${kind}:createTemplate`,); },
+    removeTemplate: async () => { calls.push(`${kind}:removeTemplate`,); },
+    createMachine: async (request: RunCommitCreateRequest,) => {
+      calls.push(`${kind}:createMachine`,);
+      const held = await records.read(request.name,);
+      recordedProviders.push(((typeof held) === 'symbol') ? 'none' : held.provider,);
+      if (options.createError !== undefined)
+        throw options.createError;
+      return { provider: kind, providerName: `mvm-${request.name}`, sizeLine: `${kind} size`, };
+    },
+    streamCommand: async () => {
+      calls.push(`${kind}:stream`,);
+      return 0;
+    },
+    pullFile: () => Promise.resolve(Buffer.from('',),),
+    destroyMachine: async () => { calls.push(`${kind}:destroy`,); },
+    mayStillStandSentence: (name) => `may still stand: ${name}`,
+    isRecoverableCreateFailure: () => options.recoverable ?? false,
+    templateIsReplacedAtomically: kind === 'libvirt',
+  };
+}
+
 //endregion Helpers
 
 await describe({
@@ -2124,7 +2181,7 @@ await describe({
              */
             const result = await runCli({
               args: ['run-commit', '--', 'true',],
-              backendWords: ['--backend', 'libvirt',],
+              backendWords: ['--backend', 'podman',],
               env: {
                 PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
               },
@@ -2133,7 +2190,7 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud and local-beam-gcloud backends',);
+            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and local-beam-gcloud backends',);
           },
         },),
       ],
@@ -2181,6 +2238,8 @@ await describe({
               sandbox,
               world: {
                 machineTypes: gcloudStandardMachineTypes(),
+                sshStderr: 'warning for stand-in-project\n',
+                sshTransientFailures: 1,
                 zones: gcloudStandardZones(),
               },
             },);
@@ -2197,6 +2256,9 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('waiting for Google Cloud machine mvm-wt-',);
+            expect(result.stderr,).toContain('warning for st...',);
+            expect(result.stderr,).not.toContain('stand-in-project',);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
@@ -2217,7 +2279,15 @@ await describe({
             expect(createText,).toContain('--no-service-account',);
             expect(createText,).toContain('--no-scopes',);
             const sshCalls = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
-            const command = sshCalls[0]?.find(function isCommand(arg,) {
+            expect(sshCalls.filter(function isReadiness(call,) {
+              return call.includes('--command=true',);
+            },).length,).toBeGreaterThanOrEqual(2,);
+            const scriptCall = sshCalls.find(function isScript(call,) {
+              return call.some(function isWeighted(arg,) {
+                return arg.startsWith('--command=',) && arg.includes('systemd-run',);
+              },);
+            },);
+            const command = scriptCall?.find(function isCommand(arg,) {
               return arg.startsWith('--command=',);
             },) ?? '';
             expect(command,).toContain('sudo',);
@@ -2489,6 +2559,35 @@ await describe({
           timeout: 20_000,
         },),
         it({
+          name: 'refuses a non-transient SSH readiness failure at once and removes the unclaimed machine and disk',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshFails: 'Permission denied (publickey).',
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('refused the SSH readiness probe',);
+            expect(result.stderr,).toContain('Permission denied',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
           name: 'reports a busy template disk as busy without deleting it',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2670,6 +2769,187 @@ await describe({
             expect(recordedProviders,).toEqual(['beam',],);
             expect(calls.some(function isPodman(call,) {
               return call.startsWith('podman:',);
+            },),).toBe(false,);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'runs a virtual-machine job on this workstation libvirt first when the probe admits it, never removing the template it replaces atomically',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const recordedProviders: string[] = [];
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', options: { templates: ['qt-local',], }, recordedProviders, records, }),],
+                ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ name: 'qt-local', needs: ['kvm',], words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(outcome?.machineGone,).toBe(true,);
+            expect(recordedProviders,).toEqual(['libvirt',],);
+            expect(calls,).toContain('libvirt:createMachine',);
+            expect(calls,).toContain('libvirt:stream',);
+            expect(calls,).toContain('libvirt:destroy',);
+            expect(calls,).toContain('libvirt:createTemplate',);
+            expect(calls,).not.toContain('libvirt:removeTemplate',);
+            expect(calls.some(function isOther(call,) {
+              return call.startsWith('beam:',) || call.startsWith('gcloud:',) || call.startsWith('podman:',);
+            },),).toBe(false,);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'moves a virtual-machine job past this workstation libvirt when the LXO probe is at or above its threshold',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const recordedProviders: string[] = [];
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({
+                atOrAboveThreshold: true,
+                readings: [],
+                thresholdResource: { atOrAboveThreshold: true, fraction: 0.61, resource: 'memory', source: '/proc/meminfo', status: 'measured', total: 100, used: 61, },
+              },),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
+                ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(recordedProviders,).toEqual(['beam',],);
+            expect(calls.some(function isLibvirt(call,) {
+              return call.startsWith('libvirt:',);
+            },),).toBe(false,);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'moves a virtual-machine job to the next priced offer when this workstation libvirt refuses for capacity',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const recordedProviders: string[] = [];
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                ['libvirt', fakeVirtualRunCommitPort({
+                  calls,
+                  kind: 'libvirt',
+                  options: { createError: new Error('no space left on device',), recoverable: true, },
+                  recordedProviders,
+                  records,
+                },),],
+                ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(recordedProviders,).toEqual(['libvirt', 'beam',],);
+            expect(calls,).toContain('libvirt:createMachine',);
+            expect(calls,).toContain('beam:createMachine',);
+            expect(await records.list(),).toEqual([],);
+          },
+          timeout: 20_000,
+        },),
+        it({
+          name: 'keeps a container job on this workstation Podman even when a libvirt port stands in the chain',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const recordedProviders: string[] = [];
+            const backend = createLocalBeamGcloudBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              records,
+              runCommitPorts: new Map([
+                ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
+                ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+              ],),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(recordedProviders,).toEqual(['podman',],);
+            expect(calls.some(function isLibvirt(call,) {
+              return call.startsWith('libvirt:',);
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },

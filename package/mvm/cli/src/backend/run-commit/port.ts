@@ -110,6 +110,12 @@ export type RunCommitPort = {
    */
   readonly templateIsTheMachineDisk?: boolean;
   /**
+   Whether save publishes the template atomically under the same name, so the
+   old template stays whole until the new one is renamed into place and the core
+   must not remove it first.
+   */
+  readonly templateIsReplacedAtomically?: boolean;
+  /**
    Creates the ephemeral machine, optionally from the worktree template.
    */
   readonly createMachine: (request: RunCommitCreateRequest,) => Promise<CreatedMachine>;

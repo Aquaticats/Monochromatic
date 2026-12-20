@@ -98,6 +98,10 @@ Building code,
 vetting a dependency and writing a record are separate tasks,
 even when one waits on another.
 
+V1C:
+Each candidate of a vet is its own task and its own agent,
+even when the candidates share one report.
+
 SWK:
 Work beside the owner's question that another agent can do alone (a record,
 a prototype,
