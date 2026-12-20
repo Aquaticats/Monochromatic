@@ -105,6 +105,16 @@ so playback cannot overflow the converter.
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache rows.
+- `KeystoreNoticeDecider`,
+   `KeystoreNoticeEvent`,
+   `KeystoreScreenRows`,
+   `KeystoreNoticeDecision`,
+   `KeystoreNotice`,
+   `KEYSTORE_NOTICE_DELAY`
+  (behind the `service` feature):
+   the shared decision of which DESIGN 8a keystore notice shows,
+  and whether the player may ask the system's unlock prompt once.
+  The caller supplies elapsed time and the decision reads no clock inside it.
 - `track_fingerprint`,
    `FINGERPRINT_DOMAIN_TAG`
   (behind the `fingerprint` feature):
