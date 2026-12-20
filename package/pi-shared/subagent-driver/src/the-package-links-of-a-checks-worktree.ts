@@ -1,7 +1,9 @@
 /**
  Waits until the package links of a landing's fresh checks worktree resolve before any check runs there: waits for the relink
- record the Git wrapper handed the commit service, or runs `pnpm install --offline --frozen-lockfile` when a plain Git add left a
- lockfile and `node_modules` and no record.
+ record the Git wrapper handed the commit service when its report queued one, lets the checks run when the wrapper relinked pnpm
+ itself even though Cargo's queued hand-over makes the same report line say `has work queued`, or runs
+ `pnpm install --offline --frozen-lockfile` when a plain Git add or a failed inline relink left a lockfile and `node_modules` and
+ no record.
 
  @module
  */
@@ -28,6 +30,29 @@ const MISSING_PATH_CODE = 'ENOENT';
  How often the relink queue's states are read while the checks wait.
  */
 const RELINK_POLL_MILLISECONDS = 100;
+
+/**
+ The wrapper's detail for pnpm queued in a relink record, from `handed_over` in
+ `package/git-policy/cli/src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over.rs`.
+ */
+const PNPM_RELINK_QUEUED = 'pnpm will try to relink';
+
+/**
+ The wrapper's detail for the toolchain queued in a relink record, from the same `handed_over` function.
+ */
+const TOOLCHAIN_RELINK_QUEUED = 'the toolchain install will try to rebuild';
+
+/**
+ The wrapper's detail for pnpm relinked by the add itself, from `relink_finding` in
+ `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_pnpm.rs`.
+ */
+const PNPM_RELINKED_INLINE = 'pnpm relinked node_modules';
+
+/**
+ The wrapper's failure remedy naming the manual pnpm install, from `manual_command` in that pnpm module and the failure line in
+ `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_report.rs`.
+ */
+const PNPM_MANUAL_REMEDY = '; run pnpm --dir ';
 
 /**
  The worktree's package links could not be brought up to its depth.
@@ -337,14 +362,26 @@ export async function ensurePackageLinksOfChecksWorktree({
     },);
     return;
   }
-  if (addedOutput.includes('has work queued',)) {
+  // What: whether the wrapper promised the commit service runs a relink, which always names the record id it wrote.
+  // Why: the aggregate `has work queued` line also reports Cargo's build-state hand-over, which names no relink record, so that
+  //      phrase alone cannot tell whether the links wait for the service or were already relinked inline.
+  if (addedOutput.includes(PNPM_RELINK_QUEUED,) || addedOutput.includes(TOOLCHAIN_RELINK_QUEUED,)) {
     throw new PackageLinksNotRelinkedError(
       'the worktree add queued package relinking, but no relink record id could be read from its output, so the checks were not run on package links that may not resolve.',
     );
   }
-  // A wrapper that ran the repair itself prints this line; a plain Git add prints nothing, and one whose worktree has a lockfile
-  // and node_modules runs pnpm here with the arguments the wrapper would.
+  // A wrapper that ran the repair itself prints this detail even when another repair's queued hand-over made the report line say
+  // `has work queued`; a plain Git add prints nothing, and one whose worktree has a lockfile and node_modules runs pnpm here with
+  // the arguments the wrapper would.
+  if (addedOutput.includes(PNPM_RELINKED_INLINE,)) {
+    return;
+  }
   if (addedOutput.includes('work at its new location',)) {
+    return;
+  }
+  // A queued line that names no manual pnpm remedy came from another repair while the wrapper found nothing for pnpm to do, so
+  // its links are not relinked here through a link that leaves the worktree or from a layout that has no lockfile.
+  if (addedOutput.includes('has work queued',) && (!addedOutput.includes(PNPM_MANUAL_REMEDY,))) {
     return;
   }
   if ((!await pathIsThere(join(
