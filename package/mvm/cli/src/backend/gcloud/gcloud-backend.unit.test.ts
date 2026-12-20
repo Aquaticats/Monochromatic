@@ -524,6 +524,10 @@ await describe({
         expect(bootDiskTypeForMachineType('c3-highcpu-4',),).toBe('hyperdisk-balanced',);
         expect(bootDiskTypeForMachineType('c4-highcpu-4',),).toBe('hyperdisk-balanced',);
         expect(bootDiskTypeForMachineType('c4a-highcpu-4',),).toBe('hyperdisk-balanced',);
+        expect(bootDiskTypeForMachineType('c4d-highcpu-4',),).toBe('hyperdisk-balanced',);
+        expect(bootDiskTypeForMachineType('c4n-highcpu-4',),).toBe('hyperdisk-balanced',);
+        expect(bootDiskTypeForMachineType('n4a-highcpu-1',),).toBe('hyperdisk-balanced',);
+        expect(bootDiskTypeForMachineType('n4d-highcpu-4',),).toBe('hyperdisk-balanced',);
         expect(bootDiskTypeForMachineType('e2-standard-4',),).toBe('pd-balanced',);
         expect(bootDiskTypeForMachineType('n2-standard-4',),).toBe('pd-balanced',);
       },

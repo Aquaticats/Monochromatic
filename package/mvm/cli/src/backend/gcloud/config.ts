@@ -396,13 +396,20 @@ export type GcloudBootDiskType = 'hyperdisk-balanced' | 'pd-balanced';
  series table names the N4, C4 and C4A families as Hyperdisk-only and allows
  C3 either way, while N2 and E2 take Persistent Disk for a boot disk; the
  first entry of that reading is the measured refusal, the rest rest on the
- published Hyperdisk series table read on 2026-12-19.
+ published Hyperdisk series table read on 2026-12-19. A live run on 2026-12-20
+ then answered `pd-balanced disk type cannot be used by n4a-highcpu-1 machine
+ type`; the C4D, C4N, N4A and N4D fourth-generation families join the list from
+ Google's general-purpose machine-series table.
  */
 const HYPERDISK_BOOT_DISK_FAMILIES: ReadonlySet<string> = new Set([
   'c3',
   'c4',
   'c4a',
+  'c4d',
+  'c4n',
   'n4',
+  'n4a',
+  'n4d',
 ]);
 
 /**
