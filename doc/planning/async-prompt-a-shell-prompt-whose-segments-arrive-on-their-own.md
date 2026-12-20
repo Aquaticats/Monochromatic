@@ -31,6 +31,7 @@ This page says how the pieces fit.
 - The prompt appears at once,
   with every segment whose value is known at once:
   the folder,
+  the branch,
   the clock,
   the last command's duration,
   the user and host,
@@ -114,6 +115,40 @@ from the shell or the system:
 
 - `folder`,
   the working folder.
+- `git-branch`,
+  from Git's own files,
+  as the owner chose:
+  "Read HEAD instead."
+  The program finds the repository's Git folder as Git does:
+  from `GIT_DIR`,
+  or else by looking for `.git` in the working folder and in each folder over it,
+  stopping at `GIT_CEILING_DIRECTORIES` and at a file system boundary unless `GIT_DISCOVERY_ACROSS_FILESYSTEM` is set
+  (git(1),
+  section `ENVIRONMENT VARIABLES`).
+  A `.git` that is a file names the Git folder on its `gitdir:` line,
+  as each linked worktree of this repository has.
+  It then reads that folder's `HEAD`.
+  In a probe with Git 2.56.1 on 2026-12-20,
+  `HEAD` held `ref: refs/heads/<name>` on a branch,
+  in a linked worktree too,
+  and an object id alone on a detached head,
+  which is shown short.
+  A repository that keeps its references in reftable held `ref: refs/heads/.invalid` there
+  while `git symbolic-ref HEAD` gave `refs/heads/master`;
+  proposal,
+  not chosen:
+  there the branch shows nothing until the status call's own branch line arrives,
+  and wherever that line differs from what `HEAD` gave,
+  it replaces it.
+- `git-operation`,
+  from the marker files Git keeps in its folder,
+  `rebase-merge`,
+  `MERGE_HEAD` and the like.
+  The owner's choice named one more `git` call to find that folder;
+  proposal,
+  not chosen:
+  the folder found for the branch serves here too,
+  so no second `git` process runs.
 - `clock`,
   the time the prompt appeared.
 - `duration`,
@@ -130,14 +165,11 @@ from the shell or the system:
 Slow,
 from a child process or a file:
 
-- `git-branch` and `git-status`,
+- `git-status`,
   from one `git status --porcelain=v2 --branch --show-stash` with optional locks off.
   A child that is ended before it finishes has no result:
   the worker goes by its exit status,
   never by output that stops early.
-- `git-operation`,
-  from one more `git` call that finds Git's folder,
-  then the marker files Git keeps there.
 - `gcloud`,
   the account and region,
   from Google Cloud's configuration files.
@@ -162,15 +194,6 @@ from a child process or a file:
   Code is written beside an entry only where one command cannot give what Starship shows;
   which entries need it is not settled.
 - Any segment the configuration declares.
-
-One thing here differs from what the owner was told.
-The branch was offered as known at once.
-In this draft it arrives with the status call,
-which took 78 to 105 ms in this checkout,
-and shows its remembered value until then.
-Reading Git's `HEAD` file directly would make it instant,
-at the price of finding Git's folder without `git`.
-That choice is open.
 
 ### Layout
 
@@ -333,7 +356,6 @@ Before it is trusted on the owner's machine it is run by hand in OdyTTY.
   the text between a segment's values,
   the gap between segments,
   and the mark of an old value.
-- Whether the branch is read at once from Git's `HEAD` file or arrives with the status call.
 - Which built-in tool versions need code beside their entry.
 - The limit after which the worker gives up on a segment.
 - How Google Cloud's active account and region are resolved.

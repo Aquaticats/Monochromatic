@@ -109,6 +109,8 @@ Each requirement is in the owner's words from the conversation of 2026-12-20.
   dimmed and with a mark:
   the owner chose "Last value,
   marked old".
+- The branch is read from Git's `HEAD` file when the prompt appears:
+  "Read HEAD instead."
 - Nothing ready-made is expected to fit:
   "We've seen enough and we can conclude there's no such thing ready-made."
 

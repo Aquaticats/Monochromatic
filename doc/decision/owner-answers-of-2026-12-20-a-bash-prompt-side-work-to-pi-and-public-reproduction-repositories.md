@@ -407,6 +407,16 @@ Cons:
 last values are kept in the state file;
 one more mark on the line to learn."
 
+## The branch is read from Git's HEAD file
+
+The first draft of the design had the branch arrive with the `git status` call,
+showing its remembered value until then.
+The owner was told that this differed from the branch being offered as known at once,
+and that "Reading Git's HEAD file directly would make it instant;
+the draft leaves that choice open."
+The owner wrote:
+"Read HEAD instead."
+
 ## Public reproduction repositories
 
 Told that a readiness item had not been run because a reproduction repository needs the owner's permission,
