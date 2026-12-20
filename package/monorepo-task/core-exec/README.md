@@ -516,6 +516,8 @@ The issue names the group and step,
 the failed command,
 its exit status and the last lines of its output;
 a night that cannot publish it keeps it for the next run as a pending issue.
+The run still does its other steps and lands what it can,
+then exits 1 so `systemctl --user status toolchain-daily-update` shows the unit failed.
 
 A package whose exact version a `patchedDependencies` entry of `pnpm-workspace.yaml` names is held at that exact version
 for the dependency update through a temporary `overrides` entry written before pnpm runs and lifted afterwards.

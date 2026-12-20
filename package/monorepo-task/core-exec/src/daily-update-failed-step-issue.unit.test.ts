@@ -30,6 +30,42 @@ const COMMAND = 'pants --no-pantsd export-codegen //:deps.update';
 const OUTPUT_TAIL = 'ERR_PNPM_UNUSED_PATCH\nThe following patches were not used: @bytecodealliance/weval@0.5.1';
 
 /**
+ The label of the command that lands a change after the failed step.
+ */
+const LANDING_COMMAND = 'land-after-the-failed-step';
+
+/**
+ The file the online group lands.
+ */
+const LANDED_FILE = 'landed.txt';
+
+/**
+ A later group that still lands what it can.
+ */
+const LANDING_GROUP: UpdateGroup = {
+  name: 'repository toolchain',
+  commitSubject: 'chore(toolchain): land after the failed step',
+  owns: {
+    exact: [LANDED_FILE,],
+    suffixes: [],
+  },
+  externalFiles: [],
+  steps: [{
+    name: 'land what can be landed',
+    commands: [{
+      label: LANDING_COMMAND,
+      argv: ['node', '-e', '',],
+      timeoutMs: 1_000,
+    },],
+    soft: false,
+    touches: {
+      exact: [LANDED_FILE,],
+      suffixes: [],
+    },
+  },],
+};
+
+/**
  The group whose step fails in these controls.
  */
 const GROUP: UpdateGroup = {
@@ -66,7 +102,10 @@ function failedNight(options: {
   readonly gh?: Parameters<typeof fixture>[0]['gh'];
 },): ReturnType<typeof fixture> {
   const built = fixture({
-    tracked: { 'pnpm-lock.yaml': "lockfileVersion: '9.0'\n", },
+    tracked: {
+      'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+      [LANDED_FILE]: 'before',
+    },
     checks: {},
     ...options.gh === undefined ? {} : { gh: options.gh, },
   },);
@@ -74,13 +113,17 @@ function failedNight(options: {
     ...built,
     effects: {
       ...built.effects,
-      runCommand: (command,) => Promise.resolve({
-        exitCode: command.label === COMMAND ? 1 : 0,
-        timedOut: false,
-        outputTail: command.label === COMMAND ? OUTPUT_TAIL : '',
-        outputScan: '',
-        outputScanStandardOutput: '',
-      },),
+      runCommand: (command,) => {
+        if (command.label === LANDING_COMMAND)
+          built.world.files.set(`${FIXTURE_REPOSITORY}/${LANDED_FILE}`, 'after',);
+        return Promise.resolve({
+          exitCode: command.label === COMMAND ? 1 : 0,
+          timedOut: false,
+          outputTail: command.label === COMMAND ? OUTPUT_TAIL : '',
+          outputScan: '',
+          outputScanStandardOutput: '',
+        },);
+      },
     },
   };
 }
@@ -89,13 +132,13 @@ await describe({
   name: '',
   children: [
     it({
-      name: 'opens one issue naming the failed step, command, exit status and last output lines',
+      name: 'opens one issue naming the failed step, command, exit status and last output lines, lands the rest and exits 1',
       fn: async () => {
         const { effects, checkEffects, world, } = failedNight({},);
-        await runUpdateWithChecks({
+        const result = await runUpdateWithChecks({
           effects,
           checkEffects,
-          groups: [GROUP,],
+          groups: [GROUP, LANDING_GROUP,],
         },);
         /**
          The issue creation call the stand-in `gh` received.
@@ -116,6 +159,11 @@ await describe({
           .filter(function isCreateCall(call,) {
             return call.args[1] === 'create';
           },),).toHaveLength(1,);
+        expect(world.commits
+          .some(function landed(commit,) {
+            return commit.paths.includes(LANDED_FILE,);
+          },),).toBe(true,);
+        expect(result.exitCode,).toBe(1,);
       },
     },),
     it({
@@ -125,7 +173,7 @@ await describe({
         await runUpdateWithChecks({
           effects: first.effects,
           checkEffects: first.checkEffects,
-          groups: [GROUP,],
+          groups: [GROUP, LANDING_GROUP,],
         },);
         /**
          The body of the issue the first night opened.
@@ -159,7 +207,7 @@ await describe({
         await runUpdateWithChecks({
           effects: second.effects,
           checkEffects: second.checkEffects,
-          groups: [GROUP,],
+          groups: [GROUP, LANDING_GROUP,],
         },);
         /**
          The comment call the second night made.
@@ -187,7 +235,7 @@ await describe({
         await runUpdateWithChecks({
           effects,
           checkEffects,
-          groups: [GROUP,],
+          groups: [GROUP, LANDING_GROUP,],
         },);
         expect(FIXTURE_REPOSITORY,).toBe('/repo',);
         expect(world.notifications.at(-1,)?.body,).toContain('update the pnpm lock');

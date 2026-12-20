@@ -43,7 +43,7 @@ export type UpdateWithChecksResult = {
    */
   readonly reports: readonly GroupReport[];
   /**
-   Exit status: 1 when a group failed, otherwise 0; the checks never change it.
+   Exit status: 1 when a group failed or a step failed on a command, otherwise 0; the checks never change it.
    */
   readonly exitCode: number;
   /**
@@ -223,7 +223,11 @@ export async function runUpdateWithChecks({
   return {
     reports,
     exitCode: reports.some(function failed(report,) {
-      return report.outcome === 'failed';
+      /**
+       The steps this report recorded as failed on a command.
+       */
+      const { failedSteps, } = report;
+      return (report.outcome === 'failed') || (failedSteps.length > 0);
     },) ? 1 : 0,
     checks: second.failed ? NO_CHECK_REPORT : second.value,
   };
