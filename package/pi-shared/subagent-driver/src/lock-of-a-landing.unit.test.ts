@@ -48,11 +48,6 @@ const COMMAND_MILLISECONDS = 30_000;
 const WAITER_WAIT_SECONDS = 5;
 
 /**
- How long the first waiter is left polling before the second is released.
- */
-const FIRST_WAITED_MILLISECONDS = 350;
-
-/**
  How long a waiter holds the lock once it takes it, so the order of acquisitions is seen apart.
  */
 const LOCK_HOLD_MILLISECONDS = 150;
@@ -206,46 +201,6 @@ async function ticketNamesIn(ticketsFolder: string,): Promise<string[]> {
 }
 
 /**
- Waits, bounded, until a tickets folder holds at least the given number of tickets.
-
- @param request - the tickets folder, how many tickets to wait for and how long to wait
-
- @example
- ```ts
- await waitForTickets({ ticketsFolder: '/repo/.git/land.lock.tickets', count: 2, milliseconds: 1000, });
- ```
- */
-async function waitForTickets({
-  ticketsFolder,
-  count,
-  milliseconds,
-}: {
-  readonly ticketsFolder: string;
-  readonly count: number;
-  readonly milliseconds: number;
-},): Promise<string[]> {
-  /**
-   When this wait's bound runs out.
-   */
-  const deadline = Date.now() + milliseconds;
-  /* oxlint-disable eslint/no-await-in-loop -- tickets are written by other processes, so the test looks again after a pause. */
-  for (;;) {
-    /**
-     The ticket names present at this look.
-     */
-    const names = await ticketNamesIn(ticketsFolder,);
-    if (names.length >= count) {
-      return names;
-    }
-    if (Date.now() >= deadline) {
-      throw new Error(`the test waited ${String(milliseconds,)} ms for ${String(count,)} tickets in ${ticketsFolder} and found ${String(names.length,)}`,);
-    }
-    await wait(LOOK_MILLISECONDS,);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-}
-
-/**
  Finds the ticket a process owns by reading each ticket's owner file.
 
  @param request - the tickets folder and the process number
@@ -308,6 +263,51 @@ async function ticketOfProcess({
     return entry.path !== undefined;
   },);
   return match ?? {};
+}
+
+/**
+ Waits, bounded, until a ticket names the given process.
+
+ @param request - the tickets folder, the process number and how long to wait
+
+ @returns the ticket folder that names the process
+
+ @example
+ ```ts
+ const ticket = await waitForTicketOfProcess({ ticketsFolder: '/repo/.git/land.lock.tickets', pid: 1234, milliseconds: 1000, });
+ ```
+ */
+async function waitForTicketOfProcess({
+  ticketsFolder,
+  pid,
+  milliseconds,
+}: {
+  readonly ticketsFolder: string;
+  readonly pid: number;
+  readonly milliseconds: number;
+},): Promise<string> {
+  /**
+   When this wait's bound runs out.
+   */
+  const deadline = Date.now() + milliseconds;
+  /* oxlint-disable eslint/no-await-in-loop -- tickets are written by other processes, so the test looks again after a pause. */
+  for (;;) {
+    /**
+     The ticket folder whose owner file named the process at this look.
+     */
+    const { path, } = await ticketOfProcess({
+      ticketsFolder,
+      pid,
+    },);
+    if (path !== undefined) {
+      return path;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`the test waited ${String(milliseconds,)} ms for a ticket naming process ${String(pid,)} in ${ticketsFolder} and found none`,);
+    }
+    await wait(LOOK_MILLISECONDS,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
 }
 
 /**
@@ -528,7 +528,18 @@ await describe({
               readyFile: '-',
               holdMilliseconds: LOCK_HOLD_MILLISECONDS,
             },);
-            await wait(FIRST_WAITED_MILLISECONDS,);
+            /**
+             The process number of the earlier waiter.
+             */
+            const firstPid = first.child.pid;
+            if (firstPid === undefined) {
+              throw new Error('the earlier waiter process has no process number',);
+            }
+            await waitForTicketOfProcess({
+              ticketsFolder: sandbox.ticketsFolder,
+              pid: firstPid,
+              milliseconds: WAIT_MILLISECONDS,
+            },);
             /**
              The file the later waiter writes once its module is loaded and it waits on its gate.
              */
@@ -599,11 +610,6 @@ await describe({
               readyFile: '-',
               holdMilliseconds: 0,
             },);
-            await waitForTickets({
-              ticketsFolder: sandbox.ticketsFolder,
-              count: 2,
-              milliseconds: WAIT_MILLISECONDS,
-            },);
             /**
              The process number of the waiter that dies while it waits.
              */
@@ -614,13 +620,11 @@ await describe({
             /**
              The ticket the doomed waiter left when it was killed.
              */
-            const { path: doomedTicket, } = await ticketOfProcess({
+            const doomedTicket = await waitForTicketOfProcess({
               ticketsFolder: sandbox.ticketsFolder,
               pid: doomedPid,
+              milliseconds: WAIT_MILLISECONDS,
             },);
-            if (doomedTicket === undefined) {
-              throw new Error('the doomed waiter never wrote a ticket naming its process',);
-            }
             /**
              The waiter that should take the lock once the earlier waiter's ticket is cleared.
              */
@@ -631,9 +635,16 @@ await describe({
               readyFile: '-',
               holdMilliseconds: LOCK_HOLD_MILLISECONDS,
             },);
-            await waitForTickets({
+            /**
+             The process number of the waiter that takes the lock after the doomed one.
+             */
+            const laterPid = later.child.pid;
+            if (laterPid === undefined) {
+              throw new Error('the later waiter process has no process number',);
+            }
+            await waitForTicketOfProcess({
               ticketsFolder: sandbox.ticketsFolder,
-              count: 3,
+              pid: laterPid,
               milliseconds: WAIT_MILLISECONDS,
             },);
             doomed.child.kill(
