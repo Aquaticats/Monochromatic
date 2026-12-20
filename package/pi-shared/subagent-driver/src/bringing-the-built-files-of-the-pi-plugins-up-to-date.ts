@@ -3,7 +3,8 @@
 
  Pi loads each plugin from a file a build writes, and nothing rebuilds that file when a merge changes the sources it was made from
  (`./built-files-of-the-pi-plugins.ts`; `../README.md`, "The built files Pi loads"). So this reads the commit the main checkout stands
- at, and when it is not the commit the last refresh recorded, it builds every plugin package that owes a build.
+ at, and when it is not the commit the last refresh recorded, it builds every plugin package whose inputs a commit changed or whose
+ built file differs from the record.
 
  Four things make that safe to do at a start:
 
@@ -186,6 +187,7 @@ async function refreshTheBuiltFiles({
     plugins,
     lines: unreadable,
     folderIsThere,
+    workspacePackages,
   } = await pluginPackagesOfACheckout({ mainCheckout, },);
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
@@ -234,6 +236,7 @@ async function refreshTheBuiltFiles({
     plugins,
     unreadable,
     head,
+    workspacePackages,
   },);
   if (decision.build
     .length

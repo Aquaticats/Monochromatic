@@ -168,6 +168,77 @@ export async function headOf({
 }
 
 /**
+ The paths below the checkout that a commit changed since the commit a refresh recorded, or nothing when the comparison cannot say.
+
+ A record that names no commit, and a git call that did not answer, leave the caller no list of changed paths: every source a bundle
+ is made from may have moved, so the caller treats every plugin as stale. A comparison that answered with no path says that none of
+ those sources moved, which lets a plugin whose inputs did not change keep its built file.
+
+ @param run - how a command is run
+
+ @param mainCheckout - the checkout whose commits are compared
+
+ @param recorded - what the checkout's record said, which holds no commit when the folder holds no record
+
+ @param to - the commit the checkout stands at now
+
+ @returns the changed paths below the checkout, absent when the comparison could not be made
+
+ @example
+ ```ts
+ const { paths: changed } = await changedBundleSourcePaths({ run, mainCheckout: '/repo', recorded, to: 'cafef00d', },);
+ ```
+ */
+export async function changedBundleSourcePaths({
+  run,
+  mainCheckout,
+  recorded,
+  to,
+}: {
+  readonly run: RunCommand;
+  readonly mainCheckout: string;
+  readonly recorded: { readonly stamp?: { readonly head: string } };
+  readonly to: string;
+},): Promise<{ readonly paths?: readonly string[] }> {
+  /**
+   The commit the last refresh brought the built files to, when there is a record of one.
+   */
+  const from = recorded.stamp
+    ?.head;
+  if (from === undefined) {
+    return {};
+  }
+  /**
+   What git answered about the two commits.
+   */
+  const answered = await run({
+    command: 'git',
+    words: [
+      'diff',
+      '--name-only',
+      from,
+      to,
+      '--',
+      ...PATHS_A_BUNDLE_IS_MADE_FROM,
+    ],
+    folder: mainCheckout,
+  },);
+  if (answered.status !== 0) {
+    return {};
+  }
+  return {
+    paths: answered.stdout
+      .split('\n',)
+      .map(function trimmed(line: string,): string {
+        return line.trim();
+      },)
+      .filter(function holdsSomething(line: string,): boolean {
+        return line.length > 0;
+      },),
+  };
+}
+
+/**
  Says whether a commit changed any source a bundle of this repository is made from.
 
  The paths are the packages, because every source a bundle inlines is under one of them, and the two files that decide which workspace
@@ -202,37 +273,15 @@ export async function bundleSourcesChanged({
   readonly to: string;
 },): Promise<boolean> {
   /**
-   The commit the last refresh brought the built files to, when there is a record of one.
+   The changed paths below the checkout, absent when the comparison could not be made.
    */
-  const from = recorded.stamp
-    ?.head;
-  if (from === undefined) {
-    return true;
-  }
-  /**
-   What git answered about the two commits.
-   */
-  const answered = await run({
-    command: 'git',
-    words: [
-      'diff',
-      '--name-only',
-      from,
-      to,
-      '--',
-      ...PATHS_A_BUNDLE_IS_MADE_FROM,
-    ],
-    folder: mainCheckout,
+  const { paths: changed, } = await changedBundleSourcePaths({
+    run,
+    mainCheckout,
+    recorded,
+    to,
   },);
-  if (answered.status !== 0) {
-    return true;
-  }
-  /**
-   The paths that changed, one per line.
-   */
-  const changed = answered.stdout
-    .trim();
-  return changed.length > 0;
+  return (changed === undefined) || (changed.length > 0);
 }
 
 /**

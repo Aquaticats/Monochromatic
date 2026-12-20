@@ -31,6 +31,10 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
+  type WorkspacePackage,
+  workspacePackageOfManifest,
+} from './a-workspace-package-of-a-manifest.ts';
+import {
   builtFilesOfPluginFolder,
   type PiPluginBuiltFile,
   MANIFEST_FILE_NAME,
@@ -84,6 +88,21 @@ type ManifestAnswer =
     };
 
 /**
+ What reading one folder's manifest answered: what Pi loads from it, and the workspace package record when its manifest named one.
+ */
+type FolderAnswer = {
+  /**
+   What this folder asked Pi to load, or the line naming its unreadable manifest.
+   */
+  readonly answer: ManifestAnswer;
+
+  /**
+   The workspace package the manifest declared, absent when the manifest named none or could not be read.
+   */
+  readonly workspacePackage?: WorkspacePackage;
+};
+
+/**
  What reading a checkout's plugin packages answered.
  */
 export type PluginPackagesOfACheckout = {
@@ -101,6 +120,11 @@ export type PluginPackagesOfACheckout = {
    Whether the folder of plugin packages was there at all, which says whether this checkout owes any built file.
    */
   readonly folderIsThere: boolean;
+
+  /**
+   Every workspace package the walk read, keyed by its manifest name, which a plugin's input folders are followed through.
+   */
+  readonly workspacePackages: ReadonlyMap<string, WorkspacePackage>;
 };
 
 /**
@@ -318,7 +342,7 @@ async function answerOfFolder({
   readonly mainCheckout: string;
   readonly folder: string;
   readonly manifestName: string;
-},): Promise<ManifestAnswer> {
+},): Promise<FolderAnswer> {
   /**
    What the manifest holds, or why this process may not read it.
    */
@@ -328,18 +352,37 @@ async function answerOfFolder({
   },);
   if (read.text === undefined) {
     return {
-      kind: 'unreadable',
-      line: lineOfAnUnreadableManifest({
-        folder,
-        reason: read.problem ?? 'the reader gave no reason',
-      },),
+      answer: {
+        kind: 'unreadable',
+        line: lineOfAnUnreadableManifest({
+          folder,
+          reason: read.problem ?? 'the reader gave no reason',
+        },),
+      },
     };
   }
-  return manifestAnswerOf({
+  /**
+   The package folder below the checkout, which the workspace package record carries.
+   */
+  const folderName = nameOfPluginFolder({
     mainCheckout,
     folder,
+  },);
+  /**
+   The workspace package the manifest declares, absent when it names none.
+   */
+  const { workspacePackage, } = workspacePackageOfManifest({
+    folder: folderName,
     manifestText: read.text,
   },);
+  return {
+    answer: manifestAnswerOf({
+      mainCheckout,
+      folder,
+      manifestText: read.text,
+    },),
+    ...(workspacePackage === undefined ? {} : { workspacePackage, }),
+  };
 }
 
 /**
@@ -385,6 +428,10 @@ export async function pluginPackagesOfACheckout({
    */
   const answers: ManifestAnswer[] = [];
   /**
+   Every workspace package read so far, keyed by its manifest name, which a plugin's input folders are followed through.
+   */
+  const workspacePackages = new Map<string, WorkspacePackage>();
+  /**
    How many folders below the search root the walk entered, which tells a checkout of this shape from one of another.
    */
   const walked: { folders: number } = { folders: 0, };
@@ -412,12 +459,27 @@ export async function pluginPackagesOfACheckout({
       return entry.isFile() && (entry.name === MANIFEST_FILE_NAME);
     },);
     if (manifest !== undefined) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is read, then its manifest, then the folders beside it: the walk has one order and each step needs the one before; see doc/lint/sequential-awaits.md
-      answers.push(await answerOfFolder({
+      /* oxlint-disable eslint/no-await-in-loop -- a folder is read, then its manifest, then the folders beside it: the walk has one order and each step needs the one before; see doc/lint/sequential-awaits.md */
+      /**
+       What this folder's manifest answered about Pi and about the workspace package it declares.
+       */
+      const folderAnswer = await answerOfFolder({
         mainCheckout,
         folder: next.folder,
         manifestName: manifest.name,
-      },),);
+      },);
+      /* oxlint-enable eslint/no-await-in-loop */
+      answers.push(folderAnswer.answer,);
+      if (folderAnswer.workspacePackage !== undefined) {
+        /**
+         The workspace package this folder declared.
+         */
+        const { workspacePackage, } = folderAnswer;
+        workspacePackages.set(
+          workspacePackage.name,
+          workspacePackage,
+        );
+      }
       // A folder that holds a manifest is a package, and what lies below a package is its sources: a walk that entered them would read
       // thousands of folders that hold no package and make every start pay for them.
       continue;
@@ -462,6 +524,7 @@ export async function pluginPackagesOfACheckout({
         return answer.kind === 'unreadable' ? [answer.line,] : [];
       },),
     folderIsThere: walked.folders > 0,
+    workspacePackages,
   };
 }
 
