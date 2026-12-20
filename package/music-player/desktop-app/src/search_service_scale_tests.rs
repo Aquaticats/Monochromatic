@@ -386,10 +386,9 @@ fn measure_large_feed() {
 /// Measure the Search service while and after a large generated library is fed,
 /// and during a folder change.
 /// Why:
-/// this test prints the before and after timings the parts move compares.
-/// It is ignored by default because it builds a million generated names.
+/// this test prints the before and after timings the parts move compares;
+/// it builds a million generated names and runs in the normal suite.
 #[test]
-#[ignore = "feeds a million generated names; run alone in release to measure the Search service"]
 fn search_service_measurements_during_a_large_feed() {
     measure_large_feed();
 }

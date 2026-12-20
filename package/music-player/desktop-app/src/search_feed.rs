@@ -351,16 +351,6 @@ pub fn feed_library(
 }
 
 /// What:
-/// `path_bytes` sums the lengths of the names.
-/// Why:
-/// reserving the arenas up front keeps buffer growth,
-/// which copies the buffer,
-/// out of the write lock.
-fn path_bytes(names: &[String]) -> usize {
-    return names.iter().map(String::len).sum();
-}
-
-/// What:
 /// `feed_in_place` fills the live index batch by batch.
 /// Why:
 /// the index is empty,
@@ -372,7 +362,9 @@ fn feed_in_place<'a>(
     batch: usize,
     pause: Duration,
 ) {
-    let generation: u64 = service.reset(names.len(), path_bytes(names));
+    // A parts library reserves nothing up front,
+    // so no path byte count is needed for the reset.
+    let generation: u64 = service.reset(names.len(), 0);
     let mut feed = InPlaceFeed {
         service,
         names,

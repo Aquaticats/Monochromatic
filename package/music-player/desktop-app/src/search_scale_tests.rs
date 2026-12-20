@@ -2,8 +2,8 @@
 //           `#[cfg(test)] #[path = "search_scale_tests.rs"] mod search_scale_tests;` in `lib.rs`.
 //           1,000 artists and 1,000,000 tracks are normal operation, so the 1M test belongs to the normal suite.
 //           Each test builds a synthetic library, appends it in feed-sized batches, and times queries of 1, 2, 3 and 8
-//           characters (median of five runs, with min and max), the cold and warm one-character answer, the batch
-//           preparation and the push, the memory of the index, and the old matcher on a small library for parity.
+//           characters (median of five runs, with min and max), the cold one-character answer, the batch
+//           preparation and the part publication, the memory of the index, and the old matcher on a small library for parity.
 // Why:      The old matcher took seconds per keystroke at 1M; these tests keep the keystroke in milliseconds and keep
 //           the index small, and print the numbers the report quotes.
 use std::hint::black_box;
@@ -33,7 +33,7 @@ use search_core::track::Track;
 //           runs once, because its timings are only informational and the suite must stay short.
 const REPEATS: usize = if cfg!(debug_assertions) { 1 } else { 5 };
 
-// What:     The release bars: the slowest push under the write lock, and the median of any one query, at every size.
+// What:     The release bars: the slowest part publication, and the median of any one query, at every size.
 // Why:      Measured in release at 1,000,000 tracks on a shared host with a load average near 40: the slowest push was
 //           3 to 10 ms (55 ms once under heavy load), and the median query was 2 ms for one letter and 12 to 16 ms for
 //           two, three and eight characters before large buckets were tiered on four threads (4 to 8 ms after, on real
