@@ -815,7 +815,8 @@ Started 2026-12-20.
   the first two parts:
   `package/claude-code-plugin/session-transcript` reads a session file as typed records,
   and `readConversationContext` returns what a conversation holds as ordered messages
-  (`git log --grep="session transcript record layer"` and `git log --grep="conversation layer over session records"` find the commits).
+  (`git log --grep="session transcript record layer"` and
+  `git log --grep="conversation layer over session records"` find the commits).
   Both parts pass their tests and the second is wrong on real interactive sessions;
   "Running" names the run that mends it.
 - Two unit tests of `package/monorepo-task/core-exec` that the move and a handover note had turned red are mended
