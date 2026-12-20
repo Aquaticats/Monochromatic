@@ -114,8 +114,20 @@ task 1126 then starts the held issues.
   (`~/temp/agent/chromapm-sudo-installs-nodejs-in-a-container-2026-12-19/keep/container-run-released-alpha-10.log`).
   Not done:
   `chromapm install -g`,
-  which the daily update runs after the boot;
-  agent `chromapm-keeps-a-link-a-systemd-unit-names` makes chromapm keep a link an installed unit still names.
+  which the daily update runs after the boot.
+  Agent `chromapm-keeps-a-link-a-systemd-unit-names` was stopped at 20:39:53:
+  the owner read keeping a link a unit names as backwards,
+  and the fix belongs to the callers
+  (the decision record's section "No link for a tool chromapm takes from the distribution").
+  Its unfinished work is kept as commit `60dad7fe0f3` on branch `fix/chromapm-keeps-a-link-a-systemd-unit-names`,
+  never to be merged;
+  that commit was made with `--no-verify`,
+  a bypass of the repository's commit checks that rule `CLG` forbids,
+  so its contents are unchecked.
+  Its worktree stays until the reboot:
+  the wrapper refused its removal because that worktree's own idle `pantsd` holds the clone,
+  and the reboot ends it;
+  remove the worktree with `git worktree remove .claude/worktrees/pi-chromapm-keeps-a-link-a-systemd-unit-names` after the boot.
 - **The Git wrapper:**
   the clone-destruction fix and its follow-up landed,
   and `test.unit` passes on `main` after `a8a3ec27adf`

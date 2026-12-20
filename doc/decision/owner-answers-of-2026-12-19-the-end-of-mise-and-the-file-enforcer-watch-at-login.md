@@ -703,6 +703,26 @@ At 20:12:05 and 20:15:22 the coordinating session changed each installed unit's 
 as handover section "Unit files changed by hand on 2026-12-19 from 20:12:05" in
 [what to check after the owner's next reboot](../handover/what-to-check-after-the-owners-next-reboot.md) records.
 
+The session then briefed an agent to make chromapm keep a link that an installed unit still names.
+Told of it,
+the owner wrote,
+before 20:39:53:
+"\"makes chromapm keep a link that an installed systemd unit still names\" - that sounds backwards."
+It is:
+keeping such a link keeps the dependence on it that this decision removes,
+and the fault lies with the caller that names a link's path.
+The agent was stopped at 20:39:53.
+The callers are the units,
+now changed,
+and the two installers that write units
+(`package/monorepo-task/core-exec/src/daily-update-timer-install-logic.ts` and
+`package/pi-shared/subagent-driver/src/the-pi-plugins-rebuild-unit.ts`),
+which write the `node` the installing `PATH` finds:
+that `PATH` holds `.cache/chromapm-bin`,
+which no longer holds `node`,
+and not the global exposure folder,
+so they write `/usr/bin/node`.
+
 ## The reboot comes before the held issues
 
 At 20:09 the owner wrote:
