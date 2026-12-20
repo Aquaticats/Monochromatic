@@ -19,6 +19,30 @@
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
 
+/// What:
+///     `KeystorePromptResult` is what asking the system to unlock the keystore produced.
+/// Why:
+///     the window tells the shared decider either the keystore answer a completed prompt yielded
+///     or that the person dismissed the prompt,
+///     because a dismissal forbids another automatic prompt this launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeystorePromptResult =
+///   | { kind: "answered"; answer: KeystoreAnswer }
+///   | { kind: "dismissed" };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeystorePromptResult {
+    /// The prompt closed and the platform read its keystore again.
+    Answered(
+        /// Normalized answer from the platform's keystore adapter.
+        KeystoreAnswer,
+    ),
+    /// The person dismissed or cancelled the system prompt.
+    Dismissed,
+}
+
 /// Load the 32-byte library secret quietly without raising any OS unlock prompt.
 #[cfg(target_os = "linux")]
 pub(crate) fn load_quiet() -> KeystoreAnswer {
@@ -29,6 +53,12 @@ pub(crate) fn load_quiet() -> KeystoreAnswer {
 #[cfg(target_os = "linux")]
 pub(crate) fn seal(secret: [u8; 32]) -> bool {
     return linux_secret_service::seal(secret);
+}
+
+/// Let the system ask the person to unlock the Linux Secret Service keyring.
+#[cfg(target_os = "linux")]
+pub fn prompt_unlock() -> KeystorePromptResult {
+    return linux_secret_service::prompt_unlock();
 }
 
 /// Load the 32-byte library secret quietly from the macOS Keychain.
@@ -43,6 +73,12 @@ pub(crate) fn seal(secret: [u8; 32]) -> bool {
     return macos_keychain::seal(secret);
 }
 
+/// Let the system ask the person to unlock the macOS Keychain item.
+#[cfg(target_os = "macos")]
+pub fn prompt_unlock() -> KeystorePromptResult {
+    return macos_keychain::prompt_unlock();
+}
+
 /// Load the 32-byte library secret quietly via Windows DPAPI.
 #[cfg(target_os = "windows")]
 pub(crate) fn load_quiet() -> KeystoreAnswer {
@@ -55,6 +91,13 @@ pub(crate) fn seal(secret: [u8; 32]) -> bool {
     return windows_dpapi::seal(secret);
 }
 
+/// Windows DPAPI shows no unlock prompt;
+/// read the keystore answer again.
+#[cfg(target_os = "windows")]
+pub fn prompt_unlock() -> KeystorePromptResult {
+    return KeystorePromptResult::Answered(windows_dpapi::load_quiet());
+}
+
 /// Fallback for unsupported targets.
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 pub(crate) fn load_quiet() -> KeystoreAnswer {
@@ -65,6 +108,13 @@ pub(crate) fn load_quiet() -> KeystoreAnswer {
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 pub(crate) fn seal(_secret: [u8; 32]) -> bool {
     return false;
+}
+
+/// Fallback for unsupported targets:
+/// no system prompt exists.
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+pub fn prompt_unlock() -> KeystorePromptResult {
+    return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
 }
 
 /// Linux Secret Service adapter over D-Bus.

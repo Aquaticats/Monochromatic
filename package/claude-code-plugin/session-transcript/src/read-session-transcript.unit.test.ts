@@ -175,7 +175,17 @@ await describe({
         expect(summary.unknownKindCounts.get('mystery-kind',),).toBe(2,);
         expect(summary.unknownKindCounts.get('__proto__',),).toBe(1,);
         expect(summary.unknownKindCounts.size,).toBe(2,);
-        expect(warnings,).toHaveLength(5,);
+        expect(warnings,).toHaveLength(4,);
+        const mysteryWarnings = warnings.filter(function namesMysteryKind(warning,) {
+          return warning.includes('mystery-kind');
+        },);
+        expect(mysteryWarnings,).toHaveLength(1,);
+        expect(mysteryWarnings[0],).toContain('2 records',);
+        const prototypeWarnings = warnings.filter(function namesPrototypeKind(warning,) {
+          return warning.includes('__proto__');
+        },);
+        expect(prototypeWarnings,).toHaveLength(1,);
+        expect(prototypeWarnings[0],).toContain('1 record',);
         expect(Object.hasOwn(Object.prototype, 'value',),).toBe(false,);
       },
     },),

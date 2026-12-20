@@ -1,16 +1,17 @@
 /**
- The first pass of the daily update's package checks: every package is checked before anything is updated, so a check
- that already fails is known before the update touches anything.
+ What the daily update reads before its groups run: the commit, the files outside the repository, the task listing and
+ every package check the update may run later, plus the recorded list of failed packages.
+
+ Nothing is checked here: the checks run after the update, for what it moved, the packages on that list and the weekly
+ full Rust pass.
 
  @module
  */
 
 import { join, } from 'node:path';
 
-import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import {
   CHECK_KINDS,
-  runChecks,
 } from './daily-update-check-run.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { PNPM_LOCK_FILE, } from './daily-update-lock-moves.ts';
@@ -173,7 +174,8 @@ function kindCounts(checks: readonly PackageCheck[],): string {
 }
 
 /**
- Checks every package before the update.
+ Prepares the package checks before the update: discovers every check and reads the recorded failed package list,
+ without running any check yet.
 
  @param effects - the outside world of the update
 
@@ -185,10 +187,10 @@ function kindCounts(checks: readonly PackageCheck[],): string {
 
  @example
  ```ts
- const before = await checkBeforeUpdate({ effects, checkEffects, groups, },);
+ const before = await prepareBeforeUpdate({ effects, checkEffects, groups, },);
  ```
  */
-export async function checkBeforeUpdate({
+export async function prepareBeforeUpdate({
   effects,
   checkEffects,
   groups,
@@ -197,15 +199,12 @@ export async function checkBeforeUpdate({
   readonly checkEffects: CheckEffects;
   readonly groups: readonly UpdateGroup[];
 },): Promise<BeforeUpdate> {
+  // The state file is read before the groups run, so a change during the run cannot change what "already failing" meant.
   /**
-   Commit the repository is at before the update.
+   The recorded failed packages and last full Rust pass, and the files outside the repository before the update.
    */
-  const headBefore = await effects.headCommit();
-  // The outside files and the pnpm lock do not depend on each other, so they are read side by side.
-  /**
-   Files outside the repository, as they are before, and the pnpm lock before the update.
-   */
-  const [externalBefore, pnpmLockBefore,] = await Promise.all([
+  const [checkState, externalBefore, pnpmLockBefore,] = await Promise.all([
+    checkEffects.readCheckState(),
     readExternal({
       effects,
       paths: groups.flatMap(function outside(group,) {
@@ -217,6 +216,10 @@ export async function checkBeforeUpdate({
       path: PNPM_LOCK_FILE,
     },),
   ],);
+  /**
+   Commit the repository is at before the update.
+   */
+  const headBefore = await effects.headCommit();
   /**
    Every task of every package, as the task listing answers it.
    */
@@ -243,7 +246,7 @@ export async function checkBeforeUpdate({
     tasks,
     checkEffects,
   },);
-  effects.log(`checking ${checks.length} package checks before the update: ${kindCounts(checks,)}`,);
+  effects.log(`discovered ${checks.length} package checks: ${kindCounts(checks,)}; no check runs before the update`,);
   return {
     headBefore,
     externalBefore,
@@ -251,11 +254,6 @@ export async function checkBeforeUpdate({
     unitTestPackages,
     oxlintPackages,
     pnpmLockBefore,
-    results: await runChecks({
-      effects: checkEffects,
-      checks,
-      deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
-      log: effects.log,
-    },),
+    checkState,
   };
 }

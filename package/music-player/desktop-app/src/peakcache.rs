@@ -44,7 +44,7 @@ mod handle;
 /// macOS Keychain,
 /// Windows DPAPI).
 #[path = "peakcache_keystore.rs"]
-pub(crate) mod keystore;
+pub mod keystore;
 
 /// Page listing chunks and display-order page groups for the cache.
 #[path = "peakcache_pages.rs"]

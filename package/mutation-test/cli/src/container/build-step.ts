@@ -3,7 +3,7 @@
  
  Tests exercise built output (repo convention), so every mutant must be
  built before tests can observe it; the build also emits declaration
- files (oxc isolatedDeclarations), which the tsgo gate needs for
+ files (oxc isolatedDeclarations), which the tsrs gate needs for
  package self-reference imports. Packages without rolldown configs (like
  the fixture) skip the step: their tests import source directly.
  
@@ -20,7 +20,7 @@ import spawn from 'nano-spawn';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { diagnosticsFromError, } from './tsgo-check.ts';
+import { diagnosticsFromError, } from './tsrs-check.ts';
 import { WORK_MOUNT, } from '../mounts.ts';
 
 /**

@@ -1,0 +1,677 @@
+// What: Parity tests for the parts-backed shared Search index.
+//       A library cut into immutable parts at several sizes must produce the same SearchState as one whole SearchIndex
+//       of the same tracks and as the replaced matcher oracle, for one-, two-, three-and-more-character queries, misses,
+//       folder matches, ties across parts and more matches than the result limit.
+// Why:  The owner chose immutable parts on 2026-12-20 and the second reader found that the measuring program never
+//       checked the parts search against a whole index; these tests are the equality guard.
+use std::hint::black_box;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+use super::*;
+use crate::search_index::SearchIndex;
+#[allow(dead_code)]
+#[path = "../../desktop-app/src/scale_library_tests.rs"]
+mod scale_library_tests;
+use crate::search_index_batch::prepare_batch;
+use crate::search_results::oracle::oracle_search_library;
+use crate::search_results::{
+    SEARCH_RESULT_LIMIT,
+    SearchResultKind,
+    SearchState,
+};
+use crate::track::Track;
+
+// What: The desktop feed's batch size.
+// Why: One of the two batch sizes the apps use; a library just over it splits into two parts.
+const DESKTOP_FEED_BATCH: usize = 10_000;
+// What: The Android loader's batch size.
+// Why: The other app batch size; a library just over it splits into two parts.
+const ANDROID_BATCH: usize = 65_536;
+
+// What: Generated library names, deterministic and varied enough for matching, folders, accents and ties.
+// Why: Equality must hold on realistic names, not only hand-picked ones.
+fn generated_names(count: usize) -> Vec<String> {
+    // Folder names cover Latin, accented, kana and the Unfiled rule.
+    const FOLDERS: &[&str] = &[
+        "Camellia",
+        "Café",
+        "藍月",
+        "Kaleidoscope",
+        "Kalimba",
+        "Mötley",
+        "Zed",
+    ];
+    // Titles cover one-, two- and more-character matches, accents and equal lengths.
+    const TITLES: &[&str] = &[
+        "Kalimba Song",
+        "Kalorama",
+        "Kale",
+        "カラス",
+        "kalamata",
+        "Kal",
+        "Camera",
+        "Live at Kal",
+        "Quiet Rain",
+        "Éclat",
+    ];
+    // Build one unique display path per position.
+    let mut names: Vec<String> = Vec::with_capacity(count);
+    for position in 0..count {
+        // Every so often add the root-level track that lists the root group as a folder.
+        if position % 257 == 0 && position > 0 {
+            names.push("Unfiled/".to_string());
+            continue;
+        }
+        // Pick a folder and a title from the fixed lists.
+        let folder: &str = FOLDERS[position % FOLDERS.len()];
+        let album: usize = (position / 17) % 12;
+        let title: &str = TITLES[(position / 5) % TITLES.len()];
+        // Keep a loose root track for part of the library and a dot-prefixed Unfiled folder for part of it.
+        if position % 97 == 0 {
+            names.push(format!("Root {position:07} {title}.flac"));
+        } else if folder == "Café" && position % 2 == 0 {
+            names.push(format!("./Unfiled {position:07}/Album {album:02}/{title}.flac"));
+        } else if folder == "藍月" && position % 2 == 0 {
+            names.push(format!("./Unfiled/Dot {position:07} {title}.flac"));
+        } else if folder == "Kaleidoscope" && position % 3 == 0 {
+            names.push(format!("Unfiled/Real {position:07} {title}.flac"));
+        } else {
+            names.push(format!("{folder}/Album {album:02}/{position:07} {title}.flac"));
+        }
+    }
+    return names;
+}
+
+// What: Tracks with library URIs for the oracle search.
+// Why: The oracle takes Track values while the index takes display paths.
+fn tracks_of(names: &[String]) -> Vec<Track> {
+    return names
+        .iter()
+        .enumerate()
+        .map(|(position, name)| {
+            return Track {
+                uri: format!("u{position}"),
+                display_path: name.clone(),
+            };
+        })
+        .collect();
+}
+
+// What: A whole index built from all names in one batch.
+// Why: The parts search must equal one whole index of the same tracks.
+fn whole_index_of(names: &[String]) -> SearchIndex {
+    let mut whole: SearchIndex = SearchIndex::new(1);
+    whole.append(prepare_batch(names));
+    return whole;
+}
+
+// What: Appends names to a parts index in the given cyclic batch sizes, expecting the current count each time.
+// Why: Every part boundary in the tests is produced by the same public append a real caller uses.
+fn fill_parts(
+    parts: &SearchIndexParts,
+    names: &[String],
+    sizes: &[usize],
+) {
+    // Walk the names in cycles of the requested batch sizes.
+    let mut position: usize = 0;
+    let mut size_index: usize = 0;
+    while position < names.len() {
+        let wanted: usize = sizes[size_index % sizes.len()];
+        assert!(wanted > 0, "batch sizes must be positive");
+        let end: usize = (position + wanted).min(names.len());
+        let accepted: bool = parts.append(position, prepare_batch(&names[position..end]));
+        assert!(
+            accepted,
+            "append at {position} with expected count {position} must be accepted"
+        );
+        position = end;
+        size_index += 1;
+    }
+}
+
+// What: Compares one query across parts, the whole index and the oracle.
+// Why: Every equality check must hold against both references at once.
+fn assert_parts_equal(
+    parts: &SearchIndexParts,
+    whole: &SearchIndex,
+    tracks: &[Track],
+    query: &str,
+    context: &str,
+) {
+    let expected_whole: SearchState = whole.search(query);
+    let expected_oracle: SearchState = oracle_search_library(query, tracks, true);
+    let actual: SearchState = parts.search(query);
+    assert_eq!(
+        actual, expected_whole,
+        "{context}: parts differ from the whole index for {query:?}"
+    );
+    assert_eq!(
+        actual, expected_oracle,
+        "{context}: parts differ from the oracle for {query:?}"
+    );
+}
+
+// What: Compares one query on the forced parallel parts path against the sequential parts path, the whole index and the oracle.
+// Why:  The small parity libraries never reach the production threshold, so a low threshold proves the parallel parts path itself.
+fn assert_parallel_parts_equal(
+    parts: &SearchIndexParts,
+    whole: &SearchIndex,
+    tracks: &[Track],
+    query: &str,
+    context: &str,
+) {
+    let expected_whole: SearchState = whole.search(query);
+    let expected_oracle: SearchState = oracle_search_library(query, tracks, true);
+    let sequential: SearchState = parts.search_with(query, usize::MAX);
+    let parallel: SearchState = parts.search_with(query, 1);
+    assert_eq!(
+        parallel, sequential,
+        "{context}: parallel parts differ from sequential parts for {query:?}"
+    );
+    assert_eq!(
+        parallel, expected_whole,
+        "{context}: parallel parts differ from the whole index for {query:?}"
+    );
+    assert_eq!(
+        parallel, expected_oracle,
+        "{context}: parallel parts differ from the oracle for {query:?}"
+    );
+}
+
+// What: The queries every generated library is checked with.
+// Why: They cover one character, two, three and more, folder matches, misses and blank queries.
+const GENERATED_QUERIES: &[&str] = &[
+    "k",
+    "ka",
+    "kal",
+    "kalimba",
+    "kaleidoscope",
+    "camellia",
+    "café",
+    "unfiled",
+    "album 03",
+    "Live",
+    "カラス",
+    "éclat",
+    "qzxjvk",
+    "  ",
+    "",
+];
+
+// What: Every cut size of a generated library gives the whole index's and the oracle's answer.
+// Why: One part, one track per part and uneven parts must all stay equal for every query shape.
+#[test]
+fn generated_libraries_cut_into_parts_match_the_whole_index_and_the_oracle() {
+    let count: usize = if cfg!(debug_assertions) { 300 } else { 800 };
+    let names: Vec<String> = generated_names(count);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    // One part, one track per part and an uneven repeating cut.
+    let cuts: Vec<(&str, Vec<usize>)> = vec![
+        ("one part", vec![names.len()]),
+        ("one track per part", vec![1]),
+        ("uneven parts", vec![1, 17, 3, 40, 2, 9]),
+    ];
+    for (label, sizes) in cuts {
+        // Build one parts index for this cut and check its count and generation.
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        assert_eq!(parts.track_count(), names.len(), "{label}: track count");
+        assert_eq!(parts.generation(), 1, "{label}: generation");
+        for query in GENERATED_QUERIES {
+            assert_parts_equal(&parts, &whole, &tracks, query, label);
+        }
+    }
+}
+
+// What: The two app batch sizes cut a generated library into parts that still equal the whole index and the oracle.
+// Why: 10,000 and 65,536 names are the batch boundaries the desktop and Android feeds use.
+#[test]
+fn parts_at_the_two_app_batch_sizes_match_the_whole_index_and_the_oracle() {
+    // A desktop-sized library just over one 10,000-name batch.
+    let desktop_count: usize = DESKTOP_FEED_BATCH + 137;
+    let desktop_names: Vec<String> = generated_names(desktop_count);
+    let desktop_tracks: Vec<Track> = tracks_of(&desktop_names);
+    let desktop_whole: SearchIndex = whole_index_of(&desktop_names);
+    let desktop_parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&desktop_parts, &desktop_names, &[DESKTOP_FEED_BATCH]);
+    for query in ["k", "ka", "kal", "camellia", "qzxjvk"] {
+        assert_parts_equal(
+            &desktop_parts,
+            &desktop_whole,
+            &desktop_tracks,
+            query,
+            "desktop batch size",
+        );
+    }
+    // An Android-sized library just over one 65,536-name batch.
+    let android_count: usize = ANDROID_BATCH + 259;
+    let android_names: Vec<String> = generated_names(android_count);
+    let android_tracks: Vec<Track> = tracks_of(&android_names);
+    let android_whole: SearchIndex = whole_index_of(&android_names);
+    let android_parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&android_parts, &android_names, &[ANDROID_BATCH]);
+    for query in ["k", "ka", "kal", "camellia", "qzxjvk"] {
+        assert_parts_equal(
+            &android_parts,
+            &android_whole,
+            &android_tracks,
+            query,
+            "android batch size",
+        );
+    }
+}
+
+// What: Ties in the result order that fall in different parts still equal the whole index and the oracle.
+// Why: Equal titles and equal lengths must break on the display path and then library position across part boundaries.
+#[test]
+fn ties_spanning_parts_match_the_whole_index_and_the_oracle() {
+    // Four equal titles in different folders and one duplicate display path tie in the last key.
+    let names: Vec<String> = vec![
+        "B/x.flac".to_string(),
+        "A/x.flac".to_string(),
+        "C/x.flac".to_string(),
+        "A/x.flac".to_string(),
+        "D/x.flac".to_string(),
+    ];
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    for sizes in [vec![1], vec![2, 1, 2], vec![3, 2]] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["x", "xa", "a", "b", "folder"] {
+            assert_parts_equal(&parts, &whole, &tracks, query, "ties across parts");
+        }
+    }
+}
+
+// What: The Unfiled folder rule and the root-level group are merged across parts.
+// Why: A folder named Unfiled becomes listed only when another part has a nested or prefixed track,
+// and the root-level group becomes listed only when one part has a root track and another has an Unfiled/ root track.
+#[test]
+fn folder_rules_merge_across_parts_like_one_whole_index() {
+    let names: Vec<String> = vec![
+        "./Unfiled/Dot.flac".to_string(),
+        "Plain.flac".to_string(),
+        "Unfiled/Real.flac".to_string(),
+        "Unfiled/".to_string(),
+        "Other/カラ.flac".to_string(),
+    ];
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    for sizes in [vec![1], vec![2, 1, 1, 1], vec![5], vec![1, 4]] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["unfiled", "plain", "other", "カラ", "dot", "real"] {
+            assert_parts_equal(&parts, &whole, &tracks, query, "folder rules across parts");
+        }
+    }
+}
+
+// What: More matches than the result limit are cut in the same order across parts as on one whole index.
+// Why: Truncation and the exact best five hundred must be equal when matches spread over parts and later parts hold stronger rows.
+#[test]
+fn more_matches_than_the_limit_span_parts_and_cut_equally() {
+    // Seven hundred tracks all matching "x"; later parts hold shorter titles, so the best rows come from later parts.
+    let mut names: Vec<String> = Vec::new();
+    for number in 0..700_usize {
+        let length: usize = 1 + (700 - number) / 10;
+        let padding: String = "a".repeat(length);
+        names.push(format!("Folder {:02}/x{number:04}{padding}.flac", number % 13));
+    }
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    // Split the library so the stronger rows sit in later parts.
+    let sizes: [usize; 4] = [50, 150, 200, 300];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&parts, &names, &sizes);
+    for query in ["x", "xa", "folder", "folder 12"] {
+        assert_parts_equal(&parts, &whole, &tracks, query, "more matches than the limit");
+    }
+    match parts.search("x") {
+        SearchState::Results {
+            items,
+            truncated,
+        } => {
+            assert_eq!(items.len(), SEARCH_RESULT_LIMIT, "rows are capped at the limit");
+            assert!(truncated, "the cap cut a longer match list");
+        }
+        other => panic!("expected results, got {other:?}"),
+    }
+}
+
+// What: A snapshot grows by appends and matches the whole index and oracle after each batch.
+// Why: A search must see every track of one consistent snapshot, with no stale or missing rows between appends.
+#[test]
+fn growing_parts_match_the_whole_index_and_the_oracle_after_each_append() {
+    let names: Vec<String> = generated_names(180);
+    let parts: SearchIndexParts = SearchIndexParts::new(9);
+    let mut whole: SearchIndex = SearchIndex::new(9);
+    let batch_sizes: [usize; 4] = [1, 23, 5, 41];
+    let mut position: usize = 0;
+    let mut batch_index: usize = 0;
+    while position < names.len() {
+        let end: usize = (position + batch_sizes[batch_index % batch_sizes.len()]).min(names.len());
+        let batch: PreparedBatch = prepare_batch(&names[position..end]);
+        // The whole index receives the same batch, and the parts index accepts it at the same count.
+        whole.append(prepare_batch(&names[position..end]));
+        assert!(
+            parts.append(position, batch),
+            "an append at {position} with expected count {position} is accepted"
+        );
+        position = end;
+        batch_index += 1;
+        let so_far: Vec<Track> = tracks_of(&names[..position]);
+        assert_eq!(parts.track_count(), position, "track count after append");
+        for query in ["k", "ka", "kal", "camellia", "unfiled", "qzxjvk", ""] {
+            assert_parts_equal(
+                &parts,
+                &whole,
+                &so_far,
+                query,
+                &format!("after {position} tracks"),
+            );
+        }
+    }
+    assert_eq!(parts.generation(), 9, "the generation survives every append");
+}
+
+// What: An append with a wrong expected track count is refused and changes nothing.
+// Why: Two callers' appends could otherwise interleave batch by batch and shift every track's position with no error.
+#[test]
+fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was() {
+    let parts: SearchIndexParts = SearchIndexParts::new(7);
+    // An empty library refuses a non-zero expected count.
+    let first_batch: Vec<String> = vec!["Alpha/one.flac".to_string(), "Beta/two.flac".to_string()];
+    assert!(
+        !parts.append(1, prepare_batch(&first_batch)),
+        "a non-zero expected count on an empty library is refused"
+    );
+    assert_eq!(parts.track_count(), 0, "the refused append leaves an empty library");
+    assert_eq!(parts.search("one"), SearchState::EmptyInventory);
+    // The correct count is accepted.
+    assert!(
+        parts.append(0, prepare_batch(&first_batch)),
+        "the expected count zero is accepted on an empty library"
+    );
+    assert_eq!(parts.track_count(), 2, "the accepted append adds both tracks");
+    let whole_two: SearchIndex = {
+        let mut index: SearchIndex = SearchIndex::new(7);
+        index.append(prepare_batch(&first_batch));
+        index
+    };
+    let before: SearchState = parts.search("two");
+    assert_eq!(before, whole_two.search("two"), "the accepted library searches as the whole index");
+    // A wrong count is refused and leaves count, generation and search answer unchanged.
+    let stray: Vec<String> = vec!["Gamma/three.flac".to_string()];
+    assert!(
+        !parts.append(1, prepare_batch(&stray)),
+        "expected count one for two tracks is refused"
+    );
+    assert!(
+        !parts.append(3, prepare_batch(&stray)),
+        "expected count three for two tracks is refused"
+    );
+    assert_eq!(parts.track_count(), 2, "the count is unchanged after refusals");
+    assert_eq!(parts.generation(), 7, "the generation is unchanged after refusals");
+    assert_eq!(parts.search("two"), before, "the search answer is unchanged after refusals");
+    assert_eq!(
+        parts.search("three"),
+        SearchState::NoMatch("three".to_string()),
+        "the refused track is not searchable"
+    );
+    // The next append with the current count succeeds and searches as the whole index of three tracks.
+    assert!(
+        parts.append(2, prepare_batch(&stray)),
+        "expected count two is accepted after two tracks"
+    );
+    assert_eq!(parts.track_count(), 3, "the third track is added");
+    let mut all: Vec<String> = first_batch;
+    all.extend(stray);
+    let whole_three: SearchIndex = whole_index_of(&all);
+    for query in ["k", "alpha", "two", "three", "gamma"] {
+        assert_eq!(
+            parts.search(query),
+            whole_three.search(query),
+            "the library after the accepted append searches as the whole index for {query:?}"
+        );
+    }
+}
+
+// What: Two appends that both expect zero tracks let exactly one publish a part.
+// Why: The compare-and-swap publishes one part against the old list, and the losing writer is refused on its recount.
+#[test]
+fn concurrent_appends_with_the_same_expected_count_let_one_part_win() {
+    // Two different one-batch libraries, both expecting the empty library.
+    let left: Vec<String> = vec!["Left/one.flac".to_string(), "Left/two.flac".to_string()];
+    let right: Vec<String> = vec!["Right/three.flac".to_string()];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    // Start both writers together so they contend for the same old snapshot.
+    let barrier = std::sync::Barrier::new(2);
+    let (left_result, right_result) = std::thread::scope(|scope| {
+        let left_parts = &parts;
+        let left_batch = &left;
+        let left_barrier = &barrier;
+        let left_handle = scope.spawn(move || {
+            left_barrier.wait();
+            return left_parts.append(0, prepare_batch(left_batch.as_slice()));
+        });
+        let right_parts = &parts;
+        let right_batch = &right;
+        let right_barrier = &barrier;
+        let right_handle = scope.spawn(move || {
+            right_barrier.wait();
+            return right_parts.append(0, prepare_batch(right_batch.as_slice()));
+        });
+        let right_result = right_handle.join().expect("right writer finishes");
+        let left_result = left_handle.join().expect("left writer finishes");
+        return (left_result, right_result);
+    });
+    assert_ne!(
+        left_result, right_result,
+        "exactly one writer publishes when both expect zero tracks"
+    );
+    let winning: &Vec<String> = if left_result { &left } else { &right };
+    assert_eq!(parts.track_count(), winning.len(), "only the winning batch is in the library");
+    let whole: SearchIndex = whole_index_of(winning);
+    for query in ["left", "right", "one", "three", "k"] {
+        assert_eq!(
+            parts.search(query),
+            whole.search(query),
+            "the library holds the winning batch for {query:?}"
+        );
+    }
+}
+
+// What: A compiled check that the shared parts index can cross threads as UniFFI will require.
+// Why: The whole shape exists to be shared between app threads without a concurrency guard.
+#[test]
+fn shared_parts_index_is_send_and_sync() {
+    // This function only compiles when its type parameter is both Send and Sync.
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<SearchIndexParts>();
+}
+
+// What: A forced parallel parts scan with fewer parts than scan threads equals the sequential scan, the whole index and the oracle.
+// Why:  With one, two or three parts some workers must shrink or disappear rather than invent empty groups or drop a part.
+#[test]
+fn parallel_parts_scan_with_fewer_parts_than_threads_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = generated_names(600);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    for sizes in [vec![600], vec![350, 250], vec![200, 200, 200]] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["ka", "kal", "kaleidoscope", "café", "カラス"] {
+            assert_parallel_parts_equal(&parts, &whole, &tracks, query, "fewer parts than threads");
+        }
+    }
+}
+
+// What: A forced parallel parts scan with one large part among many small ones equals the sequential scan, the whole index and the oracle.
+// Why:  One large part at the start, middle or end must join its group with every small part around it without losing candidates.
+#[test]
+fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = generated_names(650);
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let mut large_first: Vec<usize> = vec![600];
+    large_first.extend(vec![1; 50]);
+    let mut large_last: Vec<usize> = vec![1; 50];
+    large_last.push(600);
+    let mut large_middle: Vec<usize> = vec![1; 25];
+    large_middle.push(600);
+    large_middle.extend(vec![1; 25]);
+    for sizes in [large_first, large_last, large_middle] {
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        fill_parts(&parts, &names, &sizes);
+        for query in ["ka", "kal", "kaleidoscope"] {
+            assert_parallel_parts_equal(&parts, &whole, &tracks, query, "one large part among many small ones");
+        }
+    }
+}
+
+// What: A forced parallel parts scan where some parts have no matching tracks equals the sequential scan, the whole index and the oracle.
+// Why:  A part may have no bucket key for a term or a bucket with no match, and both must leave its group's candidates empty without shifting another part.
+#[test]
+fn parallel_parts_scan_when_a_part_has_no_match_matches_the_whole_index_and_the_oracle() {
+    let names: Vec<String> = vec![
+        "Zed/one.flac".to_string(),
+        "Quiet/rain.flac".to_string(),
+        "Kaleidoscope/kalimba.flac".to_string(),
+        "Kalorama/kale.flac".to_string(),
+        "Camera/camera.flac".to_string(),
+        "Kazoo/kazoo.flac".to_string(),
+    ];
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let sizes: [usize; 4] = [2, 2, 1, 1];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&parts, &names, &sizes);
+    for query in ["ka", "kal", "camera", "café"] {
+        assert_parallel_parts_equal(&parts, &whole, &tracks, query, "a part has no match");
+    }
+}
+
+// What: A folder result and a track result with equal keys sort by kind across parts.
+// Why: Selection breaks the last tie by folder before track, and the kind flag must survive part offsets.
+#[test]
+fn a_folder_precedes_an_equal_track_across_parts_matches_the_whole_index() {
+    let names: Vec<String> = vec![
+        "Cam.flac".to_string(),
+        "Cam/Other.flac".to_string(),
+    ];
+    let tracks: Vec<Track> = tracks_of(&names);
+    let whole: SearchIndex = whole_index_of(&names);
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    fill_parts(&parts, &names, &[1]);
+    assert_parts_equal(&parts, &whole, &tracks, "cam", "folder before equal track across parts");
+    match parts.search("cam") {
+        SearchState::Results {
+            items,
+            ..
+        } => {
+            assert_eq!(items[0].kind, SearchResultKind::Folder, "folder result is first");
+            assert_eq!(items[1].kind, SearchResultKind::Track, "track result follows");
+        }
+        other => panic!("expected results, got {other:?}"),
+    }
+}
+
+// What: Builds the one-million-name generated library as 16 parts and as 100 parts beside one whole index,
+//       then times the five queries in alternating arm order, with a whole-index control repeat in each pair.
+// Why:  A person compares the immutable-parts search with the whole index at the scale the apps load,
+//       and the control repeat shows the spread an unchanged arm has in the same round;
+//       it is ignored by default because it builds a million names and allocates hundreds of megabytes.
+#[test]
+#[ignore = "builds a million generated names; run alone in release to compare parts with the whole index"]
+fn parts_search_against_whole_index_at_one_million_tracks() {
+    // The crate's scale generator makes 1,000 artists of 1,000 tracks.
+    let library = scale_library_tests::build_library(1000, 1000);
+    let names: Vec<String> = library.names;
+    assert_eq!(names.len(), 1_000_000, "one million generated names");
+    // Build the whole index once from the 65,536-name batches, so both part layouts share the same control.
+    let mut whole: SearchIndex = SearchIndex::new(1);
+    let path_bytes: usize = names.iter().map(String::len).sum();
+    whole.reserve(names.len(), path_bytes, path_bytes / 2);
+    for chunk in names.chunks(ANDROID_BATCH) {
+        whole.append(prepare_batch(chunk));
+    }
+    assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
+    // The two layouts the round measures: the Android batch makes 16 parts and the desktop batch makes 100 parts.
+    let layouts: [(&str, usize); 2] = [("16parts", ANDROID_BATCH), ("100parts", DESKTOP_FEED_BATCH)];
+    // The five queries the round compares, including one with no match.
+    let queries: [&str; 5] = ["k", "ka", "kal", "Beltekli", "qzxjvk"];
+    let rounds: usize = 5;
+    // Alternate which arm runs first in each pair across every query and round.
+    let mut order_toggle: bool = false;
+    for (label, batch_size) in layouts {
+        // Build this layout's parts from the same names at the requested batch size.
+        let parts: SearchIndexParts = SearchIndexParts::new(1);
+        let mut position: usize = 0;
+        let mut part_count: usize = 0;
+        for chunk in names.chunks(batch_size) {
+            assert!(
+                parts.append(position, prepare_batch(chunk)),
+                "the parts index accepts the batch at {position}"
+            );
+            position += chunk.len();
+            part_count += 1;
+        }
+        // The part count is the layout's own expectation: 16 for 65,536-name batches and 100 for 10,000-name batches.
+        let expected_parts: usize = names.len().div_ceil(batch_size);
+        assert_eq!(part_count, expected_parts, "{label}: the names sit in the expected parts");
+        assert_eq!(parts.track_count(), names.len(), "{label}: the parts index holds every name");
+        for round in 0..rounds {
+            for query in queries {
+                // Alternate which arm runs first in each pair.
+                order_toggle = !order_toggle;
+                let whole_first: bool = order_toggle;
+                let (whole_time, control_time, parts_time, whole_state, parts_state) = if whole_first {
+                    let started_whole: Instant = Instant::now();
+                    let whole_state = black_box(whole.search(query));
+                    let whole_time: Duration = started_whole.elapsed();
+                    let started_control: Instant = Instant::now();
+                    let _control_state = black_box(whole.search(query));
+                    let control_time: Duration = started_control.elapsed();
+                    let started_parts: Instant = Instant::now();
+                    let parts_state = black_box(parts.search(query));
+                    let parts_time: Duration = started_parts.elapsed();
+                    (whole_time, control_time, parts_time, whole_state, parts_state)
+                } else {
+                    let started_parts: Instant = Instant::now();
+                    let parts_state = black_box(parts.search(query));
+                    let parts_time: Duration = started_parts.elapsed();
+                    let started_whole: Instant = Instant::now();
+                    let whole_state = black_box(whole.search(query));
+                    let whole_time: Duration = started_whole.elapsed();
+                    let started_control: Instant = Instant::now();
+                    let _control_state = black_box(whole.search(query));
+                    let control_time: Duration = started_control.elapsed();
+                    (whole_time, control_time, parts_time, whole_state, parts_state)
+                };
+                assert_eq!(
+                    parts_state, whole_state,
+                    "{label} round {round}: parts and the whole index answer {query:?} the same"
+                );
+                println!(
+                    "pair parts={label} round={round} query={query:?} order={} whole_ms={:.3} control_ms={:.3} parts_ms={:.3} rows={}",
+                    if whole_first { "whole-first" } else { "parts-first" },
+                    whole_time.as_secs_f64() * 1000.0,
+                    control_time.as_secs_f64() * 1000.0,
+                    parts_time.as_secs_f64() * 1000.0,
+                    match &parts_state {
+                        SearchState::Results {
+                            items,
+                            ..
+                        } => items.len(),
+                        _ => 0,
+                    }
+                );
+            }
+        }
+    }
+}

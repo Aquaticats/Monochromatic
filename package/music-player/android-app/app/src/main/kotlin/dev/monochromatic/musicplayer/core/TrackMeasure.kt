@@ -120,6 +120,16 @@ const val MEASURE_SAMPLED_SUFFIX: String = " (sampled)"
 /** Kind code of an exact peak in the native reply. */
 const val MEASURE_EXACT_CODE: Float = 1.0f
 
+// What:     `const val MEASURE_PAGE_FIT_CODE: Float = 1.0f` is the trailing page-fit code of a native page reply.
+// Why:      The native reply ends with one float that says whether the page's records fit one read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MEASURE_PAGE_FIT_CODE = 1.0;
+// ```
+/** Trailing slot code of a native page reply when the page fit one read. */
+const val MEASURE_PAGE_FIT_CODE: Float = 1.0f
+
 // What:     `const val MEASURE_REPLY_LENGTH: Int = 2` is the number of slots in a native peek reply.
 // Why:      A reply shorter or longer than two slots is malformed, and is treated as no peak.
 //

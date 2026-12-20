@@ -3,10 +3,33 @@
  
  Every kind and every top-level key here comes from the probe records listed in
  `doc/handover/claude-code-mcp-advisor-grilling-evidence/`,
- with the compaction additions from `probes-of-the-calling-session.md` Question 3.
+ with the interactive-session kinds and compaction additions from
+ `probes-of-the-server-environment-and-the-session-fork.md` and
+ `probes-of-the-calling-session.md` Question 3.
  
  @module
  */
+
+import type {
+  AiTitleRecord,
+  ApiRequestRouteRecord,
+  ApiRequestShapeRecord,
+  AtisLatchRecord,
+  CallStartedRecord,
+  CostStateRecord,
+  DataFrameRecordsRecord,
+  DerivedFromRecord,
+  DerivedFromSession,
+  FileHistoryDeltaRecord,
+  FileHistorySnapshotRecord,
+  LastPromptRecord,
+  ModeRecord,
+  PermissionModeRecord,
+  QueueOperationRecord,
+  ReplModeRecord,
+  SessionOwnerRecord,
+  ToolsUsedRecord,
+} from './bookkeeping-record-types.ts';
 
 /**
  Record kind names the probes met in Claude Code session files.
@@ -29,6 +52,12 @@ const KNOWN_SESSION_RECORD_TYPES = [
   'cost-state',
   'system',
   'derived-from',
+  'mode',
+  'permission-mode',
+  'repl-mode',
+  'ai-title',
+  'file-history-snapshot',
+  'file-history-delta',
 ] as const;
 
 /**
@@ -53,7 +82,27 @@ type SessionContentBlock = {
    */
   readonly thinking?: string;
   /**
-   Nested content of a tool result or other block.
+   Tool use identifier of a `tool_use`, `server_tool_use` or script call block.
+   */
+  readonly id?: string;
+  /**
+   Tool name of a `tool_use` or `server_tool_use` block.
+   */
+  readonly name?: string;
+  /**
+   Tool input of a `tool_use` or `server_tool_use` block, as the parsed JSON value.
+   */
+  readonly input?: unknown;
+  /**
+   Tool use identifier a `tool_result` or `advisor_tool_result` block answers.
+   */
+  readonly tool_use_id?: string;
+  /**
+   Whether a `tool_result` block reports an error.
+   */
+  readonly is_error?: boolean;
+  /**
+   Nested content of a tool result, advisor result or other block.
    */
   readonly content?: unknown;
 };
@@ -116,98 +165,6 @@ type CompactMetadata = {
    Tokens dropped by compaction so far.
    */
   readonly cumulativeDroppedTokens?: number;
-};
-
-/**
- One session entry named by a `derived-from` record.
- */
-type DerivedFromSession = {
-  /**
-   Entry kind, such as `claude_code_session`.
-   */
-  readonly type?: string;
-  /**
-   Identifier of the source session.
-   */
-  readonly id?: string;
-  /**
-   How the record derives from that session, such as `compact`.
-   */
-  readonly via?: string;
-};
-
-/**
- Record of session ownership.
- */
-type SessionOwnerRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'session-owner';
-  /**
-   Account identifier.
-   */
-  readonly accountUuid?: string;
-  /**
-   Organization identifier.
-   */
-  readonly organizationUuid?: string;
-  /**
-   Path by which the owner was established.
-   */
-  readonly via?: string;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-};
-
-/**
- Record of the API request route.
- */
-type ApiRequestRouteRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'api-request-route';
-  /**
-   Provider name.
-   */
-  readonly provider?: string;
-  /**
-   Credential descriptor.
-   */
-  readonly credential?: unknown;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-};
-
-/**
- Record of a turn queue operation.
- */
-type QueueOperationRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'queue-operation';
-  /**
-   Queue operation, such as `enqueue` or `dequeue`.
-   */
-  readonly operation?: string;
-  /**
-   Timestamp written by the harness.
-   */
-  readonly timestamp?: string;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-  /**
-   Queued content.
-   */
-  readonly content?: string;
 };
 
 /**
@@ -317,6 +274,10 @@ type UserRecord = {
    */
   readonly permissionMode?: unknown;
   /**
+   Who the record came from, such as `human` or a notification origin.
+   */
+  readonly origin?: unknown;
+  /**
    Prompt source.
    */
   readonly promptSource?: unknown;
@@ -411,76 +372,6 @@ type UserRecord = {
 };
 
 /**
- Record of data-flow bookkeeping entries.
- */
-type DataFrameRecordsRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'data-flow-records';
-  /**
-   Format version.
-   */
-  readonly v?: number;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-  /**
-   Bookkeeping entries.
-   */
-  readonly records?: readonly unknown[];
-};
-
-/**
- Record of the ATIS latch.
- */
-type AtisLatchRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'atis-latch';
-  /**
-   Latch payload.
-   */
-  readonly atis?: unknown;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-};
-
-/**
- Record of an API request shape.
- */
-type ApiRequestShapeRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'api-request-shape';
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-  /**
-   Shape hash.
-   */
-  readonly shapeHash?: string;
-  /**
-   Timestamp written by the harness.
-   */
-  readonly timestamp?: string;
-  /**
-   Claude Code version.
-   */
-  readonly version?: string;
-  /**
-   Shape payload.
-   */
-  readonly shape?: unknown;
-};
-
-/**
  Record holding one message blob of an API request.
  */
 type ApiRequestBlobRecord = {
@@ -566,84 +457,6 @@ type ApiRequestRecord = {
    Base request identifier.
    */
   readonly base?: string;
-};
-
-/**
- Record of the last prompt.
- */
-type LastPromptRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'last-prompt';
-  /**
-   Last prompt text.
-   */
-  readonly lastPrompt?: unknown;
-  /**
-   Leaf record identifier.
-   */
-  readonly leafUuid?: string;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-};
-
-/**
- Record of a call that started.
- */
-type CallStartedRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'call-started';
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-  /**
-   Timestamp written by the harness.
-   */
-  readonly timestamp?: string;
-  /**
-   Tool use identifier.
-   */
-  readonly toolUseId?: string;
-  /**
-   Tool name.
-   */
-  readonly name?: string;
-  /**
-   Tool input.
-   */
-  readonly input?: unknown;
-  /**
-   Prompt record identifier.
-   */
-  readonly promptUuid?: string;
-  /**
-   Last row record identifier.
-   */
-  readonly lastRowUuid?: string;
-};
-
-/**
- Record of tools used in the session.
- */
-type ToolsUsedRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'tools-used';
-  /**
-   Tools named by the record.
-   */
-  readonly tools?: unknown;
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
 };
 
 /**
@@ -765,60 +578,6 @@ type AssistantRecord = {
 };
 
 /**
- Record of accumulated cost state.
- */
-type CostStateRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'cost-state';
-  /**
-   Session identifier.
-   */
-  readonly sessionId?: string;
-  /**
-   Total cost in USD.
-   */
-  readonly totalCostUSD?: number;
-  /**
-   Total API duration.
-   */
-  readonly totalAPIDuration?: number;
-  /**
-   Total API duration without retries.
-   */
-  readonly totalAPIDurationWithoutRetries?: number;
-  /**
-   Total tool duration.
-   */
-  readonly totalToolDuration?: number;
-  /**
-   Total lines added.
-   */
-  readonly totalLinesAdded?: number;
-  /**
-   Total lines removed.
-   */
-  readonly totalLinesRemoved?: number;
-  /**
-   Total duration.
-   */
-  readonly totalDuration?: number;
-  /**
-   Start time.
-   */
-  readonly startTime?: unknown;
-  /**
-   Usage per model.
-   */
-  readonly modelUsage?: unknown;
-  /**
-   Whether unknown model cost exists.
-   */
-  readonly hasUnknownModelCost?: boolean;
-};
-
-/**
  Record of a harness system event, including a compact boundary.
  */
 type SystemRecord = {
@@ -901,20 +660,6 @@ type SystemRecord = {
 };
 
 /**
- Record of a session derived from other sessions.
- */
-type DerivedFromRecord = {
-  /**
-   Record kind.
-   */
-  readonly type: 'derived-from';
-  /**
-   Source sessions the record derives from.
-   */
-  readonly sessions?: readonly DerivedFromSession[];
-};
-
-/**
  Union of every record kind this record layer knows.
  */
 type KnownSessionRecord = Readonly<Record<string, unknown>> & (
@@ -935,31 +680,25 @@ type KnownSessionRecord = Readonly<Record<string, unknown>> & (
     | CostStateRecord
     | SystemRecord
     | DerivedFromRecord
+    | ModeRecord
+    | PermissionModeRecord
+    | ReplModeRecord
+    | AiTitleRecord
+    | FileHistorySnapshotRecord
+    | FileHistoryDeltaRecord
 );
 
 export type {
   ApiRequestBlobRecord,
   ApiRequestRecord,
-  ApiRequestRouteRecord,
-  ApiRequestShapeRecord,
   AssistantRecord,
-  AtisLatchRecord,
   AttachmentRecord,
-  CallStartedRecord,
   CompactMetadata,
-  CostStateRecord,
-  DataFrameRecordsRecord,
-  DerivedFromRecord,
-  DerivedFromSession,
   KnownSessionRecord,
   KnownSessionRecordType,
-  LastPromptRecord,
-  QueueOperationRecord,
   SessionContentBlock,
   SessionMessage,
-  SessionOwnerRecord,
   SystemRecord,
-  ToolsUsedRecord,
   UserRecord,
 };
 

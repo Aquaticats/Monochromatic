@@ -10,9 +10,12 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    KeystoreAnswer,
     PrivacyCacheLibrary,
     cache_budget,
 };
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 
 /// Import the actor state from the sibling module.
 use super::actor::ActorState;
@@ -61,13 +64,14 @@ fn open_library(
 pub(super) fn run(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
-    test_secret: Option<[u8; 32]>,
+    test_answer: Option<KeystoreAnswer>,
     shared: Arc<SharedQueues>,
+    events: KeystoreNoticeSink,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let mut actor = ActorState::new(library, test_secret);
+    let mut actor = ActorState::new(library, test_answer, events);
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
         match next_work(&shared, actor.save_deadline()) {
@@ -84,7 +88,19 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.known_paths(&paths));
                 }
-                Read::ResetPageCatalog => actor.reset_page_catalog(),
+                Read::BeginListing => actor.begin_listing(),
+                Read::TryFolderLocks {
+                    folder,
+                } => actor.try_folder_locks(&folder),
+                Read::FinishListing {
+                    reply,
+                } => {
+                    actor.finish_listing();
+                    let _ = reply.send(());
+                }
+                Read::WaitUnlocked {
+                    reply,
+                } => actor.wait_unlocked(reply),
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
@@ -122,14 +138,20 @@ pub(super) fn run(
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
                 }
-                Read::UnlockKeystore { reply } => {
-                    let _ = reply.send(actor.unlock_keystore());
+                Read::UnlockKeystore {
+                    answer,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.unlock_keystore(answer));
                 }
                 Read::OpaqueRef {
                     path,
                     reply,
                 } => {
                     let _ = reply.send(actor.opaque_ref(&path));
+                }
+                Read::RetryUnlock => {
+                    actor.retry_unlock();
                 }
             },
             NextWork::WriteBatch(batch) => actor.put_batch(batch),

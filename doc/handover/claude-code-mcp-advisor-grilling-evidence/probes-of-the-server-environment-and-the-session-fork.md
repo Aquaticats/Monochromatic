@@ -289,6 +289,251 @@ but the script's call,
 with the model's message that holds the script,
 is in the file from the start.
 
+## Probe seven, the session id after `/clear`, 2026-12-20T12:27:13-05:00
+
+An interactive Haiku session in the repository's folder was driven through a pseudo-terminal by a script,
+as its own user unit:
+one prompt that asks for one call to `mcp__probe__probe`,
+then `/clear`,
+then the same prompt again.
+The probe server's source is `probe-seven-server-source.txt` and what it recorded is
+`probe-seven-what-the-server-recorded.txt`,
+both in this folder.
+A first run recorded nothing:
+the server read every recently changed session file of every project and stopped on one of the large ones;
+the second run read only small files of the session's own project folder.
+
+- `/clear` does not start the server again.
+  Both calls reached one server process,
+  so its environment is the one it was started with.
+- After `/clear` the id in the server's environment names the conversation that was cleared.
+  The first call's id was in the file that id names.
+  The second call's id was in another file,
+  and the file the environment names did not change after `/clear`.
+- The file written after `/clear` names the old one.
+  It holds a `derived-from` record whose `sessions` list holds the old id,
+  and its `assistant`,
+  `user` and `attachment` records carry two ids:
+  `sessionId` is the new file's own name,
+  and `session_id` is the old id,
+  the one the server's environment holds.
+  The old file names the new one nowhere.
+
+So the id in the environment says which process the caller is,
+not which conversation.
+A server finds the conversation among the session files of the project folder:
+the file that id names,
+or a file whose `derived-from` record or whose records' `session_id` name that id,
+and of those the one written last.
+
+Probe eight measured a second `/clear`.
+Not probed:
+a resume inside one process.
+
+## Probe eight, the session id after a second `/clear`, 2026-12-20T12:46:47-05:00
+
+The session of probe seven was driven again with two clears:
+a call,
+`/clear`,
+a call,
+`/clear`,
+a call,
+all reaching one server process.
+The server's source is `probe-eight-server-source.txt`,
+and what it recorded is `probe-eight-what-the-server-recorded.txt`,
+both in this folder.
+
+- Each call landed in a file of its own,
+  and after each `/clear` the file the environment's id names stayed as it was.
+- A `derived-from` record names only the conversation just cleared.
+  The file written after the second `/clear` has one such record listing one session,
+  and that session is not the one the environment names.
+- In all three files the `assistant`,
+  `user` and `attachment` records carry the environment's id as `session_id`,
+  and no other value.
+
+So `session_id` on the records is what ties a session file to the calling process,
+however often the conversation was cleared;
+the `derived-from` record ties a file only to the one before it.
+A resume inside one process is still not probed:
+driving the session picker could open one of the owner's real sessions and write into it.
+
+## The record shapes of an interactive Code Mode session, 2026-12-20T12:03:12-05:00
+
+The parser's first two layers were written from headless probe sessions.
+Run on the interview's own session file,
+an interactive Code Mode session,
+the conversation layer returned in 155 ms and held the owner's mid-turn messages and question answers,
+and it showed three things the headless shapes had not:
+
+- Record kinds the headless sessions never wrote:
+  `mode`,
+  `permission-mode`,
+  `repl-mode`,
+  `ai-title`,
+  `file-history-snapshot` and `file-history-delta`.
+  The parser warned once for every such record.
+- An `attachment` record carries `rendered` and `renderedRole` when it reached the model,
+  and carries neither when it did not.
+  The `hook_success` and `poll_events` attachments,
+  the most frequent ones,
+  carry neither.
+- One `user` record in the whole session has `origin` with `kind` `human`.
+  Everything else the owner sent arrived in the middle of a turn or as the answer to a question,
+  and the conversation layer labelled 285 messages as the owner's.
+
+`shapes-of-the-records-in-an-interactive-code-mode-session.txt` in this folder holds one example of each
+record shape that session file contains,
+with its count,
+its keys and its nesting,
+and with every string value replaced by its length.
+It holds no text of the conversation.
+
+## What a compaction leaves in an interactive session file, 2026-12-20T12:06:18-05:00
+
+The interview's session was compacted once by the harness while this work ran.
+`linkage-of-the-records-around-a-compaction-in-an-interactive-session.txt` in this folder maps the records
+around that compaction by line number,
+kind and what each parent link names,
+with no text of the conversation.
+What it shows:
+
+- The `system` record with subtype `compact_boundary` has a null `parentUuid`,
+  and its `logicalParentUuid` names the last record written before the compaction.
+- Its `compactMetadata` names the messages the worker keeps verbatim:
+  `preservedSegment` holds `headUuid`,
+  `tailUuid` and `anchorUuid`,
+  and `preservedMessages` holds the list `uuids`.
+  The anchor is the summary record.
+  The list held 527 ids,
+  every one a record of the file between the head and the tail,
+  and it is not in line order.
+- A walk of `parentUuid` from the newest record ends at the boundary and visits none of those 527 records.
+  The conversation layer returned 46 messages for that session:
+  the summary and what followed it,
+  without the kept messages the worker still sees.
+- The records between the head and the tail that the list leaves out are the tool calls a script made
+  (`assistant` records with `madeBy` `other`) and their results,
+  91 of each.
+  The harness's own list of what stays in the worker's context leaves a script's calls out.
+- The summary is a `user` record with `isCompactSummary` and `isVisibleInTranscriptOnly` both true.
+  What the second flag means for the request is not known.
+- Between the boundary and the summary the chain holds attachments written again for the new context:
+  `compact_file_reference`,
+  `instructions`,
+  `session_context` and `date`.
+  After the summary come `task_status`,
+  `invoked_skills` and the listings a session starts with.
+- Where the kept messages sit among the attachments that follow the summary is not settled by the file.
+  The anchor naming the summary supports placing them right after it.
+
+The same session shows what the queue records are.
+Of its `queue-operation` records with content,
+one enqueue is text the owner typed and one is a message from another session;
+the others are harness events and task notices.
+What reached the model from the queue is the `attachment` of type `queued_command`,
+which is in the parent chain and carries `origin` with a `kind`
+(`human`,
+`task-notification` or `peer`),
+`commandMode` and the rendered text.
+
+## What the session's own request log shows, 2026-12-20T12:13:55-05:00
+
+A session file logs each request to the model:
+an `api-request` record names how many earlier messages it keeps (`keep`) and the hashes of the ones it adds (`tail`),
+and an `api-request-blob` record holds one message under its hash.
+Replaying `keep` and `tail` in file order gives each request's message list.
+
+- The log is not complete.
+  Of 533 hashes the interview session's requests name,
+  64 have no blob record in the file,
+  each the user message of its request's tail;
+  239 of 248 replayed requests hold at least one.
+  So the log cannot be the parser's source.
+- The first request after the compaction starts a new thread,
+  keeps nothing,
+  and every one of its 158 messages has its blob.
+  It is the measured answer to what the worker's context holds after a compaction.
+  `the-first-request-after-a-compaction-mapped-to-the-session-records.txt` in this folder maps each of its blocks
+  to the session record that holds the same tool-call id or the same text,
+  by line number and kind.
+
+What that request holds,
+in order:
+
+1.  One `user` message:
+    the file references and the project instructions written again for the new context,
+    the session context,
+    and last the compaction summary.
+    The summary is sent,
+    whatever `isVisibleInTranscriptOnly` means.
+2.  The kept records the boundary's `preservedMessages` list names,
+    in rising line order,
+    grouped into `assistant` and `user` messages.
+    Between them sit messages with the role `system`,
+    21 in that request,
+    which are the attachments rendered as `system`.
+3.  One `system` message with the listings the chain holds after the summary.
+
+No block of that request is a tool call a script made:
+every `tool_use` block names an `assistant` record with `madeBy` `model`.
+A script's calls and their results never reach the model,
+which sees the script's own result instead.
+
+A `Poll` result is not always the text its record holds.
+For 70 `Poll` results the record says there were no events;
+the request sent some of them with event text,
+thousands of characters long.
+That text is in an `attachment` of type `poll_events` with no `pollCall` field and `endsRequest` true,
+whose `parentUuid` names the `Poll` result;
+its `envelopes` hold the events.
+The session has 41 such attachments,
+and 39 of them name a `Poll` result that says no events.
+`how-poll-events-reach-the-model-in-an-interactive-session.txt` in this folder shows three such places,
+record by record.
+In Code Mode a script's result reaches the model this way,
+so a reader that takes only the record's text loses it.
+
+This session holds no tool result of a call the model made whose text was saved under `tool-results`:
+the two records with `toolUseResult.persistedOutputPath` are results of calls a script made.
+
+## The mended parser against the request log, 2026-12-20T12:39:36-05:00
+
+After its mend the conversation layer was run on the interview's session file and compared with the request log,
+at three requests whose every message has its blob:
+an early one,
+the first after the compaction,
+and the latest.
+`the-mended-parser-compared-with-the-request-log.txt` in this folder holds the counts.
+
+- At both requests after the compaction the layer returns every tool call of the request,
+  in the request's order,
+  and none a script made;
+  every thinking block and every text of the model;
+  every text sent in the user or system role,
+  equal or as parts of it;
+  and no text the request does not hold.
+  It names no message the owner's there,
+  and the context of those requests holds no record that says a human wrote it.
+- At the early request it names one message the owner's,
+  and that context holds one such record.
+- A `Poll` result whose record says no events is returned with the events beside it:
+  the request's text for it is,
+  line for line,
+  in an event the layer attaches to the result or in a queued notice it returns as a message.
+- One call of the early request has no record in the file:
+  a `Poll` call the harness added to the model's reply,
+  whose id starts `poll_`.
+  The layer cannot return a call with no record;
+  it returns that call's events on the result of the script call they belong to.
+
+So the layer returns what the model was sent,
+with events that arrived outside a recorded `Poll` call packaged on another result.
+One session was compared,
+with one compaction.
+The comparison is a script in the session's scratch,
+not yet a command of the package.
+
 ## How the forks of probes one and two spoke
 
 Read again on 2026-12-20 after the owner rejected forking:
@@ -308,8 +553,9 @@ Each fork took the calling session's task and words for its own.
   or one that Claude Code has compacted.
 - A calling session on Fable,
   and a Fable reviewer.
-- Whether the id in the server's environment still names the conversation after `/clear`,
-  or after a resume inside one process.
+- Whether the id in the server's environment still names the conversation after a resume inside one process.
+  Probes seven and eight measured `/clear`,
+  once and twice.
 - A subagent that calls the tool.
 - A calling session started with `--no-session-persistence`.
 - More than one run of each probe.

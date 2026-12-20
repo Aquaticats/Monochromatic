@@ -279,6 +279,19 @@ pub mod truepeak;
 pub mod peakcache;
 
 /// What:
+///      `pub mod peakcache_events;` the callback type the encrypted peak-cache actor uses
+///           to report keystore facts to the window (`src/peakcache_events.rs`).
+/// Why:
+///       The actor runs on its own thread;
+///  a plain shared callback lets it send notice events without knowing window types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as peakcacheEvents from "./peakcacheEvents";
+/// ```
+pub mod peakcache_events;
+
+/// What:
 ///      `pub mod measure;` the measurement orchestration (`src/measure.rs`).
 /// Why:
 ///       Per-track gain resolution + the background queue-measurement sweep.
@@ -788,6 +801,12 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
+
+/// What:
+///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
+/// Why:
+///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
+pub(crate) mod folder_listing;
 
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.

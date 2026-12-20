@@ -9,13 +9,8 @@
 //! and on shutdown.
 //! No async runtime is required.
 
-/// Import the known-path answer set,
-/// the read queue,
-/// and the write queue.
-use std::collections::{
-    HashSet,
-    VecDeque,
-};
+/// Import the write queue.
+use std::collections::VecDeque;
 /// Import the owned path type for queue requests.
 use std::path::PathBuf;
 /// Import shared ownership,
@@ -26,7 +21,8 @@ use std::sync::{
     Condvar,
     Mutex,
 };
-/// Import the bounded one-shot reply channel sender.
+/// Import the bounded one-shot reply channel sender used by the test flush barrier.
+#[cfg(test)]
 use std::sync::mpsc::SyncSender;
 /// Import thread spawning.
 use std::thread;
@@ -38,6 +34,8 @@ use std::time::{
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
+/// Import the keystore answer type passed by test-only actors.
+use truepeak_core::KeystoreAnswer;
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
 const SAVE_DEBOUNCE: Duration = Duration::from_secs(2);
@@ -64,92 +62,19 @@ pub(crate) struct PageLookup {
     pub(crate) whole_page: bool,
 }
 
-/// Read requests served strictly ahead of writes.
-pub(super) enum Read {
-    /// Look up one track's cached decision by path.
-    GetPath {
-        /// Path whose cached decision is requested.
-        path: PathBuf,
-        /// One-shot channel carrying the answer.
-        reply: SyncSender<Option<Decision>>,
-    },
-    /// Check which of `paths` already carry an exact cached decision.
-    KnownPaths {
-        /// Paths checked against the saved cache and dirty overlay.
-        paths: Vec<PathBuf>,
-        /// One-shot channel carrying the exact cached paths.
-        reply: SyncSender<HashSet<PathBuf>>,
-    },
-    /// Clear the page listing catalog at the start of a new folder scan.
-    ResetPageCatalog,
-    /// Append completed-folder listing chunks to their pages.
-    AddPageListing {
-        /// Per-page row chunks from one completed folder.
-        pages: Vec<crate::peakcache::pages::PageListingChunk>,
-    },
-    /// Refresh the catalog's listing for paths that a watcher reported changed.
-    RefreshListings {
-        /// Paths whose current metadata should replace their catalog listing.
-        paths: Vec<PathBuf>,
-    },
-    /// Look up a page's rows as one view using its full-listing clusters.
-    LookupPage {
-        /// Paths whose cached decisions are requested,
-        /// in the caller's order.
-        paths: Vec<PathBuf>,
-        /// One-shot channel carrying the decisions and page-fit flag.
-        reply: SyncSender<PageLookup>,
-    },
-    /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
-    #[cfg(test)]
-    Stats {
-        /// One-shot channel carrying the cumulative counters.
-        reply: SyncSender<CacheReadStats>,
-    },
-    /// Force an immediate flush of all unsaved writes and reply once persisted.
-    #[cfg(test)]
-    Flush {
-        /// One-shot channel signalling that the flush finished.
-        reply: SyncSender<()>,
-    },
-    /// Seal a selected track path under the working generation's secret.
-    SealSelected {
-        /// Plain relative path bytes to seal.
-        plaintext: Vec<u8>,
-        /// One-shot channel carrying the sealed bytes.
-        reply: SyncSender<Option<Vec<u8>>>,
-    },
-    /// Open a sealed selected track path under any unlocked generation's secret.
-    OpenSelected {
-        /// Sealed bytes to open.
-        sealed: Vec<u8>,
-        /// One-shot channel carrying the plaintext bytes.
-        reply: SyncSender<Option<Vec<u8>>>,
-    },
-    /// Try to unlock the library from the OS keystore alone.
-    /// This does not create a generation.
-    UnlockKeystore {
-        /// One-shot channel carrying whether a retained generation opened from the keystore.
-        reply: SyncSender<bool>,
-    },
-    /// Compute a keyed opaque 16-byte reference for a file's content.
-    OpaqueRef {
-        /// Path whose content reference is requested.
-        path: PathBuf,
-        /// One-shot channel carrying the keyed reference.
-        reply: SyncSender<Option<[u8; 16]>>,
-    },
-}
+/// Re-export the read request list defined in the sibling file.
+pub(super) use self::read_requests::Read;
 
 /// What:
-///     `pub(super) struct CacheReadStats { store_reads, path_lookups }` is a snapshot of the actor's read counters.
+///     `pub(super) struct CacheReadStats { store_reads, path_lookups, folder_lock_attempts }` is a snapshot of the
+///     actor's read counters.
 /// Why:
-///     A page read test subtracts two snapshots to prove a page costs one store read and no per-track lookup;
-///     keeping both counters together makes the proof one round trip.
+///     A page read test subtracts two snapshots to prove a page costs one store read and no per-track lookup,
+///     and the lock test counts how many finished folders tried their time locks in one walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CacheReadStats = { storeReads: [number, number, number]; pathLookups: number };
+/// type CacheReadStats = { storeReads: [number, number, number]; pathLookups: number; folderLockAttempts: number };
 /// ```
 #[cfg(test)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -158,6 +83,8 @@ pub(crate) struct CacheReadStats {
     pub(crate) store_reads: (u64, u64, u64),
     /// Count of single-path `get_path` lookups served.
     pub(crate) path_lookups: u64,
+    /// Count of finished folders whose time locks this listing tried.
+    pub(crate) folder_lock_attempts: u64,
 }
 
 /// Fire-and-forget write request storing one track's decision.
@@ -326,11 +253,35 @@ enum NextWork {
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
+    #[cfg(test)]
     pub(super) fn spawn(
         root: Option<PathBuf>,
         cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
     ) -> (ReadSender, WriteSender) {
+        return spawn_with_events(
+            root,
+            cleanup_legacy,
+            test_secret.map(KeystoreAnswer::Opened),
+            crate::peakcache_events::noop_keystore_notice_sink(),
+        );
+    }
+
+/// Spawn the actor thread with an explicit test keystore answer and notice-event callback.
+/// What:
+///     `spawn_with_events` starts the actor with `test_answer` used instead of the OS keystore
+///     and reports every keystore notice event through `events`.
+/// Why:
+///     production passes no test answer and the window's notice sink,
+///     while restore tests need deterministic NeedsYou and Opened answers.
+///
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn spawn_with_events(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    test_answer: Option<KeystoreAnswer>,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> (ReadSender, WriteSender) {
         let shared = Arc::new(SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
@@ -351,7 +302,7 @@ enum NextWork {
             }),
         };
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, test_secret, shared);
+            run::run(root, cleanup_legacy, test_answer, shared, events);
         });
         return (read_tx, write_tx);
     }
@@ -439,9 +390,15 @@ fn next_work(
 /// In-memory page listing catalog owned by the actor.
 #[path = "peakcache_service/page_catalog.rs"]
 mod page_catalog;
+/// Read requests served strictly ahead of writes.
+#[path = "peakcache_service/read_requests.rs"]
+mod read_requests;
 /// Mutable actor state and the read-side operations.
 #[path = "peakcache_service/actor.rs"]
 mod actor;
+/// Listing-time lock attempts and end-of-listing fallback.
+#[path = "peakcache_service/actor_listing.rs"]
+mod actor_listing;
 /// Page listing,
 /// cluster,
 /// and lookup operations of the actor state.
@@ -450,6 +407,9 @@ mod actor_pages;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;
+/// Keystore notice events reported by the actor.
+#[path = "peakcache_service/keystore_events.rs"]
+mod keystore_events;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;

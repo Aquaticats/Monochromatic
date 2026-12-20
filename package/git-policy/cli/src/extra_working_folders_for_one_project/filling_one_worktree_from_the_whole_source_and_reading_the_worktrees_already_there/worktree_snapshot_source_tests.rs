@@ -345,3 +345,49 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A main checkout whose `index.lock` another command holds is a source the dirty-allowlist answers accept,
+///  carrying the index as read,
+///  while the clean-only answer keeps refusing it.
+/// Why:
+///  The ZFS add route and the ladder's snapshot rung both ask `source_or_dirty`,
+///  so this is the one place their source check learns that a held lock is served as a source with changes;
+///  a caller that only asks for a clean source still refuses the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(repo.join('.git/index.lock'), '');
+/// expect(sourceOrDirty(ctx, identity).dirty).toBeDefined();
+/// expect(() => sourceRefusal(ctx, identity)).toThrow(/index.lock/);
+/// ```
+#[test]
+fn a_held_index_lock_is_a_dirty_source_and_not_a_clean_one() {
+    let root: PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-held-index-lock");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    tracked(repo.as_path(), "shared.txt", b"first\n");
+    commit_all(repo.as_path(), "first");
+    let head: String = String::from_utf8_lossy(&git(repo.as_path(), &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    std::fs::write(repo.join(".git/index.lock"), b"held\n").expect("the held lock");
+    let identity: WorktreeIdentity = main_identity(repo.as_path());
+    let source: SnapshotSource = source_or_dirty(&git_context(), &identity)
+        .expect("a held index.lock is a source the dirty route serves");
+    assert!(
+        source.dirty.is_some(),
+        "the route treats the held lock as a source with changes"
+    );
+    assert_eq!(source.clean.head_commit, head);
+    assert_eq!(
+        source.clean.index_bytes,
+        std::fs::read(repo.join(".git/index")).expect("the index as read"),
+        "the whole index file is the one the restore reads"
+    );
+    let refusal: String = source_refusal(&git_context(), &identity)
+        .expect_err("the clean-only answer still refuses a held index.lock")
+        .reason;
+    assert!(refusal.contains("index.lock"), "{refusal}");
+    remove(root.as_path());
+}

@@ -86,6 +86,97 @@ pub fn pass_through(
     return out;
 }
 
+/// What:
+///     `pass_through_folder` tells whether the non-root folder `folder` holds no audio files of its own
+///     and has files under exactly one child folder in `files`.
+/// Why:
+///     Folders holding only one subfolder have the same subtree files as that child,
+///     so their time locks would be the same records and listing skips trying them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function passThroughFolder(folder: string[], files: Listed[]): boolean {
+///   if (folder.length === 0) return false;
+///   let own = false; const children = new Set<string>();
+///   for (const file of files) {
+///     if (!startsWith(file.folder, folder)) continue;
+///     if (file.folder.length === folder.length) own = true;
+///     else children.add(file.folder[folder.length]!);
+///   }
+///   return !own && children.size === 1;
+/// }
+/// ```
+pub fn pass_through_folder(
+    folder: &[String],
+    files: &[Listed],
+) -> bool {
+    // What:     The unit root is never a pass-through folder. Tail expression returning false.
+    // Why:      Root locks are tried when the whole unit is listed, as the design specifies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (folder.length === 0) return false;
+    // ```
+    if folder.is_empty() {
+        return false;
+    }
+    // What:     Track whether a file sits directly in `folder` and which child folders hold files.
+    // Why:      Those two facts match the folder accounting in `pass_through`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let own = false; const children = new Set<string>();
+    // ```
+    let mut own: bool = false;
+    let mut children: HashSet<&str> = HashSet::new();
+    // What:     Visit each listed file in this folder's subtree.
+    // Why:      Only files under `folder` decide whether it passes through to a single child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const file of files) { ... }
+    // ```
+    for file in files {
+        // What:     Require the file's folder to begin with this folder's path components.
+        // Why:      Files outside the subtree must not count as own files or child folders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!startsWith(file.folder, folder)) continue;
+        // ```
+        if file.folder.len() < folder.len() || file.folder[..folder.len()] != *folder {
+            continue;
+        }
+        // What:     A file at exactly this folder's depth is one of its own files.
+        // Why:      A folder with any own file is not a pass-through chain link.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (file.folder.length === folder.length) own = true;
+        // ```
+        if file.folder.len() == folder.len() {
+            own = true;
+        } else {
+            // What:     Record the next folder component below `folder` as a child holding files.
+            // Why:      The count of such children decides whether the folder holds only one subfolder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // else children.add(file.folder[folder.length]);
+            // ```
+            children.insert(file.folder[folder.len()].as_str());
+        }
+    }
+    // What:     Return true when no own file exists and exactly one child folder holds files.
+    // Why:      Those are the folders whose locks equal their single subfolder's records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return !own && children.size === 1;
+    // ```
+    return !own && children.len() == 1;
+}
+
 /// Group all file indices by every ancestor folder in the unit,
 /// sorted shallowest first.
 pub fn groups(view: &[Listed]) -> Vec<(Vec<String>, Vec<usize>)> {

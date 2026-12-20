@@ -1297,6 +1297,21 @@ and any of them is open to change.
 - The player may let the system ask once:
    the permission is given on one decision only,
    and a dismissed prompt forbids another automatic ask for the rest of the launch.
+- Each platform's notices name its keystore by that platform's word,
+   chosen by the rounds that built the screens on 2026-12-20:
+   "keyring" on Linux as this table has it,
+   "keychain" on macOS,
+   "Windows sign-in" on Windows
+   (its settings line reads "No Windows sign-in protection,
+   so the cache is protected only by your music files' sizes and times"),
+   and "keystore" on Android.
+- Android never shows "True peaks here are waiting for your keyring":
+   its key needs no authentication by the person,
+   so its keystore never answers that it needs them,
+   and there is no Unlock button there.
+- "The first album is listed" is the first folder holding audio files that the listing meets.
+- The desktop asks the decision every 250 ms,
+   so a notice can appear up to that long after its 2 s.
 
 Per platform:
 

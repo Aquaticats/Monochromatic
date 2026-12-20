@@ -35,6 +35,8 @@ use std::path::{
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
+/// Import the shared keystore notice event type the folder open reports.
+use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
@@ -199,6 +201,7 @@ impl Controller {
         self.emit(Update::Reading {
             name: crate::controller_measures::display_name_of(&root),
         });
+        self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
@@ -236,18 +239,20 @@ impl Controller {
         //           queue position, because the queue is exactly this list.
         let tracks: Vec<PathBuf> = if root.is_dir() {
             let pause: std::time::Duration = crate::scan_stream::pause_from_environment();
+            self.peaks.begin_listing();
             let mut announcer = ScanBatchAnnouncer {
                 controller: &*self,
                 root: &root,
                 next_index: 0,
                 pause,
-                scan_started: false,
             };
-            crate::scan_stream::scan_streaming(
+            let walked: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &root,
                 crate::scan_stream::STREAM_BATCH,
                 &mut announcer,
-            )
+            );
+            self.peaks.finish_listing();
+            walked
         } else {
             expand_paths(vec![root])
         };
