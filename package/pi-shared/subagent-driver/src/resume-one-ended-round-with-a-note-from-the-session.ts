@@ -38,6 +38,7 @@ import {
 import { batchListNameOf, } from './name-of-a-batch-list.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { optionIn, } from './option-in.ts';
+import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -133,6 +134,19 @@ refuseWhenStartedByItself({
  The words this run of the command was given.
  */
 const words = argv.slice(2,);
+
+parseCommandLine({
+  commandLine: words,
+  options: {
+    round: { type: 'string', },
+    note: { type: 'string', },
+    slug: { type: 'string', },
+    'runs-folder': { type: 'string', },
+    'batch-file': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: resumeOptionsErrorOf,
+},);
 
 /**
  Reads an option that must be there, with this command's usage.

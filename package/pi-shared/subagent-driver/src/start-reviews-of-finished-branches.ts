@@ -63,17 +63,17 @@ if (usageWasAsked({
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
- The top of the checkout this command runs in, which every git question and worktree is about.
- */
-const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
-
-/**
- What this run of the command was asked for.
+ What this run of the command was asked for, before the checkout is looked up so an unknown option is refused first.
  */
 const options = parseStartReviewsOptions({
   commandLine: argv.slice(2,),
-  checkoutFolder,
+  checkoutFolder: '',
 },);
+
+/**
+ The top of the checkout this command runs in, which every git question and worktree is about.
+ */
+const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
 /**
  How this command asks git a question.

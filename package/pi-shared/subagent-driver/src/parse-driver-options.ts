@@ -5,7 +5,11 @@
  */
 
 import { isAbsolute, } from 'node:path';
-import { parseArgs, } from 'node:util';
+import {
+  parseCommandLine,
+  textsOfOption,
+  textOfOption,
+} from './parse-command-line-options.ts';
 import {
   IDLE_SECONDS_OF_A_RUN,
   MILLISECONDS_PER_SECOND,
@@ -199,10 +203,8 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
     /**
      The options as written.
      */
-    const { values, } = parseArgs({
-      args: [...commandLine,],
-      strict: true,
-      allowPositionals: false,
+    const { values, } = parseCommandLine({
+      commandLine,
       options: {
         'run-folder': { type: 'string', },
         'working-folder': { type: 'string', },
@@ -222,6 +224,15 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         'retry-base-seconds': { type: 'string', },
         'start-pause-seconds': { type: 'string', },
       },
+      usage: DRIVER_USAGE,
+      errorOf: driverOptionsErrorOf,
+    },);
+    /**
+     The session file the caller named, or empty text when it named none.
+     */
+    const session = textOfOption({
+      values,
+      name: 'session',
     },);
     return {
       runFolder: requiredText(optionOf({
@@ -248,8 +259,11 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         value: values.model,
         name: 'model',
       },),),
-      ...(values.session === undefined ? {} : { session: values.session, }),
-      piArguments: values['pi-argument'] ?? [],
+      ...((session === '') ? {} : { session, }),
+      piArguments: textsOfOption({
+        values,
+        name: 'pi-argument',
+      },),
       wallSeconds: requiredSeconds(optionOf({
         value: values['wall-seconds'],
         name: 'wall-seconds',
