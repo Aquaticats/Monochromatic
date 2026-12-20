@@ -98,20 +98,6 @@ its timer starts it later.
 Record whether a pass after a boot mends a rule,
 from the first pass's lines.
 
-## The firewall loads its rebuilt kernel program
-
-The pacman hook (`package/config/opensnitch-ebpf-module-rebuild`) rebuilt OpenSnitch's kernel program for kernel 7.3.9-2-cachyos
-on 2026-12-17,
-while the machine still ran 7.3.8-1.
-After the boot of 2026-12-19 20:51:57,
-`/var/log/opensnitchd.log` (opensnitchd writes no journal lines here) shows the daemon writing from 20:52:18 local time at its important level,
-which logs no line for a normal load,
-and no warning or error since;
-still to show:
-read in opensnitchd's log that it loads the program
-and that a forked child is judged by its own name,
-and write it into `doc/runbook/rebuild-opensnitch-ebpf-module-on-kernel-headers-change.md`.
-
 ## Podman sees worktrees made after its pause process started
 
 On 2026-12-17 checks that start a container failed in fresh worktrees with "cannot chdir to <worktree>/...",
