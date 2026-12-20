@@ -873,6 +873,60 @@ None proposed yet: no source path producing the observed state was found.
 The next step is debug and header evidence from a recurrence.
 ~~~
 
+## The occurrence after the clean reboot of 2026-12-19T20:51:57-05:00
+
+Read by the coordinating Claude Code session from 21:54:24 to 21:57,
+with read-only `sudo` the owner allowed for the session and a rotation the owner approved.
+Unapproved and non-final.
+
+The boot followed a clean,
+owner-authorized `systemctl reboot`,
+and the previous boot's `system.journal` header read `State: OFFLINE` with its tail at 20:51:33,
+so the old file was closed cleanly.
+journald still printed,
+in the kernel ring:
+
+```text
+# sudo dmesg, this boot, host and machine id masked
+[   18.486892] systemd[1]: Starting Journal Service...
+[   18.654345] systemd-journald[1012]: Received client request to flush runtime journal.
+[   18.659408] systemd-journald[1012]: File /var/log/journal/<machine-id>/system.journal corrupted or uncleanly shut down, renaming and replacing: Cannot send after transport endpoint shutdown
+```
+
+The evidence this page asks for,
+as far as it was taken:
+
+- journald (no restart since 20:52:16) held `system.journal` open as descriptor 23,
+  and that descriptor's file was inode 1409280 of 8 MiB,
+  while the file named `system.journal` in the folder was inode 1054 of 16 MiB,
+  both on device 60,
+  the ZFS dataset mounted at `/var/log`.
+  So journald wrote into a file the folder did not name,
+  not into nothing.
+- No `*.journal~` file stood in the folder,
+  `/run/log/journal` was empty,
+  and `/run/systemd/journal/flushed` was written at 20:52:16.
+- `journalctl --system --boot=0` and `journalctl --boot=0 _PID=1`,
+  with `sudo`,
+  printed `-- No entries --`.
+- `/var/log/audit/audit.log` held no `apparmor="DENIED"` line naming `journal`.
+
+`sudo journalctl --rotate` at 21:56:37 exited 0,
+and system entries were stored again from 21:56:37 in a new `system.journal` (inode 389).
+No archive in the folder had inode 1409280 afterwards:
+the rotation archived the file the name pointed at (inode 1054),
+and the file journald had written since 20:52:16 was released when its descriptor closed,
+so this boot's system and kernel entries up to 21:56:37 are lost.
+The kernel ring kept its own lines for the hardware watcher,
+which reads it at each start.
+
+A guess,
+not checked against the source:
+journald may create a new journal file unnamed and give it the name only when it is ready,
+and the naming may fail while the old file still holds the name,
+which would leave it writing into an unnamed file as seen here.
+The next investigator should read how `v262.2` creates and names a new journal file before relying on this.
+
 ## What stays open
 
 - Why journald kept the old named `system.journal` and stored nothing after the warning is unknown.
@@ -880,10 +934,11 @@ The next step is debug and header evidence from a recurrence.
   and no command reproduced it.
 - No reproduction exists,
   so the other stable release lines were not tested.
-- A reproduction needs an unclean shutdown,
-  which is forbidden on this machine.
-- The observed listing lacked inode numbers and file headers;
-  the next occurrence needs the evidence listed under "Evidence the next occurrence must keep".
+- It also follows a clean reboot
+  (section "The occurrence after the clean reboot of 2026-12-19T20:51:57-05:00"),
+  so a reproduction may need only a reboot of a disposable guest with the same journal settings.
+- That occurrence's evidence lacks the headers of the archives and of the unnamed file,
+  which was gone before they were read.
 - Filing was not done and no recommendation to file is made.
 
 [src-journal-file-util]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L502-L551
