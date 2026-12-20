@@ -278,6 +278,163 @@ The bound reported its own word,
 `(timeout)`,
 and the read went on waiting for 20 s after it.
 
+## Eight starts of 2026-12-20 that ran under a two-percent CPU quota
+
+Eight starts of 2026-12-20 ended `prompt-rejected` after about four and a half minutes,
+with no prompt sent,
+and the text each left blamed host load.
+The failed start folders were `~/temp/agent/pi-runs/<name>-1` for each name below,
+and the retried start of `vet-feruca-for-the-shared-search-tie-order` is kept as
+`~/temp/agent/pi-runs/vet-feruca-for-the-shared-search-tie-order-2`:
+
+- `music-player-search-core-holds-the-desktops-search`
+- `music-player-android-app-kotlin-generator-crate-for-uniffis-jni-backend`
+- `uniffi-jni-backend-findings-of-the-shared-search-prototype-get-troubleshooting-records`
+- `music-player-shared-search-plan-and-prototype-results-enter-the-planning-records`
+- `vet-icu4x-collator-for-the-shared-search-tie-order`
+- `vet-feruca-for-the-shared-search-tie-order`
+- `vet-rust-icu-ucol-for-the-shared-search-tie-order`
+- `triple-buckets-measured-on-the-real-music-library`
+
+The retried start `vet-feruca-for-the-shared-search-tie-order-2` is the folder whose unit was measured while it ran.
+The folders are scratch and expire;
+the facts below are what the record needs from them.
+
+### What the session that started the runs found on 2026-12-20
+
+The session that started the runs measured the quota and the throttling while the retried start's unit ran:
+
+- `systemctl --user show` gave `CPUQuotaPerSecUSec=20ms` for `vet-feruca-for-the-shared-search-tie-order-2`.
+- That unit's cgroup `cpu.max` read `2000 100000`.
+- Its `cpu.stat` read `usage_usec 3217812`,
+  `nr_periods 1654`,
+  `nr_throttled 1652`,
+  `throttled_usec 299451353`.
+
+Each failed start's feed showed `secret_values` at 4 to 14 s,
+`state` at about 124 s,
+`commands` (empty) at about 244 s,
+`masking_not_armed`,
+then `exit` with `SIGKILL`.
+The session recorded one unit's journal line as:
+`Consumed 5.290s CPU time over 4min 25.595s wall clock time`.
+
+What Pi was doing then:
+the plugin `package/pi-plugin/refresh-before-load` awaits its refresh child
+(`src/refresh-the-built-files-of-the-pi-plugins.ts --quiet-when-current`) inside its factory,
+and Pi awaits that factory before it answers,
+so at 2 percent that work took minutes.
+Pi's `stderr.log` repeats:
+
+```text
+logger notice: file sink (entry 3) verification had not answered within 5000ms; the probe is still running, so this sink simply receives nothing yet and the records logged meanwhile are kept for it. Logging continues through the remaining sinks. Pass a larger verifyTimeoutMs to createLogger if a slow but working probe is expected.
+```
+
+The host at the time had load average 5 to 11 on 30 threads,
+and `/proc/pressure/io` read `some avg10` 4.68,
+so the line `Start the run again when the host is quieter` pointed away from the cause.
+The same eight rounds started again with `"cpu": 200` sent their prompts within a minute.
+
+### What this round confirmed from the folders that still stand
+
+This round read the failing folders' feeds, summaries and `stderr.log` files,
+and the retried folders' feeds:
+
+- Seven `-1` folders and `vet-feruca-for-the-shared-search-tie-order-2` show the
+  `secret_values`, `state`, `commands` and `masking_not_armed` sequence;
+  the music-player-search-core one has `secret_values` at 14498 ms,
+  `state` at 134963 ms,
+  `commands` (empty) at 255044 ms,
+  `masking_not_armed` at 255044 ms,
+  and `exit` with `SIGKILL` at 270219 ms,
+  with summary `endReason` `prompt-rejected`,
+  `totalMilliseconds` 271297,
+  `turns` 0 and `piStartAttempts` 1.
+- The failing `-1` folders' `start-failure.log` unit endings read,
+  in service runtime and CPU time:
+  4min 36.239s and 5.462s,
+  4min 25.753s and 5.260s,
+  4min 26.106s and 5.275s,
+  4min 20.461s and 5.154s,
+  4min 25.338s and 5.272s,
+  4min 25.268s and 5.281s,
+  and 4min 25.544s and 5.283s.
+  The retried `vet-feruca-for-the-shared-search-tie-order-2` stopped at
+  3min 17.020s and 3.851s,
+  and its feed held `secret_values` at 13301 ms and `state` at 133800 ms with no summary written.
+- The restarted `-2` folders' feeds (and `vet-feruca-for-the-shared-search-tie-order-3`)
+  show `prompt_sent` with `success: true` at 6772 to 7154 ms,
+  and the vet-feruca one at 6828 ms.
+- The `stderr.log` files still hold the logger notice lines:
+  the music-player-search-core `-1` folder holds 3,
+  the android one 3,
+  the uniffi one 4,
+  the shared-search-plan one 3,
+  the icu4x one 6,
+  the rust-icu one 2,
+  and the triple-buckets one 6.
+
+### The cause
+
+The starts' own batch lists said `"cpu": 2`,
+written by a session that meant two processors.
+The launcher hands `--cpu` to systemd as a percentage of one processor,
+so each unit ran under `CPUQuota=2%`,
+which the kernel wrote as `cpu.max` `2000 100000`.
+A 2 percent unit gets about 5.3 CPU-seconds over four and a half minutes,
+which is less than a start of this machine needs to answer its first state ask.
+The old ending line reported the 120000 ms waits and then advised starting when the host is quieter,
+which named neither the quota nor the throttling.
+
+### What was measured for the new refusal
+
+The driver now records the CPU time its unit has used when Pi first answers `get_state`,
+on the feed's `state` line as `cpuUsedMicroseconds`.
+On 2026-12-20 at 10:06:15 (-05:00) this round ran one real start with the instrumented driver
+under `systemd-run --user --scope --slice=agent-work.slice` with
+`CPUQuota=200%`,
+`MemoryMax=1G`,
+`MemorySwapMax=1G`,
+`TasksMax=512`,
+`IOWeight=1` and `RuntimeMaxSec=90`,
+with a throwaway run folder under this round's scratch folder and
+`--provider=rate-limit-fallback --model=writer --wall-seconds=60 --turn-cap=1 --pi-argument=--no-session`.
+Its feed's state line read:
+
+```json
+{"t":14211,"kind":"state","model":"writer","thinkingLevel":"high","cpuUsedMicroseconds":7223230}
+```
+
+At that moment its cgroup `cpu.max` read `200000 100000`,
+and `cpu.stat` read `usage_usec 7264158`,
+`nr_periods 150`,
+`nr_throttled 0`,
+`throttled_usec 0`.
+So a start on this machine used 7.22323 CPU-seconds before Pi first answered,
+with no throttling at 200 percent.
+The driver gives one start-up answer `START_UP_ANSWER_MILLISECONDS`, 120000 ms.
+The smallest accepted `--cpu` is four times 7.22323 CPU-seconds inside one 120 s bound,
+which is 24.08 percent of one processor rounded up to 25
+(`MINIMUM_CPU_PERCENT_OF_A_RUN` in `package/pi-shared/subagent-driver/src/minimum-cpu-percent-of-a-run.ts`).
+
+### What the programs do now
+
+Before a start, the worktree launcher,
+the batch list's reader,
+and the command that writes a prompt and its batch entry from a frame
+refuse a `--cpu` below 25 before a worktree, a run folder or a unit is made,
+naming the option,
+its unit,
+the value it got,
+the smallest accepted value,
+and the measurement that value rests on.
+After a start that ended without a run,
+the driver reads its own unit's `cpu.max` and `cpu.stat`,
+and when the unit was throttled it adds the quota,
+the throttled periods out of the total periods,
+the seconds throttled and what to change to `start-ended-without-a-run.txt` and to the summary's `startThatEndedWithoutARun`.
+A start whose unit was not throttled keeps its present advice.
+
 ## Symptom
 
 Two shapes,
