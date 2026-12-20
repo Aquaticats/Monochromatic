@@ -7,6 +7,7 @@
 
 import {
   fitWholeMessages,
+  sizeRefusalNumbers,
   WHOLE_MESSAGES_CANNOT_BE_SHORTER,
   type WholeMessageFit,
 } from '@monochromatic-dev/advisor-evidence-size/ts';
@@ -44,10 +45,28 @@ import type {
 const SHRINK_ROOM_DIVISOR = 2;
 
 /**
+ Fraction of the character room a stated size refusal leaves that the next fit may use.
+
+ Shape two of
+ `doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`
+ names both sizes as estimates: 2,219,715 characters estimated at
+ `~751246 tokens (limit 200000)`. Fitting to exactly the ratio of two estimates
+ could still exceed the real limit, so a tenth of that room stays unused.
+ */
+const STATED_ROOM_MARGIN = 0.9;
+
+/**
  Sentinel returned when no refusal attempt reported a context window.
  */
 const NO_REPORTED_WINDOW: unique symbol = Symbol(
   'advisor/no-reported-context-window',
+);
+
+/**
+ Sentinel returned when a refusal does not state both a request size and a limit.
+ */
+const NO_STATED_ROOM: unique symbol = Symbol(
+  'advisor/no-stated-size-room',
 );
 
 //endregion Constants
@@ -114,6 +133,50 @@ function reportedWindowOf(
       return attempt.contextWindow;
   }
   return NO_REPORTED_WINDOW;
+}
+
+/**
+ Read the character room a refusal's stated request size and limit leave.
+
+ @param refusalText - refusal text the reviewer returned
+
+ @param refusedChars - characters the refused fit occupied
+
+ @returns character room reduced by the estimate margin, or {@link NO_STATED_ROOM}
+
+ @example
+ ```ts
+ statedRoomOf({ refusalText, refusedChars: 20000 });
+ ```
+ */
+function statedRoomOf(
+  {
+    refusalText,
+    refusedChars,
+  }: {
+    readonly refusalText: string;
+    readonly refusedChars: number;
+  },
+): number | typeof NO_STATED_ROOM {
+  /**
+   Sizes the refusal text states.
+   */
+  const numbers = sizeRefusalNumbers(refusalText,);
+  if ((numbers.sentTokens === undefined) || (numbers.limitTokens === undefined))
+    return NO_STATED_ROOM;
+  /**
+   Refused characters scaled by the stated limit.
+   */
+  const atLimit = refusedChars * numbers.limitTokens;
+  /**
+   Character room before the estimate margin.
+   */
+  const unscaledRoom = atLimit / numbers.sentTokens;
+  /**
+   Character room the two sizes give after the estimate margin.
+   */
+  const room = Math.floor(unscaledRoom * STATED_ROOM_MARGIN,);
+  return Number.isFinite(room,) ? room : NO_STATED_ROOM;
 }
 
 /**
@@ -197,9 +260,11 @@ async function runReviewerCapturingAttempts(
  it fits or the deadline or model list ends.
 
  The first attempt sends the full text. After each `input-too-large` result the
- next fit comes from `fitWholeMessages` with half the previous fit's characters
- as its room, or the model's reported context window in characters when that is
- smaller, so the attempt count grows logarithmically with the text's size. Every
+ next fit comes from `fitWholeMessages`: with the room the refusal's stated
+ request size and limit leave, less a margin because both are estimates, when it
+ states both; otherwise with half the previous fit's characters. A model's
+ reported context window in characters bounds that room when it is smaller. The
+ attempt count therefore grows logarithmically with the text's size. Every
  attempt shares the one deadline, the one cancellation signal and the attempt
  list the ledger reads.
 
@@ -306,6 +371,20 @@ export async function reviewWithFitting(
       currentFit.chars / SHRINK_ROOM_DIVISOR,
     );
     /**
+     Character room the refusal's stated sizes leave, absent when it names no sizes.
+     */
+    const statedRoom = statedRoomOf({
+      refusalText: result.reason,
+      refusedChars: currentFit.chars,
+    },);
+    /**
+     Room before any reported window applies; a stated ratio that would not make
+     the fit smaller falls back to halving so attempts stay bounded.
+     */
+    const baseRoom = statedRoom === NO_STATED_ROOM
+      ? halvedRoom
+      : (statedRoom >= currentFit.chars ? halvedRoom : statedRoom);
+    /**
      Model reports a context window, absent when the refusal JSON carried none.
      */
     const reportedWindow = reportedWindowOf(result.attempts,);
@@ -314,9 +393,9 @@ export async function reviewWithFitting(
      conservatively at one character per token.
      */
     const nextRoom = reportedWindow === NO_REPORTED_WINDOW
-      ? halvedRoom
+      ? baseRoom
       : Math.min(
-        halvedRoom,
+        baseRoom,
         reportedWindow,
       );
     if (nextRoom < 1) {

@@ -167,7 +167,7 @@ Each attempt is classified from the fields a real `claude -p --output-format jso
 as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 
 - an answer: `is_error: false`, a non-blank string `result` and a `modelUsage` object naming one model (real runs, `long-conversation-review-by-fable-result.txt` and probe record question six);
-- input too large: `terminal_reason: blocking_limit` with `result: "Prompt is too long"` (real run, probe record "What Claude Code gives the server"); this returns at once as `status: 'input-too-large'` because cutting the text is the caller's job, not a reason to ask the next model;
+- input too large, recognized by fields rather than one exact sentence: either the pre-send shape with `terminal_reason: blocking_limit` and `api_error: prompt_too_long`, or the API shape with `terminal_reason: prompt_too_long`, `api_error_status: 400` and `api_error_type: invalid_request_error` (both shapes in the record [`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt)); either returns at once as `status: 'input-too-large'` because cutting the text is the caller's job, not a reason to ask the next model;
 - an answer cut at the output limit: `api_error: max_output_tokens` or `stop_reason: max_tokens` (real run, probe record question five);
 - an empty answer: a blank `result` string (a stand-in boundary fixture);
 - output that is not the expected JSON: malformed stdout or a JSON result missing its required fields (stand-in fixtures);
@@ -203,14 +203,16 @@ The tool handler composes the package pieces in this order:
 ### Size refusals and whole-message cuts
 
 The first attempt sends the full serialized text.
-A measured refusal of a nine-megabyte text gave no size and returned in about a second at no cost.
-`shrinkWholeMessages` leaves out one more whole message per step,
-so for a conversation several times too large the number of attempts would grow with the message count.
-The server therefore chooses each next room itself as half the previous fit's characters
-(or the reported context window in tokens as a conservative one-character-per-token cap when the refusal JSON reports one)
-and calls `fitWholeMessages` with that room.
+A refusal that names both its request size and its limit gives the next room through `sizeRefusalNumbers`:
+the next fit scales the refused fit's characters by that limit over that request size,
+less a named margin because the recorded API shape prints both numbers as estimates
+(`~751246 tokens (limit 200000)` in shape two of
+[`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt)).
+A refusal that names no sizes, such as the measured nine-megabyte refusal of shape one,
+is answered by halving the previous fit's characters.
+The server then calls `fitWholeMessages` with the room, bounded by the reported context window in tokens as a conservative one-character-per-token cap when the refusal JSON reports one.
 This is written beside the rule in `src/advisor-review-with-fitting.ts`.
-Attempts are bounded by the logarithm of the conversation's size, not its message count.
+Attempts remain bounded by the logarithm of the conversation's size, not its message count.
 The final fit's `cut`, `omittedItems` and `omittedChars` become the answer's cut notice.
 When no whole-message fit can be shorter, the tool refuses with the reason and a fix.
 
@@ -427,7 +429,7 @@ malformed settings,
 a call from inside a reviewer run,
 a conversation that cannot be found,
 a missing tool-call id,
-a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts,
+a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts, including the API `prompt_too_long` shape that states its request size and limit,
 a first model failing and the second answering with reasons in the last line,
 every model failing,
 a deadline,
@@ -505,7 +507,7 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 - How the cutter shares the room between head and tail is still the proposal in `@monochromatic-dev/advisor-evidence-size`.
 - The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
   or nested and duplicate-call-id subagent files, as the section above states.
-- Whether a size refusal reports a context window is unmeasured; the retry uses one when reported and falls back to halving when not.
+- Whether a size refusal reports a context window is unmeasured; the retry uses a reported window when present, the refusal's stated request size and limit when it names both, and halving when it names neither.
 
 ## Serializing the conversation for the reviewer
 
