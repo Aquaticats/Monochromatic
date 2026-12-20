@@ -766,7 +766,7 @@ pub mod player_content;
 ///      `pub mod search_service;` the Search worker thread,
 /// append path and refresh signal (`src/search_service.rs`).
 /// Why:
-///       D111 and D112 need queries answered off the window thread while a scan appends tracks under a short lock.
+///       D111 and D112 need queries answered off the window thread while a scan publishes new parts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -775,9 +775,9 @@ pub mod player_content;
 pub mod search_service;
 
 /// What:
-///      `mod search_worker;` the threads behind the Search service (`src/search_worker.rs`).
+///      `mod search_worker;` the query worker and shared state behind the Search service (`src/search_worker.rs`).
 /// Why:
-///       Keeps the query worker and the warm-up thread apart from the public handle.
+///       Keeps the query worker apart from the public handle.
 mod search_worker;
 
 /// What:

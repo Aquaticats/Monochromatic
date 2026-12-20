@@ -20,7 +20,7 @@ use crate::search_feed::{
     FEED_BATCH,
     prepare_in_order,
 };
-use search_core::search_index::SearchIndex;
+use search_core::search_index_parts::SearchIndexParts;
 use search_core::search_results::oracle::oracle_search_library;
 use search_core::search_results::{
     SEARCH_RESULT_LIMIT,
@@ -87,21 +87,24 @@ fn library_of(size: usize) -> SyntheticLibrary {
     return build_library((size / 1000).max(1), 1000);
 }
 
-// What:     `built_index`, the index of all names, appended in feed-sized batches, with the time of each push.
-// Why:      The push is what runs under the write lock, so its worst case is the stall a keystroke could see.
-fn built_index(names: &[String]) -> (SearchIndex, Duration, Vec<Duration>) {
+// What:     `built_index`, the parts-backed index of all names, appended in feed-sized batches,
+//           with the time of each part's publication.
+// Why:      The publication is what a search no longer waits behind,
+//           so its worst case is the cost a keystroke could have seen before the parts shape.
+fn built_index(names: &[String]) -> (SearchIndexParts, Duration, Vec<Duration>) {
     let started: Instant = Instant::now();
-    let mut index: SearchIndex = SearchIndex::new(1);
-    index.reserve(
-        names.len(),
-        names.iter().map(String::len).sum(),
-        names.iter().map(String::len).sum::<usize>() / 2,
-    );
+    let index: SearchIndexParts = SearchIndexParts::new(1);
+    let mut expected_tracks: usize = 0;
     let mut pushes: Vec<Duration> = Vec::new();
     prepare_in_order(names, FEED_BATCH, &mut |_number, prepared| {
         let pushed: Instant = Instant::now();
-        index.append(prepared);
+        let accepted: bool = index.append(1, expected_tracks, prepared);
         pushes.push(pushed.elapsed());
+        assert!(
+            accepted,
+            "the parts index accepts a batch at expected track {expected_tracks}"
+        );
+        expected_tracks = index.track_count();
         return true;
     });
     return (index, started.elapsed(), pushes);
