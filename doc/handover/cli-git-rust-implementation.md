@@ -97,10 +97,10 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   the test tasks' build-first removal at 22:49:11,
   the indexless-worktree removal at 22:55:44
   and issue 7025's step two at 22:58:25.
-  Running at 22:59:23:
-  mvm rounds 4b and 5,
-  issue 1109,
-  and `wrapper-lint-green-again-merge-isolation-files-over-300-lines`.
+  The wrapper lint round landed at 23:04:24 and round 5 at 23:16:40.
+  Rounds 4b and 6 run
+  (round 6 started at 23:18 from the queue),
+  and issue 1109 waits on its branch (see its item).
   Rounds 6 and 7 follow round 5.
 - **Issue 1109** (Windows guest-agent check after the VirtIO switch) is fixed on branch
   `fix/mvm-windows-guest-agent-check-after-virtio-switch-issue-1109` and not landed:
@@ -127,10 +127,11 @@ Every issue in "Issues filed before 2026-12-18T22:51:20-05:00" is open to work.
   A brief-writing command that lives in the repository is the lasting home:
   `package/pi-shared/subagent-driver` has `write-a-prompt-and-its-batch-entry-from-a-frame`.
 - **chromapm:**
-  `0.3.0-alpha.11`,
-  with issue 7025's step two (only the chromapm cache folders are read or written),
-  was started at 22:59:12 as unit `release-chromapm-alpha-11`;
-  close issue 7025 once it is installed and the old `.cache/toolchain-*` folders are unused.
+  `0.3.0-alpha.11` is released,
+  locked (`708e1bda43e`) and installed:
+  only the chromapm cache folders are read or written,
+  the checkout's old `.cache/toolchain-*` entries are deleted,
+  and issue 7025 is closed.
   `0.3.0-alpha.10` is released,
   locked (`abd5c5c5476`) and installed:
   a `sudo` launch installs distribution packages
